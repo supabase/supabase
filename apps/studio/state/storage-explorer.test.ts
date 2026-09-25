@@ -7,9 +7,9 @@ import {
   STORAGE_ROW_STATUS,
   STORAGE_ROW_TYPES,
 } from '@/components/interfaces/Storage/Storage.constants'
-import type { StorageItem } from '@/components/interfaces/Storage/Storage.types'
+import type { StorageColumn, StorageItem } from '@/components/interfaces/Storage/Storage.types'
 import { getQueryClient } from '@/data/query-client'
-import type { StorageObject } from '@/data/storage/bucket-objects-list-mutation'
+import type { StorageObjectsPage } from '@/data/storage/bucket-objects-infinite-query'
 import type { Bucket } from '@/data/storage/buckets-query'
 import { storageKeys } from '@/data/storage/keys'
 import { addAPIMock, mswServer } from '@/tests/lib/msw'
@@ -26,28 +26,28 @@ function makeBucket(id: string): Bucket {
   } as Bucket
 }
 
-const BUCKET_A_LISTING: StorageObject[] = [
-  {
-    id: 'file-in-bucket-a',
-    name: 'only-in-bucket-a.png',
-    created_at: '2024-01-01T00:00:00Z',
-    updated_at: '2024-01-01T00:00:00Z',
-    last_accessed_at: '2024-01-01T00:00:00Z',
-    metadata: { size: 1, mimetype: 'image/png' },
-  },
-]
+const BUCKET_A_LISTING: StorageObjectsPage = {
+  folders: [],
+  objects: [
+    {
+      id: 'file-in-bucket-a',
+      name: 'only-in-bucket-a.png',
+      created_at: '2024-01-01T00:00:00Z',
+      updated_at: '2024-01-01T00:00:00Z',
+      last_accessed_at: '2024-01-01T00:00:00Z',
+      metadata: { size: 1, mimetype: 'image/png' },
+    },
+  ],
+  hasNext: false,
+}
 
-/** Objects with a null id are prefixes, i.e. folders. */
-const FOLDER_LISTING: StorageObject[] = [
-  {
-    id: null,
-    name: 'shared',
-    created_at: null,
-    updated_at: null,
-    last_accessed_at: null,
-    metadata: null,
-  },
-]
+const FOLDER_LISTING: StorageObjectsPage = {
+  folders: [{ name: 'shared/' }],
+  objects: [],
+  hasNext: false,
+}
+
+const EMPTY_LISTING: StorageObjectsPage = { folders: [], objects: [], hasNext: false }
 
 function createState(bucket: Bucket, clientEndpoint = '') {
   return createStorageExplorerState({
@@ -72,11 +72,11 @@ describe('fetchFoldersByPath', () => {
 
     addAPIMock({
       method: 'post',
-      path: '/platform/storage/:ref/buckets/:id/objects/list',
+      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
       response: async () => {
         await listingReleased
         // Belongs to bucket-a, the bucket the request was issued for
-        return HttpResponse.json<StorageObject[]>(BUCKET_A_LISTING)
+        return HttpResponse.json<StorageObjectsPage>(BUCKET_A_LISTING)
       },
     })
 
@@ -100,8 +100,11 @@ describe('fetchFoldersByPath', () => {
   it('commits the restore when the bucket is unchanged', async () => {
     addAPIMock({
       method: 'post',
-      path: '/platform/storage/:ref/buckets/:id/objects/list',
-      response: FOLDER_LISTING,
+      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+      response: async ({ request }) => {
+        const { prefix } = (await request.json()) as { prefix: string }
+        return HttpResponse.json<StorageObjectsPage>(prefix === '' ? FOLDER_LISTING : EMPTY_LISTING)
+      },
     })
 
     const state = createState(makeBucket('bucket-a'))
@@ -120,7 +123,7 @@ describe('refetchAllOpenedFolders', () => {
   it('marks the archived list stale, so an archive or restore shows without a refresh', async () => {
     addAPIMock({
       method: 'post',
-      path: '/platform/storage/:ref/buckets/:id/objects/list',
+      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
       response: BUCKET_A_LISTING,
     })
 
@@ -136,11 +139,74 @@ describe('refetchAllOpenedFolders', () => {
   })
 })
 
+describe('fetchFolderContents', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('browses with a trailing-slash prefix and stores hasMoreItems/cursor from the response', async () => {
+    let requestBody: any
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+      response: async ({ request }) => {
+        requestBody = await request.json()
+        return HttpResponse.json<StorageObjectsPage>({
+          folders: [{ name: 'inner/' }],
+          objects: [
+            {
+              id: 'placeholder',
+              name: '.emptyFolderPlaceholder',
+              created_at: '2024-01-01T00:00:00Z',
+              updated_at: '2024-01-01T00:00:00Z',
+              last_accessed_at: '2024-01-01T00:00:00Z',
+              metadata: null,
+            },
+            {
+              id: 'f2',
+              name: 'file.png',
+              created_at: '2024-01-01T00:00:00Z',
+              updated_at: '2024-01-01T00:00:00Z',
+              last_accessed_at: '2024-01-01T00:00:00Z',
+              metadata: { size: 1, mimetype: 'image/png' },
+            },
+          ],
+          hasNext: true,
+          nextCursor: 'cursor-1',
+        })
+      },
+    })
+
+    const state = createState(makeBucket('bucket-a'))
+    // index: -1 is the bucket-root convention (see EmptyBucketModal/StorageExplorerNavigation) —
+    // pushColumnAtIndex places the result at index + 1, i.e. columns[0]
+    await state.fetchFolderContents({
+      bucketId: 'bucket-a',
+      folderId: null,
+      folderName: 'bucket-a',
+      index: -1,
+    })
+
+    expect(requestBody).toMatchObject({ prefix: '', with_delimiter: true })
+    const column = state.columns[0]
+    expect(column.hasMoreItems).toBe(true)
+    expect(column.cursor).toBe('cursor-1')
+    // Bare names, folder ahead of file, placeholder dropped
+    expect(column.items.map((item) => item.name)).toEqual(['inner', 'file.png'])
+  })
+})
+
 describe('fetchMoreFolderContents', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
   const PAGE_SIZE = 200
   const EMPTY_PLACEHOLDER = '.emptyFolderPlaceholder'
 
-  function makeObject(name: string): StorageObject {
+  type ListedObject = StorageObjectsPage['objects'][number]
+
+  function makeObject(name: string): ListedObject {
     return {
       id: `id-${name}`,
       name,
@@ -152,32 +218,52 @@ describe('fetchMoreFolderContents', () => {
   }
 
   /**
-   * Serves `listing` for `listedPath` the way the Storage API does: sliced by the request's
-   * offset and limit. Other paths list as empty and are not recorded.
+   * Serves `listing` for `listedPath` the way list-v2 does: the entries sorting after the
+   * cursor, up to the limit. Entries with a trailing slash are folders. Other paths list as
+   * empty and are not recorded.
    */
-  function mockPaginatedListing(listing: StorageObject[], listedPath = '') {
-    const requestedOffsets: number[] = []
+  function mockPaginatedListing(listing: ListedObject[], listedPath = '') {
+    const requestedCursors: (string | undefined)[] = []
     addAPIMock({
       method: 'post',
-      path: '/platform/storage/:ref/buckets/:id/objects/list',
+      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
       response: async ({ request }) => {
-        const { path, options } = (await request.json()) as {
-          path: string
-          options: { offset: number; limit: number }
+        const { prefix, cursor, limit } = (await request.json()) as {
+          prefix: string
+          cursor?: string
+          limit: number
         }
-        if (path !== listedPath) return HttpResponse.json<StorageObject[]>([])
-        const { offset, limit } = options
-        requestedOffsets.push(offset)
-        return HttpResponse.json<StorageObject[]>(listing.slice(offset, offset + limit))
+        if (prefix !== (listedPath ? `${listedPath}/` : '')) {
+          return HttpResponse.json<StorageObjectsPage>(EMPTY_LISTING)
+        }
+        requestedCursors.push(cursor)
+        const remaining = [...listing]
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .filter((entry) => cursor === undefined || entry.name.localeCompare(cursor) > 0)
+        const page = remaining.slice(0, limit)
+        const hasNext = remaining.length > limit
+        return HttpResponse.json<StorageObjectsPage>({
+          folders: page.filter((entry) => entry.name.endsWith('/')),
+          objects: page.filter((entry) => !entry.name.endsWith('/')),
+          hasNext,
+          nextCursor: hasNext ? page[page.length - 1].name : undefined,
+        })
       },
     })
-    return requestedOffsets
+    return requestedCursors
   }
 
   /** Opens `docs` from the bucket root, then scrolls until the listing is exhausted. */
   async function loadAllPages(state: ReturnType<typeof createState>) {
     state.columns = [
-      { id: null, name: 'bucket-a', path: '', status: STORAGE_ROW_STATUS.READY, items: [] },
+      {
+        id: null,
+        name: 'bucket-a',
+        path: '',
+        status: STORAGE_ROW_STATUS.READY,
+        items: [],
+        cursor: null,
+      },
     ]
     await state.fetchFolderContents({
       bucketId: 'bucket-a',
@@ -196,13 +282,13 @@ describe('fetchMoreFolderContents', () => {
       makeObject(`file-${String(i).padStart(3, '0')}.txt`)
     )
     // The placeholder sorts first, so it occupies a slot in the first page but is never shown
-    const requestedOffsets = mockPaginatedListing([makeObject(EMPTY_PLACEHOLDER), ...files])
+    const requestedCursors = mockPaginatedListing([makeObject(EMPTY_PLACEHOLDER), ...files])
 
     const state = createState(makeBucket('bucket-a'))
     const names = await loadAllPages(state)
 
     expect(names).toEqual(files.map((file) => file.name))
-    expect(requestedOffsets).toEqual([0, PAGE_SIZE])
+    expect(requestedCursors).toEqual([undefined, files[PAGE_SIZE - 2].name])
   })
 
   it('stays in step with the server after a folder is created in a partly loaded column', async () => {
@@ -210,11 +296,18 @@ describe('fetchMoreFolderContents', () => {
       makeObject(`file-${String(i).padStart(3, '0')}.txt`)
     )
     const listing = [makeObject(EMPTY_PLACEHOLDER), ...files]
-    const requestedOffsets = mockPaginatedListing(listing)
+    const requestedCursors = mockPaginatedListing(listing)
 
     const state = createState(makeBucket('bucket-a'))
     state.columns = [
-      { id: null, name: 'bucket-a', path: '', status: STORAGE_ROW_STATUS.READY, items: [] },
+      {
+        id: null,
+        name: 'bucket-a',
+        path: '',
+        status: STORAGE_ROW_STATUS.READY,
+        items: [],
+        cursor: null,
+      },
     ]
     await state.fetchFolderContents({
       bucketId: 'bucket-a',
@@ -227,24 +320,31 @@ describe('fetchMoreFolderContents', () => {
     // appears locally and the server listing gains an entry ahead of the page boundary.
     state.addNewFolderPlaceholder(1)
     state.updateFolderAfterEdit({ folderName: 'aaa', columnIndex: 1 })
-    listing.splice(1, 0, { ...makeObject('aaa'), id: null, metadata: null })
+    listing.push(makeObject('aaa/'))
 
     await state.fetchMoreFolderContents({ index: 1, column: state.columns[1]! })
 
     const names = state.columns[1]?.items.map((item) => item.name)
     expect(names).toEqual(['aaa', ...files.map((file) => file.name)])
-    expect(requestedOffsets).toEqual([0, PAGE_SIZE + 1])
+    expect(requestedCursors).toEqual([undefined, files[PAGE_SIZE - 2].name])
   })
 
   it('counts from the live column when archived rows are overlaid on the rendered one', async () => {
     const files = Array.from({ length: 300 }, (_, i) =>
       makeObject(`file-${String(i).padStart(3, '0')}.txt`)
     )
-    const requestedOffsets = mockPaginatedListing([makeObject(EMPTY_PLACEHOLDER), ...files])
+    const requestedCursors = mockPaginatedListing([makeObject(EMPTY_PLACEHOLDER), ...files])
 
     const state = createState(makeBucket('bucket-a'))
     state.columns = [
-      { id: null, name: 'bucket-a', path: '', status: STORAGE_ROW_STATUS.READY, items: [] },
+      {
+        id: null,
+        name: 'bucket-a',
+        path: '',
+        status: STORAGE_ROW_STATUS.READY,
+        items: [],
+        cursor: null,
+      },
     ]
     await state.fetchFolderContents({
       bucketId: 'bucket-a',
@@ -265,7 +365,7 @@ describe('fetchMoreFolderContents', () => {
       column: { ...liveColumn, items: [...liveColumn.items, archivedRow] },
     })
 
-    expect(requestedOffsets).toEqual([0, PAGE_SIZE])
+    expect(requestedCursors).toEqual([undefined, files[PAGE_SIZE - 2].name])
     expect(state.columns[1]?.items.map((item) => item.name)).toEqual(files.map((file) => file.name))
   })
 
@@ -274,8 +374,11 @@ describe('fetchMoreFolderContents', () => {
     const files = Array.from({ length: 250 }, (_, i) =>
       makeObject(`file-${String(i).padStart(3, '0')}.txt`)
     )
-    const listing = [makeObject(EMPTY_PLACEHOLDER), ...files]
-    const requestedOffsets = mockPaginatedListing(listing, 'docs')
+    const listing = [
+      makeObject(`docs/${EMPTY_PLACEHOLDER}`),
+      ...files.map((file) => ({ ...file, name: `docs/${file.name}` })),
+    ]
+    const requestedCursors = mockPaginatedListing(listing, 'docs')
 
     addAPIMock({
       method: 'post',
@@ -285,7 +388,7 @@ describe('fetchMoreFolderContents', () => {
     // Creating the folder uploads its own placeholder, which lists as a folder in `docs`
     mswServer.use(
       http.post(`${clientEndpoint}/storage/v1/object/*`, () => {
-        listing.splice(1, 0, { ...makeObject('aaa-new'), id: null, metadata: null })
+        listing.push(makeObject('docs/aaa-new/'))
         return HttpResponse.json({ Key: 'bucket-a/docs/aaa-new/.emptyFolderPlaceholder' })
       })
     )
@@ -293,14 +396,24 @@ describe('fetchMoreFolderContents', () => {
       method: 'delete',
       path: '/platform/storage/:ref/buckets/:id/objects',
       response: () => {
-        listing.shift()
+        listing.splice(
+          listing.findIndex((entry) => entry.name === `docs/${EMPTY_PLACEHOLDER}`),
+          1
+        )
         return HttpResponse.json([])
       },
     })
 
     const state = createState(makeBucket('bucket-a'), clientEndpoint)
     state.columns = [
-      { id: null, name: 'bucket-a', path: '', status: STORAGE_ROW_STATUS.READY, items: [] },
+      {
+        id: null,
+        name: 'bucket-a',
+        path: '',
+        status: STORAGE_ROW_STATUS.READY,
+        items: [],
+        cursor: null,
+      },
     ]
     state.openedFolders = [
       {
@@ -330,20 +443,117 @@ describe('fetchMoreFolderContents', () => {
       'aaa-new',
       ...files.map((file) => file.name),
     ])
-    expect(requestedOffsets).toEqual([0, PAGE_SIZE])
+    expect(requestedCursors).toEqual([undefined, `docs/${files[PAGE_SIZE - 2].name}`])
   })
 
-  it('pages by the visible item count when the folder has no placeholder', async () => {
+  it('follows the cursor until the listing is exhausted', async () => {
     const files = Array.from({ length: 450 }, (_, i) =>
       makeObject(`file-${String(i).padStart(3, '0')}.txt`)
     )
-    const requestedOffsets = mockPaginatedListing(files)
+    const requestedCursors = mockPaginatedListing(files)
 
     const state = createState(makeBucket('bucket-a'))
     const names = await loadAllPages(state)
 
     expect(names).toEqual(files.map((f) => f.name))
-    expect(requestedOffsets).toEqual([0, PAGE_SIZE, PAGE_SIZE * 2])
+    expect(requestedCursors).toEqual([
+      undefined,
+      files[PAGE_SIZE - 1].name,
+      files[PAGE_SIZE * 2 - 1].name,
+    ])
+  })
+
+  function makeReadyColumn(overrides: Partial<StorageColumn> = {}): StorageColumn {
+    return {
+      id: 'bucket-a',
+      name: 'bucket-a',
+      path: '',
+      status: STORAGE_ROW_STATUS.READY,
+      items: [],
+      hasMoreItems: true,
+      cursor: 'cursor-1',
+      ...overrides,
+    }
+  }
+
+  it('sends the column cursor and appends the next page', async () => {
+    let requestBody: any
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+      response: async ({ request }) => {
+        requestBody = await request.json()
+        return HttpResponse.json<StorageObjectsPage>({
+          folders: [],
+          objects: [
+            {
+              id: 'f2',
+              name: 'page2.png',
+              created_at: '2024-01-01T00:00:00Z',
+              updated_at: '2024-01-01T00:00:00Z',
+              last_accessed_at: '2024-01-01T00:00:00Z',
+              metadata: null,
+            },
+          ],
+          hasNext: false,
+        })
+      },
+    })
+
+    const state = createState(makeBucket('bucket-a'))
+    const column = makeReadyColumn()
+    state.columns = [column]
+
+    await state.fetchMoreFolderContents({ index: 0, column })
+
+    expect(requestBody.cursor).toBe('cursor-1')
+    expect(state.columns[0].items.map((item) => item.name)).toEqual(['page2.png'])
+    expect(state.columns[0].hasMoreItems).toBe(false)
+    expect(state.columns[0].cursor).toBeNull()
+  })
+
+  it('drops a page that resolves after the column was replaced', async () => {
+    let releaseListing: (() => void) | undefined
+    const listingReleased = new Promise<void>((resolve) => {
+      releaseListing = resolve
+    })
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+      response: async () => {
+        await listingReleased
+        return HttpResponse.json<StorageObjectsPage>({
+          folders: [],
+          objects: [
+            {
+              id: 'stale',
+              name: 'stale.png',
+              created_at: '2024-01-01T00:00:00Z',
+              updated_at: '2024-01-01T00:00:00Z',
+              last_accessed_at: '2024-01-01T00:00:00Z',
+              metadata: null,
+            },
+          ],
+          hasNext: false,
+        })
+      },
+    })
+
+    const state = createState(makeBucket('bucket-a'))
+    const originalColumn = makeReadyColumn()
+    state.columns = [originalColumn]
+
+    const loadMore = state.fetchMoreFolderContents({ index: 0, column: originalColumn })
+
+    // A refresh replaces the column (new cursor) while the load-more request is in flight
+    state.columns = [makeReadyColumn({ cursor: 'cursor-2', hasMoreItems: false })]
+
+    releaseListing?.()
+    await loadMore
+
+    expect(state.columns[0].items).toHaveLength(0)
+    expect(state.columns[0].isLoadingMoreItems).toBe(false)
+    expect(state.columns[0].cursor).toBe('cursor-2')
   })
 })
 
@@ -365,7 +575,14 @@ describe('selectRangeItems', () => {
   function createStateWithColumn(items: StorageItem[]) {
     const state = createState(makeBucket('bucket-a'))
     state.columns = [
-      { id: null, name: 'bucket-a', path: '', status: STORAGE_ROW_STATUS.READY, items },
+      {
+        id: null,
+        name: 'bucket-a',
+        path: '',
+        status: STORAGE_ROW_STATUS.READY,
+        items,
+        cursor: null,
+      },
     ]
     return state
   }
@@ -390,5 +607,84 @@ describe('selectRangeItems', () => {
     state.selectRangeItems(0, 'archived-only')
 
     expect(state.selectedItems.map((item) => item.id)).toEqual(['a'])
+  })
+})
+
+describe('getAllItemsAlongFolder', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('follows cursor pages and recurses into subfolders, dropping full paths to bare names', async () => {
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+      response: async ({ request }) => {
+        const { prefix, cursor } = (await request.json()) as { prefix: string; cursor?: string }
+        if (prefix === 'root/') {
+          if (!cursor) {
+            return HttpResponse.json<StorageObjectsPage>({
+              folders: [{ name: 'root/inner/' }],
+              objects: [
+                {
+                  id: 'f1',
+                  name: 'root/a.png',
+                  created_at: '2024-01-01T00:00:00Z',
+                  updated_at: '2024-01-01T00:00:00Z',
+                  last_accessed_at: '2024-01-01T00:00:00Z',
+                  metadata: null,
+                },
+              ],
+              hasNext: true,
+              nextCursor: 'page-2',
+            })
+          }
+          return HttpResponse.json<StorageObjectsPage>({
+            folders: [],
+            objects: [
+              {
+                id: 'f2',
+                name: 'root/b.png',
+                created_at: '2024-01-01T00:00:00Z',
+                updated_at: '2024-01-01T00:00:00Z',
+                last_accessed_at: '2024-01-01T00:00:00Z',
+                metadata: null,
+              },
+            ],
+            hasNext: false,
+          })
+        }
+        if (prefix === 'root/inner/') {
+          return HttpResponse.json<StorageObjectsPage>({
+            folders: [],
+            objects: [
+              {
+                id: 'f3',
+                name: 'root/inner/c.png',
+                created_at: '2024-01-01T00:00:00Z',
+                updated_at: '2024-01-01T00:00:00Z',
+                last_accessed_at: '2024-01-01T00:00:00Z',
+                metadata: null,
+              },
+            ],
+            hasNext: false,
+          })
+        }
+        return HttpResponse.json<StorageObjectsPage>({ folders: [], objects: [], hasNext: false })
+      },
+    })
+
+    const state = createState(makeBucket('bucket-a'))
+    const items = await state.getAllItemsAlongFolder({ name: 'root', columnIndex: 0 })
+
+    expect(
+      items
+        .map((item) => ({ name: item.name, prefix: item.prefix }))
+        .sort((a, b) => a.name.localeCompare(b.name))
+    ).toEqual([
+      { name: 'a.png', prefix: 'root' },
+      { name: 'b.png', prefix: 'root' },
+      { name: 'c.png', prefix: 'root/inner' },
+    ])
   })
 })
