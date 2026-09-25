@@ -1,3 +1,5 @@
+import type { components } from 'api-types'
+
 import { STORAGE_ROW_STATUS, STORAGE_ROW_TYPES } from './Storage.constants'
 import { PolicyFormField } from './StoragePolicies/StoragePolicies.types'
 
@@ -11,12 +13,10 @@ export interface StorageColumn {
   path: string
   status: string
   items: StorageItem[]
-  // Objects the API returned for this column that are hidden from `items`
-  // (e.g. .emptyFolderPlaceholder). The next page offset is items.length plus this, so
-  // local additions and removals to `items` keep the offset in step with the server.
-  hiddenItemsCount?: number
   hasMoreItems?: boolean
   isLoadingMoreItems?: boolean
+  /** list-v2 cursor for the next page; null once exhausted or before the first page loads */
+  cursor: string | null
 }
 
 export interface StorageItem {
@@ -46,3 +46,11 @@ export interface StorageItemMetadata {
   lastModified: string
   mimetype: string
 }
+
+/** A folder entry as returned by the storage list-v2 endpoint's `folders` array */
+export type StorageObjectV2Folder =
+  components['schemas']['StorageListResponseV2_Output']['folders'][number]
+
+/** A file entry as returned by the storage list-v2 endpoint's `objects` array */
+export type StorageObjectV2Object =
+  components['schemas']['StorageListResponseV2_Output']['objects'][number]
