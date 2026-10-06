@@ -159,7 +159,7 @@ services:
 
       # JSON array of signing JWKs (EC private + legacy symmetric)
       # For Podman, use: GOTRUE_JWT_KEYS: ${JWT_KEYS}
-      #GOTRUE_JWT_KEYS: ${JWT_KEYS:-[]}
+      GOTRUE_JWT_KEYS: ${JWT_KEYS:-[]}
 
       GOTRUE_JWT_ISSUER: ${API_EXTERNAL_URL}
 
@@ -330,7 +330,7 @@ services:
 
       # JWKS for token verification (EC public + legacy symmetric).
       # For Podman, use: API_JWT_JWKS: ${JWT_JWKS}
-      #API_JWT_JWKS: ${JWT_JWKS:-{"keys":[]}}
+      API_JWT_JWKS: ${JWT_JWKS:-{"keys":[]}}
 
       SECRET_KEY_BASE: ${SECRET_KEY_BASE}
       METRICS_JWT_SECRET: ${JWT_SECRET}
@@ -391,7 +391,7 @@ services:
 
       # JWKS for token verification (EC public + legacy symmetric).
       # For Podman, use: JWT_JWKS: ${JWT_JWKS}
-      #JWT_JWKS: ${JWT_JWKS:-{"keys":[]}}
+      JWT_JWKS: ${JWT_JWKS:-{"keys":[]}}
 
       DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}
       STORAGE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL}
@@ -494,7 +494,7 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       # JWKS for token verification (EC public + legacy symmetric).
       # For Podman, use: SUPABASE_JWKS: ${JWT_JWKS}
-      #SUPABASE_JWKS: ${JWT_JWKS:-{"keys":[]}}
+      SUPABASE_JWKS: ${JWT_JWKS:-{"keys":[]}}
 
       SUPABASE_URL: http://api-gw:8000
       SUPABASE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL}
@@ -517,6 +517,32 @@ services:
         "--main-service",
         "/home/deno/functions/main"
       ]
+
+  # Custom service, routed by the API gateway at /new-feature/v1/
+  new-feature:
+    container_name: supabase-new-feature
+    build:
+      context: ../../new-feature
+    image: new-feature:local
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://127.0.0.1:3000/health"
+        ]
+      timeout: 5s
+      interval: 5s
+      retries: 3
+    environment:
+      PORT: 3000
+      # For verifying Supabase JWTs in the service
+      JWT_SECRET: ${JWT_SECRET}
+      SUPABASE_JWKS_URL: http://auth:9999/.well-known/jwks.json
 
   # Comment out everything below this point if you are using an external Postgres database
   db:
