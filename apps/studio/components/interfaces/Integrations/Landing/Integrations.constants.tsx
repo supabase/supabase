@@ -543,6 +543,40 @@ const SUPABASE_INTEGRATIONS: Array<IntegrationDefinition> = [
       return null
     },
   },
+  {
+    id: 'sentry',
+    type: 'custom' as const,
+    source: 'Official' as const, // or 'Partner' if you'd rather not claim it's built by Supabase
+    status: 'alpha' as const,
+    requiredExtensions: ['vault'],
+    name: 'Sentry',
+    icon: ({ className, ...props } = {}) => (
+      <Image
+        fill
+        src={`${BASE_PATH}/img/icons/sentry-icon.svg`}
+        alt="Sentry Logo"
+        className={cn('p-2', className)}
+        {...props}
+      />
+    ),
+    description: 'Connect your Sentry to catch errors, trace performance, and fix broken agents ',
+    docsUrl: 'https://docs.sentry.io/',
+    siteUrl: 'https://sentry.io/',
+    author: authorSupabase,
+    navigation: [{ route: 'overview', label: 'Overview' }],
+    navigate: ({ pageId = 'overview' }) => {
+      if (pageId === 'overview') {
+        return dynamic(
+          () =>
+            import('@/components/interfaces/Integrations/Sentry/OverviewTab').then(
+              (mod) => mod.SentryOverviewTab
+            ),
+          { loading: Loading }
+        )
+      }
+      return null
+    },
+  },
 ] as const
 
 const WRAPPER_INTEGRATIONS: Array<IntegrationDefinition> = WRAPPERS.map((w) => {
