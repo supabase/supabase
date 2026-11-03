@@ -1,0 +1,47 @@
+---
+title: 'Deploy with Kubernetes'
+description: 'Follow the community guides to deploy Supabase on Kubernetes with Helm, open Studio, verify your API key, and connect your application to the project.'
+---
+
+Run Supabase on your own Kubernetes cluster with the community-maintained Supabase Operator. By default, the operator provisions Postgres, generates credentials, and keeps your services in sync with your configuration.
+
+<Admonition type="caution" title="Community support">
+
+The operator is in early development. Its API can change, and Supabase doesn't provide official support for it.
+
+</Admonition>
+
+## Prerequisites
+
+Check that you have the tools, access, and experience needed for this deployment.
+
+- A Kubernetes cluster with persistent storage.
+- Helm installed and `kubectl` configured to access the cluster.
+- Permission to install cluster-wide resources and manage namespaces.
+- Basic familiarity with Kubernetes and Helm.
+
+For detailed permissions and storage requirements, see [Before you begin](https://supabase-community.github.io/supabase-kubernetes/quick-start/#before-you-begin).
+
+By the end of this guide, you'll have a running Supabase project with its own Postgres database. You'll sign in to Supabase Studio and verify your app's publishable key.
+
+You'll access Studio and the APIs locally through port forwarding. For public access, you'll need a domain and HTTPS.
+
+## Deploy your project
+
+Follow these guides from the [Supabase Kubernetes documentation](https://supabase-community.github.io/supabase-kubernetes/) in order.
+
+1. Follow [Deploy with Helm](https://supabase-community.github.io/supabase-kubernetes/quick-start/) to install the operator once per cluster and create your first project.
+
+   Continue through **Access Supabase Studio**. Sign in to Studio with the generated credentials and leave the port forward running for the next step. If a service isn't ready, use [Troubleshooting](https://supabase-community.github.io/supabase-kubernetes/guides/troubleshooting/) to check its status.
+
+2. **Verify your publishable key.** In a second terminal, follow [API Keys](https://supabase-community.github.io/supabase-kubernetes/guides/api-keys/) to retrieve the publishable key and request your project's public Auth settings. With Auth enabled, you should receive an HTTP `200` response with the settings in JSON.
+
+   Use the project URL and publishable key in your client application. Keep the secret key on trusted servers.
+
+## Next steps
+
+Choose the guide that matches what your application needs.
+
+- [Ingress and HTTPS](https://supabase-community.github.io/supabase-kubernetes/guides/ingress-and-https/) shows how to serve Studio and the APIs over HTTPS on your own domain. Update your app to use the new project URL.
+- [Configure Auth](https://supabase-community.github.io/supabase-kubernetes/guides/configure-auth/) explains how to set up email delivery and redirect users back to your app after sign-in.
+- [Accessing Postgres](https://supabase-community.github.io/supabase-kubernetes/guides/accessing-postgres/) helps you choose a direct connection for migrations or a pooled connection through Supavisor for your app.
