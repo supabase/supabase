@@ -14,7 +14,7 @@ export interface Provider {
   properties: {
     [x: string]: {
       title: string
-      type: 'boolean' | 'string' | 'select' | 'number' | 'comma-separated-list'
+      type: 'boolean' | 'string' | 'multiline-string' | 'select' | 'number' | 'datetime' | 'comma-separated-list'
       enum: Enum[]
       show: {
         key: string
