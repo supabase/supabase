@@ -155,6 +155,11 @@ export function buildSentryClientOptions({
     // This is a whitelist on the source URL in stack frames — it drops errors from
     // browser extensions, injected scripts, third-party widgets, etc. (FE-2094)
     allowUrls: [/https?:\/\/(.*\.)?supabase\.(com|co|green|io)/],
+    // Metrics skip `beforeSend`, so mirror the consent gate `filterSentryEvent` applies to errors.
+    beforeSendMetric(metric) {
+      if (IS_PLATFORM && !hasConsented()) return null
+      return metric
+    },
     beforeBreadcrumb(breadcrumb, _hint) {
       const cleanedBreadcrumb = { ...breadcrumb }
 
