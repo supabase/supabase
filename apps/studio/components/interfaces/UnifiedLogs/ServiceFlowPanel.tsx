@@ -36,6 +36,8 @@ interface ServiceFlowPanelProps {
   setDock: (value: 'bottom' | 'right') => void
   selectedRows: ColumnSchema[]
   searchParameters: QuerySearchParamsType
+  /** Opens a log's user in place of linking to Authentication. */
+  onOpenUser?: (userId: string) => void
 }
 
 export function ServiceFlowPanel({
@@ -43,6 +45,7 @@ export function ServiceFlowPanel({
   setDock,
   selectedRows,
   searchParameters,
+  onOpenUser,
 }: ServiceFlowPanelProps) {
   const [activeTab, setActiveTab] = useState('overview')
 
@@ -150,7 +153,11 @@ export function ServiceFlowPanel({
                     />
                   )}
                   {tab === 'user' && activeLog && (
-                    <LogUser row={activeLog} searchParameters={searchParameters} />
+                    <LogUser
+                      row={activeLog}
+                      searchParameters={searchParameters}
+                      onOpenUser={onOpenUser}
+                    />
                   )}
                   {(tab === 'overview' || tab === 'raw-json') && activeLog && (
                     <LogDetail

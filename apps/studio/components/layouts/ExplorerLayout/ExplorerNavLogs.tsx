@@ -31,6 +31,7 @@ export const ExplorerNavLogs = () => {
   const pathname = useLocation({ select: (location) => location.pathname })
   const navigate = useNavigate()
   const [urlFilters] = useQueryState('filter', SEARCH_PARAMS_PARSER.filter)
+  const [userFilter] = useQueryState('user', SEARCH_PARAMS_PARSER.user)
   const isLogsTabOpen = pathname.endsWith('/explorer/logs')
 
   return (
@@ -40,7 +41,7 @@ export const ExplorerNavLogs = () => {
         className="flex flex-1 min-h-0 flex-col gap-px overflow-y-auto p-3"
       >
         {EXPLORER_LOGS_VIEWS.map((view) => {
-          const isActive = isLogsTabOpen && isLogsViewApplied(view, urlFilters)
+          const isActive = isLogsTabOpen && isLogsViewApplied(view, urlFilters, userFilter)
           const href = getLogsViewHref(ref ?? '', view)
 
           return (

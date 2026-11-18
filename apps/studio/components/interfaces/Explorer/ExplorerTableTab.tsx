@@ -55,6 +55,8 @@ type ExplorerTableTabProps = {
   entity: QueryEntityBinding
   /** The tab's saved filters and sorts. */
   tableView?: TableView
+  /** A row to open in the details once the rows load, named by primary key. */
+  pendingOpenRow?: Record<string, unknown>
   rowLimit: number
   result?: QueryResult
   onResultChange: (result: QueryResult) => void
@@ -140,6 +142,7 @@ const ExplorerTableView = ({
   id,
   entity,
   tableView = EMPTY_TABLE_VIEW,
+  pendingOpenRow,
   rowLimit,
   tableEntity,
   result,
@@ -285,6 +288,20 @@ const ExplorerTableView = ({
   const name = `${entity.schema}.${entity.name}`
   const AddAction = ADD_ACTIONS_BY_RELATION[name]
   const isResultCurrent = result?.sql === tableSql
+
+  // A row asked for on the way in, such as a user opened from a log, opens in the details once
+  // the rows for the current filters have loaded and are known to be the table's.
+  const canOpenPendingRow =
+    !!pendingOpenRow && isResultCurrent && !isRunning && !workspace.editing.isLoadingTarget
+  const openPendingRow = useEffectEvent(() => {
+    if (!pendingOpenRow) return
+    const row = workspace.editing.findRow(pendingOpenRow)
+    if (row) workspace.rowSelection?.onViewRow(row)
+    explorerQueryState.clearPendingOpenRow({ id })
+  })
+  useEffect(() => {
+    if (canOpenPendingRow) openPendingRow()
+  }, [canOpenPendingRow])
 
   return (
     <ExplorerQueryViewport>

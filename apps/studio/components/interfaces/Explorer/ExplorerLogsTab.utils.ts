@@ -44,17 +44,25 @@ export const EXPLORER_LOGS_VIEWS: readonly ExplorerLogsView[] = [
   logTypeView('edge-functions', 'Edge Functions', ['edge function', 'edge function runtime']),
 ]
 
+/** Explorer's Logs tab, for anything that opens logs there rather than on the Logs page. */
+export const getExplorerLogsPath = (projectRef: string) => `/project/${projectRef}/explorer/logs`
+
 /** Where the Logs tab opens with the view's filters applied. */
 export const getLogsViewHref = (projectRef: string, view: ExplorerLogsView) =>
-  serializeUnifiedLogsSearchParams(`/project/${projectRef}/explorer/logs`, {
+  serializeUnifiedLogsSearchParams(getExplorerLogsPath(projectRef), {
     filter: view.filters.length > 0 ? logsFiltersToUrlParams([...view.filters]) : null,
   })
 
 /**
- * Whether the URL's filters are exactly the view's, in any order. Once someone changes them, no
- * view is current, the same as a modified saved view on the Logs page.
+ * Whether the URL's filters are exactly the view's, in any order. Once someone changes them, or
+ * narrows them to a user, no view is current, the same as a modified saved view on the Logs page.
  */
-export const isLogsViewApplied = (view: ExplorerLogsView, urlFilters: readonly string[] | null) => {
+export const isLogsViewApplied = (
+  view: ExplorerLogsView,
+  urlFilters: readonly string[] | null,
+  userFilter?: string | null
+) => {
+  if (userFilter) return false
   const viewFilters = new Set(logsFiltersToUrlParams([...view.filters]))
   const current = new Set(urlFilters ?? [])
   return viewFilters.size === current.size && [...viewFilters].every((f) => current.has(f))

@@ -128,6 +128,8 @@ interface UnifiedLogsProps {
   columnPreferencesKey?: string
   /** Lays out the filter bar and actions in place of the default toolbar row. */
   renderToolbar?: (slots: UnifiedLogsToolbarSlots) => ReactNode
+  /** Opens a log's user in place of linking to Authentication. */
+  onOpenUser?: (userId: string) => void
 }
 
 export const UnifiedLogs = ({
@@ -136,6 +138,7 @@ export const UnifiedLogs = ({
   offeredFilters,
   renderToolbar,
   columnPreferencesKey,
+  onOpenUser,
 }: UnifiedLogsProps) => {
   useResetFocus()
 
@@ -852,6 +855,7 @@ export const UnifiedLogs = ({
                       setDock={setDock}
                       selectedRows={selectedRows.map((row) => row.original)}
                       searchParameters={searchParameters}
+                      onOpenUser={onOpenUser}
                     />
                   </>
                 )}

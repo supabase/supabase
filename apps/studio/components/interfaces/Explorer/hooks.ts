@@ -1,7 +1,13 @@
 import { useRouter } from 'next/router'
 import { useEffect, useEffectEvent, useState } from 'react'
 
-import { buildEntitySelectSql, entityQueryId, type QueryEntityBinding } from './entityQuery.utils'
+import {
+  AUTH_USERS_ENTITY,
+  buildEntitySelectSql,
+  entityQueryId,
+  type QueryEntityBinding,
+  type TableView,
+} from './entityQuery.utils'
 import { useNotebookQuery } from '@/data/content/notebooks/notebook-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -232,7 +238,18 @@ export const useOpenEntityQuery = () => {
   const router = useRouter()
   const { data: project } = useSelectedProjectQuery()
 
-  const openEntityQuery = (entity: QueryEntityBinding) => {
+  const openEntityQuery = (
+    entity: QueryEntityBinding,
+    {
+      filters,
+      openRow,
+    }: {
+      /** Replaces the table's filters, keeping its sorts. */
+      filters?: TableView['filters']
+      /** A row to open in the details once the rows load, named by primary key. */
+      openRow?: Record<string, unknown>
+    } = {}
+  ) => {
     if (!project) return console.error('Project is required')
 
     const id = entityQueryId(entity)
@@ -249,12 +266,36 @@ export const useOpenEntityQuery = () => {
       })
     }
 
+    if (filters) {
+      const draft = explorerQueryState.drafts[id]
+      const sorts = draft?._tag === 'database' ? (draft.tableView?.sorts ?? []) : []
+      explorerQueryState.setTableView({ id, tableView: { filters, sorts: [...sorts] } })
+    }
+    if (openRow) explorerQueryState.setPendingOpenRow({ id, rowIdentifiers: openRow })
+
     router.push(`/project/${project.ref}/explorer/query/${id}`)
 
     return id
   }
 
   return { openEntityQuery }
+}
+
+/**
+ * Opens Users on one user, such as the one behind a log: the Users tab filtered to them, with
+ * their details open. Filtering, rather than finding them in the list, means they're there
+ * however many users the project has; clearing the filter shows the rest.
+ */
+export const useOpenUser = () => {
+  const { openEntityQuery } = useOpenEntityQuery()
+
+  const openUser = (userId: string) =>
+    openEntityQuery(AUTH_USERS_ENTITY, {
+      filters: [{ column: 'id', operator: '=', value: userId }],
+      openRow: { id: userId },
+    })
+
+  return { openUser }
 }
 
 export const useOpenSchemaVisualizer = () => {

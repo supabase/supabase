@@ -148,6 +148,7 @@ export const ExplorerQueryTab = () => {
         entity={{ ...draft.entity }}
         // A plain copy of the stored view, which the snapshot hands out read-only.
         tableView={draft.tableView ? tableViewSchema.parse(draft.tableView) : undefined}
+        pendingOpenRow={draft.pendingOpenRow ? { ...draft.pendingOpenRow } : undefined}
         rowLimit={draft.rowLimit}
         result={result}
         onResultChange={handleResultChange}

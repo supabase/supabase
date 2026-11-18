@@ -17,15 +17,14 @@ import {
   type ExplorerSection,
 } from './ExplorerLayout.constants'
 import { ExplorerSqlEditorFooter } from './ExplorerSqlEditorFooter'
-import { entityQueryId } from '@/components/interfaces/Explorer/entityQuery.utils'
+import {
+  AUTH_USERS_ENTITY,
+  entityQueryId,
+} from '@/components/interfaces/Explorer/entityQuery.utils'
 import { useCreateQuery, useOpenEntityQuery } from '@/components/interfaces/Explorer/hooks'
 import { useContentCountQuery } from '@/data/content/content-count-query'
-import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useAiAssistantChatList } from '@/state/ai-assistant-state'
-
-/** Users are `auth.users`, opened like any other table rather than as a page of their own. */
-const AUTH_USERS = { schema: 'auth', name: 'users', type: ENTITY_TYPE.TABLE }
 
 const ExplorerSectionRow = ({
   section: { level, label, icon: Icon },
@@ -58,7 +57,7 @@ export const ExplorerNavHome = ({
 
   const { createQuery } = useCreateQuery()
   const { openEntityQuery } = useOpenEntityQuery()
-  const isUsersOpen = id === entityQueryId(AUTH_USERS)
+  const isUsersOpen = id === entityQueryId(AUTH_USERS_ENTITY)
 
   const chats = useAiAssistantChatList()
   const isLogsEnabled = useIsFeatureEnabled('logs:all')
@@ -89,7 +88,7 @@ export const ExplorerNavHome = ({
           tabIndex={0}
           aria-current={isUsersOpen ? 'page' : undefined}
           className={rowClassName(isUsersOpen)}
-          onClick={() => openEntityQuery(AUTH_USERS)}
+          onClick={() => openEntityQuery(AUTH_USERS_ENTITY)}
         >
           <Auth size={14} className="shrink-0" />
           <span className="flex-1 text-left">Users</span>

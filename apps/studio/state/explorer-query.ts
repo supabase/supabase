@@ -51,6 +51,11 @@ export type DatabaseQueryDraft = ExplorerQueryDraftBase &
     entity?: QueryEntityBinding
     /** A table tab's filters and sorts, kept with the draft so they survive switching tabs. */
     tableView?: TableView
+    /**
+     * A row to open in the details once the table's rows load, named by primary key, such as
+     * a user opened from a log. Cleared once the rows arrive, whether or not they include it.
+     */
+    pendingOpenRow?: Record<string, unknown>
   }
 
 export type LogsQueryDraft = ExplorerQueryDraftBase &
@@ -402,6 +407,24 @@ export const createExplorerQueryState = (storage: StorageLike = safeLocalStorage
 
       state.drafts[id] = { ...draft, tableView, updatedAt: Date.now() }
       persistDraft(state.drafts[id])
+    },
+
+    /** Asks a table tab to open a row in its details once its rows load. Not persisted. */
+    setPendingOpenRow: ({
+      id,
+      rowIdentifiers,
+    }: {
+      id: string
+      rowIdentifiers: Record<string, unknown>
+    }) => {
+      const draft = state.drafts[id]
+      if (draft?._tag !== 'database' || !draft.entity) return
+      draft.pendingOpenRow = rowIdentifiers
+    },
+
+    clearPendingOpenRow: ({ id }: { id: string }) => {
+      const draft = state.drafts[id]
+      if (draft?._tag === 'database') draft.pendingOpenRow = undefined
     },
 
     flushPendingPersistence: ({ projectRef }: { projectRef?: string } = {}) => {

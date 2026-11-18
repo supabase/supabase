@@ -43,7 +43,8 @@ const listRow = (id: string, timestamp: string, pathname: string): UnifiedLogsQu
 
 function renderRecentLogs(
   rows: UnifiedLogsQueryRow[],
-  nextUserRows?: Promise<UnifiedLogsQueryRow[]>
+  nextUserRows?: Promise<UnifiedLogsQueryRow[]>,
+  { logsPathname }: { logsPathname?: string } = {}
 ) {
   const queries: string[] = []
   addAPIMock({
@@ -64,7 +65,7 @@ function renderRecentLogs(
       value={{ configcat: { otelUnifiedLogs: true }, posthog: {}, hasLoaded: true }}
     >
       <FeaturePreviewContextProvider>
-        <UserRecentLogs userId={userId} />
+        <UserRecentLogs userId={userId} logsPathname={logsPathname} />
       </FeaturePreviewContextProvider>
     </FeatureFlagContext.Provider>
   )
@@ -102,6 +103,26 @@ describe('UserRecentLogs', () => {
     const logsUrl = new URL(routerMock.asPath, 'http://localhost')
     expect(logsUrl.searchParams.get('user')).toBe(USER_ID)
     expect(logsUrl.searchParams.has('id')).toBe(false)
+  })
+
+  it("opens the user's logs where the host keeps them, such as Explorer's Logs tab", async () => {
+    renderRecentLogs(
+      [listRow('log-1', '2026-01-02T09:00:00.000000', '/rest/v1/todos')],
+      undefined,
+      { logsPathname: '/project/default/explorer/logs' }
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: 'View more in Logs' }))
+    const logsUrl = new URL(routerMock.asPath, 'http://localhost')
+    expect(logsUrl.pathname).toBe('/project/default/explorer/logs')
+    expect(logsUrl.searchParams.get('user')).toBe(USER_ID)
+
+    // A log opened from the list goes there too, rather than leaving for the Logs page.
+    routerMock.setCurrentUrl('/project/default/logs')
+    await userEvent.click(await screen.findByText('/rest/v1/todos'))
+    const logUrl = new URL(routerMock.asPath, 'http://localhost')
+    expect(logUrl.pathname).toBe('/project/default/explorer/logs')
+    expect(logUrl.searchParams.get('id')).toBe('log-1')
   })
 
   it('shows an empty state when the user has no recent logs', async () => {

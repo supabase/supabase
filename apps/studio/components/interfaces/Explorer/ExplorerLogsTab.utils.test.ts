@@ -42,4 +42,9 @@ describe('isLogsViewApplied', () => {
   it('treats no filters in the URL as All logs', () => {
     expect(isLogsViewApplied(view('all'), null)).toBe(true)
   })
+
+  it('marks no view current while the logs are narrowed to a user, since no view is just theirs', () => {
+    expect(isLogsViewApplied(view('all'), null, 'user-1')).toBe(false)
+    expect(isLogsViewApplied(view('errors'), ['level:eq:error'], 'user-1')).toBe(false)
+  })
 })

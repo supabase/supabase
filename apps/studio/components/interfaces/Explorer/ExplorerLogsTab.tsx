@@ -6,6 +6,7 @@ import { cn } from 'ui'
 
 import { ExplorerQueryViewport } from './ExplorerQuery'
 import { ExplorerToolbar, ExplorerToolbarAction, ExplorerToolbarActions } from './ExplorerToolbar'
+import { useOpenUser } from './hooks'
 import { DownloadLogsButton } from '@/components/interfaces/UnifiedLogs/components/DownloadLogsButton'
 import { UnifiedLogs } from '@/components/interfaces/UnifiedLogs/UnifiedLogs'
 import { SEARCH_PARAMS_PARSER } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.constants'
@@ -75,6 +76,7 @@ const ExplorerLogsToolbar = ({
 export const ExplorerLogsTab = () => {
   const { ref } = useParams()
   const tabs = useTabsStateSnapshot()
+  const { openUser } = useOpenUser()
   const searchStr = useLocation({ select: (location) => location.searchStr })
 
   const registerTab = useEffectEvent(() => {
@@ -99,6 +101,8 @@ export const ExplorerLogsTab = () => {
         hasFilterSideBar={false}
         columnPreferencesKey="explorer-logs"
         renderToolbar={(slots) => <ExplorerLogsToolbar {...slots} />}
+        // A log's user opens in the Users tab, beside the logs, rather than leaving Explorer.
+        onOpenUser={openUser}
       />
     </ExplorerQueryViewport>
   )

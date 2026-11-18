@@ -76,12 +76,14 @@ function renderUser(
     flag = true,
     search = createUnifiedLogsSearch(),
     failTimeline = false,
+    onOpenUser,
   }: {
     timeline?: TimelineRow[]
     users?: User[]
     flag?: boolean | null
     search?: QuerySearchParamsType
     failTimeline?: boolean
+    onOpenUser?: (userId: string) => void
   } = {}
 ) {
   const logQueries: string[] = []
@@ -151,7 +153,7 @@ function renderUser(
       }}
     >
       <FeaturePreviewContextProvider>
-        <LogUser row={log} searchParameters={search} />
+        <LogUser row={log} searchParameters={search} onOpenUser={onOpenUser} />
       </FeaturePreviewContextProvider>
     </FeatureFlagContext.Provider>,
     {
@@ -195,6 +197,20 @@ describe('LogUser', () => {
       'href',
       `${deployment.basePath}/project/default/auth/users?show=${USER_ID}`
     )
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+  })
+
+  it('opens the user in place, rather than leaving for Authentication, when the host can', async () => {
+    const onOpenUser = vi.fn()
+    const { queryClient } = renderUser(
+      { ...baseLog, auth_user: USER_ID },
+      { users: [user], onOpenUser }
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Open in Users' }))
+
+    expect(onOpenUser).toHaveBeenCalledWith(USER_ID)
+    expect(screen.queryByRole('link', { name: 'Open in Authentication' })).not.toBeInTheDocument()
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
   })
 

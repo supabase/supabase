@@ -22,6 +22,13 @@ export const queryEntityBindingSchema = z.object({
 
 export type QueryEntityBinding = z.infer<typeof queryEntityBindingSchema>
 
+/** Users are `auth.users`, opened like any other table rather than as a page of their own. */
+export const AUTH_USERS_ENTITY: QueryEntityBinding = {
+  schema: 'auth',
+  name: 'users',
+  type: ENTITY_TYPE.TABLE,
+}
+
 /**
  * Deterministic draft id for an entity, so clicking the same table twice returns to the one
  * tab — and to whatever the user had edited in it — rather than stacking up new drafts.

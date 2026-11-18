@@ -1,7 +1,9 @@
+import { useParams } from 'common'
 import { useState } from 'react'
 import { Tabs, TabsContent, TabsIndicator, TabsList, TabsTrigger } from 'ui'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { getExplorerLogsPath } from '../ExplorerLogsTab.utils'
 import { GenericRowDetails } from './GenericRowDetails'
 import type { RowDetailsProps } from './RowDetails'
 import { RowDetailsBackButton } from './RowDetailsBackButton'
@@ -24,6 +26,7 @@ type UserDetailsView = 'overview' | 'raw' | 'logs'
  * Auth API rather than writing the row, which the `auth` schema doesn't allow anyway.
  */
 export const UserRowDetails = (props: RowDetailsProps) => {
+  const { ref: projectRef = '' } = useParams()
   const { data: project } = useSelectedProjectQuery()
   const showLogs = useIsFeatureEnabled('logs:all')
   const isOtelUnifiedLogs = useUnifiedLogsBackend()
@@ -78,7 +81,8 @@ export const UserRowDetails = (props: RowDetailsProps) => {
       {showLogs && (
         <TabsContent value="logs" className="mt-0 min-h-0 grow">
           {showRecentLogs && user.id ? (
-            <UserRecentLogs userId={user.id} />
+            // Opens in Explorer's Logs tab, beside the user, rather than leaving Explorer.
+            <UserRecentLogs userId={user.id} logsPathname={getExplorerLogsPath(projectRef)} />
           ) : (
             <UserLogs user={user} />
           )}
