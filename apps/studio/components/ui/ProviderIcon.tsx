@@ -1,3 +1,5 @@
+import { Chatgpt as ChatgptIcon, Claude as ClaudeIcon } from 'icons'
+import { FileQuestionMarkIcon } from 'lucide-react'
 import Image from 'next/image'
 import { cn } from 'ui'
 
@@ -50,9 +52,28 @@ export const IdentityProviderIcon = ({
 }: {
   display: IdentityProviderDisplay
   size?: number
-}) =>
-  display.hasMonochromeIcon ? (
-    <ProviderIcon src={display.iconPath} alt={`${display.displayName} icon`} size={size} />
-  ) : (
-    <Image src={display.iconPath} width={size} height={size} alt={`${display.displayName} icon`} />
-  )
+}) => {
+  switch (display.id) {
+    case 'chatgpt':
+      return <ChatgptIcon size={size + 4} />
+    case 'claude':
+      // [Joshen] Intentional arbitrary value for branding
+      // eslint-disable-next-line shadcn/no-arbitrary-values
+      return <ClaudeIcon size={size + 4} className="text-[#D97757]" />
+    default:
+      if (!display.iconPath) {
+        return <FileQuestionMarkIcon size={size} />
+      } else {
+        return display.hasMonochromeIcon ? (
+          <ProviderIcon src={display.iconPath} alt={`${display.displayName} icon`} size={size} />
+        ) : (
+          <Image
+            src={display.iconPath}
+            width={size}
+            height={size}
+            alt={`${display.displayName} icon`}
+          />
+        )
+      }
+  }
+}

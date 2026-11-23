@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { useIsFeatureEnabled } from './useIsFeatureEnabled'
 import {
   CHATGPT_IDENTITY_PROVIDER,
+  CLAUDE_IDENTITY_PROVIDER,
   GITHUB_IDENTITY_PROVIDER,
   type ExternalIdentityProviderConfig,
 } from '@/lib/external-identity-providers'
@@ -16,9 +17,11 @@ export function useEnabledIdentityProviders(): ExternalIdentityProviderConfig[] 
   const {
     dashboardAuthSignInWithGithub: githubEnabled,
     dashboardAuthSignInWithChatgpt: chatgptEnabled,
+    dashboardAuthSignInWithClaude: claudeEnabled,
   } = useIsFeatureEnabled([
     'dashboard_auth:sign_in_with_github',
     'dashboard_auth:sign_in_with_chatgpt',
+    'dashboard_auth:sign_in_with_claude',
   ])
 
   return useMemo(
@@ -26,7 +29,8 @@ export function useEnabledIdentityProviders(): ExternalIdentityProviderConfig[] 
       [
         githubEnabled && GITHUB_IDENTITY_PROVIDER,
         chatgptEnabled && CHATGPT_IDENTITY_PROVIDER,
+        claudeEnabled && CLAUDE_IDENTITY_PROVIDER,
       ].filter((p): p is ExternalIdentityProviderConfig => Boolean(p)),
-    [githubEnabled, chatgptEnabled]
+    [githubEnabled, chatgptEnabled, claudeEnabled]
   )
 }
