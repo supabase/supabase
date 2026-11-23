@@ -63,7 +63,7 @@ export const AuthenticationError = () => {
         <Admonition
           type="default"
           title="An account already exists with this email"
-          description={`Sign in to connect your account with ${provider} under your account security settings.`}
+          description={`Sign in with your existing method, then connect ${provider} in your account security settings.`}
         />
       </motion.div>
     )

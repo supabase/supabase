@@ -13,6 +13,8 @@ import { toast } from 'sonner'
 import { GOTRUE_ERRORS, IS_PLATFORM } from './constants'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 
+const ERRORS_TO_SKIP_TOASTS = ['provider_email_needs_verification', 'email_exists']
+
 const AuthErrorToaster = ({ children }: PropsWithChildren) => {
   const error = useAuthError()
 
@@ -28,7 +30,7 @@ const AuthErrorToaster = ({ children }: PropsWithChildren) => {
 
       if (
         isAuthImplicitGrantRedirectError(error) &&
-        error.details?.code === 'provider_email_needs_verification'
+        ERRORS_TO_SKIP_TOASTS.includes(error.details?.code ?? '')
       ) {
         // [Joshen] Don't show an error toast in this case, should be handled in the UI
         return
