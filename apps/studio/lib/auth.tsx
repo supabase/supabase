@@ -1,3 +1,4 @@
+import { isAuthImplicitGrantRedirectError } from '@supabase/auth-js'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   AuthProvider as AuthProviderInternal,
@@ -22,6 +23,14 @@ const AuthErrorToaster = ({ children }: PropsWithChildren) => {
         toast.error(
           'Please verify your email on GitHub first, then reach out to us at support@supabase.io to log into the dashboard'
         )
+        return
+      }
+
+      if (
+        isAuthImplicitGrantRedirectError(error) &&
+        error.details?.code === 'provider_email_needs_verification'
+      ) {
+        // [Joshen] Don't show an error toast in this case, should be handled in the UI
         return
       }
 
