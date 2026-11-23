@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { Button } from 'ui'
 
-import { AuthError } from '@/components/interfaces/SignIn/AuthError'
+import { AuthenticationError } from '@/components/interfaces/SignIn/AuthenticationError'
 import { SignInForm } from '@/components/interfaces/SignIn/SignInForm'
 import { SignInOptions } from '@/components/interfaces/SignIn/SignInOptions'
 import { SignInWithExternalProvider } from '@/components/interfaces/SignIn/SignInWithExternalProvider'
@@ -90,7 +90,7 @@ function SignInPage() {
 
     return (
       <div className="flex flex-col gap-5">
-        <AuthError />
+        <AuthenticationError />
         <SignInWithExternalProvider provider={focusProvider} />
         {hasOtherOptions &&
           (showOtherOptions ? (
@@ -116,7 +116,7 @@ function SignInPage() {
   return (
     <>
       <div className="flex flex-col gap-5">
-        <AuthError />
+        <AuthenticationError />
         <SignInOptions providers={signInProviders} />
         {signInWithEmailEnabled && <SignInForm />}
       </div>

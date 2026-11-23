@@ -16,22 +16,26 @@ function extractCustomProviderFromMessage(message: string): string | undefined {
   return message.match(/custom:([\w-]+)/i)?.[1]
 }
 
-function getProviderName(authError: SupabaseAuthError) {
+function getProviderName(authError: SupabaseAuthError | null) {
+  if (!authError) return undefined
   const rawProvider = extractCustomProviderFromMessage(authError?.message)
   return PROVIDER_NAME[rawProvider?.toLowerCase() ?? ''] ?? 'your provider'
 }
 
-export const AuthError = () => {
+export const AuthenticationError = () => {
   const authError = useAuthError()
+  const provider = getProviderName(authError)
 
   const isVerificationError =
     isAuthImplicitGrantRedirectError(authError) &&
     authError.details?.code === 'provider_email_needs_verification'
 
+  const isEmailExistsError =
+    isAuthImplicitGrantRedirectError(authError) && authError.details?.code === 'email_exists'
+
   if (!authError) return null
 
   if (isVerificationError) {
-    const provider = getProviderName(authError)
     return (
       <motion.div
         initial={{ opacity: 0 }}
@@ -43,6 +47,23 @@ export const AuthError = () => {
           type="success"
           title="Check your email"
           description={`We sent a confirmation email to finish signing up with ${provider}. It expires in 10 minutes.`}
+        />
+      </motion.div>
+    )
+  }
+
+  if (isEmailExistsError) {
+    return (
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.5 }}
+        className="w-full"
+      >
+        <Admonition
+          type="default"
+          title="An account already exists with this email"
+          description={`Sign in to connect your account with ${provider} under your account security settings.`}
         />
       </motion.div>
     )
