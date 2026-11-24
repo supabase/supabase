@@ -508,6 +508,8 @@ services:
       # Secrets for custom functions
       ONESIGNAL_API_KEY: ${ONESIGNAL_API_KEY:-}
       ONESIGNAL_API_APP_ID: ${ONESIGNAL_API_APP_ID}
+      FIREBASE_SERVICE_ACCOUNT: ${FIREBASE_SERVICE_ACCOUNT}
+      MICKEY: ${MICKEY}
       # TODO: Allow configuring VERIFY_JWT per function.
       VERIFY_JWT: "${FUNCTIONS_VERIFY_JWT}"
     command:

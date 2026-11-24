@@ -1,5 +1,6 @@
 {
   "imports": {
+    "@hono/hono": "jsr:@hono/hono@^4",
     "@onesignal/node-onesignal": "npm:@onesignal/node-onesignal@^5.19.0",
     "@supabase/functions-js": "jsr:@supabase/functions-js@^2",
     "@supabase/server": "npm:@supabase/server@^1",
