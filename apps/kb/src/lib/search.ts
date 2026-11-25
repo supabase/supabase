@@ -48,7 +48,6 @@ export function reshapeKbResult(row: unknown): DocsSearchV2Result | null {
     anchor: headingLevel && headingLevel >= 2 ? slugHeading(heading) : undefined,
     title,
     heading,
-    headingLevel,
     excerpt: row.excerpt as string,
     headingPath,
     score: row.score as number,

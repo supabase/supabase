@@ -19,7 +19,6 @@ describe('reshapeKbResult', () => {
       anchor: 'export-your-data',
       title: row.title,
       heading: row.heading,
-      headingLevel: 2,
       excerpt: row.excerpt,
       headingPath: row.headingPath,
       score: 0.8,
