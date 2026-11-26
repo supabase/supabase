@@ -2196,6 +2196,10 @@ export interface StudioPricingPlanCtaClickedEvent {
      */
     currentPlan?: string
     /**
+     * Whether the redesigned plan change screen is enabled for this user. Remove with the legacy dialog.
+     */
+    planUpdateRedesignEnabled: boolean
+    /**
      * Tracks how user landed on the Pricing side panel, e.g. diskManagementPanelDiskSize, backupsRestoreToNewProject
      */
     origin?: string
@@ -3052,7 +3056,7 @@ export interface ProjectLifecycleActionSubmittedEvent {
     /**
      * Where the action was confirmed from
      */
-    source: 'settings_general' | 'project_layout_paused'
+    source: 'settings_general' | 'project_layout_paused' | 'project_home'
   }
   groups: TelemetryGroups
 }
@@ -3285,11 +3289,12 @@ export interface HomeActivityStatClickedEvent {
     /**
      * The type of activity stat clicked
      */
-    stat_type: 'migrations' | 'backups' | 'branches'
+    stat_type: 'compute' | 'github' | 'migrations' | 'backups' | 'branches'
     /**
-     * The current value of the stat
+     * The current value of the stat: the number of migrations, backups or branches,
+     * or 1 if a GitHub repository is connected and 0 if not. Not sent for compute.
      */
-    stat_value: number
+    stat_value?: number
   }
   groups: TelemetryGroups
 }
@@ -3383,6 +3388,55 @@ export interface HomeCustomReportBlockRemovedEvent {
 }
 
 /**
+ * User copied a credential from the "Copy" popover next to the project URL on the project homepage.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}
+ */
+export interface HomeProjectCredentialCopiedEvent {
+  action: 'home_project_credential_copied'
+  properties: {
+    /**
+     * The kind of credential copied. The copied value itself is never sent.
+     */
+    credentialType: 'project_url' | 'publishable_key' | 'direct_connection_string' | 'cli_setup'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked the "Refresh" button of the custom report on the project homepage.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}
+ */
+export interface HomeCustomReportRefreshClickedEvent {
+  action: 'home_custom_report_refresh_clicked'
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked a notebook action in the Notebooks section on the project homepage:
+ * "New notebook", "Create your first notebook" in the empty state, or "Analyze" on a notebook.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}
+ */
+export interface HomeNotebookActionClickedEvent {
+  action: 'home_notebook_action_clicked'
+  properties: {
+    /**
+     * The action clicked: creating a new notebook, or analyzing an existing one
+     */
+    action: 'create' | 'analyze'
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * Connect section was shown to the user on the project homepage.
  *
  * @group Events
@@ -3412,7 +3466,11 @@ export interface HomeConnectActionClickedEvent {
   groups: TelemetryGroups
 }
 
-export type ConnectSheetSource = 'header_button' | 'connect_section' | 'keyboard_shortcut'
+export type ConnectSheetSource =
+  | 'header_button'
+  | 'connect_section'
+  | 'keyboard_shortcut'
+  | 'home_popover'
 
 /**
  * User opened the ConnectSheet panel.
@@ -4756,8 +4814,7 @@ export interface AccessTokenDoneButtonClickedEvent {
 
 /**
  * User clicked the "Upgrade to Pro" CTA. Fired from each CTA placement surface, with
- * `placement` identifying which one (the user dropdown, the org project-list usage card, or the
- * Free plan badge next to the organization name in the header).
+ * `placement` identifying which one (the user dropdown or the org project-list usage card).
  *
  * @group Events
  * @source studio
@@ -4765,7 +4822,7 @@ export interface AccessTokenDoneButtonClickedEvent {
 export interface UpgradeCtaClickedEvent {
   action: 'upgrade_cta_clicked'
   properties: {
-    placement: 'user_dropdown' | 'org_projects_list' | 'org_plan_badge'
+    placement: 'user_dropdown' | 'org_projects_list'
   }
   groups: Omit<TelemetryGroups, 'project'>
 }
@@ -5318,95 +5375,6 @@ export interface DatabaseSchemaVisualizerNodeMenuClickedEvent {
 }
 
 /**
- * User copied an API key with its Copy button on the API keys pages: a publishable or secret key,
- * or a legacy anon or service_role key. Keyboard copies from the key input are not counted. Not
- * fired when the copy is blocked by missing permissions or the clipboard write fails.
- *
- * @group Events
- * @source studio
- * @page /project/{ref}/settings/api-keys
- * @page /project/{ref}/settings/api-keys/legacy
- */
-export interface ApiKeyCopiedEvent {
-  action: 'api_key_copied'
-  properties: {
-    /** Which key was copied */
-    keyType: 'publishable' | 'secret' | 'legacy_anon' | 'legacy_service_role'
-  }
-  groups: TelemetryGroups
-}
-
-/**
- * User clicked to reveal a secret key (the new secret key or the legacy service_role key).
- * Publishable and legacy anon keys are always visible and don't fire this event.
- *
- * @group Events
- * @source studio
- * @page /project/{ref}/settings/api-keys
- * @page /project/{ref}/settings/api-keys/legacy
- */
-export interface ApiKeyRevealClickedEvent {
-  action: 'api_key_reveal_clicked'
-  properties: {
-    /** Which key the user revealed */
-    keyType: 'secret' | 'legacy_service_role'
-  }
-  groups: TelemetryGroups
-}
-
-/**
- * An API key was successfully created, either from the create dialog or the first-time setup.
- * The first-time setup creates a default publishable and secret key and fires once per key, so a
- * failed secret key doesn't lose the publishable key's event.
- *
- * @group Events
- * @source studio
- * @page /project/{ref}/settings/api-keys
- */
-export interface ApiKeyCreatedEvent {
-  action: 'api_key_created'
-  properties: {
-    /** Which key was created */
-    keyType: 'publishable' | 'secret'
-    /** Where the user created the key */
-    source: 'create_dialog' | 'initial_setup'
-  }
-  groups: TelemetryGroups
-}
-
-/**
- * An API key was successfully deleted after the user confirmed in the delete modal.
- *
- * @group Events
- * @source studio
- * @page /project/{ref}/settings/api-keys
- */
-export interface ApiKeyRemovedEvent {
-  action: 'api_key_removed'
-  properties: {
-    /** Which key was deleted */
-    keyType: 'publishable' | 'secret'
-  }
-  groups: TelemetryGroups
-}
-
-/**
- * Legacy JWT-based API keys (anon and service_role) were successfully disabled or re-enabled.
- *
- * @group Events
- * @source studio
- * @page /project/{ref}/settings/api-keys/legacy
- */
-export interface LegacyApiKeysUpdatedEvent {
-  action: 'legacy_api_keys_updated'
-  properties: {
-    /** Whether the legacy keys are enabled after the update */
-    enabled: boolean
-  }
-  groups: TelemetryGroups
-}
-
-/**
  * @hidden
  */
 export type TelemetryEvent =
@@ -5624,6 +5592,9 @@ export type TelemetryEvent =
   | HomeProjectUsageChartClickedEvent
   | HomeCustomReportBlockAddedEvent
   | HomeCustomReportBlockRemovedEvent
+  | HomeProjectCredentialCopiedEvent
+  | HomeCustomReportRefreshClickedEvent
+  | HomeNotebookActionClickedEvent
   | DocumentViewButtonClickedEvent
   | HipaaRequestButtonClickedEvent
   | TableCreatedEvent
@@ -5702,10 +5673,5 @@ export type TelemetryEvent =
   | HeaderUserDropdownOpenedEvent
   | HeaderLocalDropdownOpenedEvent
   | HeaderLocalVersionPopoverOpenedEvent
-  | ApiKeyCopiedEvent
-  | ApiKeyRevealClickedEvent
-  | ApiKeyCreatedEvent
-  | ApiKeyRemovedEvent
-  | LegacyApiKeysUpdatedEvent
   | WarehouseEnabledEvent
   | WarehouseDisabledEvent
