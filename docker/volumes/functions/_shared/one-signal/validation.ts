@@ -1,4 +1,5 @@
-import { corsHeaders, NotificationRequest, TargetChannel } from './models.ts'
+import { corsHeaders, NotificationRequest, PushNotificationRequestV2, StringMap, TargetChannel } from './models.ts'
+import { Rules, validate } from '../validation-helper.ts'
 
 const isObject = (v: unknown): v is Record<string, unknown> =>  typeof v === 'object' && v !== null && !Array.isArray(v)
 const isString = (v: unknown): v is string => typeof v === 'string'
@@ -151,12 +152,15 @@ export function validateNotificationRequest(body: unknown): ValidationResult<Not
     : { valid: false, props: errors }
 }
 
-export const json = (body: unknown, status = 200, allow: string = 'POST, OPTIONS' ) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      ...corsHeaders,
-      'Content-Type': 'application/json',
-      Allow: allow,
-    },
-  })
+const PushNotificationRequestV2_RULES: Rules = {
+  name: STRING,
+  unique_identifier: requiredRule(STRING_ARRAY),
+  contents: STRING_MAP,
+  headings: STRING_MAP,
+  subtitle: STRING_MAP,
+  data: STRING_MAP
+}
+
+export function validatePushNotificationRequestV2(body: unknown): ValidationResult<PushNotificationRequestV2> {
+  return validate<PushNotificationRequestV2>(body, PushNotificationRequestV2_RULES)
+}

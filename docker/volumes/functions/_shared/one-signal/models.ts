@@ -126,3 +126,16 @@ export interface NotificationResponse {
   /** Rejection warnings or operational failures. */
   errors?: string[]
 }
+
+export type PushNotificationRequestV2 = {
+  name?: string
+  idempotency_key?: string
+
+  unique_identifier: string[]
+
+  contents: StringMap
+  headings?: StringMap
+  subtitle?: StringMap
+  data?: Record<string, unknown>
+
+}

@@ -1,7 +1,7 @@
 import { type SupabaseContext, withSupabase } from 'npm:@supabase/server@^1'
 import { Hono } from '@hono/hono'
 import { cors } from '@hono/hono/cors'
-import { oneSignalApiClient, onesignalAppId } from '../_shared/one-signal/models.ts'
+import { getConfig, sendPushNotification } from '../_shared/one-signal/helper.ts'
 
 /*
 push: one edge function, routed with Hono.
@@ -49,43 +49,15 @@ const readJson = async (req: Request): Promise<unknown> => {
   }
 }
 
-const getConfig = () => {
-  return {
-    bill: "ben",
-    onesignalAppId
-  }
-}
-
 // Send a notification.
 app.post('/send', async (c) => {
   const body = await readJson(c.req.raw)
-  // TODO: validate body, then send via OneSignal
-  return c.json(notImplemented('POST /push/send', { body }), 501)
+  return sendPushNotification(c.env.ctx, body)
 })
 
 // Get the client-side push configuration (e.g. the OneSignal app id).
 app.get('/config', (c) => {
-
-  console.log('onesignalAppId', onesignalAppId)
-  const thing = Deno.env.get('ONESIGNAL_API_APP_ID')
-  console.log('thing', thing)
-  // TODO: return public config only, never API keys
-  return c.json(getConfig())
-})
-
-// Register (or update) a device for the signed-in user.
-app.put('/registrations/:deviceId', async (c) => {
-  const deviceId = c.req.param('deviceId')
-  const body = await readJson(c.req.raw)
-  // TODO: upsert the registration for c.env.ctx.userClaims?.id
-  return c.json(notImplemented('PUT /push/registrations/{deviceId}', { deviceId, body }), 501)
-})
-
-// Remove a device registration for the signed-in user.
-app.delete('/registrations/:deviceId', (c) => {
-  const deviceId = c.req.param('deviceId')
-  // TODO: delete the registration for c.env.ctx.userClaims?.id
-  return c.json(notImplemented('DELETE /push/registrations/{deviceId}', { deviceId }), 501)
+  return getConfig()
 })
 
 // Subscribe the signed-in user to a topic.
@@ -96,7 +68,6 @@ app.put('/topics/:topic', (c) => {
   const topic = c.req.param('topic')
 
 
-  oneSignalApiClient.
 
   // TODO: subscribe c.env.ctx.userClaims?.id to the topic
   return c.json(notImplemented('PUT /push/topics/{topic}', { topic }), 501)
@@ -117,10 +88,10 @@ app.onError((err, c) => {
 })
 
 export default {
-  fetch: withSupabase({ auth: 'user' }, async (req: Request, ctx: SupabaseContext) => {
-    if (!ctx.userClaims) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+  fetch: withSupabase({ auth: 'secret' }, async (req: Request, ctx: SupabaseContext) => {
+    // if (!ctx.userClaims) {
+    //   return Response.json({ error: 'Unauthorized' }, { status: 401 })
+    // }
     return await app.fetch(req, { ctx })
   }),
 }
