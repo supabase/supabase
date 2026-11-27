@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { AnimatePresence } from 'motion/react'
-import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import {
@@ -24,6 +24,7 @@ import { AlertError } from '@/components/ui/AlertError'
 import { FormSectionCollapse } from '@/components/ui/FormSectionCollapse'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { DOCS_URL } from '@/lib/constants'
+import { splitInternalUrl } from '@/lib/internal-url'
 
 const toFieldValue = (rawInput: string): '' | number => {
   const digits = rawInput.replace(/[^0-9]/g, '')
@@ -52,7 +53,7 @@ const SectionHeading = ({ rulesHref }: { rulesHref?: string }) => (
     </div>
     {rulesHref && (
       <Button asChild type="button" size="tiny">
-        <Link href={rulesHref} className="text-sm shrink-0">
+        <Link {...splitInternalUrl(rulesHref)} className="text-sm shrink-0">
           View rules
         </Link>
       </Button>

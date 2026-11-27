@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -9,6 +9,7 @@ import { InlineLink } from '@/components/ui/InlineLink'
 import { DatabaseExtension } from '@/data/database-extensions/database-extensions-query'
 import { useS3VectorsWrapperCreateMutation } from '@/data/storage/s3-vectors-wrapper-create-mutation'
 import { DOCS_URL } from '@/lib/constants'
+import { splitInternalUrl } from '@/lib/internal-url'
 
 export const ExtensionNotInstalled = ({
   projectRef,
@@ -39,11 +40,11 @@ export const ExtensionNotInstalled = ({
         </p>
         <Button asChild className="mt-2">
           <Link
-            href={
+            {...splitInternalUrl(
               databaseNeedsUpgrading
                 ? getServiceVersionsPath(projectRef)
                 : `/project/${projectRef}/database/extensions?filter=wrappers`
-            }
+            )}
           >
             {databaseNeedsUpgrading ? 'Upgrade database' : 'Install extension'}
           </Link>
@@ -83,11 +84,11 @@ export const ExtensionNeedsUpgrade = ({
         </p>
         <Button asChild>
           <Link
-            href={
+            {...splitInternalUrl(
               databaseNeedsUpgrading
                 ? getServiceVersionsPath(projectRef)
                 : `/project/${projectRef}/database/extensions?filter=wrappers`
-            }
+            )}
           >
             {databaseNeedsUpgrading ? 'Upgrade database' : 'Extensions'}
           </Link>

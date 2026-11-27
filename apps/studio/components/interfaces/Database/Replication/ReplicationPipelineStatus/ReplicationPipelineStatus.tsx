@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ActivityIcon, ChevronDownIcon, RotateCcwIcon, SearchIcon, XIcon } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
 import {
@@ -54,6 +54,7 @@ import {
   type ReplicationPipelineTableStatus,
 } from '@/data/replication/pipeline-replication-status-query'
 import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-status-query'
+import { splitInternalUrl } from '@/lib/internal-url'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import {
   PipelineStatusRequestStatus,
@@ -265,7 +266,7 @@ export const ReplicationPipelineStatus = () => {
                 actions={
                   stateNotice.showLogsLink ? (
                     <Button asChild variant="default">
-                      <Link href={logsUrl}>View logs</Link>
+                      <Link {...splitInternalUrl(logsUrl)}>View logs</Link>
                     </Button>
                   ) : undefined
                 }

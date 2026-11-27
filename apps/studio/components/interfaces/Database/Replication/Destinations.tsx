@@ -1,8 +1,7 @@
 import { useQueries, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useFeatureFlags, useParams } from 'common'
 import { MoreVerticalIcon, PlusIcon, SearchIcon, WorkflowIcon, XIcon } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsStringEnum, useQueryState } from 'nuqs'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -56,6 +55,7 @@ import { useReplicationSourcesQuery } from '@/data/replication/sources-query'
 import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { IS_PLATFORM } from '@/lib/constants'
+import { splitInternalUrl } from '@/lib/internal-url'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -347,7 +347,11 @@ export const Destinations = () => {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
               <DropdownMenuItem asChild>
-                <Link href={`/org/${organization?.slug}/usage#pipeline-initial-sync-data`}>
+                <Link
+                  to="/org/$slug/usage"
+                  params={{ slug: organization?.slug ?? '_' }}
+                  hash="pipeline-initial-sync-data"
+                >
                   View Pipelines usage
                 </Link>
               </DropdownMenuItem>
@@ -400,7 +404,11 @@ export const Destinations = () => {
               asChild={canLinkToWizard}
               onClick={canLinkToWizard ? undefined : handleAddPipeline}
             >
-              {canLinkToWizard ? <Link href={wizardHref}>Add pipeline</Link> : 'Add pipeline'}
+              {canLinkToWizard ? (
+                <Link {...splitInternalUrl(wizardHref)}>Add pipeline</Link>
+              ) : (
+                'Add pipeline'
+              )}
             </ButtonTooltip>
           </Shortcut>
         </div>
@@ -499,7 +507,11 @@ export const Destinations = () => {
               asChild={canLinkToWizard}
               onClick={canLinkToWizard ? undefined : handleAddPipeline}
             >
-              {canLinkToWizard ? <Link href={wizardHref}>Add pipeline</Link> : 'Add pipeline'}
+              {canLinkToWizard ? (
+                <Link {...splitInternalUrl(wizardHref)}>Add pipeline</Link>
+              ) : (
+                'Add pipeline'
+              )}
             </ButtonTooltip>
           </EmptyStatePresentational>
         )}

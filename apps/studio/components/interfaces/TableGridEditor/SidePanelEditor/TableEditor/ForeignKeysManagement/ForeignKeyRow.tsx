@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ArrowRightIcon } from 'lucide-react'
-import Link from 'next/link'
 import SVG from 'react-inlinesvg'
 import { Badge, Button, cn } from 'ui'
 
@@ -82,8 +82,9 @@ export const ForeignKeyRow = ({
             >
               <Link
                 target="_blank"
-                rel="norefererer"
-                href={`/project/${ref}/editor/${foreignKey.tableId}`}
+                rel="noreferrer"
+                to="/project/$ref/editor/$id"
+                params={{ ref: ref ?? '_', id: String(foreignKey.tableId) }}
               >
                 {foreignKey.schema}.{foreignKey.table}
               </Link>

@@ -1,9 +1,10 @@
+import { Link } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import { UnlockIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Button, Popover, PopoverContent, PopoverTrigger } from 'ui'
 
 import { type Lint } from '@/data/lint/lint-query'
+import { splitInternalUrl } from '@/lib/internal-url'
 
 export const SecurityDefinerViewPopover = ({
   lint,
@@ -44,11 +45,11 @@ export const SecurityDefinerViewPopover = ({
               <Link
                 target="_blank"
                 rel="noopener noreferrer"
-                href={
+                {...splitInternalUrl(
                   isIssuesInboxEnabled
                     ? `/project/${ref}/issues/${lint?.name}`
                     : `/project/${ref}/advisors/security?preset=${lint?.level}&id=${lint?.cache_key}`
-                }
+                )}
               >
                 Learn more
               </Link>

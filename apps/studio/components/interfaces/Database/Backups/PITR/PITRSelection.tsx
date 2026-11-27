@@ -1,7 +1,6 @@
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
-import Link from 'next/link'
 import { useState } from 'react'
 import {
   Alert,
@@ -102,7 +101,9 @@ export const PITRSelection = () => {
               </AlertDescription>
               <div className="flex items-center gap-x-2 mt-2">
                 <Button asChild>
-                  <Link href={`/project/${ref}/settings/infrastructure`}>Manage read replicas</Link>
+                  <Link to="/project/$ref/settings/infrastructure" params={{ ref: ref ?? '_' }}>
+                    Manage read replicas
+                  </Link>
                 </Button>
               </div>
             </Alert>

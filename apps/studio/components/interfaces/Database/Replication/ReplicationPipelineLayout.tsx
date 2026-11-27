@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import {
   ArrowRightIcon,
@@ -10,7 +10,6 @@ import {
   RotateCcwIcon,
   TrashIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsInteger, useQueryState } from 'nuqs'
 import { PropsWithChildren, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -71,6 +70,7 @@ import { useStartPipelineMutation } from '@/data/replication/start-pipeline-muta
 import { useStopPipelineMutation } from '@/data/replication/stop-pipeline-mutation'
 import { DOCS_URL } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
+import { splitInternalUrl } from '@/lib/internal-url'
 import {
   PipelineStatusRequestStatus,
   usePipelineRequestStatus,
@@ -235,7 +235,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
             <PageBreadcrumbsActions>
               <DocsButton href={`${DOCS_URL}/guides/database/replication/pipelines`} />
               <Button asChild variant="default">
-                <Link href={logsUrl}>View logs</Link>
+                <Link {...splitInternalUrl(logsUrl)}>View logs</Link>
               </Button>
             </PageBreadcrumbsActions>
           }
@@ -243,7 +243,9 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link href={`/project/${projectRef}/database/pipelines`}>Pipelines</Link>
+                <Link to="/project/$ref/database/pipelines" params={{ ref: projectRef ?? '_' }}>
+                  Pipelines
+                </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />

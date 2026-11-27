@@ -1,6 +1,5 @@
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { Badge, Menu } from 'ui'
 
 import { BUCKET_TYPES } from './Storage.constants'
@@ -12,6 +11,7 @@ import {
 } from '@/data/config/project-storage-config-query'
 import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { splitInternalUrl } from '@/lib/internal-url'
 import { navigateToUrl } from '@/lib/navigation'
 import { SHORTCUT_IDS, type ShortcutId } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -69,7 +69,7 @@ export const StorageMenuV2 = () => {
             const shortcutId = BUCKET_TYPE_SHORTCUTS[type as keyof typeof BUCKET_TYPES]
 
             const item = (
-              <Link href={`/project/${ref}/storage/${type}`}>
+              <Link {...splitInternalUrl(`/project/${ref}/storage/${type}`)}>
                 <Menu.Item rounded active={isSelected}>
                   <div className="flex items-center justify-between">
                     <p className="truncate">{config.displayName}</p>
@@ -104,7 +104,7 @@ export const StorageMenuV2 = () => {
                 side="right"
                 delayDuration={1000}
               >
-                <Link href={`/project/${ref}/storage/s3`}>
+                <Link to="/project/$ref/storage/s3" params={{ ref: ref ?? '_' }}>
                   <Menu.Item rounded active={page === 's3'}>
                     <p className="truncate">S3</p>
                   </Menu.Item>
@@ -116,7 +116,7 @@ export const StorageMenuV2 = () => {
                 side="right"
                 delayDuration={1000}
               >
-                <Link href={`/project/${ref}/storage/signing-keys`}>
+                <Link to="/project/$ref/storage/signing-keys" params={{ ref: ref ?? '_' }}>
                   <Menu.Item rounded active={page === 'signing-keys'}>
                     <p className="truncate">URL signing keys</p>
                   </Menu.Item>

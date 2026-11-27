@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { PageSection } from 'ui-patterns/PageSection'
@@ -11,6 +11,7 @@ import { InlineLink } from '@/components/ui/InlineLink'
 import { DatabaseExtension } from '@/data/database-extensions/database-extensions-query'
 import { useIcebergWrapperCreateMutation } from '@/data/storage/iceberg-wrapper-create-mutation'
 import { DOCS_URL } from '@/lib/constants'
+import { splitInternalUrl } from '@/lib/internal-url'
 import { isLessThan } from '@/lib/semver'
 
 export const ExtensionNotInstalled = ({
@@ -49,11 +50,11 @@ export const ExtensionNotInstalled = ({
           </p>
           <Button asChild className="mt-2" onClick={() => {}}>
             <Link
-              href={
+              {...splitInternalUrl(
                 databaseNeedsUpgrading
                   ? getServiceVersionsPath(projectRef)
                   : `/project/${projectRef}/database/extensions?filter=wrappers`
-              }
+              )}
             >
               {databaseNeedsUpgrading ? 'Upgrade database' : 'Install extension'}
             </Link>
@@ -98,11 +99,11 @@ export const ExtensionNeedsUpgrade = ({
           </p>
           <Button asChild>
             <Link
-              href={
+              {...splitInternalUrl(
                 databaseNeedsUpgrading
                   ? getServiceVersionsPath(projectRef)
                   : `/project/${projectRef}/database/extensions?filter=wrappers`
-              }
+              )}
             >
               {databaseNeedsUpgrading ? 'Upgrade database' : 'Extensions'}
             </Link>

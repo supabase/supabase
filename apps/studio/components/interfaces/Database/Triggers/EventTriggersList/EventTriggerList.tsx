@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { includes, sortBy } from 'lodash'
 import {
@@ -9,7 +10,6 @@ import {
   TrashIcon,
   XIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { useMemo } from 'react'
 import {
   Badge,
@@ -28,6 +28,7 @@ import { isSupabaseRole } from '@/components/interfaces/Database/Roles/Roles.uti
 import { getDatabaseFunctionsHref } from '@/components/interfaces/Database/Triggers/TriggersList/TriggerList.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
+import { splitInternalUrl } from '@/lib/internal-url'
 
 interface EventTriggerListProps {
   filterString: string
@@ -110,10 +111,12 @@ export const EventTriggerList = ({
             <TableCell className="space-x-2">
               {trigger.function_name ? (
                 <Link
-                  href={getDatabaseFunctionsHref(
-                    projectRef,
-                    trigger.function_schema,
-                    trigger.function_name
+                  {...splitInternalUrl(
+                    getDatabaseFunctionsHref(
+                      projectRef,
+                      trigger.function_schema,
+                      trigger.function_name
+                    )
                   )}
                   className="text-link-table-cell block max-w-40 text-foreground-light"
                 >

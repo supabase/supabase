@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import { Realtime } from 'icons'
 import {
@@ -8,7 +9,6 @@ import {
   PlusCircleIcon,
   UnlockIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -59,6 +59,7 @@ import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { DOCS_URL } from '@/lib/constants'
+import { splitInternalUrl } from '@/lib/internal-url'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAppStateSnapshot } from '@/state/app-state'
 import { useTableEditorTableStateSnapshot } from '@/state/table-editor-table'
@@ -224,7 +225,11 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
                       },
                     }}
                   >
-                    <Link passHref href={getTablePoliciesUrl(projectRef, table.schema, table.name)}>
+                    <Link
+                      {...splitInternalUrl(
+                        getTablePoliciesUrl(projectRef, table.schema, table.name)
+                      )}
+                    >
                       Add RLS policy
                     </Link>
                   </ButtonTooltip>
@@ -251,7 +256,11 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
                       )
                     }
                   >
-                    <Link passHref href={getTablePoliciesUrl(projectRef, table.schema, table.name)}>
+                    <Link
+                      {...splitInternalUrl(
+                        getTablePoliciesUrl(projectRef, table.schema, table.name)
+                      )}
+                    >
                       RLS {policies.length > 1 ? <span>policies</span> : <span>policy</span>}
                     </Link>
                   </Button>
@@ -335,11 +344,11 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
                     <Button asChild>
                       <Link
                         target="_blank"
-                        href={
+                        {...splitInternalUrl(
                           isIssuesInboxEnabled
                             ? `/project/${ref}/issues/${matchingMaterializedViewLint?.name}`
                             : `/project/${ref}/advisors/security?preset=${matchingMaterializedViewLint?.level}&id=${matchingMaterializedViewLint?.cache_key}`
-                        }
+                        )}
                       >
                         Learn more
                       </Link>
@@ -370,12 +379,13 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
 
                   <div className="mt-2">
                     <Button asChild>
-                      <Link
+                      <a
                         target="_blank"
+                        rel="noreferrer"
                         href={`${DOCS_URL}/guides/database/extensions/wrappers/overview#security`}
                       >
                         Learn more
-                      </Link>
+                      </a>
                     </Button>
                   </div>
                 </div>

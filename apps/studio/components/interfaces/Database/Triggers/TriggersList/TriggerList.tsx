@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { includes, sortBy } from 'lodash'
 import {
@@ -10,7 +11,6 @@ import {
   TrashIcon,
   XIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsJson, parseAsString, useQueryState } from 'nuqs'
 import {
   Badge,
@@ -41,6 +41,7 @@ import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { useGrant } from '@/lib/grants'
+import { splitInternalUrl } from '@/lib/internal-url'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
@@ -133,7 +134,8 @@ export const TriggerList = ({ editTrigger, duplicateTrigger, deleteTrigger }: Tr
           <TableCell className="break-all">
             {x.table_id ? (
               <Link
-                href={`/project/${projectRef}/editor/${x.table_id}`}
+                to="/project/$ref/editor/$id"
+                params={{ ref: projectRef ?? '_', id: String(x.table_id) }}
                 className="text-link-table-cell block max-w-40 text-foreground-light"
               >
                 {x.table}
@@ -148,7 +150,9 @@ export const TriggerList = ({ editTrigger, duplicateTrigger, deleteTrigger }: Tr
           <TableCell className="space-x-2">
             {x.function_name ? (
               <Link
-                href={getDatabaseFunctionsHref(projectRef, x.function_schema, x.function_name)}
+                {...splitInternalUrl(
+                  getDatabaseFunctionsHref(projectRef, x.function_schema, x.function_name)
+                )}
                 className="text-link-table-cell block max-w-40 text-foreground-light"
               >
                 {x.function_name}

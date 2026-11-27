@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { noop } from 'lodash'
 import {
@@ -10,7 +10,6 @@ import {
   MoreVerticalIcon,
   TrashIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { useMemo } from 'react'
 import {
   Button,
@@ -39,6 +38,7 @@ import {
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useGrant } from '@/lib/grants'
+import { splitInternalUrl } from '@/lib/internal-url'
 import { navigateToUrl } from '@/lib/navigation'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
@@ -145,7 +145,7 @@ export const FunctionList = ({
             <TableCell className="table-cell">
               {x.return_type === 'trigger' ? (
                 <Link
-                  href={getDatabaseTriggersHref(projectRef, x.name)}
+                  {...splitInternalUrl(getDatabaseTriggersHref(projectRef, x.name))}
                   className="truncate text-link"
                   title={x.return_type}
                 >
