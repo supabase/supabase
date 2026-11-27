@@ -30,7 +30,6 @@ const lodashEsDir = path.dirname(createRequire(import.meta.url).resolve('lodash-
 // code uses TanStack Router (or framework-agnostic) APIs instead of adding
 // shims here.
 const nextShims: Record<string, string> = {
-  'next/link': path.join(compatRoot, 'link.tsx'),
   'next/script': path.join(compatRoot, 'script.tsx'),
 }
 
@@ -51,7 +50,7 @@ function nextCompat(): Plugin {
         throw new Error(
           `[next-compat] "${id}" imported from ${importer}.\n` +
             `Use the TanStack Router (or framework-agnostic) equivalent instead; ` +
-            `only next/link and next/script are shimmed.`
+            `only next/script is shimmed.`
         )
       }
     },

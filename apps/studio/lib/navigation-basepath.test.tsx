@@ -11,12 +11,12 @@ import {
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import Link from './link'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { navigateToUrl } from '@/lib/navigation'
 import { parseSearch, stringifySearch } from '@/lib/router-search-params'
 
-// The shims read NEXT_PUBLIC_BASE_PATH at module load, so it has to be set
-// before the static imports above are evaluated.
+// `internal-url` reads NEXT_PUBLIC_BASE_PATH at module load, so it has to be
+// set before the static imports above are evaluated.
 vi.hoisted(() => {
   process.env.NEXT_PUBLIC_BASE_PATH = '/dashboard'
 })
@@ -50,10 +50,12 @@ async function renderWithRouter(
 
 const origin = window.location.origin
 
-describe('next/link shim + navigateToUrl with a configured basePath', () => {
+describe('DynamicLink + navigateToUrl with a configured basePath', () => {
   it('renders a same-origin URL outside the basePath as a plain anchor to the full URL', async () => {
     const href = `${origin}/docs/guides/platform/manage-your-usage/compute`
-    const { router, view } = await renderWithRouter(() => <Link href={href}>Compute Costs</Link>)
+    const { router, view } = await renderWithRouter(() => (
+      <DynamicLink href={href}>Compute Costs</DynamicLink>
+    ))
     try {
       const link = screen.getByRole('link', { name: 'Compute Costs' })
       expect(link).toHaveAttribute('href', href)
@@ -69,9 +71,9 @@ describe('next/link shim + navigateToUrl with a configured basePath', () => {
   it('keeps basepath-relative and basePath-prefixed links internal', async () => {
     const { view } = await renderWithRouter(() => (
       <>
-        <Link href="/project/abc">relative</Link>
-        <Link href="/dashboard/project/abc">prefixed</Link>
-        <Link href={`${origin}/dashboard/project/abc`}>absolute</Link>
+        <DynamicLink href="/project/abc">relative</DynamicLink>
+        <DynamicLink href="/dashboard/project/abc">prefixed</DynamicLink>
+        <DynamicLink href={`${origin}/dashboard/project/abc`}>absolute</DynamicLink>
       </>
     ))
     try {
