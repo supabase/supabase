@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ChevronLeftIcon, MenuIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useState } from 'react'
 import { Button, cn } from 'ui'
 import { MobileSheetNav } from 'ui-patterns/MobileSheetNav'
@@ -17,6 +17,7 @@ import { FloatingMobileToolbar } from '@/components/layouts/Navigation/FloatingM
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { IS_PLATFORM } from '@/lib/constants'
+import { splitInternalUrl } from '@/lib/internal-url'
 
 export const ICON_SIZE = 20
 export const ICON_STROKE_WIDTH = 1.5
@@ -50,7 +51,7 @@ export const MobileNavigationBar = ({
           {backToDashboardURL && (
             <div className="flex items-center justify-center ml-1 flex-0 md:hidden h-full aspect-square">
               <Link
-                href={backToDashboardURL}
+                {...splitInternalUrl(backToDashboardURL)}
                 className="flex items-center justify-center bg-transparent! rounded-md min-w-[30px] w-[30px] h-[30px] border text-foreground-lighter hover:text-foreground transition-colors"
               >
                 <ChevronLeftIcon strokeWidth={1.5} size={16} />

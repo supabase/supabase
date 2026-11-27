@@ -1,8 +1,7 @@
-import { useLocation, useNavigate } from '@tanstack/react-router'
+import { Link, useLocation, useNavigate } from '@tanstack/react-router'
 import { BlobReader, BlobWriter, ZipWriter } from '@zip.js/zip.js'
 import { IS_PLATFORM, useParams } from 'common'
 import { CopyIcon, DownloadIcon, FileArchiveIcon, SendIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect, useState, type PropsWithChildren } from 'react'
 import { toast } from 'sonner'
 import {
@@ -45,6 +44,7 @@ import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useChe
 import { withAuth } from '@/hooks/misc/withAuth'
 import { DOCS_URL } from '@/lib/constants'
 import { getErrorMessage } from '@/lib/get-error-message'
+import { splitInternalUrl } from '@/lib/internal-url'
 import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
@@ -308,7 +308,9 @@ const EdgeFunctionDetailsLayout = ({
             <BreadcrumbList>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link href={`/project/${ref}/functions`}>Edge Functions</Link>
+                  <Link to="/project/$ref/functions" params={{ ref: ref ?? '_' }}>
+                    Edge Functions
+                  </Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />
@@ -325,7 +327,7 @@ const EdgeFunctionDetailsLayout = ({
                   const isActive = pathname === item.href
                   return (
                     <NavMenuItem key={item.label} active={isActive}>
-                      <Link href={item.href}>{item.label}</Link>
+                      <Link {...splitInternalUrl(item.href)}>{item.label}</Link>
                     </NavMenuItem>
                   )
                 })}

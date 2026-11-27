@@ -1,9 +1,8 @@
-import { useLocation } from '@tanstack/react-router'
+import { Link, useLocation } from '@tanstack/react-router'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { ChevronLeftIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import Link from 'next/link'
 import { ReactNode, useMemo } from 'react'
 import { Badge, cn } from 'ui'
 import { CommandMenuTriggerInput } from 'ui-patterns/CommandMenu'
@@ -31,6 +30,7 @@ import { useOrgUsageQuery } from '@/data/usage/org-usage-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
+import { splitInternalUrl } from '@/lib/internal-url'
 import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useIsShortcutEnabled } from '@/state/shortcuts/useIsShortcutEnabled'
@@ -87,7 +87,7 @@ export const LayoutHeader = ({
         {backToDashboardURL && isAccountPage && (
           <div className="flex items-center justify-center border-r flex-0 md:hidden h-full aspect-square">
             <Link
-              href={backToDashboardURL}
+              {...splitInternalUrl(backToDashboardURL)}
               onClick={() => track('header_back_to_dashboard_clicked')}
               className="flex items-center justify-center border-none bg-transparent! rounded-md min-w-[30px] w-[30px] h-[30px] text-foreground-lighter hover:text-foreground transition-colors"
             >
@@ -149,7 +149,8 @@ export const LayoutHeader = ({
                     {exceedingLimits && (
                       <div className="ml-2">
                         <Link
-                          href={`/org/${selectedOrganization?.slug}/usage`}
+                          to="/org/$slug/usage"
+                          params={{ slug: selectedOrganization?.slug ?? '_' }}
                           onClick={() => track('header_exceeding_usage_badge_clicked')}
                         >
                           <Badge variant="destructive">Exceeding usage limits</Badge>

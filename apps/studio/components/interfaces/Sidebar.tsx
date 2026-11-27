@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from '@tanstack/react-router'
+import { Link, useLocation, useNavigate } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useFlag, useIsMFAEnabled, useMountEffect, useParams } from 'common'
 import { Home } from 'icons'
 import { isUndefined } from 'lodash'
@@ -12,7 +12,6 @@ import {
   UsersIcon,
 } from 'lucide-react'
 import { AnimatePresence, motion, MotionProps } from 'motion/react'
-import Link from 'next/link'
 import { ComponentProps, ComponentPropsWithoutRef, FC, ReactNode, useEffect } from 'react'
 import {
   Badge,
@@ -52,6 +51,7 @@ import { useLints } from '@/hooks/misc/useLints'
 import { useLocalStorage, useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { splitInternalUrl } from '@/lib/internal-url'
 import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
@@ -226,7 +226,7 @@ export function SideBarNavLink({
 
   const button = isActiveLink ? (
     <SidebarMenuButton {...buttonProps} asChild>
-      <Link href={route.link!}>{content}</Link>
+      <Link {...splitInternalUrl(route.link!)}>{content}</Link>
     </SidebarMenuButton>
   ) : (
     <SidebarMenuButton {...buttonProps}>{content}</SidebarMenuButton>

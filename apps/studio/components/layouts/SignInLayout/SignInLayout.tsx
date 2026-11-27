@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { getAccessToken } from 'common'
-import Link from 'next/link'
 import { PropsWithChildren, useEffect, useState } from 'react'
 import { tweets } from 'shared-data'
 import { cn } from 'ui'
@@ -227,18 +226,33 @@ export const SignInLayout = ({
           <nav className="relative flex items-center justify-between sm:h-10">
             <div className="flex items-center grow shrink-0 lg:grow-0">
               <div className="flex items-center justify-between w-full md:w-auto">
-                <Link href={logoLinkToMarketingSite ? marketingSiteUrl : '/organizations'}>
-                  <img
-                    src={`${BASE_PATH}/img/supabase-light.svg`}
-                    alt="Supabase Logo"
-                    className={cn('dark:hidden', largeLogo ? 'h-[48px]' : 'h-[24px]')}
-                  />
-                  <img
-                    src={`${BASE_PATH}/img/supabase-dark.svg`}
-                    alt="Supabase Logo"
-                    className={cn('hidden dark:block', largeLogo ? 'h-[48px]' : 'h-[24px]')}
-                  />
-                </Link>
+                {logoLinkToMarketingSite ? (
+                  <a href={marketingSiteUrl}>
+                    <img
+                      src={`${BASE_PATH}/img/supabase-light.svg`}
+                      alt="Supabase Logo"
+                      className={cn('dark:hidden', largeLogo ? 'h-[48px]' : 'h-[24px]')}
+                    />
+                    <img
+                      src={`${BASE_PATH}/img/supabase-dark.svg`}
+                      alt="Supabase Logo"
+                      className={cn('hidden dark:block', largeLogo ? 'h-[48px]' : 'h-[24px]')}
+                    />
+                  </a>
+                ) : (
+                  <Link to="/organizations">
+                    <img
+                      src={`${BASE_PATH}/img/supabase-light.svg`}
+                      alt="Supabase Logo"
+                      className={cn('dark:hidden', largeLogo ? 'h-[48px]' : 'h-[24px]')}
+                    />
+                    <img
+                      src={`${BASE_PATH}/img/supabase-dark.svg`}
+                      alt="Supabase Logo"
+                      className={cn('hidden dark:block', largeLogo ? 'h-[48px]' : 'h-[24px]')}
+                    />
+                  </Link>
+                )}
               </div>
             </div>
 

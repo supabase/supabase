@@ -1,9 +1,10 @@
+import { Link } from '@tanstack/react-router'
 import { MessageSquareIcon, NotebookTextIcon, TrashIcon } from 'lucide-react'
-import Link from 'next/link'
 import { type CSSProperties } from 'react'
 import { cn, ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from 'ui'
 
 import { rowClassName } from './ExplorerLayout.constants'
+import { splitInternalUrl } from '@/lib/internal-url'
 
 interface ExplorerNavItemProps {
   href: string
@@ -30,7 +31,7 @@ export const ExplorerNavItem = ({
     <ContextMenu modal={false}>
       <ContextMenuTrigger asChild>
         <Link
-          href={href}
+          {...splitInternalUrl(href)}
           className={rowClassName(isActive)}
           style={style}
           onDoubleClick={onDoubleClick}

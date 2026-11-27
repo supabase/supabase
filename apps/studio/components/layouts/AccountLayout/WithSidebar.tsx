@@ -1,11 +1,12 @@
+import { Link } from '@tanstack/react-router'
 import { ArrowLeftIcon } from 'lucide-react'
-import Link from 'next/link'
 import { PropsWithChildren, ReactNode } from 'react'
 import { cn } from 'ui'
 
 import type { SidebarSection } from './AccountLayout.types'
 import { getActiveKey, toSubMenuSections } from './AccountLayout.utils'
 import { SubMenu } from '@/components/ui/ProductMenu/SubMenu'
+import { splitInternalUrl } from '@/lib/internal-url'
 
 interface WithSidebarProps {
   title?: string
@@ -65,7 +66,7 @@ export const SidebarContent = ({
             <div className="shrink-0 hidden md:block">
               <div className="flex h-12 max-h-12 items-center border-b px-6 border-default">
                 <Link
-                  href={backToDashboardURL}
+                  {...splitInternalUrl(backToDashboardURL)}
                   className="flex text-sm flex-row gap-2 items-center text-foreground-lighter focus-visible:text-foreground hover:text-foreground"
                 >
                   <ArrowLeftIcon strokeWidth={1.5} size={16} />

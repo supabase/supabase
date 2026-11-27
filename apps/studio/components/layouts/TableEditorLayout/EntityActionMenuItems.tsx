@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import {
   CopyIcon,
   CornerDownRightIcon,
@@ -6,7 +7,6 @@ import {
   LockIcon,
   TrashIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { Fragment, type ReactNode } from 'react'
 import {
   ContextMenuItem,
@@ -22,6 +22,7 @@ import {
 } from 'ui'
 
 import type { EntityAction, EntityActionGroup, EntityActionId } from './EntityActions.utils'
+import { splitInternalUrl } from '@/lib/internal-url'
 
 const ICONS: Partial<Record<EntityActionId, ReactNode>> = {
   'copy-name': <CopyIcon size={12} className="shrink-0" />,
@@ -88,7 +89,7 @@ export const EntityActionMenuItems = ({
     if (action.href !== undefined) {
       return (
         <Item key={action.id} className="gap-x-2" asChild>
-          <Link href={action.href}>{content}</Link>
+          <Link {...splitInternalUrl(action.href)}>{content}</Link>
         </Item>
       )
     }

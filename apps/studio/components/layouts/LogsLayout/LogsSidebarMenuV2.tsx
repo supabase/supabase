@@ -1,7 +1,6 @@
-import { useLocation } from '@tanstack/react-router'
+import { Link, useLocation } from '@tanstack/react-router'
 import { IS_PLATFORM, useParams } from 'common'
 import { ChevronRightIcon, PlusIcon } from 'lucide-react'
-import Link from 'next/link'
 import React, { useState } from 'react'
 import { Button, cn, Collapsible, CollapsibleContent, CollapsibleTrigger, Separator } from 'ui'
 import {
@@ -222,7 +221,7 @@ export function LogsSidebarMenuV2() {
           className="w-[26px]"
           tooltip={{ content: { text: 'New query', side: 'bottom' } }}
         >
-          <Link href={`/project/${ref}/logs/explorer`} />
+          <Link to="/project/$ref/logs/explorer" params={{ ref: ref ?? '_' }} />
         </ButtonTooltip>
       </div>
       {templatesEnabled && (
@@ -286,7 +285,9 @@ export function LogsSidebarMenuV2() {
             }
             actions={
               <Button asChild>
-                <Link href={`/project/${ref}/logs/explorer`}>Create query</Link>
+                <Link to="/project/$ref/logs/explorer" params={{ ref: ref ?? '_' }}>
+                  Create query
+                </Link>
               </Button>
             }
           />
@@ -313,7 +314,9 @@ export function LogsSidebarMenuV2() {
         }
         actions={
           <Button asChild>
-            <Link href={`/project/${ref}/settings/log-drains`}>Go to Log Drains</Link>
+            <Link to="/project/$ref/settings/log-drains" params={{ ref: ref ?? '_' }}>
+              Go to Log Drains
+            </Link>
           </Button>
         }
       />
