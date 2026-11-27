@@ -1,10 +1,13 @@
-import Link from 'next/link'
-import type { ComponentProps, ReactNode } from 'react'
+import { Link } from '@tanstack/react-router'
+import type { ComponentProps, ComponentPropsWithoutRef, ReactNode } from 'react'
 import { cn, CommandItem } from 'ui'
 
+import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
+
 export interface CommandItemLinkProps extends Omit<ComponentProps<typeof CommandItem>, 'children'> {
-  href: ComponentProps<typeof Link>['href']
-  linkProps?: Omit<ComponentProps<typeof Link>, 'children' | 'href'>
+  href: string
+  linkProps?: Omit<ComponentPropsWithoutRef<'a'>, 'children' | 'href'> &
+    Pick<ComponentProps<typeof Link>, 'replace' | 'preload'>
   children: ReactNode
 }
 
@@ -27,10 +30,22 @@ export function CommandItemLink({
     </CommandItem>
   )
 
-  return disabled ? (
-    commandItem
-  ) : (
-    <Link {...linkProps} href={href} className={cn('block', linkProps?.className)}>
+  if (disabled) return commandItem
+
+  const { to, search, hash } = splitInternalUrl(href)
+  const className = cn('block', linkProps?.className)
+
+  if (isAbsoluteUrl(to)) {
+    const { replace: _replace, preload: _preload, ...anchorProps } = linkProps ?? {}
+    return (
+      <a {...anchorProps} href={to} className={className}>
+        {commandItem}
+      </a>
+    )
+  }
+
+  return (
+    <Link {...linkProps} to={to} search={search} hash={hash} className={className}>
       {commandItem}
     </Link>
   )

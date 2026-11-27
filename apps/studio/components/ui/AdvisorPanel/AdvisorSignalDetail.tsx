@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { EyeOffIcon, GlobeIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import type { AdvisorSignalItem } from './AdvisorPanel.types'
@@ -8,6 +8,7 @@ import { useAdvisorSignals } from './useAdvisorSignals'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { AiAssistantDropdown } from '@/components/ui/AiAssistantDropdown'
 import { InlineLink } from '@/components/ui/InlineLink'
+import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
 import { useAdvisorStateSnapshot } from '@/state/advisor-state'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
@@ -87,13 +88,22 @@ export const AdvisorSignalDetail = ({ item }: AdvisorSignalDetailProps) => {
           onOpenAssistant={handleAskAssistant}
           telemetrySource="advisor_signal_detail"
         />
-        {item.actions.map((action) => (
-          <Button key={`${item.dismissalKey}-${action.href}`} asChild>
-            <Link href={action.href}>
-              <span className="flex items-center gap-2">{action.label}</span>
-            </Link>
-          </Button>
-        ))}
+        {item.actions.map((action) => {
+          const target = splitInternalUrl(action.href)
+          return (
+            <Button key={`${item.dismissalKey}-${action.href}`} asChild>
+              {isAbsoluteUrl(target.to) ? (
+                <a href={target.to}>
+                  <span className="flex items-center gap-2">{action.label}</span>
+                </a>
+              ) : (
+                <Link {...target}>
+                  <span className="flex items-center gap-2">{action.label}</span>
+                </Link>
+              )}
+            </Button>
+          )
+        })}
         <Button icon={<EyeOffIcon size={14} strokeWidth={1.5} />} onClick={onDismissSignal}>
           Dismiss
         </Button>

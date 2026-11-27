@@ -1,11 +1,12 @@
+import { Link } from '@tanstack/react-router'
 import { ArchiveIcon, ArchiveRestoreIcon, ExternalLinkIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Button } from 'ui'
 
 import { Markdown } from '@/components/interfaces/Markdown'
 import { Notification, NotificationData } from '@/data/notifications/notifications-v2-query'
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
+import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
 
 interface NotificationDetailProps {
   notification: Notification
@@ -39,7 +40,8 @@ export const NotificationDetail = ({ notification, onUpdateStatus }: Notificatio
             {organization !== undefined && (
               <Link
                 title={organization.name}
-                href={`/org/${organization.slug}/general`}
+                to="/org/$slug/general"
+                params={{ slug: organization.slug }}
                 className="text-sm text-link"
               >
                 {organization.name}
@@ -48,7 +50,8 @@ export const NotificationDetail = ({ notification, onUpdateStatus }: Notificatio
             {project !== undefined && (
               <Link
                 title={project.name}
-                href={`/project/${project.ref}`}
+                to="/project/$ref"
+                params={{ ref: project.ref }}
                 className="text-sm text-link"
               >
                 {project.name}
@@ -78,11 +81,18 @@ export const NotificationDetail = ({ notification, onUpdateStatus }: Notificatio
               : action.url.includes('[slug]')
                 ? action.url.replace('[slug]', organization?.slug ?? data.org_slug ?? '_')
                 : action.url
+            const target = splitInternalUrl(url)
             return (
               <Button key={key} icon={<ExternalLinkIcon strokeWidth={1.5} />} asChild>
-                <Link href={url} target="_blank" rel="noreferrer">
-                  {action.label}
-                </Link>
+                {isAbsoluteUrl(target.to) ? (
+                  <a href={target.to} target="_blank" rel="noreferrer">
+                    {action.label}
+                  </a>
+                ) : (
+                  <Link {...target} target="_blank" rel="noreferrer">
+                    {action.label}
+                  </Link>
+                )}
               </Button>
             )
           } else if (action.action_type !== undefined) {

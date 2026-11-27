@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { ChevronRightIcon, MoreVerticalIcon } from 'lucide-react'
-import Link from 'next/link'
 import { forwardRef, HTMLAttributes, KeyboardEvent, ReactNode } from 'react'
 import {
   Button,
@@ -10,6 +10,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from 'ui'
+
+import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
 
 export interface ResourceAction {
   label: string
@@ -104,13 +106,20 @@ export const ResourceItem = forwardRef<HTMLDivElement, ResourceItemProps>(
     )
 
     if (href) {
+      const linkClassName = cn(
+        'py-4 px-(--card-padding-x) border-b last:border-none',
+        rootClassName
+      )
+      const targetUrl = splitInternalUrl(href)
+      if (isAbsoluteUrl(targetUrl.to)) {
+        return (
+          <a href={targetUrl.to} target={target} rel={rel} className={linkClassName}>
+            {content}
+          </a>
+        )
+      }
       return (
-        <Link
-          href={href}
-          target={target}
-          rel={rel}
-          className={cn('py-4 px-(--card-padding-x) border-b last:border-none', rootClassName)}
-        >
+        <Link {...targetUrl} target={target} rel={rel} className={linkClassName}>
           {content}
         </Link>
       )

@@ -1,7 +1,9 @@
+import { Link } from '@tanstack/react-router'
 import { ChevronRightIcon, LoaderIcon } from 'lucide-react'
-import Link from 'next/link'
 import React, { cloneElement, PropsWithChildren } from 'react'
 import { cn } from 'ui'
+
+import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
 
 interface CardButtonProps {
   title?: string | React.ReactNode
@@ -64,8 +66,9 @@ const CardButton = ({
 }: PropsWithChildren<CardButtonProps & ContainerProps>) => {
   const isLink = url || linkHref || props.onClick
 
-  let Container: React.ElementType
+  let Container: React.ElementType = 'div'
   let containerProps: ContainerProps = {}
+  let internalLinkTarget: ReturnType<typeof splitInternalUrl> | undefined
 
   const ContainerComponentOverride =
     containerElement && React.isValidElement(containerElement)
@@ -76,10 +79,23 @@ const CardButton = ({
     Container = ContainerComponentOverride ?? 'button'
     containerProps = props
   } else if (linkHref) {
-    Container = ContainerComponentOverride ?? Link
-    containerProps = {
-      href: linkHref,
-      ...props,
+    if (ContainerComponentOverride) {
+      Container = ContainerComponentOverride
+      containerProps = {
+        href: linkHref,
+        ...props,
+      }
+    } else {
+      const target = splitInternalUrl(linkHref)
+      if (isAbsoluteUrl(target.to)) {
+        Container = 'a'
+        containerProps = {
+          href: target.to,
+          ...props,
+        }
+      } else {
+        internalLinkTarget = target
+      }
     }
   } else if (url) {
     Container = ContainerComponentOverride ?? 'a'
@@ -171,6 +187,20 @@ const CardButton = ({
       )}
     </>
   )
+
+  if (internalLinkTarget) {
+    return (
+      <Link
+        {...(props as Omit<LinkContainerProps, 'href'>)}
+        to={internalLinkTarget.to}
+        search={internalLinkTarget.search}
+        hash={internalLinkTarget.hash}
+        className={cn(containerClasses, className)}
+      >
+        {contents}
+      </Link>
+    )
+  }
 
   return (
     <Container {...containerProps} className={cn(containerClasses, className)}>

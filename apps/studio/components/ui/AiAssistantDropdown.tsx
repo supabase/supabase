@@ -1,7 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import { AiAssistantSource } from 'common/telemetry-constants'
 import { Chatgpt, Claude } from 'icons'
 import { CheckIcon, ChevronDownIcon, CopyIcon } from 'lucide-react'
-import Link from 'next/link'
 import { ComponentProps, ReactNode, useEffect, useState } from 'react'
 import {
   AiIconAnimation,
@@ -19,6 +19,7 @@ import {
   TooltipTrigger,
 } from 'ui'
 
+import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
 import { useTrack } from '@/lib/telemetry/track'
 
 type TelemetrySource = AiAssistantSource
@@ -176,21 +177,31 @@ export function AiAssistantDropdown({
           {additionalDropdownItems && additionalDropdownItems.length > 0 && (
             <>
               <DropdownMenuSeparator />
-              {additionalDropdownItems.map((item, i) => (
-                <DropdownMenuItem key={i} onClick={item.onClick} className="gap-2">
-                  {item.href ? (
-                    <Link href={item.href} target="_blank" rel="noreferrer">
-                      {item.icon}
-                      {item.label}
-                    </Link>
-                  ) : (
-                    <>
-                      {item.icon}
-                      {item.label}
-                    </>
-                  )}
-                </DropdownMenuItem>
-              ))}
+              {additionalDropdownItems.map((item, i) => {
+                const target = item.href ? splitInternalUrl(item.href) : undefined
+                return (
+                  <DropdownMenuItem key={i} onClick={item.onClick} className="gap-2">
+                    {target ? (
+                      isAbsoluteUrl(target.to) ? (
+                        <a href={target.to} target="_blank" rel="noreferrer">
+                          {item.icon}
+                          {item.label}
+                        </a>
+                      ) : (
+                        <Link {...target} target="_blank" rel="noreferrer">
+                          {item.icon}
+                          {item.label}
+                        </Link>
+                      )
+                    ) : (
+                      <>
+                        {item.icon}
+                        {item.label}
+                      </>
+                    )}
+                  </DropdownMenuItem>
+                )
+              })}
             </>
           )}
         </DropdownMenuContent>

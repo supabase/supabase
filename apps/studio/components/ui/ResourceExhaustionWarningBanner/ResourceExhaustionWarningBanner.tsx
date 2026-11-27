@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import {
   AlertTriangleIcon,
@@ -7,7 +8,6 @@ import {
   SparklesIcon,
   WrenchIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import {
   Alert,
   AlertDescription,
@@ -41,6 +41,7 @@ import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useShowDiskIOBurstBalanceChart } from '@/hooks/misc/useShowDiskIOBurstBalanceChart'
+import { splitInternalUrl } from '@/lib/internal-url'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
@@ -76,7 +77,7 @@ const TroubleshootMenuItem = ({
   if (item.kind === 'metrics') {
     return (
       <DropdownMenuItem asChild onClick={() => onTroubleshootClick(item)}>
-        <Link href={item.href} className="flex items-center gap-x-2 cursor-pointer">
+        <Link {...splitInternalUrl(item.href)} className="flex items-center gap-x-2 cursor-pointer">
           <ChartLineIcon size={14} />
           {item.menuLabel}
         </Link>
@@ -299,7 +300,9 @@ export const ResourceExhaustionWarningBanner = () => {
             icon={<ChartLineIcon size={14} />}
             onClick={() => handleTroubleshootClick(soleTroubleshootItem)}
           >
-            <Link href={soleTroubleshootItem.href}>{soleTroubleshootItem.buttonLabel}</Link>
+            <Link {...splitInternalUrl(soleTroubleshootItem.href)}>
+              {soleTroubleshootItem.buttonLabel}
+            </Link>
           </Button>
         )}
         {soleTroubleshootItem?.kind === 'docs' && (
@@ -328,7 +331,7 @@ export const ResourceExhaustionWarningBanner = () => {
               })
             }
           >
-            <Link href={correctionUrl}>{buttonText ?? 'Check'}</Link>
+            <Link {...splitInternalUrl(correctionUrl)}>{buttonText ?? 'Check'}</Link>
           </Button>
         )}
       </div>

@@ -1,16 +1,22 @@
-import Link from 'next/link'
-import { ComponentProps, forwardRef, useRef } from 'react'
+import { Link } from '@tanstack/react-router'
+import { type ComponentProps, type ComponentPropsWithoutRef, forwardRef, useRef } from 'react'
 
-type LinkProps = ComponentProps<typeof Link>
+import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
 
-export interface PrefetchableLinkProps extends Omit<LinkProps, 'onMouseEnter' | 'onMouseLeave'> {
+export interface PrefetchableLinkProps extends Omit<
+  ComponentPropsWithoutRef<'a'>,
+  'href' | 'onMouseEnter' | 'onMouseLeave'
+> {
+  href: string
   prefetcher: () => void
+  replace?: boolean
+  preload?: ComponentProps<typeof Link>['preload']
 }
 
 const DELAY = 75
 
 const PrefetchableLink = forwardRef<HTMLAnchorElement, PrefetchableLinkProps>(
-  function PrefetchableLink({ prefetcher, children, ...props }, ref) {
+  function PrefetchableLink({ prefetcher, href, replace, preload, children, ...props }, ref) {
     const mouseOverStartRef = useRef<number | null>(null)
     const prefetchTimeoutRef = useRef<number | null>(null)
 
@@ -36,8 +42,27 @@ const PrefetchableLink = forwardRef<HTMLAnchorElement, PrefetchableLinkProps>(
       }
     }
 
+    const { to, search, hash } = splitInternalUrl(href)
+    if (isAbsoluteUrl(to)) {
+      return (
+        <a ref={ref} href={to} {...props} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
+          {children}
+        </a>
+      )
+    }
+
     return (
-      <Link ref={ref} {...props} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
+      <Link
+        ref={ref}
+        to={to}
+        search={search}
+        hash={hash}
+        replace={replace}
+        preload={preload}
+        {...props}
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
+      >
         {children}
       </Link>
     )

@@ -1,7 +1,8 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { cn } from 'ui'
 
+import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
 import { useTrack } from '@/lib/telemetry/track'
 
 type SingleStatProps = {
@@ -50,8 +51,16 @@ export const SingleStat = ({
   )
 
   if (href) {
+    const targetUrl = splitInternalUrl(href)
+    if (isAbsoluteUrl(targetUrl.to)) {
+      return (
+        <a className="group block" href={targetUrl.to} onClick={trackActivityStat}>
+          {content}
+        </a>
+      )
+    }
     return (
-      <Link className="group block" href={href} onClick={trackActivityStat}>
+      <Link className="group block" {...targetUrl} onClick={trackActivityStat}>
         {content}
       </Link>
     )

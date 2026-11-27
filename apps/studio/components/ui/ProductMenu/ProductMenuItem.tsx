@@ -1,8 +1,9 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import { Badge, Button, Menu } from 'ui'
 
 import { ProductMenuGroupItem } from './ProductMenu.types'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
+import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
 
 interface ProductMenuItemProps {
   item: ProductMenuGroupItem
@@ -69,9 +70,9 @@ export const ProductMenuItem = ({
     if (isExternal) {
       const externalLink = (
         <Button asChild block className="justify-start!" variant="text" size="small" icon={icon}>
-          <Link href={url} target="_blank" rel="noreferrer">
+          <a href={url} target="_blank" rel="noreferrer">
             {name}
-          </Link>
+          </a>
         </Button>
       )
 
@@ -89,8 +90,13 @@ export const ProductMenuItem = ({
       )
     }
 
-    const link = (
-      <Link href={url} className="group block" target={target} onClick={onClick}>
+    const linkTarget = splitInternalUrl(url)
+    const link = isAbsoluteUrl(linkTarget.to) ? (
+      <a href={linkTarget.to} className="group block" target={target} onClick={onClick}>
+        {menuItem}
+      </a>
+    ) : (
+      <Link {...linkTarget} className="group block" target={target} onClick={onClick}>
         {menuItem}
       </Link>
     )

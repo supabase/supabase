@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
-import Link from 'next/link'
 import { PropsWithChildren } from 'react'
 import { Button } from 'ui'
 
@@ -10,6 +10,7 @@ import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { splitInternalUrl } from '@/lib/internal-url'
 
 export const PLAN_REQUEST_EMPTY_PLACEHOLDER =
   '<Specify which plan to upgrade to: Pro | Team | Enterprise>'
@@ -83,7 +84,7 @@ export const UpgradePlanButton = ({
         : 'Enable add-on'
       : `Upgrade to ${plan}`)
   const link = billingAll ? (
-    <Link href={href}>{linkChildren}</Link>
+    <Link {...splitInternalUrl(href)}>{linkChildren}</Link>
   ) : (
     <SupportLink queryParams={{ orgSlug: slug, category: 'Plan_upgrade', subject, message }}>
       {linkChildren}

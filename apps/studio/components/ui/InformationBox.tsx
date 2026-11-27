@@ -1,7 +1,9 @@
+import { Link } from '@tanstack/react-router'
 import { ExternalLinkIcon, Maximize2Icon, Minimize2Icon } from 'lucide-react'
-import Link from 'next/link'
 import { forwardRef, ReactNode, useState } from 'react'
 import { Button } from 'ui'
+
+import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
 
 interface InformationBoxProps {
   icon?: ReactNode
@@ -76,9 +78,18 @@ const InformationBox = forwardRef<HTMLDivElement, InformationBoxProps>(
               {url && (
                 <div>
                   <Button asChild icon={<ExternalLinkIcon />}>
-                    <Link href={url} target="_blank" rel="noreferrer">
-                      {urlLabel}
-                    </Link>
+                    {(() => {
+                      const target = splitInternalUrl(url)
+                      return isAbsoluteUrl(target.to) ? (
+                        <a href={target.to} target="_blank" rel="noreferrer">
+                          {urlLabel}
+                        </a>
+                      ) : (
+                        <Link {...target} target="_blank" rel="noreferrer">
+                          {urlLabel}
+                        </Link>
+                      )
+                    })()}
                   </Button>
                 </div>
               )}
