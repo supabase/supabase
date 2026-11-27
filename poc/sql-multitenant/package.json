@@ -1,0 +1,14 @@
+{
+  "name": "supabase-multitenant-local-verification",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "verify": "node scripts/verify_services.mjs --phase all"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.119.2"
+  }
+}

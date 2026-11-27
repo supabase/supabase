@@ -1,0 +1,117 @@
+name: supavisor-sql-multitenant-poc
+
+services:
+  metadata-db:
+    image: ${POSTGRES_IMAGE:?Run scripts/init_env.py first}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${SUPAVISOR_META_DB_PASSWORD:?Missing SUPAVISOR_META_DB_PASSWORD}
+      POSTGRES_DB: ${SUPAVISOR_META_DB_NAME:-supavisor_meta}
+    volumes:
+      - metadata-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ${SUPAVISOR_META_DB_NAME:-supavisor_meta}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks: [poc]
+
+  postgres-a:
+    image: ${POSTGRES_IMAGE:?Run scripts/init_env.py first}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${TENANT_A_ADMIN_PASSWORD:?Missing TENANT_A_ADMIN_PASSWORD}
+      POSTGRES_DB: project_a
+      TENANT_A_APP_PASSWORD: ${TENANT_A_APP_PASSWORD:?Missing TENANT_A_APP_PASSWORD}
+    volumes:
+      - project-a-data:/var/lib/postgresql/data
+      - ./init/10-project-a.sh:/docker-entrypoint-initdb.d/10-project-a.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d project_a"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks: [poc]
+
+  postgres-b:
+    image: ${POSTGRES_IMAGE:?Run scripts/init_env.py first}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${TENANT_B_ADMIN_PASSWORD:?Missing TENANT_B_ADMIN_PASSWORD}
+      POSTGRES_DB: project_b
+      TENANT_B_APP_PASSWORD: ${TENANT_B_APP_PASSWORD:?Missing TENANT_B_APP_PASSWORD}
+    volumes:
+      - project-b-data:/var/lib/postgresql/data
+      - ./init/10-project-b.sh:/docker-entrypoint-initdb.d/10-project-b.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d project_b"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks: [poc]
+
+  supavisor:
+    image: ${SUPAVISOR_IMAGE:?Run scripts/init_env.py first}
+    restart: unless-stopped
+    depends_on:
+      metadata-db:
+        condition: service_healthy
+      postgres-a:
+        condition: service_healthy
+      postgres-b:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${SUPAVISOR_ADMIN_PORT:-14000}:4000"
+      - "127.0.0.1:${SUPAVISOR_SESSION_PORT:-15432}:5432"
+      - "127.0.0.1:${SUPAVISOR_TRANSACTION_PORT:-16543}:6543"
+    environment:
+      PORT: 4000
+      DATABASE_URL: ecto://postgres:${SUPAVISOR_META_DB_PASSWORD}@metadata-db:5432/${SUPAVISOR_META_DB_NAME:-supavisor_meta}
+      DB_POOL_SIZE: 5
+      SECRET_KEY_BASE: ${SUPAVISOR_SECRET_KEY_BASE:?Missing SUPAVISOR_SECRET_KEY_BASE}
+      VAULT_ENC_KEY: ${SUPAVISOR_VAULT_ENC_KEY:?Missing SUPAVISOR_VAULT_ENC_KEY}
+      API_JWT_SECRET: ${SUPAVISOR_API_JWT_SECRET:?Missing SUPAVISOR_API_JWT_SECRET}
+      METRICS_JWT_SECRET: ${SUPAVISOR_METRICS_JWT_SECRET:?Missing SUPAVISOR_METRICS_JWT_SECRET}
+      CLUSTER_POSTGRES: "false"
+      REGION: local
+      ERL_AFLAGS: -proto_dist inet_tcp
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:4000/api/health -o /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    command: ["/bin/sh", "-c", "/app/bin/migrate && /app/bin/server"]
+    networks: [poc]
+
+  test-client:
+    image: ${POSTGRES_IMAGE:?Run scripts/init_env.py first}
+    restart: unless-stopped
+    command: ["sleep", "infinity"]
+    healthcheck:
+      test: ["CMD-SHELL", "psql --version >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    environment:
+      TENANT_A_APP_PASSWORD: ${TENANT_A_APP_PASSWORD:?Missing TENANT_A_APP_PASSWORD}
+      TENANT_B_APP_PASSWORD: ${TENANT_B_APP_PASSWORD:?Missing TENANT_B_APP_PASSWORD}
+    depends_on:
+      supavisor:
+        condition: service_healthy
+    networks: [poc]
+
+volumes:
+  metadata-data:
+  project-a-data:
+  project-b-data:
+
+networks:
+  poc:
+    driver: bridge

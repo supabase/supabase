@@ -1,0 +1,314 @@
+static_resources:
+  listeners:
+    - name: public_api
+      address:
+        socket_address:
+          address: 0.0.0.0
+          port_value: 8000
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: multitenant_ingress
+                normalize_path: true
+                merge_slashes: true
+                path_with_escaped_slashes_action: REJECT_REQUEST
+                use_remote_address: true
+                upgrade_configs:
+                  - upgrade_type: websocket
+                access_log:
+                  - name: envoy.access_loggers.stdout
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog
+                      log_format:
+                        text_format_source:
+                          inline_string: "%REQ(:AUTHORITY)% %REQ(:METHOD)% %REQ(:PATH)% %RESPONSE_CODE%\n"
+                route_config:
+                  name: project_host_routes
+                  virtual_hosts:
+                    - name: project_a
+                      domains:
+                        - "poc-a.localhost:18000"
+                      cors: &cors
+                        allow_origin_string_match:
+                          - safe_regex:
+                              regex: ".*"
+                        allow_methods: "GET,POST,PUT,PATCH,DELETE,OPTIONS,HEAD"
+                        allow_headers: "authorization,apikey,content-type,x-client-info,x-supabase-api-version,x-upsert"
+                        expose_headers: "content-range,location,range,server-timing"
+                        max_age: "3600"
+                      request_headers_to_add: &trusted_tenant_headers
+                        - header:
+                            key: x-forwarded-host
+                            value: "%REQ(:AUTHORITY)%"
+                          append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                        - header:
+                            key: x-forwarded-port
+                            value: "%DOWNSTREAM_LOCAL_PORT%"
+                          append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                      routes:
+                        - name: project_a_auth
+                          match:
+                            prefix: /auth/v1/
+                          route:
+                            cluster: auth_a
+                            prefix_rewrite: /
+                            timeout: 30s
+                        - name: project_a_graphql
+                          match:
+                            prefix: /graphql/v1
+                          route:
+                            cluster: rest_a
+                            prefix_rewrite: /rpc/graphql
+                            timeout: 30s
+                          request_headers_to_add:
+                            - header:
+                                key: content-profile
+                                value: graphql_public
+                              append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                        - name: project_a_rest
+                          match:
+                            prefix: /rest/v1/
+                          route:
+                            cluster: rest_a
+                            prefix_rewrite: /
+                            timeout: 30s
+                        - name: project_a_storage
+                          match:
+                            prefix: /storage/v1/
+                          route:
+                            cluster: storage_api
+                            prefix_rewrite: /
+                            timeout: 30s
+                          request_headers_to_add:
+                            - header:
+                                key: x-forwarded-prefix
+                                value: /storage/v1
+                              append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                        - name: project_a_realtime_admin_block
+                          match:
+                            prefix: /realtime/v1/api/tenants
+                          direct_response:
+                            status: 404
+                        - name: project_a_realtime
+                          match:
+                            prefix: /realtime/v1/
+                          route:
+                            cluster: realtime_api
+                            prefix_rewrite: /socket/
+                            timeout: 30s
+                        - name: project_a_functions
+                          match:
+                            prefix: /functions/v1/
+                          route:
+                            cluster: functions_a
+                            prefix_rewrite: /
+                            timeout: 410s
+                            idle_timeout: 160s
+                        - name: project_a_default_deny
+                          match:
+                            prefix: /
+                          direct_response:
+                            status: 404
+                    - name: project_b
+                      domains:
+                        - "poc-b.localhost:18000"
+                      cors: *cors
+                      request_headers_to_add: *trusted_tenant_headers
+                      routes:
+                        - name: project_b_auth
+                          match:
+                            prefix: /auth/v1/
+                          route:
+                            cluster: auth_b
+                            prefix_rewrite: /
+                            timeout: 30s
+                        - name: project_b_graphql
+                          match:
+                            prefix: /graphql/v1
+                          route:
+                            cluster: rest_b
+                            prefix_rewrite: /rpc/graphql
+                            timeout: 30s
+                          request_headers_to_add:
+                            - header:
+                                key: content-profile
+                                value: graphql_public
+                              append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                        - name: project_b_rest
+                          match:
+                            prefix: /rest/v1/
+                          route:
+                            cluster: rest_b
+                            prefix_rewrite: /
+                            timeout: 30s
+                        - name: project_b_storage
+                          match:
+                            prefix: /storage/v1/
+                          route:
+                            cluster: storage_api
+                            prefix_rewrite: /
+                            timeout: 30s
+                          request_headers_to_add:
+                            - header:
+                                key: x-forwarded-prefix
+                                value: /storage/v1
+                              append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                        - name: project_b_realtime_admin_block
+                          match:
+                            prefix: /realtime/v1/api/tenants
+                          direct_response:
+                            status: 404
+                        - name: project_b_realtime
+                          match:
+                            prefix: /realtime/v1/
+                          route:
+                            cluster: realtime_api
+                            prefix_rewrite: /socket/
+                            timeout: 30s
+                        - name: project_b_functions
+                          match:
+                            prefix: /functions/v1/
+                          route:
+                            cluster: functions_b
+                            prefix_rewrite: /
+                            timeout: 410s
+                            idle_timeout: 160s
+                        - name: project_b_default_deny
+                          match:
+                            prefix: /
+                          direct_response:
+                            status: 404
+                http_filters:
+                  - name: envoy.filters.http.cors
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.cors.v3.Cors
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+                request_id_extension:
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.request_id.uuid.v3.UuidRequestIdConfig
+                common_http_protocol_options:
+                  headers_with_underscores_action: REJECT_REQUEST
+
+  clusters:
+    - name: auth_a
+      connect_timeout: 3s
+      type: STRICT_DNS
+      dns_lookup_family: V4_ONLY
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: auth_a
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: auth-a
+                      port_value: 9999
+    - name: auth_b
+      connect_timeout: 3s
+      type: STRICT_DNS
+      dns_lookup_family: V4_ONLY
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: auth_b
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: auth-b
+                      port_value: 9999
+    - name: rest_a
+      connect_timeout: 3s
+      type: STRICT_DNS
+      dns_lookup_family: V4_ONLY
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: rest_a
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: rest-a
+                      port_value: 3000
+    - name: rest_b
+      connect_timeout: 3s
+      type: STRICT_DNS
+      dns_lookup_family: V4_ONLY
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: rest_b
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: rest-b
+                      port_value: 3000
+    - name: storage_api
+      connect_timeout: 3s
+      type: STRICT_DNS
+      dns_lookup_family: V4_ONLY
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: storage_api
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: storage
+                      port_value: 5000
+    - name: realtime_api
+      connect_timeout: 3s
+      type: STRICT_DNS
+      dns_lookup_family: V4_ONLY
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: realtime_api
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: realtime
+                      port_value: 4000
+    - name: functions_a
+      connect_timeout: 3s
+      type: STRICT_DNS
+      dns_lookup_family: V4_ONLY
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: functions_a
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: functions-a
+                      port_value: 9000
+    - name: functions_b
+      connect_timeout: 3s
+      type: STRICT_DNS
+      dns_lookup_family: V4_ONLY
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: functions_b
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: functions-b
+                      port_value: 9000
+
+admin:
+  address:
+    socket_address:
+      address: 127.0.0.1
+      port_value: 9901
