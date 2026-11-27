@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { IS_PLATFORM } from 'common'
-import Link from 'next/link'
 import { ReactNode, useEffect, useMemo, useRef } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -984,13 +983,14 @@ export function LogDrainDestinationSheetForm({
             <div className="flex flex-col gap-0.5">
               <span className="text-sm text-foreground-light">
                 <span>See full pricing breakdown</span>{' '}
-                <Link
+                <a
                   href={`${DOCS_URL}/guides/platform/manage-your-usage/log-drains`}
                   target="_blank"
+                  rel="noreferrer"
                   className="text-foreground underline underline-offset-2 decoration-foreground-muted hover:decoration-foreground transition-all"
                 >
                   here
-                </Link>
+                </a>
               </span>
               <TaxDisclaimer />
             </div>

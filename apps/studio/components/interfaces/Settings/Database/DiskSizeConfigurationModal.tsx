@@ -1,9 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { SupportCategories } from '@supabase/shared-types/out/constants'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { ExternalLinkIcon, InfoIcon } from 'lucide-react'
-import Link from 'next/link'
 import { SetStateAction, useEffect, useMemo } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -192,9 +192,9 @@ const DiskSizeConfigurationModal = ({
                             )}. You can resize your database again in approximately ${formattedTimeTillNextAvailableResize}`}
                       </div>
                       <Button asChild iconRight={<ExternalLinkIcon size={14} />}>
-                        <Link href={`${DOCS_URL}/guides/platform/database-size#disk-management`}>
+                        <a href={`${DOCS_URL}/guides/platform/database-size#disk-management`}>
                           Read more about disk management
-                        </Link>
+                        </a>
                       </Button>
                     </AlertDescription>
                   </Alert>
@@ -261,9 +261,12 @@ const DiskSizeConfigurationModal = ({
               )}
               <Button asChild className="mt-3">
                 <Link
-                  href={`/org/${organization?.slug}/billing?panel=${
-                    hasAccessToDiskModifications === false ? 'subscriptionPlan' : 'costControl'
-                  }`}
+                  to="/org/$slug/billing"
+                  params={{ slug: organization?.slug ?? '_' }}
+                  search={{
+                    panel:
+                      hasAccessToDiskModifications === false ? 'subscriptionPlan' : 'costControl',
+                  }}
                   target="_blank"
                 >
                   {hasAccessToDiskModifications === false

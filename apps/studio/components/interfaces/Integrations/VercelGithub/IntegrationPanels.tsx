@@ -1,11 +1,11 @@
 import dayjs from 'dayjs'
 import { ArrowRightIcon, ExternalLinkIcon } from 'lucide-react'
-import Link from 'next/link'
 import { forwardRef, HTMLAttributes, ReactNode, RefAttributes } from 'react'
 import { Badge, Button, cn, GithubIcon } from 'ui'
 
 import { Markdown } from '@/components/interfaces/Markdown'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import type {
   Integration,
   IntegrationProjectConnection,
@@ -114,13 +114,13 @@ export const IntegrationInstallation = forwardRef<HTMLLIElement, IntegrationInst
           {disabled ? (
             <p>Manage</p>
           ) : (
-            <Link
+            <a
               href={getIntegrationConfigurationUrl(integration)}
               target="_blank"
               rel="noopener noreferrer"
             >
               Manage
-            </Link>
+            </a>
           )}
         </Button>
       </li>
@@ -317,9 +317,9 @@ export const EmptyIntegrationConnection = forwardRef<
         >
           {href && !disabled ? (
             <Button icon={icon} asChild>
-              <Link href={href} target="_blank" rel="noreferrer">
+              <DynamicLink href={href} target="_blank" rel="noreferrer">
                 {label}
-              </Link>
+              </DynamicLink>
             </Button>
           ) : (
             <ButtonTooltip

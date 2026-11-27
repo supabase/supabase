@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import Link from 'next/link'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -138,14 +137,14 @@ const VercelIntegrationConnectionForm = ({
                   This project is managed via Vercel Marketplace. Environment variables are
                   automatically synchronized for your connected Vercel projects. This integration
                   purpose is synchronizing preview deployments environment variables with our{' '}
-                  <Link
+                  <a
                     target="_blank"
                     rel="noreferrer"
                     href={`${DOCS_URL}/guides/platform/branching`}
                     className="underline"
                   >
                     Branching
-                  </Link>{' '}
+                  </a>{' '}
                   feature.
                 </AlertDescription>
               </Alert>

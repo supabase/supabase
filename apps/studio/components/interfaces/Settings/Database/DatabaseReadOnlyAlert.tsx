@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { AlertTriangleIcon, ExternalLinkIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useState } from 'react'
 import { Alert, AlertDescription, AlertTitle, Button } from 'ui'
 
@@ -40,18 +40,30 @@ export const DatabaseReadOnlyAlert = () => {
               {organization?.plan.id === 'free' ? (
                 <li>
                   <Link
-                    href={`/org/${organization?.slug}/billing?panel=subscriptionPlan&source=databaseReadOnlyAlertUpgradePlan`}
+                    to="/org/$slug/billing"
+                    params={{ slug: organization?.slug ?? '_' }}
+                    search={{
+                      panel: 'subscriptionPlan',
+                      source: 'databaseReadOnlyAlertUpgradePlan',
+                    }}
+                    className="text underline"
                   >
-                    <a className="text underline">Upgrade to the Pro Plan</a>
+                    Upgrade to the Pro Plan
                   </Link>{' '}
                   to increase your database size limit to 8GB.
                 </li>
               ) : organization?.plan.id === 'pro' && organization?.usage_billing_enabled ? (
                 <li>
                   <Link
-                    href={`/org/${organization?.slug}/billing?panel=subscriptionPlan&source=databaseReadOnlyAlertSpendCap`}
+                    to="/org/$slug/billing"
+                    params={{ slug: organization?.slug ?? '_' }}
+                    search={{
+                      panel: 'subscriptionPlan',
+                      source: 'databaseReadOnlyAlertSpendCap',
+                    }}
+                    className="text-foreground underline"
                   >
-                    <a className="text-foreground underline">Disable your Spend Cap</a>
+                    Disable your Spend Cap
                   </Link>{' '}
                   to allow your project to auto-scale and expand beyond the 8GB database size limit
                 </li>

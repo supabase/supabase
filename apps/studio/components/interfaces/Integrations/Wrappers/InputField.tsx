@@ -1,5 +1,4 @@
 import { HelpCircleIcon } from 'lucide-react'
-import Link from 'next/link'
 import type { Control, FieldPath, FieldValues } from 'react-hook-form'
 import { cn, FormControl, FormField, Input, InputVariants, Textarea } from 'ui'
 import { Input as PasswordInput } from 'ui-patterns/DataInputs/Input'
@@ -37,14 +36,14 @@ export const InputField = <
             <div className="flex items-center space-x-2">
               <p>{option.label}</p>
               {option.urlHelper !== undefined && (
-                <Link href={option.urlHelper} target="_blank" rel="noreferrer">
+                <a href={option.urlHelper} target="_blank" rel="noreferrer">
                   <span className="sr-only">Documentation</span>
                   <HelpCircleIcon
                     strokeWidth={2}
                     size={14}
                     className="text-foreground-light hover:text-foreground cursor-pointer transition"
                   />
-                </Link>
+                </a>
               )}
             </div>
           }
