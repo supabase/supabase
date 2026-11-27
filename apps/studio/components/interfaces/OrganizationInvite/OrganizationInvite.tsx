@@ -1,6 +1,5 @@
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useIsLoggedIn, useParams } from 'common'
-import Link from 'next/link'
 import { type ReactNode } from 'react'
 import { Button, Card, CardContent } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -64,8 +63,7 @@ export const OrganizationInvite = () => {
     status: inviteStatus,
   })
   const hasError = ['wrong-account', 'expired', 'invalid', 'error'].includes(inviteStatus)
-  const loginRedirectLink = `/sign-in?returnTo=${encodeURIComponent(`/join?token=${token}&slug=${slug}`)}`
-  const signupRedirectLink = `/sign-up?returnTo=${encodeURIComponent(`/join?token=${token}&slug=${slug}`)}`
+  const returnTo = `/join?token=${token}&slug=${slug}`
 
   const mfaRequiredError = error?.message.includes('MFA required')
 
@@ -112,11 +110,15 @@ export const OrganizationInvite = () => {
     return withLayout(
       <div className="flex flex-col gap-2">
         <Button asChild variant="primary" block>
-          <Link href={loginRedirectLink}>Sign in</Link>
+          <Link to="/sign-in" search={{ returnTo }}>
+            Sign in
+          </Link>
         </Button>
         {isSignUpEnabled && (
           <Button asChild block>
-            <Link href={signupRedirectLink}>Sign up</Link>
+            <Link to="/sign-up" search={{ returnTo }}>
+              Sign up
+            </Link>
           </Button>
         )}
       </div>
@@ -151,7 +153,7 @@ export const OrganizationInvite = () => {
           description="This invite has already been accepted or declined."
         />
         <Button block asChild>
-          <Link href="/">Back to dashboard</Link>
+          <Link to="/">Back to dashboard</Link>
         </Button>
       </div>
     )
@@ -161,7 +163,7 @@ export const OrganizationInvite = () => {
     return withLayout(
       <div className="flex flex-col gap-3">
         <Button block asChild>
-          <Link href="/account/security">Go to account settings</Link>
+          <Link to="/account/security">Go to account settings</Link>
         </Button>
       </div>
     )
@@ -193,7 +195,7 @@ export const OrganizationInvite = () => {
           Accept invite
         </Button>
         <Button asChild variant="text" block>
-          <Link href="/organizations">Decline</Link>
+          <Link to="/organizations">Decline</Link>
         </Button>
         <InterstitialActionError
           error={joinError && `Failed to join organization: ${joinError.message}`}

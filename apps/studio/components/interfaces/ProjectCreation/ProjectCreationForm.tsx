@@ -1,8 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { acceptUntrustedSql, joinSqlFragments, untrustedSql } from '@supabase/pg-meta'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useFeatureFlags, useFlag, useParams } from 'common'
-import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, useFormState } from 'react-hook-form'
 import { type CloudProvider } from 'shared-data'
@@ -884,7 +883,7 @@ export const ProjectCreationForm = ({
                         description={
                           <p>
                             You can have up to 2 free projects across all organizations.{' '}
-                            <Link className="underline text-foreground" href="/new">
+                            <Link className="underline text-foreground" to="/new">
                               Create a free organization
                             </Link>{' '}
                             to use them.
@@ -914,7 +913,13 @@ export const ProjectCreationForm = ({
 
                           <div>
                             <Button asChild>
-                              <Link href={`/org/${slug}/billing#invoices`}>View invoices</Link>
+                              <Link
+                                to="/org/$slug/billing"
+                                params={{ slug: slug ?? '_' }}
+                                hash="invoices"
+                              >
+                                View invoices
+                              </Link>
                             </Button>
                           </div>
                         </div>
@@ -953,13 +958,14 @@ export const ProjectCreationForm = ({
               Launching a project on compute size "{instanceLabel(instanceSize)}" increases your
               monthly costs by ${additionalMonthlySpend}, independent of how actively you use it. By
               clicking "I understand", you agree to the additional costs.{' '}
-              <Link
+              <a
                 href={`${DOCS_URL}/guides/platform/manage-your-usage/compute`}
                 target="_blank"
+                rel="noreferrer"
                 className="underline"
               >
                 Compute Costs
-              </Link>{' '}
+              </a>{' '}
               are non-refundable.
             </p>
           </div>

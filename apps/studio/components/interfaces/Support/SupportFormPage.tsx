@@ -1,6 +1,5 @@
 import * as Sentry from '@sentry/react'
 import { Loader2Icon, WrenchIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useCallback, useReducer, type Dispatch, type PropsWithChildren } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import SVG from 'react-inlinesvg'
@@ -144,13 +143,13 @@ function SupportFormHeader() {
 
       <div className="flex items-center gap-x-3">
         <Button asChild icon={<WrenchIcon />}>
-          <Link
+          <a
             href={`${DOCS_URL}/guides/troubleshooting?products=platform`}
             target="_blank"
             rel="noreferrer"
           >
             Troubleshooting
-          </Link>
+          </a>
         </Button>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -169,9 +168,9 @@ function SupportFormHeader() {
                 )
               }
             >
-              <Link href={statusPageUrl} target="_blank" rel="noreferrer">
+              <a href={statusPageUrl} target="_blank" rel="noreferrer">
                 {getSupportStatusLabel(supportStatus)}
-              </Link>
+              </a>
             </Button>
           </TooltipTrigger>
           <TooltipContent side="bottom" align="center">

@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { ChevronRightIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useMemo } from 'react'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from 'ui'
 
@@ -50,7 +50,7 @@ export const ComputeMetric = ({
     <HoverCard openDelay={50} closeDelay={200}>
       <HoverCardTrigger asChild>
         <div className={className}>
-          <Link href={`/org/${slug}/usage#${metric.anchor}`}>
+          <Link to="/org/$slug/usage" params={{ slug: slug ?? '_' }} hash={metric.anchor}>
             <div className="group flex items-center space-x-2">
               <p className="text-sm text-foreground-light group-hover:text-foreground transition cursor-pointer">
                 {metric.name}
@@ -77,26 +77,28 @@ export const ComputeMetric = ({
               <p className="text-sm">
                 Each Preview branch is a separate environment with all Supabase services (Database,
                 Auth, Storage, etc.).{' '}
-                <Link
+                <a
                   href={`${DOCS_URL}/guides/platform/manage-your-usage/branching`}
                   target="_blank"
+                  rel="noreferrer"
                   className="transition text-primary hover:text-primary-hover underline"
                 >
                   Read more
-                </Link>
+                </a>
               </p>
             ) : (
               <p className="text-sm">
                 Every project is a dedicated server and database. For every hour your project is
                 active, it incurs compute costs based on the compute size of your project. Paused
                 projects do not incur compute costs.{' '}
-                <Link
+                <a
                   href={`${DOCS_URL}/guides/platform/manage-your-usage/compute`}
                   target="_blank"
+                  rel="noreferrer"
                   className="transition text-primary hover:text-primary-hover underline"
                 >
                   Read more
-                </Link>
+                </a>
               </p>
             )}
           </div>

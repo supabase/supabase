@@ -1,5 +1,4 @@
 import { ExternalLinkIcon, HelpCircleIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Alert, AlertDescription, AlertTitle, Button } from 'ui'
 
 export const IPV4SuggestionAlert = () => {
@@ -18,13 +17,13 @@ export const IPV4SuggestionAlert = () => {
         </p>
         <p>
           <Button asChild icon={<ExternalLinkIcon strokeWidth={1.5} />}>
-            <Link
+            <a
               target="_blank"
               rel="noreferrer"
               href="https://github.com/orgs/supabase/discussions/17817"
             >
               PGBouncer and IPv4 Deprecation #17817
-            </Link>
+            </a>
           </Button>
         </p>
       </AlertDescription>

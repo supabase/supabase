@@ -1,7 +1,6 @@
 import * as Sentry from '@sentry/react'
 import { useFlag } from 'common'
 import { Loader2Icon } from 'lucide-react'
-import Link from 'next/link'
 import { useCallback, useReducer } from 'react'
 import { toast } from 'sonner'
 import { Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -147,9 +146,9 @@ export function SupportFormStatusButton() {
             )
           }
         >
-          <Link href={statusPageUrl} target="_blank" rel="noreferrer">
+          <a href={statusPageUrl} target="_blank" rel="noreferrer">
             {getSupportStatusLabel(supportStatus)}
-          </Link>
+          </a>
         </Button>
       </TooltipTrigger>
       <TooltipContent side="bottom" align="center">

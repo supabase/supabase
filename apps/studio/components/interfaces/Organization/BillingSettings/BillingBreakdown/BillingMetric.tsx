@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { ChevronRightIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useMemo } from 'react'
 import { cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
@@ -90,7 +90,12 @@ export const BillingMetric = ({
       <TooltipTrigger asChild>
         <div className={cn('flex items-center justify-between')}>
           {metric.anchor ? (
-            <Link href={`/org/${slug}/usage#${metric.anchor}`} className="block w-full group">
+            <Link
+              to="/org/$slug/usage"
+              params={{ slug: slug ?? '_' }}
+              hash={metric.anchor}
+              className="block w-full group"
+            >
               <div className="group flex items-center gap-1">
                 <p className="text-sm text-foreground-light group-hover:text-foreground transition cursor-pointer items-center">
                   <span>{metric.name}</span>
@@ -195,13 +200,14 @@ export const BillingMetric = ({
               <p className="text-foreground-light">
                 {metric.tip}{' '}
                 {metric.docLink && (
-                  <Link
+                  <a
                     href={metric.docLink.url}
                     target="_blank"
+                    rel="noreferrer"
                     className="transition text-primary hover:text-primary-hover underline"
                   >
                     {metric.docLink.title}
-                  </Link>
+                  </a>
                 )}
               </p>
             )}

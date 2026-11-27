@@ -1,6 +1,5 @@
 import { ExternalLinkIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import Link from 'next/link'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
@@ -35,9 +34,9 @@ export function IncidentAdmonition({
             description={description}
             actions={
               <Button asChild icon={<ExternalLinkIcon strokeWidth={1.5} />}>
-                <Link href={statusPageUrl} target="_blank" rel="noreferrer">
+                <a href={statusPageUrl} target="_blank" rel="noreferrer">
                   Status page
-                </Link>
+                </a>
               </Button>
             }
           />

@@ -1,6 +1,5 @@
 import { useParams } from 'common'
 import { ExternalLinkIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Alert, AlertDescription, AlertTitle, Button, WarningIcon } from 'ui'
 import {
   PageSection,
@@ -60,9 +59,9 @@ export const AuthProvidersForm = () => {
                       hour.
                     </p>
                     <Button asChild className="w-min" icon={<ExternalLinkIcon />}>
-                      <Link href={`${DOCS_URL}/guides/security/production-checklist#auth`}>
+                      <a href={`${DOCS_URL}/guides/security/production-checklist#auth`}>
                         View security recommendations
-                      </Link>
+                      </a>
                     </Button>
                   </AlertDescription>
                 </div>

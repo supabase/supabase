@@ -1,5 +1,4 @@
 import { LOCAL_STORAGE_KEYS } from 'common'
-import Link from 'next/link'
 import { Badge, Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
@@ -22,13 +21,13 @@ export const MigrationAdmonition = () => {
       actions={
         <>
           <Button asChild size="tiny">
-            <Link
+            <a
               href={`${DOCS_URL}/guides/platform/personal-access-tokens`}
               target="_blank"
               rel="noreferrer"
             >
               Learn more
-            </Link>
+            </a>
           </Button>
           <Button variant="text" onClick={() => setIsDismissed(true)} aria-label="Close">
             Dismiss

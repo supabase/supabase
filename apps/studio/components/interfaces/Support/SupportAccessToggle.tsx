@@ -1,7 +1,6 @@
 // End of third-party imports
 
 import { ChevronRightIcon } from 'lucide-react'
-import Link from 'next/link'
 import type { UseFormReturn } from 'react-hook-form'
 import {
   Badge,
@@ -68,14 +67,14 @@ export function SupportAccessToggle({ form, align = 'left', className }: Support
                     <p>
                       We are committed to maintaining strict data privacy and security standards in
                       all support activities.{' '}
-                      <Link
+                      <a
                         href="https://supabase.com/privacy"
                         target="_blank"
                         rel="noreferrer"
                         className="text-foreground-light underline hover:text-foreground transition"
                       >
                         Privacy Policy
-                      </Link>
+                      </a>
                     </p>
                   </CollapsibleContent>
                 </Collapsible>

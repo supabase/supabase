@@ -1,7 +1,6 @@
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import { ExternalLinkIcon, EyeIcon, EyeOffIcon, FlaskConicalIcon } from 'lucide-react'
-import Link from 'next/link'
 import { ReactNode } from 'react'
 import { toast } from 'sonner'
 import {
@@ -217,13 +216,9 @@ export const FeaturePreviewModal = () => {
                   <div className="flex items-center gap-x-2">
                     {selectedFeature?.discussionsUrl !== undefined && (
                       <Button asChild icon={<ExternalLinkIcon strokeWidth={1.5} />}>
-                        <Link
-                          href={selectedFeature.discussionsUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
+                        <a href={selectedFeature.discussionsUrl} target="_blank" rel="noreferrer">
                           Give feedback
-                        </Link>
+                        </a>
                       </Button>
                     )}
                     {isSelectedFeatureEnabled && (
@@ -272,13 +267,13 @@ export const FeaturePreviewModal = () => {
                 </p>
               </div>
               <Button asChild icon={<ExternalLinkIcon strokeWidth={1.5} />}>
-                <Link
+                <a
                   href="https://github.com/orgs/supabase/discussions/categories/feature-requests"
                   target="_blank"
                   rel="noreferrer"
                 >
                   GitHub Discussions
-                </Link>
+                </a>
               </Button>
             </div>
           )}
