@@ -1,4 +1,4 @@
-import { withSupabase, type SupabaseContext } from 'npm:@supabase/server@^1'
+import { withSupabase, type SupabaseContext, SupabaseClient } from 'npm:@supabase/server@^1'
 import Onesignal from '@onesignal/node-onesignal';
 import { oneSignalApiClient, onesignalApiKey, onesignalAppId } from '../_shared/one-signal/models.ts'
 

@@ -139,3 +139,7 @@ export type PushNotificationRequestV2 = {
   data?: Record<string, unknown>
 
 }
+
+export type SubscribeTopicRequest = {
+  unique_identifier: string[]
+}

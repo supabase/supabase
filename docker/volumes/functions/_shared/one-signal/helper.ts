@@ -1,10 +1,9 @@
 import Onesignal from 'npm:@onesignal/node-onesignal';
 import { type SupabaseContext, SupabaseClient } from 'npm:@supabase/server@^1'
 import { validatePushNotificationRequestV2  } from './validation.ts'
-import { json } from '../helper.ts'
+import { json, requireEnv } from '../helper.ts'
 import { randomUUID } from 'node:crypto'
 import { PushNotificationRequestV2, StringMap } from './models.ts'
-
 import { cert, getApps, initializeApp } from "npm:firebase-admin/app";
 import { getMessaging, MulticastMessage  } from "npm:firebase-admin/messaging";
 
@@ -16,8 +15,8 @@ if (getApps().length === 0) {
   initializeApp({ credential: cert(JSON.parse(firebaseServiceAccount)) })
 }
 
-export const onesignalApiKey = Deno.env.get('ONESIGNAL_API_KEY')
-export const onesignalAppId = Deno.env.get('ONESIGNAL_API_APP_ID')
+export const onesignalApiKey = requireEnv('ONESIGNAL_API_KEY')
+export const onesignalAppId = requireEnv('ONESIGNAL_API_APP_ID')
 const configuration = Onesignal.createConfiguration({ restApiKey: onesignalApiKey });
 export const oneSignalApiClient = new Onesignal.DefaultApi(configuration);
 
@@ -32,28 +31,33 @@ export const getConfig = async (): Promise<Response> => {
   }, 200, ALLOWED_METHODS)
 }
 
-export const sendPushNotification = async (ctx: SupabaseContext, body: unknown): Promise<Response> => {
-  const { supabase } = ctx
+/*
+* Match unique identifiers :
+* 1. firstly against Firebase Installation ID (FID)
+* 2. secondly against auth.users UUID
+*/
+export const matchUserUniqueIdentifiers = async (
+  uniqueIdentifiers: string[],
+  supabaseAdmin: SupabaseClient)
+  : Promise<{
+  match?: BaseProcessingRecord[],
+  error?: any
+}> => {
 
-  const validationResponse = validatePushNotificationRequestV2(body)
-  if (!validationResponse.valid || validationResponse.value == null) {
-    return json({ error: 'Invalid request', props: validationResponse.props }, 400)
-  }
-
-  const pushNotificationRequestV2 = validationResponse.value
-  const { data: firebaseReferenceData, error: firebaseReferenceError } = await ctx
-    .supabaseAdmin
+  //get matching firebase references
+  const { data: firebaseReferenceData, error: firebaseReferenceError } = await
+    supabaseAdmin
     .schema('firebase')
     .from('reference')
     .select()
-    .in('fid', pushNotificationRequestV2.unique_identifier ?? [])
+    .in('fid', uniqueIdentifiers)
     .is('stale_date', null)
 
   if (firebaseReferenceError)
-    return json({ error: firebaseReferenceError.message, code: firebaseReferenceError.code }, 500, ALLOWED_METHODS)
+    return { match: undefined, error: { error: firebaseReferenceError.message, code: firebaseReferenceError.code } }
 
   //match references to firebase ids
-  let matched : SendNotificationProcessingRecord[] = pushNotificationRequestV2.unique_identifier.map(u => {
+  let matched : BaseProcessingRecord[] = uniqueIdentifiers.map(u => {
     const matchedFirebaseInstallationId = (firebaseReferenceData as FirebaseReference[])
       .find(f => f.fid == u)
     return {
@@ -62,14 +66,12 @@ export const sendPushNotification = async (ctx: SupabaseContext, body: unknown):
       firebaseReference: matchedFirebaseInstallationId,
       isSupabase: false,
       supabaseUser: undefined,
-      isSuccess: false,
     }
   });
 
-  console.log('matched', matched)
-
-  const { data: usersData, error: usersError } = await ctx
-    .supabaseAdmin
+  //get matching supabase user ids
+  const { data: usersData, error: usersError } = await
+    supabaseAdmin
     .schema('firebase')
     .rpc('get_users', {
       p_user_ids: matched
@@ -78,7 +80,7 @@ export const sendPushNotification = async (ctx: SupabaseContext, body: unknown):
     })
 
   if (usersError)
-    return json({ error: usersError.message, code: usersError.code }, 500, ALLOWED_METHODS)
+    return { match: undefined, error: { error: usersError.message, code: usersError.code } }
 
   //match references to supabase userIds
   matched = matched.map(u => {
@@ -91,17 +93,34 @@ export const sendPushNotification = async (ctx: SupabaseContext, body: unknown):
       }: undefined }
   });
 
-  console.log('matched', matched)
+  return { match: matched, error: undefined }
+}
+
+export const sendPushNotification = async (ctx: SupabaseContext, body: unknown): Promise<Response> => {
+  const { supabaseAdmin } = ctx
+
+  const validationResponse = validatePushNotificationRequestV2(body)
+  if (!validationResponse.valid || validationResponse.value == null) {
+    return json({ error: 'Invalid request', props: validationResponse.props }, 400)
+  }
+  const pushNotificationRequestV2 = validationResponse.value
+
+  let {match: matched, error: matchError} = await matchUserUniqueIdentifiers(pushNotificationRequestV2.unique_identifier, supabaseAdmin)
+  if (matchError) {
+    return json(matchError, 500, ALLOWED_METHODS)
+  }
+
+  console.debug('matched unique identifiers against firebase reference data and supabase userids', matched)
 
   //send matching supabase users push notification via one signal.
-  matched = await sendNotificationToOneSignal(matched, pushNotificationRequestV2);
+  matched = await sendNotificationToOneSignal(matched as SendNotificationProcessingRecord[], pushNotificationRequestV2);
 
-  console.log('matched', matched)
+  console.debug('results of sending push notifications to oneSignal', matched)
 
   //send matching firebase users push notification via firebase messaging.
-  matched = await sendNotificationToFirebase(matched, pushNotificationRequestV2, ctx.supabaseAdmin);
+  matched = await sendNotificationToFirebase(matched as SendNotificationProcessingRecord[], pushNotificationRequestV2, supabaseAdmin);
 
-  console.log('matched', matched)
+  console.debug('results of sending push notifications to firebase', matched)
 
   return json(matched, 200, ALLOWED_METHODS)
 }
@@ -140,7 +159,7 @@ const sendNotificationToOneSignal = async (matched : SendNotificationProcessingR
     console.log("Notification created:", response.id);
   } catch (e) {
     if (e instanceof Onesignal.ApiException) {
-      const apiException :  Onesignal.ApiException = e
+      const apiException: Onesignal.ApiException<unknown> = e
       console.error("createNotification failed: HTTP " + apiException.code, apiException.errorMessages);
     } else {
       throw e;
@@ -187,7 +206,7 @@ const toFcmData = (data: Record<string, unknown> | undefined): Record<string, st
 
 const sendNotificationToFirebase = async (matched : SendNotificationProcessingRecord[],
                                            pushNotificationRequestV2: PushNotificationRequestV2,
-                                          supabaseAdmin: SupabaseClient): Promise<SendNotificationProcessingRecord[]> => {
+                                           supabaseAdmin: SupabaseClient): Promise<SendNotificationProcessingRecord[]> => {
 
   const fids = matched.filter(f => f.isFirebase).map(f => f.unique_identifier)
 
@@ -243,12 +262,58 @@ const sendNotificationToFirebase = async (matched : SendNotificationProcessingRe
   return matched
 }
 
-interface SendNotificationProcessingRecord {
+const oneSignalAppendTagsToExistingUser = async (externalId: string, newTags: Record<string, string>) : Promise<{error?: any}> => {
+  const updateUserRequest = new Onesignal.UpdateUserRequest();
+  updateUserRequest.properties = {
+    tags: newTags, // Merges with existing tags; pass "" as a value to delete a specific tag
+  };
+
+  try {
+    const updateUserResponse = await oneSignalApiClient.updateUser(
+      onesignalAppId,
+      'external_id', // or 'onesignal_id'
+      externalId,
+      updateUserRequest
+    );
+  } catch (e) {
+    if (e instanceof Onesignal.ApiException) {
+      const apiException: Onesignal.ApiException<unknown> = e
+      console.error("updateUser failed: HTTP " + apiException.code, apiException.errorMessages, externalId);
+      return {error: e};
+    } else {
+      console.error("updateUser failed:", e, externalId);
+      return {error: e};
+    }
+  }
+
+  return {};
+}
+
+
+export const tagTopicSubscription = async (ctx: SupabaseContext, tag : string) : Promise<Response> => {
+  const { userClaims } = ctx
+
+  if (!userClaims) return json({ error: 'Unauthorized' }, 401)
+  if (!userClaims.id) return json({ error: 'Unauthorized' }, 401)
+
+  const {error: appendTagResultError} = await oneSignalAppendTagsToExistingUser(userClaims.id,  {[tag]: "true"})
+  if (appendTagResultError)
+  {
+    return json({ error: `Unexpected error appending tag; userId: ${userClaims.id}, tag: ${tag}` }, 500)
+  }
+
+  return json({"tagTopicSubscription": {}}, 200, ALLOWED_METHODS)
+}
+
+interface BaseProcessingRecord {
   unique_identifier: string,
   isFirebase: boolean,
   firebaseReference? : FirebaseReference | undefined,
   isSupabase: boolean,
   supabaseUser?: UserReference | undefined,
+}
+
+interface SendNotificationProcessingRecord extends BaseProcessingRecord {
   isSuccess: boolean,
   errors?: any,
 }

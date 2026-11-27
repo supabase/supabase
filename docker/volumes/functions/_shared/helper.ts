@@ -25,3 +25,10 @@ export const readJson = async (req: Request): Promise<unknown> => {
     return undefined
   }
 }
+
+/** Reads a required env var, failing at worker startup rather than on the first request. */
+export const requireEnv = (name: string): string => {
+  const value = Deno.env.get(name)
+  if (!value) throw new Error(`${name} is not set`)
+  return value
+}

@@ -1,7 +1,8 @@
-import { type SupabaseContext, withSupabase } from 'npm:@supabase/server@^1'
+import { type AuthConfig, createSupabaseContext, type SupabaseContext } from 'npm:@supabase/server@^1'
 import { Hono } from '@hono/hono'
 import { cors } from '@hono/hono/cors'
-import { getConfig, sendPushNotification } from '../_shared/one-signal/helper.ts'
+import { createMiddleware } from '@hono/hono/factory'
+import { getConfig, sendPushNotification, tagTopicSubscription } from '../_shared/one-signal/helper.ts'
 
 /*
 push: one edge function, routed with Hono.
@@ -13,11 +14,23 @@ push: one edge function, routed with Hono.
   PUT    /push/topics/{topic}
   DELETE /push/topics/{topic}
 
-withSupabase checks the user JWT once for every route, then hands the request to Hono with the
-Supabase context in c.env. Any route that needs stricter access (e.g. admin-only) must check it itself.
+Auth is set per route with requireAuth(mode), which builds the Supabase context and stores it in
+c.var.ctx. A route without requireAuth gets no context and no auth check.
 */
 
-type Env = { Bindings: { ctx: SupabaseContext } }
+type Env = { Variables: { ctx: SupabaseContext } }
+
+/** Verifies the request for the given auth mode(s) and exposes the Supabase context as c.var.ctx. */
+const requireAuth = (auth: AuthConfig) =>
+  createMiddleware<Env>(async (c, next) => {
+    const { data: ctx, error } = await createSupabaseContext(c.req.raw, { auth })
+    if (error) {
+      console.error('push auth', error.code, error.message)
+      return Response.json({ error: error.message, code: error.code }, { status: error.status })
+    }
+    c.set('ctx', ctx)
+    await next()
+  })
 
 // The path the function sees starts with its name ("/push/..."), on both self-hosted and Supabase Cloud.
 const app = new Hono<Env>().basePath('/push')
@@ -50,33 +63,26 @@ const readJson = async (req: Request): Promise<unknown> => {
 }
 
 // Send a notification.
-app.post('/send', async (c) => {
+app.post('/send', requireAuth('secret'), async (c) => {
   const body = await readJson(c.req.raw)
-  return sendPushNotification(c.env.ctx, body)
+  return sendPushNotification(c.var.ctx, body)
 })
 
 // Get the client-side push configuration (e.g. the OneSignal app id).
-app.get('/config', (c) => {
+app.get('/config', requireAuth('user'), (c) => {
   return getConfig()
 })
 
 // Subscribe the signed-in user to a topic.
-app.put('/topics/:topic', (c) => {
-
-
-
+app.put('/topics/:topic', requireAuth('user'), (c) => {
   const topic = c.req.param('topic')
-
-
-
-  // TODO: subscribe c.env.ctx.userClaims?.id to the topic
-  return c.json(notImplemented('PUT /push/topics/{topic}', { topic }), 501)
+  return tagTopicSubscription(c.var.ctx, topic)
 })
 
 // Unsubscribe the signed-in user from a topic.
-app.delete('/topics/:topic', (c) => {
+app.delete('/topics/:topic', requireAuth('user'), (c) => {
   const topic = c.req.param('topic')
-  // TODO: unsubscribe c.env.ctx.userClaims?.id from the topic
+  // TODO: unsubscribe c.var.ctx.userClaims?.id from the topic
   return c.json(notImplemented('DELETE /push/topics/{topic}', { topic }), 501)
 })
 
@@ -87,11 +93,4 @@ app.onError((err, c) => {
   return c.json({ error: 'Internal error' }, 500)
 })
 
-export default {
-  fetch: withSupabase({ auth: 'secret' }, async (req: Request, ctx: SupabaseContext) => {
-    // if (!ctx.userClaims) {
-    //   return Response.json({ error: 'Unauthorized' }, { status: 401 })
-    // }
-    return await app.fetch(req, { ctx })
-  }),
-}
+export default { fetch: app.fetch }
