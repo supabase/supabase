@@ -116,7 +116,7 @@ const NavContainer = memo(function NavContainer({
           // firefox makes a scroll container a tab stop, but the links inside already scroll it
           tabIndex={-1}
           className={cn(
-            'docs-sidebar-scroll relative scroll-pt-8',
+            'docs-sidebar-scroll relative scroll-pt-8 scroll-pb-24',
             'overscroll-contain',
             'lg:backdrop-blur-sm lg:backdrop-filter bg-background'
           )}
