@@ -6,7 +6,6 @@ import * as today from '@/components/Navigation/NavigationMenu/NavigationMenu.co
 
 type NavNode = {
   title?: string
-  label?: string
   name?: string
   url?: string
   href?: string
@@ -62,9 +61,9 @@ describe('Option 1 navigation', () => {
   })
 
   it('lists every enabled client library in the reference section', () => {
-    const referenceSection = (option1.GLOBAL_MENU_ITEMS as NavNode[][])
-      .flat()
-      .find((section) => section.label === 'Reference')
+    const referenceSection = option1.GLOBAL_MENU_ITEMS.flat().find(
+      (section) => section.label === 'Reference'
+    )
     const referenceLinks = new Set(walk(referenceSection ?? {}))
     const libraryLinks = clientSdkIds.map((sdkId) => `/reference/${REFERENCES[sdkId].libPath}`)
 
