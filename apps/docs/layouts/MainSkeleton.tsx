@@ -12,7 +12,7 @@ import DefaultNavigationMenu, {
 } from '~/components/Navigation/NavigationMenu/NavigationMenu'
 import {
   getMenuGroupLabel,
-  getMenuId,
+  getListedMenuId,
   useCloseMenuOnRouteChange,
 } from '~/components/Navigation/NavigationMenu/NavigationMenu.utils'
 import { DesktopTopNavBar, MobileTopNavBar } from '~/components/Navigation/NavigationMenu/TopNavBar'
@@ -307,7 +307,8 @@ function SidebarSkeleton({
 }: SkeletonProps) {
   const isLayoutV2 = useDocsLayoutV2()
   const pathname = useDocsPathname()
-  const menuId = _menuId ?? getMenuId(pathname)
+  const navItems = useNavItems()
+  const menuId = _menuId ?? getListedMenuId({ pathname, navItems })
   // the v2 docs home keeps the sidebar, so only the legacy layout hides it
   const isSideNavHidden = hideSideNav && !isLayoutV2
 
@@ -316,7 +317,7 @@ function SidebarSkeleton({
   const [scrolledTitle, setScrolledTitle] = useState<string | null>(null)
   const [pickedGroupLabel, setPickedGroupLabel] = useState<string>()
   const [rightRailTarget, setRightRailTarget] = useState<HTMLElement | null>(null)
-  const { GLOBAL_MENU_ITEMS } = useNavItems()
+  const { GLOBAL_MENU_ITEMS } = navItems
   // getMenuId falls back to the getting started group, but a page without a sidebar is in no group
   const currentGroupLabel = hideSideNav ? undefined : getMenuGroupLabel(menuId, GLOBAL_MENU_ITEMS)
   // a page without a sidebar opens the drawer on the first group, so the drawer is never empty

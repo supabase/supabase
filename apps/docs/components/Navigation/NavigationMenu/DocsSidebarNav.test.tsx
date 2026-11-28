@@ -13,7 +13,7 @@ import {
 import { useDocsSidebarNav } from './DocsSidebarNavContext'
 import { MenuId } from './NavigationMenu'
 import * as currentNavItems from './NavigationMenu.constants'
-import { getMenuId } from './NavigationMenu.utils'
+import { getListedMenuId } from './NavigationMenu.utils'
 
 const navigation = vi.hoisted(() => ({ pathname: '/guides/database/overview' }))
 
@@ -34,7 +34,9 @@ vi.mock('next/navigation', () => ({
 
 const LevelDepth = () => <p>{`depth ${useDocsSidebarNav().stack.length}`}</p>
 
-const sidebar = (menuId = getMenuId(navigation.pathname)) => (
+const sidebar = (
+  menuId = getListedMenuId({ pathname: navigation.pathname, navItems: vi.mocked(useNavItems)() })
+) => (
   <DocsSidebarNavProvider menuId={menuId}>
     <DocsSidebarNavTop />
     <DocsSidebarNav>page tree</DocsSidebarNav>
@@ -104,6 +106,18 @@ describe('DocsSidebarNav', () => {
     ['/guides/observability/log-drains', 'Logs and monitoring, back to Run and manage'],
     ['/guides/deployment/terraform/tutorial', 'Terraform, back to Develop and deploy'],
   ])('opens the option-1 product whose tree holds %s', (pathname, backButtonName) => {
+    navigation.pathname = pathname
+    vi.mocked(useNavItems).mockReturnValue(option1NavItems)
+
+    renderSidebar()
+
+    expect(screen.getByRole('button', { name: backButtonName })).toBeTruthy()
+  })
+
+  it.each([
+    ['/guides/platform/read-replicas', 'Database, back to Products'],
+    ['/guides/api/rest/generating-types', 'Local development and CLI, back to Develop and deploy'],
+  ])('opens %s in the option-1 section whose tree lists it', (pathname, backButtonName) => {
     navigation.pathname = pathname
     vi.mocked(useNavItems).mockReturnValue(option1NavItems)
 
