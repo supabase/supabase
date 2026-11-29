@@ -86,6 +86,11 @@ SELECT t, a <=> to_tsquery('english', 'beautiful | place') AS rank
     FROM test_rum
     WHERE a @@ to_tsquery('english', 'beautiful | place')
     ORDER BY a <=> to_tsquery('english', 'beautiful | place');
+```
+
+The result:
+
+```text
                 t                |  rank
 ---------------------------------+---------
  It looks like a beautiful place | 8.22467
@@ -98,6 +103,14 @@ SELECT t, a <=> to_tsquery('english', 'beautiful | place') AS rank
 
 ```sql
 CREATE TABLE tsts (id int, t tsvector, d timestamp);
+
+INSERT INTO tsts (id, t, d) VALUES
+  (355, to_tsvector('english', 'wr qh'), '2016-05-16 14:21:22.326724'),
+  (354, to_tsvector('english', 'wr qh'), '2016-05-16 13:21:22.326724'),
+  (371, to_tsvector('english', 'wr qh'), '2016-05-17 06:21:22.326724'),
+  (406, to_tsvector('english', 'wr qh'), '2016-05-18 17:21:22.326724'),
+  (415, to_tsvector('english', 'wr qh'), '2016-05-19 02:21:22.326724');
+
 CREATE INDEX tsts_idx ON tsts USING rum (t rum_tsvector_addon_ops, d)
     WITH (attach = 'd', to = 't');
 ```
@@ -106,13 +119,18 @@ Now we can execute the selects with ordering distance operator on attached colum
 
 ```sql
 SELECT id, d, d <=> '2016-05-16 14:21:25' FROM tsts WHERE t @@ 'wr&qh' ORDER BY d <=> '2016-05-16 14:21:25' LIMIT 5;
- id  |                d                |   ?column?
------+---------------------------------+---------------
- 355 | Mon May 16 14:21:22.326724 2016 |      2.673276
- 354 | Mon May 16 13:21:22.326724 2016 |   3602.673276
- 371 | Tue May 17 06:21:22.326724 2016 |  57597.326724
- 406 | Wed May 18 17:21:22.326724 2016 | 183597.326724
- 415 | Thu May 19 02:21:22.326724 2016 | 215997.326724
+```
+
+The result:
+
+```text
+ id  |             d              |   ?column?
+-----+----------------------------+---------------
+ 355 | 2016-05-16 14:21:22.326724 |      2.673276
+ 354 | 2016-05-16 13:21:22.326724 |   3602.673276
+ 371 | 2016-05-17 06:21:22.326724 |  57597.326724
+ 406 | 2016-05-18 17:21:22.326724 | 183597.326724
+ 415 | 2016-05-19 02:21:22.326724 | 215997.326724
 (5 rows)
 ```
 
@@ -132,6 +150,11 @@ Now we can execute the query using index scan:
 
 ```sql
 SELECT * FROM test_array WHERE i && '{1}' ORDER BY i <=> '{1}' ASC;
+```
+
+The result:
+
+```text
      i
 -----------
  {1}
