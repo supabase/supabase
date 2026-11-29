@@ -212,6 +212,11 @@ print('All indexes:', indexes)
 <TabPanel id="javascript" label="JavaScript">
 
 ```typescript
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient('https://example.supabase.co', 'publishable-key')
+
+// ---cut---
 const bucket = supabase.storage.vectors.from('embeddings')
 
 const { data, error } = await bucket.listIndexes()
@@ -253,6 +258,12 @@ if indexes:
 <TabPanel id="javascript" label="JavaScript">
 
 ```typescript
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient('https://example.supabase.co', 'publishable-key')
+const bucket = supabase.storage.vectors.from('embeddings')
+
+// ---cut---
 const { data, error } = await bucket.getIndex('documents-openai')
 
 if (!error && data) {
