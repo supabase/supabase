@@ -31,7 +31,9 @@ export const RolesList = () => {
   const [filterType, setFilterType] = useState<'all' | 'active'>('all')
   const searchInputRef = useRef<HTMLInputElement>(null)
 
-  const { can: canUpdateRoles } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.DATABASE_WRITE)
+  const { can: canUpdateRoles, isSuccess: isPermissionsLoaded } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
+  )
 
   useShortcut(
     SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
@@ -80,7 +82,11 @@ export const RolesList = () => {
 
   const [selectedRoleIdToDelete, setSelectedRoleIdToDelete] = useQueryState('delete', parseAsString)
   const roles = sortBy(data ?? [], (r) => r.name.toLocaleLowerCase())
-  const roleToDelete = roles?.find((role) => role.id.toString() === selectedRoleIdToDelete)
+  const selectedRole = roles.find((role) => role.id.toString() === selectedRoleIdToDelete)
+  
+  const isCreatePanelOpen = isCreatingRole && canUpdateRoles
+  const roleToDelete =
+    selectedRole && canUpdateRoles && !isSupabaseRole(selectedRole.name) ? selectedRole : undefined
 
   const filteredRoles = (
     filterType === 'active' ? roles.filter((role) => role.activeConnections > 0) : roles
@@ -107,11 +113,27 @@ export const RolesList = () => {
   }
 
   useEffect(() => {
-    if (isSuccess && !!selectedRoleIdToDelete && !roleToDelete && !isSuccessDelete) {
-      toast('Role cannot be found')
+    if (!isSuccess || !isPermissionsLoaded || !selectedRoleIdToDelete || isSuccessDelete) return
+    if (!selectedRole) {
+      toast.error('Role cannot be found')
+      setSelectedRoleIdToDelete(null)
+    } else if (!roleToDelete) {
+      toast.error('This role cannot be deleted')
       setSelectedRoleIdToDelete(null)
     }
-  }, [isSuccess, selectedRoleIdToDelete, roleToDelete, isSuccessDelete, setSelectedRoleIdToDelete])
+  }, [
+    isSuccess,
+    isPermissionsLoaded,
+    selectedRoleIdToDelete,
+    selectedRole,
+    roleToDelete,
+    isSuccessDelete,
+    setSelectedRoleIdToDelete,
+  ])
+
+  useEffect(() => {
+    if (isPermissionsLoaded && isCreatingRole && !canUpdateRoles) setIsCreatingRole(null)
+  }, [isPermissionsLoaded, isCreatingRole, canUpdateRoles, setIsCreatingRole])
 
   return (
     <>
@@ -289,7 +311,7 @@ export const RolesList = () => {
         <NoSearchResults searchString={filterString} onResetFilter={() => setFilterString('')} />
       )}
 
-      <CreateRolePanel visible={isCreatingRole} onClose={() => setIsCreatingRole(false)} />
+      <CreateRolePanel visible={isCreatePanelOpen} onClose={() => setIsCreatingRole(false)} />
 
       <ConfirmationModal
         visible={!!roleToDelete}
