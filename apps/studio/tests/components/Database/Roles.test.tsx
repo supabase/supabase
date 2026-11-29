@@ -197,12 +197,12 @@ describe('RolesList', () => {
     const table = within(screen.getByRole('table', { name: 'Project database roles' }))
     const customRole = await table.findByRole('button', { name: /custom_role \(ID: 4\)/ })
     const postgresRole = table.getByRole('button', { name: /postgres \(ID: 1\)/ })
-    const sortByRole = table.getByRole('button', { name: 'Role', exact: true })
+    const sortByRole = table.getByRole('button', { name: 'Role' })
 
     await userEvent.click(sortByRole)
     await userEvent.click(sortByRole)
 
-    expect(table.getByRole('columnheader', { name: 'Role', exact: true })).toHaveAttribute(
+    expect(table.getByRole('columnheader', { name: 'Role' })).toHaveAttribute(
       'aria-sort',
       'descending'
     )
