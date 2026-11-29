@@ -110,11 +110,13 @@ informative or not applicable.
   Self-hosted functions may live on any endpoint and may need to reach internal
   networks, so restricting egress is the operator's job. The Studio Edge
   Function test proxy does not check a role itself. On the hosted platform it
-  only forwards to Edge Function URLs, which anyone can already call directly.
-  Self-hosted, it sits behind the same gateway authentication as the rest of
-  Studio, which already allows running SQL and deploying functions. A report
-  must show a bypass of the hosted protections, or access to something the
-  caller could not otherwise reach.
+  only sends requests to project API hosts (`<ref>.supabase.co`), and it adds
+  no credentials of its own. Its path check is not a security boundary: anyone
+  can call those project APIs directly with the same headers. Self-hosted, it
+  sits behind the same gateway authentication as the rest of Studio, which
+  already allows running SQL as a superuser. A report must show a bypass of the
+  hosted protections, or access to something the caller could not otherwise
+  reach.
 - **Customer configuration.** Tables without Row Level Security, an extension
   installed into an exposed schema, and a `service_role` key shipped in a
   client are the customer's responsibility. An RLS bypass must be reproduced on
