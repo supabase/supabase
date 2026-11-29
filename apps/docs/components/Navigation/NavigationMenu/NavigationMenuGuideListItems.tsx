@@ -132,8 +132,8 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
                 <div className="flex items-center gap-2">
                   {props.subItem.icon && (
                     <Image
-                      alt={props.subItem.name}
-                      src={`${props.subItem.icon}${!resolvedTheme?.includes('dark') ? '-light' : ''}.svg`}
+                      alt=""
+                      src={`${props.subItem.icon}${props.subItem.hasLightIcon && !resolvedTheme?.includes('dark') ? '-light' : ''}.svg`}
                       width={15}
                       height={15}
                     />
@@ -206,8 +206,8 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
           <div className="flex items-center gap-2">
             {props.subItem.icon && (
               <Image
-                alt={props.subItem.name}
-                src={`${props.subItem.icon}${!resolvedTheme?.includes('dark') ? '-light' : ''}.svg`}
+                alt=""
+                src={`${props.subItem.icon}${props.subItem.hasLightIcon && !resolvedTheme?.includes('dark') ? '-light' : ''}.svg`}
                 width={15}
                 height={15}
               />
