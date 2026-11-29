@@ -194,6 +194,29 @@ describe('tabs recent items', () => {
     expect(recentSqlIds[0]).toBe('sql-sql-9')
     expect(recentSqlIds[1]).toBe('sql-sql-1')
   })
+
+  it('applies the cap when revisiting an existing item from an oversized restored list', () => {
+    localStorage.setItem(
+      'supabase_recent_items_default',
+      JSON.stringify({
+        items: Array.from({ length: 12 }, (_, i) => ({
+          id: `sql-sql-${i + 1}`,
+          type: 'sql',
+          label: `Snippet ${i + 1}`,
+          timestamp: 1000 + i,
+        })),
+      })
+    )
+
+    const store = createTabsState('default')
+    expect(store.recentItems).toHaveLength(12)
+
+    // Revisit item 1
+    store.addRecentItem(sqlTab('sql-1'))
+
+    expect(store.recentItems).toHaveLength(8)
+    expect(store.recentItems[0].id).toBe('sql-sql-1')
+  })
 })
 
 describe('tabs sql source metadata', () => {

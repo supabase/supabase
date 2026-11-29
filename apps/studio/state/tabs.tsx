@@ -242,20 +242,19 @@ export function createTabsState(projectRef: string) {
           existingItem,
           ...store.recentItems.filter((item) => item.id !== tab.id),
         ]
-        return // Exit the function
-      }
+      } else {
+        // If it doesn't exist, create and add a new item
+        const recentItem: RecentItem = {
+          id: tab.id, // Set the ID
+          type: tab.type, // Set the type
+          label: getRecentItemLabel(tab), // Set the label or default to 'Untitled'
+          timestamp: Date.now(), // Set the current timestamp
+          metadata: tab.metadata, // Set the metadata
+        }
 
-      // If it doesn't exist, create and add a new item
-      const recentItem: RecentItem = {
-        id: tab.id, // Set the ID
-        type: tab.type, // Set the type
-        label: getRecentItemLabel(tab), // Set the label or default to 'Untitled'
-        timestamp: Date.now(), // Set the current timestamp
-        metadata: tab.metadata, // Set the metadata
+        // Add the new recent item to the beginning of the list
+        store.recentItems.unshift(recentItem)
       }
-
-      // Add the new recent item to the beginning of the list
-      store.recentItems.unshift(recentItem)
 
       // Cap recent items at MAX_RECENT_ITEMS per editor type group while preserving recency order
       const sameEditorTypes = Object.values(editorEntityTypes).find((types) =>
