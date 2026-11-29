@@ -142,7 +142,7 @@ describe('RolesList', () => {
   test('separates protected service roles from the project administrator and custom roles', async () => {
     customRender(<RolesList />)
 
-    const serviceRoles = within(screen.getByRole('region', { name: 'Supabase service roles' }))
+    const serviceRoles = within(screen.getByRole('region', { name: 'Roles managed by Supabase' }))
     const projectRoles = within(screen.getByRole('region', { name: 'Project database roles' }))
     expect(await serviceRoles.findByText('supabase_privileged_role')).toBeInTheDocument()
     expect(serviceRoles.getByText('supabase_auth_admin')).toBeInTheDocument()
