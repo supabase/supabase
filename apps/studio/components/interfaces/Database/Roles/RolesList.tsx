@@ -3,7 +3,7 @@ import { PlusIcon, SearchIcon, XIcon } from 'lucide-react'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Badge, Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
+import { Button, Checkbox, Label, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
 
@@ -28,7 +28,7 @@ export const RolesList = () => {
   const { data: project } = useSelectedProjectQuery()
 
   const [filterString, setFilterString] = useState('')
-  const [filterType, setFilterType] = useState<'all' | 'active'>('all')
+  const [hasActiveConnections, setHasActiveConnections] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
 
   const { can: canUpdateRoles } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.DATABASE_WRITE)
@@ -42,10 +42,12 @@ export const RolesList = () => {
     { label: 'Search roles' }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
+  const resetFilters = () => {
     setFilterString('')
-    setFilterType('all')
-  })
+    setHasActiveConnections(false)
+  }
+
+  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, resetFilters)
 
   const { data: maxConnData } = useMaxConnectionsQuery({
     projectRef: project?.ref,
@@ -83,7 +85,7 @@ export const RolesList = () => {
   const roleToDelete = roles?.find((role) => role.id.toString() === selectedRoleIdToDelete)
 
   const filteredRoles = (
-    filterType === 'active' ? roles.filter((role) => role.activeConnections > 0) : roles
+    hasActiveConnections ? roles.filter((role) => role.activeConnections > 0) : roles
   ).filter((role) => role.name.includes(filterString))
   const [supabaseRoles, otherRoles] = partition(filteredRoles, isSupabaseManagedRole)
 
@@ -115,8 +117,48 @@ export const RolesList = () => {
 
   return (
     <>
+      <div className="mb-4 flex">
+        <Tooltip>
+          <TooltipTrigger>
+            <div className="w-44">
+              <SparkBar
+                type="horizontal"
+                // if the maxConnectionLimit is undefined, set totalActiveConnections so that
+                // the width of the bar is set to 100%
+                max={maxConnectionLimit || totalActiveConnections}
+                value={totalActiveConnections}
+                barClass={
+                  maxConnectionLimit === 0 || maxConnectionLimit === undefined
+                    ? 'bg-foreground'
+                    : totalActiveConnections > 0.9 * maxConnectionLimit
+                      ? 'bg-destructive'
+                      : totalActiveConnections > 0.75 * maxConnectionLimit
+                        ? 'bg-warning'
+                        : undefined
+                }
+                labelTop={
+                  Number.isInteger(maxConnectionLimit)
+                    ? `${totalActiveConnections}/${maxConnectionLimit}`
+                    : `${totalActiveConnections}`
+                }
+                labelTopClass="text-xs"
+                labelBottom="Project active connections"
+                labelBottomClass="text-xs"
+              />
+            </div>
+          </TooltipTrigger>
+          <TooltipContent align="start" side="bottom" className="space-y-1">
+            <p className="text-foreground-light pr-2">Connections by roles:</p>
+            {rolesWithActiveConnections.map((role) => (
+              <div key={role.id}>
+                {role.name}: {role.activeConnections}
+              </div>
+            ))}
+          </TooltipContent>
+        </Tooltip>
+      </div>
       <div className="mb-4 flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center space-x-4">
+        <div className="flex flex-wrap items-center gap-3">
           <Input
             ref={searchInputRef}
             size="tiny"
@@ -139,73 +181,16 @@ export const RolesList = () => {
               )
             }
           />
-          <div className="flex items-center border border-strong rounded-full w-min h-[26px]">
-            <button
-              tabIndex={0}
-              className={cn(
-                'text-xs w-[80px] h-full text-center rounded-l-full flex items-center justify-center transition',
-                filterType === 'all'
-                  ? 'bg-overlay-hover text-foreground'
-                  : 'hover:bg-surface-200 text-foreground-light'
-              )}
-              onClick={() => setFilterType('all')}
-            >
-              All roles
-            </button>
-            <div className="h-full w-px border-r border-strong"></div>
-            <button
-              tabIndex={0}
-              className={cn(
-                'text-xs w-[80px] h-full text-center rounded-r-full flex items-center justify-center transition',
-                filterType === 'active'
-                  ? 'bg-overlay-hover text-foreground'
-                  : 'hover:bg-surface-200 text-foreground-light'
-              )}
-              onClick={() => setFilterType('active')}
-            >
-              Active roles
-            </button>
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="roles-active-connections"
+              checked={hasActiveConnections}
+              onCheckedChange={(checked) => setHasActiveConnections(checked === true)}
+            />
+            <Label htmlFor="roles-active-connections">Has active connections</Label>
           </div>
         </div>
-        <div className="flex items-center space-x-6">
-          <Tooltip>
-            <TooltipTrigger>
-              <div className="w-44">
-                <SparkBar
-                  type="horizontal"
-                  // if the maxConnectionLimit is undefined, set totalActiveConnections so that
-                  // the width of the bar is set to 100%
-                  max={maxConnectionLimit || totalActiveConnections}
-                  value={totalActiveConnections}
-                  barClass={
-                    maxConnectionLimit === 0 || maxConnectionLimit === undefined
-                      ? 'bg-foreground'
-                      : totalActiveConnections > 0.9 * maxConnectionLimit
-                        ? 'bg-destructive'
-                        : totalActiveConnections > 0.75 * maxConnectionLimit
-                          ? 'bg-warning'
-                          : undefined
-                  }
-                  labelTop={
-                    Number.isInteger(maxConnectionLimit)
-                      ? `${totalActiveConnections}/${maxConnectionLimit}`
-                      : `${totalActiveConnections}`
-                  }
-                  labelTopClass="text-xs"
-                  labelBottom="Active connections"
-                  labelBottomClass="text-xs"
-                />
-              </div>
-            </TooltipTrigger>
-            <TooltipContent align="start" side="bottom" className="space-y-1">
-              <p className="text-foreground-light pr-2">Connections by roles:</p>
-              {rolesWithActiveConnections.map((role) => (
-                <div key={role.id}>
-                  {role.name}: {role.activeConnections}
-                </div>
-              ))}
-            </TooltipContent>
-          </Tooltip>
+        <div>
           {canUpdateRoles ? (
             <Shortcut
               id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
@@ -239,54 +224,54 @@ export const RolesList = () => {
         </div>
       </div>
 
-      <div className="space-y-4">
-        <section aria-labelledby="supabase-service-roles">
-          <div className="bg-surface-100 border border-default px-card py-3 rounded-t flex items-center space-x-4">
-            <h2 id="supabase-service-roles" className="text-sm text-foreground-light">
+      <div className="space-y-6">
+        {(isLoading || otherRoles.length > 0) && (
+          <section aria-labelledby="project-database-roles" className="space-y-2">
+            <h2 id="project-database-roles" className="text-sm font-medium">
+              Project database roles
+            </h2>
+            <div>
+              {isLoading
+                ? Array.from({ length: 3 }).map((_, i) => <RoleRowSkeleton key={i} index={i} />)
+                : otherRoles.map((role) => (
+                    <RoleRow
+                      key={role.id}
+                      disabled={!canUpdateRoles}
+                      role={role}
+                      onSelectDelete={setSelectedRoleIdToDelete}
+                    />
+                  ))}
+            </div>
+          </section>
+        )}
+
+        {(isLoading || supabaseRoles.length > 0) && (
+          <section aria-labelledby="supabase-managed-roles" className="space-y-2">
+            <h2 id="supabase-managed-roles" className="text-sm font-medium">
               Roles managed by Supabase
             </h2>
-            <Badge variant="success">Protected</Badge>
-          </div>
-
-          {isLoading
-            ? Array.from({ length: 5 }).map((_, i) => <RoleRowSkeleton key={i} index={i} />)
-            : supabaseRoles.map((role) => (
-                <RoleRow
-                  disabled
-                  key={role.id}
-                  role={role}
-                  onSelectDelete={setSelectedRoleIdToDelete}
-                />
-              ))}
-        </section>
-
-        <section aria-labelledby="project-database-roles">
-          <div className="bg-surface-100 border border-default px-card py-3 rounded-t">
-            <div className="space-y-1">
-              <h2 id="project-database-roles" className="text-sm text-foreground-light">
-                Project database roles
-              </h2>
-              <p className="text-xs text-foreground-lighter">
-                Includes the <code>postgres</code> administrator role and custom roles.
-              </p>
+            <div>
+              {isLoading
+                ? Array.from({ length: 5 }).map((_, i) => <RoleRowSkeleton key={i} index={i} />)
+                : supabaseRoles.map((role) => (
+                    <RoleRow
+                      disabled
+                      key={role.id}
+                      role={role}
+                      onSelectDelete={setSelectedRoleIdToDelete}
+                    />
+                  ))}
             </div>
-          </div>
-
-          {isLoading
-            ? Array.from({ length: 3 }).map((_, i) => <RoleRowSkeleton key={i} index={i} />)
-            : otherRoles.map((role) => (
-                <RoleRow
-                  key={role.id}
-                  disabled={!canUpdateRoles}
-                  role={role}
-                  onSelectDelete={setSelectedRoleIdToDelete}
-                />
-              ))}
-        </section>
+          </section>
+        )}
       </div>
 
-      {filterString.length > 0 && filteredRoles.length === 0 && (
-        <NoSearchResults searchString={filterString} onResetFilter={() => setFilterString('')} />
+      {isSuccess && filteredRoles.length === 0 && (filterString || hasActiveConnections) && (
+        <NoSearchResults
+          label="No matching roles"
+          description="Clear the filters to see all roles."
+          onResetFilter={resetFilters}
+        />
       )}
 
       <CreateRolePanel visible={isCreatingRole} onClose={() => setIsCreatingRole(false)} />
