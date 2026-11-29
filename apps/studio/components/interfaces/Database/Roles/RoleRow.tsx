@@ -1,17 +1,24 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ChevronRightIcon, KeyRoundIcon, MoreVerticalIcon, TrashIcon } from 'lucide-react'
+import { KeyRoundIcon, MoreVerticalIcon, TrashIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm, useWatch, type SubmitHandler } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
   Button,
-  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
   Form,
   FormControl,
   FormField,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetSection,
+  SheetTitle,
+  SheetTrigger,
   Switch,
   TableCell,
   TableRow,
@@ -25,10 +32,13 @@ import * as z from 'zod'
 import { ResetRolePasswordDialog } from './ResetRolePasswordDialog'
 import { RolePasswordField } from './RolePasswordField'
 import { ROLE_PERMISSIONS, SYSTEM_ROLES } from './Roles.constants'
+import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip'
+import { StateDot } from '@/components/ui/StateDot'
 import { useDatabaseRoleUpdateMutation } from '@/data/database-roles/database-role-update-mutation'
 import type { PgRole } from '@/data/database-roles/database-roles-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 
 interface RoleRowProps {
   role: PgRole
@@ -55,7 +65,7 @@ export const RoleRow = ({ role, disabled = false, onSelectDelete }: RoleRowProps
   const isSystemRole = SYSTEM_ROLES.some((name) => name === role.name)
   const canResetPassword = !isSystemRole && role.canLogin
   const { data: project } = useSelectedProjectQuery()
-  const [isExpanded, setIsExpanded] = useState(false)
+  const [isEditorOpen, setIsEditorOpen] = useState(false)
   const [isResetPasswordOpen, setIsResetPasswordOpen] = useState(false)
   const { mutate: updateDatabaseRole, isPending: isUpdating } = useDatabaseRoleUpdateMutation()
   const form = useForm<z.infer<typeof formSchema>>({
@@ -113,148 +123,173 @@ export const RoleRow = ({ role, disabled = false, onSelectDelete }: RoleRowProps
     )
   }
 
+  const { confirmOnClose, handleOpenChange, modalProps } = useConfirmOnClose({
+    checkIsDirty: () => isDirty,
+    onClose: () => {
+      reset()
+      setIsEditorOpen(false)
+    },
+  })
+
   const formId = `role-update-form-${role.id}`
 
   return (
     <>
-      <TableRow data-state={isExpanded ? 'selected' : undefined}>
-        <TableCell className="p-0 whitespace-normal">
-          <Button
-            type="button"
-            variant="text"
-            aria-expanded={isExpanded}
-            aria-controls={isExpanded ? formId : undefined}
-            className="h-auto w-full text-sm justify-start gap-2 px-4 py-2 text-left whitespace-normal"
-            onClick={() => setIsExpanded(!isExpanded)}
-          >
-            <ChevronRightIcon
-              aria-hidden
-              className={cn('shrink-0 text-foreground-muted', isExpanded && 'rotate-90')}
-              size={14}
-            />
-            <span className="min-w-0 wrap-anywhere">
-              {role.name} <span className="text-foreground-lighter">(ID: {role.id})</span>
-            </span>
-          </Button>
-        </TableCell>
-        <TableCell className="text-right tabular-nums">{role.activeConnections}</TableCell>
-        <TableCell>
-          {!disabled && (
-            <DropdownMenu>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="text"
-                      size="tiny"
-                      icon={<MoreVerticalIcon />}
-                      aria-label={`${role.name} actions`}
-                    />
-                  </DropdownMenuTrigger>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">More options</TooltipContent>
-              </Tooltip>
-              <DropdownMenuContent side="bottom" align="end" className="w-[160px]">
-                <DropdownMenuItemTooltip
-                  className="space-x-2"
-                  disabled={!canResetPassword}
-                  tooltip={{
-                    content: {
-                      side: 'left',
-                      text: isSystemRole
-                        ? `The ${role.name} role is a system role and its password cannot be reset here`
-                        : `The ${role.name} role cannot log in. Turn on "User can login" to set a password`,
-                    },
-                  }}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    setIsResetPasswordOpen(true)
-                  }}
-                >
-                  <KeyRoundIcon size="14" strokeWidth={2} />
-                  <p>Reset password</p>
-                </DropdownMenuItemTooltip>
-                <DropdownMenuItemTooltip
-                  className="space-x-2"
-                  disabled={isSystemRole}
-                  tooltip={{
-                    content: {
-                      side: 'left',
-                      text: `The ${role.name} role is a system role and cannot be deleted`,
-                    },
-                  }}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    onSelectDelete(role.id.toString())
-                  }}
-                >
-                  <TrashIcon className="text-red-800" size="14" strokeWidth={2} />
-                  <p>Delete</p>
-                </DropdownMenuItemTooltip>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </TableCell>
-      </TableRow>
-      {isExpanded && (
-        <TableRow className="hover:bg-transparent">
-          <TableCell colSpan={3} className="whitespace-normal p-0">
-            <Form {...form}>
-              <form
-                id={formId}
-                onSubmit={form.handleSubmit(onSaveChanges)}
-                className="space-y-4 bg-surface-100 p-4 sm:p-6"
+      <Sheet
+        open={isEditorOpen}
+        onOpenChange={(open) => {
+          if (open) setIsEditorOpen(true)
+          else if (!isUpdating) handleOpenChange(open)
+        }}
+      >
+        <TableRow>
+          <TableCell className="p-0 whitespace-normal">
+            <SheetTrigger asChild>
+              <Button
+                type="button"
+                variant="text"
+                className="h-auto w-full justify-start px-4 py-2 text-left text-sm whitespace-normal"
               >
-                <div className="space-y-3">
-                  {(Object.keys(ROLE_PERMISSIONS) as (keyof typeof ROLE_PERMISSIONS)[]).map(
-                    (permission) => (
-                      <FormField
-                        key={permission}
-                        control={form.control}
-                        name={permission}
-                        disabled={disabled || ROLE_PERMISSIONS[permission].disabled}
-                        render={({ field }) => (
-                          <FormItemLayout
-                            id={`${role.id}-${permission}`}
-                            layout="flex"
-                            label={ROLE_PERMISSIONS[permission].description}
-                          >
-                            <FormControl>
-                              <Switch
-                                id={`${role.id}-${permission}`}
-                                aria-label={ROLE_PERMISSIONS[permission].description}
-                                checked={field.value}
-                                onCheckedChange={field.onChange}
-                                disabled={disabled || ROLE_PERMISSIONS[permission].disabled}
-                              />
-                            </FormControl>
-                          </FormItemLayout>
-                        )}
+                <span className="min-w-0 wrap-anywhere">
+                  {role.name} <span className="text-foreground-lighter">(ID: {role.id})</span>
+                </span>
+              </Button>
+            </SheetTrigger>
+          </TableCell>
+          <TableCell className="text-right tabular-nums">
+            <StateDot
+              variant={role.activeConnections > 0 ? 'success' : 'default'}
+              isPulsing={role.activeConnections > 0}
+            >
+              {role.activeConnections}
+            </StateDot>
+          </TableCell>
+          <TableCell>
+            {!disabled && (
+              <DropdownMenu>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="text"
+                        size="tiny"
+                        icon={<MoreVerticalIcon />}
+                        aria-label={`${role.name} actions`}
                       />
-                    )
-                  )}
-                </div>
-                {canSetPassword && <RolePasswordField isExistingRole layout="vertical" />}
-                {!disabled && (
-                  <div className="flex items-center justify-end gap-2">
-                    <Button type="button" disabled={!isDirty || isUpdating} onClick={() => reset()}>
-                      Cancel
-                    </Button>
-                    <Button
-                      variant="primary"
-                      type="submit"
-                      disabled={!isDirty || isUpdating}
-                      loading={isUpdating}
-                    >
-                      Save
-                    </Button>
-                  </div>
-                )}
-              </form>
-            </Form>
+                    </DropdownMenuTrigger>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">More options</TooltipContent>
+                </Tooltip>
+                <DropdownMenuContent side="bottom" align="end" className="w-[160px]">
+                  <DropdownMenuItemTooltip
+                    className="space-x-2"
+                    disabled={!canResetPassword}
+                    tooltip={{
+                      content: {
+                        side: 'left',
+                        text: isSystemRole
+                          ? `The ${role.name} role is a system role and its password cannot be reset here`
+                          : `The ${role.name} role cannot log in. Turn on "User can login" to set a password`,
+                      },
+                    }}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      setIsResetPasswordOpen(true)
+                    }}
+                  >
+                    <KeyRoundIcon size="14" strokeWidth={2} />
+                    <p>Reset password</p>
+                  </DropdownMenuItemTooltip>
+                  <DropdownMenuItemTooltip
+                    className="space-x-2"
+                    disabled={isSystemRole}
+                    tooltip={{
+                      content: {
+                        side: 'left',
+                        text: `The ${role.name} role is a system role and cannot be deleted`,
+                      },
+                    }}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      onSelectDelete(role.id.toString())
+                    }}
+                  >
+                    <TrashIcon className="text-red-800" size="14" strokeWidth={2} />
+                    <p>Delete</p>
+                  </DropdownMenuItemTooltip>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </TableCell>
         </TableRow>
-      )}
+        <SheetContent size="lg" className="flex flex-col gap-0">
+          <SheetHeader>
+            <SheetTitle>Role permissions</SheetTitle>
+            <SheetDescription className="wrap-anywhere">{role.name}</SheetDescription>
+          </SheetHeader>
+          <Form {...form}>
+            <form
+              id={formId}
+              onSubmit={form.handleSubmit(onSaveChanges)}
+              className="min-h-0 grow overflow-auto"
+            >
+              <SheetSection className="space-y-4">
+                {(Object.keys(ROLE_PERMISSIONS) as (keyof typeof ROLE_PERMISSIONS)[]).map(
+                  (permission) => (
+                    <FormField
+                      key={permission}
+                      control={form.control}
+                      name={permission}
+                      disabled={disabled || ROLE_PERMISSIONS[permission].disabled}
+                      render={({ field }) => (
+                        <FormItemLayout
+                          id={`${role.id}-${permission}`}
+                          layout="flex"
+                          label={ROLE_PERMISSIONS[permission].description}
+                        >
+                          <FormControl>
+                            <Switch
+                              id={`${role.id}-${permission}`}
+                              aria-label={ROLE_PERMISSIONS[permission].description}
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                              disabled={disabled || ROLE_PERMISSIONS[permission].disabled}
+                            />
+                          </FormControl>
+                        </FormItemLayout>
+                      )}
+                    />
+                  )
+                )}
+                {canSetPassword && <RolePasswordField isExistingRole layout="vertical" />}
+              </SheetSection>
+            </form>
+          </Form>
+          <SheetFooter>
+            {disabled ? (
+              <Button type="button" onClick={confirmOnClose}>
+                Close
+              </Button>
+            ) : (
+              <>
+                <Button type="button" disabled={isUpdating} onClick={confirmOnClose}>
+                  Cancel
+                </Button>
+                <Button
+                  variant="primary"
+                  type="submit"
+                  form={formId}
+                  disabled={!isDirty || isUpdating}
+                  loading={isUpdating}
+                >
+                  Save changes
+                </Button>
+              </>
+            )}
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
+      <DiscardChangesConfirmationDialog {...modalProps} />
       <ResetRolePasswordDialog
         role={role}
         open={isResetPasswordOpen}

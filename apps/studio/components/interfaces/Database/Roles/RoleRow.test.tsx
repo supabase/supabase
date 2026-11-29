@@ -68,7 +68,7 @@ describe('RoleRow', () => {
     })
   })
 
-  const renderExpandedRow = async (role: PgRole) => {
+  const openPermissions = async (role: PgRole) => {
     customRender(
       <ProjectContextProvider projectRef="default">
         <table>
@@ -91,14 +91,14 @@ describe('RoleRow', () => {
   const getUpdateQuery = () => queries.find((query) => query.includes('alter role'))
 
   test('does not offer a password for a role that can already log in', async () => {
-    await renderExpandedRow(createRole({ canLogin: true }))
+    await openPermissions(createRole({ canLogin: true }))
 
     expect(getLoginSwitch()).toBeChecked()
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
   })
 
   test('shows the password field only while login is turned on for a role that cannot log in', async () => {
-    const user = await renderExpandedRow(createRole())
+    const user = await openPermissions(createRole())
 
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
 
@@ -113,7 +113,7 @@ describe('RoleRow', () => {
 
   test('sets the password when login is turned on', async () => {
     const role = createRole()
-    const user = await renderExpandedRow(role)
+    const user = await openPermissions(role)
 
     await user.click(getLoginSwitch())
     await user.click(await screen.findByLabelText('Password'))
@@ -128,7 +128,7 @@ describe('RoleRow', () => {
 
   test('turns on login without a password when the field is empty', async () => {
     const role = createRole()
-    const user = await renderExpandedRow(role)
+    const user = await openPermissions(role)
 
     await user.click(getLoginSwitch())
     submit(role)
@@ -140,7 +140,7 @@ describe('RoleRow', () => {
 
   test('does not send a password with other changes to a role that can already log in', async () => {
     const role = createRole({ canLogin: true })
-    const user = await renderExpandedRow(role)
+    const user = await openPermissions(role)
 
     await user.click(screen.getByLabelText('User can create databases'))
     submit(role)
@@ -148,6 +148,24 @@ describe('RoleRow', () => {
     await waitFor(() => expect(getUpdateQuery()).toBeDefined())
     expect(getUpdateQuery()).toContain('createdb')
     expect(getUpdateQuery()).not.toContain('password')
+  })
+
+  test('asks before closing the permissions sheet with unsaved changes', async () => {
+    const role = createRole()
+    const user = await openPermissions(role)
+
+    await user.click(getLoginSwitch())
+    await user.keyboard('{Escape}')
+    expect(await screen.findByRole('alertdialog', { name: 'Unsaved changes' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }))
+    expect(getLoginSwitch()).toBeChecked()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    await user.click(await screen.findByRole('button', { name: 'Discard changes' }))
+    expect(screen.queryByRole('dialog', { name: 'Role permissions' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /app_user \(ID:/ }))
+    expect(getLoginSwitch()).not.toBeChecked()
   })
 
   describe('reset password', () => {

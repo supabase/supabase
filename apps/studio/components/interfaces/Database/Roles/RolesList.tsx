@@ -3,17 +3,16 @@ import { PlusIcon, SearchIcon, XIcon } from 'lucide-react'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Button, Checkbox, Label, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
+import { Button, Checkbox, Label } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
 
-import { CreateRolePanel } from './CreateRolePanel'
+import { CreateRoleDialog } from './CreateRoleDialog'
 import { isSupabaseManagedRole } from './Roles.utils'
 import { RolesTable } from './RolesTable'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { Shortcut } from '@/components/ui/Shortcut'
-import { SparkBar } from '@/components/ui/SparkBar'
 import { useDatabaseRoleDeleteMutation } from '@/data/database-roles/database-role-delete-mutation'
 import { useDatabaseRolesQuery } from '@/data/database-roles/database-roles-query'
 import { useMaxConnectionsQuery } from '@/data/database/max-connections-query'
@@ -88,14 +87,7 @@ export const RolesList = () => {
   ).filter((role) => role.name.includes(filterString))
   const [supabaseRoles, otherRoles] = partition(filteredRoles, isSupabaseManagedRole)
 
-  const totalActiveConnections = roles
-    .map((role) => role.activeConnections)
-    .reduce((a, b) => a + b, 0)
-  // order the roles with active connections by number of connections, most connections first
-  const rolesWithActiveConnections = sortBy(
-    roles.filter((role) => role.activeConnections > 0),
-    (r) => -r.activeConnections
-  )
+  const totalActiveConnections = roles.reduce((total, role) => total + role.activeConnections, 0)
 
   const deleteRole = async () => {
     if (!project) return console.error('Project is required')
@@ -116,46 +108,16 @@ export const RolesList = () => {
 
   return (
     <>
-      <div className="mb-4 flex">
-        <Tooltip>
-          <TooltipTrigger>
-            <div className="w-44">
-              <SparkBar
-                type="horizontal"
-                // if the maxConnectionLimit is undefined, set totalActiveConnections so that
-                // the width of the bar is set to 100%
-                max={maxConnectionLimit || totalActiveConnections}
-                value={totalActiveConnections}
-                barClass={
-                  maxConnectionLimit === 0 || maxConnectionLimit === undefined
-                    ? 'bg-foreground'
-                    : totalActiveConnections > 0.9 * maxConnectionLimit
-                      ? 'bg-destructive'
-                      : totalActiveConnections > 0.75 * maxConnectionLimit
-                        ? 'bg-warning'
-                        : undefined
-                }
-                labelTop={
-                  Number.isInteger(maxConnectionLimit)
-                    ? `${totalActiveConnections}/${maxConnectionLimit}`
-                    : `${totalActiveConnections}`
-                }
-                labelTopClass="text-xs"
-                labelBottom="Project active connections"
-                labelBottomClass="text-xs"
-              />
-            </div>
-          </TooltipTrigger>
-          <TooltipContent align="start" side="bottom" className="space-y-1">
-            <p className="text-foreground-light pr-2">Connections by roles:</p>
-            {rolesWithActiveConnections.map((role) => (
-              <div key={role.id}>
-                {role.name}: {role.activeConnections}
-              </div>
-            ))}
-          </TooltipContent>
-        </Tooltip>
-      </div>
+      {isSuccess && (
+        <p className="mb-4 text-sm text-foreground-light">
+          <span className="font-medium tabular-nums text-foreground">
+            {maxConnectionLimit
+              ? `${totalActiveConnections} of ${maxConnectionLimit}`
+              : totalActiveConnections}
+          </span>{' '}
+          <span>project connections in use</span>
+        </p>
+      )}
       <div className="mb-4 flex items-center justify-between gap-2 flex-wrap">
         <div className="flex flex-wrap items-center gap-3">
           <Input
@@ -265,7 +227,7 @@ export const RolesList = () => {
         />
       )}
 
-      <CreateRolePanel visible={isCreatingRole} onClose={() => setIsCreatingRole(false)} />
+      <CreateRoleDialog open={isCreatingRole} onClose={() => setIsCreatingRole(false)} />
 
       <ConfirmationModal
         visible={!!roleToDelete}

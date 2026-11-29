@@ -5,7 +5,7 @@ import {
   useReactTable,
   type ColumnDef,
 } from '@tanstack/react-table'
-import { Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
+import { Card, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 import { TanStackTableHeadSort } from 'ui-patterns/Table'
 
 import { RoleRow } from './RoleRow'
@@ -56,57 +56,54 @@ export const RolesTable = ({
   })
 
   return (
-    <Table
-      aria-label={label}
-      aria-busy={isLoading}
-      className="table-fixed"
-      containerProps={{ className: 'rounded-md border' }}
-    >
-      <colgroup>
-        <col />
-        <col className="w-32 sm:w-44" />
-        <col className="w-12" />
-      </colgroup>
-      <TableHeader>
-        {table.getHeaderGroups().map((group) => (
-          <TableRow key={group.id}>
-            {group.headers.map((header) => {
-              const sort = header.column.getIsSorted()
-              return (
-                <TableHead
-                  key={header.id}
-                  scope="col"
-                  aria-sort={sort ? sortAriaLabels[sort] : undefined}
-                >
-                  {flexRender(header.column.columnDef.header, header.getContext())}
-                </TableHead>
-              )
-            })}
-          </TableRow>
-        ))}
-      </TableHeader>
-      <TableBody>
-        {isLoading &&
-          Array.from({ length: 3 }, (_, index) => (
-            <TableRow key={index} aria-hidden className="hover:bg-transparent">
-              <TableCell>
-                <Skeleton className="h-4 w-24 max-w-full" />
-              </TableCell>
-              <TableCell>
-                <Skeleton className="ml-auto h-4 w-6" />
-              </TableCell>
-              <TableCell />
+    <Card className="overflow-hidden">
+      <Table aria-label={label} aria-busy={isLoading} className="table-fixed">
+        <colgroup>
+          <col />
+          <col className="w-32 sm:w-44" />
+          <col className="w-12" />
+        </colgroup>
+        <TableHeader>
+          {table.getHeaderGroups().map((group) => (
+            <TableRow key={group.id}>
+              {group.headers.map((header) => {
+                const sort = header.column.getIsSorted()
+                return (
+                  <TableHead
+                    key={header.id}
+                    scope="col"
+                    aria-sort={sort ? sortAriaLabels[sort] : undefined}
+                  >
+                    {flexRender(header.column.columnDef.header, header.getContext())}
+                  </TableHead>
+                )
+              })}
             </TableRow>
           ))}
-        {table.getRowModel().rows.map((row) => (
-          <RoleRow
-            key={row.id}
-            role={row.original}
-            disabled={disabled}
-            onSelectDelete={onSelectDelete}
-          />
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody>
+          {isLoading &&
+            Array.from({ length: 3 }, (_, index) => (
+              <TableRow key={index} aria-hidden className="hover:bg-transparent">
+                <TableCell>
+                  <Skeleton className="h-4 w-24 max-w-full" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="ml-auto h-4 w-6" />
+                </TableCell>
+                <TableCell />
+              </TableRow>
+            ))}
+          {table.getRowModel().rows.map((row) => (
+            <RoleRow
+              key={row.id}
+              role={row.original}
+              disabled={disabled}
+              onSelectDelete={onSelectDelete}
+            />
+          ))}
+        </TableBody>
+      </Table>
+    </Card>
   )
 }

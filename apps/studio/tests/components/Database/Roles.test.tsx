@@ -132,7 +132,7 @@ describe('RoleRow', () => {
     const loginSwitch = await screen.findByRole('switch', { name: 'User can login' })
     expect(loginSwitch).not.toBeDisabled()
     await userEvent.click(loginSwitch)
-    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled()
   })
 
   test('allows selecting a custom role for deletion', async () => {
@@ -164,7 +164,7 @@ describe('RoleRow', () => {
     expect(screen.queryByRole('button', { name: 'custom_role actions' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /custom_role \(ID: 4\)/ }))
     expect(await screen.findByRole('switch', { name: 'User can login' })).toBeDisabled()
-    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
   })
 })
 

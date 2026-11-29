@@ -5,7 +5,7 @@ import { HttpResponse } from 'msw'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import z from 'zod'
 
-import { CreateRolePanel } from './CreateRolePanel'
+import { CreateRoleDialog } from './CreateRoleDialog'
 import { ProjectContextProvider } from '@/components/layouts/ProjectLayout/ProjectContext'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
@@ -17,7 +17,7 @@ const FORM_ID = 'create-new-role'
 
 const QueryBodySchema = z.object({ query: z.string() })
 
-describe('CreateRolePanel', () => {
+describe('CreateRoleDialog', () => {
   let queries: string[]
 
   beforeEach(() => {
@@ -55,7 +55,7 @@ describe('CreateRolePanel', () => {
     const onClose = vi.fn()
     customRender(
       <ProjectContextProvider projectRef="default">
-        <CreateRolePanel visible onClose={onClose} />
+        <CreateRoleDialog open onClose={onClose} />
       </ProjectContextProvider>
     )
     return { onClose }

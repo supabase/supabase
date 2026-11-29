@@ -6,13 +6,13 @@ import {
   Form,
   FormControl,
   FormField,
-  Separator,
-  Sheet,
-  SheetContent,
-  SheetFooter,
-  SheetHeader,
-  SheetSection,
-  SheetTitle,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogSection,
+  DialogSectionSeparator,
+  DialogTitle,
   Switch,
 } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
@@ -26,8 +26,8 @@ import { useDatabaseRoleCreateMutation } from '@/data/database-roles/database-ro
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 
-interface CreateRolePanelProps {
-  visible: boolean
+interface CreateRoleDialogProps {
+  open: boolean
   onClose: () => void
 }
 
@@ -55,7 +55,7 @@ const initialValues = {
 
 const privileges = Object.keys(ROLE_PERMISSIONS) as (keyof typeof ROLE_PERMISSIONS)[]
 
-export const CreateRolePanel = ({ visible, onClose }: CreateRolePanelProps) => {
+export const CreateRoleDialog = ({ open, onClose }: CreateRoleDialogProps) => {
   const formId = 'create-new-role'
 
   const { data: project } = useSelectedProjectQuery()
@@ -97,32 +97,37 @@ export const CreateRolePanel = ({ visible, onClose }: CreateRolePanelProps) => {
   })
 
   return (
-    <Sheet open={visible} onOpenChange={(open) => !isCreating && handleOpenChange(open)}>
-      <SheetContent size="lg" className="flex flex-col gap-0" aria-describedby={undefined}>
-        <SheetHeader>
-          <SheetTitle>Create role</SheetTitle>
-        </SheetHeader>
+    <Dialog open={open} onOpenChange={(open) => !isCreating && handleOpenChange(open)}>
+      <DialogContent
+        size="medium"
+        className="flex max-h-[90dvh] flex-col"
+        aria-describedby={undefined}
+      >
+        <DialogHeader className="shrink-0">
+          <DialogTitle>Create role</DialogTitle>
+        </DialogHeader>
+        <DialogSectionSeparator />
         <Form {...form}>
           <form
             id={formId}
             className="min-h-0 grow overflow-auto"
             onSubmit={form.handleSubmit(onSubmit)}
           >
-            <SheetSection>
+            <DialogSection>
               <FormField
                 control={form.control}
                 name="name"
                 render={({ field }) => (
-                  <FormItemLayout layout="horizontal" label="Name">
+                  <FormItemLayout layout="vertical" label="Name">
                     <FormControl>
                       <Input {...field} />
                     </FormControl>
                   </FormItemLayout>
                 )}
               />
-            </SheetSection>
-            <Separator />
-            <SheetSection className="space-y-4">
+            </DialogSection>
+            <DialogSectionSeparator />
+            <DialogSection className="space-y-4">
               <h3 className="text-sm font-medium">Role privileges</h3>
               {privileges.map((key) => {
                 const permission = ROLE_PERMISSIONS[key]
@@ -154,18 +159,18 @@ export const CreateRolePanel = ({ visible, onClose }: CreateRolePanelProps) => {
                   />
                 )
               })}
-            </SheetSection>
+            </DialogSection>
             {canLogin && (
               <>
-                <Separator />
-                <SheetSection>
-                  <RolePasswordField />
-                </SheetSection>
+                <DialogSectionSeparator />
+                <DialogSection>
+                  <RolePasswordField layout="vertical" />
+                </DialogSection>
               </>
             )}
           </form>
         </Form>
-        <SheetFooter>
+        <DialogFooter className="shrink-0">
           <Button type="button" disabled={isCreating} onClick={confirmOnClose}>
             Cancel
           </Button>
@@ -178,9 +183,9 @@ export const CreateRolePanel = ({ visible, onClose }: CreateRolePanelProps) => {
           >
             Create role
           </Button>
-        </SheetFooter>
+        </DialogFooter>
         <DiscardChangesConfirmationDialog {...modalProps} />
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   )
 }
