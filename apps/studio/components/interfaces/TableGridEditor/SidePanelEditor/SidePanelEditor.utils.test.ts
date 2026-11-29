@@ -103,7 +103,10 @@ describe('SidePanelEditor.utils.test.ts', () => {
   })
 
   test('formatRowsForInsert should handle Postgres array values properly if provided JSON string', () => {
-    const rows = [{ id: 1, value: '["item1", "item2", "item3"]' }]
+    const rows = [
+      { id: 1, value: '["item1", "item2", "item3"]' },
+      { id: 2, value: ' ["item1", "item2"] ' },
+    ]
     const headers = ['id', 'value']
     const columns = [
       { id: '1', name: 'id', data_type: 'bigint', format: 'int8', is_nullable: false },
@@ -111,7 +114,10 @@ describe('SidePanelEditor.utils.test.ts', () => {
     ]
 
     const formattedRows = formatRowsForInsert({ rows, headers, columns: columns as any })
-    expect(formattedRows).toEqual([{ id: 1, value: ['item1', 'item2', 'item3'] }])
+    expect(formattedRows).toEqual([
+      { id: 1, value: ['item1', 'item2', 'item3'] },
+      { id: 2, value: ['item1', 'item2'] },
+    ])
   })
 
   test('formatRowsForInsert should pass Postgres array literals through as strings for Postgres parsing', () => {
