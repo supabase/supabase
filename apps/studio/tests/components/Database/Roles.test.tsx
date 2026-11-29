@@ -139,6 +139,28 @@ describe('RoleRow', () => {
 })
 
 describe('RolesList', () => {
+  test('clears the active connections filter from the empty state', async () => {
+    customRender(<RolesList />)
+
+    await screen.findByRole('button', { name: /custom_role \(ID: 4\)/ })
+    const projectRoles = screen.getByRole('region', { name: 'Project database roles' })
+    const managedRoles = screen.getByRole('region', { name: 'Roles managed by Supabase' })
+    expect(
+      projectRoles.compareDocumentPosition(managedRoles) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Has active connections' }))
+
+    expect(projectRoles).not.toBeInTheDocument()
+    expect(managedRoles).not.toBeInTheDocument()
+    expect(screen.getByText('No matching roles')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reset filter' }))
+
+    expect(screen.getByRole('region', { name: 'Project database roles' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Roles managed by Supabase' })).toBeInTheDocument()
+  })
+
   test('separates protected service roles from the project administrator and custom roles', async () => {
     customRender(<RolesList />)
 
