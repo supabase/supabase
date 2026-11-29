@@ -119,18 +119,17 @@ export const RoleRow = ({ role, disabled = false, onSelectDelete }: RoleRowProps
       open={isExpanded}
       className={cn(
         'bg-surface-100',
-        'hover:bg-overlay-hover',
         'data-open:bg-selection',
-        'border-default hover:border-strong',
+        'border-default',
         'data-open:border-strong',
         'data-open:pb-px col-span-12 mx-auto',
         '-space-y-px overflow-hidden',
-        'border border-t-0 first:border-t first:mt-0! hover:border-t hover:-mt-px shadow-sm transition hover:z-50',
+        'border border-t-0 first:border-t first:mt-0! shadow-sm',
         'first:rounded-tl first:rounded-tr',
         'last:rounded-bl last:rounded-br'
       )}
     >
-      <div className={cn('flex items-center relative', !disabled && 'pr-(--card-padding-x)')}>
+      <div className={cn('relative flex items-center transition-colors hover:bg-overlay-hover', !disabled && 'pr-(--card-padding-x)')}>
         <CollapsibleTrigger asChild>
           <button
             id={`collapsible-trigger-${role.id}`}
