@@ -71,7 +71,11 @@ describe('RoleRow', () => {
   const renderExpandedRow = async (role: PgRole) => {
     customRender(
       <ProjectContextProvider projectRef="default">
-        <RoleRow role={role} onSelectDelete={vi.fn()} />
+        <table>
+          <tbody>
+            <RoleRow role={role} onSelectDelete={vi.fn()} />
+          </tbody>
+        </table>
       </ProjectContextProvider>
     )
     const user = userEvent.setup()
@@ -150,7 +154,11 @@ describe('RoleRow', () => {
     const openMenu = async (role: PgRole) => {
       customRender(
         <ProjectContextProvider projectRef="default">
-          <RoleRow role={role} onSelectDelete={vi.fn()} />
+          <table>
+            <tbody>
+              <RoleRow role={role} onSelectDelete={vi.fn()} />
+            </tbody>
+          </table>
         </ProjectContextProvider>
       )
       const user = userEvent.setup()

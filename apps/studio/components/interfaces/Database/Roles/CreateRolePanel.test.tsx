@@ -102,6 +102,21 @@ describe('CreateRolePanel', () => {
     expect(screen.queryByText('Password generated')).not.toBeInTheDocument()
   })
 
+  test('asks before discarding an unsaved role', async () => {
+    const { onClose } = renderPanel()
+    const user = await fillName('app_user')
+
+    await user.keyboard('{Escape}')
+    expect(await screen.findByRole('alertdialog', { name: 'Unsaved changes' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }))
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('app_user')
+    expect(onClose).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    await user.click(await screen.findByRole('button', { name: 'Discard changes' }))
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
   test('creates the role with the password when login is enabled', async () => {
     renderPanel()
     const user = await fillName('app_user')
@@ -109,7 +124,7 @@ describe('CreateRolePanel', () => {
     await user.click(getLoginSwitch())
     await user.click(await screen.findByLabelText('Password'))
     await user.paste('s3cret')
-    fireEvent.submit(document.getElementById(FORM_ID)!)
+    await user.click(screen.getByRole('button', { name: 'Create role' }))
 
     await waitFor(() => expect(getCreateQuery()).toBeDefined())
     // The password is sent as a SCRAM-SHA-256 verifier, not as plaintext

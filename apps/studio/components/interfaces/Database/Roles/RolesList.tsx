@@ -8,9 +8,8 @@ import { Input } from 'ui-patterns/DataInputs/Input'
 import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
 
 import { CreateRolePanel } from './CreateRolePanel'
-import { RoleRow } from './RoleRow'
-import { RoleRowSkeleton } from './RoleRowSkeleton'
 import { isSupabaseManagedRole } from './Roles.utils'
+import { RolesTable } from './RolesTable'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { Shortcut } from '@/components/ui/Shortcut'
@@ -163,7 +162,8 @@ export const RolesList = () => {
             ref={searchInputRef}
             size="tiny"
             className="w-52"
-            placeholder="Search for a role"
+            aria-label="Search roles"
+            placeholder="Search roles"
             icon={<SearchIcon />}
             value={filterString}
             onChange={(event) => setFilterString(event.target.value)}
@@ -173,6 +173,7 @@ export const RolesList = () => {
                 <Button
                   size="tiny"
                   variant="text"
+                  aria-label="Clear search"
                   onClick={() => setFilterString('')}
                   className="px-1 mr-1"
                 >
@@ -230,18 +231,13 @@ export const RolesList = () => {
             <h2 id="project-database-roles" className="text-sm font-medium">
               Project database roles
             </h2>
-            <div>
-              {isLoading
-                ? Array.from({ length: 3 }).map((_, i) => <RoleRowSkeleton key={i} index={i} />)
-                : otherRoles.map((role) => (
-                    <RoleRow
-                      key={role.id}
-                      disabled={!canUpdateRoles}
-                      role={role}
-                      onSelectDelete={setSelectedRoleIdToDelete}
-                    />
-                  ))}
-            </div>
+            <RolesTable
+              label="Project database roles"
+              roles={otherRoles}
+              isLoading={isLoading}
+              disabled={!canUpdateRoles}
+              onSelectDelete={setSelectedRoleIdToDelete}
+            />
           </section>
         )}
 
@@ -250,18 +246,13 @@ export const RolesList = () => {
             <h2 id="supabase-managed-roles" className="text-sm font-medium">
               Roles managed by Supabase
             </h2>
-            <div>
-              {isLoading
-                ? Array.from({ length: 5 }).map((_, i) => <RoleRowSkeleton key={i} index={i} />)
-                : supabaseRoles.map((role) => (
-                    <RoleRow
-                      disabled
-                      key={role.id}
-                      role={role}
-                      onSelectDelete={setSelectedRoleIdToDelete}
-                    />
-                  ))}
-            </div>
+            <RolesTable
+              label="Roles managed by Supabase"
+              roles={supabaseRoles}
+              isLoading={isLoading}
+              disabled
+              onSelectDelete={setSelectedRoleIdToDelete}
+            />
           </section>
         )}
       </div>

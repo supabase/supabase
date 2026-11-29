@@ -85,7 +85,13 @@ describe('RoleRow', () => {
     'disables Delete for the system role %s',
     async (name) => {
       const onSelectDelete = vi.fn()
-      customRender(<RoleRow role={createRole(1, name)} onSelectDelete={onSelectDelete} />)
+      customRender(
+        <table>
+          <tbody>
+            <RoleRow role={createRole(1, name)} onSelectDelete={onSelectDelete} />
+          </tbody>
+        </table>
+      )
 
       await userEvent.click(screen.getByRole('button', { name: `${name} actions` }))
       const deleteItem = await screen.findByRole('menuitem', { name: 'Delete' })
@@ -96,7 +102,13 @@ describe('RoleRow', () => {
   )
 
   test('explains why Delete is disabled for a system role', async () => {
-    customRender(<RoleRow role={createRole(1, 'postgres')} onSelectDelete={vi.fn()} />)
+    customRender(
+      <table>
+        <tbody>
+          <RoleRow role={createRole(1, 'postgres')} onSelectDelete={vi.fn()} />
+        </tbody>
+      </table>
+    )
 
     await userEvent.click(screen.getByRole('button', { name: 'postgres actions' }))
     await userEvent.hover(await screen.findByRole('menuitem', { name: 'Delete' }))
@@ -108,7 +120,13 @@ describe('RoleRow', () => {
   })
 
   test('keeps the postgres permission editor available', async () => {
-    customRender(<RoleRow role={createRole(1, 'postgres')} onSelectDelete={vi.fn()} />)
+    customRender(
+      <table>
+        <tbody>
+          <RoleRow role={createRole(1, 'postgres')} onSelectDelete={vi.fn()} />
+        </tbody>
+      </table>
+    )
 
     await userEvent.click(screen.getByRole('button', { name: /postgres \(ID: 1\)/ }))
     const loginSwitch = await screen.findByRole('switch', { name: 'User can login' })
@@ -119,7 +137,13 @@ describe('RoleRow', () => {
 
   test('allows selecting a custom role for deletion', async () => {
     const onSelectDelete = vi.fn()
-    customRender(<RoleRow role={createRole(4, 'custom_role')} onSelectDelete={onSelectDelete} />)
+    customRender(
+      <table>
+        <tbody>
+          <RoleRow role={createRole(4, 'custom_role')} onSelectDelete={onSelectDelete} />
+        </tbody>
+      </table>
+    )
 
     await userEvent.click(screen.getByRole('button', { name: 'custom_role actions' }))
     const deleteItem = await screen.findByRole('menuitem', { name: 'Delete' })
@@ -129,7 +153,13 @@ describe('RoleRow', () => {
   })
 
   test('keeps disabled roles read-only', async () => {
-    customRender(<RoleRow disabled role={createRole(4, 'custom_role')} onSelectDelete={vi.fn()} />)
+    customRender(
+      <table>
+        <tbody>
+          <RoleRow disabled role={createRole(4, 'custom_role')} onSelectDelete={vi.fn()} />
+        </tbody>
+      </table>
+    )
 
     expect(screen.queryByRole('button', { name: 'custom_role actions' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /custom_role \(ID: 4\)/ }))
@@ -159,6 +189,26 @@ describe('RolesList', () => {
 
     expect(screen.getByRole('region', { name: 'Project database roles' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Roles managed by Supabase' })).toBeInTheDocument()
+  })
+
+  test('sorts project roles from the column heading', async () => {
+    customRender(<RolesList />)
+
+    const table = within(screen.getByRole('table', { name: 'Project database roles' }))
+    const customRole = await table.findByRole('button', { name: /custom_role \(ID: 4\)/ })
+    const postgresRole = table.getByRole('button', { name: /postgres \(ID: 1\)/ })
+    const sortByRole = table.getByRole('button', { name: 'Role', exact: true })
+
+    await userEvent.click(sortByRole)
+    await userEvent.click(sortByRole)
+
+    expect(table.getByRole('columnheader', { name: 'Role', exact: true })).toHaveAttribute(
+      'aria-sort',
+      'descending'
+    )
+    expect(
+      postgresRole.compareDocumentPosition(customRole) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
   })
 
   test('separates protected service roles from the project administrator and custom roles', async () => {

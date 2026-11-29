@@ -2,23 +2,29 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
+  Button,
   Form,
   FormControl,
   FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-  Input,
-  SidePanel,
+  Separator,
+  Sheet,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetSection,
+  SheetTitle,
   Switch,
 } from 'ui'
+import { Input } from 'ui-patterns/DataInputs/Input'
+import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import z from 'zod'
 
 import { RolePasswordField } from './RolePasswordField'
 import { ROLE_PERMISSIONS } from './Roles.constants'
-import { FormActions } from '@/components/ui/Forms/FormActions'
+import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { useDatabaseRoleCreateMutation } from '@/data/database-roles/database-role-create-mutation'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 
 interface CreateRolePanelProps {
   visible: boolean
@@ -46,6 +52,8 @@ const initialValues = {
   canBypassRls: false,
   password: '',
 }
+
+const privileges = Object.keys(ROLE_PERMISSIONS) as (keyof typeof ROLE_PERMISSIONS)[]
 
 export const CreateRolePanel = ({ visible, onClose }: CreateRolePanelProps) => {
   const formId = 'create-new-role'
@@ -82,117 +90,97 @@ export const CreateRolePanel = ({ visible, onClose }: CreateRolePanelProps) => {
     form.reset(initialValues)
   }
 
+  const { isDirty } = form.formState
+  const { confirmOnClose, handleOpenChange, modalProps } = useConfirmOnClose({
+    checkIsDirty: () => isDirty,
+    onClose: handleClose,
+  })
+
   return (
-    <SidePanel
-      size="large"
-      visible={visible}
-      header="Create a new role"
-      className="mr-0 transform transition-all duration-300 ease-in-out"
-      loading={false}
-      onCancel={handleClose}
-      customFooter={
-        <div className="flex w-full justify-end space-x-3 border-t border-default px-3 py-4">
-          <FormActions
-            form={formId}
-            isSubmitting={isCreating}
-            hasChanges={form.formState.isDirty}
-            handleReset={handleClose}
-          />
-        </div>
-      }
-    >
-      <Form {...form}>
-        <form
-          id={formId}
-          className="grid gap-6 w-full px-8 py-8"
-          onSubmit={form.handleSubmit(onSubmit)}
-        >
-          <FormField
-            control={form.control}
-            name="name"
-            render={({ field }) => (
-              <FormItem className="grid gap-2 md:grid md:grid-cols-12 space-y-0">
-                <FormLabel className="flex flex-col space-y-2 col-span-4 text-sm justify-center text-foreground-light">
-                  Name
-                </FormLabel>
-                <FormControl className="col-span-8">
-                  <Input {...field} className="w-full" />
-                </FormControl>
-                <FormMessage className="col-start-5 col-span-8" />
-              </FormItem>
+    <Sheet open={visible} onOpenChange={(open) => !isCreating && handleOpenChange(open)}>
+      <SheetContent size="lg" className="flex flex-col gap-0" aria-describedby={undefined}>
+        <SheetHeader>
+          <SheetTitle>Create role</SheetTitle>
+        </SheetHeader>
+        <Form {...form}>
+          <form
+            id={formId}
+            className="min-h-0 grow overflow-auto"
+            onSubmit={form.handleSubmit(onSubmit)}
+          >
+            <SheetSection>
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItemLayout layout="horizontal" label="Name">
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                  </FormItemLayout>
+                )}
+              />
+            </SheetSection>
+            <Separator />
+            <SheetSection className="space-y-4">
+              <h3 className="text-sm font-medium">Role privileges</h3>
+              {privileges.map((key) => {
+                const permission = ROLE_PERMISSIONS[key]
+                return (
+                  <FormField
+                    key={key}
+                    control={form.control}
+                    name={key}
+                    render={({ field }) => (
+                      <FormItemLayout
+                        layout="flex"
+                        label={permission.description}
+                        description={
+                          permission.grant_by_dashboard
+                            ? undefined
+                            : 'This privilege cannot be granted in the Dashboard.'
+                        }
+                      >
+                        <FormControl>
+                          <Switch
+                            aria-label={permission.description}
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            disabled={!permission.grant_by_dashboard}
+                          />
+                        </FormControl>
+                      </FormItemLayout>
+                    )}
+                  />
+                )
+              })}
+            </SheetSection>
+            {canLogin && (
+              <>
+                <Separator />
+                <SheetSection>
+                  <RolePasswordField />
+                </SheetSection>
+              </>
             )}
-          />
-          <div className="grid gap-2 mt-4 md:grid md:grid-cols-12">
-            <div className="col-span-4">
-              <FormLabel className="flex flex-col space-y-2 col-span-4 text-sm justify-center text-foreground-light">
-                Role privileges
-              </FormLabel>
-            </div>
-            <div className="col-span-8 grid gap-4">
-              {(Object.keys(ROLE_PERMISSIONS) as (keyof typeof ROLE_PERMISSIONS)[])
-                .filter((permissionKey) => ROLE_PERMISSIONS[permissionKey].grant_by_dashboard)
-                .map((permissionKey) => {
-                  const permission = ROLE_PERMISSIONS[permissionKey]
-
-                  return (
-                    <FormField
-                      key={permissionKey}
-                      control={form.control}
-                      name={permissionKey}
-                      render={({ field }) => (
-                        <FormItem className="grid gap-2 md:grid md:grid-cols-12 space-y-0">
-                          <div className="col-span-8 flex w-full items-center gap-4 text-sm">
-                            <FormControl>
-                              <Switch checked={field.value} onCheckedChange={field.onChange} />
-                            </FormControl>
-                            <FormLabel>{permission.description}</FormLabel>
-                          </div>
-                          <FormMessage className="col-start-5 col-span-8" />
-                        </FormItem>
-                      )}
-                    />
-                  )
-                })}
-
-              <SidePanel.Separator />
-
-              <div className="grid gap-4">
-                <p className="text-sm">These privileges cannot be granted via the Dashboard:</p>
-                {(Object.keys(ROLE_PERMISSIONS) as (keyof typeof ROLE_PERMISSIONS)[])
-                  .filter((permissionKey) => !ROLE_PERMISSIONS[permissionKey].grant_by_dashboard)
-                  .map((permissionKey) => {
-                    const permission = ROLE_PERMISSIONS[permissionKey]
-
-                    return (
-                      <FormField
-                        key={permissionKey}
-                        control={form.control}
-                        name={permissionKey}
-                        render={({ field }) => (
-                          <FormItem className="space-y-0 opacity-70">
-                            <div className="flex w-full items-center gap-4 text-sm">
-                              <FormControl>
-                                <Switch
-                                  checked={field.value}
-                                  onCheckedChange={field.onChange}
-                                  disabled
-                                  aria-readonly
-                                />
-                              </FormControl>
-                              <FormLabel>{permission.description}</FormLabel>
-                            </div>
-                            <FormMessage className="col-start-5 col-span-8" />
-                          </FormItem>
-                        )}
-                      />
-                    )
-                  })}
-              </div>
-            </div>
-          </div>
-          {canLogin && <RolePasswordField />}
-        </form>
-      </Form>
-    </SidePanel>
+          </form>
+        </Form>
+        <SheetFooter>
+          <Button type="button" disabled={isCreating} onClick={confirmOnClose}>
+            Cancel
+          </Button>
+          <Button
+            form={formId}
+            type="submit"
+            variant="primary"
+            disabled={isCreating || !isDirty}
+            loading={isCreating}
+          >
+            Create role
+          </Button>
+        </SheetFooter>
+        <DiscardChangesConfirmationDialog {...modalProps} />
+      </SheetContent>
+    </Sheet>
   )
 }

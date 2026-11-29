@@ -796,12 +796,12 @@ test.describe('Database', () => {
       await rolesLoadWait
 
       // filter between active and all roles
-      await page.getByRole('button', { name: 'Active roles' }).click()
+      await page.getByRole('checkbox', { name: 'Has active connections' }).check()
       await expect(page.getByRole('button', { name: 'supabase_admin' })).toBeVisible()
       await expect(page.getByRole('button', { name: 'authenticator' })).toBeVisible()
 
       // filter by querying
-      await page.getByRole('textbox', { name: 'Search for a role' }).fill('supabase')
+      await page.getByRole('textbox', { name: 'Search roles' }).fill('supabase')
       await expect(page.getByRole('button', { name: 'supabase_admin' })).toBeVisible()
       await expect(page.getByRole('button', { name: 'authenticator' })).not.toBeVisible()
     })
@@ -834,9 +834,9 @@ test.describe('Database', () => {
       // create new role
       await page.getByRole('button', { name: 'Add role' }).click()
       await page.getByRole('textbox', { name: 'Name' }).fill(databaseRoleName)
-      await page.getByRole('switch').nth(0).click()
-      await page.getByRole('switch').nth(1).click()
-      await page.getByRole('switch').nth(2).click()
+      await page.getByRole('switch', { name: 'User can login', exact: true }).click()
+      await page.getByRole('switch', { name: 'User can create roles', exact: true }).click()
+      await page.getByRole('switch', { name: 'User can create databases', exact: true }).click()
 
       // the password field only shows once login is enabled
       const passwordInput = page.getByLabel('Password', { exact: true })
@@ -845,7 +845,7 @@ test.describe('Database', () => {
       await expect(passwordInput, 'Generated password should fill the field').not.toHaveValue('')
       await expect(page.getByText('Password generated')).toBeAttached()
 
-      await page.getByRole('button', { name: 'Save' }).click()
+      await page.getByRole('button', { name: 'Create role' }).click()
       await expect(
         page.getByText(`Successfully created new role: ${databaseRoleName}`),
         'Create confirmation toast should be visible'
