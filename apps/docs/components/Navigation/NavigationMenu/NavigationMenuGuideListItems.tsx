@@ -198,7 +198,7 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
             'cursor-pointer transition layout-v2:transition-none text-sm',
             'focus-inset rounded-md',
             activeItem
-              ? 'text-primary font-medium layout-v2:text-foreground layout-v2:[font-weight:inherit]'
+              ? 'text-primary font-medium layout-v2:bg-selection layout-v2:text-foreground'
               : 'hover:text-foreground text-foreground-lighter',
           ].join(' ')}
           parent={props.subItem.parent}
@@ -234,7 +234,7 @@ const ContentLink = React.memo(function ContentLink(props: any) {
           'cursor-pointer transition layout-v2:transition-none text-sm',
           'focus-inset rounded-md',
           props.url === pathname
-            ? 'text-primary layout-v2:text-foreground'
+            ? 'text-primary layout-v2:bg-selection layout-v2:font-medium layout-v2:text-foreground'
             : 'hover:text-foreground text-foreground-lighter',
         ].join(' ')}
       >
