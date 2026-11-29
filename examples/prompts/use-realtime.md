@@ -152,7 +152,14 @@ useEffect(() => {
     channelRef.current = channel
 
     // Set auth before subscribing
-    await supabase.realtime.setAuth()
+    try {
+      await supabase.realtime.setAuth()
+    } catch (error) {
+      console.error('Failed to set realtime auth', error)
+      supabase.removeChannel(channel)
+      if (channelRef.current === channel) channelRef.current = null
+      return
+    }
 
     // Bail out if the component unmounted while authenticating
     if (cancelled) return
