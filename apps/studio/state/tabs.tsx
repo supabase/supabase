@@ -236,6 +236,12 @@ export function createTabsState(projectRef: string) {
         // If it exists, update its timestamp
         existingItem.timestamp = Date.now()
         syncRecentItemWithTab(existingItem, tab)
+
+        // Move the revisited item to the front to keep newest-first order
+        store.recentItems = [
+          existingItem,
+          ...store.recentItems.filter((item) => item.id !== tab.id),
+        ]
         return // Exit the function
       }
 

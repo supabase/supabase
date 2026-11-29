@@ -172,6 +172,28 @@ describe('tabs recent items', () => {
     expect(store.recentItems[0].id).toBe('r-9')
     expect(store.getRecentItemsByType('sql')).toHaveLength(8)
   })
+
+  it('moves revisited recent items to the front so least recently used items are pruned on overflow', () => {
+    const store = createTabsState('default')
+
+    for (let i = 1; i <= 8; i++) {
+      store.addRecentItem(sqlTab(`sql-${i}`))
+    }
+
+    // Revisit item 1
+    store.addRecentItem(sqlTab('sql-1'))
+
+    // Open item 9
+    store.addRecentItem(sqlTab('sql-9'))
+
+    const recentSqlIds = store.getRecentItemsByType('sql').map((item) => item.id)
+    expect(recentSqlIds).toHaveLength(8)
+    expect(recentSqlIds).toContain('sql-sql-1')
+    expect(recentSqlIds).toContain('sql-sql-9')
+    expect(recentSqlIds).not.toContain('sql-sql-2')
+    expect(recentSqlIds[0]).toBe('sql-sql-9')
+    expect(recentSqlIds[1]).toBe('sql-sql-1')
+  })
 })
 
 describe('tabs sql source metadata', () => {
