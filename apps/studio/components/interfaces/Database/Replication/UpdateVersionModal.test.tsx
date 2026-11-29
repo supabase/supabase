@@ -22,6 +22,7 @@ import { addAPIMock } from '@/tests/lib/msw'
 
 const pipeline: Pipeline = {
   id: '9',
+  cluster_id: 'cluster',
   tenant_id: 'test',
   source_id: 1,
   source_name: 'main',
@@ -96,7 +97,7 @@ describe('pipeline version updates', () => {
         path: '/platform/replication/:ref/pipelines/:pipeline_id/version',
         response: () =>
           HttpResponse.json<components['schemas']['PipelineVersionResponse_Output']>({
-            pipeline_id: 9,
+            pipeline_id: '9',
             version: { id: 1, name: 'v1' },
             new_version: { id: 2, name: 'v2' },
           }),

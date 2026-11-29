@@ -27,6 +27,11 @@ module.exports = [
   },
   {
     permanent: true,
+    source: '/blog/sitemap.xml',
+    destination: '/sitemap_www.xml',
+  },
+  {
+    permanent: true,
     source: '/blog/introducing-supabase-etl',
     destination: '/blog/introducing-supabase-pipelines',
   },
@@ -862,6 +867,11 @@ module.exports = [
   },
   {
     permanent: true,
+    source: '/partners/sitemap.xml',
+    destination: '/sitemap_www.xml',
+  },
+  {
+    permanent: true,
     source: '/partners/integrations/atomic_crm',
     destination: '/partners/catalog',
   },
@@ -922,6 +932,11 @@ module.exports = [
     permanent: true,
     source: '/contact/mfa',
     destination: '/docs/guides/auth/auth-mfa',
+  },
+  {
+    permanent: true,
+    source: '/nextjs',
+    destination: '/docs/guides/getting-started/tutorials/with-nextjs',
   },
   {
     permanent: false,
@@ -1031,6 +1046,7 @@ module.exports = [
   { permanent: true, source: '/signup', destination: '/dashboard/sign-up' },
   { permanent: true, source: '/about', destination: '/company' },
   { permanent: true, source: '/startups', destination: '/solutions/startups' },
+  { permanent: true, source: '/partners/startups', destination: '/solutions/startups' },
   {
     permanent: true,
     source: '/legal/subprocessors',
@@ -1040,6 +1056,11 @@ module.exports = [
     permanent: true,
     source: '/downloads/docs/Supabase\\+DPA\\+:version.pdf',
     destination: '/legal/customer-resources/data-processing-addendum',
+  },
+  {
+    permanent: true,
+    source: '/downloads/docs/Supabase\\+TIA\\+250314.pdf',
+    destination: 'https://trust.supabase.io',
   },
   // Legacy product .txt URLs → new .md routes
   { permanent: true, source: '/llms/homepage.txt', destination: '/index.md' },
@@ -1076,5 +1097,25 @@ module.exports = [
     permanent: true,
     source: '/changelog/rss.xml',
     destination: '/changelog-rss.xml',
+  },
+  {
+    permanent: true,
+    source: '/builder-day',
+    destination: '/builderday',
+  },
+  {
+    permanent: true,
+    source: '/builder-day/:path*',
+    destination: '/builderday/:path*',
+  },
+  {
+    permanent: true,
+    source: '/buildersday',
+    destination: '/builderday',
+  },
+  {
+    permanent: true,
+    source: '/buildersday/:path*',
+    destination: '/builderday/:path*',
   },
 ]

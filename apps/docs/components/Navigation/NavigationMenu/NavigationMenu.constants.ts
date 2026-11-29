@@ -78,6 +78,7 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
   [
     {
       label: 'Products',
+      icon: 'products',
       menuItems: [
         [
           { label: 'Features' },
@@ -151,6 +152,7 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
   [
     {
       label: 'Build',
+      icon: 'build',
       menuItems: [
         [
           {
@@ -194,6 +196,7 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
   [
     {
       label: 'Manage',
+      icon: 'manage',
       menuItems: [
         [
           {
@@ -221,6 +224,7 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
   [
     {
       label: 'Reference',
+      icon: 'reference',
       menuItems: [
         [
           {
@@ -430,6 +434,11 @@ export const gettingstarted: NavMenuConstant = {
         {
           name: 'Flutter',
           url: '/guides/getting-started/quickstarts/flutter',
+        },
+        {
+          name: 'Unity',
+          url: '/guides/getting-started/quickstarts/unity',
+          enabled: sdkCsharpEnabled,
         },
         {
           name: 'Flask (Python)',
@@ -1048,6 +1057,7 @@ export const database: NavMenuConstant = {
     },
     {
       name: 'Working with your database (basics)',
+      shortName: 'Basics',
       url: undefined,
       items: [
         {
@@ -1072,6 +1082,7 @@ export const database: NavMenuConstant = {
     },
     {
       name: 'Working with your database (intermediate)',
+      shortName: 'Intermediate',
       url: undefined,
       items: [
         {
@@ -1220,8 +1231,8 @@ export const database: NavMenuConstant = {
           url: '/guides/observability/inspect' as `/${string}`,
         },
         {
-          name: 'Debugging performance issues',
-          url: '/guides/database/debugging-performance' as `/${string}`,
+          name: 'Query plans with explain()',
+          url: '/guides/api/query-plans' as `/${string}`,
         },
         {
           name: 'Supavisor',
@@ -1684,8 +1695,8 @@ export const api: NavMenuConstant = {
           url: '/guides/database/full-text-search' as `/${string}`,
         },
         {
-          name: 'Debugging performance issues',
-          url: '/guides/database/debugging-performance' as `/${string}`,
+          name: 'Query plans with explain()',
+          url: '/guides/api/query-plans' as `/${string}`,
         },
         {
           name: 'Using custom schemas',
@@ -2094,6 +2105,14 @@ export const storage: NavMenuConstant = {
           url: '/guides/storage/buckets/creating-buckets' as `/${string}`,
         },
         {
+          name: 'Object Versioning',
+          url: '/guides/storage/buckets/object-versioning' as `/${string}`,
+        },
+        {
+          name: 'Lifecycle Policies',
+          url: '/guides/storage/buckets/lifecycle-policies' as `/${string}`,
+        },
+        {
           name: 'Security',
           url: '/guides/storage/security',
           items: [
@@ -2104,6 +2123,10 @@ export const storage: NavMenuConstant = {
             {
               name: 'Access Control',
               url: '/guides/storage/security/access-control' as `/${string}`,
+            },
+            {
+              name: 'URL Signing Keys',
+              url: '/guides/storage/security/signing-keys' as `/${string}`,
             },
           ],
         },
@@ -2485,6 +2508,12 @@ export const ai_tools: NavMenuConstant = {
       url: '/guides/ai-tools/ai-skills' as `/${string}`,
       enabled: agentSkillsEnabled,
     },
+    // agent-only instructions: the html page returns 404, and the .md stays available
+    {
+      name: 'Report documentation problems: instructions for agents',
+      url: '/guides/ai-tools/agent-feedback',
+      enabled: false,
+    },
     {
       name: 'Prompts',
       url: '/guides/ai-tools/ai-prompts' as `/${string}`,
@@ -2515,7 +2544,12 @@ export const local_development: NavMenuConstant = {
   items: [
     { name: 'Overview & quickstart', url: '/guides/local-development' },
     { name: 'Install and run the CLI', url: '/guides/local-development/cli/getting-started' },
+    { name: 'Migrating to CLI v3', url: '/guides/local-development/cli/migrating-to-v3' },
     { name: 'Local development workflow', url: '/guides/local-development/cli-workflows' },
+    {
+      name: 'Local and hosted projects',
+      url: '/guides/local-development/local-and-hosted-projects',
+    },
     {
       name: 'Guides',
       url: undefined,
@@ -2546,6 +2580,10 @@ export const local_development: NavMenuConstant = {
           url: '/guides/local-development/managing-config' as `/${string}`,
         },
         {
+          name: 'Managing remote config as code',
+          url: '/guides/local-development/config-as-code' as `/${string}`,
+        },
+        {
           name: 'Restoring downloaded backup',
           url: '/guides/local-development/restoring-downloaded-backup' as `/${string}`,
           enabled: localDevelopmentEnabled,
@@ -2564,6 +2602,11 @@ export const local_development: NavMenuConstant = {
         {
           name: 'CLI configuration',
           url: '/guides/local-development/cli/config',
+          enabled: localDevelopmentEnabled,
+        },
+        {
+          name: 'Config file formats',
+          url: '/guides/local-development/cli/config-formats',
           enabled: localDevelopmentEnabled,
         },
         { name: 'CLI commands', url: '/reference/cli' },
@@ -2632,6 +2675,11 @@ export const security: NavMenuConstant = {
         {
           name: 'Production Checklist',
           url: '/guides/deployment/going-into-prod',
+          enabled: productionChecklistEnabled,
+        },
+        {
+          name: 'Production security checklist',
+          url: '/guides/security/production-checklist' as `/${string}`,
           enabled: productionChecklistEnabled,
         },
         {
@@ -2730,9 +2778,39 @@ export const platform: NavMenuConstant = {
           ],
         },
         {
-          name: 'Transfer Project',
+          name: 'Project transfers',
           url: '/guides/platform/project-transfer' as `/${string}`,
           enabled: fullPlatformEnabled,
+          items: [
+            {
+              name: 'Transfer a project',
+              url: '/guides/platform/project-transfer' as `/${string}`,
+            },
+            {
+              name: 'Requirements',
+              url: '/guides/platform/project-transfer/requirements' as `/${string}`,
+            },
+            {
+              name: 'Changes after a transfer',
+              url: '/guides/platform/project-transfer/what-changes' as `/${string}`,
+            },
+            {
+              name: 'Transfer project ownership',
+              url: '/guides/platform/project-transfer/transfer-ownership' as `/${string}`,
+            },
+            {
+              name: 'Transfer a Vercel-managed project',
+              url: '/guides/platform/project-transfer/vercel-marketplace' as `/${string}`,
+            },
+            {
+              name: 'Pause a Pro or Team Plan project',
+              url: '/guides/platform/project-transfer/pause-project' as `/${string}`,
+            },
+            {
+              name: 'Troubleshooting',
+              url: '/guides/platform/project-transfer/troubleshooting' as `/${string}`,
+            },
+          ],
         },
         {
           name: 'Restore to a new project',
@@ -2775,8 +2853,8 @@ export const platform: NavMenuConstant = {
               url: '/guides/platform/sso/testing-best-practices' as `/${string}`,
             },
             {
-              name: 'Enterprise-Managed Authentication for MCP',
-              url: '/guides/platform/sso/enterprise-mcp-authentication' as `/${string}`,
+              name: 'Enterprise-Managed Authorization for MCP',
+              url: '/guides/platform/sso/enterprise-mcp-authorization' as `/${string}`,
             },
           ],
         },
@@ -2814,6 +2892,10 @@ export const platform: NavMenuConstant = {
         {
           name: 'Temporary Access',
           url: '/guides/platform/temporary-access' as `/${string}`,
+        },
+        {
+          name: 'Map team members to Postgres roles',
+          url: '/guides/platform/team-database-access' as `/${string}`,
         },
         { name: 'Performance Tuning', url: '/guides/platform/performance' as `/${string}` },
         { name: 'SSL Enforcement', url: '/guides/platform/ssl-enforcement' as `/${string}` },
@@ -3013,6 +3095,7 @@ export const telemetry: NavMenuConstant = {
       items: [
         { name: 'Query logs with SQL', url: '/guides/observability/advanced-log-filtering' },
         { name: 'Logs in Studio', url: '/guides/observability/logs' },
+        { name: 'Logs in the CLI', url: '/guides/observability/cli-logs' },
         { name: 'Log sources and fields', url: '/guides/observability/log-field-reference' },
         { name: 'Inspect the database', url: '/guides/observability/inspect' },
         { name: 'Advisors', url: '/guides/observability/advisors' },
@@ -3106,6 +3189,10 @@ export const self_hosting: NavMenuConstant = {
         { name: 'Configure Auth Hooks', url: '/guides/self-hosting/self-hosted-auth-hooks' },
         { name: 'Configure Passkeys', url: '/guides/self-hosting/self-hosted-passkeys' },
         { name: 'Configure SAML 2.0 SSO', url: '/guides/self-hosting/self-hosted-saml-sso' },
+        {
+          name: 'Configure OAuth 2.1 Server',
+          url: '/guides/self-hosting/self-hosted-oauth-server',
+        },
         {
           name: 'Restore Project from Platform',
           url: '/guides/self-hosting/restore-from-platform',
@@ -3207,6 +3294,10 @@ export const deployment: NavMenuConstant = {
         },
         { name: 'Configuration', url: '/guides/deployment/branching/configuration' },
         { name: 'Integrations', url: '/guides/deployment/branching/integrations' },
+        {
+          name: 'Preview branches on Vercel',
+          url: '/guides/integrations/vercel-preview-branches' as `/${string}`,
+        },
         { name: 'Troubleshooting', url: '/guides/deployment/branching/troubleshooting' },
         { name: 'Billing', url: '/guides/platform/manage-your-usage/branching' },
       ],
@@ -3270,6 +3361,10 @@ export const integrations: NavMenuConstant = {
     {
       name: 'Vercel Marketplace',
       url: '/guides/integrations/vercel-marketplace',
+    },
+    {
+      name: 'Preview branches on Vercel',
+      url: '/guides/integrations/vercel-preview-branches',
     },
     {
       name: 'Stripe Projects',
@@ -3510,6 +3605,17 @@ export const reference_swift_v1 = {
 }
 
 export const reference_swift_v2 = {
+  icon: 'reference-swift',
+  title: 'swift',
+  url: 'guides/reference/swift',
+  parent: '/reference',
+  pkg: {
+    name: 'supabase-swift',
+    repo: 'https://github.com/supabase/supabase-swift',
+  },
+}
+
+export const reference_swift_v3 = {
   icon: 'reference-swift',
   title: 'swift',
   url: 'guides/reference/swift',

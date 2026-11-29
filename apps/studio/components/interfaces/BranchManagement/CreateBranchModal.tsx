@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useDebounce } from '@uidotdev/usehooks'
 import { useFlag, useParams } from 'common'
 import { CheckIcon, DatabaseZapIcon, DollarSignIcon, GitMergeIcon, Loader2Icon } from 'lucide-react'
-import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useCallback, useEffect, useState } from 'react'
@@ -146,7 +145,7 @@ export const CreateBranchModal = () => {
   const isError = isErrorAuthorization || isErrorConnections
   const error = authorizationError || connectionsError
 
-  const { data: branches } = useQuery(
+  const { data: branches, isSuccess: isSuccessBranches } = useQuery(
     branchesQueryOptions({ projectRef, grant: branchesGrant.grant })
   )
   const { data: addons, isSuccess: isSuccessAddons } = useProjectAddonsQuery(
@@ -380,7 +379,7 @@ export const CreateBranchModal = () => {
                           <div className="flex items-center justify-between w-full gap-4">
                             <span className="flex-1">Sync with Git branch</span>
                             <div className="flex items-center gap-2 text-sm">
-                              <Image
+                              <img
                                 className={cn('dark:invert')}
                                 src={`${BASE_PATH}/img/icons/github-icon.svg`}
                                 width={16}
@@ -572,7 +571,7 @@ export const CreateBranchModal = () => {
                 </div>
               )}
 
-              {githubConnection && (
+              {githubConnection && isSuccessBranches && (
                 <div className="flex flex-row gap-4">
                   <div>
                     <figure className="w-10 h-10 rounded-md bg-info-200 border border-info-400 flex items-center justify-center">
@@ -614,8 +613,12 @@ export const CreateBranchModal = () => {
                 <div className="flex flex-col gap-y-1">
                   <p className="text-sm text-foreground">
                     Branch compute is billed at $
-                    {withData ? branchComputeSize.priceHourly : instanceSizeSpecs.micro.priceHourly}{' '}
-                    per hour
+                    {withData ? (
+                      <span>{branchComputeSize.priceHourly}</span>
+                    ) : (
+                      <span>{instanceSizeSpecs.micro.priceHourly}</span>
+                    )}{' '}
+                    <span>per hour</span>
                   </p>
                   <p className="text-sm text-foreground-light">
                     {withData ? (

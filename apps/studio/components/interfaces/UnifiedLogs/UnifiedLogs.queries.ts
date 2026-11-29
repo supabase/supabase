@@ -2,13 +2,17 @@ import dayjs from 'dayjs'
 
 import { DEFAULT_LOG_TYPES, LOG_TYPE_TO_SOURCE } from './UnifiedLogs.constants'
 import {
+  getLogAttributeKey,
   groupLogsFiltersByColumn,
+  parseLogsFilterGroupUrlParams,
   parseLogsFilterUrlParams,
+  type LogsFilterGroup,
   type LogsFilterOperator,
 } from './UnifiedLogs.filters'
 import { unifiedLogsScopeSchema } from './UnifiedLogs.schema'
 import { QuerySearchParamsType, SearchParamsType, UnifiedLogsScope } from './UnifiedLogs.types'
 import { wrapIlikePattern } from './UnifiedLogs.utils'
+import { PIPELINE_ID_OTEL_SQL } from '@/data/logs/pipeline-logs'
 import {
   joinSqlFragments,
   analyticsLiteral as lit,
@@ -29,7 +33,7 @@ const NOT_ILIKE_OP = safeSql`NOT ILIKE`
 // Facets the count query is allowed to be invoked for. Reject anything else
 // at the entry point rather than letting an unsupported value reach
 // `log_attributes[…]` lookups.
-const FACET_FIELDS = ['log_type', 'level', 'method', 'status', 'pathname'] as const
+const FACET_FIELDS = ['log_type', 'level', 'method', 'status', 'pathname', 'pipeline_id'] as const
 
 // OTEL log_attributes keys for HTTP-style fields. Centralized so they can be
 // adjusted in one place if the backend conventions change.
@@ -53,9 +57,12 @@ const HTTP_STATUS_EXPR: SafeLogSqlFragment = safeSql`CASE
     END`
 
 // storage-service rows expose method/path under `req.method` / `req.url`
-// rather than the gateway's `request.method` / `request.path`.
+// rather than the gateway's `request.method` / `request.path`, and
+// edge function rows expose their path as `request.pathname`. A missing map
+// key reads as '', so edge function rows without `request.pathname` fall
+// through to `request.path`.
 const HTTP_METHOD_EXPR: SafeLogSqlFragment = safeSql`if(source = 'storage_logs', log_attributes['req.method'], ${ATTR.method})`
-const HTTP_PATH_EXPR: SafeLogSqlFragment = safeSql`if(source = 'storage_logs', log_attributes['req.url'], ${ATTR.path})`
+const HTTP_PATH_EXPR: SafeLogSqlFragment = safeSql`multiIf(source = 'storage_logs', log_attributes['req.url'], source = 'function_edge_logs' AND log_attributes['request.pathname'] != '', log_attributes['request.pathname'], ${ATTR.path})`
 
 /**
  * Condition that matches rows belonging to a given log_type. Mirrors the
@@ -102,6 +109,7 @@ const LOG_TYPE_EXPR: SafeLogSqlFragment = safeSql`CASE
       WHEN source = 'supavisor_logs' THEN 'supavisor'
       WHEN source = 'pgbouncer_logs' THEN 'pgbouncer'
       WHEN source = 'multigres_logs' THEN 'multigres'
+      WHEN source = 'etl_replication_logs' THEN 'pipelines'
       WHEN ${COMPUTE_SUBSERVICE_CONDITION} THEN 'compute'
       ELSE source
     END`
@@ -111,16 +119,22 @@ const LOG_TYPE_EXPR: SafeLogSqlFragment = safeSql`CASE
 // `parsed.sql_state_code` (e.g. `42P01`) for postgres rows.
 const STATUS_EXPR: SafeLogSqlFragment = safeSql`CASE
       WHEN ${COMPUTE_SUBSERVICE_CONDITION} THEN null
+      WHEN source = 'etl_replication_logs' THEN null
       WHEN source = 'postgres_logs' THEN toString(log_attributes['parsed.sql_state_code'])
       ELSE toString((${HTTP_STATUS_EXPR}))
     END`
 
-const METHOD_EXPR: SafeLogSqlFragment = safeSql`if(${COMPUTE_SUBSERVICE_CONDITION}, null, ${HTTP_METHOD_EXPR})`
-const PATHNAME_EXPR: SafeLogSqlFragment = safeSql`if(${COMPUTE_SUBSERVICE_CONDITION}, null, ${HTTP_PATH_EXPR})`
-const METADATA_EXPR: SafeLogSqlFragment = safeSql`if(${COMPUTE_SUBSERVICE_CONDITION} OR source = 'function_logs', log_attributes, map())`
+const METHOD_EXPR: SafeLogSqlFragment = safeSql`if(${COMPUTE_SUBSERVICE_CONDITION} OR source = 'etl_replication_logs', null, ${HTTP_METHOD_EXPR})`
+const PATHNAME_EXPR: SafeLogSqlFragment = safeSql`if(${COMPUTE_SUBSERVICE_CONDITION} OR source = 'etl_replication_logs', null, ${HTTP_PATH_EXPR})`
+const METADATA_EXPR: SafeLogSqlFragment = safeSql`if(${COMPUTE_SUBSERVICE_CONDITION} OR source IN ('function_logs', 'etl_replication_logs'), log_attributes, map())`
 
 const LEVEL_EXPR: SafeLogSqlFragment = safeSql`CASE
       WHEN ${COMPUTE_SUBSERVICE_CONDITION} THEN null
+      WHEN source = 'etl_replication_logs' THEN multiIf(
+        upper(coalesce(nullIf(log_attributes['level'], ''), severity_text)) IN ('ERROR','FATAL','PANIC','CRITICAL','ALERT','EMERGENCY'), 'error',
+        upper(coalesce(nullIf(log_attributes['level'], ''), severity_text)) IN ('WARN','WARNING'), 'warning',
+        'success'
+      )
       WHEN source = 'function_logs' AND lower(log_attributes['level']) IN ('error','fatal') THEN 'error'
       WHEN source = 'function_logs' AND lower(log_attributes['level']) IN ('warn','warning') THEN 'warning'
       WHEN (${HTTP_STATUS_EXPR}) != '' AND toInt32OrZero((${HTTP_STATUS_EXPR})) >= 500 THEN 'error'
@@ -172,7 +186,14 @@ const translateFilter = (
       ','
     )})`
 
+  const attributeKey = getLogAttributeKey(key)
+  if (attributeKey !== undefined) {
+    return safeSql`log_attributes[${lit(attributeKey)}] ${inOp} ${inList(values)}`
+  }
+
   switch (key) {
+    case 'pipeline_id':
+      return safeSql`(source = 'etl_replication_logs' AND ${PIPELINE_ID_OTEL_SQL} ${inOp} ${inList(values)})`
     case 'log_type': {
       const branches = values.map((t) => {
         const condition = LOG_TYPE_CONDITION[t] ?? safeSql`source = ${lit(t)}`
@@ -195,8 +216,8 @@ const translateFilter = (
       return safeSql`(${STATUS_EXPR}) ${inOp} ${inList(values)}`
     case 'pathname': {
       // Match the displayed pathname: gateway rows read `request.path`,
-      // storage rows read `req.url`. Inline HTTP_PATH_EXPR so filtering
-      // picks up storage rows too.
+      // storage rows read `req.url`, and edge function rows read
+      // `request.pathname`. Inline HTTP_PATH_EXPR so filtering picks up all of them.
       if (operator === '~~*' || operator === '!~~*') {
         const op = operator === '~~*' ? ILIKE_OP : NOT_ILIKE_OP
         const join = operator === '!~~*' ? ' AND ' : ' OR '
@@ -205,10 +226,7 @@ const translateFilter = (
           join
         )})`
       }
-      return safeSql`(${joinSqlFragments(
-        values.map((v) => safeSql`(${HTTP_PATH_EXPR}) ${likeOp} ${lit('%' + v + '%')}`),
-        joinAndOr
-      )})`
+      return safeSql`(${HTTP_PATH_EXPR}) ${inOp} ${inList(values)}`
     }
     case 'host':
       // Best-effort: use full request URL since `host` isn't a top-level field.
@@ -238,6 +256,26 @@ const translateFilter = (
     default:
       return safeSql`log_attributes[${lit(key)}] ${inOp} ${inList(values)}`
   }
+}
+
+/**
+ * Translates one `group:or:…` filter entry into `(cond1 OR cond2 …)`. Returns null when any
+ * condition can't be translated, so the caller drops the whole group — dropping a single
+ * condition would silently narrow the OR.
+ */
+const translateFilterGroup = (group: LogsFilterGroup): SafeLogSqlFragment | null => {
+  const conditions: SafeLogSqlFragment[] = []
+  for (const { column, operator, value } of group.filters) {
+    try {
+      const condition = translateFilter(column, [value], operator)
+      if (!condition) return null
+      conditions.push(condition)
+    } catch {
+      return null
+    }
+  }
+  if (conditions.length === 0) return null
+  return safeSql`(${joinSqlFragments(conditions, ' OR ')})`
 }
 
 const NO_ROWS: SafeLogSqlFragment = safeSql`0`
@@ -345,6 +383,7 @@ const ROW_PROJECTION: SafeLogSqlFragment = safeSql`
     event_message,
     ${METHOD_EXPR} AS method,
     ${AUTH_USER_EXPR} AS auth_user,
+    if(source = 'etl_replication_logs', ${PIPELINE_ID_OTEL_SQL}, null) AS pipeline_id,
     ${METADATA_EXPR} AS metadata,
     null AS log_count,
     null AS logs
@@ -365,6 +404,8 @@ const buildBaseWhere = (
       if (!search.scope && logTypeFilter.operator === '<>') {
         parts.push(safeSql`NOT (${LOG_TYPE_CONDITION['edge function runtime']})`)
       }
+    } else if (grouped.pipeline_id) {
+      parts.push(safeSql`source = 'etl_replication_logs'`)
     } else if (!search.scope && !userFilterValue(search)) {
       // Skip the default (postgres|edge) source restriction while the user filter is
       // active — the user clause governs which sources are eligible (auth + postgres),
@@ -385,6 +426,11 @@ const buildBaseWhere = (
     } catch {
       // analyticsLiteral rejected an unsupported input — drop the condition.
     }
+  }
+
+  for (const group of parseLogsFilterGroupUrlParams(search.filter)) {
+    const condition = translateFilterGroup(group)
+    if (condition) parts.push(condition)
   }
 
   const searchParamsFilter = applySearchParamsFilter(search)
@@ -533,7 +579,9 @@ export const getFacetCountQuery = ({
             ? STATUS_EXPR
             : facet === 'pathname'
               ? PATHNAME_EXPR
-              : safeSql`log_attributes[${lit(facet)}]`
+              : facet === 'pipeline_id'
+                ? PIPELINE_ID_OTEL_SQL
+                : safeSql`log_attributes[${lit(facet)}]`
 
   const conditions: SafeLogSqlFragment[] = [
     ...buildBaseWhere(search, facet),
@@ -573,6 +621,7 @@ export const getLogsCountQuery = (search: QuerySearchParamsType): SafeLogSqlFrag
     level: LEVEL_EXPR,
     method: METHOD_EXPR,
     status: STATUS_EXPR,
+    pipeline_id: safeSql`if(source = 'etl_replication_logs', ${PIPELINE_ID_OTEL_SQL}, null)`,
   }
 
   const scanBlock = (
@@ -603,7 +652,7 @@ HAVING value != ''
   // A filtered facet gets its own scan so it can exclude its own filter and
   // still count its other values; the rest share the base scan.
   const baseFacets: (keyof typeof VALUE_EXPR)[] = ['total']
-  for (const facet of ['level', 'method', 'status'] as const) {
+  for (const facet of ['level', 'method', 'status', 'pipeline_id'] as const) {
     if (grouped[facet]) blocks.push(scanBlock([facet], whereFor(facet)))
     else baseFacets.push(facet)
   }
@@ -646,30 +695,54 @@ export const REQUEST_CORRELATION_KEYS = {
     function_edge_logs: ['execution_id'],
     function_logs: ['execution_id'],
   },
-} as const satisfies Record<'requestId' | 'executionId', Record<string, readonly string[]>>
+  nativeRequestId: Object.fromEntries(
+    Object.values(LOG_TYPE_TO_SOURCE).map((source) => [source, ['request_id']])
+  ),
+  traceId: Object.fromEntries(
+    Object.values(LOG_TYPE_TO_SOURCE).map((source) => [source, ['trace_id']])
+  ),
+} as const satisfies Record<string, Record<string, readonly string[]>>
 
-export type RequestCorrelationIds = { requestIds: string[]; executionIds: string[] }
+export type RequestCorrelationIds = {
+  requestIds: string[]
+  executionIds: string[]
+  nativeRequestIds: string[]
+  traceIds: string[]
+}
 
 export const REQUEST_TIMELINE_LIMIT = 200
 
 const CORRELATION_ID_PATTERN = /^[0-9A-Za-z-]{1,64}$/
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const TRACE_ID_PATTERN = /^[0-9a-f]{32}$/i
+const ZERO_ID_PATTERN = /^0+(?:-0+)*$/
 
 export const getRequestCorrelationIds = (
   logs: { source: string; attributes: Record<string, unknown> | null | undefined }[]
 ): RequestCorrelationIds => {
-  const collect = (keysBySource: Record<string, readonly string[]>) => {
+  const collect = (
+    keysBySource: Record<string, readonly string[]>,
+    pattern = CORRELATION_ID_PATTERN,
+    isLegacyRequest = false
+  ) => {
     const ids = new Set<string>()
     for (const { source, attributes } of logs) {
       for (const key of keysBySource[source] ?? []) {
         const value = attributes?.[key]
-        if (typeof value === 'string' && CORRELATION_ID_PATTERN.test(value)) ids.add(value)
+        if (typeof value !== 'string' || !pattern.test(value) || ZERO_ID_PATTERN.test(value)) {
+          continue
+        }
+        if (isLegacyRequest && UUID_PATTERN.test(value)) continue
+        ids.add(value)
       }
     }
     return [...ids].sort()
   }
   return {
-    requestIds: collect(REQUEST_CORRELATION_KEYS.requestId),
+    requestIds: collect(REQUEST_CORRELATION_KEYS.requestId, CORRELATION_ID_PATTERN, true),
     executionIds: collect(REQUEST_CORRELATION_KEYS.executionId),
+    nativeRequestIds: collect(REQUEST_CORRELATION_KEYS.nativeRequestId, UUID_PATTERN),
+    traceIds: collect(REQUEST_CORRELATION_KEYS.traceId, TRACE_ID_PATTERN),
   }
 }
 
@@ -704,10 +777,15 @@ LIMIT 1
 export const getRequestTimelineQuery = ({
   requestIds,
   executionIds,
-}: RequestCorrelationIds): SafeLogSqlFragment => {
+  nativeRequestIds = [],
+  traceIds = [],
+}: Pick<RequestCorrelationIds, 'requestIds' | 'executionIds'> &
+  Partial<Pick<RequestCorrelationIds, 'nativeRequestIds' | 'traceIds'>>): SafeLogSqlFragment => {
   const conditions = [
     ...correlationConditions(REQUEST_CORRELATION_KEYS.requestId, requestIds),
     ...correlationConditions(REQUEST_CORRELATION_KEYS.executionId, executionIds),
+    ...correlationConditions(REQUEST_CORRELATION_KEYS.nativeRequestId, nativeRequestIds),
+    ...correlationConditions(REQUEST_CORRELATION_KEYS.traceId, traceIds),
   ]
   if (conditions.length === 0) throw new Error('A request or execution ID is required')
 
