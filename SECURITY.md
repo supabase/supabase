@@ -108,11 +108,13 @@ informative or not applicable.
   with extensions like `http` or `pg_net` when you enable them. On the hosted
   platform internal networks and metadata services are not reachable.
   Self-hosted functions may live on any endpoint and may need to reach internal
-  networks, so restricting egress is the operator's job. Studio features such
-  as the Edge Function test proxy require dashboard access, which already
-  allows running SQL and deploying functions. A report must show a bypass of
-  the hosted protections, or access to something the caller could not otherwise
-  reach.
+  networks, so restricting egress is the operator's job. The Studio Edge
+  Function test proxy does not check a role itself. On the hosted platform it
+  only forwards to Edge Function URLs, which anyone can already call directly.
+  Self-hosted, it sits behind the same gateway authentication as the rest of
+  Studio, which already allows running SQL and deploying functions. A report
+  must show a bypass of the hosted protections, or access to something the
+  caller could not otherwise reach.
 - **Customer configuration.** Tables without Row Level Security, an extension
   installed into an exposed schema, and a `service_role` key shipped in a
   client are the customer's responsibility. An RLS bypass must be reproduced on
@@ -184,10 +186,11 @@ you do not need to leave this repository to find them.
 ## Hosted vs. self-hosted
 
 We accept self-hosted findings when the shipped defaults or the documented
-setup lead to the problem, and we treat them as lower severity when the
-operator has to misconfigure the deployment first, such as by exposing Studio,
-keeping unchanged secrets, or removing a gateway plugin. Label your report as
-described in the next section.
+setup lead to the problem. A finding that needs the operator to misconfigure
+the deployment first, such as by exposing Studio, keeping placeholder secrets,
+or removing a gateway plugin, is out of scope (see above). The exception is
+when our defaults or documentation lead the operator into that state. Label
+your report as described in the next section.
 
 ## How to write a report that gets triaged quickly
 
