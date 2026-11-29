@@ -83,7 +83,7 @@ export const RolesList = () => {
   const [selectedRoleIdToDelete, setSelectedRoleIdToDelete] = useQueryState('delete', parseAsString)
   const roles = sortBy(data ?? [], (r) => r.name.toLocaleLowerCase())
   const selectedRole = roles.find((role) => role.id.toString() === selectedRoleIdToDelete)
-  
+
   const isCreatePanelOpen = isCreatingRole && canUpdateRoles
   const roleToDelete =
     selectedRole && canUpdateRoles && !isSupabaseRole(selectedRole.name) ? selectedRole : undefined
