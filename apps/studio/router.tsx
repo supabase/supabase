@@ -24,6 +24,8 @@ export function getRouter() {
     routeTree,
     context,
     scrollRestoration: true,
+    // `HashScrollController` owns hash scrolling (it also handles late-mounting targets)
+    defaultHashScrollIntoView: false,
     defaultPreload: 'intent',
     // Next-style search params (plain strings, repeated keys → arrays)
     // instead of TanStack's JSON defaults, which coerce "2"→2/"true"→true

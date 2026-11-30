@@ -9,6 +9,8 @@ export interface NavMenuGroup {
 
 export interface NavMenuSection {
   name: string
+  // stable key for tests and tree builders, so copy edits don't break them
+  id?: string
   url?: `/${string}` | `https://${string}`
   items: Partial<NavMenuSection>[]
   icon?: string
@@ -23,6 +25,8 @@ type MenuItem = {
   icon?: string
   href?: `/${string}` | `https://${string}`
   level?: string
+  // id of the sidebar group this item opens, when its menu holds several
+  group?: string
   hasLightIcon?: boolean
   community?: boolean
   new?: boolean

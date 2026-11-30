@@ -42,16 +42,17 @@ export const start: NavMenuConstant = {
       ],
     },
     {
-      name: 'Migrating from legacy API keys',
+      name: 'Migrate from legacy API keys',
       url: '/guides/getting-started/migrating-to-new-api-keys',
     },
     { name: 'Architecture', url: '/guides/getting-started/architecture' },
     {
-      name: 'Framework Quickstarts',
+      name: 'Framework quickstarts',
       enabled: frameworkQuickstartsEnabled,
       items: [
         {
           name: 'JavaScript and TypeScript',
+          id: 'start-javascript-and-typescript',
           items: [
             { name: 'React', url: '/guides/getting-started/quickstarts/reactjs' },
             { name: 'Next.js', url: '/guides/getting-started/quickstarts/nextjs' },
@@ -92,7 +93,8 @@ export const start: NavMenuConstant = {
       ],
     },
     {
-      name: 'Web app demos',
+      name: 'Web app tutorials',
+      id: 'start-web-app-tutorials',
       enabled: webAppsEnabled,
       items: [
         { name: 'Next.js', url: '/guides/getting-started/tutorials/with-nextjs' },
