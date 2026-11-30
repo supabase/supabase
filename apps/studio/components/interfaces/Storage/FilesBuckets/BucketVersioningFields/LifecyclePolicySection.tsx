@@ -157,7 +157,7 @@ export const LifecyclePolicySection = ({
             label={
               <LabelWithTooltip
                 label="Delete noncurrent versions after"
-                tooltip="The current version is never deleted."
+                  tooltip="The current version is never deleted"
               />
             }
             layout="flex-row-reverse"
@@ -191,11 +191,11 @@ export const LifecyclePolicySection = ({
             label={
               <LabelWithTooltip
                 label="Newest noncurrent versions to keep"
-                tooltip="Leave blank to keep every version until the age limit. Max 100."
+                  tooltip="Leave blank to keep every version until the age limit. Max 100"
               />
             }
             labelOptional="Optional"
-            description={hasDays ? undefined : 'Requires an expiration age to be set.'}
+              description={hasDays ? undefined : 'Requires an expiration age to be set'}
             layout="flex-row-reverse"
             className={hasDays ? undefined : 'opacity-60'}
           >
