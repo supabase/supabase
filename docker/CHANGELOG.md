@@ -25,7 +25,7 @@ If you depend on any of these overrides, plan to migrate before they are removed
 ## [0.8.6](https://github.com/supabase/supabase/releases/tag/self-hosted/v0.8.6) - 2026-11-30
 
 ⚠️ **Note:** This update includes **important changes**. Please check the details below:
-- Includes **security fixes** for Analytics (Logflare), Supavisor and nginx - updating is **strongly recommended**
+- Includes **security fixes** for Analytics (Logflare), Supavisor and nginx, and an Auth sign-up fix - updating is **strongly recommended**
 - With the logs override, Logflare database migrations in this release are one-way. **Back up your database** before updating. See the **Analytics (Logflare)** section below
 
 ### Configuration
