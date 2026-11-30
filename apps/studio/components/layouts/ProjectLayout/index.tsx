@@ -296,6 +296,9 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
     ])
 
     useLayoutEffect(() => {
+      // `HashScrollController` scrolls to a `#section` that's on the page; don't undo it
+      const hash = window.location.hash.slice(1)
+      if (hash && document.getElementById(hash)) return
       mainScrollContainer?.scrollTo({ top: 0, left: 0 })
     }, [pathname, mainScrollContainer])
 
