@@ -155,9 +155,12 @@ useEffect(() => {
     try {
       await supabase.realtime.setAuth()
     } catch (error) {
+      // Cleanup has already removed the channel if the component unmounted
+      if (cancelled) return
+
       console.error('Failed to set realtime auth', error)
       supabase.removeChannel(channel)
-      if (channelRef.current === channel) channelRef.current = null
+      channelRef.current = null
       return
     }
 
