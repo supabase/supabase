@@ -32,7 +32,9 @@ const Heading = forwardRef(
   ({ tag, customAnchor, children, ...props }: React.PropsWithChildren<Props>, forwardedRef) => {
     const HeadingTag = `${tag}` as any
     const anchorsEnabled = useContext(HeadingAnchorsContext)
-    const anchor = anchorsEnabled ? customAnchor || getAnchor(children, props) : undefined
+    const anchor = anchorsEnabled
+      ? (props.id ?? (customAnchor || getAnchor(children, props)))
+      : undefined
 
     const { ref: viewRef } = useInView({
       skip: !anchorsEnabled,
@@ -57,12 +59,7 @@ const Heading = forwardRef(
     )
 
     return (
-      <HeadingTag
-        ref={combinedRef}
-        className="group scroll-mt-24"
-        {...props}
-        id={anchorsEnabled ? (props.id ?? anchor) : undefined}
-      >
+      <HeadingTag ref={combinedRef} className="group scroll-mt-24" {...props} id={anchor}>
         {removeAnchor(children)}
         {anchor && <CopyHeadingLinkButton id={anchor} className="ml-2 align-middle" />}
       </HeadingTag>
