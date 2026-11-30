@@ -189,6 +189,16 @@ export const getLowestPaidPrice = (
 export const countReadReplicas = (databases: { identifier: string }[], projectRef?: string) =>
   databases.filter((database) => database.identifier !== projectRef).length
 
+/** Databases that each get their own IPv4 address: the primary plus every healthy read replica */
+export const countActiveDatabases = (
+  databases: { identifier: string; status?: string }[],
+  projectRef?: string
+) =>
+  1 +
+  databases.filter(
+    (database) => database.identifier !== projectRef && database.status === 'ACTIVE_HEALTHY'
+  ).length
+
 type DiskAttributes =
   | { type: 'gp3'; iops: number; throughput_mibps?: number }
   | { type: 'io2'; iops: number }
@@ -205,7 +215,7 @@ export const isAdvancedDiskEnabled = (attributes: DiskAttributes | undefined) =>
 }
 
 export const getAdvancedDiskDetail = (attributes: DiskAttributes | undefined) => {
-  if (!attributes || !isAdvancedDiskEnabled(attributes)) return 'Provision based'
+  if (!attributes || !isAdvancedDiskEnabled(attributes)) return 'Billed by configuration'
   if (attributes.type === 'io2')
     return `High-performance · ${attributes.iops.toLocaleString()} IOPS`
 

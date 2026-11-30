@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  countActiveDatabases,
   countReadReplicas,
   formatMonthlyAddonPrice,
   getActiveCountLabel,
@@ -381,5 +382,21 @@ describe('getAdvancedDiskDetail', () => {
     expect(getAdvancedDiskDetail({ type: 'gp3', iops: 3000, throughput_mibps: 125 })).toBe(
       'Provision based'
     )
+  })
+})
+
+describe('countActiveDatabases', () => {
+  it('counts the primary when there are no replicas', () => {
+    expect(countActiveDatabases([], 'abc')).toBe(1)
+    expect(countActiveDatabases([{ identifier: 'abc', status: 'ACTIVE_HEALTHY' }], 'abc')).toBe(1)
+  })
+
+  it('adds healthy read replicas and ignores the rest', () => {
+    const databases = [
+      { identifier: 'abc', status: 'ACTIVE_HEALTHY' },
+      { identifier: 'abc-replica-1', status: 'ACTIVE_HEALTHY' },
+      { identifier: 'abc-replica-2', status: 'COMING_UP' },
+    ]
+    expect(countActiveDatabases(databases, 'abc')).toBe(2)
   })
 })

@@ -26,6 +26,7 @@ import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { AddonCategory, AddonRow, type AddonRowProps } from './AddonRow'
 import {
+  countActiveDatabases,
   countReadReplicas,
   formatMonthlyAddonPrice,
   getActiveCountLabel,
@@ -46,7 +47,7 @@ import IPv4SidePanel from './IPv4SidePanel'
 import { PitrAlert } from './PitrAlert'
 import PITRSidePanel from './PITRSidePanel'
 import {
-  countProjectAddons,
+  countSelectedAddons,
   getAddons,
   subscriptionHasHipaaAddon,
 } from '@/components/interfaces/Billing/Subscription/Subscription.utils'
@@ -223,8 +224,7 @@ export const Addons = () => {
   const isFreePlan = selectedOrg?.plan?.id === 'free'
 
   const { data: settings } = useProjectSettingsV2Query({ projectRef })
-  const subscriptionQuery = useOrgSubscriptionQuery({ orgSlug: selectedOrg?.slug })
-  const { data: subscription } = subscriptionQuery
+  const { data: subscription } = useOrgSubscriptionQuery({ orgSlug: selectedOrg?.slug })
 
   const projectUpdateDisabled = useFlag('disableProjectCreationAndUpdate')
   const hasHipaaAddon = subscriptionHasHipaaAddon(subscription) && settings?.is_sensitive === true
@@ -258,15 +258,17 @@ export const Addons = () => {
 
   const advancedDiskEnabled = isAdvancedDiskEnabled(diskQuery.data?.attributes)
   const replicaCount = countReadReplicas(replicasQuery.data ?? [], projectRef)
+  // Each database, including read replicas, gets its own IPv4 address and is billed for it
+  const activeDatabaseCount = countActiveDatabases(replicasQuery.data ?? [], projectRef)
   // Log drains and pipelines are billed per instance, so the project's add-ons carry their counts
-  const logDrainCount = countProjectAddons(subscription, projectRef, 'log_drain')
-  const pipelineCount = countProjectAddons(subscription, projectRef, 'etl_pipeline')
+  const logDrainCount = countSelectedAddons(selectedAddons, 'log_drain')
+  const pipelineCount = countSelectedAddons(selectedAddons, 'etl_pipeline')
   const computeSize = computeInstance?.variant.identifier
   const computeEnabled = isComputeAddonEnabled(computeSize)
   const computeDetail =
     computeEnabled && computeInstance
       ? `${formatRoundedCurrency(getMonthlyComputePrice(computeInstance.variant))} / month`
-      : 'Provision based'
+      : 'from $5.00 / month'
   const smsMfaEnabled =
     authConfigQuery.data?.MFA_PHONE_ENROLL_ENABLED === true ||
     authConfigQuery.data?.MFA_PHONE_VERIFY_ENABLED === true
@@ -311,7 +313,6 @@ export const Addons = () => {
   const lowestIpv4Price = getLowestPaidPrice(availableAddons, 'ipv4')
   const lowestCustomDomainPrice = getLowestPaidPrice(availableAddons, 'custom_domain')
   const lowestPitrPrice = getLowestPaidPrice(availableAddons, 'pitr')
-  const subscriptionReadState = getReadState(subscriptionQuery)
 
   const allEntries: Array<AddonEntry | false> = [
     projectAddonsDedicatedIpv4Address && {
@@ -324,7 +325,7 @@ export const Addons = () => {
       isEnabled: ipv4Enabled,
       status: ipv4Enabled ? 'Enabled' : undefined,
       detail: ipv4Enabled
-        ? formatMonthlyAddonPrice(ipv4.variant.price)
+        ? formatMonthlyAddonPrice(ipv4.variant.price * activeDatabaseCount)
         : formatMonthlyAddonPrice(lowestIpv4Price, 'from '),
       action: {
         type: 'panel',
@@ -436,7 +437,6 @@ export const Addons = () => {
       description: 'Replicate database changes to external destinations.',
       docsUrl: `${DOCS_URL}/guides/database/replication/pipelines`,
       isEnabled: pipelineCount > 0,
-      ...subscriptionReadState,
       status: pipelineCount > 0 ? getActiveCountLabel(pipelineCount) : undefined,
       detail: PIPELINES_PRICE_LABEL,
       action: {
@@ -452,7 +452,6 @@ export const Addons = () => {
       description: 'Send your project logs to external destinations.',
       docsUrl: `${DOCS_URL}/guides/telemetry/log-drains`,
       isEnabled: logDrainCount > 0,
-      ...subscriptionReadState,
       status: logDrainCount > 0 ? getActiveCountLabel(logDrainCount) : undefined,
       detail: LOG_DRAIN_PRICE_LABEL,
       action: {

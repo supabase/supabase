@@ -15,16 +15,11 @@ export const getAddons = (selectedAddons: ProjectSelectedAddon[]) => {
   return { computeInstance, pitr, customDomain, ipv4 }
 }
 
-/** Counts a project's instances of a per-instance add-on (e.g. log drains, pipelines) from the org subscription */
-export const countProjectAddons = (
-  subscription: OrgSubscription | undefined,
-  projectRef: string | undefined,
+/** Counts a project's instances of a per-instance add-on (e.g. log drains, pipelines) */
+export const countSelectedAddons = (
+  selectedAddons: ProjectSelectedAddon[],
   type: ProjectAddonType
-): number =>
-  (subscription?.project_addons ?? [])
-    .filter((project) => project.ref === projectRef)
-    .flatMap((project) => project.addons)
-    .filter((addon) => addon.type === type).length
+): number => selectedAddons.filter((addon) => addon.type === type).length
 
 export const subscriptionHasHipaaAddon = (subscription?: OrgSubscription): boolean => {
   if (!IS_PLATFORM) return false
