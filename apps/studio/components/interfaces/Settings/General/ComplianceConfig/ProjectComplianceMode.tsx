@@ -42,7 +42,8 @@ export const ComplianceConfig = () => {
 
   const { mutate: updateComplianceConfig, isPending: isSubmitting } =
     useComplianceConfigUpdateMutation({
-      onSuccess: () => {
+      onSuccess: (_data, vars) => {
+        track('project_compliance_mode_updated', { isSensitive: vars.isSensitive })
         toast.success('Successfully updated project compliance configuration')
       },
       onError: (error) => {
@@ -54,7 +55,6 @@ export const ComplianceConfig = () => {
   const toggleIsSensitive = async () => {
     if (!ref) return console.error('Project ref is required')
     setIsSensitive(!isSensitive)
-    track('project_compliance_mode_updated', { isSensitive: !isSensitive })
     updateComplianceConfig({ projectRef: ref, isSensitive: !isSensitive })
   }
 
