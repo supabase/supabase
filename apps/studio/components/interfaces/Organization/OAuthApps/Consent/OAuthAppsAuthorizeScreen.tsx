@@ -442,7 +442,6 @@ export const OAuthAppsAuthorizeScreen = ({
     hasNoSelection ||
     isBlockedOnProjects ||
     cannotGrantRequestedAccess ||
-    (hasRoleFailure && !request.allow_partial_grants) ||
     (hasRoleFailure && request.allow_partial_grants && !hasApprovedPartialGrant)
 
   const handleApprove = () => {
@@ -450,7 +449,6 @@ export const OAuthAppsAuthorizeScreen = ({
       hasNoSelection ||
       isBlockedOnProjects ||
       cannotGrantRequestedAccess ||
-      (hasRoleFailure && !request.allow_partial_grants) ||
       (hasRoleFailure && request.allow_partial_grants && !hasApprovedPartialGrant)
     )
       return
