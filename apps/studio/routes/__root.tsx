@@ -67,6 +67,7 @@ import { StudioCommandMenu } from '@/components/interfaces/App/CommandMenu'
 import { StudioCommandProvider as CommandProvider } from '@/components/interfaces/App/CommandMenu/StudioCommandProvider'
 import { FeaturePreviewContextProvider } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { FeaturePreviewModal } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewModal'
+import { HashScrollController } from '@/components/interfaces/App/HashScrollController'
 import { IndirectTaxDeclarationModal } from '@/components/interfaces/App/IndirectTaxDeclarationModal'
 import { MonacoThemeProvider } from '@/components/interfaces/App/MonacoThemeProvider'
 import { NotFoundPage } from '@/components/interfaces/App/NotFoundPage'
@@ -388,6 +389,7 @@ function RootComponent() {
                                 <BannerStackProvider>
                                   <FeaturePreviewContextProvider>
                                     <MainScrollContainerProvider>
+                                      <HashScrollController />
                                       <RecoveryReminderController href={location.href}>
                                         {canRenderPage ? <Outlet /> : <ShellFallback />}
                                       </RecoveryReminderController>

@@ -16,6 +16,7 @@ import {
   TooltipTrigger,
 } from 'ui'
 
+import { IdCopyChip } from './IdCopyChip'
 import { OAuthAppsMemberGrantsDialogContent } from './OAuthAppsMemberGrantsDialogContent'
 import { OAuthAppsRevokeDialogContent } from './OAuthAppsRevokeDialogContent'
 import { OAuthApproval, OAuthApprovalTarget } from '@/data/oauth-apps/oauth-apps-approvals-query'
@@ -54,7 +55,7 @@ export const OAuthAppsAuthorizedRow = ({
           <p className="min-w-0 truncate" title={approval.attributes.app.name}>
             {approval.attributes.app.name}
           </p>
-          <p className="min-w-0 text-foreground-lighter font-mono">{approval.id}</p>
+          <IdCopyChip id={approval.id} label="Copy app ID" />
         </div>
       </TableCell>
       <TableCell>{getGrantTargetLabel(approval.attributes.target)}</TableCell>

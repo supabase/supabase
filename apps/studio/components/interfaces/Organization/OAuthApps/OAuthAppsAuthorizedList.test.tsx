@@ -46,7 +46,7 @@ const rowFor = async (name: string) => {
 
 const openRowMenu = async (name: string) => {
   const row = await rowFor(name)
-  await userEvent.click(within(row).getByRole('button'))
+  await userEvent.click(within(row).getByRole('button', { name: 'Manage app' }))
 }
 
 beforeEach(() => {
