@@ -24,6 +24,14 @@ Our doc comments use these tags:
 - @subcategory <name> puts it in a sub-group of that category
 - @param, @returns, @throws, @example, @deprecated for the rest
 
+Follow "Where each field goes" in the skill to decide kinds, inline methods, labels
+and parameter styles. Where it doesn't cover a case, don't invent a field: put the
+information in the description and tell me.
+
+Expand every referenced type in full: parameters, properties and return values.
+Inline it as `children` and don't link to other definitions, so each file stands
+alone.
+
 Readers already know our current reference, e.g.
 https://supabase.com/docs/reference/javascript/select. Keep its groups. That
 page builds its sidebar in the browser, so read the data behind it instead:
@@ -44,6 +52,8 @@ can decide where it goes.
 2. Run both. Compare the file count with the number of documented symbols.
 3. Break one file on purpose to prove the check fails, then regenerate.
 4. Show me three generated files and the frontmatter they came from.
+5. List the decisions I should review: ambiguous kinds, labels you left unset,
+   symbols you could not place.
 ```
 
 The reference lines in the prompt are optional, and only help for a library that already has pages in the current reference. They give the agent the **names and membership** of the groups, not a rule for deriving them: those groups are curated by hand in that file, so there is no criterion to extract. Drop the lines for a new library, and expect to review the symbols the agent could not match. The example below uses `Filters`, while the current reference calls the same group "Using filters". Keep the existing name if you want readers to find the same group.
@@ -102,7 +112,7 @@ examples:
 ---
 ```
 
-In the docs sidebar this definition shows under **Database**, inside a **Filters** group. See "Categories and subcategories" for how groups behave.
+In the docs sidebar this definition shows under **Database**, inside a **Filters** group. See "Categories and subcategories" for how groups behave. The comment wraps its first sentence over two lines; `summary` holds it as one (see "Reflow wrapped lines").
 
 ## 1. The output contract
 
@@ -134,8 +144,32 @@ parameters:
     type: SignUpWithPasswordCredentials
     required: true
     description: Email or phone, a password, and optional sign-up options.
-    children: [] # nested fields, same shape
-returns: { type: 'Promise<AuthResponse>', description: '...' }
+    children:
+      - { name: email, type: string, required: true, description: The user's email address. }
+      - { name: password, type: string, required: true, description: The user's password. }
+returns:
+  type: 'Promise<AuthResponse>'
+  description: The new user and session.
+  children:
+    - name: data
+      type: '{ user: User | null; session: Session | null }'
+      required: true
+      children:
+        - name: user
+          type: 'User | null'
+          required: true
+          nullable: true
+          description: The new user.
+        - name: session
+          type: 'Session | null'
+          required: true
+          nullable: true
+          description: A session, unless email confirmation is on.
+    - name: error
+      type: 'AuthError | null'
+      required: true
+      nullable: true
+      description: Set when the sign-up fails.
 throws: []
 examples:
   - id: sign-up
@@ -150,7 +184,7 @@ Optional notes in Markdown (remarks, deprecation notice).
 
 Rules that apply to every ecosystem:
 
-- **Fully de-referenced.** A reader of one file needs nothing else: referenced option types, schemas and aliases are inlined as `children`/`properties`; links become names.
+- **Fully de-referenced.** A reader of one file needs nothing else: referenced option types, return types, schemas and aliases are inlined as `children`/`properties`; links become names.
 - **One file per definition**, named `<id>.md`.
 - **Closed schema.** Unknown keys are rejected (`additionalProperties: false`). Never invent fields; fold extra information into `description` or the Markdown notes, or ask the docs team to extend the schema.
 - **Deterministic output.** Same input, same bytes: sorted, no timestamps. The output directory is wiped and rewritten on every run so deleted definitions don't leave stale files.
@@ -160,8 +194,8 @@ Rules that apply to every ecosystem:
 Snapshot of `definition.schema.json` (JSON Schema draft 2020-12).
 
 - Source: <https://github.com/supabase/supabase/blob/jeremias/reference-beta/apps/docs/content/reference-beta/definition.schema.json> (a temporary location)
-- Fetched: 2026-11-24
-- SHA-256 of the upstream file: `3a287f1094507663b0a22a9b62c41b899f0f41c8c09909b74213ef396e47a932`
+- Fetched: 2026-11-30
+- SHA-256 of the upstream file: `9522b5f11d793f0ed9c908ff7af8d4529fbcc9d57013d6f8a4e8a92a37295a6c`
 
 This snapshot goes stale. Before starting, refetch it and compare:
 
@@ -170,102 +204,188 @@ curl -fsSL "https://raw.githubusercontent.com/supabase/supabase/jeremias/referen
   -o docs/reference-beta/definition.schema.json
 ```
 
+The schema keeps repeated parts (`Field`, `Parameters`, `Examples`, `Throws`, `TypeParams`, `Returns`) once under `$defs` and points to them with local `$ref`s. Every draft 2020-12 validator resolves those without extra setup.
+
 Commit the vendored copy next to the definitions and have the check script read that copy, never the network: the URL above is temporary and a check that needs the network fails unpredictably. When the docs schema changes, re-download and re-run the check. Formatting tools may reflow the JSON; that is fine, only the content matters.
 
 ```json
 {
   "title": "Reference definition frontmatter",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Frontmatter of one reference definition file, `definitions/<id>.md`. The Markdown body below it holds optional notes.",
   "type": "object",
   "properties": {
     "id": {
-      "description": "Stable, shared across languages. Must match the file name.",
+      "description": "Stable identifier, unique within the library and shared across language versions. Lowercase letters, numbers and hyphens. Must match the file name without `.md`.",
       "type": "string",
       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
     },
     "kind": {
+      "description": "What the definition is, which decides the fields that apply and how the page is laid out. `method`: a function that belongs to a type (libraries). `function`: a free function, not attached to a type (libraries). `class`: a class or a struct with behavior, including error types; list its methods in `methods` (libraries). `interface`: a contract a caller implements, such as an interface, protocol, trait or mixin (libraries). `enum`: a closed set of values; list the cases in `properties` with `location: case` (libraries). `extension`: a block that adds members to an existing type from outside it; name that type in `receiver` (libraries). `type`: a type alias, a bag of values such as a record, struct or options object, a union, or a function type (libraries). `constant`: an exported constant, such as an error code or a config map (libraries). `command`: one CLI command (CLI). `endpoint`: one HTTP operation (API).",
       "type": "string",
-      "enum": ["method", "command", "endpoint", "class", "type", "constant"]
+      "enum": [
+        "method",
+        "function",
+        "class",
+        "interface",
+        "enum",
+        "extension",
+        "type",
+        "constant",
+        "command",
+        "endpoint"
+      ]
     },
     "category": {
-      "description": "Groups definitions in the navigation.",
+      "description": "Group the definition belongs to in the sidebar, e.g. `Database`. Labels with a capital letter or a space are shown as written; an all-lowercase value is capitalized and its hyphens become spaces. Defaults to `general`.",
       "default": "general",
       "type": "string"
     },
     "subcategory": {
-      "description": "Groups definitions within their category, as a sub-group in the navigation.",
+      "description": "Sub-group of the category in the sidebar, e.g. `Filters`. Only definitions with the same category and subcategory share a group. Set `category` too.",
       "type": "string"
     },
     "title": {
+      "description": "Display name, used as the page title, in the breadcrumb and in the sidebar. Use the bare name, without parentheses for functions: `signUp`, `db push`.",
       "type": "string"
     },
     "symbol": {
-      "description": "Fully qualified name, e.g. `supabase.auth.signUp`.",
+      "description": "Fully qualified name or invocation, e.g. `supabase.auth.signUp` or `supabase db push`. Shown under the summary when it differs from the title. Libraries and CLI.",
       "type": "string"
     },
     "summary": {
-      "description": "One line, used in lists.",
+      "description": "One line saying what it does. Used as the subtitle of its page and in lists of definitions.",
       "type": "string"
     },
     "description": {
-      "description": "Markdown.",
+      "description": "Full explanation of what it does and when to use it, shown below the page header. Markdown syntax is supported.",
+      "type": "string"
+    },
+    "construct": {
+      "description": "The language's own word for the construct, when `kind` is broader: `data class`, `actor`, `record`, `dataclass`, `sealed class`, `protocol`. Shown next to the title. Libraries only.",
+      "type": "string"
+    },
+    "artifact": {
+      "description": "The unit a user installs: a package (JS, Swift, Dart, C#) or a module (Go, Kotlin), e.g. `@supabase/auth-js`. Shown on the page, and not used for grouping. Libraries only.",
+      "type": "string"
+    },
+    "namespace": {
+      "description": "The unit a user imports from: a module (JS, Swift, Python), a package (Go, Kotlin), a library (Dart) or a namespace (C#), e.g. `supabase_auth.types`. Shown on the page, and not used for grouping. Libraries only.",
+      "type": "string"
+    },
+    "exported_from": {
+      "description": "Other places the symbol can be imported from, when it is re-exported, e.g. `@supabase/supabase-js`. Document a symbol once, where it is declared. Libraries only.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "receiver": {
+      "description": "The type a function, method or extension is attached to: a Go receiver, the type a Swift or Kotlin extension adds to. Shown on the page. Libraries only.",
       "type": "string"
     },
     "signature": {
-      "description": "Methods, classes, types and constants.",
+      "description": "The declaration as written in the language, shown as a code block. Libraries only: methods, functions, classes, interfaces, enums, types and constants.",
       "type": "string"
     },
+    "type_params": {
+      "$ref": "#/$defs/TypeParams"
+    },
+    "stability": {
+      "description": "How much it can be relied on. `stable`: safe to depend on; this is the default and shows no label. `beta`: usable, but may change before it is stable. `experimental`: may change or be removed without notice. Any other value than `stable` is shown as a label.",
+      "default": "stable",
+      "type": "string",
+      "enum": ["stable", "beta", "experimental"]
+    },
+    "deprecated": {
+      "description": "Whether it is deprecated and will be removed. Shown as a label. Put the notice and the replacement in the description, or in the Markdown body of a definition file.",
+      "default": false,
+      "type": "boolean"
+    },
+    "since": {
+      "description": "Version in which it was introduced, e.g. `2.4.0`.",
+      "type": "string"
+    },
+    "requires": {
+      "description": "What the caller needs in place before using it, e.g. an enabled feature or a linked project. One entry per requirement, listed under \"Requirements\".",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "platforms": {
+      "description": "Platforms or targets it is available on, e.g. `iOS`, `JVM`, `net8.0`. Listed on the page. Libraries only.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "static": {
+      "description": "Whether it belongs to the type itself and not to an instance: a `static` member, a Kotlin companion member, a Python `classmethod` or `staticmethod`. Shown as a label. Libraries only.",
+      "type": "boolean"
+    },
+    "inherited": {
+      "description": "Whether it is declared on a parent type and not on this one. Shown as a label. Name the parent in `inherited_from`. Libraries only.",
+      "type": "boolean"
+    },
+    "inherited_from": {
+      "description": "Name of the type that declares an inherited member, e.g. `BaseClient`. Libraries only.",
+      "type": "string"
+    },
+    "abstract": {
+      "description": "Whether a subclass or a conforming type must implement it. Shown as a label. Libraries only.",
+      "type": "boolean"
+    },
+    "extension": {
+      "description": "Whether it is added from outside the type, e.g. by a Swift, Kotlin, C# or Dart extension. Shown as a label. Libraries only.",
+      "type": "boolean"
+    },
+    "async": {
+      "description": "Whether the caller must await the result: declared with a keyword (Swift, Kotlin, Python) or by returning an awaitable type (a TypeScript `Promise`, a Dart `Future`, a C# `Task`). Omit it for languages without the concept, and when unsure. Shown as a label. Libraries only.",
+      "type": "boolean"
+    },
+    "parameters": {
+      "$ref": "#/$defs/Parameters"
+    },
+    "returns": {
+      "$ref": "#/$defs/Returns"
+    },
+    "throws": {
+      "$ref": "#/$defs/Throws"
+    },
+    "examples": {
+      "$ref": "#/$defs/Examples"
+    },
     "usage": {
-      "description": "Commands only.",
+      "description": "The usage line of the command, e.g. `supabase db push [flags]`. Shown as a code block. CLI only.",
       "type": "string"
     },
     "http": {
-      "description": "Endpoints only.",
+      "description": "HTTP method and path of the operation, shown at the top of the page. API only.",
       "type": "object",
       "properties": {
         "method": {
+          "description": "HTTP method, e.g. `GET` or `POST`.",
           "type": "string"
         },
         "path": {
+          "description": "Request path including its path parameters, e.g. `/v1/projects/{ref}`.",
           "type": "string"
         }
       },
       "required": ["method", "path"],
       "additionalProperties": false
     },
-    "type_params": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
-    "stability": {
-      "default": "stable",
-      "type": "string",
-      "enum": ["stable", "beta", "experimental"]
-    },
-    "deprecated": {
-      "default": false,
-      "type": "boolean"
-    },
-    "since": {
-      "type": "string"
-    },
-    "requires": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
     "inherits_flags": {
-      "description": "Commands that also accept a shared flag group.",
+      "description": "Name of a shared flag group the command also accepts, e.g. the global flags. CLI only.",
       "type": "string"
     },
     "auth": {
-      "description": "Endpoints only.",
+      "description": "Authorization needed to call the operation, listed under \"Authorization\". API only.",
       "type": "object",
       "properties": {
         "scopes": {
+          "description": "OAuth scopes that grant access to the operation.",
           "default": [],
           "type": "array",
           "items": {
@@ -273,6 +393,7 @@ Commit the vendored copy next to the definitions and have the check script read 
           }
         },
         "permissions": {
+          "description": "Token permissions required to call the operation.",
           "default": [],
           "type": "array",
           "items": {
@@ -282,104 +403,140 @@ Commit the vendored copy next to the definitions and have the check script read 
       },
       "additionalProperties": false
     },
-    "parameters": {
-      "description": "Arguments of methods, commands and endpoints; constructor arguments of classes.",
-      "default": [],
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/__schema0"
-      }
-    },
     "properties": {
-      "description": "Members of classes and types. Same shape as parameters, `location: property`.",
+      "description": "Members of a class, interface, type or constant (`location: property`) and the cases of an enum (`location: case`). Libraries only.",
       "default": [],
       "type": "array",
       "items": {
-        "$ref": "#/$defs/__schema0"
+        "$ref": "#/$defs/Field"
       }
-    },
-    "returns": {
-      "description": "Methods.",
-      "type": "object",
-      "properties": {
-        "type": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        }
-      },
-      "required": ["type"],
-      "additionalProperties": false
     },
     "responses": {
-      "description": "Endpoints only.",
+      "description": "Responses the operation can return, one per status code. API only.",
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "status": {
+            "description": "HTTP status code, e.g. `200`.",
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
           "description": {
+            "description": "When the operation returns this status and what it means. Markdown syntax is supported.",
             "type": "string"
           },
-          "schema": {}
+          "schema": {
+            "description": "Schema of the response body, fully inlined: no references to other schemas."
+          }
         },
         "required": ["status"],
         "additionalProperties": false
       }
     },
-    "throws": {
-      "default": [],
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "description": "Error type. Omitted when only a description is given.",
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": false
-      }
-    },
-    "examples": {
+    "methods": {
+      "description": "Methods of a class, interface, enum or extension, listed on its page. Each one has the fields of a `method` definition, without `kind`, `category` and `subcategory`. Use it so a type is one file; use separate `method` definitions when your docs have one page per method. Libraries only.",
       "default": [],
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "id": {
-            "description": "Stable within the definition.",
-            "type": "string"
+            "description": "Identifier, unique within the type, used as the anchor of the method on the page. Lowercase letters, numbers and hyphens. Defaults to a slug of the title. Give overloads distinct ids.",
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
           },
           "title": {
+            "description": "Display name, used as the page title, in the breadcrumb and in the sidebar. Use the bare name, without parentheses for functions: `signUp`, `db push`.",
+            "type": "string"
+          },
+          "symbol": {
+            "description": "Fully qualified name or invocation, e.g. `supabase.auth.signUp` or `supabase db push`. Shown under the summary when it differs from the title. Libraries and CLI.",
+            "type": "string"
+          },
+          "summary": {
+            "description": "One line saying what it does. Used as the subtitle of its page and in lists of definitions.",
             "type": "string"
           },
           "description": {
-            "description": "Markdown.",
+            "description": "Full explanation of what it does and when to use it, shown below the page header. Markdown syntax is supported.",
             "type": "string"
           },
-          "lang": {
-            "description": "Code fence language, e.g. `js`, `sh`.",
-            "default": "plaintext",
+          "signature": {
+            "description": "The declaration as written in the language, shown as a code block. Libraries only: methods, functions, classes, interfaces, enums, types and constants.",
             "type": "string"
           },
-          "code": {
+          "type_params": {
+            "$ref": "#/$defs/TypeParams"
+          },
+          "stability": {
+            "description": "How much it can be relied on. `stable`: safe to depend on; this is the default and shows no label. `beta`: usable, but may change before it is stable. `experimental`: may change or be removed without notice. Any other value than `stable` is shown as a label.",
+            "default": "stable",
+            "type": "string",
+            "enum": ["stable", "beta", "experimental"]
+          },
+          "deprecated": {
+            "description": "Whether it is deprecated and will be removed. Shown as a label. Put the notice and the replacement in the description, or in the Markdown body of a definition file.",
+            "default": false,
+            "type": "boolean"
+          },
+          "since": {
+            "description": "Version in which it was introduced, e.g. `2.4.0`.",
             "type": "string"
           },
-          "response": {
-            "description": "Sample output.",
+          "requires": {
+            "description": "What the caller needs in place before using it, e.g. an enabled feature or a linked project. One entry per requirement, listed under \"Requirements\".",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "platforms": {
+            "description": "Platforms or targets it is available on, e.g. `iOS`, `JVM`, `net8.0`. Listed on the page. Libraries only.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "static": {
+            "description": "Whether it belongs to the type itself and not to an instance: a `static` member, a Kotlin companion member, a Python `classmethod` or `staticmethod`. Shown as a label. Libraries only.",
+            "type": "boolean"
+          },
+          "inherited": {
+            "description": "Whether it is declared on a parent type and not on this one. Shown as a label. Name the parent in `inherited_from`. Libraries only.",
+            "type": "boolean"
+          },
+          "inherited_from": {
+            "description": "Name of the type that declares an inherited member, e.g. `BaseClient`. Libraries only.",
             "type": "string"
+          },
+          "abstract": {
+            "description": "Whether a subclass or a conforming type must implement it. Shown as a label. Libraries only.",
+            "type": "boolean"
+          },
+          "extension": {
+            "description": "Whether it is added from outside the type, e.g. by a Swift, Kotlin, C# or Dart extension. Shown as a label. Libraries only.",
+            "type": "boolean"
+          },
+          "async": {
+            "description": "Whether the caller must await the result: declared with a keyword (Swift, Kotlin, Python) or by returning an awaitable type (a TypeScript `Promise`, a Dart `Future`, a C# `Task`). Omit it for languages without the concept, and when unsure. Shown as a label. Libraries only.",
+            "type": "boolean"
+          },
+          "parameters": {
+            "$ref": "#/$defs/Parameters"
+          },
+          "returns": {
+            "$ref": "#/$defs/Returns"
+          },
+          "throws": {
+            "$ref": "#/$defs/Throws"
+          },
+          "examples": {
+            "$ref": "#/$defs/Examples"
           }
         },
-        "required": ["id", "title", "code"],
+        "required": ["title", "summary"],
         "additionalProperties": false
       }
     }
@@ -387,30 +544,97 @@ Commit the vendored copy next to the definitions and have the check script read 
   "required": ["id", "kind", "title", "summary"],
   "additionalProperties": false,
   "$defs": {
-    "__schema0": {
+    "TypeParams": {
+      "description": "Generic type parameters, listed on the page. A plain name (`T`) or an object with a constraint and a default. Libraries only, for languages with generics.",
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "description": "Name of the type parameter, e.g. `T`.",
+                "type": "string"
+              },
+              "constraint": {
+                "description": "Bound the argument must satisfy, e.g. `Record<string, unknown>` or `Equatable`.",
+                "type": "string"
+              },
+              "default": {
+                "description": "Type used when the caller names none.",
+                "type": "string"
+              }
+            },
+            "required": ["name"],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "Parameters": {
+      "description": "Inputs: the arguments of a method or function, the constructor arguments of a class (libraries), the positional arguments and flags of a command (CLI), or the path, query, header and body parameters of an endpoint (API).",
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Field"
+      }
+    },
+    "Field": {
       "type": "object",
       "properties": {
         "name": {
+          "description": "Name as written: an argument, field or property name, an enum case, a flag with its dashes (`--force`), or a header name.",
           "type": "string"
         },
         "location": {
-          "description": "Where the parameter is passed.",
+          "description": "Where the value is passed, or what the member is, which also decides the section it is listed in. `argument`: argument of a function or constructor (libraries). `property`: a field or property of a type (libraries). `case`: one value of an enum, a literal union or a set of typed constants (libraries). `positional`: command argument given by position (CLI). `flag`: command option such as `--force` (CLI). `path`: segment of the URL path (API). `query`: URL query string parameter (API). `header`: HTTP request header (API). `body`: field of the request body (API).",
           "type": "string",
-          "enum": ["argument", "positional", "flag", "path", "query", "header", "body", "property"]
+          "enum": [
+            "argument",
+            "positional",
+            "flag",
+            "path",
+            "query",
+            "header",
+            "body",
+            "property",
+            "case"
+          ]
         },
-        "type": {
+        "passing": {
+          "description": "How the caller matches a value to a parameter, for languages that give a choice. `positional`: by position only (Python positional-only, Dart positional). `named`: by name only (Python keyword-only, Dart named). `positional_or_named`: either (the usual case in Python, and Kotlin). Combine with `variadic` for `*args` (`positional`) and `**kwargs` (`named`). Libraries only.",
+          "type": "string",
+          "enum": ["positional", "named", "positional_or_named"]
+        },
+        "label": {
+          "description": "Name the caller writes at the call site when it differs from the parameter name, e.g. a Swift argument label. Use `_` when the call site has none. Libraries only.",
           "type": "string"
         },
+        "type": {
+          "description": "Type as written in the language or in the CLI help, e.g. `string` or `boolean`.",
+          "type": "string"
+        },
+        "nullable": {
+          "description": "Whether the value can be null (`null`, `None`, `nil`), which is not the same as optional: a required value can be nullable. Shown as a label.",
+          "type": "boolean"
+        },
         "required": {
+          "description": "Whether a value must be provided: by the caller of a parameter, or when the type is constructed for a property that has no optional marker or default. Independent of `nullable`. Shown as a `required` or `optional` label; not used for cases. Defaults to `false`.",
           "default": false,
           "type": "boolean"
         },
         "description": {
-          "description": "Markdown.",
+          "description": "What the parameter, property or case is for and how to use it. Markdown syntax is supported.",
           "type": "string"
         },
-        "default": {},
+        "default": {
+          "description": "Value used when none is provided. Any type; shown as written."
+        },
         "allowed_values": {
+          "description": "The only values accepted, when the parameter or property is an enumeration.",
           "type": "array",
           "items": {
             "anyOf": [
@@ -426,33 +650,168 @@ Commit the vendored copy next to the definitions and have the check script read 
             ]
           }
         },
+        "value": {
+          "description": "Raw value of an enum case, e.g. `\"auto\"` or `3`. Cases only.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
         "short": {
-          "description": "Short flag, e.g. `-i`. Commands only.",
+          "description": "Short form of a flag, e.g. `-i`. CLI only.",
           "type": "string"
         },
         "env": {
-          "description": "Environment variable that sets this parameter.",
+          "description": "Environment variable that sets the same value, e.g. `SUPABASE_WORKDIR`. CLI only.",
           "type": "string"
         },
         "variadic": {
+          "description": "Whether the parameter takes any number of values, e.g. a rest argument or a repeated positional argument. Libraries and CLI.",
           "type": "boolean"
         },
         "deprecated": {
+          "description": "Whether it is deprecated and will be removed. Shown as a label. Name its replacement in `replaced_by`.",
           "type": "boolean"
         },
         "replaced_by": {
+          "description": "Name of the field that replaces this deprecated one.",
           "type": "string"
         },
-        "children": {
-          "description": "Nested fields, same shape.",
+        "static": {
+          "description": "Whether it belongs to the type itself and not to an instance: a `static` member, a Kotlin companion member, a Python `classmethod` or `staticmethod`. Shown as a label. Libraries only.",
+          "type": "boolean"
+        },
+        "inherited": {
+          "description": "Whether it is declared on a parent type and not on this one. Shown as a label. Name the parent in `inherited_from`. Libraries only.",
+          "type": "boolean"
+        },
+        "inherited_from": {
+          "description": "Name of the type that declares an inherited member, e.g. `BaseClient`. Libraries only.",
+          "type": "string"
+        },
+        "abstract": {
+          "description": "Whether a subclass or a conforming type must implement it. Shown as a label. Libraries only.",
+          "type": "boolean"
+        },
+        "extension": {
+          "description": "Whether it is added from outside the type, e.g. by a Swift, Kotlin, C# or Dart extension. Shown as a label. Libraries only.",
+          "type": "boolean"
+        },
+        "readonly": {
+          "description": "Whether a property can not be reassigned once set: TypeScript `readonly`, Swift `let`, Kotlin `val`. Shown as a label. Libraries only.",
+          "type": "boolean"
+        },
+        "platforms": {
+          "description": "Platforms or targets it is available on, e.g. `iOS`, `JVM`, `net8.0`. Listed on the page. Libraries only.",
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema0"
+            "type": "string"
+          }
+        },
+        "children": {
+          "description": "Fields of an object-like value, or the associated values of an enum case, fully inlined so a reader needs no other page. Same shape as this one, and can nest further.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Field"
           }
         }
       },
       "required": ["name"],
       "additionalProperties": false
+    },
+    "Returns": {
+      "description": "What a method or function returns, listed under \"Returns\". Libraries only.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "description": "Return type as written in the language, e.g. `Promise<AuthResponse>`.",
+          "type": "string"
+        },
+        "description": {
+          "description": "What the returned value contains and when it is what. Markdown syntax is supported.",
+          "type": "string"
+        },
+        "children": {
+          "description": "Fields of the returned object, fully inlined so a reader needs no other page: expand the value the caller receives, not the wrapper around it (`Promise<AuthResponse>` lists the fields of `AuthResponse`). Same shape as the children of a parameter; set `required: true` on the fields that are always present. Leave it out when the value is not an object.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Field"
+          }
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "Throws": {
+      "description": "Errors it can raise, listed under \"Throws\". Each entry needs a type, a description, or both. Libraries only.",
+      "default": [],
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "required": ["type"]
+          },
+          {
+            "required": ["description"]
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "description": "Error type or class, e.g. `EnvError`. Omit it when the source only gives a description.",
+            "type": "string"
+          },
+          "description": {
+            "description": "When the error is raised and what causes it. Markdown syntax is supported.",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "Examples": {
+      "description": "Code examples, shown at the end of the page in the order given.",
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Stable identifier, unique within the definition. Used as the anchor of its heading.",
+            "type": "string"
+          },
+          "title": {
+            "description": "Heading of the example, e.g. `Sign up with an email and password`.",
+            "type": "string"
+          },
+          "description": {
+            "description": "What the example demonstrates, shown between its heading and its code. Markdown syntax is supported.",
+            "type": "string"
+          },
+          "lang": {
+            "description": "Language of the code, used for syntax highlighting, e.g. `ts`, `sh` or `http`.",
+            "default": "plaintext",
+            "type": "string"
+          },
+          "code": {
+            "description": "Source of the example, without the surrounding Markdown fences.",
+            "type": "string"
+          },
+          "response": {
+            "description": "Sample output of running the example, e.g. the JSON a call returns.",
+            "type": "string"
+          }
+        },
+        "required": ["id", "title", "code"],
+        "additionalProperties": false
+      }
     }
   }
 }
@@ -460,14 +819,18 @@ Commit the vendored copy next to the definitions and have the check script read 
 
 ### Which kind, which fields
 
-| `kind`     | Use for                                                   | Fields that apply                                                                      |
-| ---------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `method`   | functions and methods (including free functions)          | `signature`, `parameters` (`location: argument`), `returns`, `throws`, `examples`      |
-| `class`    | classes, structs with behavior, error types               | `signature`, `parameters` (constructor args), `properties`, `examples`                 |
-| `type`     | interfaces, type aliases, enums, structs, traits, schemas | `signature`, `properties` (`location: property`)                                       |
-| `constant` | exported constants, error-code values, config maps        | `signature`, `properties` for object-like constants                                    |
-| `command`  | one CLI command                                           | `usage`, `parameters` (`location: positional` or `flag`), `inherits_flags`, `examples` |
-| `endpoint` | one HTTP operation                                        | `http`, `auth`, `parameters` (`path`/`query`/`header`/`body`), `responses`, `examples` |
+| `kind`      | Use for                                                                           | Fields that apply                                                                                        |
+| ----------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `method`    | a function that belongs to a type                                                 | `signature`, `type_params`, `parameters` (`location: argument`), `returns`, `throws`, labels, `examples` |
+| `function`  | a free function, not attached to a type                                           | same as `method`, plus `receiver` when the language has one (Go)                                         |
+| `class`     | classes, structs with behavior, error types                                       | `signature`, `type_params`, `parameters` (constructor args), `properties`, `methods`, `construct`        |
+| `interface` | a contract callers implement: interface, protocol, trait, mixin                   | `signature`, `type_params`, `properties`, `methods`                                                      |
+| `enum`      | a closed set of values: enum, literal union, typed constants                      | `signature`, `properties` (`location: case`, `value`), `methods`                                         |
+| `extension` | a block that adds members to a type from outside it                               | `receiver` (the extended type), `methods`, `properties`                                                  |
+| `type`      | a type alias, a bag of values (record, struct, options), a union, a function type | `signature`, `type_params`, `properties` (`location: property`)                                          |
+| `constant`  | exported constants, error-code values, config maps                                | `signature`, `properties` for object-like constants                                                      |
+| `command`   | one CLI command                                                                   | `usage`, `parameters` (`location: positional` or `flag`), `inherits_flags`, `examples`                   |
+| `endpoint`  | one HTTP operation                                                                | `http`, `auth`, `parameters` (`path`/`query`/`header`/`body`), `responses`, `examples`                   |
 
 Always required: `id`, `kind`, `title`, `summary`.
 
@@ -516,6 +879,171 @@ How it behaves:
 - Labels are shown exactly as written when they contain a capital letter or a space (`Filters`, `Realtime channels`). An all-lowercase value is capitalized and its hyphens become spaces (`user-management` shows as "User management"). Prefer written-out labels.
 - Neither field changes a definition's URL, which stays `/reference-beta/<library>/<id>`.
 
+### Where each field goes
+
+The schema has a place for most language-specific facts. When your language doesn't map to it one to one, decide with this table. Put what has no field in the `description` or the Markdown body, and don't invent keys: the schema is closed.
+
+| You have                                                                                  | Put it in                                                               | Notes                                                                                                                                                                 |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A function that belongs to a type                                                         | `kind: method`                                                          | A receiver or owning type means `method`.                                                                                                                             |
+| A function that belongs to no type                                                        | `kind: function`                                                        | Existing `kind: method` files for free functions stay valid.                                                                                                          |
+| A class or struct with behavior, an error type                                            | `kind: class`                                                           | The language's own word (`data class`, `actor`, `record`, `dataclass`, `sealed class`) goes in `construct`.                                                           |
+| A contract callers implement                                                              | `kind: interface`                                                       | Swift `protocol`, Dart `mixin`, Python `Protocol`/ABC, Rust `trait`, C# and Kotlin `interface`.                                                                       |
+| A closed set of values                                                                    | `kind: enum`, one entry per value in `properties` with `location: case` | Add `value` for the raw value. Associated values of a case go in its `children`. Applies to enums, literal unions and typed constants.                                |
+| An alias, a record or options object, a union, a function type                            | `kind: type`                                                            |                                                                                                                                                                       |
+| An extension block                                                                        | `kind: extension` and `receiver`                                        | `receiver` is the type being extended.                                                                                                                                |
+| A method of a type                                                                        | `methods` inside the type, or a standalone `method` definition          | See "Methods: inline or standalone".                                                                                                                                  |
+| A member that is `static`, `abstract`, `readonly`, `inherited` or comes from an extension | The boolean of the same name on the method or property                  | Set `inherited_from` to the declaring type.                                                                                                                           |
+| An `async` call                                                                           | `async: true`                                                           | See "Labels" below for when to set it.                                                                                                                                |
+| The package or module a user installs                                                     | `artifact`                                                              | A package in JS, Swift, Dart and C#; a module in Go and Kotlin.                                                                                                       |
+| The module, package or namespace a user imports                                           | `namespace`                                                             | A module in JS, Swift and Python; a package in Go and Kotlin; a library in Dart; a namespace in C#.                                                                   |
+| A symbol re-exported from other places                                                    | `exported_from` on the one definition                                   | Document a symbol once, where it is declared.                                                                                                                         |
+| A value that can be null                                                                  | `nullable: true`                                                        | Independent of `required`: a required value can be null.                                                                                                              |
+| How a parameter is matched to its value                                                   | `passing`                                                               | See "Parameter styles" below.                                                                                                                                         |
+| A name the caller writes at the call site                                                 | `label`                                                                 | A Swift argument label. Use `_` when there is none.                                                                                                                   |
+| The platforms or targets it is available on                                               | `platforms`                                                             | Swift `@available`, Kotlin multiplatform targets, C# target frameworks.                                                                                               |
+| Generic parameters                                                                        | `type_params`                                                           | A plain name (`T`), or `{ name, constraint, default }`.                                                                                                               |
+| The fields of the object a call returns                                                   | `returns.children`                                                      | Expand the value the caller gets after awaiting, not the wrapper: `Promise<AuthResponse>` lists the fields of `AuthResponse`. Same shape as a parameter's `children`. |
+| A failure visible in the signature                                                        | `throws: [{ type: ... }]`                                               | Swift `throws` and a Go `error` result are the only two. Elsewhere take `throws` from doc comments.                                                                   |
+| Several overloads of one name                                                             | One entry per overload, each with its own `id`                          | Pick the signatures deliberately. Don't drop the others.                                                                                                              |
+| A type nested inside another                                                              | Its own definition, with `symbol` set to `Outer.Inner`                  | No nesting in the schema.                                                                                                                                             |
+| Supertypes, related links, a topic, visibility, `override`, `final`, `open`               | The `description` or the Markdown body                                  | No field yet.                                                                                                                                                         |
+
+**`artifact` and `namespace` are metadata, not grouping.** They are shown on the page. Don't derive `category` from either: a namespace often holds one type, and several libraries declare nothing themselves. Categories stay what the `@category` tag says.
+
+#### Methods: inline or standalone
+
+Pick one for each method, never both.
+
+- **Inline `methods` (the default).** The type is the page: one file holds a class and all of its methods, each with its own heading. Each method has the fields of a `method` definition, without `kind`, `category` and `subcategory`, and an optional `id` for its anchor. It keeps the file count down, which matters: the docs fetch lists a folder with GitHub's contents API, and that API returns at most 1,000 files per directory.
+- **Standalone `method` definitions.** Use them when your own docs have one page per method (DocC, dartdoc, Dokka), or when a method needs its own entry in the sidebar. Set `subcategory` to the owning type's title so the methods group per type.
+
+A class with inline methods, from this Kotlin source:
+
+```kotlin
+/**
+ * Talks to the Auth service.
+ *
+ * @category Auth
+ */
+class AuthClient(url: String) : BaseClient() {
+    /** Signs a user up with an email and a password. */
+    suspend fun signUp(email: String, password: String): Session
+
+    companion object {
+        /** Creates a client from the environment. */
+        fun fromEnv(): AuthClient
+    }
+    // close() is declared on BaseClient
+}
+```
+
+becomes:
+
+```markdown
+---
+id: auth-auth-client
+kind: class
+category: Auth
+title: AuthClient
+symbol: io.supabase.auth.AuthClient
+summary: Talks to the Auth service.
+construct: class
+artifact: auth-kt
+namespace: io.supabase.auth
+signature: 'class AuthClient(url: String) : BaseClient()'
+stability: stable
+deprecated: false
+parameters:
+  - name: url
+    location: argument
+    type: String
+    required: true
+    description: Base URL of the Auth service.
+properties:
+  - name: url
+    location: property
+    type: String
+    required: true
+    readonly: true
+    description: The URL the client was created with.
+methods:
+  - id: sign-up
+    title: signUp
+    summary: Signs a user up with an email and a password.
+    signature: 'suspend fun signUp(email: String, password: String): Session'
+    async: true
+    parameters:
+      - name: email
+        location: argument
+        type: String
+        required: true
+      - name: password
+        location: argument
+        type: String
+        required: true
+    returns:
+      type: Session
+      description: The new session.
+      children:
+        - name: accessToken
+          type: String
+          required: true
+          description: The JWT of the session.
+        - name: expiresIn
+          type: Long
+          required: true
+          description: Seconds until the token expires.
+    throws:
+      - { type: AuthException, description: When the sign-up is rejected. }
+  - id: from-env
+    title: fromEnv
+    summary: Creates a client from the environment.
+    signature: 'fun fromEnv(): AuthClient'
+    static: true
+    returns: { type: AuthClient }
+  - id: close
+    title: close
+    summary: Closes the connection.
+    signature: 'fun close()'
+    inherited: true
+    inherited_from: BaseClient
+examples:
+  - id: sign-up
+    title: Sign a user up
+    lang: kotlin
+    code: |
+      val client = AuthClient("https://example.supabase.co")
+      val session = client.signUp("a@b.co", "secret")
+---
+```
+
+In the docs it is one page. The class has a "Constructor parameters" and a "Properties" section, then a "Methods" section with one entry per method: `signUp` labeled `async`, `fromEnv` labeled `static`, and `close` labeled `inherited from BaseClient`. Each method lists its own parameters, returns, throws and examples.
+
+#### Labels
+
+A label is a boolean the page shows next to a definition, method, property or parameter. The docs team can hide any of them per library, so setting them is safe.
+
+- **`async`.** Set it from an explicit keyword (Swift, Kotlin, Python) or from an awaitable return type you recognize (a TypeScript `Promise`, a Dart `Future`, a C# `Task`). Leave it unset for languages without the concept (Go), and when you can't tell.
+- **`inherited`.** List an inherited member only when your own docs show it. Otherwise skip it: it is documented on the parent.
+- **`static`**: a `static` member, a Kotlin companion member, a Python `classmethod` or `staticmethod`. **`abstract`**: a subclass or conforming type must implement it. **`extension`**: added from outside the type. **`readonly`**: properties only, TypeScript `readonly`, Swift `let`, Kotlin `val`.
+- **`nullable`**, **`required`** and **`optional`** are about the value, not the call. See the `required` bullet in Step 3.
+
+#### Parameter styles
+
+`passing` says how a caller matches a value to a parameter. Set it only for languages that give a choice, and combine it with `variadic` for rest parameters:
+
+| Source                                                             | `passing`                | `variadic` |
+| ------------------------------------------------------------------ | ------------------------ | ---------- |
+| Python positional-only (before `/`)                                | `positional`             | no         |
+| Python normal parameter                                            | `positional_or_named`    | no         |
+| Python keyword-only (after `*`)                                    | `named`                  | no         |
+| Python `*args`                                                     | `positional`             | `true`     |
+| Python `**kwargs`                                                  | `named`                  | `true`     |
+| Dart positional                                                    | `positional`             | no         |
+| Dart named (`{...}`), also `required: true` when marked `required` | `named`                  | no         |
+| Swift labeled argument                                             | leave unset, set `label` | no         |
+
 ## 3. Build the generate script
 
 Write it in the language your project already uses to build or document itself, so contributors don't need a new toolchain. It needs only: read a structured description of your API, write text files, and emit YAML.
@@ -531,7 +1059,9 @@ Do not parse source code yourself. Use a tool that already understands the langu
 | Python        | `griffe dump <package>` (JSON), or the `ast`/`inspect` modules                                                      |
 | Go            | the `go/doc` and `go/packages` standard-library packages                                                            |
 | Swift         | symbol graphs (`swift package dump-symbol-graph`)                                                                   |
-| Java / Kotlin | a Javadoc doclet, or Dokka                                                                                          |
+| Dart          | `package:analyzer` (the element model)                                                                              |
+| C#            | Roslyn, reading the built assemblies                                                                                |
+| Java / Kotlin | a Javadoc doclet, or Dokka (its documentable model)                                                                 |
 | Anything else | the language's doc tool's JSON/XML output, or a reflection API                                                      |
 | CLI           | the command tree itself: your CLI framework's introspection (cobra, clap, click, commander, ...) or `--help` output |
 | HTTP API      | the OpenAPI 3.x document (YAML or JSON)                                                                             |
@@ -550,42 +1080,131 @@ Also skip anything the doc tool already hides (`@hidden`/`@ignore`/private). `@i
 
 ### Step 3: Map each definition to the schema
 
-| Field            | Library (any language)                                             | CLI                                                                                           | OpenAPI                                                       |
-| ---------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `kind`           | `method` / `class` / `type` / `constant`                           | `command`                                                                                     | `endpoint`                                                    |
-| `id`             | slug of `<module-path>-<name>`, e.g. `core-verify-credentials`     | command path: `db-push`                                                                       | `operationId`, else `<method>-<path>` slug                    |
-| `category`       | the `@category` tag from Step 2                                    | command group / parent command                                                                | first tag                                                     |
-| `subcategory`    | the optional `@subcategory` tag; omit the key when absent          | n/a                                                                                           | n/a                                                           |
-| `title`          | bare name, **no `()`**                                             | command path without the binary: `db push`                                                    | `summary` or `operationId`                                    |
-| `symbol`         | fully qualified name incl. package/module                          | full invocation: `supabase db push`                                                           | `POST /v1/projects`                                           |
-| `summary`        | first paragraph of the doc comment, newlines collapsed to one line | short help                                                                                    | `summary`                                                     |
-| `description`    | full doc comment as Markdown                                       | long help                                                                                     | `description`                                                 |
-| `signature`      | the declaration as written in the language                         | _(use `usage`)_                                                                               | _(use `http`)_                                                |
-| `usage` / `http` | n/a                                                                | usage line                                                                                    | `{ method, path }`                                            |
-| `type_params`    | generic parameter names, when the language has generics            | n/a                                                                                           | n/a                                                           |
-| `stability`      | from `beta`/`experimental`-style tags; default `stable`            | from a flag or annotation                                                                     | from an `x-` extension                                        |
-| `deprecated`     | tag present → `true`. Put the message in the notes body            | same                                                                                          | `deprecated: true`                                            |
-| `parameters`     | arguments, `location: argument`; constructor args for classes      | args `positional`, options `flag` (+ `short`, `env`, `default`, `allowed_values`, `variadic`) | `path`/`query`/`header`; request body as one `body` parameter |
-| `properties`     | fields/members, `location: property`                               | n/a                                                                                           | n/a                                                           |
-| `returns`        | `{ type, description }`                                            | n/a                                                                                           | use `responses`                                               |
-| `responses`      | n/a                                                                | n/a                                                                                           | one per status code, `schema` fully inlined                   |
-| `throws`         | `[{ type?, description }]` from the language's error docs          | n/a                                                                                           | n/a                                                           |
-| `auth`           | n/a                                                                | n/a                                                                                           | scopes/permissions from `security`                            |
-| `examples`       | doc-comment examples: `{ id, title, lang, code }`                  | usage examples                                                                                | request/response samples (`response` = sample output)         |
+| Field                                      | Library (any language)                                                                                                   | CLI                                                                                           | OpenAPI                                                       |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `kind`                                     | `method` / `function` / `class` / `interface` / `enum` / `extension` / `type` / `constant` (see "Where each field goes") | `command`                                                                                     | `endpoint`                                                    |
+| `id`                                       | slug of `<module-path>-<name>`, e.g. `core-verify-credentials`                                                           | command path: `db-push`                                                                       | `operationId`, else `<method>-<path>` slug                    |
+| `category`                                 | the `@category` tag from Step 2                                                                                          | command group / parent command                                                                | first tag                                                     |
+| `subcategory`                              | the optional `@subcategory` tag; omit the key when absent                                                                | n/a                                                                                           | n/a                                                           |
+| `title`                                    | bare name, **no `()`**                                                                                                   | command path without the binary: `db push`                                                    | `summary` or `operationId`                                    |
+| `symbol`                                   | fully qualified name incl. package/module                                                                                | full invocation: `supabase db push`                                                           | `POST /v1/projects`                                           |
+| `summary`                                  | first paragraph of the doc comment, newlines collapsed to one line                                                       | short help                                                                                    | `summary`                                                     |
+| `description`                              | full doc comment as Markdown, reflowed (see below)                                                                       | long help                                                                                     | `description`                                                 |
+| `signature`                                | the declaration as written in the language                                                                               | _(use `usage`)_                                                                               | _(use `http`)_                                                |
+| `usage` / `http`                           | n/a                                                                                                                      | usage line                                                                                    | `{ method, path }`                                            |
+| `type_params`                              | generic parameters: a name, or `{ name, constraint, default }`                                                           | n/a                                                                                           | n/a                                                           |
+| `construct`                                | the language's own word: `data class`, `actor`, `record`                                                                 | n/a                                                                                           | n/a                                                           |
+| `artifact` / `namespace` / `exported_from` | install unit / import unit / other import paths of a re-export                                                           | n/a                                                                                           | n/a                                                           |
+| `receiver`                                 | the type a function, method or extension is attached to                                                                  | n/a                                                                                           | n/a                                                           |
+| `platforms`                                | availability: `@available`, multiplatform targets, target frameworks                                                     | n/a                                                                                           | n/a                                                           |
+| labels                                     | `static`, `inherited` (+ `inherited_from`), `abstract`, `async`, `readonly`, `extension`                                 | n/a                                                                                           | n/a                                                           |
+| `methods`                                  | the methods of a class, interface, enum or extension, one entry each                                                     | n/a                                                                                           | n/a                                                           |
+| `stability`                                | from `beta`/`experimental`-style tags; default `stable`                                                                  | from a flag or annotation                                                                     | from an `x-` extension                                        |
+| `deprecated`                               | tag present → `true`. Put the message in the notes body                                                                  | same                                                                                          | `deprecated: true`                                            |
+| `parameters`                               | arguments, `location: argument` (+ `passing`, `label`, `nullable`, `variadic`); constructor args for classes             | args `positional`, options `flag` (+ `short`, `env`, `default`, `allowed_values`, `variadic`) | `path`/`query`/`header`; request body as one `body` parameter |
+| `properties`                               | fields, `location: property`; enum values, `location: case` (+ `value`)                                                  | n/a                                                                                           | n/a                                                           |
+| `returns`                                  | `{ type, description, children }`: `type` as written, `children` the inlined fields of the returned object               | n/a                                                                                           | use `responses`                                               |
+| `responses`                                | n/a                                                                                                                      | n/a                                                                                           | one per status code, `schema` fully inlined                   |
+| `throws`                                   | `[{ type, description }]`: a type, a description, or both                                                                | n/a                                                                                           | n/a                                                           |
+| `auth`                                     | n/a                                                                                                                      | n/a                                                                                           | scopes/permissions from `security`                            |
+| `examples`                                 | doc-comment examples: `{ id, title, lang, code }`                                                                        | usage examples                                                                                | request/response samples (`response` = sample output)         |
 
 Details that bite:
 
 - **`id` must match** `^[a-z0-9]+(?:-[a-z0-9]+)*$` and be unique across the whole folder. The same name can exist in several modules (adapters, versions), so always prefix the module path. Split camelCase (`verifyCredentials` → `verify-credentials`).
 - **`subcategory` needs a `category`.** Fail generation (or at least warn) when a symbol has `@subcategory` but no `@category`, and omit the key rather than writing an empty string.
-- **`required`** means "the caller must provide it". For function parameters, an optional marker or a default value makes it optional. For properties, a default/initializer is **not** an optional marker; only the language's optional marker is.
-- **Overloads:** pick one signature deliberately (document the choice in the script) or emit separate definitions with distinct ids. Don't silently take the first.
+- **`required`** means "the caller must provide it". For function parameters, an optional marker or a default value makes it optional. For properties, a default/initializer is **not** an optional marker; only the language's optional marker is. Whether the value can be null is a separate question: set `nullable`. A Dart `required String? x` is `required: true` and `nullable: true`.
+- **Overloads:** emit one entry per overload with distinct ids (separate definitions, or separate entries in `methods`), or pick one signature deliberately and document the choice in the script. Don't silently take the first.
+- **Quote signatures in YAML.** A signature with `: ` in it (`class A(x: Int) : B()`) is not valid unquoted YAML. A real YAML emitter does this for you; hand-written frontmatter doesn't.
+- **`methods` are not definitions.** An entry in `methods` has no `kind`, `category` or `subcategory`, and its `id` is optional. A method must not also be a standalone definition.
+- **`throws` entries need a `type` or a `description`**, or both. An empty entry is rejected.
+- **Cases are members.** An enum's values go in `properties` with `location: case`, not in `parameters` and not in `allowed_values`. Those are for parameters that accept a fixed set.
 - **Extra tags** that have no schema field (`@remarks`, deprecation text, default values you can't put in `default`) go in the Markdown notes after the frontmatter.
 - **Examples:** `id` is unique within the definition (slug of the title); `lang` is the code fence language; keep `code` free of the surrounding fence.
 - **Empty values** are fine for optional arrays; the `required` keys must have real content.
 
+#### Reflow wrapped lines
+
+Doc comments are wrapped at the formatter's line length, so one sentence often spans several lines. Those line breaks are layout, not content. Copied into a definition, they leave a ragged paragraph on the page. Reflow every prose field before you serialize it: `summary`, `description`, the `description` of parameters, properties, cases, returns, throws, examples and responses, and the Markdown notes. Never touch `code`, an example's `response`, `signature` or `usage`.
+
+- **Clean the comment first.** Strip the decoration (`/**`, a leading `*` or `///`, docstring indentation), then reflow what is left. A tag such as `@param` owns its continuation lines, so reflow the text of each tag on its own.
+- **A single line break inside a paragraph becomes one space.** Trim each line so no double space appears. Don't re-wrap to a width of your own: the page wraps text itself.
+- **A blank line stays a blank line.** Never merge or split paragraphs, and keep a run of blank lines as it is.
+- **Keep the breaks that mean something:** fenced code blocks (` ``` ` or `~~~`) and indented code blocks, list items (each item starts on its own line and its continuation lines join it), table rows, headings, block quotes, HTML lines, and an explicit hard break (a line ending in two spaces or a backslash).
+- **Reflowing twice changes nothing.** `summary` is the first paragraph, reflowed, so it never contains a line break.
+
+Source text, with the comment markers already removed:
+
+```text
+Match only rows where every element appearing in `column` is contained by
+`value`. Only relevant for jsonb, array, and range columns.
+
+Accepted values:
+- an array, for array columns
+- a JSON object, for
+  jsonb columns
+```
+
+becomes:
+
+```yaml
+summary: Match only rows where every element appearing in `column` is contained by `value`. Only relevant for jsonb, array, and range columns.
+description: |
+  Match only rows where every element appearing in `column` is contained by `value`. Only relevant for jsonb, array, and range columns.
+
+  Accepted values:
+  - an array, for array columns
+  - a JSON object, for jsonb columns
+```
+
+Call the function from the one place that turns a doc comment into text, so no field is skipped. Python example (tested against wrapped paragraphs, blank-line runs, fences, indented code, nested and numbered lists, tables, hard breaks and CRLF input). The rules above are the contract; port it to your language:
+
+````python
+import re
+
+FENCE = re.compile(r"^\s*(```|~~~)")
+ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s")  # list item start
+BLOCK = re.compile(r"^\s*(?:#{1,6}\s|>|\||<)")  # heading, quote, table row, HTML
+
+
+def reflow(text: str) -> str:
+    out: list[str] = []   # finished lines
+    para: list[str] = []  # lines of the paragraph or list item being joined
+    fenced = False
+
+    def flush() -> None:
+        if para:
+            out.append(" ".join(para))
+            para.clear()
+
+    for line in text.replace("\r\n", "\n").split("\n"):
+        if FENCE.match(line):
+            flush()
+            fenced = not fenced
+            out.append(line)
+        elif fenced or not line.strip():
+            flush()                       # blank lines are kept as they are
+            out.append(line)
+        elif not para and re.match(r"^( {4}|\t)", line):
+            out.append(line)              # indented code block
+        elif BLOCK.match(line):
+            flush()
+            out.append(line.rstrip())
+        else:
+            if ITEM.match(line):
+                flush()                   # an item starts on its own line
+            hard = line.endswith(("  ", "\\"))  # explicit Markdown line break
+            piece = line.rstrip() if not para else line.strip()
+            para.append(piece + ("  " if line.endswith("  ") else ""))
+            if hard:
+                flush()
+    flush()
+    return "\n".join(out).strip()
+````
+
 ### Step 4: De-reference
 
-Walk each parameter's/property's type. When it resolves to a user-defined structure, inline its members as `children` (same shape, recursively):
+Walk each parameter's, property's and return value's type. When it resolves to a user-defined structure, inline its members as `children` (same shape, recursively):
 
 ```
 fields(type, seen):
@@ -595,11 +1214,17 @@ fields(type, seen):
         yield { name, location, type: render(member.type),
                 required, description,
                 children: fields(member.type, seen + [decl]) }
+
+returns(ret):
+    return { type: render(ret),     # as written: Promise<AuthResponse>
+             children: fields(unwrap_async(ret), []) }    # the fields of AuthResponse
 ```
 
 - Resolve **aliases and re-exports** to the real declaration.
 - The **cycle guard** (`seen`) is mandatory: self-referencing types otherwise recurse forever.
 - Expand object-like types (interfaces, structs, object aliases, `allOf`/intersections merged). Leave unions, primitives and external library types as a type string.
+- **Return values are expanded too.** Keep `returns.type` as written, and put the fields of the value the caller receives in `returns.children`. Unwrap async wrappers (`Promise<T>`, `Future<T>`, `Task<T>`) and expand `T`. Mark fields that are always present `required: true`, and fields that can be null `nullable: true`. For a union of object shapes (a success shape and an error shape), list each field once and say in the description which shape has it. Leave `children` out when the value isn't an object.
+- **No cross references.** Don't write "see `AuthResponse`" or link to another definition: inline the fields. Each file stands alone, even when the same type is repeated in many files.
 - Replace doc links (`{@link X}`, `[X]`, intra-doc links) with the target's name in backticks.
 - `render(type)` is a small recursive function producing the language's own type syntax (generics, unions, arrays, function types). Unknown shapes should fall back to a visible name, never crash.
 - OpenAPI: resolve `$ref`, merge `allOf`, and inline the result into `responses[].schema` / the `body` parameter's `children`.
@@ -741,7 +1366,7 @@ if invalid:
 print(f"All {len(files)} definitions match the schema")
 ```
 
-Optional hardening beyond the schema (it has no per-`kind` rules): `endpoint` has `http`, `command` has `usage`, `method` has `returns`, example ids are unique within a definition, a `subcategory` always comes with a `category`.
+Optional hardening beyond the schema (it has no per-`kind` rules): `endpoint` has `http`, `command` has `usage`, `method` has `returns`, example ids are unique within a definition, a `subcategory` always comes with a `category`, `summary` has no line break, and no prose field has a wrapped paragraph (applying `reflow` from Step 3 to it returns it unchanged).
 
 ### Prove the check can fail
 
@@ -754,7 +1379,9 @@ Before trusting it, break a generated file on purpose, confirm the check fails w
 
 ## 5. Gotchas
 
-- **Re-exports** show up as separate entries in doc-tool output. Skip them; document the original once.
+- **Re-exports** show up as separate entries in doc-tool output. Skip them; document the original once, and list where else it can be imported from in `exported_from`.
+- **One folder, at most 1,000 files.** The docs fetch lists your `definitions/` folder with GitHub's contents API, which returns at most 1,000 files, so anything past that would be missed. Members of a type are what blow the count up: use inline `methods` and `properties` instead of one file per member.
+- **Go's `go/doc` regroups.** It lists functions under a type by a result-type heuristic. "Listed under" is not "member of": emit constructors as `function` definitions, and don't infer a method's type from where `go/doc` puts it.
 - **Const functions** (`const f = (...) => ...`) and **callable wrapper types** (a const typed as a callable interface from another package) often have no call signature in the doc tool's output. Detect them and synthesize the signature, or they silently go missing from the output.
 - **Counting:** compare the number of generated files with the count of opted-in items in the doc tool's own output. A mismatch usually means a kind of declaration your script skips.
 - **Prettier/format-on-save** will reflow generated Markdown and the vendored JSON. Ignore the `definitions/` folder in your formatter so a format run doesn't churn 100 generated files.
@@ -767,6 +1394,11 @@ Before trusting it, break a generated file on purpose, confirm the check fails w
 - [ ] `docs:check` passes, and you have seen it fail on a deliberately broken file.
 - [ ] Every opted-in item produced exactly one file; the count matches the doc tool's output.
 - [ ] Definitions with a `@subcategory` carry both `category` and `subcategory`, and show as a sub-group in the docs sidebar.
+- [ ] Each method is either inline in its type's `methods` or a standalone definition, never both, and the folder stays under 1,000 files.
+- [ ] Every parameter, property and return value whose type is an object is expanded in full under `children`, with no cross references to other definitions.
+- [ ] Where a `kind` is broader than the language construct, `construct` carries the language's word.
+- [ ] Prose fields are reflowed: single line breaks inside a paragraph are joined, blank lines and code, list and table lines are kept, and `summary` has no line break.
+- [ ] You listed the decisions you were unsure about from "Where each field goes" (ambiguous kinds, labels you left unset) for review.
 - [ ] `definition.schema.json` is vendored next to the definitions and was refetched at the start.
 - [ ] Both commands run in CI.
 - [ ] No hand-edited files in `definitions/`: all changes come from the source of truth.
