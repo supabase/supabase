@@ -10,9 +10,11 @@ import {
 import DefaultNavigationMenu, {
   type MenuId,
 } from '~/components/Navigation/NavigationMenu/NavigationMenu'
+import { isReferencePath } from '~/components/Navigation/NavigationMenu/DocsSidebarNav.utils'
 import {
   getMenuGroupLabel,
   getListedMenuId,
+  getMenuGroupLabelByPath,
   useCloseMenuOnRouteChange,
 } from '~/components/Navigation/NavigationMenu/NavigationMenu.utils'
 import { DesktopTopNavBar, MobileTopNavBar } from '~/components/Navigation/NavigationMenu/TopNavBar'
@@ -319,14 +321,21 @@ function SidebarSkeleton({
   const [rightRailTarget, setRightRailTarget] = useState<HTMLElement | null>(null)
   const { GLOBAL_MENU_ITEMS } = navItems
   // getMenuId falls back to the getting started group, but a page without a sidebar is in no group
-  const currentGroupLabel = hideSideNav ? undefined : getMenuGroupLabel(menuId, GLOBAL_MENU_ITEMS)
+  const treeGroupLabel = hideSideNav ? undefined : getMenuGroupLabel(menuId, GLOBAL_MENU_ITEMS)
+  // the reference index has no menu id, so its group comes from its path and not from the fallback tree
+  const currentGroupLabel =
+    !_menuId && isReferencePath(pathname)
+      ? getMenuGroupLabelByPath({ menu: GLOBAL_MENU_ITEMS, pathname })
+      : treeGroupLabel
   // a page without a sidebar opens the drawer on the first group, so the drawer is never empty
   const defaultGroupLabel = hideSideNav
     ? GLOBAL_MENU_ITEMS.find(([section]) => section.enabled !== false)?.[0].label
     : currentGroupLabel
   const selectedGroupLabel = pickedGroupLabel ?? defaultGroupLabel
-  // a page outside every group keeps its own nav, whichever group is picked
-  const isSideNavShown = !currentGroupLabel || selectedGroupLabel === currentGroupLabel
+  // a page outside every group keeps its own nav. a fallback tree from another group stays hidden
+  const isSideNavShown =
+    !currentGroupLabel ||
+    (selectedGroupLabel === currentGroupLabel && currentGroupLabel === treeGroupLabel)
 
   const handleMenuToggle = () => {
     // the menu opens on the current group again
