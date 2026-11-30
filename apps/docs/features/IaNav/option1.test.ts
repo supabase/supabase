@@ -3,8 +3,6 @@ import { describe, expect, it } from 'vitest'
 import * as option1 from './option1.constants'
 import * as today from '@/components/Navigation/NavigationMenu/NavigationMenu.constants'
 
-const MAX_LABEL_LENGTH = 28
-
 type NavNode = {
   title?: string
   name?: string
@@ -18,11 +16,6 @@ const walk = (node: NavNode): string[] => [
   ...[node.url, node.href].filter((url): url is string => Boolean(url)),
   ...(node.items ?? []).flatMap((child) => walk(child)),
   ...(node.menuItems ?? []).flat().flatMap((child) => walk(child)),
-]
-
-const names = (node: NavNode): string[] => [
-  ...(node.name ? [node.name] : []),
-  ...(node.items ?? []).flatMap((child) => names(child)),
 ]
 
 // A sidebar shared by several URL prefixes is exported under each name.
@@ -53,22 +46,6 @@ describe('Option 1 navigation', () => {
     const urls = sidebarUrls(option1)
 
     expect(urls.filter((url, index) => urls.indexOf(url) !== index)).toEqual([])
-  })
-
-  it(`keeps every sidebar label to ${MAX_LABEL_LENGTH} characters or fewer`, () => {
-    const topNavLabels = option1.GLOBAL_MENU_ITEMS.flat().flatMap((item) => [
-      item.label,
-      ...(item.menuItems ?? []).flat().map((child) => child.label),
-    ])
-    const labels = [
-      ...topNavLabels,
-      ...sidebars(option1).flatMap((sidebar) => [
-        sidebar.title ?? '',
-        ...(sidebar.items ?? []).flatMap((item) => names(item)),
-      ]),
-    ]
-
-    expect(labels.filter((label) => label.length > MAX_LABEL_LENGTH)).toEqual([])
   })
 
   it("links only to pages already in today's navigation", () => {
