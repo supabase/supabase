@@ -39,6 +39,6 @@ describe('DataTableFilterControlsDrawer', () => {
   it('opens the drawer with the filter toggle on mobile', () => {
     mockViewport({ mobile: true })
     customRender(<DataTableFilterControlsDrawer />)
-    expect(getAppHotkeyRegistration('data-table.toggle-filters')?.status).not.toBe('disabled')
+    expect(getAppHotkeyRegistration('data-table.toggle-filters')?.status).toBe('active')
   })
 })
