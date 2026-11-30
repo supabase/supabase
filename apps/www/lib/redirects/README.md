@@ -14,7 +14,7 @@ Next.js serves the first rule that matches, so the order matters. Keep a more sp
 
 ## Adding a redirect
 
-1. If it has no params, splats, regex, or conditions, add it to `static-redirects.json`. Otherwise add it to `dynamic-redirects.js`.
+1. If it has no params, splats, regex, or conditions, add it to `static-redirects.json`. Otherwise add it to `dynamic-redirects.js`. A fixed redirect to an external `https://` URL is static.
 2. In `static-redirects.json`, use the same shape as the existing entries:
 
    ```json
@@ -33,7 +33,10 @@ Next.js serves the first rule that matches, so the order matters. Keep a more sp
 - **Chains:** the destination is itself redirected, which costs the visitor an extra hop. Point the source at the final destination instead.
 - **Duplicate sources:** two unconditional rules share a source, so the second never applies.
 - **Invalid locations:** a source or destination that does not start with `/` or `https://`, or a source with an anchor (`#`), which never reaches the server.
-- **Misplaced entries:** a `:param`, splat, regex group, `has`, or `missing` in `static-redirects.json`.
-- **Missing destinations:** an internal destination that has no page. The check looks at the `app/` and `pages/` routes, the blog, customer, event, alternative, and feature content, `public/` files, markdown twins, and `/docs/guides` pages. Other zones and build-generated files (`/rss.xml`, `/changelog/*`) are not checked.
+- **Misplaced entries:** a `:param`, splat, regex group, escape, `has`, or `missing` in `static-redirects.json`.
+- **Missing destinations:** an internal destination that has no page. The check looks at the `app/` and `pages/` routes, the blog, customer, event, alternative, feature, and `/go` page slugs, `public/` files, published markdown pages (`.md`), and `/docs/guides` pages. Other zones and build-generated files (`/rss.xml`, `/changelog/*`) are not checked.
 
-Rules with a `has` condition, such as the `supabase.design` host rule, are left out of the loop and chain checks, because they only apply to some requests.
+Limits:
+
+- Rules with a `has` condition, such as the `supabase.design` host rule, are left out of the loop and chain checks, because they only apply to some requests.
+- A destination with params (`/new/:slug`) is probed with one sample value, so a loop or chain that only happens for a specific value (`/new/special`) is not caught, and its target page is not checked.

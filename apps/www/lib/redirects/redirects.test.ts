@@ -1,7 +1,10 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import matter from 'gray-matter'
 import { getPathMatch } from 'next/dist/shared/lib/router/utils/path-match'
 import { describe, expect, it } from 'vitest'
+
+import { FILENAME_SUBSTRING } from '@/lib/posts'
 
 import redirects from './index.js'
 import staticRedirects from './static-redirects.json'
@@ -53,12 +56,17 @@ const toProbePath = (destination: string) =>
     .replace(/:[A-Za-z0-9_]+(\([^)]*\))?[*+?]?/g, 'x')
     .replace(/(.)\/$/, '$1')
 
-const matchesSource = (source: string, path: string) =>
-  Boolean(getPathMatch(source, { strict: false, removeUnnamedParams: true })(path))
+const matchers = unconditionalRedirects.map((redirect) => ({
+  redirect,
+  matches: getPathMatch(redirect.source, { strict: false, removeUnnamedParams: true }),
+}))
 
 // Next serves the first matching rule, so follow the first match for a path.
 const nextHop = (path: string): Redirect | undefined =>
-  unconditionalRedirects.find((r) => matchesSource(r.source, path))
+  matchers.find(({ matches }) => matches(path))?.redirect
+
+// Params, splats, regex groups, or escapes. The colon in "https://" is not a param.
+const hasPattern = (value: string) => /[:*()\\]/.test(value.replace(/^https:\/\//, ''))
 
 const format = (r: Redirect) => `${r.source} -> ${r.destination}`
 
@@ -97,8 +105,7 @@ describe('www redirects', () => {
 
   it('has unique sources', () => {
     const seen = new Set<string>()
-    const duplicates = allRedirects
-      .filter((r) => !r.has && !r.missing)
+    const duplicates = unconditionalRedirects
       .filter((r) => (seen.has(r.source) ? true : (seen.add(r.source), false)))
       .map((r) => r.source)
 
@@ -123,8 +130,8 @@ describe('www redirects', () => {
     const notStatic = staticRedirects
       .filter(
         (r: Record<string, unknown>) =>
-          /[:*()]/.test(r.source as string) ||
-          /[:*()]/.test(r.destination as string) ||
+          hasPattern(r.source as string) ||
+          hasPattern(r.destination as string) ||
           'has' in r ||
           'missing' in r
       )
@@ -136,7 +143,7 @@ describe('www redirects', () => {
   it('points internal redirects at pages that exist', () => {
     const missing = allRedirects
       // Destinations with params depend on the incoming path, so they cannot be checked
-      .filter((r) => !isExternal(r.destination) && !/[:*()]/.test(r.destination))
+      .filter((r) => !isExternal(r.destination) && !hasPattern(r.destination))
       .filter((r) => !pathExists(r.destination.split(/[?#]/)[0].replace(/(.)\/$/, '$1')))
       .map(format)
 
@@ -148,32 +155,67 @@ describe('www redirects', () => {
 
 const exists = (...segments: string[]) => existsSync(join(WWW_ROOT, ...segments))
 
-const slugsIn = (directory: string) =>
+const mdxFilesIn = (directory: string) =>
   existsSync(join(WWW_ROOT, directory))
-    ? new Set(
-        readdirSync(join(WWW_ROOT, directory))
-          .filter((name) => /\.mdx?$/.test(name))
-          // Entries are named <date>-<slug>.mdx or <slug>.mdx
-          .map((name) => name.replace(/\.mdx?$/, '').replace(/^\d{4}-\d{2}-\d{2}[-_]+/, ''))
-      )
-    : new Set<string>()
+    ? readdirSync(join(WWW_ROOT, directory)).filter((name) => name.endsWith('.mdx'))
+    : []
+
+// Same derivation as getAllPostSlugs in lib/posts.tsx: blog and event filenames lose their
+// YYYY-MM-DD- prefix, so 2024-08-30__name.mdx is served at /events/_name.
+const datedSlugs = (filenames: string[]) =>
+  new Set(filenames.map((name) => name.replace('.mdx', '').substring(FILENAME_SUBSTRING)))
+const plainSlugs = (filenames: string[]) =>
+  new Set(filenames.map((name) => name.replace('.mdx', '')))
+
+// pages/events/[slug].tsx returns notFound for events that set disable_page_build
+const eventFilesWithPages = mdxFilesIn('_events').filter(
+  (name) =>
+    matter(readFileSync(join(WWW_ROOT, '_events', name), 'utf8')).data.disable_page_build !== true
+)
+
+// Slugs declared as `slug: '...'` in a TypeScript file, or in every file under a directory
+function slugLiteralsIn(relativePath: string): Set<string> {
+  const full = join(WWW_ROOT, relativePath)
+  const files = relativePath.endsWith('.tsx')
+    ? [full]
+    : readdirSync(full, { recursive: true, encoding: 'utf8' })
+        .filter((name) => name.endsWith('.tsx'))
+        .map((name) => join(full, name))
+  return new Set(
+    files.flatMap((file) =>
+      [...readFileSync(file, 'utf8').matchAll(/^\s*slug: '([^']+)'/gm)].map((match) => match[1])
+    )
+  )
+}
 
 const COLLECTION_SLUGS = new Map<string, Set<string>>([
-  ['blog', slugsIn('_blog')],
-  ['customers', slugsIn('_customers')],
-  ['events', slugsIn('_events')],
-  ['alternatives', slugsIn('_alternatives')],
-  [
-    'features',
-    new Set(
-      [
-        ...readFileSync(join(WWW_ROOT, 'data', 'features.tsx'), 'utf8').matchAll(
-          /slug: '([^']+)'/g
-        ),
-      ].map((match) => match[1])
-    ),
-  ],
+  ['blog', datedSlugs(mdxFilesIn('_blog'))],
+  ['customers', plainSlugs(mdxFilesIn('_customers'))],
+  ['events', datedSlugs(eventFilesWithPages)],
+  ['alternatives', plainSlugs(mdxFilesIn('_alternatives'))],
+  ['features', slugLiteralsIn('data/features.tsx')],
 ])
+
+// Go pages are TypeScript objects, and their slugs can span several segments (legal/amoe)
+const GO_SLUGS = slugLiteralsIn('_go')
+
+// Sections that scripts/generateMdContent.mjs publishes as markdown, plus its dynamic slugs
+const MD_COLLECTIONS = ['blog', 'customers', 'events']
+const MD_DYNAMIC_SLUGS = ['pricing', 'customers']
+
+// The proxy only serves markdown for slugs in MD_PAGES, so an existing HTML page is not enough.
+function markdownExists(path: string) {
+  const slug = path.slice(1, -'.md'.length)
+  // generateMdContent.mjs drops the markdown of any page that is itself redirected
+  if (slug !== 'index' && nextHop(`/${slug}`)) return false
+  if (exists('content', 'md', `${slug}.md`) || MD_DYNAMIC_SLUGS.includes(slug)) return true
+  const [collection, entry, ...rest] = slug.split('/')
+  return (
+    rest.length === 0 &&
+    MD_COLLECTIONS.includes(collection) &&
+    Boolean(COLLECTION_SLUGS.get(collection)?.has(entry))
+  )
+}
 
 const isDynamicSegment = (name: string) => /^\[.+\]$/.test(name)
 const stripExtension = (name: string) => name.replace(/\.(tsx|ts|mdx)$/, '')
@@ -238,11 +280,7 @@ function pathExists(path: string): boolean {
   if (path.startsWith('/docs/guides/')) return guideExists(path)
   if (OTHER_ZONE_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))) return true
 
-  // Markdown twins: content/md/<path>, or the markdown version of an existing page
-  if (path.endsWith('.md')) {
-    const base = path.slice(0, -'.md'.length)
-    return exists('content', 'md', path) || pathExists(base === '/index' ? '/' : base)
-  }
+  if (path.endsWith('.md')) return markdownExists(path)
 
   if (exists('public', path)) return true
 
@@ -251,6 +289,7 @@ function pathExists(path: string): boolean {
   // Collection entries have a dynamic route, so check their slug against the content. A static
   // route with the same segments (for example /blog/tags) still counts.
   const [collection, slug] = segments
+  if (collection === 'go' && segments.length > 1) return GO_SLUGS.has(segments.slice(1).join('/'))
   const collectionSlugs = COLLECTION_SLUGS.get(collection)
   if (segments.length === 2 && collectionSlugs) {
     return (
