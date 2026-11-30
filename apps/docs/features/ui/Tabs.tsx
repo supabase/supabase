@@ -205,26 +205,21 @@ export const Tabs = ({
     }
   }, [activeId, activeTab, queryTab])
 
+  useEffect(() => {
+    rerenderToc()
+  }, [activeTab, rerenderToc])
+
   const onTabClick = useCallback(
     (id: string) => {
       if (id !== activeTab) {
         setActiveTab(id)
         onTabSelectedForSticky()
         onTabSelectedForQuery(id)
-        rerenderToc()
         onChange?.(id)
         onClick?.(id)
       }
     },
-    [
-      activeTab,
-      onTabSelectedForSticky,
-      onTabSelectedForQuery,
-      rerenderToc,
-      onChange,
-      onClick,
-      setActiveTab,
-    ]
+    [activeTab, onTabSelectedForSticky, onTabSelectedForQuery, onChange, onClick, setActiveTab]
   )
   return (
     <TabsRoot

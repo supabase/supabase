@@ -15,7 +15,8 @@ interface TOCHeader {
 
 const TocAnchorsProvider = ({ children }: PropsWithChildren) => {
   const [tocList, setTocList] = useState<TOCHeader[]>([])
-  useSubscribeTocRerender()
+  const renderFlag = useSubscribeTocRerender()
+  const href = typeof window !== 'undefined' ? window.location.href : undefined
 
   const displayedList = tocList
   const toc = displayedList.map((item) => ({
@@ -52,12 +53,7 @@ const TocAnchorsProvider = ({ children }: PropsWithChildren) => {
     })
 
     return () => clearTimeout(timeoutHandle)
-    /**
-     * window.location.href needed to recalculate toc when page changes,
-     * `useSubscribeTocRerender` above will trigger the rerender
-     */
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [typeof window !== 'undefined' && window.location.href])
+  }, [href, renderFlag])
 
   return (
     <TocAnchorsContext.Provider value={{ toc }}>
