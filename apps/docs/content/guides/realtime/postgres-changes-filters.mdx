@@ -4,7 +4,7 @@ subtitle: 'Send each subscriber only the changes it needs.'
 description: 'Filter Postgres Changes on the server by column value, with operators for equality, ranges, lists, patterns, nulls, negation, and combined conditions.'
 ---
 
-Pass a filter in the `filter` parameter of a [Postgres Changes](/docs/guides/realtime/postgres-changes#filter-changes) subscription.
+Pass a filter in the `filter` parameter of a [Postgres Changes](/docs/guides/realtime/postgres-changes#filtering-for-specific-changes) subscription.
 
 Realtime offers filters so you can specify the data your client receives at a more granular level. A filter is a `column=operator.value` expression (for example `id=eq.1` or `title=like.%foo%`) that Realtime evaluates on the server, so filtered-out events never leave the database.
 
@@ -2170,6 +2170,6 @@ Values that contain reserved characters (`,`, `(`, `)`, `"`, or `\`) must be dou
 
 To keep going, use these pages:
 
-- [Filter changes](/docs/guides/realtime/postgres-changes#filter-changes): add a filter to a Postgres Changes subscription.
+- [Filter changes](/docs/guides/realtime/postgres-changes#filtering-for-specific-changes): add a filter to a Postgres Changes subscription.
 - [Select specific columns](/docs/guides/realtime/postgres-changes#select-specific-columns): send each event with only the columns your client uses.
 - [Scaling Postgres Changes](/docs/guides/realtime/postgres-changes#scaling-postgres-changes): keep throughput up as the number of subscribers grows.
