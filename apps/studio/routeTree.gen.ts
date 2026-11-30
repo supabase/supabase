@@ -15,7 +15,9 @@ import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AuthorizeRouteImport } from './routes/authorize'
 import { Route as AwsMarketplaceOnboardingRouteImport } from './routes/aws-marketplace-onboarding'
 import { Route as ClaimProjectRouteImport } from './routes/claim-project'
+import { Route as HackathonRouteImport } from './routes/hackathon'
 import { Route as JoinRouteImport } from './routes/join'
+import { Route as LaunchWeekRouteImport } from './routes/launch-week'
 import { Route as LogoutRouteImport } from './routes/logout'
 import { Route as MaintenanceRouteImport } from './routes/maintenance'
 import { Route as RedeemRouteImport } from './routes/redeem'
@@ -367,9 +369,19 @@ const ClaimProjectRoute = ClaimProjectRouteImport.update({
   path: '/claim-project',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HackathonRoute = HackathonRouteImport.update({
+  id: '/hackathon',
+  path: '/hackathon',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JoinRoute = JoinRouteImport.update({
   id: '/join',
   path: '/join',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LaunchWeekRoute = LaunchWeekRouteImport.update({
+  id: '/launch-week',
+  path: '/launch-week',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LogoutRoute = LogoutRouteImport.update({
@@ -2176,7 +2188,9 @@ export interface FileRoutesByFullPath {
   '/authorize': typeof AuthorizeRoute
   '/aws-marketplace-onboarding': typeof AwsMarketplaceOnboardingRoute
   '/claim-project': typeof ClaimProjectRoute
+  '/hackathon': typeof HackathonRoute
   '/join': typeof JoinRoute
+  '/launch-week': typeof LaunchWeekRoute
   '/logout': typeof LogoutRoute
   '/maintenance': typeof MaintenanceRoute
   '/redeem': typeof RedeemRoute
@@ -2504,7 +2518,9 @@ export interface FileRoutesByTo {
   '/authorize': typeof AuthorizeRoute
   '/aws-marketplace-onboarding': typeof AwsMarketplaceOnboardingRoute
   '/claim-project': typeof ClaimProjectRoute
+  '/hackathon': typeof HackathonRoute
   '/join': typeof JoinRoute
+  '/launch-week': typeof LaunchWeekRoute
   '/logout': typeof LogoutRoute
   '/maintenance': typeof MaintenanceRoute
   '/redeem': typeof RedeemRoute
@@ -2819,7 +2835,9 @@ export interface FileRoutesById {
   '/authorize': typeof AuthorizeRoute
   '/aws-marketplace-onboarding': typeof AwsMarketplaceOnboardingRoute
   '/claim-project': typeof ClaimProjectRoute
+  '/hackathon': typeof HackathonRoute
   '/join': typeof JoinRoute
+  '/launch-week': typeof LaunchWeekRoute
   '/logout': typeof LogoutRoute
   '/maintenance': typeof MaintenanceRoute
   '/redeem': typeof RedeemRoute
@@ -3149,7 +3167,9 @@ export interface FileRouteTypes {
     | '/authorize'
     | '/aws-marketplace-onboarding'
     | '/claim-project'
+    | '/hackathon'
     | '/join'
+    | '/launch-week'
     | '/logout'
     | '/maintenance'
     | '/redeem'
@@ -3477,7 +3497,9 @@ export interface FileRouteTypes {
     | '/authorize'
     | '/aws-marketplace-onboarding'
     | '/claim-project'
+    | '/hackathon'
     | '/join'
+    | '/launch-week'
     | '/logout'
     | '/maintenance'
     | '/redeem'
@@ -3791,7 +3813,9 @@ export interface FileRouteTypes {
     | '/authorize'
     | '/aws-marketplace-onboarding'
     | '/claim-project'
+    | '/hackathon'
     | '/join'
+    | '/launch-week'
     | '/logout'
     | '/maintenance'
     | '/redeem'
@@ -4122,7 +4146,9 @@ export interface RootRouteChildren {
   AuthorizeRoute: typeof AuthorizeRoute
   AwsMarketplaceOnboardingRoute: typeof AwsMarketplaceOnboardingRoute
   ClaimProjectRoute: typeof ClaimProjectRoute
+  HackathonRoute: typeof HackathonRoute
   JoinRoute: typeof JoinRoute
+  LaunchWeekRoute: typeof LaunchWeekRoute
   LogoutRoute: typeof LogoutRoute
   MaintenanceRoute: typeof MaintenanceRoute
   RedeemRoute: typeof RedeemRoute
@@ -4284,11 +4310,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ClaimProjectRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/hackathon': {
+      id: '/hackathon'
+      path: '/hackathon'
+      fullPath: '/hackathon'
+      preLoaderRoute: typeof HackathonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/join': {
       id: '/join'
       path: '/join'
       fullPath: '/join'
       preLoaderRoute: typeof JoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/launch-week': {
+      id: '/launch-week'
+      path: '/launch-week'
+      fullPath: '/launch-week'
+      preLoaderRoute: typeof LaunchWeekRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/logout': {
@@ -7304,7 +7344,9 @@ const rootRouteChildren: RootRouteChildren = {
   AuthorizeRoute: AuthorizeRoute,
   AwsMarketplaceOnboardingRoute: AwsMarketplaceOnboardingRoute,
   ClaimProjectRoute: ClaimProjectRoute,
+  HackathonRoute: HackathonRoute,
   JoinRoute: JoinRoute,
+  LaunchWeekRoute: LaunchWeekRoute,
   LogoutRoute: LogoutRoute,
   MaintenanceRoute: MaintenanceRoute,
   RedeemRoute: RedeemRoute,
