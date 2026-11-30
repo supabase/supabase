@@ -96,7 +96,7 @@ export const buildIntegrationOauthBuild: ContentListingGroup = {
       title: '1. Create an OAuth app',
       href: '/guides/integrations/build-a-supabase-oauth-integration',
       description:
-        "In your organization's settings, open the OAuth Apps tab and click Add application.",
+        "In your organization's settings, open the OAuth Apps tab and click Publish OAuth app.",
     },
     {
       title: '2. Choose scopes',
