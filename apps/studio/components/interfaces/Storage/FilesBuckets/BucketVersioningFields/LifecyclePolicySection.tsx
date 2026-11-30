@@ -134,10 +134,10 @@ export const LifecyclePolicySection = ({
             rulesHref ? (
               <>
                 The policy uses rules these fields can't show, so saving won't change it.{' '}
-                <InlineLink href={rulesHref}>Edit rules</InlineLink> individually instead.
+                <InlineLink href={rulesHref}>Edit rules</InlineLink> individually instead
               </>
             ) : (
-              "The policy uses rules these fields can't show, so saving won't change it. Edit it with the S3 or Storage API."
+              "The policy uses rules these fields can't show, so saving won't change it. Edit it with the S3 or Storage API"
             )
           }
         />
@@ -157,7 +157,7 @@ export const LifecyclePolicySection = ({
             label={
               <LabelWithTooltip
                 label="Delete noncurrent versions after"
-                  tooltip="The current version is never deleted"
+                tooltip="The current version is never deleted"
               />
             }
             layout="flex-row-reverse"
@@ -191,11 +191,11 @@ export const LifecyclePolicySection = ({
             label={
               <LabelWithTooltip
                 label="Newest noncurrent versions to keep"
-                  tooltip="Leave blank to keep every version until the age limit. Max 100"
+                tooltip="Leave blank to keep every version until the age limit. Max 100"
               />
             }
             labelOptional="Optional"
-              description={hasDays ? undefined : 'Requires an expiration age to be set'}
+            description={hasDays ? undefined : 'Requires an expiration age to be set'}
             layout="flex-row-reverse"
             className={hasDays ? undefined : 'opacity-60'}
           >
@@ -244,7 +244,6 @@ export const LifecyclePolicySection = ({
                   <InlineLink href={`${DOCS_URL}/guides/platform/manage-your-usage/storage-size`}>
                     Storage size and pricing
                   </InlineLink>
-                  .
                 </>
               }
             />

@@ -110,7 +110,7 @@ describe('BucketVersioningFields', () => {
     })
 
     expect(getVersionsInput()).toBeDisabled()
-    expect(screen.getByText('Requires an expiration age to be set.')).toBeInTheDocument()
+    expect(screen.getByText('Requires an expiration age to be set')).toBeInTheDocument()
 
     await userEvent.type(getDaysInput(), '30')
 
