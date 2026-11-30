@@ -112,17 +112,24 @@ const createMockMemberGrants = (
 })
 
 describe('OAuthAppsAuthorizedList', () => {
-  test('copies the app ID without opening access details', async () => {
+  test('copies the app ID from the sheet without closing the access details', async () => {
     const user = userEvent.setup()
     addAPIMock({
       path: '/platform/organizations/:slug/oauth/approvals',
       method: 'get',
       response: () => HttpResponse.json<OAuthApprovalsData>(createMockApprovals()),
     })
+    addAPIMock({
+      path: '/platform/organizations/:slug/oauth/approvals/:app_id/grants',
+      method: 'get',
+      response: () => HttpResponse.json<OAuthAppMemberGrantsData>(createMockMemberGrants()),
+    })
     customRender(<OAuthAppsAuthorizedList />)
-    await user.click(await screen.findByRole('button', { name: 'approval_id' }))
+    await user.click(await screen.findByRole('button', { name: 'Vercel' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Access for Vercel' })
+    await user.click(within(sheet).getByRole('button', { name: 'approval_id' }))
     expect(await navigator.clipboard.readText()).toBe('approval_id')
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(sheet).toBeInTheDocument()
   })
 
   test('opens access from the app row without requiring the action menu', async () => {
