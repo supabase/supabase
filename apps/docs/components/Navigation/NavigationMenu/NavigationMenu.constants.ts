@@ -2146,6 +2146,10 @@ export const storage: NavMenuConstant = {
               name: 'S3 Uploads',
               url: '/guides/storage/uploads/s3-uploads' as `/${string}`,
             },
+            {
+              name: 'Upload FAQ',
+              url: '/guides/storage/uploads/faq' as `/${string}`,
+            },
             { name: 'Limits', url: '/guides/storage/uploads/file-limits', enabled: billingEnabled },
           ],
         },
@@ -2578,6 +2582,10 @@ export const local_development: NavMenuConstant = {
         {
           name: 'Managing config and secrets',
           url: '/guides/local-development/managing-config' as `/${string}`,
+        },
+        {
+          name: 'Managing remote config as code',
+          url: '/guides/local-development/config-as-code' as `/${string}`,
         },
         {
           name: 'Restoring downloaded backup',
