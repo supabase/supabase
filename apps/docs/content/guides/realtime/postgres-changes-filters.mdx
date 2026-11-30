@@ -2165,3 +2165,11 @@ await channel.Subscribe();
 Values that contain reserved characters (`,`, `(`, `)`, `"`, or `\`) must be double-quoted PostgREST-style so the server doesn't read them as condition or list boundaries — for example `name=eq."Doe, Jane"`. The `postgresChangesFilter()` builder (JavaScript), `PostgresChangeFilter` (Dart), and `RealtimePostgresFilter` (Swift) apply this quoting for you.
 
 </Admonition>
+
+## Next steps
+
+To keep going, use these pages:
+
+- [Filter changes](/docs/guides/realtime/postgres-changes#filter-changes): add a filter to a Postgres Changes subscription.
+- [Select specific columns](/docs/guides/realtime/postgres-changes#select-specific-columns): send each event with only the columns your client uses.
+- [Scaling Postgres Changes](/docs/guides/realtime/postgres-changes#scaling-postgres-changes): keep throughput up as the number of subscribers grows.
