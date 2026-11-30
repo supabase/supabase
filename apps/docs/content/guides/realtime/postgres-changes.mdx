@@ -216,7 +216,7 @@ A table's changes reach a subscriber only when the table has all three of the fo
 | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Membership in the `supabase_realtime` publication                                                          | `alter publication supabase_realtime add table YOUR_TABLE;`                                                                                                          | The server refuses the subscription with `Unable to subscribe to changes with given parameters`.                                          |
 | Read access for the subscriber's role: a `select` grant and, with Row Level Security on, a `select` policy | `grant select on YOUR_TABLE to authenticated;`, then a policy such as the one in [Let signed-in users read their own rows](#let-signed-in-users-read-their-own-rows) | Without the policy, inserts and updates never arrive and no error appears. Without the grant, events arrive as `Error 401: Unauthorized`. |
-| Replica identity `full`, for previous values and filtered deletes                                          | `alter table YOUR_TABLE replica identity full;`                                                                                                                      | `UPDATE` events carry no previous values, and a `DELETE` filtered on a column other than the primary key never arrives.                   |
+| Replica identity `full`, for previous values and filtered deletes                                          | `alter table YOUR_TABLE replica identity full;`                                                                                                                      | `old` on an `UPDATE` holds only the primary key, and a `DELETE` filtered on a column other than the primary key never arrives.            |
 
 If changes still don't arrive, see [Postgres Changes troubleshooting](/kb/troubleshooting/realtime-postgres-changes-troubleshooting).
 
@@ -1300,7 +1300,7 @@ changes = supabase.channel('changes').on_postgres_changes(
 
 ## Receive old records [#receiving-old-records]
 
-By default, an `UPDATE` event carries no previous values, and a `DELETE` event carries only the primary key in `old`. To receive the whole previous row in `old`, set the table's replica identity to `full`:
+By default, `old` on an `UPDATE` or `DELETE` event holds only the primary key. To receive the whole previous row in `old`, set the table's replica identity to `full`:
 
 ```sql
 alter table
