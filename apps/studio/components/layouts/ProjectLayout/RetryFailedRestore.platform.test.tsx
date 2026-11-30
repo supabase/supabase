@@ -3,9 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { platformComponents as components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
-import { describe, expect, test, vi } from 'vitest'
+import { describe, expect, test } from 'vitest'
 
+import { RestoreFailedState } from './RestoreFailedState'
 import { RetryFailedRestore } from './RetryFailedRestore'
+import { createMockAuthContext } from '@/tests/lib/auth-helpers'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 import { NO_PERMISSIONS } from '@/tests/lib/permissions-fixtures'
@@ -14,11 +16,7 @@ import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
 type BackupsResponse = components['schemas']['BackupsResponse_Output']
 type Backup = BackupsResponse['backups'][number]
-
-vi.mock('common', async () => {
-  const actual = await vi.importActual<Record<string, unknown>>('common')
-  return { ...actual, useIsLoggedIn: () => true, useParams: () => ({ ref: 'default' }) }
-})
+type DownloadableBackupsResponse = components['schemas']['DownloadableBackupsResponse_Output']
 
 mockAnimationsApi()
 
@@ -65,8 +63,12 @@ const clickRetryRestore = async () => {
   fireEvent.click(button)
 }
 
-const renderComponent = () =>
-  customRender(<RetryFailedRestore />, { profileContext: createMockProfileContext() })
+const renderOptions = {
+  authContext: createMockAuthContext(),
+  profileContext: createMockProfileContext(),
+}
+
+const renderComponent = () => customRender(<RetryFailedRestore />, renderOptions)
 
 describe('RetryFailedRestore', () => {
   test('retries the restore from the latest completed physical backup by default', async () => {
@@ -134,5 +136,56 @@ describe('RetryFailedRestore', () => {
     renderComponent()
 
     expect(await screen.findByRole('button', { name: 'Retry restore' })).toBeAriaDisabled()
+  })
+
+  // The screen also loads the downloadable backups: a different list, from a different endpoint
+  test('keeps both backup lists separate on the failed restore screen', async () => {
+    mockProjectGrantContext({ ref: 'default' })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/organizations/:slug/billing/subscription',
+      response: {
+        addons: [],
+        billing_via_partner: false,
+        current_period_end: 1700000000,
+        current_period_start: 1700000000,
+        next_invoice_at: 1700000000,
+        payment_method_type: 'card',
+        plan: { id: 'pro', name: 'Pro' },
+        project_addons: [],
+        usage_billing_enabled: false,
+      },
+    })
+    mockBackups([createBackup({ id: 1, inserted_at: '2026-11-20T03:00:00.000Z' })])
+    addAPIMock({
+      method: 'get',
+      path: '/platform/database/:ref/backups/downloadable-backups',
+      response: () =>
+        HttpResponse.json<DownloadableBackupsResponse>({
+          status: 'ok',
+          backups: [createBackup({ id: 99, isPhysicalBackup: false })],
+        }),
+    })
+    const downloads: unknown[] = []
+    addAPIMock({
+      method: 'post',
+      path: '/platform/database/:ref/backups/download',
+      response: async ({ request }) => {
+        downloads.push(await request.json())
+        return HttpResponse.json<{ fileUrl: string }>({ fileUrl: '#backup' })
+      },
+    })
+
+    customRender(<RestoreFailedState />, renderOptions)
+
+    expect(await screen.findByRole('combobox', { name: 'Backup' })).toHaveTextContent(
+      '20 Nov 2026 03:00:00 (UTC)'
+    )
+
+    const downloadButton = screen.getByRole('button', { name: 'Download backup' })
+    await waitFor(() => expect(downloadButton).not.toBeAriaDisabled())
+    fireEvent.click(downloadButton)
+
+    await waitFor(() => expect(downloads).toEqual([{ id: 99 }]))
   })
 })

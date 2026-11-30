@@ -84,7 +84,7 @@ export const RestoreFailedState = () => {
                   <InlineLink href={`/project/${ref}/database/backups/scheduled`}>here</InlineLink>.
                 </p>
                 <p className="text-sm text-foreground-light">
-                  Retry the restore, or contact support for assistance.
+                  Please contact support for assistance.
                 </p>
               </div>
             </div>
