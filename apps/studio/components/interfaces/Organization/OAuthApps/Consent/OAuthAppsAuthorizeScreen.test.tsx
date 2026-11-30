@@ -9,7 +9,11 @@ import { OAUTH_APPS_MOCK_SCENARIOS } from '@/data/oauth-apps/mocks'
 import { OAuthAppsAuthorizeApproveData } from '@/data/oauth-apps/oauth-apps-authorize-approve-mutation'
 import { OAuthAppsAuthorizeRequestData } from '@/data/oauth-apps/oauth-apps-authorize-request-query'
 import { OAuthAppsPreflightValidationData } from '@/data/oauth-apps/oauth-apps-preflight-validation-query'
-import { OrgProject, OrgProjectsResponse } from '@/data/projects/org-projects-infinite-query'
+import {
+  getOrganizationProjects,
+  OrgProject,
+  OrgProjectsResponse,
+} from '@/data/projects/org-projects-infinite-query'
 import { ProjectDetail } from '@/data/projects/project-detail-query'
 import { createMockOrganization } from '@/tests/helpers'
 import { customRender } from '@/tests/lib/custom-render'
@@ -20,6 +24,7 @@ import { Organization } from '@/types'
 
 type RenderScreenOptions = {
   checkPreviewDatabaseAccess?: OAuthAppsAuthorizeScreenProps['checkPreviewDatabaseAccess']
+  loadPreviewOrganizationProjectsPage?: OAuthAppsAuthorizeScreenProps['loadPreviewOrganizationProjectsPage']
   isPreview?: boolean
   authId?: string
   request?: OAuthAppsAuthorizeRequestData
@@ -32,6 +37,7 @@ function renderScreen({
   projectRef,
   isPreview,
   checkPreviewDatabaseAccess,
+  loadPreviewOrganizationProjectsPage,
   authId = 'authId',
 }: RenderScreenOptions = {}) {
   return customRender(
@@ -39,6 +45,7 @@ function renderScreen({
       authId={authId}
       isPreview={isPreview}
       checkPreviewDatabaseAccess={checkPreviewDatabaseAccess}
+      loadPreviewOrganizationProjectsPage={loadPreviewOrganizationProjectsPage}
       organizationSlug={organizationSlug}
       projectRef={projectRef}
     />,
@@ -1024,6 +1031,116 @@ describe('OAuthAppsAuthorizeScreen', () => {
     expect(screen.queryByText('Failed to check database access')).not.toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Projects that will require SSL' })).toHaveTextContent(
       'northwind-cms'
+    )
+  })
+
+  test('waits for every organization project page and every check before authorizing', async () => {
+    const firstPage = Array.from({ length: 96 }, (_, index) =>
+      createMockOrganizationProject({ ref: `ready-${index}`, name: `Ready ${index}` })
+    )
+    let hasRequestedLastPage = false
+    let hasStartedLastCheck = false
+    let finishLastCheck: (() => void) | undefined
+    const lastCheck = new Promise<{ issues: []; enables_ssl: boolean }>((resolve) => {
+      finishLastCheck = () => resolve({ issues: [], enables_ssl: false })
+    })
+    let finishLastPage: (() => void) | undefined
+    const lastPage = new Promise<void>((resolve) => {
+      finishLastPage = resolve
+    })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/organizations/:slug/projects',
+      response: async ({ request }) => {
+        const offset = Number(new URL(request.url).searchParams.get('offset'))
+        if (offset === 96) {
+          hasRequestedLastPage = true
+          await lastPage
+        }
+        return HttpResponse.json<OrgProjectsResponse>({
+          projects:
+            offset === 0
+              ? firstPage
+              : [createMockOrganizationProject({ ref: 'last-ready', name: 'Last ready project' })],
+          pagination: { count: 97, limit: 96, offset },
+        })
+      },
+    })
+    renderScreen({
+      isPreview: true,
+      authId: OAUTH_APPS_MOCK_SCENARIOS.trustedPartnerOrgWideBlocked,
+      loadPreviewOrganizationProjectsPage: getOrganizationProjects,
+      checkPreviewDatabaseAccess: async (_, ref) => {
+        if (ref === 'last-ready') {
+          hasStartedLastCheck = true
+          return lastCheck
+        }
+        return { issues: [], enables_ssl: false }
+      },
+    })
+
+    await waitFor(() => expect(hasRequestedLastPage).toBe(true))
+    expect(screen.getByText('Checking database access...')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Authorize Example Partner' })).toBeDisabled()
+    await act(async () => finishLastPage?.())
+    await waitFor(() => expect(hasStartedLastCheck).toBe(true))
+    expect(screen.getByRole('button', { name: 'Authorize Example Partner' })).toBeDisabled()
+    await act(async () => finishLastCheck?.())
+    await enabledAuthorizeButton(/Authorize Example Partner/)
+    expect(screen.queryByText('Checking database access...')).not.toBeInTheDocument()
+  })
+
+  test('retries a failed later project page and shows its blockers and SSL notices', async () => {
+    const firstPage = Array.from({ length: 96 }, (_, index) =>
+      createMockOrganizationProject({ ref: `ready-${index}`, name: `Ready ${index}` })
+    )
+    let hasFailed = false
+    addAPIMock({
+      method: 'get',
+      path: '/platform/organizations/:slug/projects',
+      response: ({ request }) => {
+        const url = new URL(request.url)
+        const offset = Number(url.searchParams.get('offset'))
+        if (offset === 96 && !hasFailed) {
+          hasFailed = true
+          return HttpResponse.json({ message: 'Project page unavailable' }, { status: 500 })
+        }
+        return HttpResponse.json<OrgProjectsResponse>({
+          projects:
+            offset === 0
+              ? firstPage
+              : [
+                  createMockOrganizationProject({
+                    ref: 'later-blocker',
+                    name: 'Later blocked project',
+                  }),
+                  createMockOrganizationProject({ ref: 'later-ssl', name: 'Later SSL project' }),
+                ],
+          pagination: { count: 98, limit: 96, offset },
+        })
+      },
+    })
+    renderScreen({
+      isPreview: true,
+      authId: OAUTH_APPS_MOCK_SCENARIOS.trustedPartnerOrgWideBlocked,
+      loadPreviewOrganizationProjectsPage: getOrganizationProjects,
+      checkPreviewDatabaseAccess: async (_, ref) => ({
+        issues: ref === 'later-blocker' ? ['postgres_upgrade_required'] : [],
+        enables_ssl: ref === 'later-ssl',
+      }),
+    })
+
+    expect(await screen.findByText('Failed to check database access')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Authorize Example Partner' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry checks' }))
+    expect(await screen.findByText('Needs Postgres 17 or later.')).toBeInTheDocument()
+    expect(screen.getByText('Later blocked project')).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Projects that will require SSL' })).toHaveTextContent(
+      'Later SSL project'
+    )
+    expect(screen.getByRole('button', { name: 'Authorize Example Partner' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
     )
   })
 

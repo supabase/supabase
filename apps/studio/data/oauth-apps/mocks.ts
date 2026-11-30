@@ -619,3 +619,17 @@ export async function getMockOAuthDatabaseAccessReadiness(
     }
   )
 }
+
+export async function getMockOAuthOrganizationProjectsPage(
+  { slug, page = 0 }: { slug?: string; page?: number },
+  _signal?: AbortSignal
+) {
+  if (!slug) throw new Error('Organization slug is required')
+  const projects = getMockOAuthAppsAuthorizeOrganizationProjects(slug)
+  const limit = 96
+  const offset = page * limit
+  return {
+    projects: projects.slice(offset, offset + limit),
+    pagination: { count: projects.length, limit, offset },
+  }
+}

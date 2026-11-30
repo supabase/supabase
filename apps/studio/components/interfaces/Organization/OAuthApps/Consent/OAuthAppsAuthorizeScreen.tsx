@@ -33,6 +33,7 @@ import {
   getMockOAuthAppsAuthorizeRequest,
   getMockOAuthAppsPreflightValidation,
   getMockOAuthDatabaseAccessReadiness,
+  getMockOAuthOrganizationProjectsPage,
 } from '@/data/oauth-apps/mocks'
 import {
   OAuthAppsAuthorizeApproveData,
@@ -40,6 +41,10 @@ import {
 } from '@/data/oauth-apps/oauth-apps-authorize-approve-mutation'
 import { useOAuthAppsAuthorizeDenyMutation } from '@/data/oauth-apps/oauth-apps-authorize-deny-mutation'
 import { getOAuthAppsAuthorizeRequestQueryOptions } from '@/data/oauth-apps/oauth-apps-authorize-request-query'
+import {
+  oauthDatabaseAccessProjectsQueryOptions,
+  type OAuthDatabaseAccessProjectsPageLoader,
+} from '@/data/oauth-apps/oauth-apps-database-access-projects-query'
 import { useOAuthAppsPreflightValidationQuery } from '@/data/oauth-apps/oauth-apps-preflight-validation-query'
 import {
   isOAuthRoleValidationError,
@@ -48,12 +53,14 @@ import {
 } from '@/data/oauth-apps/types'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { useSignOut } from '@/lib/auth'
+import { IS_PLATFORM } from '@/lib/constants'
 import { useProfile } from '@/lib/profile'
 
 export interface OAuthAppsAuthorizeScreenProps {
   authId?: string
   isPreview?: boolean
   checkPreviewDatabaseAccess?: typeof getMockOAuthDatabaseAccessReadiness
+  loadPreviewOrganizationProjectsPage?: OAuthDatabaseAccessProjectsPageLoader
   organizationSlug?: string
   projectRef?: string
 }
@@ -62,6 +69,7 @@ export const OAuthAppsAuthorizeScreen = ({
   authId,
   isPreview = false,
   checkPreviewDatabaseAccess = getMockOAuthDatabaseAccessReadiness,
+  loadPreviewOrganizationProjectsPage = getMockOAuthOrganizationProjectsPage,
   organizationSlug: initialOrganizationSlug,
   projectRef,
 }: OAuthAppsAuthorizeScreenProps) => {
@@ -363,7 +371,18 @@ export const OAuthAppsAuthorizeScreen = ({
   const grantedProjects = selectedProjects ?? []
 
   const usesSelectedProjects = isProjectScopingModeEnabled && !allProjectsSelected
-  const projectsInGrant = usesSelectedProjects ? (selectedProjects ?? []) : previewProjects
+  const needsOrganizationProjects = Boolean(databaseAccess && !usesSelectedProjects)
+  const organizationProjectsQuery = useQuery({
+    ...oauthDatabaseAccessProjectsQueryOptions({
+      slug: memberOrg?.slug,
+      preview:
+        isPreview && authId ? { authId, loadPage: loadPreviewOrganizationProjectsPage } : undefined,
+    }),
+    enabled: needsOrganizationProjects && memberOrg != null && (isPreview || IS_PLATFORM),
+  })
+  const projectsInGrant = usesSelectedProjects
+    ? (selectedProjects ?? [])
+    : (organizationProjectsQuery.data ?? [])
   const readinessRefs = usesSelectedProjects
     ? selectedProjectRefs
     : projectsInGrant.map(({ ref }) => ref)
@@ -382,9 +401,19 @@ export const OAuthAppsAuthorizeScreen = ({
       query.data ? [[readinessRefs[index], query.data]] : []
     )
   )
-  const isCheckingReadiness = readinessQueries.some((query) => query.isPending || query.isFetching)
-  const readinessError = readinessQueries.find((query) => query.isError)?.error
+  const isLoadingOrganizationProjects =
+    needsOrganizationProjects &&
+    (organizationProjectsQuery.isPending || organizationProjectsQuery.isFetching)
+  const isCheckingReadiness =
+    isLoadingOrganizationProjects ||
+    readinessQueries.some((query) => query.isPending || query.isFetching)
+  const readinessError =
+    (needsOrganizationProjects && organizationProjectsQuery.error) ||
+    readinessQueries.find((query) => query.isError)?.error
   const retryReadiness = () => {
+    if (needsOrganizationProjects && organizationProjectsQuery.isError) {
+      void organizationProjectsQuery.refetch()
+    }
     readinessQueries.filter((query) => query.isError).forEach((query) => void query.refetch())
   }
   const blockedProjects = projectsInGrant.flatMap(({ ref, name }) => {
