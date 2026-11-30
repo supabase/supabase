@@ -98,7 +98,10 @@ describe('DocsSidebarNav', () => {
   })
 
   it.each([
-    ['/guides/realtime/broadcast', 'REST, GraphQL and Realtime, back to Products'],
+    ['/guides/realtime/broadcast', 'Realtime, back to Products'],
+    ['/guides/graphql/views', 'REST and GraphQL APIs, back to Products'],
+    ['/guides/observability/cli-logs', 'Logs and monitoring, back to Run and manage'],
+    ['/guides/observability/log-drains', 'Logs and monitoring, back to Run and manage'],
     ['/guides/deployment/terraform/tutorial', 'Terraform, back to Develop and deploy'],
   ])('opens the option-1 product whose tree holds %s', (pathname, backButtonName) => {
     navigation.pathname = pathname
