@@ -172,6 +172,34 @@ describe('toTraceData', () => {
     expect(trace.spans[0].name).toBe('GET /rest/v1/todos')
   })
 
+  // A client span for an outbound fetch to an external host has no server-matched route — the
+  // only thing identifying where it went is the full URL, under whichever of these the
+  // instrumentation used.
+  test.each(['url.full', 'http.url'])(
+    'extracts the path from a full URL on %s when no route is attributed',
+    (key) => {
+      const { trace } = toTraceData(
+        't',
+        response([
+          span({
+            id: 'a',
+            span_name: 'GET',
+            attributes: { [key]: 'https://httpbin.org/delay/0.23?x=1' },
+          }),
+        ])
+      )
+      expect(trace.spans[0].name).toBe('GET /delay/0.23?x=1')
+    }
+  )
+
+  test('leaves the bare method when the full URL attribute is unparseable', () => {
+    const { trace } = toTraceData(
+      't',
+      response([span({ id: 'a', span_name: 'GET', attributes: { 'url.full': 'not a url' } })])
+    )
+    expect(trace.spans[0].name).toBe('GET')
+  })
+
   test('labels a routeless server span with the reporting service instead of a bare method', () => {
     const { trace } = toTraceData(
       't',

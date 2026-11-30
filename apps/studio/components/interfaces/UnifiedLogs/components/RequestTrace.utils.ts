@@ -25,12 +25,27 @@ function firstAttributeString(attributes: Record<string, unknown>, keys: string[
   return null
 }
 
+function pathFromFullUrl(value: string): string | null {
+  try {
+    const url = new URL(value)
+    return `${url.pathname}${url.search}`
+  } catch {
+    return null
+  }
+}
+
 function toSpanName(attributes: TraceSpan['attributes']): string {
   const { span_name, service_name, span_kind } = attributes
   if (!HTTP_METHODS.has(span_name.toUpperCase())) return span_name
 
   const route = firstAttributeString(attributes, ['http.route', 'url.path', 'http.target'])
   if (route) return `${span_name} ${route}`
+
+  // Outbound fetches to an external host have no server-matched route — their URL only shows up
+  // as the full absolute URL, under whichever of these two the instrumentation used.
+  const fullUrl = firstAttributeString(attributes, ['url.full', 'http.url'])
+  const path = fullUrl ? pathFromFullUrl(fullUrl) : null
+  if (path) return `${span_name} ${path}`
 
   if (span_kind.toLowerCase() === 'server' && service_name) return `${service_name}: ${span_name}`
 
