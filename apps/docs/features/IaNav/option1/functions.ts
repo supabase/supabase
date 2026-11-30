@@ -45,7 +45,7 @@ export const functions: NavMenuConstant = {
       name: 'Debugging',
       items: [
         { name: 'Debug locally with DevTools', url: '/guides/functions/debugging-tools' },
-        { name: 'Testing your Functions', url: '/guides/functions/unit-test' },
+        { name: 'Testing your functions', url: '/guides/functions/unit-test' },
         { name: 'Logging', url: '/guides/functions/logging' },
         { name: 'Error codes', url: '/guides/functions/error-codes' },
         { name: 'Status codes', url: '/guides/functions/status-codes' },

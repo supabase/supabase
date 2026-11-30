@@ -53,7 +53,7 @@ export const runAndManage: NavMenuConstant = {
                   url: '/guides/platform/project-transfer/vercel-marketplace',
                 },
                 {
-                  name: 'Pause a paid-plan project',
+                  name: 'Pause a Pro or Team project',
                   url: '/guides/platform/project-transfer/pause-project',
                 },
                 {
@@ -245,7 +245,7 @@ export const runAndManage: NavMenuConstant = {
                   url: '/guides/platform/manage-your-usage/monthly-active-users',
                 },
                 {
-                  name: 'Third-party MAU',
+                  name: 'Third-Party MAU',
                   url: '/guides/platform/manage-your-usage/monthly-active-users-third-party',
                 },
                 {
@@ -263,7 +263,7 @@ export const runAndManage: NavMenuConstant = {
               items: [
                 { name: 'Storage Size', url: '/guides/platform/manage-your-usage/storage-size' },
                 {
-                  name: 'Image transformations',
+                  name: 'Image Transformations',
                   url: '/guides/platform/manage-your-usage/storage-image-transformations',
                 },
               ],

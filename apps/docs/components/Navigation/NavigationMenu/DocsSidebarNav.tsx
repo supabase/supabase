@@ -339,7 +339,7 @@ export const DocsSidebarNav = ({ children }: PropsWithChildren) => {
   const overviewLink = overviewHref ? (
     <MenuItem
       href={overviewHref}
-      title="Getting Started"
+      title="Getting started"
       aria-current={overviewHref === pathname ? 'page' : undefined}
       className={cn(
         MENU_ROW_CLASS_NAME,

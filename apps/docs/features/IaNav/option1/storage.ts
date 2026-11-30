@@ -21,7 +21,7 @@ export const storage: NavMenuConstant = {
             { name: 'Ownership', url: '/guides/storage/security/ownership' },
             { name: 'Access control', url: '/guides/storage/security/access-control' },
             { name: 'Storage schema design', url: '/guides/storage/schema/design' },
-            { name: 'Helper Functions', url: '/guides/storage/schema/helper-functions' },
+            { name: 'Helper functions', url: '/guides/storage/schema/helper-functions' },
             { name: 'Custom roles', url: '/guides/storage/schema/custom-roles' },
             { name: 'URL signing keys', url: '/guides/storage/security/signing-keys' },
           ],
@@ -100,8 +100,8 @@ export const storage: NavMenuConstant = {
       items: [
         { name: 'Creating buckets', url: '/guides/storage/vector/creating-vector-buckets' },
         { name: 'Working with indexes', url: '/guides/storage/vector/working-with-indexes' },
-        { name: 'Storing Vectors', url: '/guides/storage/vector/storing-vectors' },
-        { name: 'Querying Vectors', url: '/guides/storage/vector/querying-vectors' },
+        { name: 'Storing vectors', url: '/guides/storage/vector/storing-vectors' },
+        { name: 'Querying vectors', url: '/guides/storage/vector/querying-vectors' },
         {
           name: 'Local development',
           url: '/guides/storage/vector/local-development',

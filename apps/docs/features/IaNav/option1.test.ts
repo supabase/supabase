@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import * as option1 from './option1.constants'
 import * as today from '@/components/Navigation/NavigationMenu/NavigationMenu.constants'
 
+const MAX_LABEL_LENGTH = 28
+
 type NavNode = {
   title?: string
   name?: string
@@ -53,13 +55,20 @@ describe('Option 1 navigation', () => {
     expect(urls.filter((url, index) => urls.indexOf(url) !== index)).toEqual([])
   })
 
-  it('keeps every sidebar label to 28 characters or fewer', () => {
-    const labels = sidebars(option1).flatMap((sidebar) => [
-      sidebar.title ?? '',
-      ...(sidebar.items ?? []).flatMap((item) => names(item)),
+  it(`keeps every sidebar label to ${MAX_LABEL_LENGTH} characters or fewer`, () => {
+    const topNavLabels = option1.GLOBAL_MENU_ITEMS.flat().flatMap((item) => [
+      item.label,
+      ...(item.menuItems ?? []).flat().map((child) => child.label),
     ])
+    const labels = [
+      ...topNavLabels,
+      ...sidebars(option1).flatMap((sidebar) => [
+        sidebar.title ?? '',
+        ...(sidebar.items ?? []).flatMap((item) => names(item)),
+      ]),
+    ]
 
-    expect(labels.filter((label) => label.length > 28)).toEqual([])
+    expect(labels.filter((label) => label.length > MAX_LABEL_LENGTH)).toEqual([])
   })
 
   it("links only to pages already in today's navigation", () => {

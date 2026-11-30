@@ -286,7 +286,7 @@ export const database: NavMenuConstant = {
           ],
         },
         {
-          name: 'Jobs, queues, partitions',
+          name: 'Jobs, queues, and partitions',
           items: [
             {
               name: 'pg_cron: recurring jobs',

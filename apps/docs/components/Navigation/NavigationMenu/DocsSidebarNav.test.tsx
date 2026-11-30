@@ -83,7 +83,7 @@ describe('DocsSidebarNav', () => {
     expect(
       screen.getByRole('button', { name: 'Local development and CLI, back to Develop and deploy' })
     ).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Getting Started' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Getting started' }).getAttribute('href')).toBe(
       '/guides/local-development'
     )
   })
@@ -140,7 +140,7 @@ describe('DocsSidebarNav', () => {
 
     renderSidebar()
 
-    expect(screen.getByRole('link', { name: 'Getting Started' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Getting started' }).getAttribute('href')).toBe(
       '/guides/resources'
     )
   })
@@ -166,7 +166,7 @@ describe('DocsSidebarNav', () => {
   it('adds no getting started link when the tree already lists the home page', () => {
     renderSidebar()
 
-    expect(screen.queryByRole('link', { name: 'Getting Started' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Getting started' })).toBeNull()
   })
 
   it('goes back one level and names the level it goes to', () => {
