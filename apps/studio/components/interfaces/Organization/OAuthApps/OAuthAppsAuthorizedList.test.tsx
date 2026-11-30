@@ -14,7 +14,7 @@ import {
   OAuthAppMemberGrantsData,
 } from '@/data/oauth-apps/oauth-apps-member-grants-query'
 import { customRender } from '@/tests/lib/custom-render'
-import { addAPIMock } from '@/tests/lib/msw'
+import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 
 vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -288,6 +288,74 @@ describe('OAuthAppsAuthorizedList', () => {
     await userEvent.click(screen.getByText('View access'))
     const sheet = await screen.findByRole('dialog', { name: 'Member grants for Vercel' })
     expect(within(sheet).queryByRole('button', { name: 'Revoke access' })).not.toBeInTheDocument()
+  })
+
+  test('keeps pending revocation open on Escape so a failure stays visible', async () => {
+    const request = Promise.withResolvers<void>()
+    addAPIMock({
+      path: '/platform/organizations/:slug/oauth/approvals',
+      method: 'get',
+      response: () => HttpResponse.json<OAuthApprovalsData>(createMockApprovals()),
+    })
+    addAPIMock({
+      path: '/platform/organizations/:slug/oauth/approvals/:app_id',
+      method: 'delete',
+      response: async () => {
+        await request.promise
+        return HttpResponse.json<APIErrorBody>({ message: 'Revoke failed' }, { status: 500 })
+      },
+    })
+    customRender(<OAuthAppsAuthorizedList />)
+    await openRowMenu('Vercel')
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Revoke access' }))
+    const confirmation = await screen.findByRole('alertdialog', { name: 'Revoke access' })
+    try {
+      await userEvent.click(within(confirmation).getByRole('button', { name: 'Revoke' }))
+      await waitFor(() =>
+        expect(within(confirmation).getByRole('button', { name: 'Cancel' })).toBeDisabled()
+      )
+      await userEvent.keyboard('{Escape}')
+      expect(screen.getByRole('alertdialog', { name: 'Revoke access' })).toBeInTheDocument()
+    } finally {
+      request.resolve()
+    }
+    expect(await screen.findByText('Failed to revoke access')).toBeInTheDocument()
+    expect(screen.getByRole('alertdialog', { name: 'Revoke access' })).toHaveTextContent(
+      'Revoke failed'
+    )
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  test('focuses the authorized apps heading when revocation removes the initiating row', async () => {
+    let hasRevoked = false
+    addAPIMock({
+      path: '/platform/organizations/:slug/oauth/approvals',
+      method: 'get',
+      response: () =>
+        HttpResponse.json<OAuthApprovalsData>(createMockApprovals(hasRevoked ? [] : undefined)),
+    })
+    addAPIMock({
+      path: '/platform/organizations/:slug/oauth/approvals/:app_id',
+      method: 'delete',
+      response: () => {
+        hasRevoked = true
+        return HttpResponse.json({})
+      },
+    })
+    customRender(<OAuthAppsAuthorizedList />)
+    await openRowMenu('Vercel')
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Revoke access' }))
+    const confirmation = await screen.findByRole('alertdialog', { name: 'Revoke access' })
+    await userEvent.click(within(confirmation).getByRole('button', { name: 'Revoke' }))
+    expect(
+      await screen.findByText('No apps have been authorized in this organization yet.')
+    ).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Authorized apps' })).toHaveFocus()
+    )
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   test('renders the revoke caveats and revokes on confirm', async () => {

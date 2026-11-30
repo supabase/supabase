@@ -23,6 +23,7 @@ export interface OAuthAppsRevokeDialogProps extends ComponentProps<typeof AlertD
 export const OAuthAppsRevokeDialogContent = ({
   approval,
   onClose,
+  onEscapeKeyDown,
   ...props
 }: OAuthAppsRevokeDialogProps) => {
   const { slug } = useParams()
@@ -47,7 +48,14 @@ export const OAuthAppsRevokeDialogContent = ({
   if (!approval) return null
 
   return (
-    <AlertDialogContent size="small" {...props}>
+    <AlertDialogContent
+      size="small"
+      {...props}
+      onEscapeKeyDown={(event) => {
+        onEscapeKeyDown?.(event)
+        if (isPending) event.preventDefault()
+      }}
+    >
       <AlertDialogHeader>
         <AlertDialogTitle>Revoke access</AlertDialogTitle>
         <AlertDialogDescription>

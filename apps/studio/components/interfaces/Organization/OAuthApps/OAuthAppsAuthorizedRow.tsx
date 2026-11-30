@@ -22,12 +22,14 @@ export interface OAuthAppsAuthorizedRowProps {
   approval: OAuthApproval
   className?: string
   canRevoke: boolean
+  onFocusFallback: () => void
 }
 
 export const OAuthAppsAuthorizedRow = ({
   approval,
   className,
   canRevoke,
+  onFocusFallback,
 }: OAuthAppsAuthorizedRowProps) => {
   const [dialogContent, setDialogContent] = useState<'grants' | 'revoke' | null>(null)
   const AccessRoot = dialogContent === 'revoke' ? AlertDialog : Dialog
@@ -40,7 +42,8 @@ export const OAuthAppsAuthorizedRow = ({
     setTimeout(() => {
       const trigger = returnFocusRef.current
       if (trigger?.isConnected) trigger.focus()
-      else menuTriggerRef.current?.focus()
+      else if (menuTriggerRef.current?.isConnected) menuTriggerRef.current.focus()
+      else onFocusFallback()
     })
   }
 
