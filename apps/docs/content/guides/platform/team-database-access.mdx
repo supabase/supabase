@@ -14,13 +14,13 @@ Use this guide when:
 - Someone needs database access that [ends on a date you set](#restrict-a-team-members-access).
 - You want to [remove one person's access](#remove-a-team-members-access) without changing a password everyone else uses.
 
-For details on how database token access works, see [Database token access](/docs/guides/platform/temporary-access).
+For details on how database token access works, see [Database token access](/docs/guides/platform/token-access).
 
 ## Prerequisites
 
 Before you authorize a team member, set up the following:
 
-- [Enable database token access](/docs/guides/platform/temporary-access#manage-temporary-access-via-the-management-api) on the project.
+- [Enable database token access](/docs/guides/platform/token-access#manage-temporary-access-via-the-management-api) on the project.
 - Create a personal access token in the [Supabase Dashboard](/dashboard/account/tokens) to call the Management API. If you scope the token, give it **Organization members** with **Read only** access and **Database JIT** with **Read and write** access.
 - Confirm that the team member has access to the project.
 
@@ -63,7 +63,7 @@ To authorize a team member:
 
    This example maps the `postgres` role, which has broad privileges on your database. If the team member needs less, map a narrower role.
 
-The team member can now connect as the `postgres` role, with their access token as the password. For connection strings, see [Connect with database token access](/docs/guides/platform/temporary-access#using-temporary-access).
+The team member can now connect as the `postgres` role, with their access token as the password. For connection strings, see [Connect with database token access](/docs/guides/platform/token-access#using-temporary-access).
 
 ## Restrict a team member's access
 

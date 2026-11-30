@@ -2906,7 +2906,7 @@ export const platform: NavMenuConstant = {
         },
         {
           name: 'Database token access',
-          url: '/guides/platform/temporary-access' as `/${string}`,
+          url: '/guides/platform/token-access' as `/${string}`,
         },
         {
           name: 'Map team members to Postgres roles',

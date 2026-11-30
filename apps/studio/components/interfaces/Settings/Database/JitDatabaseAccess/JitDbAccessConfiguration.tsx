@@ -351,7 +351,7 @@ export const JitDbAccessConfiguration = () => {
               </span>
             </PageSectionTitle>
           </PageSectionSummary>
-          <DocsButton href={`${DOCS_URL}/guides/platform/temporary-access`} />
+          <DocsButton href={`${DOCS_URL}/guides/platform/token-access`} />
         </PageSectionMeta>
 
         <PageSectionContent className="space-y-4">
