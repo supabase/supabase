@@ -12,7 +12,7 @@ RUM index is based on GIN that stores additional per-entry information in a post
 - Text search with ranking by text distance operator
 - Text `SELECT`s with ordering by some non-indexed additional column e.g. by timestamp.
 
-RUM works best in scenarios when the possible keys are highly repeatable. I.e. all texts are composed of a limited amount of words, so per-lexeme indexing gives significant speed-up in searching texts containing word combinations or phrases.
+RUM works best in scenarios when the possible keys are highly repeatable. That is, all texts are composed of a limited number of words, so per-lexeme indexing gives significant speed-up in searching texts containing word combinations or phrases.
 
 Main operators for ordering are:
 
