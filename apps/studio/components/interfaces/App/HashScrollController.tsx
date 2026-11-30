@@ -1,196 +1,109 @@
 import { useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
-export const HASH_TARGET_MOUNT_TIMEOUT_MS = 5_000
+/** How long to wait for a hash target that mounts late (behind auth, hydration or a query skeleton). */
+export const HASH_TARGET_MOUNT_TIMEOUT_MS = 10_000
+/** How long after the first scroll to keep the target aligned while content above it settles. */
 export const HASH_LAYOUT_SETTLE_TIMEOUT_MS = 2_000
 
 const CANCEL_EVENTS = ['wheel', 'pointerdown', 'touchstart', 'keydown'] as const
 
-const getScrollBehavior = (): ScrollBehavior => {
-  if (typeof window.matchMedia !== 'function') return 'smooth'
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
-}
-
-const findHashTarget = (hash: string): HTMLElement | null => {
-  const direct = document.getElementById(hash)
-  if (direct) return direct
-
-  try {
-    const decoded = decodeURIComponent(hash)
-    if (decoded !== hash) return document.getElementById(decoded)
-  } catch {
-    // Malformed percent-encoding in hash — ignore.
-  }
-
-  return null
-}
-
-const findScrollContainer = (element: HTMLElement): HTMLElement | null => {
-  let current = element.parentElement
-  while (current && current !== document.body && current !== document.documentElement) {
-    const { overflowY } = window.getComputedStyle(current)
-    if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') {
-      return current
-    }
-    current = current.parentElement
+const getScrollParent = (element: HTMLElement): HTMLElement | null => {
+  for (let el = element.parentElement; el && el !== document.body; el = el.parentElement) {
+    // `overflow-x: hidden` alone computes `overflow-y` to `auto`, so also check it actually scrolls
+    const { overflowY } = window.getComputedStyle(el)
+    const isScrollable = overflowY === 'auto' || overflowY === 'scroll'
+    if (isScrollable && el.scrollHeight > el.clientHeight) return el
   }
   return null
 }
 
-const getOffsetWithinScrollContainer = (
-  target: HTMLElement,
-  container: HTMLElement | null
-): number => {
-  const targetTop = target.getBoundingClientRect().top
-  if (!container) return window.scrollY + targetTop
-  return container.scrollTop + targetTop - container.getBoundingClientRect().top
+// The target's offset from the top of its scrollable content. Unlike its viewport position,
+// this only changes when layout shifts, not while a smooth scroll is in flight.
+const getContentOffset = (target: HTMLElement) => {
+  const top = target.getBoundingClientRect().top
+  const scrollParent = getScrollParent(target)
+  if (!scrollParent) return window.scrollY + top
+  return scrollParent.scrollTop + top - scrollParent.getBoundingClientRect().top
 }
 
-const getLayoutShiftRoots = (target: HTMLElement, container: HTMLElement | null): HTMLElement[] => {
-  if (!container) return document.body ? [document.body] : []
+/**
+ * Scrolls to the element with `id === hash`, waiting for it to mount if needed, then keeps it
+ * aligned while content above it shifts. Stops on timeout or as soon as the user scrolls,
+ * clicks or types. Returns a function that cancels it.
+ */
+const scrollToHash = (hash: string) => {
+  let alignedOffset: number | undefined
+  let timeoutId = window.setTimeout(() => stop(), HASH_TARGET_MOUNT_TIMEOUT_MS)
 
-  let contentRoot: HTMLElement | null = target
-  while (contentRoot.parentElement && contentRoot.parentElement !== container) {
-    contentRoot = contentRoot.parentElement
-  }
+  const align = () => {
+    const target = document.getElementById(hash)
+    if (!target) return
 
-  // Observe the content root containing the target plus any preceding siblings
-  // (e.g. banners or headers inside `<main>`) whose height changes shift the target.
-  const roots: HTMLElement[] = []
-  for (const child of Array.from(container.children)) {
-    if (!(child instanceof HTMLElement)) continue
-    roots.push(child)
-    if (child === contentRoot) break
-  }
-  return roots
-}
+    const offset = getContentOffset(target)
+    if (alignedOffset !== undefined && Math.abs(offset - alignedOffset) <= 1) return
 
-const startHashScroll = (hash: string): (() => void) => {
-  let targetObserver: MutationObserver | undefined
-  let containerChildObserver: MutationObserver | undefined
-  let resizeObserver: ResizeObserver | undefined
-  let timeoutId: number | undefined
+    const isFirstScroll = alignedOffset === undefined
+    alignedOffset = offset
 
-  const stop = () => {
-    if (timeoutId !== undefined) {
+    if (isFirstScroll) {
       window.clearTimeout(timeoutId)
-      timeoutId = undefined
-    }
-    targetObserver?.disconnect()
-    targetObserver = undefined
-    containerChildObserver?.disconnect()
-    containerChildObserver = undefined
-    resizeObserver?.disconnect()
-    resizeObserver = undefined
-    CANCEL_EVENTS.forEach((eventName) => window.removeEventListener(eventName, stop, true))
-  }
-
-  CANCEL_EVENTS.forEach((eventName) =>
-    window.addEventListener(eventName, stop, { capture: true, passive: true })
-  )
-
-  const scrollToTarget = (): boolean => {
-    const target = findHashTarget(hash)
-    if (!target) return false
-
-    targetObserver?.disconnect()
-    targetObserver = undefined
-    if (timeoutId !== undefined) {
-      window.clearTimeout(timeoutId)
-      timeoutId = undefined
+      timeoutId = window.setTimeout(() => stop(), HASH_LAYOUT_SETTLE_TIMEOUT_MS)
     }
 
-    const scrollContainer = findScrollContainer(target)
-    let lastOffset = getOffsetWithinScrollContainer(target, scrollContainer)
-
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     target.scrollIntoView({
-      behavior: getScrollBehavior(),
+      // Re-alignments jump so they don't restart a smooth scroll on every layout shift.
+      behavior: isFirstScroll && !prefersReducedMotion ? 'smooth' : 'instant',
       block: 'start',
     })
-
-    const realignIfShifted = () => {
-      const currentTarget = target.isConnected ? target : findHashTarget(hash)
-      if (!currentTarget) return
-
-      const nextOffset = getOffsetWithinScrollContainer(currentTarget, scrollContainer)
-      if (Math.abs(nextOffset - lastOffset) <= 1) return
-
-      lastOffset = nextOffset
-      currentTarget.scrollIntoView({ behavior: 'instant', block: 'start' })
-    }
-
-    if (typeof ResizeObserver !== 'undefined') {
-      const roots = getLayoutShiftRoots(target, scrollContainer)
-      if (roots.length > 0) {
-        resizeObserver = new ResizeObserver(realignIfShifted)
-        roots.forEach((root) => resizeObserver?.observe(root))
-      }
-    }
-
-    if (scrollContainer) {
-      containerChildObserver = new MutationObserver(realignIfShifted)
-      containerChildObserver.observe(scrollContainer, { childList: true })
-    }
-
-    timeoutId = window.setTimeout(stop, HASH_LAYOUT_SETTLE_TIMEOUT_MS)
-    return true
   }
 
-  if (!scrollToTarget()) {
-    if (document.body) {
-      targetObserver = new MutationObserver(() => {
-        scrollToTarget()
-      })
-      targetObserver.observe(document.body, { childList: true, subtree: true })
-    }
-    timeoutId = window.setTimeout(stop, HASH_TARGET_MOUNT_TIMEOUT_MS)
+  const observer = new MutationObserver(align)
+
+  const stop = () => {
+    window.clearTimeout(timeoutId)
+    observer.disconnect()
+    CANCEL_EVENTS.forEach((name) => window.removeEventListener(name, stop, true))
   }
+
+  CANCEL_EVENTS.forEach((name) =>
+    window.addEventListener(name, stop, { capture: true, passive: true })
+  )
+  observer.observe(document.body, { childList: true, subtree: true })
+  align()
 
   return stop
 }
 
 /**
- * Centralizes URL fragment (`#section`) scrolling across Studio.
- *
- * Native browser / TanStack Router hash scrolling misses targets that mount
- * asynchronously (behind auth checks, hydration, or React Query skeletons) and
- * drifts when async sections above the target shift layout after initial mount.
+ * Owns URL fragment (`#section`) scrolling for all of Studio, so a deep-linkable section only
+ * needs an `id`. Unlike the router's built-in hash scroll, it handles targets that mount
+ * asynchronously and content above the target that shifts after it mounts.
  */
 export const HashScrollController = () => {
   const router = useRouter()
 
   useEffect(() => {
-    let cancelActiveScroll: (() => void) | undefined
+    const { hash } = router.state.location
+    // The initial render's `onRendered` fires before this effect subscribes.
+    let cancel = hash ? scrollToHash(hash) : undefined
 
-    const triggerHashScroll = (hash: string) => {
-      cancelActiveScroll?.()
-      cancelActiveScroll = hash ? startHashScroll(hash) : undefined
-    }
+    const unsubscribe = router.subscribe(
+      'onRendered',
+      ({ toLocation, pathChanged, hashChanged }) => {
+        // Search-param updates (e.g. nuqs opening a dialog) and `router.invalidate()` re-render the
+        // same path and hash; scrolling back to the anchor then would yank the page.
+        if (!pathChanged && !hashChanged) return
 
-    const unsubscribe = router.subscribe('onRendered', (event) => {
-      const { fromLocation, toLocation, pathChanged, hashChanged } = event
-
-      // Search-param updates (e.g. nuqs opening a dialog or changing filters) preserve the
-      // existing hash in the URL and must not re-scroll the page back to the anchor.
-      const isSearchOnlyUpdate =
-        !pathChanged &&
-        !hashChanged &&
-        fromLocation !== undefined &&
-        fromLocation.searchStr !== toLocation.searchStr
-      if (isSearchOnlyUpdate) return
-
-      triggerHashScroll(toLocation.hash)
-    })
-
-    // Initial page load emits `onRendered` before passive effects subscribe, so check
-    // the initial location hash once on mount.
-    if (router.state.location.hash) {
-      triggerHashScroll(router.state.location.hash)
-    }
+        cancel?.()
+        cancel = toLocation.hash ? scrollToHash(toLocation.hash) : undefined
+      }
+    )
 
     return () => {
       unsubscribe()
-      cancelActiveScroll?.()
+      cancel?.()
     }
   }, [router])
 

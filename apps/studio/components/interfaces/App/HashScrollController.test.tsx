@@ -7,7 +7,7 @@ import {
   RouterProvider,
   type AnyRouter,
 } from '@tanstack/react-router'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useState, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -16,68 +16,6 @@ import {
   HASH_TARGET_MOUNT_TIMEOUT_MS,
   HashScrollController,
 } from './HashScrollController'
-import { parseSearch, stringifySearch } from '@/lib/router-search-params'
-
-type ControlledResizeObserver = {
-  instances: Array<{
-    callback: ResizeObserverCallback
-    observed: Element[]
-    disconnected: boolean
-  }>
-  triggerAll: () => void
-}
-
-const installControlledResizeObserver = (): ControlledResizeObserver => {
-  const state: ControlledResizeObserver = {
-    instances: [],
-    triggerAll: () => {
-      for (const instance of state.instances) {
-        if (instance.disconnected) continue
-        instance.callback([], {} as ResizeObserver)
-      }
-    },
-  }
-
-  window.ResizeObserver = class MockResizeObserver {
-    private entry: ControlledResizeObserver['instances'][number]
-
-    constructor(callback: ResizeObserverCallback) {
-      this.entry = { callback, observed: [], disconnected: false }
-      state.instances.push(this.entry)
-    }
-
-    observe(target: Element) {
-      this.entry.observed.push(target)
-    }
-
-    unobserve(target: Element) {
-      this.entry.observed = this.entry.observed.filter((el) => el !== target)
-    }
-
-    disconnect() {
-      this.entry.disconnected = true
-    }
-  }
-
-  return state
-}
-
-const setReducedMotion = (matches: boolean) => {
-  Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    configurable: true,
-    value: vi.fn().mockImplementation((query: string) => ({
-      matches: query === '(prefers-reduced-motion: reduce)' ? matches : false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  })
-}
 
 async function renderWithRouter({
   initialUrl = '/other',
@@ -102,326 +40,188 @@ async function renderWithRouter({
   const otherRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/other',
-    component: () => <div id="other-target">Other</div>,
+    component: () => <div>Other</div>,
   })
   const router = createRouter({
     routeTree: rootRoute.addChildren([pageRoute, otherRoute]),
     history: createMemoryHistory({ initialEntries: [initialUrl] }),
-    scrollRestoration: true,
     defaultHashScrollIntoView: false,
-    parseSearch,
-    stringifySearch,
   })
 
   await act(() => router.load())
-  const result = render(<RouterProvider router={router} />)
-  return { ...result, router }
+  render(<RouterProvider router={router} />)
+  return router
+}
+
+const navigate = (
+  router: AnyRouter,
+  opts: { to: string; hash: string | true; search?: Record<string, string> }
+) => act(() => router.navigate<AnyRouter, string>(opts))
+
+// Flushes pending MutationObserver callbacks.
+const flushMutations = () => act(async () => {})
+
+/** Renders `target` (or `<section id={id}>`) only after "Finish loading" is clicked, like a query skeleton. */
+const LateSection = ({ id, children }: { id: string; children?: ReactNode }) => {
+  const [isLoaded, setIsLoaded] = useState(false)
+  return (
+    <div>
+      <button type="button" tabIndex={0} onClick={() => setIsLoaded(true)}>
+        Finish loading
+      </button>
+      {isLoaded && (children ?? <section id={id}>Section</section>)}
+    </div>
+  )
 }
 
 describe('HashScrollController', () => {
-  const originalResizeObserver = window.ResizeObserver
-  const originalMatchMedia = window.matchMedia
-  let scrollIntoViewSpy: ReturnType<typeof vi.spyOn>
+  let scrollIntoView: ReturnType<typeof vi.spyOn>
 
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
-    setReducedMotion(false)
-    scrollIntoViewSpy = vi
-      .spyOn(window.HTMLElement.prototype, 'scrollIntoView')
-      .mockImplementation(() => {})
+    scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {})
   })
 
   afterEach(() => {
     vi.useRealTimers()
-    scrollIntoViewSpy.mockRestore()
-    window.ResizeObserver = originalResizeObserver
-    Object.defineProperty(window, 'matchMedia', {
-      writable: true,
-      configurable: true,
-      value: originalMatchMedia,
-    })
+    vi.restoreAllMocks()
   })
 
-  it('scrolls smoothly to an immediately mounted hash target on navigation', async () => {
-    const { router } = await renderWithRouter({
-      children: <section id="sms-mfa">SMS MFA</section>,
-    })
+  it('smoothly scrolls to the target when navigating to a hash', async () => {
+    const router = await renderWithRouter({ children: <section id="sms-mfa">SMS MFA</section> })
 
-    await act(() => router.navigate<AnyRouter, string>({ to: '/page', hash: 'sms-mfa' }))
+    await navigate(router, { to: '/page', hash: 'sms-mfa' })
 
-    expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
-    expect(scrollIntoViewSpy).toHaveBeenLastCalledWith({
-      behavior: 'smooth',
-      block: 'start',
-    })
-    expect(scrollIntoViewSpy.mock.instances[0]).toBe(document.getElementById('sms-mfa'))
+    expect(scrollIntoView).toHaveBeenCalledOnce()
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' })
+    expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById('sms-mfa'))
   })
 
-  it('uses instant scrolling when prefers-reduced-motion is enabled', async () => {
-    setReducedMotion(true)
+  it('jumps instead of animating when the user prefers reduced motion', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query) => ({ matches: query === '(prefers-reduced-motion: reduce)' }) as MediaQueryList
+    )
+    const router = await renderWithRouter({ children: <section id="sms-mfa">SMS MFA</section> })
 
-    const { router } = await renderWithRouter({
-      children: <section id="sms-mfa">SMS MFA</section>,
-    })
+    await navigate(router, { to: '/page', hash: 'sms-mfa' })
 
-    await act(() => router.navigate<AnyRouter, string>({ to: '/page', hash: 'sms-mfa' }))
-
-    expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
-    expect(scrollIntoViewSpy).toHaveBeenLastCalledWith({
-      behavior: 'instant',
-      block: 'start',
-    })
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'instant', block: 'start' })
   })
 
-  it('waits for an asynchronously mounted target and scrolls as soon as it appears', async () => {
-    const AsyncPage = () => {
-      const [ready, setReady] = useState(false)
-      return (
-        <div>
-          <button type="button" tabIndex={0} onClick={() => setReady(true)}>
-            Finish loading
-          </button>
-          {ready ? <section id="sms-mfa">SMS MFA</section> : <div>Loading skeleton</div>}
-        </div>
-      )
-    }
+  it('waits for a target that mounts after the initial render', async () => {
+    await renderWithRouter({ initialUrl: '/page#sms-mfa', children: <LateSection id="sms-mfa" /> })
+    expect(scrollIntoView).not.toHaveBeenCalled()
 
-    await renderWithRouter({
-      initialUrl: '/page#sms-mfa',
-      children: <AsyncPage />,
-    })
-
-    expect(scrollIntoViewSpy).not.toHaveBeenCalled()
-
-    // Triggering a click (without pointerdown) flips local state the way a finished
-    // React Query response replaces a skeleton with the target section.
     fireEvent.click(screen.getByRole('button', { name: 'Finish loading' }))
+    await flushMutations()
 
-    await waitFor(() => expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1))
-    expect(scrollIntoViewSpy).toHaveBeenLastCalledWith({
-      behavior: 'smooth',
-      block: 'start',
-    })
-    expect(scrollIntoViewSpy.mock.instances[0]).toBe(document.getElementById('sms-mfa'))
+    expect(scrollIntoView).toHaveBeenCalledOnce()
+    expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById('sms-mfa'))
   })
 
-  it('does not scroll once the user interacts before an async target mounts', async () => {
-    const AsyncPage = () => {
-      const [ready, setReady] = useState(false)
-      return (
-        <div>
-          <button type="button" tabIndex={0} onClick={() => setReady(true)}>
-            Finish loading
-          </button>
-          {ready ? <section id="sms-mfa">SMS MFA</section> : <div>Loading skeleton</div>}
-        </div>
-      )
-    }
-
-    await renderWithRouter({
-      initialUrl: '/page#sms-mfa',
-      children: <AsyncPage />,
-    })
+  it('gives up once the user scrolls before the target mounts', async () => {
+    await renderWithRouter({ initialUrl: '/page#sms-mfa', children: <LateSection id="sms-mfa" /> })
 
     fireEvent.wheel(window)
     fireEvent.click(screen.getByRole('button', { name: 'Finish loading' }))
+    await flushMutations()
 
-    await act(async () => {
-      await Promise.resolve()
-    })
-    expect(scrollIntoViewSpy).not.toHaveBeenCalled()
+    expect(scrollIntoView).not.toHaveBeenCalled()
   })
 
-  it('stops observing after the mount timeout if the target never renders', async () => {
-    const AsyncPage = () => {
-      const [ready, setReady] = useState(false)
-      return (
-        <div>
-          <button type="button" tabIndex={0} onClick={() => setReady(true)}>
-            Mount late
-          </button>
-          {ready && <section id="late-target">Late</section>}
-        </div>
-      )
-    }
+  it('gives up if the target has not mounted by the timeout', async () => {
+    await renderWithRouter({ initialUrl: '/page#sms-mfa', children: <LateSection id="sms-mfa" /> })
 
-    await renderWithRouter({
-      initialUrl: '/page#late-target',
-      children: <AsyncPage />,
-    })
+    await act(() => vi.advanceTimersByTimeAsync(HASH_TARGET_MOUNT_TIMEOUT_MS))
+    fireEvent.click(screen.getByRole('button', { name: 'Finish loading' }))
+    await flushMutations()
 
-    await act(() => vi.advanceTimersByTimeAsync(HASH_TARGET_MOUNT_TIMEOUT_MS + 100))
-
-    fireEvent.click(screen.getByRole('button', { name: 'Mount late' }))
-    await act(async () => {
-      await Promise.resolve()
-    })
-    expect(scrollIntoViewSpy).not.toHaveBeenCalled()
+    expect(scrollIntoView).not.toHaveBeenCalled()
   })
 
-  it('re-aligns instantly only when layout above the target shifts during the settle window', async () => {
-    const resizeObserver = installControlledResizeObserver()
-    let targetTop = 400
-    const getRectSpy = vi
-      .spyOn(window.HTMLElement.prototype, 'getBoundingClientRect')
-      .mockImplementation(function (this: HTMLElement) {
-        const top = this.id === 'compute' ? targetTop : 0
-        return {
-          top,
-          bottom: top + 100,
-          left: 0,
-          right: 100,
-          width: 100,
-          height: 100,
-          x: 0,
-          y: top,
-          toJSON: () => {},
-        } as DOMRect
+  describe('when content above the target shifts', () => {
+    let targetTop: number
+
+    beforeEach(() => {
+      targetTop = 400
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: HTMLElement
+      ) {
+        return { top: this.id === 'compute' ? targetTop : 0 } as DOMRect
       })
+    })
 
-    try {
-      const { router } = await renderWithRouter({
+    // "Finish loading" mounts a banner above the already-mounted target.
+    const renderShiftingPage = () =>
+      renderWithRouter({
         children: (
-          <main style={{ overflowY: 'auto' }}>
-            <div id="page-body">
-              <section id="compute">Compute</section>
-            </div>
-          </main>
+          <>
+            <LateSection id="banner" />
+            <section id="compute">Compute</section>
+          </>
         ),
       })
 
-      await act(() => router.navigate<AnyRouter, string>({ to: '/page', hash: 'compute' }))
+    it('re-aligns instantly until the settle timeout', async () => {
+      const router = await renderShiftingPage()
+      await navigate(router, { to: '/page', hash: 'compute' })
+      expect(scrollIntoView).toHaveBeenCalledOnce()
 
-      expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
-      expect(scrollIntoViewSpy).toHaveBeenLastCalledWith({
-        behavior: 'smooth',
-        block: 'start',
-      })
-
-      // Initial ResizeObserver notification at the same offset must not interrupt smooth scroll.
-      resizeObserver.triggerAll()
-      expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
-
-      // Layout shift above the target triggers an instant re-alignment.
       targetTop = 650
-      resizeObserver.triggerAll()
-      expect(scrollIntoViewSpy).toHaveBeenCalledTimes(2)
-      expect(scrollIntoViewSpy).toHaveBeenLastCalledWith({
-        behavior: 'instant',
-        block: 'start',
-      })
+      fireEvent.click(screen.getByRole('button', { name: 'Finish loading' }))
+      await flushMutations()
 
-      // Repeated notification with no further shift is a no-op.
-      resizeObserver.triggerAll()
-      expect(scrollIntoViewSpy).toHaveBeenCalledTimes(2)
+      expect(scrollIntoView).toHaveBeenCalledTimes(2)
+      expect(scrollIntoView).toHaveBeenLastCalledWith({ behavior: 'instant', block: 'start' })
 
-      // After the settle window expires, further layout shifts no longer re-scroll.
-      await act(() => vi.advanceTimersByTimeAsync(HASH_LAYOUT_SETTLE_TIMEOUT_MS + 100))
+      await act(() => vi.advanceTimersByTimeAsync(HASH_LAYOUT_SETTLE_TIMEOUT_MS))
       targetTop = 900
-      resizeObserver.triggerAll()
-      expect(scrollIntoViewSpy).toHaveBeenCalledTimes(2)
-    } finally {
-      getRectSpy.mockRestore()
-    }
-  })
+      const unrelatedNode = document.body.appendChild(document.createElement('div'))
+      await flushMutations()
+      unrelatedNode.remove()
 
-  it('cancels layout-shift re-alignment after user interaction', async () => {
-    const resizeObserver = installControlledResizeObserver()
-    let targetTop = 400
-    const getRectSpy = vi
-      .spyOn(window.HTMLElement.prototype, 'getBoundingClientRect')
-      .mockImplementation(function (this: HTMLElement) {
-        const top = this.id === 'compute' ? targetTop : 0
-        return {
-          top,
-          bottom: top + 100,
-          left: 0,
-          right: 100,
-          width: 100,
-          height: 100,
-          x: 0,
-          y: top,
-          toJSON: () => {},
-        } as DOMRect
-      })
-
-    try {
-      const { router } = await renderWithRouter({
-        children: (
-          <main style={{ overflowY: 'auto' }}>
-            <div id="page-body">
-              <section id="compute">Compute</section>
-            </div>
-          </main>
-        ),
-      })
-
-      await act(() => router.navigate<AnyRouter, string>({ to: '/page', hash: 'compute' }))
-      expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
-
-      fireEvent.pointerDown(window)
-      targetTop = 700
-      resizeObserver.triggerAll()
-      expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
-    } finally {
-      getRectSpy.mockRestore()
-    }
-  })
-
-  it('does not re-scroll on search-param updates that preserve the existing hash', async () => {
-    const { router } = await renderWithRouter({
-      children: <section id="read-replicas">Read replicas</section>,
+      expect(scrollIntoView).toHaveBeenCalledTimes(2)
     })
 
-    await act(() => router.navigate<AnyRouter, string>({ to: '/page', hash: 'read-replicas' }))
-    expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
-    scrollIntoViewSpy.mockClear()
+    it('ignores mutations that do not move the target', async () => {
+      const router = await renderShiftingPage()
+      await navigate(router, { to: '/page', hash: 'compute' })
 
-    // Mirrors nuqs updating `?addReplica=true` while preserving `#read-replicas`.
-    await act(() =>
-      router.navigate<AnyRouter, string>({
-        to: '/page',
-        search: { addReplica: 'true' },
-        hash: (prevHash) => prevHash ?? '',
-        resetScroll: false,
-      })
-    )
+      fireEvent.click(screen.getByRole('button', { name: 'Finish loading' }))
+      await flushMutations()
 
-    expect(scrollIntoViewSpy).not.toHaveBeenCalled()
+      expect(scrollIntoView).toHaveBeenCalledOnce()
+    })
   })
 
-  it('scrolls when navigating to a different hash or re-navigating to the same hash', async () => {
-    const { router } = await renderWithRouter({
+  it('scrolls again when only the hash changes', async () => {
+    const router = await renderWithRouter({
       children: (
-        <div>
+        <>
           <section id="compute">Compute</section>
           <section id="advanced">Advanced</section>
-        </div>
+        </>
       ),
     })
 
-    await act(() => router.navigate<AnyRouter, string>({ to: '/page', hash: 'compute' }))
-    expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
-    scrollIntoViewSpy.mockClear()
+    await navigate(router, { to: '/page', hash: 'compute' })
+    await navigate(router, { to: '/page', hash: 'advanced' })
 
-    await act(() => router.navigate<AnyRouter, string>({ to: '/page', hash: 'advanced' }))
-    expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
-    expect(scrollIntoViewSpy.mock.instances[0]).toBe(document.getElementById('advanced'))
-
-    scrollIntoViewSpy.mockClear()
-    await act(() => router.navigate<AnyRouter, string>({ to: '/page', hash: 'advanced' }))
-    expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
-    expect(scrollIntoViewSpy.mock.instances[0]).toBe(document.getElementById('advanced'))
+    expect(scrollIntoView).toHaveBeenCalledTimes(2)
+    expect(scrollIntoView.mock.contexts[1]).toBe(document.getElementById('advanced'))
   })
 
-  it('safely ignores non-selector hash strings like OAuth callback fragments', async () => {
-    await expect(
-      renderWithRouter({
-        initialUrl: '/page#access_token=abc&refresh_token=def&type=recovery',
-        children: <div>Page</div>,
-      })
-    ).resolves.toBeDefined()
+  it('does not scroll back to the anchor on search-param updates or invalidation', async () => {
+    const router = await renderWithRouter({
+      children: <section id="read-replicas">Read replicas</section>,
+    })
+    await navigate(router, { to: '/page', hash: 'read-replicas' })
+    scrollIntoView.mockClear()
 
-    expect(scrollIntoViewSpy).not.toHaveBeenCalled()
+    // Mirrors nuqs setting `?addReplica=true` while keeping `#read-replicas`.
+    await navigate(router, { to: '/page', search: { addReplica: 'true' }, hash: true })
+    await act(() => router.invalidate())
+
+    expect(scrollIntoView).not.toHaveBeenCalled()
   })
 })
