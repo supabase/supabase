@@ -19,6 +19,7 @@ import {
 import { DeleteProjectModal } from '@/components/interfaces/Settings/General/DeleteProjectPanel/DeleteProjectModal'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { LogicalBackupCliInstructions } from '@/components/layouts/ProjectLayout/LogicalBackupCliInstructions'
+import { RetryFailedRestore } from '@/components/layouts/ProjectLayout/RetryFailedRestore'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip'
 import { InlineLink } from '@/components/ui/InlineLink'
@@ -83,10 +84,12 @@ export const RestoreFailedState = () => {
                   <InlineLink href={`/project/${ref}/database/backups/scheduled`}>here</InlineLink>.
                 </p>
                 <p className="text-sm text-foreground-light">
-                  Please contact support for assistance.
+                  Retry the restore, or contact support for assistance.
                 </p>
               </div>
             </div>
+
+            <RetryFailedRestore />
 
             <div className="border-t border-overlay flex items-center justify-end py-4 px-8 gap-x-2">
               <Button asChild>
