@@ -151,10 +151,6 @@ export function Rows({
           })}
         </div>
       </ScrollViewport>
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-(--trace-tree-width) w-px bg-border"
-      />
       <ScrollBar orientation="vertical" />
     </ScrollRoot>
   )

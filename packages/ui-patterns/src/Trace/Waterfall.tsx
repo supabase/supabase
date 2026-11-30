@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, use, useCallback, useEffect, useMemo, useState } from 'react'
-import type { ComponentProps, CSSProperties } from 'react'
+import type { ComponentProps, CSSProperties, KeyboardEvent, PointerEvent } from 'react'
 import { cn } from 'ui'
 
 import { useTrace, useView } from './Trace'
@@ -10,6 +10,11 @@ import { createTimeScale } from './utils'
 
 export const LIVE_GROWTH_TRANSITION =
   'transition-[left,right,width] duration-300 ease-linear motion-reduce:transition-none'
+
+const DEFAULT_MIN_TREE_WIDTH = 140
+// Reserves room for the lane (bars/duration) so dragging the tree wider can't squeeze it away.
+const MIN_LANE_WIDTH = 120
+const RESIZE_STEP = 16
 
 const WaterfallContext = createContext<TimeScale | null>(null)
 
@@ -20,7 +25,8 @@ export function useWaterfallScale(): TimeScale {
 }
 
 export function Waterfall({
-  treeWidth = 320,
+  treeWidth: initialTreeWidth = 320,
+  minTreeWidth = DEFAULT_MIN_TREE_WIDTH,
   className,
   style,
   children,
@@ -31,6 +37,7 @@ export function Waterfall({
   const [element, setElement] = useState<HTMLDivElement | null>(null)
   const [width, setWidth] = useState(0)
   const [height, setHeight] = useState(0)
+  const [treeWidth, setTreeWidth] = useState(initialTreeWidth)
   const ref = useCallback((node: HTMLDivElement | null) => setElement(node), [])
 
   useEffect(() => {
@@ -46,12 +53,27 @@ export function Waterfall({
     return () => observer.disconnect()
   }, [element])
 
+  // Before the container is measured, `width` is 0 — clamping against it would floor the tree at
+  // `minTreeWidth` for a frame. Leave it unclamped until there's a real container width to clamp against.
+  const maxTreeWidth = width > 0 ? Math.max(minTreeWidth, width - MIN_LANE_WIDTH) : treeWidth
+  const clampedTreeWidth = Math.min(Math.max(treeWidth, minTreeWidth), maxTreeWidth)
+
   const [start, end] = window
   const origin = bounds[0]
   const scale = useMemo(
-    () => createTimeScale([start, end], Math.max(0, width - treeWidth), origin),
-    [start, end, width, treeWidth, origin]
+    () => createTimeScale([start, end], Math.max(0, width - clampedTreeWidth), origin),
+    [start, end, width, clampedTreeWidth, origin]
   )
+
+  const resizeTo = useCallback(
+    (clientX: number) => {
+      if (!element) return
+      setTreeWidth(clientX - element.getBoundingClientRect().left)
+    },
+    [element]
+  )
+
+  const nudge = useCallback((delta: number) => setTreeWidth((current) => current + delta), [])
 
   return (
     <WaterfallContext.Provider value={scale}>
@@ -59,12 +81,12 @@ export function Waterfall({
         ref={ref}
         data-trace-waterfall
         className={cn(
-          'isolate flex min-h-0 flex-col overflow-hidden bg-surface-100 text-sm text-foreground',
+          'relative isolate flex min-h-0 flex-col overflow-hidden bg-surface-100 text-sm text-foreground',
           className
         )}
         style={
           {
-            '--trace-tree-width': `${treeWidth}px`,
+            '--trace-tree-width': `${clampedTreeWidth}px`,
             '--trace-ruler-height': '28px',
             '--trace-waterfall-height': `${height}px`,
             ...style,
@@ -73,8 +95,75 @@ export function Waterfall({
         {...props}
       >
         {children}
+        <TreeResizeHandle
+          width={clampedTreeWidth}
+          min={minTreeWidth}
+          max={maxTreeWidth}
+          onResize={resizeTo}
+          onNudge={nudge}
+        />
       </div>
     </WaterfallContext.Provider>
+  )
+}
+
+/**
+ * Spans the full height of the waterfall (header through rows) since it's an absolutely
+ * positioned sibling of the Ruler/Grid/Cursor/Rows inside the same relatively positioned
+ * container, rather than scoped to any one of them.
+ */
+function TreeResizeHandle({
+  width,
+  min,
+  max,
+  onResize,
+  onNudge,
+}: {
+  width: number
+  min: number
+  max: number
+  onResize: (clientX: number) => void
+  onNudge: (delta: number) => void
+}) {
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.buttons !== 1) return
+    onResize(event.clientX)
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'ArrowLeft') onNudge(-RESIZE_STEP)
+    else if (event.key === 'ArrowRight') onNudge(RESIZE_STEP)
+    else if (event.key === 'Home') onNudge(min - width)
+    else if (event.key === 'End') onNudge(max - width)
+    else return
+    event.preventDefault()
+  }
+
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize span column"
+      aria-valuenow={Math.round(width)}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      tabIndex={0}
+      data-trace-tree-resize
+      className="group absolute inset-y-0 left-(--trace-tree-width) z-10 flex w-2.5 -translate-x-1/2 cursor-col-resize touch-none select-none items-stretch justify-center focus:outline-none"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onKeyDown={handleKeyDown}
+    >
+      <div
+        aria-hidden
+        className="w-px bg-border transition-colors group-hover:bg-foreground-muted group-focus-visible:bg-foreground-muted group-active:bg-foreground-muted"
+      />
+    </div>
   )
 }
 
