@@ -27,6 +27,17 @@ export const IS_STAGING_OR_LOCAL =
   process.env.NEXT_PUBLIC_ENVIRONMENT === 'local'
 
 /**
+ * True on hosted staging and Vercel preview deployments only. Never true for
+ * production, local dev, self-hosted, or the Nimbus flavor.
+ */
+export const IS_STAGING_OR_PREVIEW =
+  IS_PLATFORM &&
+  process.env.NEXT_PUBLIC_IS_NIMBUS === undefined &&
+  process.env.NEXT_PUBLIC_ENVIRONMENT !== 'prod' &&
+  (process.env.NEXT_PUBLIC_ENVIRONMENT === 'staging' ||
+    process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview')
+
+/**
  * Base URL for the internal Admin Studio tool (kept out of source since this
  * repo is public).
  */
