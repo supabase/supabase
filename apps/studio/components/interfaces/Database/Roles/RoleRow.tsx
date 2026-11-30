@@ -1,297 +1,124 @@
-import { zodResolver } from '@hookform/resolvers/zod'
-import { ChevronUpIcon, KeyRoundIcon, MoreVerticalIcon, TrashIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { useForm, useWatch, type SubmitHandler } from 'react-hook-form'
-import { toast } from 'sonner'
+import { KeyRoundIcon, MoreVerticalIcon, TrashIcon } from 'lucide-react'
+import type { Ref } from 'react'
 import {
   Button,
-  cn,
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuTrigger,
-  Form,
-  FormControl,
-  FormField,
-  Switch,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
+  TableCell,
+  TableRow,
 } from 'ui'
-import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
-import * as z from 'zod'
 
-import { ResetRolePasswordDialog } from './ResetRolePasswordDialog'
-import { RolePasswordField } from './RolePasswordField'
-import { ROLE_PERMISSIONS, SYSTEM_ROLES } from './Roles.constants'
-import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip'
-import { useDatabaseRoleUpdateMutation } from '@/data/database-roles/database-role-update-mutation'
+import { SYSTEM_ROLES } from './Roles.constants'
+import { StateDot } from '@/components/ui/StateDot'
 import type { PgRole } from '@/data/database-roles/database-roles-query'
-import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 interface RoleRowProps {
   role: PgRole
   disabled?: boolean
-  onSelectDelete: (role: string) => void
+  rowRef?: Ref<HTMLTableRowElement>
+  onSelectEdit: (roleId: string) => void
+  onSelectResetPassword: (roleId: string) => void
+  onSelectDelete: (roleId: string) => void
 }
 
-const permissionSchema = z.boolean().optional()
-const formSchema = z.object({
-  ...Object.keys(ROLE_PERMISSIONS).reduce(
-    (acc, key) => ({
-      ...acc,
-      [key]: permissionSchema,
-    }),
-    {} as Record<keyof typeof ROLE_PERMISSIONS, z.ZodBoolean>
-  ),
-  password: z.string(),
-})
-
-// The password is never loaded from the role, so the field always starts empty
-const getFormValues = (role: PgRole) => ({ ...role, password: '' })
-
-export const RoleRow = ({ role, disabled = false, onSelectDelete }: RoleRowProps) => {
+export const RoleRow = ({
+  role,
+  disabled = false,
+  rowRef,
+  onSelectEdit,
+  onSelectResetPassword,
+  onSelectDelete,
+}: RoleRowProps) => {
   const isSystemRole = SYSTEM_ROLES.some((name) => name === role.name)
   const canResetPassword = !isSystemRole && role.canLogin
-  const { data: project } = useSelectedProjectQuery()
-  const [isExpanded, setIsExpanded] = useState(false)
-  const [isResetPasswordOpen, setIsResetPasswordOpen] = useState(false)
-  const { mutate: updateDatabaseRole, isPending: isUpdating } = useDatabaseRoleUpdateMutation()
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: getFormValues(role),
-  })
+  const resetDescriptionId = `role-reset-description-${role.id}`
+  const deleteDescriptionId = `role-delete-description-${role.id}`
 
-  const { reset, formState } = form
-  const { isDirty } = formState
-  const canLogin = useWatch({ control: form.control, name: 'canLogin' })
-  // Only a role that is gaining login here can be given a password
-  const canSetPassword = !disabled && !role.canLogin && canLogin
-
-  useEffect(() => {
-    reset(getFormValues(role))
-  }, [role, reset])
-
-  const onSaveChanges: SubmitHandler<z.infer<typeof formSchema>> = async ({
-    password,
-    ...values
-  }) => {
-    if (!project) return console.error('Project is required')
-
-    const changed = Object.fromEntries(
-      Object.entries(values).filter(([k, v]) => {
-        const key = k as keyof PgRole
-        return v !== role[key]
-      })
-    )
-    // An empty password is omitted so the role gains login without one
-    const payload =
-      !role.canLogin && values.canLogin && password.length > 0 ? { ...changed, password } : changed
-
-    if (Object.keys(payload).length === 0) {
-      // No actual changes to persist; avoid sending an empty update payload
-      reset(getFormValues(role))
-      return
-    }
-
-    updateDatabaseRole(
-      {
-        projectRef: project.ref,
-        connectionString: project.connectionString,
-        id: role.id,
-        payload,
-      },
-      {
-        onSuccess: () => {
-          toast.success(`Successfully updated role "${role.name}"`)
-          reset({ ...values, password: '' })
-        },
-      }
-    )
-  }
-
-  const formId = `role-update-form-${role.id}`
+  const openEditor = () => onSelectEdit(role.id.toString())
 
   return (
-    <Collapsible
-      open={isExpanded}
-      className={cn(
-        'bg-surface-100',
-        'hover:bg-overlay-hover',
-        'data-open:bg-selection',
-        'border-default hover:border-strong',
-        'data-open:border-strong',
-        'data-open:pb-px col-span-12 mx-auto',
-        '-space-y-px overflow-hidden',
-        'border border-t-0 first:border-t first:mt-0! hover:border-t hover:-mt-px shadow-sm transition hover:z-50',
-        'first:rounded-tl first:rounded-tr',
-        'last:rounded-bl last:rounded-br'
-      )}
+    <TableRow
+      ref={rowRef}
+      tabIndex={0}
+      aria-haspopup="dialog"
+      className="cursor-pointer focus-inset"
+      onClick={(event) => {
+        if (
+          event.target instanceof Element &&
+          event.currentTarget.contains(event.target) &&
+          !event.target.closest('button')
+        ) {
+          openEditor()
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault()
+          openEditor()
+        }
+      }}
     >
-      <div className={cn('flex items-center relative', !disabled && 'pr-(--card-padding-x)')}>
-        <CollapsibleTrigger asChild>
-          <button
-            id={`collapsible-trigger-${role.id}`}
-            type="button"
-            tabIndex={0}
-            className="group flex w-full items-center justify-between rounded-sm py-3 px-card text-foreground"
-            onClick={(event) => {
-              event.preventDefault()
-              event.stopPropagation()
-              setIsExpanded(!isExpanded)
-            }}
-          >
-            <div className="flex items-start space-x-3">
-              <ChevronUpIcon
-                className="text-border-stronger transition data-open-parent:rotate-0 data-closed-parent:rotate-180"
-                strokeWidth={2}
-                width={14}
-              />
-              <div className="space-x-2 flex items-center">
-                <p className="text-left text-sm">{role.name}</p>
-                <p className="text-left text-sm text-foreground-light">(ID: {role.id})</p>
-              </div>
-            </div>
-            <div className="flex items-center space-x-4">
-              {role.activeConnections > 0 && (
-                <div className="relative h-2 w-2">
-                  <span className="flex h-2 w-2">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-default opacity-75"></span>
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-default opacity-75"></span>
-                  </span>
-                </div>
-              )}
-              <p
-                className={cn(
-                  `text-sm`,
-                  role.activeConnections > 0 ? 'text-foreground' : 'text-foreground-light'
-                )}
-              >
-                {role.activeConnections} connections
-              </p>
-            </div>
-          </button>
-        </CollapsibleTrigger>
+      <TableCell className="whitespace-normal wrap-anywhere">
+        <StateDot
+          variant={role.activeConnections > 0 ? 'success' : 'default'}
+          isPulsing={role.activeConnections > 0}
+          className={
+            role.activeConnections === 0 ? 'gap-x-3 [&>:first-child]:opacity-40' : 'gap-x-3'
+          }
+        >
+          {role.name}
+        </StateDot>
+      </TableCell>
+      <TableCell className="pr-0 text-right tabular-nums">{role.activeConnections}</TableCell>
+      <TableCell className="text-right">
         {!disabled && (
           <DropdownMenu>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    className="px-1"
-                    icon={<MoreVerticalIcon />}
-                    aria-label={`${role.name} actions`}
-                  />
-                </DropdownMenuTrigger>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">More options</TooltipContent>
-            </Tooltip>
-            <DropdownMenuContent side="bottom" align="end" className="w-[160px]">
-              <DropdownMenuItemTooltip
-                className="space-x-2"
-                disabled={!canResetPassword}
-                tooltip={{
-                  content: {
-                    side: 'left',
-                    text: isSystemRole
-                      ? `The ${role.name} role is a system role and its password cannot be reset here`
-                      : `The ${role.name} role cannot log in. Turn on "User can login" to set a password`,
-                  },
-                }}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  setIsResetPasswordOpen(true)
-                }}
-              >
-                <KeyRoundIcon size="14" strokeWidth={2} />
-                <p>Reset password</p>
-              </DropdownMenuItemTooltip>
-              <DropdownMenuItemTooltip
-                className="space-x-2"
+            <DropdownMenuTrigger asChild>
+              <Button size="tiny" icon={<MoreVerticalIcon />} aria-label={`${role.name} actions`} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="bottom" align="end" className="w-auto min-w-48 max-w-56">
+              {role.canLogin && (
+                <DropdownMenuItem
+                  className="items-start gap-x-2"
+                  disabled={!canResetPassword}
+                  aria-label="Reset password"
+                  aria-describedby={!canResetPassword ? resetDescriptionId : undefined}
+                  onSelect={() => onSelectResetPassword(role.id.toString())}
+                >
+                  <KeyRoundIcon size={14} className="mt-0.5 shrink-0" />
+                  <div>
+                    <span>Reset password</span>
+                    {!canResetPassword && (
+                      <p id={resetDescriptionId} className="text-xs text-foreground-light">
+                        System role passwords cannot be reset here.
+                      </p>
+                    )}
+                  </div>
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem
+                className="items-start gap-x-2"
                 disabled={isSystemRole}
-                tooltip={{
-                  content: {
-                    side: 'left',
-                    text: `The ${role.name} role is a system role and cannot be deleted`,
-                  },
-                }}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  onSelectDelete(role.id.toString())
-                }}
+                aria-label="Delete"
+                aria-describedby={isSystemRole ? deleteDescriptionId : undefined}
+                onSelect={() => onSelectDelete(role.id.toString())}
               >
-                <TrashIcon className="text-red-800" size="14" strokeWidth={2} />
-                <p>Delete</p>
-              </DropdownMenuItemTooltip>
+                <TrashIcon size={14} className="mt-0.5 shrink-0" />
+                <div>
+                  <span>Delete</span>
+                  {isSystemRole && (
+                    <p id={deleteDescriptionId} className="text-xs text-foreground-light">
+                      System roles cannot be deleted.
+                    </p>
+                  )}
+                </div>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-      </div>
-      <CollapsibleContent>
-        <Form {...form}>
-          <form
-            id={formId}
-            onSubmit={form.handleSubmit(onSaveChanges)}
-            className="group border-t border-default bg-surface-100 py-6 px-5 md:px-20 text-foreground"
-          >
-            <div className="py-4 space-y-[9px]">
-              {(Object.keys(ROLE_PERMISSIONS) as (keyof typeof ROLE_PERMISSIONS)[]).map(
-                (permission) => (
-                  <FormField
-                    key={permission}
-                    control={form.control}
-                    name={permission}
-                    disabled={disabled || ROLE_PERMISSIONS[permission].disabled}
-                    render={({ field }) => (
-                      <FormItemLayout
-                        id={`${role.id}-${permission}`}
-                        layout="flex"
-                        label={ROLE_PERMISSIONS[permission].description}
-                      >
-                        <FormControl>
-                          <Switch
-                            id={`${role.id}-${permission}`}
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                            disabled={disabled || ROLE_PERMISSIONS[permission].disabled}
-                          />
-                        </FormControl>
-                      </FormItemLayout>
-                    )}
-                  />
-                )
-              )}
-            </div>
-            {canSetPassword && (
-              <div className="py-4">
-                <RolePasswordField isExistingRole />
-              </div>
-            )}
-            {!disabled && (
-              <div className="py-4 flex items-center space-x-2 justify-end">
-                <Button disabled={!isDirty || isUpdating} onClick={() => reset()}>
-                  Cancel
-                </Button>
-                <Button
-                  variant="primary"
-                  type="submit"
-                  disabled={!isDirty || isUpdating}
-                  loading={isUpdating}
-                >
-                  Save
-                </Button>
-              </div>
-            )}
-          </form>
-        </Form>
-      </CollapsibleContent>
-      <ResetRolePasswordDialog
-        role={role}
-        open={isResetPasswordOpen}
-        onOpenChange={setIsResetPasswordOpen}
-      />
-    </Collapsible>
+      </TableCell>
+    </TableRow>
   )
 }

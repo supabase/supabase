@@ -796,14 +796,15 @@ test.describe('Database', () => {
       await rolesLoadWait
 
       // filter between active and all roles
-      await page.getByRole('button', { name: 'Active roles' }).click()
-      await expect(page.getByRole('button', { name: 'supabase_admin' })).toBeVisible()
-      await expect(page.getByRole('button', { name: 'authenticator' })).toBeVisible()
+      await page.getByRole('button', { name: 'All roles' }).click()
+      await page.getByRole('menuitemradio', { name: 'Active roles only' }).click()
+      await expect(page.getByRole('row', { name: /supabase_admin/ })).toBeVisible()
+      await expect(page.getByRole('row', { name: /authenticator/ })).toBeVisible()
 
       // filter by querying
-      await page.getByRole('textbox', { name: 'Search for a role' }).fill('supabase')
-      await expect(page.getByRole('button', { name: 'supabase_admin' })).toBeVisible()
-      await expect(page.getByRole('button', { name: 'authenticator' })).not.toBeVisible()
+      await page.getByRole('textbox', { name: 'Search roles' }).fill('supabase')
+      await expect(page.getByRole('row', { name: /supabase_admin/ })).toBeVisible()
+      await expect(page.getByRole('row', { name: /authenticator/ })).not.toBeVisible()
     })
 
     test('CRUD operations works as expected', async ({ page, ref }) => {
@@ -820,11 +821,15 @@ test.describe('Database', () => {
       await databaseRolesWait
 
       // delete role if exists
-      const exists = (await page.getByRole('button', { name: databaseRoleName }).count()) > 0
+      const exists =
+        (await page.getByRole('row', { name: new RegExp(databaseRoleName) }).count()) > 0
       if (exists) {
         await page.getByRole('button', { name: `${databaseRoleName} actions` }).click()
         await page.getByRole('menuitem', { name: 'Delete' }).click()
-        await page.getByRole('button', { name: 'Submit' }).click()
+        await page
+          .getByRole('alertdialog', { name: 'Delete role' })
+          .getByRole('button', { name: 'Delete role', exact: true })
+          .click()
         await expect(
           page.getByText(`Successfully deleted role`),
           'Delete confirmation toast should be visible'
@@ -833,10 +838,10 @@ test.describe('Database', () => {
 
       // create new role
       await page.getByRole('button', { name: 'Add role' }).click()
-      await page.getByRole('textbox', { name: 'Name' }).fill(databaseRoleName)
-      await page.getByRole('switch').nth(0).click()
-      await page.getByRole('switch').nth(1).click()
-      await page.getByRole('switch').nth(2).click()
+      await page.getByRole('textbox', { name: 'Role name' }).fill(databaseRoleName)
+      await page.getByRole('switch', { name: 'Can log in', exact: true }).click()
+      await page.getByRole('switch', { name: 'Can create roles', exact: true }).click()
+      await page.getByRole('switch', { name: 'Can create databases', exact: true }).click()
 
       // the password field only shows once login is enabled
       const passwordInput = page.getByLabel('Password', { exact: true })
@@ -845,7 +850,7 @@ test.describe('Database', () => {
       await expect(passwordInput, 'Generated password should fill the field').not.toHaveValue('')
       await expect(page.getByText('Password generated')).toBeAttached()
 
-      await page.getByRole('button', { name: 'Save' }).click()
+      await page.getByRole('button', { name: 'Create role' }).click()
       await expect(
         page.getByText(`Successfully created new role: ${databaseRoleName}`),
         'Create confirmation toast should be visible'
@@ -855,7 +860,10 @@ test.describe('Database', () => {
       await page.getByRole('button', { name: `${databaseRoleName} actions` }).click()
       await page.getByRole('menuitem', { name: 'Delete' }).click()
       const roleDeleteWait = createApiResponseWaiter(page, 'pg-meta', ref, 'query?key=roles-delete')
-      await page.getByRole('button', { name: 'Submit' }).click()
+      await page
+        .getByRole('alertdialog', { name: 'Delete role' })
+        .getByRole('button', { name: 'Delete role', exact: true })
+        .click()
       await roleDeleteWait
       await expect(
         page.getByText(`Successfully deleted role`),

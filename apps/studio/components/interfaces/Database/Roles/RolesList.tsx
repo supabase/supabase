@@ -1,19 +1,35 @@
 import { partition, sortBy } from 'lodash'
-import { PlusIcon, SearchIcon, XIcon } from 'lucide-react'
+import { ChevronDownIcon, PlusIcon, SearchIcon, XIcon } from 'lucide-react'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefCallback } from 'react'
 import { toast } from 'sonner'
-import { Badge, Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+  InputGroupButton,
+} from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
-import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
 
-import { CreateRolePanel } from './CreateRolePanel'
-import { RoleRow } from './RoleRow'
-import { RoleRowSkeleton } from './RoleRowSkeleton'
+import { CreateRoleDialog } from './CreateRoleDialog'
+import { ResetRolePasswordDialog } from './ResetRolePasswordDialog'
+import { RolePermissionsDialog } from './RolePermissionsDialog'
 import { isSupabaseManagedRole } from './Roles.utils'
+import { RolesTable } from './RolesTable'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
-import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { Shortcut } from '@/components/ui/Shortcut'
+import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { SparkBar } from '@/components/ui/SparkBar'
 import { useDatabaseRoleDeleteMutation } from '@/data/database-roles/database-role-delete-mutation'
 import { useDatabaseRolesQuery } from '@/data/database-roles/database-roles-query'
@@ -28,8 +44,13 @@ export const RolesList = () => {
   const { data: project } = useSelectedProjectQuery()
 
   const [filterString, setFilterString] = useState('')
-  const [filterType, setFilterType] = useState<'all' | 'active'>('all')
+  const [hasActiveConnections, setHasActiveConnections] = useState(false)
+  const [permissionsRoleId, setPermissionsRoleId] = useState<string | null>(null)
+  const [isPermissionsOpen, setIsPermissionsOpen] = useState(false)
+  const [resetPasswordRoleId, setResetPasswordRoleId] = useState<string | null>(null)
+  const [isResetPasswordOpen, setIsResetPasswordOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
+  const rowRefs = useRef(new Map<string, HTMLTableRowElement>())
 
   const { can: canUpdateRoles } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.DATABASE_WRITE)
 
@@ -42,10 +63,12 @@ export const RolesList = () => {
     { label: 'Search roles' }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
+  const resetFilters = () => {
     setFilterString('')
-    setFilterType('all')
-  })
+    setHasActiveConnections(false)
+  }
+
+  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, resetFilters)
 
   const { data: maxConnData } = useMaxConnectionsQuery({
     projectRef: project?.ref,
@@ -63,7 +86,7 @@ export const RolesList = () => {
   })
 
   const {
-    mutate: deleteDatabaseRole,
+    mutateAsync: deleteDatabaseRole,
     isPending: isDeleting,
     isSuccess: isSuccessDelete,
   } = useDatabaseRoleDeleteMutation({
@@ -80,26 +103,54 @@ export const RolesList = () => {
 
   const [selectedRoleIdToDelete, setSelectedRoleIdToDelete] = useQueryState('delete', parseAsString)
   const roles = sortBy(data ?? [], (r) => r.name.toLocaleLowerCase())
-  const roleToDelete = roles?.find((role) => role.id.toString() === selectedRoleIdToDelete)
+  const roleToDelete = roles.find((role) => role.id.toString() === selectedRoleIdToDelete)
+  // Keep dialogs on the unfiltered list so Active roles / search cannot unmount them mid-edit
+  const permissionsRole = roles.find((role) => role.id.toString() === permissionsRoleId)
+  const resetPasswordRole = roles.find((role) => role.id.toString() === resetPasswordRoleId)
 
   const filteredRoles = (
-    filterType === 'active' ? roles.filter((role) => role.activeConnections > 0) : roles
-  ).filter((role) => role.name.includes(filterString))
+    hasActiveConnections ? roles.filter((role) => role.activeConnections > 0) : roles
+  ).filter((role) => role.name.toLowerCase().includes(filterString.toLowerCase()))
   const [supabaseRoles, otherRoles] = partition(filteredRoles, isSupabaseManagedRole)
+  const hasFilters = filterString.length > 0 || hasActiveConnections
 
-  const totalActiveConnections = roles
-    .map((role) => role.activeConnections)
-    .reduce((a, b) => a + b, 0)
-  // order the roles with active connections by number of connections, most connections first
-  const rolesWithActiveConnections = sortBy(
-    roles.filter((role) => role.activeConnections > 0),
-    (r) => -r.activeConnections
-  )
+  const totalActiveConnections = roles.reduce((total, role) => total + role.activeConnections, 0)
+
+  const getRowRef = useCallback((roleId: string): RefCallback<HTMLTableRowElement> => {
+    return (node) => {
+      if (node) rowRefs.current.set(roleId, node)
+      else rowRefs.current.delete(roleId)
+    }
+  }, [])
+
+  const openPermissions = (roleId: string) => {
+    setPermissionsRoleId(roleId)
+    setIsPermissionsOpen(true)
+  }
+
+  const openResetPassword = (roleId: string) => {
+    setResetPasswordRoleId(roleId)
+    setIsResetPasswordOpen(true)
+  }
+
+  useEffect(() => {
+    if (permissionsRoleId && !permissionsRole) {
+      setPermissionsRoleId(null)
+      setIsPermissionsOpen(false)
+    }
+  }, [permissionsRoleId, permissionsRole])
+
+  useEffect(() => {
+    if (resetPasswordRoleId && !resetPasswordRole) {
+      setResetPasswordRoleId(null)
+      setIsResetPasswordOpen(false)
+    }
+  }, [resetPasswordRoleId, resetPasswordRole])
 
   const deleteRole = async () => {
     if (!project) return console.error('Project is required')
     if (!roleToDelete) return console.error('Failed to delete role: role is missing')
-    deleteDatabaseRole({
+    await deleteDatabaseRole({
       projectRef: project.ref,
       connectionString: project.connectionString,
       id: roleToDelete.id,
@@ -115,97 +166,61 @@ export const RolesList = () => {
 
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center space-x-4">
+      <div className="mb-8 flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex flex-wrap items-center gap-2">
           <Input
             ref={searchInputRef}
             size="tiny"
-            className="w-52"
-            placeholder="Search for a role"
+            containerClassName="w-52 max-w-full"
+            className="min-w-0"
+            aria-label="Search roles"
+            placeholder="Search roles"
             icon={<SearchIcon />}
             value={filterString}
             onChange={(event) => setFilterString(event.target.value)}
             onKeyDown={onSearchInputEscape(filterString, setFilterString)}
             actions={
               filterString && (
-                <Button
-                  size="tiny"
-                  variant="text"
+                <InputGroupButton
+                  aria-label="Clear search"
                   onClick={() => setFilterString('')}
-                  className="px-1 mr-1"
-                >
-                  <XIcon size={12} strokeWidth={2} />
-                </Button>
+                  icon={<XIcon />}
+                />
               )
             }
           />
-          <div className="flex items-center border border-strong rounded-full w-min h-[26px]">
-            <button
-              tabIndex={0}
-              className={cn(
-                'text-xs w-[80px] h-full text-center rounded-l-full flex items-center justify-center transition',
-                filterType === 'all'
-                  ? 'bg-overlay-hover text-foreground'
-                  : 'hover:bg-surface-200 text-foreground-light'
-              )}
-              onClick={() => setFilterType('all')}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="tiny"
+                variant={hasActiveConnections ? 'default' : 'dashed'}
+                iconRight={<ChevronDownIcon />}
+              >
+                {hasActiveConnections ? 'Active roles only' : 'All roles'}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-auto min-w-0 whitespace-nowrap">
+              <DropdownMenuRadioGroup
+                value={hasActiveConnections ? 'active' : 'all'}
+                onValueChange={(value) => setHasActiveConnections(value === 'active')}
+              >
+                <DropdownMenuRadioItem value="all">All roles</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="active">Active roles only</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {hasFilters && (
+            <ShortcutTooltip
+              shortcutId={SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS}
+              label="Clear filters"
             >
-              All roles
-            </button>
-            <div className="h-full w-px border-r border-strong"></div>
-            <button
-              tabIndex={0}
-              className={cn(
-                'text-xs w-[80px] h-full text-center rounded-r-full flex items-center justify-center transition',
-                filterType === 'active'
-                  ? 'bg-overlay-hover text-foreground'
-                  : 'hover:bg-surface-200 text-foreground-light'
-              )}
-              onClick={() => setFilterType('active')}
-            >
-              Active roles
-            </button>
-          </div>
+              <Button size="tiny" variant="text" onClick={resetFilters}>
+                Clear filters
+              </Button>
+            </ShortcutTooltip>
+          )}
         </div>
-        <div className="flex items-center space-x-6">
-          <Tooltip>
-            <TooltipTrigger>
-              <div className="w-44">
-                <SparkBar
-                  type="horizontal"
-                  // if the maxConnectionLimit is undefined, set totalActiveConnections so that
-                  // the width of the bar is set to 100%
-                  max={maxConnectionLimit || totalActiveConnections}
-                  value={totalActiveConnections}
-                  barClass={
-                    maxConnectionLimit === 0 || maxConnectionLimit === undefined
-                      ? 'bg-foreground'
-                      : totalActiveConnections > 0.9 * maxConnectionLimit
-                        ? 'bg-destructive'
-                        : totalActiveConnections > 0.75 * maxConnectionLimit
-                          ? 'bg-warning'
-                          : undefined
-                  }
-                  labelTop={
-                    Number.isInteger(maxConnectionLimit)
-                      ? `${totalActiveConnections}/${maxConnectionLimit}`
-                      : `${totalActiveConnections}`
-                  }
-                  labelTopClass="text-xs"
-                  labelBottom="Active connections"
-                  labelBottomClass="text-xs"
-                />
-              </div>
-            </TooltipTrigger>
-            <TooltipContent align="start" side="bottom" className="space-y-1">
-              <p className="text-foreground-light pr-2">Connections by roles:</p>
-              {rolesWithActiveConnections.map((role) => (
-                <div key={role.id}>
-                  {role.name}: {role.activeConnections}
-                </div>
-              ))}
-            </TooltipContent>
-          </Tooltip>
+        <div>
           {canUpdateRoles ? (
             <Shortcut
               id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
@@ -239,70 +254,142 @@ export const RolesList = () => {
         </div>
       </div>
 
-      <div className="space-y-4">
-        <section aria-labelledby="supabase-service-roles">
-          <div className="bg-surface-100 border border-default px-card py-3 rounded-t flex items-center space-x-4">
-            <h2 id="supabase-service-roles" className="text-sm text-foreground-light">
-              Roles managed by Supabase
-            </h2>
-            <Badge variant="success">Protected</Badge>
-          </div>
-
-          {isLoading
-            ? Array.from({ length: 5 }).map((_, i) => <RoleRowSkeleton key={i} index={i} />)
-            : supabaseRoles.map((role) => (
-                <RoleRow
-                  disabled
-                  key={role.id}
-                  role={role}
-                  onSelectDelete={setSelectedRoleIdToDelete}
-                />
-              ))}
-        </section>
-
-        <section aria-labelledby="project-database-roles">
-          <div className="bg-surface-100 border border-default px-card py-3 rounded-t">
-            <div className="space-y-1">
-              <h2 id="project-database-roles" className="text-sm text-foreground-light">
+      <div className="space-y-10">
+        {(isLoading || otherRoles.length > 0) && (
+          <section aria-labelledby="project-database-roles" className="space-y-4">
+            <div className="space-y-0.5">
+              <h2 id="project-database-roles" className="text-lg font-medium">
                 Project database roles
               </h2>
-              <p className="text-xs text-foreground-lighter">
-                Includes the <code>postgres</code> administrator role and custom roles.
+              <p className="text-sm text-foreground-light">
+                Roles for your applications and database administration.
               </p>
             </div>
-          </div>
+            <RolesTable
+              label="Project database roles"
+              roles={otherRoles}
+              isLoading={isLoading}
+              disabled={!canUpdateRoles}
+              getRowRef={getRowRef}
+              onSelectEdit={openPermissions}
+              onSelectResetPassword={openResetPassword}
+              onSelectDelete={setSelectedRoleIdToDelete}
+            />
+          </section>
+        )}
 
-          {isLoading
-            ? Array.from({ length: 3 }).map((_, i) => <RoleRowSkeleton key={i} index={i} />)
-            : otherRoles.map((role) => (
-                <RoleRow
-                  key={role.id}
-                  disabled={!canUpdateRoles}
-                  role={role}
-                  onSelectDelete={setSelectedRoleIdToDelete}
-                />
-              ))}
-        </section>
+        {(isLoading || supabaseRoles.length > 0) && (
+          <section aria-labelledby="supabase-managed-roles" className="space-y-4">
+            <div className="space-y-0.5">
+              <h2 id="supabase-managed-roles" className="text-lg font-medium">
+                Roles managed by Supabase
+              </h2>
+              <p className="text-sm text-foreground-light">
+                Roles for Supabase services and partner integrations.
+              </p>
+            </div>
+            <RolesTable
+              label="Roles managed by Supabase"
+              roles={supabaseRoles}
+              isLoading={isLoading}
+              disabled
+              getRowRef={getRowRef}
+              onSelectEdit={openPermissions}
+              onSelectResetPassword={openResetPassword}
+              onSelectDelete={setSelectedRoleIdToDelete}
+            />
+          </section>
+        )}
       </div>
 
-      {filterString.length > 0 && filteredRoles.length === 0 && (
-        <NoSearchResults searchString={filterString} onResetFilter={() => setFilterString('')} />
+      {isSuccess && filteredRoles.length === 0 && (
+        <RolesTable
+          label="Database roles"
+          roles={[]}
+          isLoading={false}
+          disabled={!canUpdateRoles}
+          onSelectEdit={openPermissions}
+          onSelectResetPassword={openResetPassword}
+          onSelectDelete={setSelectedRoleIdToDelete}
+          emptyDescription={
+            filterString
+              ? `Your search for “${filterString}” did not return any results`
+              : 'No roles have active connections.'
+          }
+        />
       )}
 
-      <CreateRolePanel visible={isCreatingRole} onClose={() => setIsCreatingRole(false)} />
+      {isSuccess && (
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-4 text-xs text-foreground-muted">
+          <div className="flex flex-col flex-wrap items-center gap-3">
+            {!!maxConnectionLimit && maxConnectionLimit > 0 && (
+              <div aria-hidden className="w-40">
+                <SparkBar
+                  type="horizontal"
+                  max={maxConnectionLimit}
+                  value={Math.min(totalActiveConnections, maxConnectionLimit)}
+                />
+              </div>
+            )}
+            <p className="tabular-nums">
+              {maxConnectionLimit
+                ? `${totalActiveConnections} of ${maxConnectionLimit} connections in use`
+                : `${totalActiveConnections} connections in use`}
+            </p>
+          </div>
+        </div>
+      )}
 
-      <ConfirmationModal
-        visible={!!roleToDelete}
-        loading={isDeleting}
-        onCancel={() => setSelectedRoleIdToDelete(null)}
-        title={`Confirm to delete role "${roleToDelete?.name}"`}
-        onConfirm={deleteRole}
+      <CreateRoleDialog open={isCreatingRole} onClose={() => setIsCreatingRole(false)} />
+
+      {permissionsRole && (
+        <RolePermissionsDialog
+          role={permissionsRole}
+          open={isPermissionsOpen}
+          disabled={isSupabaseManagedRole(permissionsRole) || !canUpdateRoles}
+          onRestoreFocus={() => {
+            const row = rowRefs.current.get(String(permissionsRole.id))
+            if (row) row.focus()
+            else searchInputRef.current?.focus()
+          }}
+          onOpenChange={setIsPermissionsOpen}
+        />
+      )}
+
+      {resetPasswordRole && (
+        <ResetRolePasswordDialog
+          role={resetPasswordRole}
+          open={isResetPasswordOpen}
+          onOpenChange={setIsResetPasswordOpen}
+        />
+      )}
+
+      <AlertDialog
+        open={!!roleToDelete}
+        onOpenChange={(open) => {
+          if (!open && !isDeleting) setSelectedRoleIdToDelete(null)
+        }}
       >
-        <p className="text-sm">
-          This will automatically revoke any membership of this role in other roles, and this action
-          cannot be undone.
-        </p>
-      </ConfirmationModal>
+        <AlertDialogContent
+          onEscapeKeyDown={(event) => {
+            if (isDeleting) event.preventDefault()
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete role</AlertDialogTitle>
+            <AlertDialogDescription>
+              Deleting “{roleToDelete?.name}” also revokes its membership in other roles. This
+              cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction variant="danger" loading={isDeleting} onClick={deleteRole}>
+              Delete role
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   )
 }

@@ -35,9 +35,7 @@ function DatabaseRoles() {
         <PageHeaderMeta>
           <PageHeaderSummary>
             <PageHeaderTitle>Database Roles</PageHeaderTitle>
-            <PageHeaderDescription>
-              Manage access control to your database through users, groups, and permissions
-            </PageHeaderDescription>
+            <PageHeaderDescription>Manage roles and permissions.</PageHeaderDescription>
           </PageHeaderSummary>
         </PageHeaderMeta>
       </PageHeader>
