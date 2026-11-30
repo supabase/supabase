@@ -17,7 +17,7 @@ import { useOAuthAppRevokeMutation } from '@/data/oauth-apps/oauth-apps-revoke-m
 
 export interface OAuthAppsRevokeDialogProps extends ComponentProps<typeof AlertDialogContent> {
   approval?: OAuthApproval
-  onClose: () => void
+  onClose: (revoked: boolean) => void
 }
 
 export const OAuthAppsRevokeDialogContent = ({
@@ -37,7 +37,7 @@ export const OAuthAppsRevokeDialogContent = ({
   } = useOAuthAppRevokeMutation({
     onSuccess: () => {
       toast.success(`Revoked access for ${approval?.attributes.app.name}`)
-      onClose()
+      onClose(true)
     },
     onError: () => {
       // Do nothing, we just want to avoid the default toast.

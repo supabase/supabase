@@ -36,14 +36,18 @@ export const OAuthAppsAuthorizedRow = ({
   const menuTriggerRef = useRef<HTMLButtonElement | null>(null)
   const returnFocusRef = useRef<HTMLButtonElement | null>(null)
 
-  const handleCloseAccess = () => {
+  const handleCloseAccess = (revoked: boolean) => {
     setDialogContent(null)
     // Wait for the closing surface to finish restoring its own focus.
     setTimeout(() => {
-      const trigger = returnFocusRef.current
-      if (trigger?.isConnected) trigger.focus()
-      else if (menuTriggerRef.current?.isConnected) menuTriggerRef.current.focus()
-      else onFocusFallback()
+      if (revoked) {
+        const trigger = returnFocusRef.current
+        if (trigger?.isConnected) trigger.focus()
+        else if (menuTriggerRef.current?.isConnected) menuTriggerRef.current.focus()
+        else onFocusFallback()
+      } else {
+        onFocusFallback()
+      }
     })
   }
 
@@ -103,7 +107,7 @@ export const OAuthAppsAuthorizedRow = ({
         <AccessRoot
           open={dialogContent !== null}
           onOpenChange={(open) => {
-            if (!open) handleCloseAccess()
+            if (!open) handleCloseAccess(false)
           }}
         >
           <DropdownMenu>
