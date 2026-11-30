@@ -15,6 +15,34 @@ function toSpanStatus(statusCode: string): SpanStatus {
   return 'unset'
 }
 
+const HTTP_METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'])
+
+function firstAttributeString(attributes: Record<string, unknown>, keys: string[]): string | null {
+  for (const key of keys) {
+    const value = attributes[key]
+    if (typeof value === 'string' && value.length > 0) return value
+  }
+  return null
+}
+
+/**
+ * HTTP auto-instrumentation often reports the bare method as `span_name` when it has no route
+ * template to attach (most visibly on the root span for the request into an Edge Function, which
+ * otherwise just reads "POST"). Enrich it with a route and/or the reporting service when either is
+ * available, rather than showing the method alone.
+ */
+function toSpanName(attributes: TraceSpan['attributes']): string {
+  const { span_name, service_name, span_kind } = attributes
+  if (!HTTP_METHODS.has(span_name.toUpperCase())) return span_name
+
+  const route = firstAttributeString(attributes, ['http.route', 'url.path', 'http.target'])
+  if (route) return `${span_name} ${route}`
+
+  if (span_kind.toLowerCase() === 'server' && service_name) return `${service_name}: ${span_name}`
+
+  return span_name
+}
+
 /**
  * `Date.parse` only resolves to whole milliseconds, so two spans a sub-millisecond apart would
  * otherwise round to the same instant and render stacked on top of each other. This adds back
@@ -43,7 +71,7 @@ function toSpan(span: TraceSpan, traceId: string): Span | null {
     id: span.id,
     parentId: attributes.parent_span_id,
     traceId,
-    name: attributes.span_name,
+    name: toSpanName(attributes),
     startMs,
     endMs: startMs + Math.max(0, durationMs),
     status: toSpanStatus(attributes.status_code),

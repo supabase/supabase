@@ -7,27 +7,34 @@ const span = ({
   id,
   parent_span_id = null,
   service_name = 'edge-runtime',
+  span_name = `span ${id}`,
+  span_kind = 'client',
   status_code = 'ok',
   start_time = '2026-01-01T10:00:00.000Z',
   duration_ns = 1_000_000,
+  attributes = {},
 }: {
   id: string
   parent_span_id?: string | null
   service_name?: string
+  span_name?: string
+  span_kind?: string
   status_code?: string
   start_time?: string
   duration_ns?: number
+  attributes?: Record<string, unknown>
 }): UnifiedLogTraceSpansData['data'][number] => ({
   type: 'span',
   id,
   attributes: {
     parent_span_id,
     service_name,
-    span_name: `span ${id}`,
-    span_kind: 'client',
+    span_name,
+    span_kind,
     status_code,
     start_time,
     duration_ns,
+    ...attributes,
   },
 })
 
@@ -133,6 +140,45 @@ describe('toTraceData', () => {
       trace: { traceId: 't', spans: [] },
       unplacedCount: 0,
     })
+  })
+
+  test('leaves a non-HTTP-method span name untouched', () => {
+    const { trace } = toTraceData('t', response([span({ id: 'a', span_name: 'select users' })]))
+    expect(trace.spans[0].name).toBe('select users')
+  })
+
+  test('enriches a bare HTTP method with the route when one is attributed', () => {
+    const { trace } = toTraceData(
+      't',
+      response([span({ id: 'a', span_name: 'POST', attributes: { 'http.route': '/todos' } })])
+    )
+    expect(trace.spans[0].name).toBe('POST /todos')
+  })
+
+  test('falls back to the route-like url.path attribute', () => {
+    const { trace } = toTraceData(
+      't',
+      response([span({ id: 'a', span_name: 'GET', attributes: { 'url.path': '/rest/v1/todos' } })])
+    )
+    expect(trace.spans[0].name).toBe('GET /rest/v1/todos')
+  })
+
+  test('labels a routeless server span with the reporting service instead of a bare method', () => {
+    const { trace } = toTraceData(
+      't',
+      response([
+        span({ id: 'a', span_name: 'POST', span_kind: 'server', service_name: 'edge-functions' }),
+      ])
+    )
+    expect(trace.spans[0].name).toBe('edge-functions: POST')
+  })
+
+  test('leaves a routeless, serviceless client span as the bare method', () => {
+    const { trace } = toTraceData(
+      't',
+      response([span({ id: 'a', span_name: 'POST', span_kind: 'client', service_name: '' })])
+    )
+    expect(trace.spans[0].name).toBe('POST')
   })
 })
 
