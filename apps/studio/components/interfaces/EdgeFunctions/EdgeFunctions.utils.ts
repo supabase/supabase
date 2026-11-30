@@ -196,9 +196,12 @@ function commonPath(paths: string[]): string {
 }
 
 export const getFallbackImportMapPath = (files: Omit<FileData, 'id' | 'content' | 'state'>[]) => {
-  // try to find a deno.json, deno.jsonc or import_map.json file
-  const regex = /(?:deno\.jsonc?|import_map\.json)$/i
-  return files.find(({ name }) => regex.test(name))?.name
+  // prefer a file named exactly deno.json, deno.jsonc or import_map.json, then one whose name ends
+  // with one of those (such as custom_import_map.json)
+  const exact = /(?:^|\/)(?:deno\.jsonc?|import_map\.json)$/i
+  const suffix = /(?:deno\.jsonc?|import_map\.json)$/i
+  return (files.find(({ name }) => exact.test(name)) ?? files.find(({ name }) => suffix.test(name)))
+    ?.name
 }
 
 export const getFallbackEntrypointPath = (files: Omit<FileData, 'id' | 'content' | 'state'>[]) => {

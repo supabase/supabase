@@ -306,11 +306,18 @@ describe('getFallbackImportMapPath', () => {
   })
 
   it.each([
-    'deno.jso',
-    'deno-json',
-    'import_map.jsonn',
-    'deno.json.bak',
-  ])('ignores %s', (name) => {
+    [['notdeno.jsonc', 'deno.jsonc'], 'deno.jsonc'],
+    [
+      ['custom_import_map.json', 'functions/hello/import_map.json'],
+      'functions/hello/import_map.json',
+    ],
+    [['custom_import_map.json', 'other_import_map.json'], 'custom_import_map.json'],
+  ])('prefers an exact file name in %j', (names, expected) => {
+    const files = [{ name: 'index.ts' }, ...names.map((name) => ({ name }))]
+    expect(getFallbackImportMapPath(files)).toBe(expected)
+  })
+
+  it.each(['deno.jso', 'deno-json', 'import_map.jsonn', 'deno.json.bak'])('ignores %s', (name) => {
     const files = [{ name: 'index.ts' }, { name }]
     expect(getFallbackImportMapPath(files)).toBeUndefined()
   })
