@@ -83,7 +83,7 @@ describe('RoleRow', () => {
     return user
   }
 
-  const getLoginSwitch = () => screen.getByLabelText('User can login')
+  const getLoginSwitch = () => screen.getByLabelText('Can log in')
 
   const submit = (role: PgRole) =>
     fireEvent.submit(document.getElementById(`role-update-form-${role.id}`)!)
@@ -142,7 +142,7 @@ describe('RoleRow', () => {
     const role = createRole({ canLogin: true })
     const user = await openPermissions(role)
 
-    await user.click(screen.getByLabelText('User can create databases'))
+    await user.click(screen.getByLabelText('Can create databases'))
     submit(role)
 
     await waitFor(() => expect(getUpdateQuery()).toBeDefined())
@@ -150,7 +150,24 @@ describe('RoleRow', () => {
     expect(getUpdateQuery()).not.toContain('password')
   })
 
-  test('asks before closing the permissions sheet with unsaved changes', async () => {
+  test('closes after saving and returns focus to the role', async () => {
+    const user = await openPermissions(createRole({ canLogin: true }))
+
+    await user.click(screen.getByRole('switch', { name: 'Can create databases' }))
+    await user.click(screen.getByRole('button', { name: /^Save$/ }))
+
+    await waitFor(() => expect(getUpdateQuery()).toContain('createdb'))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Role permissions' })).not.toBeInTheDocument()
+    )
+    expect(screen.queryByRole('alertdialog', { name: 'Unsaved changes' })).not.toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /app_user/ })).toHaveFocus()
+
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('switch', { name: 'Can create databases' })).toBeChecked()
+  })
+
+  test('asks before closing the permissions dialog with unsaved changes', async () => {
     const role = createRole()
     const user = await openPermissions(role)
 
@@ -164,7 +181,7 @@ describe('RoleRow', () => {
     await user.click(await screen.findByRole('button', { name: 'Discard changes' }))
     expect(screen.queryByRole('dialog', { name: 'Role permissions' })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('row', { name: /app_user \(ID:/ }))
+    await user.click(screen.getByRole('row', { name: /app_user/ }))
     expect(getLoginSwitch()).not.toBeChecked()
   })
 
@@ -192,19 +209,19 @@ describe('RoleRow', () => {
       )
     })
 
-    test.each([
-      ['a system role', createRole({ name: 'postgres', canLogin: true })],
-      ['a role that cannot log in', createRole({ canLogin: false })],
-    ])('explains why reset is disabled for %s', async (_, role) => {
-      await openMenu(role)
+    test('explains why reset is disabled for a system role', async () => {
+      await openMenu(createRole({ name: 'postgres', canLogin: true }))
 
       const item = await screen.findByRole('menuitem', { name: 'Reset password' })
       expect(item).toHaveAttribute('data-disabled')
-      expect(item).toHaveAccessibleDescription(
-        role.name === 'postgres'
-          ? 'System role passwords cannot be reset here.'
-          : 'Enable login in Role permissions first.'
-      )
+      expect(item).toHaveAccessibleDescription('System role passwords cannot be reset here.')
+    })
+
+    test('is hidden for a role that cannot log in', async () => {
+      await openMenu(createRole({ canLogin: false }))
+
+      expect(screen.queryByRole('menuitem', { name: 'Reset password' })).not.toBeInTheDocument()
+      expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument()
     })
 
     test('requires a password', async () => {

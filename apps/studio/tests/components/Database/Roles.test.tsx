@@ -126,13 +126,13 @@ describe('RoleRow', () => {
       </table>
     )
 
-    const row = screen.getByRole('row', { name: /postgres \(ID: 1\)/ })
+    const row = screen.getByRole('row', { name: /postgres/ })
     row.focus()
     await userEvent.keyboard('{Enter}')
-    const loginSwitch = await screen.findByRole('switch', { name: 'User can login' })
+    const loginSwitch = await screen.findByRole('switch', { name: 'Can log in' })
     expect(loginSwitch).not.toBeDisabled()
     await userEvent.click(loginSwitch)
-    expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
   })
 
   test('allows selecting a custom role for deletion', async () => {
@@ -162,17 +162,22 @@ describe('RoleRow', () => {
     )
 
     expect(screen.queryByRole('button', { name: 'custom_role actions' })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('row', { name: /custom_role \(ID: 4\)/ }))
-    expect(await screen.findByRole('switch', { name: 'User can login' })).toBeDisabled()
-    expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('row', { name: /custom_role/ }))
+    expect(screen.getByRole('switch', { name: 'Can log in' })).toBeChecked()
+    for (const permission of screen.getAllByRole('switch')) {
+      expect(permission).toBeDisabled()
+    }
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Role permissions' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
   })
 })
 
 describe('RolesList', () => {
-  test('clears the active connections filter from the empty state', async () => {
+  test('clears the active connections filter when no roles match', async () => {
     customRender(<RolesList />)
 
-    await screen.findByRole('row', { name: /custom_role \(ID: 4\)/ })
+    await screen.findByRole('row', { name: /custom_role/ })
     const projectRoles = screen.getByRole('region', { name: 'Project database roles' })
     const managedRoles = screen.getByRole('region', { name: 'Roles managed by Supabase' })
     expect(
@@ -180,13 +185,13 @@ describe('RolesList', () => {
     ).toBeTruthy()
 
     await userEvent.click(screen.getByRole('button', { name: 'All roles' }))
-    await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Active roles' }))
+    await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Active roles only' }))
 
     expect(projectRoles).not.toBeInTheDocument()
     expect(managedRoles).not.toBeInTheDocument()
-    expect(screen.getByText('No matching roles')).toBeInTheDocument()
+    expect(screen.getByText('No results found')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Reset filter' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
 
     expect(screen.getByRole('region', { name: 'Project database roles' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Roles managed by Supabase' })).toBeInTheDocument()
@@ -196,8 +201,8 @@ describe('RolesList', () => {
     customRender(<RolesList />)
 
     const table = within(screen.getByRole('table', { name: 'Project database roles' }))
-    const customRole = await table.findByRole('row', { name: /custom_role \(ID: 4\)/ })
-    const postgresRole = table.getByRole('row', { name: /postgres \(ID: 1\)/ })
+    const customRole = await table.findByRole('row', { name: /custom_role/ })
+    const postgresRole = table.getByRole('row', { name: /postgres/ })
     const sortByRole = table.getByRole('button', { name: 'Role' })
 
     await userEvent.click(sortByRole)
@@ -221,8 +226,8 @@ describe('RolesList', () => {
     expect(serviceRoles.getByText('supabase_auth_admin')).toBeInTheDocument()
     expect(serviceRoles.getByText('acme_user')).toBeInTheDocument()
     expect(serviceRoles.queryByText('postgres')).not.toBeInTheDocument()
-    expect(projectRoles.getByRole('row', { name: /postgres \(ID: 1\)/ })).toBeInTheDocument()
-    expect(projectRoles.getByRole('row', { name: /custom_role \(ID: 4\)/ })).toBeInTheDocument()
+    expect(projectRoles.getByRole('row', { name: /postgres/ })).toBeInTheDocument()
+    expect(projectRoles.getByRole('row', { name: /custom_role/ })).toBeInTheDocument()
     expect(
       serviceRoles.queryByRole('button', { name: 'supabase_privileged_role actions' })
     ).not.toBeInTheDocument()
@@ -233,8 +238,11 @@ describe('RolesList', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'custom_role actions' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
-    expect(await screen.findByRole('dialog')).toHaveTextContent(
-      'Confirm to delete role "custom_role"'
+    const confirmation = await screen.findByRole('alertdialog', { name: 'Delete role' })
+    expect(confirmation).toHaveAccessibleDescription(
+      'Deleting “custom_role” also revokes its membership in other roles. This cannot be undone.'
     )
+    await userEvent.click(within(confirmation).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 })

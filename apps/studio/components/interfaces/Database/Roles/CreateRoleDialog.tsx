@@ -32,7 +32,7 @@ interface CreateRoleDialogProps {
 }
 
 const FormSchema = z.object({
-  name: z.string().trim().min(1, 'You must provide a name').default(''),
+  name: z.string().trim().min(1, 'You must provide a role name').default(''),
   isSuperuser: z.boolean().default(false),
   canLogin: z.boolean().default(false),
   canCreateRole: z.boolean().default(false),
@@ -53,7 +53,9 @@ const initialValues = {
   password: '',
 }
 
-const privileges = Object.keys(ROLE_PERMISSIONS) as (keyof typeof ROLE_PERMISSIONS)[]
+const privileges = (Object.keys(ROLE_PERMISSIONS) as (keyof typeof ROLE_PERMISSIONS)[]).filter(
+  (key) => ROLE_PERMISSIONS[key].grant_by_dashboard
+)
 
 export const CreateRoleDialog = ({ open, onClose }: CreateRoleDialogProps) => {
   const formId = 'create-new-role'
@@ -99,11 +101,11 @@ export const CreateRoleDialog = ({ open, onClose }: CreateRoleDialogProps) => {
   return (
     <Dialog open={open} onOpenChange={(open) => !isCreating && handleOpenChange(open)}>
       <DialogContent
-        size="medium"
+        size="small"
         className="flex max-h-[90dvh] flex-col"
         aria-describedby={undefined}
       >
-        <DialogHeader className="shrink-0">
+        <DialogHeader>
           <DialogTitle>Create role</DialogTitle>
         </DialogHeader>
         <DialogSectionSeparator />
@@ -118,7 +120,7 @@ export const CreateRoleDialog = ({ open, onClose }: CreateRoleDialogProps) => {
                 control={form.control}
                 name="name"
                 render={({ field }) => (
-                  <FormItemLayout layout="vertical" label="Name">
+                  <FormItemLayout layout="vertical" label="Role name">
                     <FormControl>
                       <Input {...field} />
                     </FormControl>
@@ -137,21 +139,13 @@ export const CreateRoleDialog = ({ open, onClose }: CreateRoleDialogProps) => {
                     control={form.control}
                     name={key}
                     render={({ field }) => (
-                      <FormItemLayout
-                        layout="flex"
-                        label={permission.description}
-                        description={
-                          permission.grant_by_dashboard
-                            ? undefined
-                            : 'This privilege cannot be granted in the Dashboard.'
-                        }
-                      >
+                      <FormItemLayout layout="flex" label={permission.description}>
                         <FormControl>
                           <Switch
                             aria-label={permission.description}
                             checked={field.value}
                             onCheckedChange={field.onChange}
-                            disabled={!permission.grant_by_dashboard}
+                            disabled={isCreating}
                           />
                         </FormControl>
                       </FormItemLayout>

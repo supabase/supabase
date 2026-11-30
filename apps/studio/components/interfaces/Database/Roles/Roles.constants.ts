@@ -42,33 +42,32 @@ export const SYSTEM_ROLES = [
 export const ROLE_PERMISSIONS = {
   canLogin: {
     disabled: false,
-    description: 'User can login',
+    description: 'Can log in',
     grant_by_dashboard: true,
   },
   canCreateRole: {
     disabled: false,
-    description: 'User can create roles',
+    description: 'Can create roles',
     grant_by_dashboard: true,
   },
   canCreateDb: {
     disabled: false,
-    description: 'User can create databases',
+    description: 'Can create databases',
     grant_by_dashboard: true,
   },
   canBypassRls: {
     disabled: false,
-    description: 'User bypasses every row level security policy',
+    description: 'Bypass RLS',
     grant_by_dashboard: true,
   },
   isReplicationRole: {
     disabled: false,
-    description:
-      'User can initiate streaming replication and put the system in and out of backup mode',
+    description: 'Replication and backups',
     grant_by_dashboard: true,
   },
   isSuperuser: {
     disabled: true,
-    description: 'User is a superuser',
+    description: 'Superuser',
     grant_by_dashboard: false,
   },
 } as const

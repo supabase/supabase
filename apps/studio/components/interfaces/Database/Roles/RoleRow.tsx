@@ -12,19 +12,17 @@ import {
   Form,
   FormControl,
   FormField,
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetSection,
-  SheetTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogSection,
+  DialogSectionSeparator,
+  DialogTitle,
   Switch,
   TableCell,
   TableRow,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
 } from 'ui'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import * as z from 'zod'
@@ -32,6 +30,7 @@ import * as z from 'zod'
 import { ResetRolePasswordDialog } from './ResetRolePasswordDialog'
 import { RolePasswordField } from './RolePasswordField'
 import { ROLE_PERMISSIONS, SYSTEM_ROLES } from './Roles.constants'
+import { isSupabaseManagedRole } from './Roles.utils'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { StateDot } from '@/components/ui/StateDot'
 import { useDatabaseRoleUpdateMutation } from '@/data/database-roles/database-role-update-mutation'
@@ -61,6 +60,7 @@ const formSchema = z.object({
 const getFormValues = (role: PgRole) => ({ ...role, password: '' })
 
 export const RoleRow = ({ role, disabled = false, onSelectDelete }: RoleRowProps) => {
+  const isManagedRole = isSupabaseManagedRole(role)
   const isSystemRole = SYSTEM_ROLES.some((name) => name === role.name)
   const canResetPassword = !isSystemRole && role.canLogin
   const { data: project } = useSelectedProjectQuery()
@@ -117,6 +117,7 @@ export const RoleRow = ({ role, disabled = false, onSelectDelete }: RoleRowProps
         onSuccess: () => {
           toast.success(`Successfully updated role "${role.name}"`)
           reset({ ...values, password: '' })
+          setIsEditorOpen(false)
         },
       }
     )
@@ -131,9 +132,6 @@ export const RoleRow = ({ role, disabled = false, onSelectDelete }: RoleRowProps
   })
 
   const rowRef = useRef<HTMLTableRowElement>(null)
-  const resetPasswordDescription = isSystemRole
-    ? 'System role passwords cannot be reset here.'
-    : 'Enable login in Role permissions first.'
   const resetDescriptionId = `role-reset-description-${role.id}`
   const deleteDescriptionId = `role-delete-description-${role.id}`
 
@@ -141,7 +139,7 @@ export const RoleRow = ({ role, disabled = false, onSelectDelete }: RoleRowProps
 
   return (
     <>
-      <Sheet
+      <Dialog
         open={isEditorOpen}
         onOpenChange={(open) => {
           if (open) setIsEditorOpen(true)
@@ -173,59 +171,55 @@ export const RoleRow = ({ role, disabled = false, onSelectDelete }: RoleRowProps
           }}
         >
           <TableCell className="whitespace-normal wrap-anywhere">
-            {role.name} <span className="text-foreground-lighter">(ID: {role.id})</span>
-          </TableCell>
-          <TableCell className="text-right tabular-nums">
             <StateDot
               variant={role.activeConnections > 0 ? 'success' : 'default'}
               isPulsing={role.activeConnections > 0}
-              className={role.activeConnections === 0 ? '[&>:first-child]:opacity-40' : undefined}
+              className={
+                role.activeConnections === 0 ? 'gap-x-3 [&>:first-child]:opacity-40' : 'gap-x-3'
+              }
             >
-              {role.activeConnections}
+              {role.name}
             </StateDot>
           </TableCell>
-          <TableCell>
+          <TableCell className="pr-0 text-right tabular-nums">{role.activeConnections}</TableCell>
+          <TableCell className="text-right">
             {!disabled && (
               <DropdownMenu>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="text"
-                        size="tiny"
-                        icon={<MoreVerticalIcon />}
-                        aria-label={`${role.name} actions`}
-                      />
-                    </DropdownMenuTrigger>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">More options</TooltipContent>
-                </Tooltip>
-                <DropdownMenuContent side="bottom" align="end" className="w-60">
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    size="tiny"
+                    icon={<MoreVerticalIcon />}
+                    aria-label={`${role.name} actions`}
+                  />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent side="bottom" align="end" className="w-auto min-w-48 max-w-56">
+                  {role.canLogin && (
+                    <DropdownMenuItem
+                      className="items-start gap-x-2"
+                      disabled={!canResetPassword}
+                      aria-label="Reset password"
+                      aria-describedby={!canResetPassword ? resetDescriptionId : undefined}
+                      onSelect={() => setIsResetPasswordOpen(true)}
+                    >
+                      <KeyRoundIcon size={14} className="mt-0.5 shrink-0" />
+                      <div>
+                        <span>Reset password</span>
+                        {!canResetPassword && (
+                          <p id={resetDescriptionId} className="text-xs text-foreground-light">
+                            System role passwords cannot be reset here.
+                          </p>
+                        )}
+                      </div>
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem
-                    className="items-start data-disabled:opacity-100 data-disabled:text-foreground-muted"
-                    disabled={!canResetPassword}
-                    aria-label="Reset password"
-                    aria-describedby={!canResetPassword ? resetDescriptionId : undefined}
-                    onSelect={() => setIsResetPasswordOpen(true)}
-                  >
-                    <KeyRoundIcon size={14} className="mt-0.5 shrink-0" />
-                    <div>
-                      <span>Reset password</span>
-                      {!canResetPassword && (
-                        <p id={resetDescriptionId} className="text-xs text-foreground-light">
-                          {resetPasswordDescription}
-                        </p>
-                      )}
-                    </div>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    className="items-start data-disabled:opacity-100 data-disabled:text-foreground-muted"
+                    className="items-start gap-x-2"
                     disabled={isSystemRole}
                     aria-label="Delete"
                     aria-describedby={isSystemRole ? deleteDescriptionId : undefined}
                     onSelect={() => onSelectDelete(role.id.toString())}
                   >
-                    <TrashIcon size={14} className="mt-0.5 shrink-0 text-destructive" />
+                    <TrashIcon size={14} className="mt-0.5 shrink-0" />
                     <div>
                       <span>Delete</span>
                       {isSystemRole && (
@@ -240,37 +234,49 @@ export const RoleRow = ({ role, disabled = false, onSelectDelete }: RoleRowProps
             )}
           </TableCell>
         </TableRow>
-        <SheetContent
-          size="lg"
-          className="flex flex-col gap-0"
+        <DialogContent
+          size="small"
+          className="flex max-h-[90dvh] flex-col"
           onCloseAutoFocus={(event) => {
             event.preventDefault()
             rowRef.current?.focus()
           }}
         >
-          <SheetHeader>
-            <SheetTitle>Role permissions</SheetTitle>
-            <SheetDescription className="wrap-anywhere">{role.name}</SheetDescription>
-          </SheetHeader>
+          <DialogHeader className="shrink-0">
+            <DialogTitle>Role permissions</DialogTitle>
+            <DialogDescription className="wrap-anywhere">
+              {role.name} <span className="text-foreground-lighter">(ID: {role.id})</span>
+              {disabled && !isManagedRole && (
+                <span className="mt-2 block">
+                  You need additional permissions to edit this role.
+                </span>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogSectionSeparator />
           <Form {...form}>
             <form
               id={formId}
               onSubmit={form.handleSubmit(onSaveChanges)}
               className="min-h-0 grow overflow-auto"
             >
-              <SheetSection className="space-y-4">
+              <DialogSection className="space-y-4">
                 {(Object.keys(ROLE_PERMISSIONS) as (keyof typeof ROLE_PERMISSIONS)[]).map(
                   (permission) => (
                     <FormField
                       key={permission}
                       control={form.control}
                       name={permission}
-                      disabled={disabled || ROLE_PERMISSIONS[permission].disabled}
                       render={({ field }) => (
                         <FormItemLayout
                           id={`${role.id}-${permission}`}
                           layout="flex"
                           label={ROLE_PERMISSIONS[permission].description}
+                          description={
+                            !disabled && permission === 'isSuperuser'
+                              ? 'Superuser access can’t be changed here.'
+                              : undefined
+                          }
                         >
                           <FormControl>
                             <Switch
@@ -278,7 +284,9 @@ export const RoleRow = ({ role, disabled = false, onSelectDelete }: RoleRowProps
                               aria-label={ROLE_PERMISSIONS[permission].description}
                               checked={field.value}
                               onCheckedChange={field.onChange}
-                              disabled={disabled || ROLE_PERMISSIONS[permission].disabled}
+                              disabled={
+                                disabled || ROLE_PERMISSIONS[permission].disabled || isUpdating
+                              }
                             />
                           </FormControl>
                         </FormItemLayout>
@@ -286,11 +294,16 @@ export const RoleRow = ({ role, disabled = false, onSelectDelete }: RoleRowProps
                     />
                   )
                 )}
+                {disabled && isManagedRole && (
+                  <p className="text-sm text-foreground-light">
+                    You can’t edit permissions managed by Supabase.
+                  </p>
+                )}
                 {canSetPassword && <RolePasswordField isExistingRole layout="vertical" />}
-              </SheetSection>
+              </DialogSection>
             </form>
           </Form>
-          <SheetFooter>
+          <DialogFooter className="shrink-0">
             {disabled ? (
               <Button type="button" onClick={confirmOnClose}>
                 Close
@@ -307,13 +320,13 @@ export const RoleRow = ({ role, disabled = false, onSelectDelete }: RoleRowProps
                   disabled={!isDirty || isUpdating}
                   loading={isUpdating}
                 >
-                  Save changes
+                  Save
                 </Button>
               </>
             )}
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <DiscardChangesConfirmationDialog {...modalProps} />
       <ResetRolePasswordDialog
         role={role}

@@ -29,8 +29,8 @@ export const RolePasswordField = ({
 
   // A role without login can still hold a password, which a new one replaces
   const hint = isExistingRole
-    ? 'Optional. Setting a password replaces any existing one.'
-    : "Optional. Without a password, the role can't log in using password authentication."
+    ? 'Setting a password replaces any existing one.'
+    : 'Enables password authentication.'
 
   return (
     <FormField

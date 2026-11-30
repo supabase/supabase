@@ -63,19 +63,19 @@ describe('CreateRoleDialog', () => {
 
   const fillName = async (name: string) => {
     const user = userEvent.setup()
-    await user.click(await screen.findByLabelText('Name'))
+    await user.click(await screen.findByLabelText('Role name'))
     await user.paste(name)
     return user
   }
 
-  const getLoginSwitch = () => screen.getByLabelText('User can login')
+  const getLoginSwitch = () => screen.getByLabelText('Can log in')
 
   const getCreateQuery = () => queries.find((query) => query.includes('create role'))
 
   test('hides the password field until login is enabled', async () => {
     renderPanel()
 
-    await screen.findByLabelText('Name')
+    await screen.findByLabelText('Role name')
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
 
     await userEvent.click(getLoginSwitch())
@@ -86,7 +86,7 @@ describe('CreateRoleDialog', () => {
   test('fills the password field and announces it when a password is generated', async () => {
     renderPanel()
     const user = userEvent.setup()
-    await screen.findByLabelText('Name')
+    await screen.findByLabelText('Role name')
 
     await user.click(getLoginSwitch())
     const passwordInput = await screen.findByLabelText('Password')
@@ -109,7 +109,7 @@ describe('CreateRoleDialog', () => {
     await user.keyboard('{Escape}')
     expect(await screen.findByRole('alertdialog', { name: 'Unsaved changes' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Keep editing' }))
-    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('app_user')
+    expect(screen.getByRole('textbox', { name: 'Role name' })).toHaveValue('app_user')
     expect(onClose).not.toHaveBeenCalled()
 
     await user.click(screen.getByRole('button', { name: 'Cancel' }))

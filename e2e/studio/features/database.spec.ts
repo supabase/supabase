@@ -797,7 +797,7 @@ test.describe('Database', () => {
 
       // filter between active and all roles
       await page.getByRole('button', { name: 'All roles' }).click()
-      await page.getByRole('menuitemradio', { name: 'Active roles' }).click()
+      await page.getByRole('menuitemradio', { name: 'Active roles only' }).click()
       await expect(page.getByRole('row', { name: /supabase_admin/ })).toBeVisible()
       await expect(page.getByRole('row', { name: /authenticator/ })).toBeVisible()
 
@@ -826,7 +826,10 @@ test.describe('Database', () => {
       if (exists) {
         await page.getByRole('button', { name: `${databaseRoleName} actions` }).click()
         await page.getByRole('menuitem', { name: 'Delete' }).click()
-        await page.getByRole('button', { name: 'Submit' }).click()
+        await page
+          .getByRole('alertdialog', { name: 'Delete role' })
+          .getByRole('button', { name: 'Delete role', exact: true })
+          .click()
         await expect(
           page.getByText(`Successfully deleted role`),
           'Delete confirmation toast should be visible'
@@ -835,10 +838,10 @@ test.describe('Database', () => {
 
       // create new role
       await page.getByRole('button', { name: 'Add role' }).click()
-      await page.getByRole('textbox', { name: 'Name' }).fill(databaseRoleName)
-      await page.getByRole('switch', { name: 'User can login', exact: true }).click()
-      await page.getByRole('switch', { name: 'User can create roles', exact: true }).click()
-      await page.getByRole('switch', { name: 'User can create databases', exact: true }).click()
+      await page.getByRole('textbox', { name: 'Role name' }).fill(databaseRoleName)
+      await page.getByRole('switch', { name: 'Can log in', exact: true }).click()
+      await page.getByRole('switch', { name: 'Can create roles', exact: true }).click()
+      await page.getByRole('switch', { name: 'Can create databases', exact: true }).click()
 
       // the password field only shows once login is enabled
       const passwordInput = page.getByLabel('Password', { exact: true })
@@ -857,7 +860,10 @@ test.describe('Database', () => {
       await page.getByRole('button', { name: `${databaseRoleName} actions` }).click()
       await page.getByRole('menuitem', { name: 'Delete' }).click()
       const roleDeleteWait = createApiResponseWaiter(page, 'pg-meta', ref, 'query?key=roles-delete')
-      await page.getByRole('button', { name: 'Submit' }).click()
+      await page
+        .getByRole('alertdialog', { name: 'Delete role' })
+        .getByRole('button', { name: 'Delete role', exact: true })
+        .click()
       await roleDeleteWait
       await expect(
         page.getByText(`Successfully deleted role`),
