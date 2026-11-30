@@ -1,8 +1,20 @@
 'use client'
 
-import { X } from 'lucide-react'
+import { ChevronRight, X } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useMemo } from 'react'
-import { Badge, Button, cn, Popover, PopoverAnchor, PopoverContent, type BadgeProps } from 'ui'
+import {
+  Badge,
+  Button,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  cn,
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+  type BadgeProps,
+} from 'ui'
 
 import { useTrace, useView } from './Trace'
 import type { SpanStatus } from './types'
@@ -18,6 +30,27 @@ const STATUS_LABEL: Record<SpanStatus, string> = {
   ok: 'Done',
   error: 'Failed',
   unset: 'Unknown',
+}
+
+function Row({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3 py-1">
+      <dt className="text-[11px] text-foreground-muted">{label}</dt>
+      <dd className="break-all text-right font-mono text-[11px] text-foreground">{value}</dd>
+    </div>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Collapsible defaultOpen>
+      <CollapsibleTrigger className="group flex w-full items-center justify-between gap-2">
+        <span className="text-xs font-medium text-foreground-light">{title}</span>
+        <ChevronRight className="size-3 text-foreground-muted transition-transform group-data-[state=open]:rotate-90" />
+      </CollapsibleTrigger>
+      <CollapsibleContent className="flex flex-col pt-2">{children}</CollapsibleContent>
+    </Collapsible>
+  )
 }
 
 function anchorRect(tree: HTMLElement | null, viewport: HTMLElement | null, id: string): DOMRect {
@@ -58,8 +91,6 @@ export function Inspector() {
   if (!span) return null
 
   const attributes = Object.entries(span.attributes)
-  const label = 'text-foreground-lighter text-sm'
-  const sectionLabel = 'text-[10px] font-medium uppercase tracking-wider text-foreground-muted'
 
   return (
     <Popover
@@ -101,7 +132,7 @@ export function Inspector() {
             <Button
               variant="text"
               size="tiny"
-              className="size-5 p-0 [&_svg]:!size-3"
+              className="size-5 rounded-xs p-0 [&_svg]:!size-3"
               icon={<X />}
               aria-label="Close"
               onClick={() => select(null)}
@@ -109,50 +140,34 @@ export function Inspector() {
           </div>
         </div>
 
-        <dl className="-mt-2 grid grid-cols-2 gap-3 rounded-md border p-3 font-mono">
-          <div className="flex flex-col gap-0.5">
-            <dt className={sectionLabel}>Start</dt>
-            <dd className="tabular-nums text-foreground">
-              {formatDuration(span.startMs - bounds[0])}
-            </dd>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <dt className={sectionLabel}>Duration</dt>
-            <dd className="tabular-nums text-foreground">
-              {formatDuration(effectiveEndMs(span, nowMs) - span.startMs)}
-              {span.endMs === null && <span className={label}> (running)</span>}
-            </dd>
-          </div>
+        <dl className="flex flex-col">
+          <Row label="Start" value={formatDuration(span.startMs - bounds[0])} />
+          <Row
+            label="Duration"
+            value={
+              <>
+                {formatDuration(effectiveEndMs(span, nowMs) - span.startMs)}
+                {span.endMs === null && <span className="text-foreground-lighter"> (running)</span>}
+              </>
+            }
+          />
         </dl>
 
         {attributes.length > 0 && (
-          <section className="flex flex-col gap-3">
-            <h3 className="text-xs font-medium text-foreground-light">Attributes</h3>
+          <Section title="Attributes">
             <dl className="flex flex-col divide-y divide-border">
               {attributes.map(([key, value]) => (
-                <div
-                  key={key}
-                  className="flex items-center justify-between gap-3 py-1.5 first:pt-0 last:pb-0"
-                >
-                  <dt className="text-[11px] text-foreground-muted">{key}</dt>
-                  <dd className="break-all text-right font-mono text-[11px] text-foreground">
-                    {formatAttributeValue(value)}
-                  </dd>
-                </div>
+                <Row key={key} label={key} value={formatAttributeValue(value)} />
               ))}
             </dl>
-          </section>
+          </Section>
         )}
 
         {span.events.length > 0 && (
-          <section className="flex flex-col gap-3">
-            <h3 className="text-xs font-medium text-foreground-light">Events</h3>
+          <Section title="Events">
             <ul className="flex flex-col divide-y divide-border">
               {span.events.map((event, i) => (
-                <li
-                  key={i}
-                  className="flex items-center justify-between gap-3 py-1.5 first:pt-0 last:pb-0"
-                >
+                <li key={i} className="flex items-center justify-between gap-3 py-1">
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span
                       aria-hidden
@@ -168,7 +183,7 @@ export function Inspector() {
                 </li>
               ))}
             </ul>
-          </section>
+          </Section>
         )}
       </PopoverContent>
     </Popover>
