@@ -103,7 +103,7 @@ This example creates a table, secures it with Row Level Security, and subscribes
 
       ```sql
       alter publication supabase_realtime
-      add table your_table_name;
+      add table todos;
       ```
 
     </StepHikeCompact.Code>
@@ -1267,16 +1267,16 @@ changes = supabase.channel('changes').on_postgres_changes(
 
 ## Receive old records [#receiving-old-records]
 
-By default, only `new` record changes are sent but if you want to receive the `old` record (previous values) whenever you `UPDATE` or `DELETE` a record, you can set the `replica identity` of your table to `full`:
+By default, an `UPDATE` event carries no previous values, and a `DELETE` event carries only the primary key in `old`. To receive the whole previous row in `old`, set the table's replica identity to `full`:
 
 ```sql
 alter table
-  messages replica identity full;
+  todos replica identity full;
 ```
 
 <Admonition type="caution">
 
-RLS policies are not applied to `DELETE` statements, because there is no way for Postgres to verify that a user has access to a deleted record.
+Realtime doesn't apply RLS policies to `DELETE` events, because Postgres can't check access to a row that no longer exists. On a table with RLS turned on, `old` on a `DELETE` event holds only the primary key, even with replica identity `full`.
 
 </Admonition>
 
