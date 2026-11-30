@@ -4,6 +4,7 @@
   "bulkRedirectsPath": "./redirects/generated/static-redirects-md-variants.json",
   "redirects": [
     { "source": "/", "destination": "/kb", "permanent": false },
+    { "source": "/kb/sitemap.xml", "destination": "/kb/sitemap-index.xml", "permanent": true },
     {
       "source": "/kb/sitemap.md",
       "destination": "/kb/markdown/sitemap.md",
