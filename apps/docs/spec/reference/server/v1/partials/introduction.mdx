@@ -3,7 +3,7 @@ id: introduction
 title: Introduction
 ---
 
-`@supabase/server` is a framework-agnostic library for authenticating requests in server-side JavaScript environments. It verifies JWTs, resolves Supabase API keys, and creates pre-configured Supabase clients. Everything is exposed through a single `SupabaseContext`, identical whether a bridge or a primitive produced it.
+`@supabase/server` is a framework-agnostic library for authenticating requests in server-side JavaScript environments. It verifies JWTs, resolves Supabase API keys, and creates pre-configured Supabase clients. `withSupabase` hands your handler all of it as one `SupabaseContext`. A bridge hands your handlers only the keys its entries contribute, such as `supabase` and `jwtClaims`.
 
 It runs inside Hono, H3, Elysia, NestJS, and TanStack Start through a bridge: one file you copy into your project. See [Frameworks](/docs/reference/server/frameworks). You can also compose the lower-level primitives directly for custom frameworks or edge runtimes.
 
