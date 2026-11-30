@@ -26,6 +26,7 @@ import {
   getCustomDomainDisabledReason,
   getIPv4DisabledReason,
   getLowestPaidPrice,
+  isPipelinesNotConfiguredError,
   getPitrAlertState,
   getPitrDisabledReason,
   isAdvancedDiskEnabled,
@@ -104,6 +105,18 @@ const PanelActionButton = ({
     {label}
   </ButtonTooltip>
 )
+
+/** Maps a query to the loading/error props of an AddonRow. Failed reads without cached data are errors, not empty results */
+const getReadState = (query: {
+  isPending: boolean
+  isError: boolean
+  data: unknown
+  refetch: () => unknown
+}) => ({
+  isLoading: query.isPending,
+  error:
+    query.isError && query.data === undefined ? { onRetry: () => void query.refetch() } : undefined,
+})
 
 const FREE_PLAN_REASON = 'Upgrade to Pro to configure add-ons'
 
@@ -186,24 +199,34 @@ export const Addons = () => {
   const { pitr, customDomain, ipv4, computeInstance } = getAddons(selectedAddons)
 
   // These add-ons are configured on their own pages, so we only read their state here
-  const { data: logDrains, isPending: isLoadingLogDrains } = useLogDrainsQuery(
+  const logDrainsQuery = useLogDrainsQuery(
     { ref: projectRef },
     { enabled: projectSettingsLogDrains }
   )
-  const { data: pipelinesData, isPending: isLoadingPipelines } = useReplicationPipelinesQuery(
+  const pipelinesQuery = useReplicationPipelinesQuery(
     { projectRef },
-    // No retries: a project without Pipelines set up errors, which should read as "Disabled"
+    // No retries: a project without Pipelines set up errors, which should read as inactive
     { enabled: databaseReplication, retry: false }
   )
-  const { data: databases, isPending: isLoadingReplicas } = useReadReplicasQuery(
+  const replicasQuery = useReadReplicasQuery(
     { projectRef },
     { enabled: infrastructureReadReplicas }
   )
-  const { data: diskData, isPending: isLoadingDisk } = useDiskAttributesQuery(
-    { projectRef },
-    { enabled: isAws }
-  )
-  const { data: authConfig, isPending: isLoadingAuthConfig } = useAuthConfigQuery({ projectRef })
+  const diskQuery = useDiskAttributesQuery({ projectRef }, { enabled: isAws })
+  const authConfigQuery = useAuthConfigQuery({ projectRef })
+
+  const { data: logDrains } = logDrainsQuery
+  const { data: pipelinesData } = pipelinesQuery
+  const { data: databases } = replicasQuery
+  const { data: diskData } = diskQuery
+  const { data: authConfig } = authConfigQuery
+
+  // Only the known "Pipelines not configured" response reads as inactive; other failures surface a retry
+  const isPipelinesNotConfigured =
+    pipelinesQuery.isError && isPipelinesNotConfiguredError(pipelinesQuery.error)
+  const pipelinesReadState = isPipelinesNotConfigured
+    ? { isLoading: false, error: undefined }
+    : getReadState(pipelinesQuery)
 
   const advancedDiskEnabled = isAdvancedDiskEnabled(diskData?.attributes)
   const replicaCount = countReadReplicas(databases ?? [], projectRef)
@@ -435,9 +458,8 @@ export const Addons = () => {
           description="Deploy read-only copies of your database across regions."
           descriptionAction={docsLink('/guides/platform/read-replicas')}
           isEnabled={replicaCount > 0}
-          status={
-            !isLoadingReplicas && replicaCount > 0 ? getActiveCountLabel(replicaCount) : undefined
-          }
+          {...getReadState(replicasQuery)}
+          status={replicaCount > 0 ? getActiveCountLabel(replicaCount) : undefined}
           detail="Billed per replica"
           action={
             <ActionLinkButton isDisabled={isFreePlan}>
@@ -494,7 +516,8 @@ export const Addons = () => {
           description="Provision IOPS and throughput, or configure a high-performance disk."
           descriptionAction={docsLink('/guides/platform/compute-and-disk#disk')}
           isEnabled={advancedDiskEnabled}
-          status={!isLoadingDisk && advancedDiskEnabled ? 'Enabled' : undefined}
+          {...getReadState(diskQuery)}
+          status={advancedDiskEnabled ? 'Enabled' : undefined}
           detail={getAdvancedDiskDetail(diskData?.attributes)}
           action={
             <ActionLinkButton isDisabled={isFreePlan}>
@@ -521,11 +544,8 @@ export const Addons = () => {
           description="Replicate database changes to external destinations."
           descriptionAction={docsLink('/guides/database/replication/pipelines')}
           isEnabled={pipelineCount > 0}
-          status={
-            !isLoadingPipelines && pipelineCount > 0
-              ? getActiveCountLabel(pipelineCount)
-              : undefined
-          }
+          {...pipelinesReadState}
+          status={pipelineCount > 0 ? getActiveCountLabel(pipelineCount) : undefined}
           detail={PIPELINES_PRICE_LABEL}
           action={
             <ActionLinkButton isDisabled={isFreePlan}>
@@ -548,11 +568,8 @@ export const Addons = () => {
           description="Send your project logs to external destinations."
           descriptionAction={docsLink('/guides/telemetry/log-drains')}
           isEnabled={logDrainCount > 0}
-          status={
-            !isLoadingLogDrains && logDrainCount > 0
-              ? getActiveCountLabel(logDrainCount)
-              : undefined
-          }
+          {...getReadState(logDrainsQuery)}
+          status={logDrainCount > 0 ? getActiveCountLabel(logDrainCount) : undefined}
           detail={LOG_DRAIN_PRICE_LABEL}
           action={
             <ActionLinkButton isDisabled={isFreePlan}>
@@ -575,7 +592,8 @@ export const Addons = () => {
           description="Let users verify sign-ins with a code sent by SMS."
           descriptionAction={docsLink('/guides/auth/auth-mfa/phone')}
           isEnabled={smsMfaEnabled}
-          status={!isLoadingAuthConfig && smsMfaEnabled ? 'Enabled' : undefined}
+          {...getReadState(authConfigQuery)}
+          status={smsMfaEnabled ? 'Enabled' : undefined}
           detail={SMS_MFA_PRICE_LABEL}
           action={
             <ActionLinkButton isDisabled={isFreePlan}>
@@ -627,6 +645,12 @@ export const Addons = () => {
             .
           </Admonition>
         )}
+
+        {/* Always mounted so screen readers register the region before its text changes */}
+        <div role="status" aria-live="polite" className="sr-only">
+          {isSuccess &&
+            `Add-ons loaded. ${activeEntries.length} ${activeEntries.length === 1 ? 'add-on' : 'add-ons'} active.`}
+        </div>
 
         {isLoading && (
           <ResourceList className={listTopSpacing}>

@@ -434,11 +434,16 @@ export function DiskManagementForm({
     const timeoutId = setTimeout(() => {
       const target =
         hash === '#compute' ? computeSettingsRef.current : document.getElementById('advanced')
-      target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      target?.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      })
     }, 100)
 
     return () => clearTimeout(timeoutId)
-  }, [])
+    // isAws gates AdvancedSection, so re-check the #advanced target once it mounts
+  }, [isAws])
 
   useEffect(() => {
     const fieldErrors = Object.keys(errors)

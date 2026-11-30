@@ -149,7 +149,11 @@ export const PhoneMfaForm = ({
     if (window.location.hash !== '#sms-mfa') return
 
     const timeoutId = setTimeout(() => {
-      document.getElementById('sms-mfa')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      document.getElementById('sms-mfa')?.scrollIntoView({
+        behavior: prefersReducedMotion ? 'instant' : 'smooth',
+        block: 'start',
+      })
     }, 100)
 
     return () => clearTimeout(timeoutId)

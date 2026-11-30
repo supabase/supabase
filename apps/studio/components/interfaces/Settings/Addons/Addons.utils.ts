@@ -2,6 +2,8 @@ import {
   DISK_LIMITS,
   DiskType,
 } from '@/components/interfaces/DiskManagement/ui/DiskManagement.constants'
+import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
+import type { StudioError } from '@/lib/errors/studio-errors'
 
 export interface IPv4DisabledReasonOptions {
   isAws: boolean
@@ -177,7 +179,7 @@ export const countReadReplicas = (databases: { identifier: string }[], projectRe
   databases.filter((database) => database.identifier !== projectRef).length
 
 type DiskAttributes =
-  | { type: 'gp3'; iops: number; throughput_mibps: number }
+  | { type: 'gp3'; iops: number; throughput_mibps?: number }
   | { type: 'io2'; iops: number }
 
 /** io2, or gp3 with IOPS/throughput provisioned beyond what's included */
@@ -187,7 +189,7 @@ export const isAdvancedDiskEnabled = (attributes: DiskAttributes | undefined) =>
 
   return (
     attributes.iops > DISK_LIMITS[DiskType.GP3].includedIops ||
-    attributes.throughput_mibps > DISK_LIMITS[DiskType.GP3].includedThroughput
+    (attributes.throughput_mibps ?? 0) > DISK_LIMITS[DiskType.GP3].includedThroughput
   )
 }
 
@@ -196,5 +198,13 @@ export const getAdvancedDiskDetail = (attributes: DiskAttributes | undefined) =>
   if (attributes.type === 'io2')
     return `High-performance · ${attributes.iops.toLocaleString()} IOPS`
 
-  return `${attributes.iops.toLocaleString()} IOPS · ${attributes.throughput_mibps.toLocaleString()} MiB/s`
+  const iopsLabel = `${attributes.iops.toLocaleString()} IOPS`
+  if (attributes.throughput_mibps === undefined) return iopsLabel
+
+  return `${iopsLabel} · ${attributes.throughput_mibps.toLocaleString()} MiB/s`
 }
+
+/** Pipelines reads fail with these responses when the project has no Pipelines set up, which means inactive rather than a failed read */
+export const isPipelinesNotConfiguredError = (error: StudioError | null) =>
+  checkLocalPipelinesNotSetUp(error) ||
+  (error?.code === 503 && error.message.includes('feature flag is required'))

@@ -7,6 +7,7 @@ import {
   getAdvancedDiskDetail,
   getLowestPaidPrice,
   isAdvancedDiskEnabled,
+  isPipelinesNotConfiguredError,
   getIPv4DisabledReason,
   getPitrAlertState,
   getPitrDisabledReason,
@@ -367,5 +368,18 @@ describe('getAdvancedDiskDetail', () => {
     expect(getAdvancedDiskDetail({ type: 'gp3', iops: 3000, throughput_mibps: 125 })).toBe(
       'Provision based'
     )
+  })
+})
+
+describe('isPipelinesNotConfiguredError', () => {
+  it('treats the feature flag response as not configured', () => {
+    expect(
+      isPipelinesNotConfiguredError({ code: 503, message: 'feature flag is required' } as any)
+    ).toBe(true)
+  })
+
+  it('treats other failures as real errors', () => {
+    expect(isPipelinesNotConfiguredError({ code: 500, message: 'boom' } as any)).toBe(false)
+    expect(isPipelinesNotConfiguredError(null)).toBe(false)
   })
 })

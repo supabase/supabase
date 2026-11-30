@@ -84,9 +84,10 @@ export const ReadReplicasSection = ({ onRecommendCompute }: ReadReplicasSectionP
     if (!infrastructureReadReplicas || window.location.hash !== '#read-replicas') return
 
     const timeoutId = setTimeout(() => {
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       document
         .getElementById('read-replicas')
-        ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        ?.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' })
     }, 100)
 
     return () => clearTimeout(timeoutId)
