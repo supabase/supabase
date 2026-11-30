@@ -17,7 +17,7 @@ export const useMemberOrganization = ({
   organizationSlug,
   projectRef,
   request,
-}: Omit<OAuthAppsAuthorizeScreenProps, 'navigate'>):
+}: OAuthAppsAuthorizeScreenProps):
   | { isPending: false; isError: true; error: Error; data: null }
   | { isPending: true; isError: false; error: null; data: null }
   | {
@@ -42,6 +42,14 @@ export const useMemberOrganization = ({
   )
 
   return useMemo(() => {
+    if (!request) {
+      return {
+        isPending: true,
+        isError: false,
+        data: null,
+        error: null,
+      }
+    }
     const isProjectScopingModeEnabled = request?.project_scoping_mode
     const needsOrgResolution =
       isProjectScopingModeEnabled && !organizationSlug && projectRef != null

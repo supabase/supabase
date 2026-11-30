@@ -10,9 +10,11 @@ import {
 import DefaultNavigationMenu, {
   type MenuId,
 } from '~/components/Navigation/NavigationMenu/NavigationMenu'
+import { isReferencePath } from '~/components/Navigation/NavigationMenu/DocsSidebarNav.utils'
 import {
   getMenuGroupLabel,
-  getMenuId,
+  getListedMenuId,
+  getMenuGroupLabelByPath,
   useCloseMenuOnRouteChange,
 } from '~/components/Navigation/NavigationMenu/NavigationMenu.utils'
 import { DesktopTopNavBar, MobileTopNavBar } from '~/components/Navigation/NavigationMenu/TopNavBar'
@@ -24,7 +26,6 @@ import { menuState, useMenuMobileOpen } from '~/hooks/useMenuState'
 import { HeadingSlotProvider } from '~/layouts/HeadingSlot'
 import { MobileHeaderSlotsContext } from '~/layouts/MobileHeaderSlots'
 import { RightRailProvider } from '~/layouts/RightRail'
-import { SidebarTopSlotProvider, useSidebarTopSlot } from '~/layouts/SidebarTopSlot'
 import { UpdatedAtSlotProvider } from '~/layouts/UpdatedAtSlot'
 // End of third-party imports
 
@@ -90,7 +91,6 @@ const NavContainer = memo(function NavContainer({
   className,
 }: NavContainerProps) {
   const mobileMenuOpen = useMenuMobileOpen()
-  const { setTarget: setTopSlot } = useSidebarTopSlot()
 
   return (
     <nav
@@ -110,14 +110,15 @@ const NavContainer = memo(function NavContainer({
       )}
     >
       {mobileMenuOpen ? <MobileNavLock toggleRef={toggleRef} /> : null}
-      <div ref={setTopSlot} className="hidden lg:block shrink-0" />
       <div className="hidden lg:block shrink-0 px-4 bg-background">
-        <DocsSidebarNavTop className="-mx-4 flex border-b px-4 py-2.5" />
+        <DocsSidebarNavTop className="-mx-4 flex px-4 pt-2" />
       </div>
       <ScrollRoot className="flex min-h-0 flex-1 flex-col">
         <ScrollViewport
+          // firefox makes a scroll container a tab stop, but the links inside already scroll it
+          tabIndex={-1}
           className={cn(
-            'relative',
+            'docs-sidebar-scroll relative scroll-pt-8 scroll-pb-24',
             'overscroll-contain',
             'lg:backdrop-blur-sm lg:backdrop-filter bg-background'
           )}
@@ -143,7 +144,7 @@ const NavContainer = memo(function NavContainer({
         <ScrollBar />
       </ScrollRoot>
       <GlobalMenuDrawerFooter className="shrink-0 border-t bg-background px-6 py-4 lg:hidden" />
-      <DocsSidebarResources className="hidden lg:flex shrink-0 border-t py-3 pl-6 pr-4" />
+      <DocsSidebarResources className="hidden lg:flex shrink-0 border-t py-2 pl-6 pr-4" />
     </nav>
   )
 })
@@ -278,21 +279,19 @@ function TopNavSkeleton({ children }: PropsWithChildren) {
   return (
     <HeadingSlotProvider value={headingSlot}>
       <UpdatedAtSlotProvider value={updatedAtSlot}>
-        <SidebarTopSlotProvider>
-          <div className="group/docs flex flex-col h-full w-full">
-            <div className="hidden lg:sticky w-full lg:flex top-0 left-0 right-0 z-50">
-              {isLayoutV2 ? (
-                <DesktopTopNavBar
-                  headingSlotRef={setHeadingSlot}
-                  updatedAtSlotRef={setUpdatedAtSlot}
-                />
-              ) : (
-                <LegacyTopNavBar />
-              )}
-            </div>
-            {children}
+        <div className="group/docs flex flex-col h-full w-full">
+          <div className="hidden lg:sticky w-full lg:flex top-0 left-0 right-0 z-50">
+            {isLayoutV2 ? (
+              <DesktopTopNavBar
+                headingSlotRef={setHeadingSlot}
+                updatedAtSlotRef={setUpdatedAtSlot}
+              />
+            ) : (
+              <LegacyTopNavBar />
+            )}
           </div>
-        </SidebarTopSlotProvider>
+          {children}
+        </div>
       </UpdatedAtSlotProvider>
     </HeadingSlotProvider>
   )
@@ -310,7 +309,8 @@ function SidebarSkeleton({
 }: SkeletonProps) {
   const isLayoutV2 = useDocsLayoutV2()
   const pathname = useDocsPathname()
-  const menuId = _menuId ?? getMenuId(pathname)
+  const navItems = useNavItems()
+  const menuId = _menuId ?? getListedMenuId({ pathname, navItems })
   // the v2 docs home keeps the sidebar, so only the legacy layout hides it
   const isSideNavHidden = hideSideNav && !isLayoutV2
 
@@ -319,16 +319,23 @@ function SidebarSkeleton({
   const [scrolledTitle, setScrolledTitle] = useState<string | null>(null)
   const [pickedGroupLabel, setPickedGroupLabel] = useState<string>()
   const [rightRailTarget, setRightRailTarget] = useState<HTMLElement | null>(null)
-  const { GLOBAL_MENU_ITEMS } = useNavItems()
+  const { GLOBAL_MENU_ITEMS } = navItems
   // getMenuId falls back to the getting started group, but a page without a sidebar is in no group
-  const currentGroupLabel = hideSideNav ? undefined : getMenuGroupLabel(menuId, GLOBAL_MENU_ITEMS)
+  const treeGroupLabel = hideSideNav ? undefined : getMenuGroupLabel(menuId, GLOBAL_MENU_ITEMS)
+  // the reference index has no menu id, so its group comes from its path and not from the fallback tree
+  const currentGroupLabel =
+    !_menuId && isReferencePath(pathname)
+      ? getMenuGroupLabelByPath({ menu: GLOBAL_MENU_ITEMS, pathname })
+      : treeGroupLabel
   // a page without a sidebar opens the drawer on the first group, so the drawer is never empty
   const defaultGroupLabel = hideSideNav
     ? GLOBAL_MENU_ITEMS.find(([section]) => section.enabled !== false)?.[0].label
     : currentGroupLabel
   const selectedGroupLabel = pickedGroupLabel ?? defaultGroupLabel
-  // a page outside every group keeps its own nav, whichever group is picked
-  const isSideNavShown = !currentGroupLabel || selectedGroupLabel === currentGroupLabel
+  // a page outside every group keeps its own nav. a fallback tree from another group stays hidden
+  const isSideNavShown =
+    !currentGroupLabel ||
+    (selectedGroupLabel === currentGroupLabel && currentGroupLabel === treeGroupLabel)
 
   const handleMenuToggle = () => {
     // the menu opens on the current group again

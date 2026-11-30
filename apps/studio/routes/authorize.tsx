@@ -128,15 +128,11 @@ function APIAuthorizationPage() {
           </div>
         )}
         <OAuthAppsAuthorizeScreen
-          key={consentPreview?.value ?? auth_id}
+          key={`${consentPreview?.value ?? auth_id}_${organization_slug ?? ''}_${project_ref ?? ''}`}
           authId={mockScenario?.authId ?? auth_id}
           isPreview={mockScenario != null}
-          organizationSlug={
-            mockScenario?.organizationSlug ??
-            (organization_slug && project_ref ? organization_slug : undefined)
-          }
+          organizationSlug={mockScenario?.organizationSlug ?? organization_slug}
           projectRef={mockScenario || organization_slug ? project_ref : undefined}
-          navigate={(destination) => navigate({ href: destination })}
         />
       </>
     )

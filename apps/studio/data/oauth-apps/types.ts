@@ -16,7 +16,9 @@ export function isWriteScope(scope: string): boolean {
 }
 
 export type OAuthDatabaseAccessIssue =
-  'postgres_upgrade_required' | 'project_unavailable' | 'platform_unsupported'
+  | 'postgres_upgrade_required'
+  | 'project_unavailable'
+  | 'platform_unsupported'
 
 export type OAuthDatabaseAccessReadiness = {
   issues: OAuthDatabaseAccessIssue[]
@@ -25,17 +27,23 @@ export type OAuthDatabaseAccessReadiness = {
 
 export type OAuthGrantKind = 'organization_bound' | 'member_bound'
 
-export type OAuthAppsAuthorizeRequest = OAuthAppsAuthorizeLiveFields & {
-  app_id: string
-  grant_kind: OAuthGrantKind
-  project_scoping_mode: boolean
-  scopes?: string[]
-  databaseAccess?: {
-    role: string
-    mode: 'read' | 'write'
-    projectReadiness?: Partial<Record<string, OAuthDatabaseAccessReadiness>>
+export type OAuthAppsAuthorizeRequest = OAuthAppsAuthorizeLiveFields &
+  Partial<
+    Pick<
+      LiveAuthorizeRequest,
+      'approved_organization_slug' | 'approved_project_refs' | 'allow_partial_grants'
+    >
+  > & {
+    app_id: string
+    grant_kind: OAuthGrantKind
+    project_scoping_mode: boolean
+    scopes?: string[]
+    databaseAccess?: {
+      role: string
+      mode: 'read' | 'write'
+      projectReadiness?: Partial<Record<string, OAuthDatabaseAccessReadiness>>
+    }
   }
-}
 
 export type OAuthOrganizationRole = {
   slug: string

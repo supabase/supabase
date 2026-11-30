@@ -172,19 +172,13 @@ export function getFailedProjects(
 }
 
 export function getPreselectedProjectRefs({
-  existingGrant,
-  projectRef,
+  projectRefs,
   liveProjects,
 }: {
-  existingGrant: { project_refs?: string[] | null } | null
-  projectRef: string | undefined
+  projectRefs: string[] | undefined
   liveProjects: Pick<OrgProject, 'ref'>[]
 }): string[] {
   const liveRefs = new Set(liveProjects.map((project) => project.ref))
-  const candidates = existingGrant?.project_refs?.length
-    ? existingGrant.project_refs
-    : projectRef
-      ? [projectRef]
-      : []
+  const candidates = projectRefs?.length ? projectRefs : []
   return candidates.filter((ref) => liveRefs.has(ref))
 }

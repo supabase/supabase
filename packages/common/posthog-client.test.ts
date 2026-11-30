@@ -17,6 +17,8 @@ const posthog = vi.hoisted(() => ({
   opt_out_capturing: vi.fn(),
   opt_in_capturing: vi.fn(),
   has_opted_out_capturing: vi.fn(() => false),
+  get_session_id: vi.fn(),
+  onSessionId: vi.fn(),
 }))
 
 vi.mock('posthog-js', () => ({ default: posthog }))
@@ -91,6 +93,32 @@ describe('PostHogClient consent', () => {
     expect(posthog.opt_out_capturing).not.toHaveBeenCalled()
   })
 
+  it('stops writing the session_id cookie once opted out', async () => {
+    const client = await loadClient()
+    client.init()
+    initConfig().loaded(posthog)
+    const onSessionChange = posthog.onSessionId.mock.calls[0][0]
+
+    onSessionChange('session-before-opt-out')
+    client.optOut()
+    onSessionChange('session-after-opt-out')
+
+    expect(document.cookie).toContain('session_id=session-before-opt-out')
+  })
+
+  it('stops writing the session_id cookie after an opt-out stored by another tab', async () => {
+    const client = await loadClient()
+    client.init()
+    initConfig().loaded(posthog)
+    const onSessionChange = posthog.onSessionId.mock.calls[0][0]
+
+    onSessionChange('session-before-other-tab')
+    posthog.has_opted_out_capturing.mockReturnValue(true)
+    onSessionChange('session-after-other-tab')
+
+    expect(document.cookie).toContain('session_id=session-before-other-tab')
+  })
+
   it('opts in before flushing calls queued from an earlier opted-out session', async () => {
     const client = await loadClient()
     posthog.has_opted_out_capturing.mockReturnValue(true)
@@ -107,19 +135,51 @@ describe('PostHogClient consent', () => {
 })
 
 describe('PostHogClient before_send', () => {
-  it('redacts the keywords url param from properties the SDK fills in itself', async () => {
+  it('redacts url params and the hash from properties the SDK fills in itself', async () => {
     vi.clearAllMocks()
     const client = await loadClient()
     client.init()
-    const usersPage = 'https://supabase.com/dashboard/project/abc/auth/users'
-    const leakingUrl = `${usersPage}?keywords=person%40example.com`
+    const projectPage = 'https://supabase.com/dashboard/project/abc'
+    const leakingUrl = `${projectPage}?token=secret1&utm_source=docs#access_token=secret2&refresh_token=secret3`
+    const redactedUrl = `${projectPage}?token=redacted&utm_source=docs`
 
     const sent = initConfig().before_send({
-      properties: { $current_url: leakingUrl, $session_entry_url: leakingUrl },
-      $set_once: { $initial_referrer: leakingUrl },
+      event: '$identify',
+      properties: {
+        $current_url: leakingUrl,
+        $referrer: leakingUrl,
+        $initial_referrer: leakingUrl,
+        $session_entry_url: leakingUrl,
+        $set: { $current_url: leakingUrl },
+        $set_once: { $initial_current_url: leakingUrl },
+      },
+      $set: { $current_url: leakingUrl },
+      $set_once: { $initial_current_url: leakingUrl },
     })
 
-    expect(JSON.stringify(sent)).not.toContain('person')
-    expect(sent.properties.$session_entry_url).toBe(`${usersPage}?keywords=redacted`)
+    expect(JSON.stringify(sent)).not.toMatch(/secret|#/)
+    expect(sent.properties.$session_entry_url).toBe(redactedUrl)
+    expect(sent.$set_once.$initial_current_url).toBe(redactedUrl)
+  })
+
+  it('replaces the title the SDK stamps on a pageview, and leaves other events alone', async () => {
+    vi.clearAllMocks()
+    const client = await loadClient()
+    client.init()
+    const { setTelemetryPageTitleResolver } = await import('./telemetry-utils')
+    setTelemetryPageTitleResolver(() => 'Tables | Supabase')
+    const fullTitle = 'users | Tables | Acme Project | Acme Org | Supabase'
+
+    const pageview = initConfig().before_send({
+      event: '$pageview',
+      properties: { title: fullTitle },
+    })
+    const custom = initConfig().before_send({
+      event: 'finding_viewed',
+      properties: { title: 'Custom' },
+    })
+
+    expect(pageview.properties.title).toBe('Tables | Supabase')
+    expect(custom.properties.title).toBe('Custom')
   })
 })
