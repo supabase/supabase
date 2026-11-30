@@ -1,6 +1,6 @@
 import { ChevronDownIcon, ScaleIcon } from 'lucide-react'
 import { useId } from 'react'
-import { Control, useWatch } from 'react-hook-form'
+import { Control, useFormContext, useWatch } from 'react-hook-form'
 import { Badge, Card, cn, FormField, RadioGroupStacked, RadioGroupStackedItem } from 'ui'
 
 import { MEMBER_BOUND_GRANT_NOTICE } from '../Consent/AuthorizingAsCard'
@@ -318,6 +318,9 @@ export const AuthorizationSection = ({
   scopes = [],
   areOAuthAppPartialGrantsEnabled = false,
 }: AuthorizationSectionProps) => {
+  const { setValue } = useFormContext<
+    FormSchemaWithOAuthAppPartialGrants | FormSchemaWithOAuthAppPartialGrants
+  >()
   const [appName, isMemberBoundGrant, isProjectScopingEnabled, isPartialGrantEnabled] = useWatch({
     control,
     name: ['name', 'member_bound_grant', 'project_scoping', 'allow_partial_grants'],
@@ -344,7 +347,13 @@ export const AuthorizationSection = ({
             savedValue={
               savedValues && toChoiceValue(APPROVER_OPTIONS, savedValues.member_bound_grant)
             }
-            onChange={(value) => field.onChange(value === APPROVER_OPTIONS.stricter.value)}
+            onChange={(value) => {
+              field.onChange(value === APPROVER_OPTIONS.stricter.value)
+              if (areOAuthAppPartialGrantsEnabled && value === APPROVER_OPTIONS.looser.value) {
+                // reset partial grants for organization bound apps
+                setValue('allow_partial_grants', false)
+              }
+            }}
           />
         )}
       />
