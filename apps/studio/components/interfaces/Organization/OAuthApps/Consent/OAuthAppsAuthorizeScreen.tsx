@@ -60,7 +60,7 @@ export const OAuthAppsAuthorizeScreen = ({
   )
 
   const grantKind = request?.grant_kind
-  const isProjectScopingModeEnabled = request?.project_scoping_mode
+  const isProjectScopingModeEnabled = request?.project_scoping_mode === true
 
   const [selectedProjectRefs, setSelectedProjectRefs] = useState<string[]>([])
   const [allProjectsSelected, setAllProjectsSelected] = useState(false)
@@ -294,16 +294,20 @@ export const OAuthAppsAuthorizeScreen = ({
   const unavailableRefs = getFailedProjects(roleFailure).map((project) => project.ref)
   const flaggedRefs = unavailableRefs.filter((ref) => selectedProjectRefs.includes(ref))
 
-  const hasRoleFailure = flaggedRefs.length > 0
+  const hasRoleFailure =
+    roleFailure != null && ['projects', 'all_projects'].includes(roleFailure.scope_target)
+  const hasFlaggedRefs = flaggedRefs.length > 0
   const primaryActionLabel =
-    hasRoleFailure && !request?.allow_partial_grants
+    hasRoleFailure && !request?.allow_partial_grants && hasFlaggedRefs
       ? `Deselect ${flaggedRefs.length} ${flaggedRefs.length === 1 ? 'project' : 'projects'}`
       : `Authorize ${request?.name}`
   const primaryActionVariant =
-    (hasRoleFailure && !request?.allow_partial_grants) || isSubmitting ? 'default' : 'primary'
+    (hasRoleFailure && !request?.allow_partial_grants && hasFlaggedRefs) || isSubmitting
+      ? 'default'
+      : 'primary'
 
   const usesSelectedProjects = isProjectScopingModeEnabled && !allProjectsSelected
-  const hasNoSelection = usesSelectedProjects && selectedProjectRefs.length === 0
+  const hasNoSelection = usesSelectedProjects === true && selectedProjectRefs.length === 0
 
   if (!authId) {
     return <ApiAuthorizationInvalidScreen missingParameters={['auth_id']} />
@@ -431,7 +435,9 @@ export const OAuthAppsAuthorizeScreen = ({
 
   const needsOrganizationRole =
     !usesSelectedProjects &&
-    (preflightData?.validation_failure != null || roleFailure?.scope_target === 'all_projects')
+    !request.allow_partial_grants &&
+    roleFailure?.scope_target === 'all_projects'
+
   const preflightRoleError =
     isOAuthRoleValidationError(preflightError) &&
     (!usesSelectedProjects || preflightError.validation.scope_target !== 'projects')
@@ -457,7 +463,9 @@ export const OAuthAppsAuthorizeScreen = ({
           project_refs: selectedProjectRefs,
           partial: request.allow_partial_grants && hasApprovedPartialGrant ? true : undefined,
         }
-      : {}
+      : {
+          partial: request.allow_partial_grants && hasApprovedPartialGrant ? true : undefined,
+        }
     approveMutation.mutate({ auth_id: authId, slug: memberOrg.slug, body: approveBody })
   }
 
@@ -495,7 +503,7 @@ export const OAuthAppsAuthorizeScreen = ({
       }
     >
       <div className="flex flex-col gap-6 px-6 pb-6">
-        {hasRoleFailure ? (
+        {roleFailure && ['projects', 'all_projects'].includes(roleFailure.scope_target) ? (
           request.allow_partial_grants ? (
             <Admonition
               type="warning"
@@ -619,7 +627,7 @@ export const OAuthAppsAuthorizeScreen = ({
             disabled={cannotSubmit}
             aria-label={primaryActionLabel}
             onClick={
-              hasRoleFailure && !request.allow_partial_grants
+              hasRoleFailure && !request.allow_partial_grants && hasFlaggedRefs
                 ? handleDeselectFlagged
                 : handleApprove
             }
