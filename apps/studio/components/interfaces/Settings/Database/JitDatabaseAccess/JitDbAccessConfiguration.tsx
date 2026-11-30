@@ -445,7 +445,7 @@ export const JitDbAccessConfiguration = () => {
                   <FormLayout
                     layout="flex-row-reverse"
                     label="Allow token access"
-                    description="Let project members connect to this database using access tokens."
+                    description="Allow members and approved apps to connect to this database using access tokens."
                   >
                     <div className="flex w-fit shrink-0 items-center justify-end gap-2">
                       {(isLoadingConfiguration || isUpdatingJitDbAccess) && (
