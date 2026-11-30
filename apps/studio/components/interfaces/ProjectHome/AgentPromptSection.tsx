@@ -23,12 +23,12 @@ function AgentLogos() {
   const isDark = resolvedTheme === 'dark'
 
   return (
-    <ul className="flex flex-wrap items-center justify-center gap-2" aria-label="Works with">
+    <ul className="flex items-center gap-1.5" aria-label="Works with">
       {AGENTS.map((agent) => (
         <li
           key={agent.icon}
           title={agent.label}
-          className="flex size-10 items-center justify-center rounded-lg border bg-surface-100 shadow-xs"
+          className="flex size-8 items-center justify-center rounded-md border bg-surface-100 shadow-xs"
         >
           <img
             src={getMcpClientIconSrc({
@@ -37,8 +37,8 @@ function AgentLogos() {
               hasDistinctDarkIcon: agent.hasDistinctDarkIcon,
             })}
             alt={agent.label}
-            width={20}
-            height={20}
+            width={16}
+            height={16}
           />
         </li>
       ))}
@@ -50,7 +50,7 @@ function AgentLogos() {
 const GRID_CELL_WIDTH = 96
 const GRID_CELL_HEIGHT = 40
 
-/** A faint dashed grid, in the style of the knowledge base covers, that fades into the card on the left. */
+/** A faint dashed grid, in the style of the knowledge base covers, that fades into the card on the right. */
 function DashedGrid() {
   const patternId = useId()
 
@@ -74,7 +74,7 @@ function DashedGrid() {
         </defs>
         <rect width="100%" height="100%" fill={`url(#${patternId})`} />
       </svg>
-      <div className="absolute inset-y-0 left-0 w-40 bg-linear-to-r from-background-surface-100 to-transparent" />
+      <div className="absolute inset-y-0 right-0 w-12 bg-linear-to-l from-background-surface-100 to-transparent" />
     </div>
   )
 }
@@ -139,24 +139,24 @@ export const AgentPromptSection = () => {
       </div>
 
       <Card className="flex overflow-hidden">
-        <div className="flex flex-1 flex-col gap-5 p-6">
+        <div className="relative hidden shrink-0 items-center px-6 md:flex">
+          <DashedGrid />
+          <div className="relative">
+            <AgentLogos />
+          </div>
+        </div>
+        <div className="flex flex-1 flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-1">
             <h4 className="text-base text-foreground">Prompt your agent</h4>
             <p className="max-w-lg text-sm text-foreground-light">
               Everything your agent needs to work on this project.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <CopyPromptButton prompt={prompt} onCopied={() => track('home_agent_prompt_copied')} />
             <Button variant="default" size="small" onClick={handleOpenConnect}>
               Connect yourself
             </Button>
-          </div>
-        </div>
-        <div className="relative hidden w-72 shrink-0 items-center justify-center px-6 md:flex xl:w-96">
-          <DashedGrid />
-          <div className="relative">
-            <AgentLogos />
           </div>
         </div>
       </Card>
