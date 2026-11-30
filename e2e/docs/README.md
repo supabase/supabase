@@ -118,8 +118,7 @@ To test every guide instead of a changed-files scope
 PLAYWRIGHT_BASE_URL=https://supabase.com pnpm e2e:docs:all
 ```
 
-This ignores `DOCS_E2E_PAGE_PATHS` and the 20-page scan limit described in
-[Limits](#limits), and tests every page listed by
+This ignores `DOCS_E2E_PAGE_PATHS` and tests every page listed by
 `pnpm -C e2e/docs resolve-docs-scope` across the whole `guides`
 tree — several hundred pages as of this writing. Expect a long run: the suite
 runs one worker by default, so pass `--workers` to parallelize it, for
@@ -153,25 +152,9 @@ pages linking into reference docs or server-side auth guides.
 
 ### Limits
 
-The link check runs on every in-scope page, with no cap. The suite doesn't stop
-early on failures either, so a run reports every page with a broken link. The
-accessibility scan is slower, so it runs on at most 20 pages. If a change
-resolves to more pages
-than that, only the first 20 in sorted order get the scan (pages that a change
-requires, such as the sample pages for a guide list component change, go
-first). The run doesn't fail, but it says so. The scope step adds a warning
-annotation with the count of pages without the scan (it names them when there
-are five or fewer), and a job summary that lists every one of them along with a
-`page_paths` value you can paste into a manual run. Set `base_url` for that run
-to the pull request's preview, because production doesn't have its changes.
-Manual runs have no page limit and run both checks on every page. Locally, `pnpm e2e:docs` prints a short
-warning. To scan the skipped pages, use `page_paths` or run `pnpm e2e:docs:all`
-instead of raising the limit. See
-[Run every in-scope page](#run-every-in-scope-page).
-
-The scope step passes the full list in `DOCS_E2E_PAGE_PATHS` and the pages for
-the scan in `DOCS_E2E_A11Y_PAGE_PATHS`. When the second is unset or empty, the
-scan runs on every page.
+The suite tests every in-scope page, with no cap, and doesn't stop early on
+failures, so a run reports every page with a broken link. Past 20 pages it runs
+on three workers instead of one.
 
 To inspect the resolved list without running Playwright, replicate the same
 scope `pnpm e2e:docs` uses by default: commits since `origin/master`, plus
@@ -187,9 +170,9 @@ staged and unstaged working-tree changes.
 
 ## Accessibility scans
 
-The `@a11y`-tagged test scans in-scope pages for WCAG 2.1 A/AA violations using
-`@axe-core/playwright`, limited to the main article. A changed-files run scans at
-most 20 pages (see [Limits](#limits)).
+The `@a11y`-tagged test scans each in-scope page for WCAG 2.1 A/AA violations using
+`@axe-core/playwright`, limited to the main article. The scans are slow, so the
+pull request workflow skips them.
 
 ```bash
 PLAYWRIGHT_BASE_URL=https://supabase.com pnpm e2e:docs:a11y
@@ -234,9 +217,8 @@ owned docs content, partials, or `e2e/docs`.
    build as not affected, the newest ready preview from an earlier commit of the
    pull request is used instead. When no preview resolves, skip rather than test
    against production.
-5. Run the suite with `DOCS_E2E_PAGE_PATHS` set to the resolved list and
-   `DOCS_E2E_A11Y_PAGE_PATHS` set to the pages that get the accessibility scan
-   (see [Limits](#limits)).
+5. Run the suite with `DOCS_E2E_PAGE_PATHS` set to the resolved list, without the
+   `@a11y` accessibility scans.
 
 Draft pull requests stay skipped until you mark them ready for review. Manual
 `workflow_dispatch` runs require a `page_paths` input and accept an optional

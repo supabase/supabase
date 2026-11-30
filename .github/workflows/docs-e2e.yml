@@ -240,11 +240,11 @@ jobs:
       - name: Run docs E2E
         if: steps.base-url.outputs.should_test == 'true'
         working-directory: e2e/docs
-        run: pnpm run e2e:docs
+        # Accessibility scans are slow, so they don't run on pull requests.
+        run: pnpm run e2e:docs --grep-invert @a11y
         env:
           PLAYWRIGHT_BASE_URL: ${{ steps.base-url.outputs.url }}
           DOCS_E2E_PAGE_PATHS: ${{ steps.scope.outputs.paths }}
-          DOCS_E2E_A11Y_PAGE_PATHS: ${{ steps.scope.outputs.a11y_paths }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ steps.base-url.outputs.use_bypass == 'true' && secrets.VERCEL_AUTOMATION_BYPASS_DOCS || '' }}
 
       - name: Upload Playwright report

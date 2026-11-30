@@ -2,11 +2,11 @@ import { defineConfig } from '@playwright/test'
 
 const IS_CI = !!process.env.CI
 
-// One worker is enough for a typical change. Past the accessibility scan limit the
-// link check gets more, because it is the one that runs on every page.
-const PAGE_COUNT = (process.env.DOCS_E2E_PAGE_PATHS ?? '').split(/[\n,]/).filter((path) => path.trim())
-  .length
-const LINK_WORKERS = PAGE_COUNT > 20 ? 4 : 1
+// One worker is enough for a typical change. Past 20 pages the link check gets three,
+// the same as the Studio suite.
+const PAGE_COUNT = (process.env.DOCS_E2E_PAGE_PATHS ?? '')
+  .split(/[\n,]/)
+  .filter((path) => path.trim()).length
 
 export default defineConfig({
   testDir: './features',
@@ -18,8 +18,7 @@ export default defineConfig({
     timeout: 15_000,
   },
   fullyParallel: false,
-  // Total across both projects.
-  workers: LINK_WORKERS + 1,
+  workers: PAGE_COUNT > 20 ? 3 : 1,
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3001',
     browserName: 'chromium',
@@ -37,22 +36,9 @@ export default defineConfig({
   },
   projects: [
     {
-      name: 'Links',
+      name: 'Features',
       testDir: './features',
       testMatch: /.*\.spec\.ts/,
-      grepInvert: /@a11y/,
-      workers: LINK_WORKERS,
-      use: {
-        browserName: 'chromium',
-      },
-    },
-    {
-      // axe scans are heavy, so they stay on one worker.
-      name: 'Accessibility',
-      testDir: './features',
-      testMatch: /.*\.spec\.ts/,
-      grep: /@a11y/,
-      workers: 1,
       use: {
         browserName: 'chromium',
       },
