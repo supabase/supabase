@@ -236,7 +236,7 @@ export const General = () => {
                           readOnly
                           size="small"
                           value={project.ref}
-                          onCopy={() =>
+                          onCopied={() =>
                             track('project_settings_value_copied', { field: 'projectRef' })
                           }
                         />
