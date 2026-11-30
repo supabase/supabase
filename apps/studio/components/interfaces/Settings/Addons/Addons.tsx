@@ -103,8 +103,8 @@ type AddonEntry = Omit<AddonRowProps, 'action'> & {
 }
 
 /** Maps a query to AddonRow loading/error props. Failed reads without cached data surface as errors, not inactive. */
-const getReadState = (query: { isPending: boolean; isError: boolean; data: unknown }) => ({
-  isLoading: query.isPending,
+const getReadState = (query: { isLoading: boolean; isError: boolean; data: unknown }) => ({
+  isLoading: query.isLoading,
   isError: query.isError && query.data === undefined,
 })
 
@@ -407,7 +407,7 @@ export const Addons = () => {
         <PitrAlert
           state={pitrAlertState}
           projectRef={projectRef}
-          isEnableDisabled={Boolean(pitrDisabledReason)}
+          disabledReason={pitrDisabledReason}
           onEnablePitr={() => setPanel('pitr')}
         />
       ),

@@ -3,20 +3,16 @@ import { Alert, AlertDescription, AlertTitle, Button } from 'ui'
 
 import type { PitrAlertState } from './Addons.utils'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
+import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 
 interface PitrAlertProps {
   state: PitrAlertState
   projectRef?: string
-  isEnableDisabled: boolean
+  disabledReason?: string
   onEnablePitr: () => void
 }
 
-export const PitrAlert = ({
-  state,
-  projectRef,
-  isEnableDisabled,
-  onEnablePitr,
-}: PitrAlertProps) => {
+export const PitrAlert = ({ state, projectRef, disabledReason, onEnablePitr }: PitrAlertProps) => {
   if (state === 'hipaa') {
     return (
       <Alert className="rounded-none border-0 border-b px-6">
@@ -37,9 +33,13 @@ export const PitrAlert = ({
           make this project compliant.
         </AlertDescription>
         <div className="mt-4">
-          <Button onClick={onEnablePitr} disabled={isEnableDisabled}>
+          <ButtonTooltip
+            onClick={onEnablePitr}
+            disabled={Boolean(disabledReason)}
+            tooltip={{ content: { side: 'bottom', text: disabledReason } }}
+          >
             Enable 28-day PITR
-          </Button>
+          </ButtonTooltip>
         </div>
       </Alert>
     )
@@ -58,7 +58,7 @@ export const PitrAlert = ({
               queryParams={{
                 projectRef,
                 category: SupportCategories.SALES_ENQUIRY,
-                subject: 'Project too old old for PITR',
+                subject: 'Project too old for PITR',
               }}
             >
               Contact support
