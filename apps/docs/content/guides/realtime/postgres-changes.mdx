@@ -1,7 +1,7 @@
 ---
 title: 'Postgres Changes'
 subtitle: 'Listen to Postgres changes using Supabase Realtime.'
-description: 'Listen to Postgres changes using Supabase Realtime.'
+description: 'Listen to inserts, updates, and deletes in your Postgres tables with Supabase Realtime, and set up a table so its changes reach signed-in subscribers.'
 tocVideo: _-y_Lnujq64
 ---
 
@@ -63,7 +63,7 @@ This example creates a table, secures it with Row Level Security, and subscribes
 
     <StepHikeCompact.Details title="Allow anonymous access">
 
-    Turn on [Row Level Security](/docs/guides/database/postgres/row-level-security) for the table and let anonymous users read it. In production, secure your application with the appropriate permissions.
+    Turn on [Row Level Security](/docs/guides/database/postgres/row-level-security) for the table and let anonymous users read it. To give each signed-in user only their own rows, see [Let signed-in users read their own rows](#let-signed-in-users-read-their-own-rows).
 
     </StepHikeCompact.Details>
 
@@ -208,6 +208,40 @@ This example creates a table, secures it with Row Level Security, and subscribes
   </StepHikeCompact.Step>
 
 </StepHikeCompact>
+
+## Prepare a table
+
+A table's changes reach a subscriber only when the table has all three of the following. The quick start sets up the first two for the `anon` role.
+
+| Requirement                                                                                                | How to set it                                                                                                                                                        | Without it                                                                                                                                |
+| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Membership in the `supabase_realtime` publication                                                          | `alter publication supabase_realtime add table YOUR_TABLE;`                                                                                                          | The server refuses the subscription with `Unable to subscribe to changes with given parameters`.                                          |
+| Read access for the subscriber's role: a `select` grant and, with Row Level Security on, a `select` policy | `grant select on YOUR_TABLE to authenticated;`, then a policy such as the one in [Let signed-in users read their own rows](#let-signed-in-users-read-their-own-rows) | Without the policy, inserts and updates never arrive and no error appears. Without the grant, events arrive as `Error 401: Unauthorized`. |
+| Replica identity `full`, for previous values and filtered deletes                                          | `alter table YOUR_TABLE replica identity full;`                                                                                                                      | `UPDATE` events carry no previous values, and a `DELETE` filtered on a column other than the primary key never arrives.                   |
+
+If changes still don't arrive, see [Postgres Changes troubleshooting](/kb/troubleshooting/realtime-postgres-changes-troubleshooting).
+
+### Let signed-in users read their own rows
+
+Realtime sends a change only to a subscriber whose role can read the row. Signed-in users subscribe as the `authenticated` role, so the quick start's `anon` policy sends them nothing. Give `authenticated` a policy that matches only each user's rows:
+
+```sql
+-- Store the owner of each row
+alter table todos
+add column user_id uuid references auth.users default auth.uid();
+
+grant select on public.todos to authenticated;
+
+create policy "Users can read their own todos"
+on todos
+for select
+to authenticated
+using ((select auth.uid()) = user_id);
+```
+
+A policy with `using (true)` sends every row to every signed-in user.
+
+Sign the user in before you subscribe. The client sends the user's access token to Realtime, which checks the policy as that user.
 
 ## Usage
 
@@ -1481,3 +1515,11 @@ If you expect more than ~3,000 concurrent subscribers on the same changes, use [
 </Admonition>
 
 If you're unsure which approach fits your use case, reach out through the [Support Form](/dashboard/support/new) — our engineers are happy to help you find the best solution.
+
+## Next steps
+
+To keep going, use these pages:
+
+- [Postgres Changes filters](/docs/guides/realtime/postgres-changes-filters): send each subscriber only the rows it needs.
+- [Row Level Security](/docs/guides/database/postgres/row-level-security): write the policies that decide which changes each user receives.
+- [Subscribing to database changes](/docs/guides/realtime/subscribing-to-database-changes): compare Postgres Changes with Broadcast for large numbers of subscribers.
