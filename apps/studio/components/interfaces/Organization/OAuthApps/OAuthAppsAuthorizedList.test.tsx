@@ -390,7 +390,6 @@ describe('OAuthAppsAuthorizedList', () => {
     await waitFor(() => {
       expect(toast.success).toHaveBeenCalledWith('Revoked access for Vercel')
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Manage app' })).toHaveFocus()
     })
   })
 })

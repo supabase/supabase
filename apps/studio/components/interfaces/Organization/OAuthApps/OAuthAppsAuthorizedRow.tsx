@@ -40,7 +40,7 @@ export const OAuthAppsAuthorizedRow = ({
     setDialogContent(null)
     // Wait for the closing surface to finish restoring its own focus.
     setTimeout(() => {
-      if (revoked) {
+      if (!revoked) {
         const trigger = returnFocusRef.current
         if (trigger?.isConnected) trigger.focus()
         else if (menuTriggerRef.current?.isConnected) menuTriggerRef.current.focus()
