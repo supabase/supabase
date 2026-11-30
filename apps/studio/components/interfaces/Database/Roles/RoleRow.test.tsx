@@ -2,9 +2,12 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
+import { useState } from 'react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import z from 'zod'
 
+import { ResetRolePasswordDialog } from './ResetRolePasswordDialog'
+import { RolePermissionsDialog } from './RolePermissionsDialog'
 import { RoleRow } from './RoleRow'
 import { ProjectContextProvider } from '@/components/layouts/ProjectLayout/ProjectContext'
 import type { PgRole } from '@/data/database-roles/database-roles-query'
@@ -33,6 +36,51 @@ const createRole = (overrides: Partial<PgRole> = {}): PgRole => ({
   comment: null,
   ...overrides,
 })
+
+const RoleRowHarness = ({ role, disabled = false }: { role: PgRole; disabled?: boolean }) => {
+  const [permissionsRoleId, setPermissionsRoleId] = useState<string | null>(null)
+  const [isPermissionsOpen, setIsPermissionsOpen] = useState(false)
+  const [resetPasswordRoleId, setResetPasswordRoleId] = useState<string | null>(null)
+  const [isResetPasswordOpen, setIsResetPasswordOpen] = useState(false)
+
+  return (
+    <>
+      <table>
+        <tbody>
+          <RoleRow
+            role={role}
+            disabled={disabled}
+            onSelectEdit={(roleId) => {
+              setPermissionsRoleId(roleId)
+              setIsPermissionsOpen(true)
+            }}
+            onSelectResetPassword={(roleId) => {
+              setResetPasswordRoleId(roleId)
+              setIsResetPasswordOpen(true)
+            }}
+            onSelectDelete={vi.fn()}
+          />
+        </tbody>
+      </table>
+      {permissionsRoleId === role.id.toString() && (
+        <RolePermissionsDialog
+          role={role}
+          open={isPermissionsOpen}
+          disabled={disabled}
+          onRestoreFocus={() => screen.getByRole('row', { name: new RegExp(role.name) }).focus()}
+          onOpenChange={setIsPermissionsOpen}
+        />
+      )}
+      {resetPasswordRoleId === role.id.toString() && (
+        <ResetRolePasswordDialog
+          role={role}
+          open={isResetPasswordOpen}
+          onOpenChange={setIsResetPasswordOpen}
+        />
+      )}
+    </>
+  )
+}
 
 describe('RoleRow', () => {
   let queries: string[]
@@ -68,14 +116,10 @@ describe('RoleRow', () => {
     })
   })
 
-  const openPermissions = async (role: PgRole) => {
+  const openPermissions = async (role: PgRole, disabled = false) => {
     customRender(
       <ProjectContextProvider projectRef="default">
-        <table>
-          <tbody>
-            <RoleRow role={role} onSelectDelete={vi.fn()} />
-          </tbody>
-        </table>
+        <RoleRowHarness role={role} disabled={disabled} />
       </ProjectContextProvider>
     )
     const user = userEvent.setup()
@@ -189,11 +233,7 @@ describe('RoleRow', () => {
     const openMenu = async (role: PgRole) => {
       customRender(
         <ProjectContextProvider projectRef="default">
-          <table>
-            <tbody>
-              <RoleRow role={role} onSelectDelete={vi.fn()} />
-            </tbody>
-          </table>
+          <RoleRowHarness role={role} />
         </ProjectContextProvider>
       )
       const user = userEvent.setup()

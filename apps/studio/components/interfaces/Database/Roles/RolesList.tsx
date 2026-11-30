@@ -1,7 +1,7 @@
 import { partition, sortBy } from 'lodash'
 import { ChevronDownIcon, PlusIcon, SearchIcon, XIcon } from 'lucide-react'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefCallback } from 'react'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -23,6 +23,8 @@ import {
 import { Input } from 'ui-patterns/DataInputs/Input'
 
 import { CreateRoleDialog } from './CreateRoleDialog'
+import { ResetRolePasswordDialog } from './ResetRolePasswordDialog'
+import { RolePermissionsDialog } from './RolePermissionsDialog'
 import { isSupabaseManagedRole } from './Roles.utils'
 import { RolesTable } from './RolesTable'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -43,7 +45,12 @@ export const RolesList = () => {
 
   const [filterString, setFilterString] = useState('')
   const [hasActiveConnections, setHasActiveConnections] = useState(false)
+  const [permissionsRoleId, setPermissionsRoleId] = useState<string | null>(null)
+  const [isPermissionsOpen, setIsPermissionsOpen] = useState(false)
+  const [resetPasswordRoleId, setResetPasswordRoleId] = useState<string | null>(null)
+  const [isResetPasswordOpen, setIsResetPasswordOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
+  const rowRefs = useRef(new Map<string, HTMLTableRowElement>())
 
   const { can: canUpdateRoles } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.DATABASE_WRITE)
 
@@ -96,7 +103,10 @@ export const RolesList = () => {
 
   const [selectedRoleIdToDelete, setSelectedRoleIdToDelete] = useQueryState('delete', parseAsString)
   const roles = sortBy(data ?? [], (r) => r.name.toLocaleLowerCase())
-  const roleToDelete = roles?.find((role) => role.id.toString() === selectedRoleIdToDelete)
+  const roleToDelete = roles.find((role) => role.id.toString() === selectedRoleIdToDelete)
+  // Keep dialogs on the unfiltered list so Active roles / search cannot unmount them mid-edit
+  const permissionsRole = roles.find((role) => role.id.toString() === permissionsRoleId)
+  const resetPasswordRole = roles.find((role) => role.id.toString() === resetPasswordRoleId)
 
   const filteredRoles = (
     hasActiveConnections ? roles.filter((role) => role.activeConnections > 0) : roles
@@ -105,6 +115,37 @@ export const RolesList = () => {
   const hasFilters = filterString.length > 0 || hasActiveConnections
 
   const totalActiveConnections = roles.reduce((total, role) => total + role.activeConnections, 0)
+
+  const getRowRef = useCallback((roleId: string): RefCallback<HTMLTableRowElement> => {
+    return (node) => {
+      if (node) rowRefs.current.set(roleId, node)
+      else rowRefs.current.delete(roleId)
+    }
+  }, [])
+
+  const openPermissions = (roleId: string) => {
+    setPermissionsRoleId(roleId)
+    setIsPermissionsOpen(true)
+  }
+
+  const openResetPassword = (roleId: string) => {
+    setResetPasswordRoleId(roleId)
+    setIsResetPasswordOpen(true)
+  }
+
+  useEffect(() => {
+    if (permissionsRoleId && !permissionsRole) {
+      setPermissionsRoleId(null)
+      setIsPermissionsOpen(false)
+    }
+  }, [permissionsRoleId, permissionsRole])
+
+  useEffect(() => {
+    if (resetPasswordRoleId && !resetPasswordRole) {
+      setResetPasswordRoleId(null)
+      setIsResetPasswordOpen(false)
+    }
+  }, [resetPasswordRoleId, resetPasswordRole])
 
   const deleteRole = async () => {
     if (!project) return console.error('Project is required')
@@ -229,6 +270,9 @@ export const RolesList = () => {
               roles={otherRoles}
               isLoading={isLoading}
               disabled={!canUpdateRoles}
+              getRowRef={getRowRef}
+              onSelectEdit={openPermissions}
+              onSelectResetPassword={openResetPassword}
               onSelectDelete={setSelectedRoleIdToDelete}
             />
           </section>
@@ -249,6 +293,9 @@ export const RolesList = () => {
               roles={supabaseRoles}
               isLoading={isLoading}
               disabled
+              getRowRef={getRowRef}
+              onSelectEdit={openPermissions}
+              onSelectResetPassword={openResetPassword}
               onSelectDelete={setSelectedRoleIdToDelete}
             />
           </section>
@@ -261,6 +308,8 @@ export const RolesList = () => {
           roles={[]}
           isLoading={false}
           disabled={!canUpdateRoles}
+          onSelectEdit={openPermissions}
+          onSelectResetPassword={openResetPassword}
           onSelectDelete={setSelectedRoleIdToDelete}
           emptyDescription={
             filterString
@@ -292,6 +341,28 @@ export const RolesList = () => {
       )}
 
       <CreateRoleDialog open={isCreatingRole} onClose={() => setIsCreatingRole(false)} />
+
+      {permissionsRole && (
+        <RolePermissionsDialog
+          role={permissionsRole}
+          open={isPermissionsOpen}
+          disabled={isSupabaseManagedRole(permissionsRole) || !canUpdateRoles}
+          onRestoreFocus={() => {
+            const row = rowRefs.current.get(String(permissionsRole.id))
+            if (row) row.focus()
+            else searchInputRef.current?.focus()
+          }}
+          onOpenChange={setIsPermissionsOpen}
+        />
+      )}
+
+      {resetPasswordRole && (
+        <ResetRolePasswordDialog
+          role={resetPasswordRole}
+          open={isResetPasswordOpen}
+          onOpenChange={setIsResetPasswordOpen}
+        />
+      )}
 
       <AlertDialog
         open={!!roleToDelete}

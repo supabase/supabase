@@ -2,8 +2,10 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
+import { useState } from 'react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
+import { RolePermissionsDialog } from '@/components/interfaces/Database/Roles/RolePermissionsDialog'
 import { RoleRow } from '@/components/interfaces/Database/Roles/RoleRow'
 import { RolesList } from '@/components/interfaces/Database/Roles/RolesList'
 import type { PgRole } from '@/data/database-roles/database-roles-query'
@@ -80,18 +82,52 @@ beforeEach(() => {
   })
 })
 
+const RoleRowHarness = ({
+  role,
+  disabled = false,
+  onSelectDelete = vi.fn(),
+}: {
+  role: PgRole
+  disabled?: boolean
+  onSelectDelete?: (id: string) => void
+}) => {
+  const [permissionsRoleId, setPermissionsRoleId] = useState<string | null>(null)
+  const [isPermissionsOpen, setIsPermissionsOpen] = useState(false)
+
+  return (
+    <>
+      <table>
+        <tbody>
+          <RoleRow
+            role={role}
+            disabled={disabled}
+            onSelectEdit={(roleId) => {
+              setPermissionsRoleId(roleId)
+              setIsPermissionsOpen(true)
+            }}
+            onSelectResetPassword={vi.fn()}
+            onSelectDelete={onSelectDelete}
+          />
+        </tbody>
+      </table>
+      {permissionsRoleId === role.id.toString() && (
+        <RolePermissionsDialog
+          role={role}
+          open={isPermissionsOpen}
+          disabled={disabled}
+          onOpenChange={setIsPermissionsOpen}
+        />
+      )}
+    </>
+  )
+}
+
 describe('RoleRow', () => {
   test.each(['postgres', 'pg_database_owner', 'pg_read_all_data', 'pg_write_all_data'])(
     'disables Delete for the system role %s',
     async (name) => {
       const onSelectDelete = vi.fn()
-      customRender(
-        <table>
-          <tbody>
-            <RoleRow role={createRole(1, name)} onSelectDelete={onSelectDelete} />
-          </tbody>
-        </table>
-      )
+      customRender(<RoleRowHarness role={createRole(1, name)} onSelectDelete={onSelectDelete} />)
 
       await userEvent.click(screen.getByRole('button', { name: `${name} actions` }))
       const deleteItem = await screen.findByRole('menuitem', { name: 'Delete' })
@@ -102,13 +138,7 @@ describe('RoleRow', () => {
   )
 
   test('explains why Delete is disabled for a system role', async () => {
-    customRender(
-      <table>
-        <tbody>
-          <RoleRow role={createRole(1, 'postgres')} onSelectDelete={vi.fn()} />
-        </tbody>
-      </table>
-    )
+    customRender(<RoleRowHarness role={createRole(1, 'postgres')} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'postgres actions' }))
     expect(await screen.findByRole('menuitem', { name: 'Delete' })).toHaveAccessibleDescription(
@@ -118,13 +148,7 @@ describe('RoleRow', () => {
   })
 
   test('keeps the postgres permission editor available', async () => {
-    customRender(
-      <table>
-        <tbody>
-          <RoleRow role={createRole(1, 'postgres')} onSelectDelete={vi.fn()} />
-        </tbody>
-      </table>
-    )
+    customRender(<RoleRowHarness role={createRole(1, 'postgres')} />)
 
     const row = screen.getByRole('row', { name: /postgres/ })
     row.focus()
@@ -138,11 +162,7 @@ describe('RoleRow', () => {
   test('allows selecting a custom role for deletion', async () => {
     const onSelectDelete = vi.fn()
     customRender(
-      <table>
-        <tbody>
-          <RoleRow role={createRole(4, 'custom_role')} onSelectDelete={onSelectDelete} />
-        </tbody>
-      </table>
+      <RoleRowHarness role={createRole(4, 'custom_role')} onSelectDelete={onSelectDelete} />
     )
 
     await userEvent.click(screen.getByRole('button', { name: 'custom_role actions' }))
@@ -153,13 +173,7 @@ describe('RoleRow', () => {
   })
 
   test('keeps disabled roles read-only', async () => {
-    customRender(
-      <table>
-        <tbody>
-          <RoleRow disabled role={createRole(4, 'custom_role')} onSelectDelete={vi.fn()} />
-        </tbody>
-      </table>
-    )
+    customRender(<RoleRowHarness disabled role={createRole(4, 'custom_role')} />)
 
     expect(screen.queryByRole('button', { name: 'custom_role actions' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('row', { name: /custom_role/ }))
@@ -244,5 +258,23 @@ describe('RolesList', () => {
     )
     await userEvent.click(within(confirmation).getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  test('keeps the permissions dialog open when filters hide the row', async () => {
+    customRender(<RolesList />)
+
+    await userEvent.click(await screen.findByRole('row', { name: /custom_role/ }))
+    const loginSwitch = await screen.findByRole('switch', { name: 'Can log in' })
+    await userEvent.click(loginSwitch)
+    expect(loginSwitch).not.toBeChecked()
+
+    // Dialog overlays block pointer events; change still applies the search filter.
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search roles', hidden: true }), {
+      target: { value: 'zzz-no-match' },
+    })
+
+    expect(screen.queryByRole('row', { name: /custom_role/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Role permissions' })).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Can log in' })).not.toBeChecked()
   })
 })

@@ -5,6 +5,7 @@ import {
   useReactTable,
   type ColumnDef,
 } from '@tanstack/react-table'
+import type { Ref } from 'react'
 import {
   Card,
   Skeleton,
@@ -49,6 +50,9 @@ interface RolesTableProps {
   isLoading: boolean
   disabled: boolean
   emptyDescription?: string
+  getRowRef?: (roleId: string) => Ref<HTMLTableRowElement> | undefined
+  onSelectEdit: (id: string) => void
+  onSelectResetPassword: (id: string) => void
   onSelectDelete: (id: string) => void
 }
 
@@ -57,7 +61,10 @@ export const RolesTable = ({
   roles,
   isLoading,
   disabled,
+  onSelectEdit,
+  onSelectResetPassword,
   onSelectDelete,
+  getRowRef,
   emptyDescription,
 }: RolesTableProps) => {
   const table = useReactTable({
@@ -126,6 +133,9 @@ export const RolesTable = ({
               key={row.id}
               role={row.original}
               disabled={disabled}
+              rowRef={getRowRef?.(row.id)}
+              onSelectEdit={onSelectEdit}
+              onSelectResetPassword={onSelectResetPassword}
               onSelectDelete={onSelectDelete}
             />
           ))}
