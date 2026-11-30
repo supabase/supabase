@@ -19,7 +19,7 @@ Apply to the Partners program first, then decide whether you want to be part of 
 
 ## Apply to the Partners program
 
-Supabase lists companies that meet the [listing criteria](/docs/guides/integrations/partner-catalog). When you apply, choose **Marketplace Partner** as the partnership type.
+Supabase lists companies that meet the [listing criteria](/docs/guides/integrations/partner-catalog). When you apply, choose **Technology Partner** as the partnership type. The **Apply as Integration Partner** button on the Partners page selects it for you.
 
 [Apply to the Partners program](/partners)
 
@@ -48,7 +48,7 @@ Use this path for an integration. You build the OAuth flow so users can connect,
 
 ### Build the OAuth flow
 
-The OAuth flow is how a user lets your app act securely on their Supabase organization and projects. The user chooses which organization to connect and approves the scopes you request. Your app then gets an access token limited to those scopes, so it never sees the user's password. The user can revoke access at any time. Complete the following in order.
+The OAuth flow is how a user lets your app act securely on their Supabase organization and projects. The user chooses which organization to connect and approves the scopes you request. Your app then gets an access token limited to those scopes, so it never sees the user's password. The user can revoke access at any time. Do steps 1 and 2 first. Steps 3 and 4 work together: the redirect endpoint starts the OAuth flow that step 4 implements, so build them as a pair.
 
 <ContentListings id="build-integration-oauth-build" />
 
