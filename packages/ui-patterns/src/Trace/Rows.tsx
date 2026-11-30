@@ -13,10 +13,7 @@ import { effectiveEndMs, flattenTree, formatDuration, STATUS_TEXT } from './util
 const ROW_HEIGHT = 28
 const OVERSCAN = 8
 const INDENT = 14
-// Matches the Ruler label's `pl-4`, so the depth-0 toggle/name line up with the "Span" heading.
 const BASE_PADDING = 16
-// Half of the depth-toggle's width (`size-4.5` = 18px) — keeps each indent guide centered through
-// its depth's toggle column rather than at the row's bare left edge.
 const TOGGLE_CENTER_OFFSET = 9
 
 const SpanContext = createContext<SpanContextValue | null>(null)

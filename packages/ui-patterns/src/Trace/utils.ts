@@ -357,7 +357,6 @@ export function formatAttributeValue(value: unknown): string {
   return JSON.stringify(value)
 }
 
-/** Number of levels in the tree, counting the root as 1. 0 for an empty trace. */
 export function getTraceDepth(index: TraceIndex): number {
   let maxDepth = -1
   const stack = index.roots.map((id) => ({ id, depth: 0 }))

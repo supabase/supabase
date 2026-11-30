@@ -63,7 +63,6 @@ export interface RootProps {
 }
 
 export interface WaterfallProps extends ComponentProps<'div'> {
-  /** Initial width of the span column; the user can drag it wider or narrower from there. */
   treeWidth?: number
   minTreeWidth?: number
 }

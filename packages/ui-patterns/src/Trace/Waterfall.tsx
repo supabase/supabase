@@ -12,7 +12,6 @@ export const LIVE_GROWTH_TRANSITION =
   'transition-[left,right,width] duration-300 ease-linear motion-reduce:transition-none'
 
 const DEFAULT_MIN_TREE_WIDTH = 140
-// Reserves room for the lane (bars/duration) so dragging the tree wider can't squeeze it away.
 const MIN_LANE_WIDTH = 120
 const RESIZE_STEP = 16
 
@@ -53,8 +52,6 @@ export function Waterfall({
     return () => observer.disconnect()
   }, [element])
 
-  // Before the container is measured, `width` is 0 — clamping against it would floor the tree at
-  // `minTreeWidth` for a frame. Leave it unclamped until there's a real container width to clamp against.
   const maxTreeWidth = width > 0 ? Math.max(minTreeWidth, width - MIN_LANE_WIDTH) : treeWidth
   const clampedTreeWidth = Math.min(Math.max(treeWidth, minTreeWidth), maxTreeWidth)
 
@@ -107,11 +104,6 @@ export function Waterfall({
   )
 }
 
-/**
- * Spans the full height of the waterfall (header through rows) since it's an absolutely
- * positioned sibling of the Ruler/Grid/Cursor/Rows inside the same relatively positioned
- * container, rather than scoped to any one of them.
- */
 function TreeResizeHandle({
   width,
   min,

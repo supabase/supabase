@@ -18,8 +18,6 @@ import { LIVE_GROWTH_TRANSITION, useWaterfallScale } from './Waterfall'
 const TIMING_GAP = 6
 const TIMING_CHAR_PX = 7.2
 const TIMING_CHIP_PX = 8
-// Keeps a span that starts/ends exactly at the trace's own bounds from rendering flush against
-// the lane's edge — a sliver of breathing room reads better than a bar fused to the border.
 const EDGE_INSET_PX = 2
 
 export function Bar({ className, style, ...props }: ComponentProps<'div'>) {
