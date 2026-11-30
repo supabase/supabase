@@ -102,7 +102,7 @@ export const SSLConfiguration = () => {
     switchTooltipMessage = 'Your project does not have access to SSL enforcement'
   } else if (isTemporaryAccessEnabled) {
     switchTooltipMessage =
-      'Temporary access must first be disabled before SSL enforcement can be disabled'
+      'Database token access must first be disabled before SSL enforcement can be disabled'
   }
 
   let loadingAnnouncement = ''
