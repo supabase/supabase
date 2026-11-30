@@ -1,4 +1,5 @@
 import { Monaco, OnMount } from '@monaco-editor/react'
+import { useAppHotkeys } from '@tanstack/react-hotkeys'
 import { LOCAL_STORAGE_KEYS } from 'common'
 import { noop } from 'lodash'
 import { RefObject, useRef } from 'react'
@@ -11,8 +12,6 @@ import { getEditorSelectionParts } from '@/components/ui/AIEditor/utils'
 import { CodeEditor } from '@/components/ui/CodeEditor/CodeEditor'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useIsShortcutEnabled } from '@/state/shortcuts/useIsShortcutEnabled'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 import { useSqlEditorSaveCoordinator } from '@/state/sql-editor/sql-editor-save-coordinator'
 
@@ -71,7 +70,8 @@ export const MonacoEditor = ({
   const prettifyQueryRef = useRef(prettifyQuery)
   prettifyQueryRef.current = prettifyQuery
 
-  const isAIAssistantHotkeyEnabled = useIsShortcutEnabled(SHORTCUT_IDS.AI_ASSISTANT_TOGGLE)
+  const effectiveHotkeys = useAppHotkeys()
+  const isAIAssistantHotkeyEnabled = effectiveHotkeys['ai-assistant.toggle'].hotkey !== null
   const aiHotkeyEnabledRef = useRef(isAIAssistantHotkeyEnabled)
   aiHotkeyEnabledRef.current = isAIAssistantHotkeyEnabled
 

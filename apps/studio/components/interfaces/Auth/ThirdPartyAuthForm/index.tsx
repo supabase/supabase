@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'common'
 import { Loader2Icon } from 'lucide-react'
@@ -40,8 +41,7 @@ import {
 } from '@/data/third-party-auth/integrations-query'
 import { DOCS_URL } from '@/lib/constants'
 import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib/grants'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export const ThirdPartyAuthForm = () => {
   const { ref: projectRef } = useParams()
@@ -68,8 +68,8 @@ export const ThirdPartyAuthForm = () => {
     useState<ThirdPartyAuthIntegration>()
   const [addIntegrationOpen, setAddIntegrationOpen] = useState(false)
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_NEW_ITEM, () => setAddIntegrationOpen(true), {
-    label: 'Add provider',
+  useHotkey(appHotkeys['list-page.new-item'], () => setAddIntegrationOpen(true), {
+    meta: { name: 'Add provider' },
   })
 
   const { mutateAsync: deleteIntegration } = useDeleteThirdPartyAuthIntegrationMutation()

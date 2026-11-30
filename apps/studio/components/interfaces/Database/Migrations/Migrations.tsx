@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { SearchIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import {
@@ -28,24 +29,23 @@ import { DatabaseMigration, useMigrationsQuery } from '@/data/database/migration
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 import { formatMigrationVersionLabel, parseMigrationVersion } from '@/lib/migration-utils'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export const Migrations = () => {
   const [search, setSearch] = useState('')
   const [selectedMigration, setSelectedMigration] = useState<DatabaseMigration>()
   const searchInputRef = useRef<HTMLInputElement>(null)
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search migrations' }
+    { meta: { name: 'Search migrations' } }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => setSearch(''))
+  useHotkey(appHotkeys['list-page.reset-filters'], () => setSearch(''))
 
   const { data: project } = useSelectedProjectQuery()
   const {

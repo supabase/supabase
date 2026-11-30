@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
@@ -37,8 +38,7 @@ import { useWarehouseSetupStatusQuery } from '@/data/warehouse/warehouse-setup-s
 import { useIsWarehouseEnabled } from '@/hooks/misc/useIsWarehouseEnabled'
 import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDateRange'
 import { IS_PLATFORM } from '@/lib/constants'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 const WAREHOUSE_METRICS: {
   metric: WarehouseMetricName
@@ -135,8 +135,8 @@ const WarehouseMetricsReportContent = () => {
       ])
     }
   )
-  useShortcut(SHORTCUT_IDS.OBSERVABILITY_REFRESH, handleRefresh, { enabled: !isFetching })
-  useShortcut(SHORTCUT_IDS.OBSERVABILITY_TOGGLE_DATE_PICKER, () => {
+  useHotkey(appHotkeys['observability.refresh'], handleRefresh, { enabled: !isFetching })
+  useHotkey(appHotkeys['observability.toggle-date-picker'], () => {
     setShowDatePicker((open) => !open)
   })
 
@@ -178,7 +178,7 @@ const WarehouseMetricsReportContent = () => {
       <ReportStickyNav
         content={
           <div className="flex flex-wrap items-center gap-2">
-            <ShortcutTooltip shortcutId={SHORTCUT_IDS.OBSERVABILITY_REFRESH} label="Refresh report">
+            <ShortcutTooltip shortcutId={'observability.refresh'} label="Refresh report">
               <Button
                 type="button"
                 aria-label="Refresh report"
@@ -193,7 +193,7 @@ const WarehouseMetricsReportContent = () => {
               onSubmit={handleDatePickerChange}
               open={showDatePicker}
               onOpenChange={setShowDatePicker}
-              shortcutId={SHORTCUT_IDS.OBSERVABILITY_TOGGLE_DATE_PICKER}
+              shortcutId={'observability.toggle-date-picker'}
             />
             <p className="text-xs text-foreground-light">
               {dayjs(selectedDateRange.period_start.date).format('MMM D, h:mma')} to{' '}

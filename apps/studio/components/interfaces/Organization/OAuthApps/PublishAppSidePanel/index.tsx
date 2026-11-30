@@ -63,7 +63,6 @@ import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganizati
 import { DOCS_URL } from '@/lib/constants'
 import { uuidv4 } from '@/lib/helpers'
 import { uploadAttachment } from '@/lib/upload'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export interface PublishAppSidePanelProps {
   visible: boolean
@@ -369,7 +368,7 @@ export const PublishAppSidePanel = ({
                 Cancel
               </Button>
               <Shortcut
-                id={SHORTCUT_IDS.ORG_OAUTH_APPS_SUBMIT}
+                id={'org.oauth-apps-submit'}
                 onTrigger={() => form.handleSubmit(onSubmit)()}
                 options={{ enabled: visible && !isSaving }}
                 side="top"

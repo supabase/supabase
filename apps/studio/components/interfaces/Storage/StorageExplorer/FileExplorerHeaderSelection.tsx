@@ -7,7 +7,6 @@ import { useIsStorageVersioningEnabled } from '@/components/interfaces/App/Featu
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
 export const FileExplorerHeaderSelection = () => {
@@ -37,7 +36,7 @@ export const FileExplorerHeaderSelection = () => {
       </span>
 
       <div className="ml-auto flex items-center gap-1">
-        <ShortcutTooltip shortcutId={SHORTCUT_IDS.STORAGE_EXPLORER_DOWNLOAD_SELECTED} side="bottom">
+        <ShortcutTooltip shortcutId={'storage-explorer.download-selected'} side="bottom">
           <Button
             size="tiny"
             icon={<DownloadIcon size={12} />}
@@ -54,7 +53,7 @@ export const FileExplorerHeaderSelection = () => {
         </ShortcutTooltip>
 
         <ShortcutTooltip
-          shortcutId={SHORTCUT_IDS.STORAGE_EXPLORER_DELETE_SELECTED}
+          shortcutId={'storage-explorer.delete-selected'}
           side="bottom"
           open={!canUpdateFiles ? false : undefined}
         >
@@ -97,7 +96,7 @@ export const FileExplorerHeaderSelection = () => {
         )}
 
         <ShortcutTooltip
-          shortcutId={SHORTCUT_IDS.STORAGE_EXPLORER_MOVE_SELECTED}
+          shortcutId={'storage-explorer.move-selected'}
           side="bottom"
           open={!canUpdateFiles ? false : undefined}
         >

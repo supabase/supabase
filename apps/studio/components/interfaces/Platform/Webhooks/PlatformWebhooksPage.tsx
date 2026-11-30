@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useNavigate } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import { EllipsisVerticalIcon, PencilIcon, RotateCwIcon, SendIcon, Trash2Icon } from 'lucide-react'
@@ -74,9 +75,8 @@ import { useWebhookEndpointUpdateMutation } from '@/data/platform-webhooks/platf
 import { useWebhookEndpointsQuery } from '@/data/platform-webhooks/platform-webhook-endpoints-query'
 import type { WebhookScopeParams } from '@/data/platform-webhooks/platform-webhooks-fetchers'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 import { navigateToUrl } from '@/lib/navigation'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
 
 const PANEL_VALUES = ['create', 'edit'] as const
 
@@ -459,8 +459,8 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
 
   const isEndpointSheetOpen = panel === 'create' || (panel === 'edit' && !!selectedEndpoint)
 
-  useShortcut(
-    SHORTCUT_IDS.PLATFORM_WEBHOOKS_COPY_ENDPOINT_URL,
+  useHotkey(
+    appHotkeys['platform-webhooks.copy-endpoint-url'],
     () => selectedEndpoint && handleCopy(selectedEndpoint.url, 'endpoint URL'),
     { enabled: isEndpointView && !isEndpointSheetOpen }
   )
@@ -503,7 +503,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
           selectedEndpoint ? (
             <>
               <Shortcut
-                id={SHORTCUT_IDS.PLATFORM_WEBHOOKS_EDIT_ENDPOINT}
+                id={'platform-webhooks.edit-endpoint'}
                 onTrigger={() => {
                   setEditEnabledOverride(null)
                   setPanel('edit')

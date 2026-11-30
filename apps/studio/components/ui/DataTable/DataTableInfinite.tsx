@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { type FetchNextPageOptions } from '@tanstack/react-query'
 import type { ColumnDef, Row, Table as TTable, VisibilityState } from '@tanstack/react-table'
 import { flexRender } from '@tanstack/react-table'
@@ -9,8 +10,7 @@ import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import { AlertError } from '../AlertError'
 import { formatCompactNumber } from './DataTable.utils'
 import { useDataTable } from './providers/DataTableProvider'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 const TableRowClassName = 'border-b group data-[state=selected]:bg-muted hover:bg-surface-200'
 const TableCellClassName = 'text-xs py-1! p-2 truncate'
@@ -76,14 +76,10 @@ export function DataTableInfinite<TData, TValue, TMeta>({
     [fetchNextPage, isFetching, hasNextPage, hasCustomFooter]
   )
 
-  useShortcut(
-    SHORTCUT_IDS.DATA_TABLE_RESET_COLUMNS,
-    () => {
-      setColumnOrder([])
-      setColumnVisibility(defaultColumnVisibility)
-    },
-    { registerInCommandMenu: true }
-  )
+  useHotkey(appHotkeys['data-table.reset-columns'], () => {
+    setColumnOrder([])
+    setColumnVisibility(defaultColumnVisibility)
+  })
 
   return (
     <>

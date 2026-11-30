@@ -1,26 +1,19 @@
+import { defineAppHotkeys } from '@tanstack/react-hotkeys'
+
 import { SHORTCUT_REFERENCE_GROUPS } from '../referenceGroups'
-import { RegistryDefinations } from '../types'
 
-export const ORG_TEAM_SHORTCUT_IDS = {
-  ORG_TEAM_INVITE: 'org.team-invite',
-  ORG_TEAM_INVITE_SUBMIT: 'org.team-invite-submit',
-} as const
-
-export type OrgTeamShortcutId = (typeof ORG_TEAM_SHORTCUT_IDS)[keyof typeof ORG_TEAM_SHORTCUT_IDS]
-
-export const orgTeamRegistry: RegistryDefinations<OrgTeamShortcutId> = {
-  [ORG_TEAM_SHORTCUT_IDS.ORG_TEAM_INVITE]: {
-    id: ORG_TEAM_SHORTCUT_IDS.ORG_TEAM_INVITE,
-    label: 'Invite members',
-    sequence: ['Shift+N'],
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.ORG_TEAM,
-    options: { ignoreInputs: true, registerInCommandMenu: true },
+export const orgTeamHotkeys = defineAppHotkeys({
+  'org.team-invite': {
+    hotkey: 'Shift+N',
+    meta: { name: 'Invite members', group: SHORTCUT_REFERENCE_GROUPS.ORG_TEAM, commandMenu: true },
+    options: { ignoreInputs: true },
   },
-  [ORG_TEAM_SHORTCUT_IDS.ORG_TEAM_INVITE_SUBMIT]: {
-    id: ORG_TEAM_SHORTCUT_IDS.ORG_TEAM_INVITE_SUBMIT,
-    label: 'Send invitation(s)',
-    sequence: ['Mod+Enter'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.ORG_TEAM,
+  'org.team-invite-submit': {
+    hotkey: 'Mod+Enter',
+    meta: {
+      name: 'Send invitation(s)',
+      group: SHORTCUT_REFERENCE_GROUPS.ORG_TEAM,
+      showInSettings: false,
+    },
   },
-}
+})

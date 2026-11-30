@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -17,8 +18,7 @@ import {
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useDataTable } from '@/components/ui/DataTable/providers/DataTableProvider'
 import { Shortcut } from '@/components/ui/Shortcut'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 interface LogPanelNavigationProps {
   dock: 'bottom' | 'right'
@@ -43,17 +43,17 @@ export const LogPanelNavigation = ({ dock = 'bottom', setDock }: LogPanelNavigat
   const onPrev = () => handleNavigate(prevId)
   const onNext = () => handleNavigate(nextId)
 
-  useShortcut(SHORTCUT_IDS.UNIFIED_LOGS_EXTEND_PREV_ROW, () => handleNavigate(prevId, true), {
+  useHotkey(appHotkeys['unified-logs.extend-prev-row'], () => handleNavigate(prevId, true), {
     enabled: !!prevId,
   })
-  useShortcut(SHORTCUT_IDS.UNIFIED_LOGS_EXTEND_NEXT_ROW, () => handleNavigate(nextId, true), {
+  useHotkey(appHotkeys['unified-logs.extend-next-row'], () => handleNavigate(nextId, true), {
     enabled: !!nextId,
   })
 
   return (
     <div className="flex h-7 items-center gap-1">
       <Shortcut
-        id={SHORTCUT_IDS.UNIFIED_LOGS_PREV_ROW}
+        id={'unified-logs.prev-row'}
         onTrigger={onPrev}
         options={{ enabled: !!prevId }}
         side="top"
@@ -70,7 +70,7 @@ export const LogPanelNavigation = ({ dock = 'bottom', setDock }: LogPanelNavigat
       </Shortcut>
 
       <Shortcut
-        id={SHORTCUT_IDS.UNIFIED_LOGS_NEXT_ROW}
+        id={'unified-logs.next-row'}
         onTrigger={onNext}
         options={{ enabled: !!nextId }}
         side="top"
@@ -123,7 +123,7 @@ export const LogPanelCloseButton = () => {
 
   return (
     <Shortcut
-      id={SHORTCUT_IDS.UNIFIED_LOGS_CLOSE_PANEL}
+      id={'unified-logs.close-panel'}
       onTrigger={onClose}
       options={{ conflictBehavior: 'allow' }}
       side="bottom"

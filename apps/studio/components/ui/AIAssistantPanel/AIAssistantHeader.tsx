@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import {
   ClipboardIcon,
   EditIcon,
@@ -22,14 +23,14 @@ import {
 } from 'ui'
 
 import { ButtonTooltip } from '../ButtonTooltip'
-import { ShortcutPills, ShortcutTooltip } from '../ShortcutTooltip'
+import { ShortcutTooltip } from '../ShortcutTooltip'
 import { AIAssistantChatSelector } from './AIAssistantChatSelector'
 import { AIAssistantMetadataWarning } from './AIAssistantMetadataWarning'
 import { useIsExplorerEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { useCreateChat } from '@/components/interfaces/Explorer/hooks'
+import { ShortcutBadge } from '@/components/ui/ShortcutBadge'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
-import { SHORTCUT_DEFINITIONS, SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
 interface AIAssistantHeaderProps {
@@ -107,15 +108,15 @@ export const AIAssistantHeader = ({
     if (isEditingName) handleSaveName()
   }
 
-  useShortcut(SHORTCUT_IDS.AI_ASSISTANT_COPY_CHAT_ID, handleCopyChatId, {
+  useHotkey(appHotkeys['ai-assistant.copy-chat-id'], handleCopyChatId, {
     enabled: shortcutsEnabled && !isChatLoading,
   })
 
-  useShortcut(SHORTCUT_IDS.AI_ASSISTANT_OPEN_PERMISSIONS, () => setIsOptInModalOpen(true), {
+  useHotkey(appHotkeys['ai-assistant.open-permissions'], () => setIsOptInModalOpen(true), {
     enabled: shortcutsEnabled && !isChatLoading,
   })
 
-  useShortcut(SHORTCUT_IDS.AI_ASSISTANT_MAXIMIZE, onSelectMaximise, {
+  useHotkey(appHotkeys['ai-assistant.maximize'], onSelectMaximise, {
     enabled: shortcutsEnabled && !isChatLoading,
   })
 
@@ -151,11 +152,7 @@ export const AIAssistantHeader = ({
           <div className="flex items-center">
             <AIAssistantChatSelector shortcutsEnabled={shortcutsEnabled} />
 
-            <ShortcutTooltip
-              side="bottom"
-              label="New chat"
-              shortcutId={SHORTCUT_IDS.AI_ASSISTANT_NEW_CHAT}
-            >
+            <ShortcutTooltip side="bottom" label="New chat" shortcutId={'ai-assistant.new-chat'}>
               <Button
                 variant="text"
                 aria-label="New chat"
@@ -169,7 +166,7 @@ export const AIAssistantHeader = ({
             <ShortcutTooltip
               side="bottom"
               label={maximiseLabel}
-              shortcutId={SHORTCUT_IDS.AI_ASSISTANT_MAXIMIZE}
+              shortcutId={'ai-assistant.maximize'}
             >
               <Button
                 variant="text"
@@ -198,9 +195,7 @@ export const AIAssistantHeader = ({
                     <ClipboardIcon size={14} />
                     <span>Copy chat ID</span>
                   </div>
-                  <ShortcutPills
-                    sequence={SHORTCUT_DEFINITIONS[SHORTCUT_IDS.AI_ASSISTANT_COPY_CHAT_ID].sequence}
-                  />
+                  <ShortcutBadge shortcutId="ai-assistant.copy-chat-id" variant="pill" />
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -211,11 +206,7 @@ export const AIAssistantHeader = ({
                     <SettingsIcon size={14} />
                     <span>Permission settings</span>
                   </div>
-                  <ShortcutPills
-                    sequence={
-                      SHORTCUT_DEFINITIONS[SHORTCUT_IDS.AI_ASSISTANT_OPEN_PERMISSIONS].sequence
-                    }
-                  />
+                  <ShortcutBadge shortcutId="ai-assistant.open-permissions" variant="pill" />
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -223,7 +214,7 @@ export const AIAssistantHeader = ({
             <ShortcutTooltip
               side="bottom"
               label="Close assistant"
-              shortcutId={SHORTCUT_IDS.AI_ASSISTANT_TOGGLE}
+              shortcutId={'ai-assistant.toggle'}
             >
               <Button
                 aria-label="Close Assistant"

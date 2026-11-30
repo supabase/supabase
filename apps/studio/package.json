@@ -73,7 +73,7 @@
     "@supabase/shared-types": "0.1.102",
     "@supabase/supabase-js": "catalog:",
     "@tanstack/react-devtools": "^0.10.3",
-    "@tanstack/react-hotkeys": "^0.10.0",
+    "@tanstack/react-hotkeys": "^0.29.5",
     "@tanstack/react-query": "~5.104.3",
     "@tanstack/react-query-devtools": "~5.104.3",
     "@tanstack/react-router": "catalog:",

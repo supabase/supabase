@@ -1,5 +1,6 @@
 import type { PGTable } from '@supabase/pg-meta'
 import { ident, safeSql } from '@supabase/pg-meta'
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { createFileRoute } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import { SearchIcon, XIcon } from 'lucide-react'
@@ -47,8 +48,7 @@ import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { DOCS_URL } from '@/lib/constants'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { useEditorPanelStateSnapshot } from '@/state/editor-panel-state'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
 export const Route = createFileRoute('/project/$ref/database/policies')({
@@ -137,16 +137,16 @@ function DatabasePoliciesPage() {
   const [schemaSelectorOpen, setSchemaSelectorOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search policies' }
+    { meta: { name: 'Search policies' } }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => setSearchString(''))
+  useHotkey(appHotkeys['list-page.reset-filters'], () => setSearchString(''))
 
   const { isSchemaLocked } = useIsProtectedSchema({ schema: schema, excludedSchemas: ['realtime'] })
 
@@ -278,7 +278,7 @@ function DatabasePoliciesPage() {
           <PageSectionContent>
             <div className="mb-4 flex flex-row gap-x-2">
               <Shortcut
-                id={SHORTCUT_IDS.LIST_PAGE_FOCUS_SCHEMA}
+                id={'list-page.focus-schema'}
                 onTrigger={() => setSchemaSelectorOpen(true)}
                 side="bottom"
                 tooltipOpen={schemaSelectorOpen ? false : undefined}

@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import type { FetchPreviousPageOptions } from '@tanstack/react-query'
 import { CirclePauseIcon, CirclePlayIcon } from 'lucide-react'
 import { useQueryStates } from 'nuqs'
@@ -6,8 +7,7 @@ import { Button } from 'ui'
 
 import { useDataTable } from './providers/DataTableProvider'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 const REFRESH_INTERVAL = 10_000
 
@@ -19,7 +19,7 @@ interface LiveButtonProps {
 export function LiveButton({ fetchPreviousPage, searchParamsParser }: LiveButtonProps) {
   const [{ live, date, sort }, setSearch] = useQueryStates(searchParamsParser)
   const { table } = useDataTable()
-  useShortcut(SHORTCUT_IDS.DATA_TABLE_TOGGLE_LIVE, handleClick, { registerInCommandMenu: false })
+  useHotkey(appHotkeys['data-table.toggle-live'], handleClick)
 
   useEffect(() => {
     if (!live) return
@@ -61,7 +61,7 @@ export function LiveButton({ fetchPreviousPage, searchParamsParser }: LiveButton
 
   return (
     <ShortcutTooltip
-      shortcutId={SHORTCUT_IDS.DATA_TABLE_TOGGLE_LIVE}
+      shortcutId={'data-table.toggle-live'}
       label={live ? 'Pause live mode' : 'Start live mode'}
       side="bottom"
     >

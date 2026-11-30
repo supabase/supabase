@@ -30,8 +30,6 @@ vi.mock('@/state/sidebar-manager-state', () => ({
   useSidebarManagerSnapshot: () => ({ isMaximised: false, toggleMaximise }),
 }))
 
-vi.mock('@/state/shortcuts/useShortcut', () => ({ useShortcut: vi.fn() }))
-
 vi.mock('./AIAssistantChatSelector', () => ({
   AIAssistantChatSelector: () => (
     <button type="button" tabIndex={0}>

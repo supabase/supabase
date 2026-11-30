@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useFeatureFlags, useParams } from 'common'
@@ -57,8 +58,7 @@ import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { IS_PLATFORM } from '@/lib/constants'
 import { onSearchInputEscape } from '@/lib/keyboard'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 type DestinationSortColumn = 'name' | 'status'
 type DestinationSort = `${DestinationSortColumn}:${'asc' | 'desc'}`
@@ -277,16 +277,16 @@ export const Destinations = () => {
     }
   }
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search pipelines' }
+    { meta: { name: 'Search pipelines' } }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => setFilterString(''))
+  useHotkey(appHotkeys['list-page.reset-filters'], () => setFilterString(''))
 
   useEffect(() => {
     if (
@@ -386,7 +386,7 @@ export const Destinations = () => {
           </DropdownMenu>
 
           <Shortcut
-            id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
+            id={'list-page.new-item'}
             label="Add pipeline"
             onTrigger={handleAddPipeline}
             options={{ enabled: canCreate }}

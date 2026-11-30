@@ -38,7 +38,6 @@ import { useEdgeFunctionsQuery } from '@/data/edge-functions/edge-functions-quer
 import { useIsProjectActive } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
 import { onSearchInputEscape } from '@/lib/keyboard'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export const Route = createFileRoute('/project/$ref/functions/')({
   component: FunctionsIndexRoute,
@@ -142,7 +141,7 @@ function EdgeFunctionsPage() {
                       <div className="flex items-center gap-2">
                         <div className="relative">
                           <ShortcutTooltip
-                            shortcutId={SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH}
+                            shortcutId={'list-page.focus-search'}
                             label="Search functions"
                             side="bottom"
                           >
@@ -175,10 +174,7 @@ function EdgeFunctionsPage() {
                       <div className="flex items-center gap-2">
                         <EdgeFunctionsSortDropdown value={sort} onChange={setSortQueryParam} />
                       </div>
-                      <ShortcutTooltip
-                        shortcutId={SHORTCUT_IDS.FUNCTIONS_LIST_REFRESH}
-                        side="bottom"
-                      >
+                      <ShortcutTooltip shortcutId={'functions-list.refresh'} side="bottom">
                         <Button
                           icon={<RefreshCwIcon />}
                           loading={isFetching}

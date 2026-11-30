@@ -1,7 +1,7 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import type { RefObject } from 'react'
 
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 interface UseLogsPreviewShortcutsParams {
   searchInputRef: RefObject<HTMLInputElement | null>
@@ -31,22 +31,22 @@ export function useLogsPreviewShortcuts({
   onLoadOlder,
   canLoadOlder,
 }: UseLogsPreviewShortcutsParams) {
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search logs' }
+    { meta: { name: 'Search logs' } }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, onResetSearch, {
+  useHotkey(appHotkeys['list-page.reset-filters'], onResetSearch, {
     enabled: hasSearch,
   })
 
-  useShortcut(SHORTCUT_IDS.LOGS_PREVIEW_REFRESH, onRefresh)
+  useHotkey(appHotkeys['logs-preview.refresh'], onRefresh)
 
-  useShortcut(SHORTCUT_IDS.LOGS_PREVIEW_TOGGLE_CHART, onToggleChart)
+  useHotkey(appHotkeys['logs-preview.toggle-chart'], onToggleChart)
 
-  useShortcut(SHORTCUT_IDS.LOGS_PREVIEW_LOAD_OLDER, onLoadOlder, { enabled: canLoadOlder })
+  useHotkey(appHotkeys['logs-preview.load-older'], onLoadOlder, { enabled: canLoadOlder })
 }

@@ -13,7 +13,6 @@ import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/L
 import { AiAssistantDropdown } from '@/components/ui/AiAssistantDropdown'
 import { ShortcutBadge } from '@/components/ui/ShortcutBadge'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
 export type LogCopyFormat = 'json' | 'markdown' | 'csv'
@@ -78,17 +77,17 @@ export function MultiSelectActionBar({
             <DropdownMenuItem onClick={() => onCopy('json')} className="gap-x-2">
               <CopyIcon size={13} />
               <p>Copy as JSON</p>
-              <ShortcutBadge shortcutId={SHORTCUT_IDS.RESULTS_COPY_JSON} className="ml-auto" />
+              <ShortcutBadge shortcutId={'results.copy-json'} className="ml-auto" />
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onCopy('markdown')} className="gap-x-2">
               <CopyIcon size={13} />
               <p>Copy as Markdown</p>
-              <ShortcutBadge shortcutId={SHORTCUT_IDS.RESULTS_COPY_MARKDOWN} className="ml-auto" />
+              <ShortcutBadge shortcutId={'results.copy-markdown'} className="ml-auto" />
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onCopy('csv')} className="gap-x-2">
               <CopyIcon size={13} />
               <p>Copy as CSV</p>
-              <ShortcutBadge shortcutId={SHORTCUT_IDS.RESULTS_COPY_CSV} className="ml-auto" />
+              <ShortcutBadge shortcutId={'results.copy-csv'} className="ml-auto" />
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

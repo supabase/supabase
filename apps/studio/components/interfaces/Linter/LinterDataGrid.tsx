@@ -19,7 +19,6 @@ import {
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { Lint } from '@/data/lint/lint-query'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 interface LinterDataGridProps {
   isLoading: boolean
@@ -203,7 +202,7 @@ export const LinterDataGrid = ({
                 </h3>
                 <LintCategoryBadge category={selectedLint.categories[0]} />
               </div>
-              <ShortcutTooltip shortcutId={SHORTCUT_IDS.ADVISORS_CLOSE_DETAIL} side="left">
+              <ShortcutTooltip shortcutId={'advisors-page.close-detail'} side="left">
                 <Button
                   variant="text"
                   icon={<XIcon />}

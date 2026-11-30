@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useQueries } from '@tanstack/react-query'
 import { useParams } from 'common'
 import { LoaderCircleIcon, SearchIcon } from 'lucide-react'
@@ -43,8 +44,7 @@ import { otelLogKeysQueryOptions } from '@/data/logs/otel-log-keys-query'
 import { useUnifiedLogsBackend } from '@/data/logs/unified-logs-infinite-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { UUID_REGEX } from '@/lib/constants'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 const TimeRangeOption = ({ onChange }: CustomOptionProps) => (
   <DataTableFilterTimerange
@@ -70,9 +70,7 @@ export const LogsFilterBar = ({ offeredFilters }: LogsFilterBarProps) => {
   >()
   const isOtel = useUnifiedLogsBackend(searchParameters)
 
-  useShortcut(SHORTCUT_IDS.UNIFIED_LOGS_FOCUS_FILTER, () => filterBarRef.current?.focus(), {
-    registerInCommandMenu: true,
-  })
+  useHotkey(appHotkeys['unified-logs.focus-filter'], () => filterBarRef.current?.focus())
 
   const filterBarRef = useRef<FilterBarHandle>(null)
   const [freeformText, setFreeformText] = useState('')
