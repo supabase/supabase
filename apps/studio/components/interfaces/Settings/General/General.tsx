@@ -80,12 +80,12 @@ export const General = () => {
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     if (!project?.ref) return console.error('Ref is required')
 
-    track('project_name_updated')
     updateProject(
       { ref: project.ref, name: values.name.trim() },
       {
         onSuccess: ({ name }) => {
           form.reset({ name })
+          track('project_name_updated')
           toast.success('Successfully saved settings')
         },
       }
