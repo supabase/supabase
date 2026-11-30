@@ -4,6 +4,7 @@ import * as option1 from './option1.constants'
 import * as today from '@/components/Navigation/NavigationMenu/NavigationMenu.constants'
 
 type NavNode = {
+  title?: string
   name?: string
   url?: string
   href?: string
@@ -17,16 +18,20 @@ const walk = (node: NavNode): string[] => [
   ...(node.menuItems ?? []).flat().flatMap((child) => walk(child)),
 ]
 
-function sidebarUrls(navItems: Record<string, unknown>): string[] {
-  // A sidebar shared by several URL prefixes is exported under each name.
-  const sidebars = new Set(
+// A sidebar shared by several URL prefixes is exported under each name.
+const sidebars = (navItems: Record<string, unknown>): NavNode[] => [
+  ...new Set(
     Object.values(navItems).filter(
       (value): value is NavNode =>
         typeof value === 'object' && value !== null && 'title' in value && 'items' in value
     )
-  )
+  ),
+]
 
-  return [...sidebars].flatMap((sidebar) => (sidebar.items ?? []).flatMap((item) => walk(item)))
+function sidebarUrls(navItems: Record<string, unknown>): string[] {
+  return sidebars(navItems).flatMap((sidebar) =>
+    (sidebar.items ?? []).flatMap((item) => walk(item))
+  )
 }
 
 function navUrls(navItems: Record<string, unknown>): string[] {

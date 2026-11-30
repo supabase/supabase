@@ -38,7 +38,7 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
   ],
   [
     {
-      label: 'Build',
+      label: 'Products',
       icon: 'products',
       menuItems: [
         [
@@ -57,7 +57,7 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
             level: 'functions',
           },
           {
-            label: 'REST, GraphQL and Realtime APIs',
+            label: 'REST, GraphQL and Realtime',
             icon: 'rest',
             href: '/guides/api',
             level: 'api',
@@ -76,7 +76,7 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
         [
           { label: 'AI tools', icon: 'ai-tools', href: '/guides/ai-tools', level: 'ai_tools' },
           {
-            label: 'Local Development and CLI',
+            label: 'Local development and CLI',
             icon: 'dev-cli',
             href: '/guides/local-development',
             level: 'local_development',
@@ -100,6 +100,7 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
             icon: 'deployment',
             href: '/guides/deployment/terraform',
             level: 'deployment',
+            group: 'terraform',
           },
         ],
       ],
@@ -112,40 +113,46 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
       menuItems: [
         [
           {
-            label: 'Projects, organizations and compute',
+            label: 'Projects and compute',
             icon: 'platform',
             href: '/guides/platform/performance',
             level: 'platform',
+            group: 'projects-and-compute',
           },
           {
             label: 'Network, SSL and domains',
             icon: 'platform',
             href: '/guides/platform/ssl-enforcement',
             level: 'platform',
+            group: 'network-ssl-and-domains',
           },
           {
             label: 'Team',
             icon: 'platform',
             href: '/guides/platform/access-control',
             level: 'platform',
+            group: 'team',
           },
           {
             label: 'Security and compliance',
             icon: 'security',
             href: '/guides/security/platform-security',
             level: 'security',
+            group: 'security-and-compliance',
           },
           {
-            label: 'Backups, restore and upgrades',
+            label: 'Backups and upgrades',
             icon: 'database',
             href: '/guides/platform/backups',
             level: 'platform',
+            group: 'backups-and-upgrades',
           },
           {
             label: 'Billing and usage',
             icon: 'platform',
             href: '/guides/platform/get-set-up-for-billing',
             level: 'platform',
+            group: 'billing-and-usage',
             enabled: billingEnabled,
           },
           {
@@ -153,6 +160,7 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
             icon: 'telemetry',
             href: '/guides/observability/logs',
             level: 'telemetry',
+            group: 'logs-and-monitoring',
           },
         ],
       ],
@@ -160,7 +168,7 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
   ],
   [
     {
-      label: 'Self-Hosting',
+      label: 'Self-hosting',
       icon: 'self-hosting',
       href: '/guides/self-hosting',
       level: 'self_hosting',
@@ -219,7 +227,7 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
         ],
         [
           {
-            label: 'CLI Commands',
+            label: 'CLI commands',
             icon: 'reference-cli',
             href: '/reference/cli/introduction',
             level: 'reference_javascript',
