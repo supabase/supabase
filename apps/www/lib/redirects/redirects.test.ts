@@ -53,7 +53,7 @@ const isExternal = (value: string) => value.startsWith('https://')
 const toProbePath = (destination: string) =>
   destination
     .split(/[?#]/)[0]
-    .replace(/:[A-Za-z0-9_]+(\([^)]*\))?[*+?]?/g, 'x')
+    .replace(/:[A-Za-z0-9_]+(\([^)]*\))?[*+?]?/g, '__probe__')
     .replace(/(.)\/$/, '$1')
 
 const matchers = unconditionalRedirects.map((redirect) => ({
