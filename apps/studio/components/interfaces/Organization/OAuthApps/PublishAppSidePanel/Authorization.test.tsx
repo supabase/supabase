@@ -39,7 +39,7 @@ const TestForm = ({ savedValues }: { savedValues?: AuthorizationValuesWithPartia
         control={form.control}
         savedValues={savedValues}
         organizationName="Acme"
-        areOAuthAppScopedGrantsEnabled
+        areOAuthAppPartialGrantsEnabled
       />
     </Form>
   )
