@@ -187,7 +187,7 @@ export function Cell({ className, style, ...props }: ComponentProps<'div'>) {
             size="tiny"
             tabIndex={-1}
             aria-label={row.isExpanded ? 'Collapse' : 'Expand'}
-            className="size-4.5 rounded-xs border-default p-0 font-mono text-[10px] tabular-nums text-foreground-muted"
+            className="size-4.5 rounded-xs border-border p-0 font-mono text-[10px] tabular-nums text-foreground-muted"
             onClick={(event) => {
               event.stopPropagation()
               setCollapsed(row.span.id, row.isExpanded)

@@ -122,8 +122,7 @@ export default function TraceWaterfallLiveDemo() {
             </Button>
           </div>
         </Trace.Header>
-        <Trace.Waterfall treeWidth={330} className="h-80">
-          <Trace.Minimap />
+        <Trace.Waterfall treeWidth={330} className="h-80" minimap={<Trace.Minimap />}>
           <Trace.Ruler>
             <Trace.CollapseAll />
             <Trace.ResetZoom />

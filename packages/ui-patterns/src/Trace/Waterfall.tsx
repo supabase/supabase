@@ -28,6 +28,7 @@ export function Waterfall({
   minTreeWidth = DEFAULT_MIN_TREE_WIDTH,
   className,
   style,
+  minimap,
   children,
   ...props
 }: WaterfallProps) {
@@ -75,10 +76,9 @@ export function Waterfall({
   return (
     <WaterfallContext.Provider value={scale}>
       <div
-        ref={ref}
         data-trace-waterfall
         className={cn(
-          'relative isolate flex min-h-0 flex-col overflow-hidden bg-surface-100 text-sm text-foreground',
+          'isolate flex min-h-0 flex-col overflow-hidden bg-surface-100 text-sm text-foreground',
           className
         )}
         style={
@@ -91,14 +91,17 @@ export function Waterfall({
         }
         {...props}
       >
-        {children}
-        <TreeResizeHandle
-          width={clampedTreeWidth}
-          min={minTreeWidth}
-          max={maxTreeWidth}
-          onResize={resizeTo}
-          onNudge={nudge}
-        />
+        {minimap}
+        <div ref={ref} className="relative flex min-h-0 flex-1 flex-col">
+          {children}
+          <TreeResizeHandle
+            width={clampedTreeWidth}
+            min={minTreeWidth}
+            max={maxTreeWidth}
+            onResize={resizeTo}
+            onNudge={nudge}
+          />
+        </div>
       </div>
     </WaterfallContext.Provider>
   )

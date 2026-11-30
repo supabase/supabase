@@ -1,18 +1,22 @@
-import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
-import { WaypointsIcon } from 'lucide-react'
-import { Badge, Skeleton, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
-import { Trace } from 'ui-patterns/Trace'
+import { useQuery } from "@tanstack/react-query";
+import { useParams } from "common";
+import { WaypointsIcon } from "lucide-react";
+import { Badge, Skeleton, Tooltip, TooltipContent, TooltipTrigger } from "ui";
+import { Trace } from "ui-patterns/Trace";
 
-import { getRequestCorrelationIds } from '../UnifiedLogs.queries'
-import { ColumnSchema } from '../UnifiedLogs.schema'
-import { getLogTypeSource, getRowTimestampMs } from '../UnifiedLogs.utils'
-import { LogPanelEmptyState } from './LogPanelEmptyState'
-import { getTraceStartMs, getTraceServices, toTraceData } from './RequestTrace.utils'
-import { AlertError } from '@/components/ui/AlertError'
-import { unifiedLogRequestTimelineQueryOptions } from '@/data/logs/unified-log-request-timeline-query'
-import { unifiedLogTraceSpansQueryOptions } from '@/data/logs/unified-log-trace-spans-query'
-import { useFormatDateTime } from '@/lib/datetime'
+import { getRequestCorrelationIds } from "../UnifiedLogs.queries";
+import { ColumnSchema } from "../UnifiedLogs.schema";
+import { getLogTypeSource, getRowTimestampMs } from "../UnifiedLogs.utils";
+import { LogPanelEmptyState } from "./LogPanelEmptyState";
+import {
+  getTraceStartMs,
+  getTraceServices,
+  toTraceData,
+} from "./RequestTrace.utils";
+import { AlertError } from "@/components/ui/AlertError";
+import { unifiedLogRequestTimelineQueryOptions } from "@/data/logs/unified-log-request-timeline-query";
+import { unifiedLogTraceSpansQueryOptions } from "@/data/logs/unified-log-trace-spans-query";
+import { useFormatDateTime } from "@/lib/datetime";
 
 /**
  * The trace id comes from the request's correlated logs, which the Timeline tab already fetches,
@@ -25,39 +29,44 @@ function useRequestTraceId(row: ColumnSchema, projectRef: string | undefined) {
       logId: row.id,
       source: getLogTypeSource(row.log_type),
       logTimestampMs: getRowTimestampMs(row),
-    })
-  )
+    }),
+  );
 
   // The selected log's own trace ID wins; a related log's trace ID is only used as a fallback,
   // and only when there's exactly one candidate — picking among several would be a guess.
   const ownTraceId = getRequestCorrelationIds([
-    { source: getLogTypeSource(row.log_type) ?? '', attributes: row.metadata },
-  ]).traceIds[0]
+    { source: getLogTypeSource(row.log_type) ?? "", attributes: row.metadata },
+  ]).traceIds[0];
 
   const relatedTraceIds = data
     ? getRequestCorrelationIds(
         data.logs.map((log) => ({
-          source: getLogTypeSource(log.log_type) ?? '',
+          source: getLogTypeSource(log.log_type) ?? "",
           attributes: log.metadata,
-        }))
+        })),
       ).traceIds
-    : []
+    : [];
 
-  const traceId = ownTraceId ?? (relatedTraceIds.length === 1 ? relatedTraceIds[0] : undefined)
+  const traceId =
+    ownTraceId ??
+    (relatedTraceIds.length === 1 ? relatedTraceIds[0] : undefined);
 
-  return { traceId, isResolving: isLoading, isResolvingError: isError, resolvingError: error }
+  return {
+    traceId,
+    isResolving: isLoading,
+    isResolvingError: isError,
+    resolvingError: error,
+  };
 }
 
 export function RequestTrace({ row }: { row: ColumnSchema }) {
-  const { ref: projectRef } = useParams()
-  const formatDateTime = useFormatDateTime()
-  const { traceId, isResolving, isResolvingError, resolvingError } = useRequestTraceId(
-    row,
-    projectRef
-  )
+  const { ref: projectRef } = useParams();
+  const formatDateTime = useFormatDateTime();
+  const { traceId, isResolving, isResolvingError, resolvingError } =
+    useRequestTraceId(row, projectRef);
   const { data, error, isLoading, isError } = useQuery(
-    unifiedLogTraceSpansQueryOptions({ projectRef, traceId })
-  )
+    unifiedLogTraceSpansQueryOptions({ projectRef, traceId }),
+  );
 
   if (isResolving || isLoading) {
     return (
@@ -66,7 +75,7 @@ export function RequestTrace({ row }: { row: ColumnSchema }) {
           <Skeleton key={i} className="h-9 w-full" />
         ))}
       </div>
-    )
+    );
   }
 
   if (isResolvingError) {
@@ -77,7 +86,7 @@ export function RequestTrace({ row }: { row: ColumnSchema }) {
         projectRef={projectRef}
         className="m-4"
       />
-    )
+    );
   }
 
   if (traceId === undefined) {
@@ -87,7 +96,7 @@ export function RequestTrace({ row }: { row: ColumnSchema }) {
         title="No trace for this request"
         description="A trace appears here when the request's logs carry a trace ID."
       />
-    )
+    );
   }
 
   if (isError) {
@@ -98,21 +107,25 @@ export function RequestTrace({ row }: { row: ColumnSchema }) {
         projectRef={projectRef}
         className="m-4"
       />
-    )
+    );
   }
 
-  if (data === undefined) return null
+  if (data === undefined) return null;
 
-  const { trace, unplacedCount } = toTraceData(traceId, data)
+  const { trace, unplacedCount } = toTraceData(traceId, data);
 
   if (trace.spans.length === 0 && unplacedCount > 0) {
     return (
       <LogPanelEmptyState
         icon={WaypointsIcon}
-        title={unplacedCount === 1 ? "Couldn't display this span" : "Couldn't display these spans"}
+        title={
+          unplacedCount === 1
+            ? "Couldn't display this span"
+            : "Couldn't display these spans"
+        }
         description="Start time is missing or invalid."
       />
-    )
+    );
   }
 
   if (trace.spans.length === 0) {
@@ -122,23 +135,26 @@ export function RequestTrace({ row }: { row: ColumnSchema }) {
         title="No spans recorded"
         description="The request carries a trace ID, but nothing was recorded against it."
       />
-    )
+    );
   }
 
-  const services = getTraceServices(data.data)
-  const startMs = getTraceStartMs(trace)
+  const services = getTraceServices(data.data);
+  const startMs = getTraceStartMs(trace);
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       <Trace.Root trace={trace}>
         <Trace.Header className="px-4 py-2 mt-2.5 gap-y-0.5">
-          <WaypointsIcon size={14} className="shrink-0 text-foreground-lighter" />
+          <WaypointsIcon
+            size={14}
+            className="shrink-0 text-foreground-lighter"
+          />
           <Trace.Title />
           <Trace.Status />
           {unplacedCount > 0 && (
             <span className="text-xs text-foreground-muted">
               {unplacedCount === 1
-                ? '1 span has no start time and is not shown'
+                ? "1 span has no start time and is not shown"
                 : `${unplacedCount} spans have no start time and are not shown`}
             </span>
           )}
@@ -150,8 +166,8 @@ export function RequestTrace({ row }: { row: ColumnSchema }) {
                   <Badge variant="warning">Partial</Badge>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" className="max-w-64">
-                  This trace may be incomplete. Spans are still being collected, or some services
-                  did not report them.
+                  This trace may be incomplete. Spans are still being collected,
+                  or some services did not report them.
                 </TooltipContent>
               </Tooltip>
             )}
@@ -159,12 +175,16 @@ export function RequestTrace({ row }: { row: ColumnSchema }) {
         </Trace.Header>
         <Trace.Summary>
           {startMs !== null && (
-            <Trace.SummaryItem label="Trace Start">{formatDateTime(startMs)}</Trace.SummaryItem>
+            <Trace.SummaryItem label="Trace Start">
+              {formatDateTime(startMs)}
+            </Trace.SummaryItem>
           )}
           <Trace.SummaryItem label="Duration">
             <Trace.TotalDuration />
           </Trace.SummaryItem>
-          <Trace.SummaryItem label="Services">{services.length}</Trace.SummaryItem>
+          <Trace.SummaryItem label="Services">
+            {services.length}
+          </Trace.SummaryItem>
           <Trace.SummaryItem label="Depth">
             <Trace.Depth />
           </Trace.SummaryItem>
@@ -172,7 +192,11 @@ export function RequestTrace({ row }: { row: ColumnSchema }) {
             <Trace.SpanCount />
           </Trace.SummaryItem>
         </Trace.Summary>
-        <Trace.Waterfall treeWidth={220} className="min-h-0 flex-1">
+        <Trace.Waterfall
+          treeWidth={220}
+          className="min-h-0 flex-1"
+          minimap={<Trace.Minimap />}
+        >
           <Trace.Ruler>
             <Trace.CollapseAll />
             <Trace.ResetZoom />
@@ -192,5 +216,5 @@ export function RequestTrace({ row }: { row: ColumnSchema }) {
         <Trace.Inspector />
       </Trace.Root>
     </div>
-  )
+  );
 }

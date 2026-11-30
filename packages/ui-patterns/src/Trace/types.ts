@@ -65,6 +65,7 @@ export interface RootProps {
 export interface WaterfallProps extends ComponentProps<'div'> {
   treeWidth?: number
   minTreeWidth?: number
+  minimap?: ReactNode
 }
 
 export interface VisibleRow {

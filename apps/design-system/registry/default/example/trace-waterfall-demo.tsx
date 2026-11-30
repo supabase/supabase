@@ -74,8 +74,7 @@ export default function TraceWaterfallDemo() {
             <Trace.SpanCount />
           </Trace.SummaryItem>
         </Trace.Summary>
-        <Trace.Waterfall treeWidth={220} className="h-64">
-          <Trace.Minimap />
+        <Trace.Waterfall treeWidth={220} className="h-64" minimap={<Trace.Minimap />}>
           <Trace.Ruler>
             <Trace.CollapseAll />
             <Trace.ResetZoom />
