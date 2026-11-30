@@ -317,6 +317,10 @@ describe('getFallbackImportMapPath', () => {
     expect(getFallbackImportMapPath(files)).toBe(expected)
   })
 
+  it.each(['notdeno.jsonc', 'functions/hello/notdeno.jsonc'])('ignores %s', (name) => {
+    expect(getFallbackImportMapPath([{ name: 'index.ts' }, { name }])).toBeUndefined()
+  })
+
   it.each(['deno.jso', 'deno-json', 'import_map.jsonn', 'deno.json.bak'])('ignores %s', (name) => {
     const files = [{ name: 'index.ts' }, { name }]
     expect(getFallbackImportMapPath(files)).toBeUndefined()
