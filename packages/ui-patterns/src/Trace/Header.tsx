@@ -1,57 +1,64 @@
-'use client'
+"use client";
 
-import { ChevronsDownUp, ChevronsUpDown, Maximize2 } from 'lucide-react'
-import type { ComponentProps, ReactNode } from 'react'
-import { Badge, Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
+import { ChevronsDownUp, ChevronsUpDown, Maximize2 } from "lucide-react";
+import type { ComponentProps, ReactNode } from "react";
+import { Badge, Button, cn, Tooltip, TooltipContent, TooltipTrigger } from "ui";
 
-import { useTrace, useView } from './Trace'
-import { areAllCollapsed, formatDuration, getTraceDepth } from './utils'
+import { useTrace, useView } from "./Trace";
+import { areAllCollapsed, formatDuration, getTraceDepth } from "./utils";
 
-export function Header({ className, ...props }: ComponentProps<'div'>) {
+export function Header({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-trace-header
-      className={cn('flex flex-wrap items-center gap-2', className)}
+      className={cn("flex flex-wrap items-center gap-2", className)}
       {...props}
     />
-  )
+  );
 }
 
 export function Title() {
-  const { roots, byId } = useTrace()
-  const root = roots.length > 0 ? byId.get(roots[0]) : undefined
+  const { roots, byId } = useTrace();
+  const root = roots.length > 0 ? byId.get(roots[0]) : undefined;
 
   return (
-    <h2 data-trace-title className="truncate text-sm font-medium text-foreground">
-      {root?.name ?? 'Trace'}
+    <h2
+      data-trace-title
+      className="truncate text-sm font-medium text-foreground"
+    >
+      {root?.name ?? "Trace"}
     </h2>
-  )
+  );
 }
 
 export function Status() {
-  const { roots, byId, isLive } = useTrace()
-  const root = roots.length > 0 ? byId.get(roots[0]) : undefined
-  const label = isLive ? 'Live' : root?.status === 'error' ? 'Failed' : 'Done'
-  const variant = isLive ? 'success' : root?.status === 'error' ? 'destructive' : 'default'
+  const { roots, byId, isLive } = useTrace();
+  const root = roots.length > 0 ? byId.get(roots[0]) : undefined;
+  const label = isLive ? "Live" : root?.status === "error" ? "Failed" : "Done";
+  const variant = isLive
+    ? "success"
+    : root?.status === "error"
+      ? "destructive"
+      : "default";
 
   return (
     <Badge variant={variant} role="status" aria-live="polite" data-trace-status>
       {label}
     </Badge>
-  )
+  );
 }
 
-export function Summary({ className, ...props }: ComponentProps<'div'>) {
+export function Summary({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-trace-summary
       className={cn(
-        'flex flex-wrap items-center gap-y-1 divide-x divide-muted border-b bg-card px-4 py-1.5 text-xs text-foreground-lighter [&>*]:px-3 [&>*:first-child]:pl-0',
-        className
+        "flex flex-wrap items-center gap-y-1 divide-x divide-muted border-b bg-card px-4 py-2 text-xs text-foreground-lighter [&>*]:px-3 [&>*:first-child]:pl-0",
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
 export function SummaryItem({
@@ -59,44 +66,50 @@ export function SummaryItem({
   className,
   children,
   ...props
-}: ComponentProps<'span'> & { label: string }) {
+}: ComponentProps<"span"> & { label: string }) {
   return (
-    <span className={cn('whitespace-nowrap', className)} {...props}>
+    <span className={cn("whitespace-nowrap", className)} {...props}>
       {label} <span className="font-medium text-foreground">{children}</span>
     </span>
-  )
+  );
 }
 
 export function TotalDuration() {
-  const { bounds } = useTrace()
-  return <>{formatDuration(bounds[1] - bounds[0])}</>
+  const { bounds } = useTrace();
+  return <>{formatDuration(bounds[1] - bounds[0])}</>;
 }
 
 export function SpanCount() {
-  const { spans } = useTrace()
-  return <>{spans.length}</>
+  const { spans } = useTrace();
+  return <>{spans.length}</>;
 }
 
 export function Depth() {
-  const index = useTrace()
-  return <>{getTraceDepth(index)}</>
+  const index = useTrace();
+  return <>{getTraceDepth(index)}</>;
 }
 
-function ControlTooltip({ label, children }: { label: string; children: ReactNode }) {
+function ControlTooltip({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
       <TooltipContent side="bottom">{label}</TooltipContent>
     </Tooltip>
-  )
+  );
 }
 
 export function CollapseAll() {
-  const index = useTrace()
-  const { collapsed, toggleCollapseAll } = useView()
-  const allCollapsed = areAllCollapsed(index, collapsed)
+  const index = useTrace();
+  const { collapsed, toggleCollapseAll } = useView();
+  const allCollapsed = areAllCollapsed(index, collapsed);
 
-  const label = allCollapsed ? 'Expand all' : 'Collapse all'
+  const label = allCollapsed ? "Expand all" : "Collapse all";
 
   return (
     <ControlTooltip label={label}>
@@ -112,11 +125,11 @@ export function CollapseAll() {
         onClick={toggleCollapseAll}
       />
     </ControlTooltip>
-  )
+  );
 }
 
 export function ResetZoom() {
-  const { isZoomed, resetWindow } = useView()
+  const { isZoomed, resetWindow } = useView();
 
   return (
     <ControlTooltip label="Reset zoom">
@@ -132,5 +145,5 @@ export function ResetZoom() {
         onClick={resetWindow}
       />
     </ControlTooltip>
-  )
+  );
 }

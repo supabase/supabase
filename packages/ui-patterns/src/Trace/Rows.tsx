@@ -10,7 +10,7 @@ import { useTrace, useView } from './Trace'
 import type { SpanContextValue } from './types'
 import { effectiveEndMs, flattenTree, formatDuration, STATUS_TEXT } from './utils'
 
-const ROW_HEIGHT = 24
+const ROW_HEIGHT = 30
 const OVERSCAN = 8
 const INDENT = 14
 // Matches the Ruler label's `pl-4`, so the depth-0 chevron/name line up with the "Span" heading.
