@@ -2905,7 +2905,7 @@ export const platform: NavMenuConstant = {
           url: '/guides/platform/network-restrictions' as `/${string}`,
         },
         {
-          name: 'Temporary Access',
+          name: 'Database token access',
           url: '/guides/platform/temporary-access' as `/${string}`,
         },
         {
