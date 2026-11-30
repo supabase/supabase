@@ -48,7 +48,7 @@ type ResumeProjectButtonProps = Pick<
 > & {
   label?: string
   /** Where the button is rendered, sent with the resume telemetry event */
-  source: 'settings_general' | 'project_home'
+  source: 'settings_general' | 'project_layout_paused'
 }
 
 export const ResumeProjectButton = ({

@@ -2915,7 +2915,7 @@ export interface ProjectLifecycleActionSubmittedEvent {
     /**
      * Where the action was confirmed from
      */
-    source: 'settings_general' | 'project_home'
+    source: 'settings_general' | 'project_layout_paused'
   }
   groups: TelemetryGroups
 }
