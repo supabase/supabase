@@ -32,7 +32,6 @@ import {
   getCustomDomainDisabledReason,
   getIPv4DisabledReason,
   getLowestPaidPrice,
-  isPipelinesNotConfiguredError,
   getPitrAlertState,
   getPitrDisabledReason,
   isAdvancedDiskEnabled,
@@ -45,6 +44,7 @@ import CustomDomainSidePanel from './CustomDomainSidePanel'
 import IPv4SidePanel from './IPv4SidePanel'
 import PITRSidePanel from './PITRSidePanel'
 import {
+  countProjectAddons,
   getAddons,
   subscriptionHasHipaaAddon,
 } from '@/components/interfaces/Billing/Subscription/Subscription.utils'
@@ -59,9 +59,7 @@ import { UpgradeToPro } from '@/components/ui/UpgradeToPro'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
 import { useDiskAttributesQuery } from '@/data/config/disk-attributes-query'
 import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-query'
-import { useLogDrainsQuery } from '@/data/log-drains/log-drains-query'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
-import { useReplicationPipelinesQuery } from '@/data/replication/pipelines-query'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
@@ -175,7 +173,8 @@ export const Addons = () => {
   const isFreePlan = selectedOrg?.plan?.id === 'free'
 
   const { data: settings } = useProjectSettingsV2Query({ projectRef })
-  const { data: subscription } = useOrgSubscriptionQuery({ orgSlug: selectedOrg?.slug })
+  const subscriptionQuery = useOrgSubscriptionQuery({ orgSlug: selectedOrg?.slug })
+  const { data: subscription } = subscriptionQuery
 
   const projectUpdateDisabled = useFlag('disableProjectCreationAndUpdate')
   const hasHipaaAddon = subscriptionHasHipaaAddon(subscription) && settings?.is_sensitive === true
@@ -199,15 +198,6 @@ export const Addons = () => {
   const { pitr, customDomain, ipv4, computeInstance } = getAddons(selectedAddons)
 
   // These add-ons are configured on their own pages, so we only read their state here
-  const logDrainsQuery = useLogDrainsQuery(
-    { ref: projectRef },
-    { enabled: projectSettingsLogDrains }
-  )
-  const pipelinesQuery = useReplicationPipelinesQuery(
-    { projectRef },
-    // No retries: a project without Pipelines set up errors, which should read as inactive
-    { enabled: databaseReplication, retry: false }
-  )
   const replicasQuery = useReadReplicasQuery(
     { projectRef },
     { enabled: infrastructureReadReplicas }
@@ -215,23 +205,15 @@ export const Addons = () => {
   const diskQuery = useDiskAttributesQuery({ projectRef }, { enabled: isAws })
   const authConfigQuery = useAuthConfigQuery({ projectRef })
 
-  const { data: logDrains } = logDrainsQuery
-  const { data: pipelinesData } = pipelinesQuery
   const { data: databases } = replicasQuery
   const { data: diskData } = diskQuery
   const { data: authConfig } = authConfigQuery
 
-  // Only the known "Pipelines not configured" response reads as inactive; other failures surface a retry
-  const isPipelinesNotConfigured =
-    pipelinesQuery.isError && isPipelinesNotConfiguredError(pipelinesQuery.error)
-  const pipelinesReadState = isPipelinesNotConfigured
-    ? { isLoading: false, isError: false }
-    : getReadState(pipelinesQuery)
-
   const advancedDiskEnabled = isAdvancedDiskEnabled(diskData?.attributes)
   const replicaCount = countReadReplicas(databases ?? [], projectRef)
-  const logDrainCount = logDrains?.length ?? 0
-  const pipelineCount = pipelinesData?.pipelines.length ?? 0
+  // Log drains and pipelines are billed per instance, so the project's add-ons carry their counts
+  const logDrainCount = countProjectAddons(subscription, projectRef, 'log_drain')
+  const pipelineCount = countProjectAddons(subscription, projectRef, 'etl_pipeline')
   const computeSize = computeInstance?.variant.identifier
   const computeEnabled = isComputeAddonEnabled(computeSize)
   const availableAddons = addons?.available_addons ?? []
@@ -546,7 +528,7 @@ export const Addons = () => {
           description="Replicate database changes to external destinations."
           docsUrl={`${DOCS_URL}/guides/database/replication/pipelines`}
           isEnabled={pipelineCount > 0}
-          {...pipelinesReadState}
+          {...getReadState(subscriptionQuery)}
           status={pipelineCount > 0 ? getActiveCountLabel(pipelineCount) : undefined}
           detail={PIPELINES_PRICE_LABEL}
           action={
@@ -570,7 +552,7 @@ export const Addons = () => {
           description="Send your project logs to external destinations."
           docsUrl={`${DOCS_URL}/guides/telemetry/log-drains`}
           isEnabled={logDrainCount > 0}
-          {...getReadState(logDrainsQuery)}
+          {...getReadState(subscriptionQuery)}
           status={logDrainCount > 0 ? getActiveCountLabel(logDrainCount) : undefined}
           detail={LOG_DRAIN_PRICE_LABEL}
           action={

@@ -2,8 +2,6 @@ import {
   DISK_LIMITS,
   DiskType,
 } from '@/components/interfaces/DiskManagement/ui/DiskManagement.constants'
-import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
-import type { StudioError } from '@/lib/errors/studio-errors'
 
 export interface IPv4DisabledReasonOptions {
   isAws: boolean
@@ -203,8 +201,3 @@ export const getAdvancedDiskDetail = (attributes: DiskAttributes | undefined) =>
 
   return `${iopsLabel} · ${attributes.throughput_mibps.toLocaleString()} MiB/s`
 }
-
-/** Pipelines reads fail with these responses when the project has no Pipelines set up, which means inactive rather than a failed read */
-export const isPipelinesNotConfiguredError = (error: StudioError | null) =>
-  checkLocalPipelinesNotSetUp(error) ||
-  (error?.code === 503 && error.message.includes('feature flag is required'))
