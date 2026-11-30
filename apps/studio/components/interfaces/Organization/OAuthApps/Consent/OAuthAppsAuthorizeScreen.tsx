@@ -443,7 +443,8 @@ export const OAuthAppsAuthorizeScreen = ({
     (!usesSelectedProjects || preflightError.validation.scope_target !== 'projects')
       ? preflightError
       : null
-  const cannotGrantRequestedAccess = needsOrganizationRole || preflightRoleError != null
+  const cannotGrantRequestedAccess =
+    needsOrganizationRole || (preflightRoleError != null && !hasApprovedPartialGrant)
   const cannotSubmit =
     hasNoSelection ||
     isBlockedOnProjects ||
