@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from 'ui'
@@ -24,12 +24,14 @@ import {
 } from '@/components/layouts/InterstitialLayout'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { oauthAppsKeys } from '@/data/oauth-apps/keys'
 import {
   getMockOAuthAppsAuthorizeApproveResult,
   getMockOAuthAppsAuthorizeIdentity,
   getMockOAuthAppsAuthorizeOrganizationProjects,
   getMockOAuthAppsAuthorizeRequest,
   getMockOAuthAppsPreflightValidation,
+  getMockOAuthDatabaseAccessReadiness,
 } from '@/data/oauth-apps/mocks'
 import {
   OAuthAppsAuthorizeApproveData,
@@ -38,7 +40,11 @@ import {
 import { useOAuthAppsAuthorizeDenyMutation } from '@/data/oauth-apps/oauth-apps-authorize-deny-mutation'
 import { getOAuthAppsAuthorizeRequestQueryOptions } from '@/data/oauth-apps/oauth-apps-authorize-request-query'
 import { useOAuthAppsPreflightValidationQuery } from '@/data/oauth-apps/oauth-apps-preflight-validation-query'
-import { isOAuthRoleValidationError, OAuthScopeValidationResult } from '@/data/oauth-apps/types'
+import {
+  isOAuthRoleValidationError,
+  OAuthDatabaseAccessReadiness,
+  OAuthScopeValidationResult,
+} from '@/data/oauth-apps/types'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { useSignOut } from '@/lib/auth'
 import { useProfile } from '@/lib/profile'
@@ -46,6 +52,7 @@ import { useProfile } from '@/lib/profile'
 export interface OAuthAppsAuthorizeScreenProps {
   authId?: string
   isPreview?: boolean
+  checkPreviewDatabaseAccess?: typeof getMockOAuthDatabaseAccessReadiness
   organizationSlug?: string
   projectRef?: string
   navigate: (destination: string) => void
@@ -54,6 +61,7 @@ export interface OAuthAppsAuthorizeScreenProps {
 export const OAuthAppsAuthorizeScreen = ({
   authId,
   isPreview = false,
+  checkPreviewDatabaseAccess = getMockOAuthDatabaseAccessReadiness,
   organizationSlug,
   projectRef,
   navigate,
@@ -315,19 +323,35 @@ export const OAuthAppsAuthorizeScreen = ({
 
   const usesSelectedProjects = isProjectScopingModeEnabled && !allProjectsSelected
   const projectsInGrant = usesSelectedProjects ? (selectedProjects ?? []) : previewProjects
-  const readinessIssues = databaseAccess?.projectIssues
-  const blockedProjects = projectsInGrant.flatMap(({ ref, name }) => {
-    const issue = readinessIssues?.[ref]
-    return issue && issue !== 'ssl_enforcement_required' ? [{ ref, name, issue }] : []
+  const readinessRefs = usesSelectedProjects
+    ? selectedProjectRefs
+    : projectsInGrant.map(({ ref }) => ref)
+  const readinessQueries = useQueries({
+    queries:
+      isPreview && databaseAccess && authId
+        ? readinessRefs.map((ref) => ({
+            queryKey: oauthAppsKeys.previewDatabaseAccess(memberOrg?.slug, authId, ref),
+            queryFn: () => checkPreviewDatabaseAccess(authId, ref),
+            retry: false,
+          }))
+        : [],
   })
-  const sslProjects = projectsInGrant.filter(
-    ({ ref }) => readinessIssues?.[ref] === 'ssl_enforcement_required'
+  const readinessIssues: Partial<Record<string, OAuthDatabaseAccessReadiness>> = Object.fromEntries(
+    readinessQueries.flatMap((query, index) =>
+      query.data ? [[readinessRefs[index], query.data]] : []
+    )
   )
-  const hasBlockedProjects = usesSelectedProjects
-    ? selectedProjectRefs.some((ref) =>
-        Boolean(readinessIssues?.[ref] && readinessIssues[ref] !== 'ssl_enforcement_required')
-      )
-    : blockedProjects.length > 0
+  const isCheckingReadiness = readinessQueries.some((query) => query.isPending || query.isFetching)
+  const readinessError = readinessQueries.find((query) => query.isError)?.error
+  const retryReadiness = () => {
+    readinessQueries.filter((query) => query.isError).forEach((query) => void query.refetch())
+  }
+  const blockedProjects = projectsInGrant.flatMap(({ ref, name }) => {
+    const issues = readinessIssues[ref]?.issues
+    return issues?.length ? [{ ref, name, issues }] : []
+  })
+  const sslProjects = projectsInGrant.filter(({ ref }) => readinessIssues[ref]?.enables_ssl)
+  const hasBlockedProjects = readinessRefs.some((ref) => readinessIssues[ref]?.issues.length)
 
   const flaggedRefs = getFailedProjects(roleFailure)
     .map((project) => project.ref)
@@ -509,7 +533,12 @@ export const OAuthAppsAuthorizeScreen = ({
     : (preflightData?.validation_failure ?? roleFailure)
   const cannotGrantRequestedAccess =
     validationFailure != null && validationFailure.scope_target !== 'projects'
-  const cannotApprove = cannotGrantRequestedAccess || hasNoSelection || hasBlockedProjects
+  const cannotApprove =
+    cannotGrantRequestedAccess ||
+    hasNoSelection ||
+    hasBlockedProjects ||
+    isCheckingReadiness ||
+    Boolean(readinessError)
 
   return (
     <InterstitialLayout
@@ -567,6 +596,8 @@ export const OAuthAppsAuthorizeScreen = ({
 
           {canProceed &&
             (isProjectScopingModeEnabled ||
+              isCheckingReadiness ||
+              Boolean(readinessError) ||
               blockedProjects.length > 0 ||
               (!cannotGrantRequestedAccess && sslProjects.length > 0)) && (
               <div className="flex flex-col gap-2">
@@ -592,6 +623,23 @@ export const OAuthAppsAuthorizeScreen = ({
                       onLoadMore={handleLoadMoreProjects}
                     />
                   </div>
+                )}
+
+                {isCheckingReadiness && (
+                  <p role="status" className="text-xs text-foreground-light">
+                    Checking database access...
+                  </p>
+                )}
+                {readinessError && (
+                  <AlertError
+                    subject="Failed to check database access"
+                    error={readinessError}
+                    additionalActions={
+                      <Button size="tiny" type="button" onClick={retryReadiness}>
+                        Retry checks
+                      </Button>
+                    }
+                  />
                 )}
 
                 {canProceed && blockedProjects.length > 0 && (
@@ -655,7 +703,7 @@ export const OAuthAppsAuthorizeScreen = ({
                     databaseAccess={databaseAccess?.mode}
                   />
                 ) : null}
-                {(databaseAccess || request.scopes?.includes("database:write")) && (
+                {(databaseAccess || request.scopes?.includes('database:write')) && (
                   <Admonition
                     type="warning"
                     title="Database permissions"
@@ -666,10 +714,10 @@ export const OAuthAppsAuthorizeScreen = ({
                           {databaseAccess && (
                             <li>Read rows that your access rules normally hide</li>
                           )}
-                          {databaseAccess?.mode === "write" && (
+                          {databaseAccess?.mode === 'write' && (
                             <li>Change data and database structure</li>
                           )}
-                          {request.scopes?.includes("database:write") && (
+                          {request.scopes?.includes('database:write') && (
                             <li>Run SQL as postgres and reset the database password</li>
                           )}
                         </ul>

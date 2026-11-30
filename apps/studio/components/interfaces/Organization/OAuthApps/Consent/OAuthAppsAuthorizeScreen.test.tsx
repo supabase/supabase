@@ -1,10 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { mockIntersectionObserver } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
 import { describe, expect, test, vi } from 'vitest'
 
-import { OAuthAppsAuthorizeScreen } from './OAuthAppsAuthorizeScreen'
+import { OAuthAppsAuthorizeScreen, OAuthAppsAuthorizeScreenProps } from './OAuthAppsAuthorizeScreen'
 import { OAUTH_APPS_MOCK_SCENARIOS } from '@/data/oauth-apps/mocks'
 import { OAuthAppsAuthorizeApproveData } from '@/data/oauth-apps/oauth-apps-authorize-approve-mutation'
 import { OAuthAppsAuthorizeRequestData } from '@/data/oauth-apps/oauth-apps-authorize-request-query'
@@ -19,6 +19,7 @@ import { renderRoute } from '@/tests/lib/route-render'
 import { Organization } from '@/types'
 
 type RenderScreenOptions = {
+  checkPreviewDatabaseAccess?: OAuthAppsAuthorizeScreenProps['checkPreviewDatabaseAccess']
   isPreview?: boolean
   authId?: string
   request?: OAuthAppsAuthorizeRequestData
@@ -30,12 +31,14 @@ function renderScreen({
   organizationSlug,
   projectRef,
   isPreview,
+  checkPreviewDatabaseAccess,
   authId = 'authId',
 }: RenderScreenOptions = {}) {
   return customRender(
     <OAuthAppsAuthorizeScreen
       authId={authId}
       isPreview={isPreview}
+      checkPreviewDatabaseAccess={checkPreviewDatabaseAccess}
       organizationSlug={organizationSlug}
       projectRef={projectRef}
       navigate={vi.fn()}
@@ -930,6 +933,49 @@ describe('OAuthAppsAuthorizeScreen', () => {
     expect(authorize).toBeEnabled()
   })
 
+  test('keeps authorization blocked until the selected project check finishes', async () => {
+    let finishCheck: (() => void) | undefined
+    const pendingCheck = new Promise<{ issues: []; enables_ssl: boolean }>((resolve) => {
+      finishCheck = () => resolve({ issues: [], enables_ssl: false })
+    })
+    renderScreen({
+      isPreview: true,
+      authId: OAUTH_APPS_MOCK_SCENARIOS.trustedPartnerRead,
+      projectRef: 'northwindcms1',
+      checkPreviewDatabaseAccess: () => pendingCheck,
+    })
+
+    expect(await screen.findByText('Checking database access...')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Authorize Example Partner' })).toBeDisabled()
+    await act(async () => finishCheck?.())
+    await enabledAuthorizeButton(/Authorize Example Partner/)
+  })
+
+  test('keeps authorization blocked after a failed check and allows retry', async () => {
+    let hasFailed = false
+    renderScreen({
+      isPreview: true,
+      authId: OAUTH_APPS_MOCK_SCENARIOS.trustedPartnerRead,
+      projectRef: 'northwindcms1',
+      checkPreviewDatabaseAccess: async () => {
+        if (!hasFailed) {
+          hasFailed = true
+          throw new Error('Database access check failed')
+        }
+        return { issues: [], enables_ssl: true }
+      },
+    })
+
+    expect(await screen.findByText('Failed to check database access')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Authorize Example Partner' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry checks' }))
+    await enabledAuthorizeButton(/Authorize Example Partner/)
+    expect(screen.queryByText('Failed to check database access')).not.toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Projects that will require SSL' })).toHaveTextContent(
+      'northwind-cms'
+    )
+  })
+
   test('shows organization-wide project issues without letting the member deselect projects', async () => {
     renderScreen({
       isPreview: true,
@@ -938,6 +984,12 @@ describe('OAuthAppsAuthorizeScreen', () => {
 
     expect(await screen.findAllByText('Needs Postgres 17 or later.')).toHaveLength(2)
     expect(screen.getByText('Database is currently unavailable.')).toBeInTheDocument()
+    expect(
+      screen.getByText('Direct database access is not supported on this project’s platform.')
+    ).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Projects that will require SSL' })).toHaveTextContent(
+      'northwind-cms'
+    )
     expect(screen.getByRole('list', { name: 'Projects that will require SSL' })).toHaveTextContent(
       'northwind-warehouse'
     )

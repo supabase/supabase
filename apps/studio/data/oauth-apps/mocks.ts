@@ -6,6 +6,7 @@ import type {
   OAuthAppsAuthorizePreflightResult,
   OAuthAppsAuthorizeRequest,
   OAuthExistingGrant,
+  OAuthDatabaseAccessReadiness,
   OAuthOrganizationRole,
   OAuthOrgAppDetails,
   OAuthScope,
@@ -156,12 +157,15 @@ const TRUSTED_PARTNER_MULTIPLE_BLOCKED: OAuthAppsAuthorizeRequest = {
   databaseAccess: {
     role: 'partner_example_user',
     mode: 'write',
-    projectIssues: {
-      northwindcms1: 'postgres_upgrade_required',
-      fabrikamjobs1: 'project_unavailable',
-      fabrikamapi1: 'ssl_enforcement_required',
-      northwindreporting1: 'postgres_upgrade_required',
-      northwindwarehouse1: 'ssl_enforcement_required',
+    projectReadiness: {
+      northwindcms1: {
+        issues: ['postgres_upgrade_required', 'platform_unsupported'],
+        enables_ssl: true,
+      },
+      fabrikamjobs1: { issues: ['project_unavailable'], enables_ssl: false },
+      fabrikamapi1: { issues: [], enables_ssl: true },
+      northwindreporting1: { issues: ['postgres_upgrade_required'], enables_ssl: false },
+      northwindwarehouse1: { issues: [], enables_ssl: true },
     },
   },
 }
@@ -196,9 +200,9 @@ const MOCK_AUTHORIZE_REQUESTS: Record<string, OAuthAppsAuthorizeRequest> = {
     databaseAccess: {
       role: 'partner_example_user',
       mode: 'write',
-      projectIssues: {
-        northwindcms1: 'postgres_upgrade_required',
-        fabrikamapi1: 'ssl_enforcement_required',
+      projectReadiness: {
+        northwindcms1: { issues: ['postgres_upgrade_required'], enables_ssl: false },
+        fabrikamapi1: { issues: [], enables_ssl: true },
       },
     },
   },
@@ -601,4 +605,17 @@ export function getMockOAuthAppsAuthorizeApproveResult(
     }
   }
   return approved
+}
+
+// Draft-only boundary until the database-access endpoint is in the generated API types.
+export async function getMockOAuthDatabaseAccessReadiness(
+  authId: string,
+  projectRef: string
+): Promise<OAuthDatabaseAccessReadiness> {
+  return (
+    getMockOAuthAppsAuthorizeRequest(authId).databaseAccess?.projectReadiness?.[projectRef] ?? {
+      issues: [],
+      enables_ssl: false,
+    }
+  )
 }

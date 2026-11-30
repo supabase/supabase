@@ -30,7 +30,7 @@ export interface ProjectMultiSelectProps {
   error?: string
   flaggedRefs?: string[]
   unavailableRefs?: string[]
-  readinessIssues?: NonNullable<OAuthAppsAuthorizeRequest['databaseAccess']>['projectIssues']
+  readinessIssues?: NonNullable<OAuthAppsAuthorizeRequest['databaseAccess']>['projectReadiness']
   allProjectsSelected?: boolean
   onAllProjectsChange?: (selected: boolean) => void
   onSearchChange: (query: string) => void
@@ -74,14 +74,12 @@ export const ProjectMultiSelect = ({
 
   const renderProjectName = (ref: string, name: string) => (
     <>
-      {readinessIssues[ref] && (
+      {Boolean(readinessIssues[ref]?.issues.length || readinessIssues[ref]?.enables_ssl) && (
         <>
           <span
             className={cn(
               'mr-1.5 inline-block size-1.5 rounded-full group-data-[state=open]:hidden',
-              readinessIssues[ref] !== 'ssl_enforcement_required'
-                ? 'bg-warning'
-                : 'bg-foreground-muted/75'
+              Boolean(readinessIssues[ref]?.issues.length) ? 'bg-warning' : 'bg-foreground-muted/75'
             )}
             aria-hidden
           />
@@ -172,25 +170,25 @@ export const ProjectMultiSelect = ({
                             <span className="text-foreground-lighter"> - Unavailable</span>
                           )}
                         </span>
-                        {readinessIssues[project.ref] &&
-                          readinessIssues[project.ref] !== 'ssl_enforcement_required' && (
-                            <>
-                              <span
-                                className="size-1.5 shrink-0 rounded-full bg-warning"
-                                aria-hidden
-                              />
-                              <span className="sr-only">Blocks authorization</span>
-                            </>
-                          )}
-                        {readinessIssues[project.ref] === 'ssl_enforcement_required' && (
+                        {Boolean(readinessIssues[project.ref]?.issues.length) && (
                           <>
                             <span
-                              className="size-1.5 shrink-0 rounded-full bg-foreground-muted/75"
+                              className="size-1.5 shrink-0 rounded-full bg-warning"
                               aria-hidden
                             />
-                            <span className="sr-only">SSL enforcement will be enabled</span>
+                            <span className="sr-only">Blocks authorization</span>
                           </>
                         )}
+                        {!readinessIssues[project.ref]?.issues.length &&
+                          readinessIssues[project.ref]?.enables_ssl && (
+                            <>
+                              <span
+                                className="size-1.5 shrink-0 rounded-full bg-foreground-muted/75"
+                                aria-hidden
+                              />
+                              <span className="sr-only">SSL enforcement will be enabled</span>
+                            </>
+                          )}
                       </span>
                     </MultiSelectorItem>
                   )

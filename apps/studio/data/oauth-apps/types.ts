@@ -15,6 +15,14 @@ export function isWriteScope(scope: string): boolean {
   return scope.endsWith(':write')
 }
 
+export type OAuthDatabaseAccessIssue =
+  'postgres_upgrade_required' | 'project_unavailable' | 'platform_unsupported'
+
+export type OAuthDatabaseAccessReadiness = {
+  issues: OAuthDatabaseAccessIssue[]
+  enables_ssl: boolean
+}
+
 export type OAuthGrantKind = 'organization_bound' | 'member_bound'
 
 export type OAuthAppsAuthorizeRequest = OAuthAppsAuthorizeLiveFields & {
@@ -25,12 +33,7 @@ export type OAuthAppsAuthorizeRequest = OAuthAppsAuthorizeLiveFields & {
   databaseAccess?: {
     role: string
     mode: 'read' | 'write'
-    projectIssues?: Partial<
-      Record<
-        string,
-        'postgres_upgrade_required' | 'ssl_enforcement_required' | 'project_unavailable'
-      >
-    >
+    projectReadiness?: Partial<Record<string, OAuthDatabaseAccessReadiness>>
   }
 }
 

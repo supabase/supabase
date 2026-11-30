@@ -2,6 +2,13 @@ import { XIcon } from 'lucide-react'
 import { Admonition } from 'ui-patterns/Admonition'
 
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import type { OAuthDatabaseAccessIssue } from '@/data/oauth-apps/types'
+
+const issueMessages: Record<OAuthDatabaseAccessIssue, string> = {
+  postgres_upgrade_required: 'Needs Postgres 17 or later.',
+  project_unavailable: 'Database is currently unavailable.',
+  platform_unsupported: 'Direct database access is not supported on this project’s platform.',
+}
 
 export function DatabaseAccessProjectIssues({
   projects,
@@ -10,7 +17,7 @@ export function DatabaseAccessProjectIssues({
   projects: {
     ref: string
     name: string
-    issue: 'postgres_upgrade_required' | 'project_unavailable'
+    issues: OAuthDatabaseAccessIssue[]
   }[]
   onRemove?: (ref: string) => void
 }) {
@@ -21,15 +28,15 @@ export function DatabaseAccessProjectIssues({
       description={onRemove ? 'Fix or remove them to continue.' : 'Fix them to continue.'}
     >
       <div className="mt-1 divide-y text-xs">
-        {projects.map(({ ref, name, issue }) => (
+        {projects.map(({ ref, name, issues }) => (
           <div key={ref} className="flex items-center justify-between gap-2 py-2">
             <div className="min-w-0 leading-normal">
               <div className="font-medium text-foreground">{name}</div>
-              <div>
-                {issue === 'postgres_upgrade_required'
-                  ? 'Needs Postgres 17 or later.'
-                  : 'Database is currently unavailable.'}
-              </div>
+              <ul className="list-disc pl-4">
+                {issues.map((issue) => (
+                  <li key={issue}>{issueMessages[issue]}</li>
+                ))}
+              </ul>
             </div>
             {onRemove && (
               <ButtonTooltip
