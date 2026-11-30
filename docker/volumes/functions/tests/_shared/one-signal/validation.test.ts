@@ -1,8 +1,9 @@
 import { assertEquals, assertExists } from 'jsr:@std/assert'
 import { describe, it } from 'jsr:@std/testing/bdd'
 
-import { json, validateNotificationRequest } from '../../../_shared/one-signal/validation.ts'
+import { validateNotificationRequest } from '../../../_shared/one-signal/validation.ts'
 import { NotificationRequest } from '../../../_shared/one-signal/models.ts'
+import { json } from "../../../_shared/helper.ts";
 
 describe('validateNotificationRequest', () => {
   it('valid email', () => {
