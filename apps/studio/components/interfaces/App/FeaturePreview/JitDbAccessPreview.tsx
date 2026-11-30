@@ -8,8 +8,7 @@ export const JitDbAccessPreview = () => {
   return (
     <div className="space-y-4">
       <p className="text-sm text-foreground-light">
-        Let project members connect to the database using short-lived access tokens. Manage their
-        access in{' '}
+        Let project members connect to the database using access tokens. Manage their access in{' '}
         <InlineLink href={`/project/${ref}/database/settings`}>Database Settings</InlineLink>.
       </p>
       <div className="space-y-2">
