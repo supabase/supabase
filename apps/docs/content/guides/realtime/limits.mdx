@@ -9,25 +9,25 @@ Our cluster supports millions of concurrent connections and message throughput f
 
 <Admonition type="note">
 
-Upgrade your plan to increase your limits. Without a spend cap, or on an Enterprise plan, some limits are still in place to protect budgets. All limits are configurable per project. [Contact support](/dashboard/support/new) if you need your limits increased.
+Upgrade your plan to increase your limits. On paid plans, some limits are still in place to protect budgets. All limits are configurable per project. [Contact support](/dashboard/support/new) if you need your limits increased.
 
 </Admonition>
 
 ## Limits by plan
 
-|                                                                                                    | Free     | Pro      | Pro (no spend cap) | Team     | Enterprise |
-| -------------------------------------------------------------------------------------------------- | -------- | -------- | ------------------ | -------- | ---------- |
-| **Concurrent connections**                                                                         | 200      | 500      | 10,000             | 10,000   | 10,000+    |
-| **Messages per second**                                                                            | 100      | 500      | 2,500              | 2,500    | 2,500+     |
-| **Channel joins per second**                                                                       | 100      | 500      | 2,500              | 2,500    | 2,500+     |
-| **Channels per connection**                                                                        | 100      | 100      | 100                | 100      | 100+       |
-| **Presence keys per object**                                                                       | 10       | 10       | 10                 | 10       | 10+        |
-| **Presence messages per second**                                                                   | 20       | 50       | 1,000              | 1,000    | 1,000+     |
-| **Presence calls per client, per 30 seconds**                                                      | 5        | 5        | 5                  | 5        | 5          |
-| **Broadcast payload size**                                                                         | 256 KB   | 3,000 KB | 3,000 KB           | 3,000 KB | 3,000+ KB  |
-| **Postgres change payload size ([**read more**](#postgres-changes-payload-limit))**                | 1,024 KB | 1,024 KB | 1,024 KB           | 1,024 KB | 1,024+ KB  |
-| **Broadcast replay retention ([**read more**](/docs/guides/realtime/broadcast#broadcast-replay))** | 72 hours | 72 hours | 72 hours           | 72 hours | 72 hours   |
-| **Broadcast replay messages per request**                                                          | 25       | 25       | 25                 | 25       | 25         |
+|                                                                                                    | Free     | Pro      | Team     | Enterprise |
+| -------------------------------------------------------------------------------------------------- | -------- | -------- | -------- | ---------- |
+| **Concurrent connections**                                                                         | 200      | 10,000   | 10,000   | 10,000+    |
+| **Messages per second**                                                                            | 100      | 2,500    | 2,500    | 2,500+     |
+| **Channel joins per second**                                                                       | 100      | 2,500    | 2,500    | 2,500+     |
+| **Channels per connection**                                                                        | 100      | 100      | 100      | 100+       |
+| **Presence keys per object**                                                                       | 10       | 10       | 10       | 10+        |
+| **Presence messages per second**                                                                   | 20       | 1,000    | 1,000    | 1,000+     |
+| **Presence calls per client, per 30 seconds**                                                      | 5        | 5        | 5        | 5          |
+| **Broadcast payload size**                                                                         | 256 KB   | 3,000 KB | 3,000 KB | 3,000+ KB  |
+| **Postgres change payload size ([**read more**](#postgres-changes-payload-limit))**                | 1,024 KB | 1,024 KB | 1,024 KB | 1,024+ KB  |
+| **Broadcast replay retention ([**read more**](/docs/guides/realtime/broadcast#broadcast-replay))** | 72 hours | 72 hours | 72 hours | 72 hours   |
+| **Broadcast replay messages per request**                                                          | 25       | 25       | 25       | 25         |
 
 Beyond the Free and Pro Plan you can customize your limits by [contacting support](/dashboard/support/new).
 
@@ -56,6 +56,10 @@ Some limits can cause a Channel join to be refused. Realtime will reply with one
 ### `too_many_joins`
 
 Too many Channel joins per second.
+
+### `SocketJoinRateLimitReached`
+
+Too many Channel joins on a single connection. A connection can make as many joins at once as its [Channels per connection](#limits-by-plan) limit, and then gets back one join each second. Every join attempt counts, including joins that fail, and leaving a Channel doesn't give a join back. This limit refuses only each join over the limit, and the connection stays open.
 
 ### `tenant_events`
 
