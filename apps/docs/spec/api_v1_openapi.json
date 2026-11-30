@@ -4852,7 +4852,8 @@
     },
     "/v1/projects/{ref}/advisors/performance": {
       "get": {
-        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.",
+        "deprecated": true,
+        "description": "Use GET /v2/projects/{ref}/issues/performance instead. The replacement returns lints in data.attributes.lints with resource type project_issues. This endpoint remains available.",
         "operationId": "v1-get-performance-advisors",
         "parameters": [
           {
@@ -4888,13 +4889,13 @@
         "x-badges": [{ "name": "OAuth scope: database:read", "position": "after" }],
         "x-endpoint-owners": ["control-plane"],
         "x-fga-permissions": [["advisors_read"]],
-        "x-oauth-scope": "database:read",
-        "x-scalar-stability": "experimental"
+        "x-oauth-scope": "database:read"
       }
     },
     "/v1/projects/{ref}/advisors/security": {
       "get": {
-        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.",
+        "deprecated": true,
+        "description": "Use GET /v2/projects/{ref}/issues/security instead. The replacement returns lints in data.attributes.lints with resource type project_issues. This endpoint remains available.",
         "operationId": "v1-get-security-advisors",
         "parameters": [
           {
@@ -4936,8 +4937,7 @@
         "x-badges": [{ "name": "OAuth scope: database:read", "position": "after" }],
         "x-endpoint-owners": ["control-plane"],
         "x-fga-permissions": [["advisors_read"]],
-        "x-oauth-scope": "database:read",
-        "x-scalar-stability": "experimental"
+        "x-oauth-scope": "database:read"
       }
     },
     "/v1/projects/{ref}/analytics/endpoints/logs.all": {

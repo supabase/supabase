@@ -338,7 +338,11 @@ export interface paths {
     }
     get?: never
     put?: never
-    /** Runs the project advisors with the given names */
+    /**
+     * Runs the project advisors with the given names
+     * @deprecated
+     * @description Use POST /v2/projects/{ref}/issues/run instead with resource type project_issues in the request and response. This endpoint remains available with resource type project_advisors.
+     */
     post: operations['v2-run-project-advisors']
     delete?: never
     options?: never
@@ -547,6 +551,57 @@ export interface paths {
     post?: never
     /** Deletes all Edge Functions from a project */
     delete: operations['v2-delete-project-function']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/issues/performance': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Gets project performance issues */
+    get: operations['v2-get-performance-issues']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/issues/run': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Runs the project issue checks with the given names */
+    post: operations['v2-run-project-issues']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/issues/security': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Gets project security issues */
+    get: operations['v2-get-security-issues']
+    put?: never
+    post?: never
+    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -3188,6 +3243,96 @@ export interface components {
         type: 'project_config'
       }
     }
+    V2ProjectIssuesResponse_Output: {
+      data: {
+        attributes: {
+          lints: {
+            cache_key: string
+            categories: ('HEALTH' | 'PERFORMANCE' | 'SECURITY')[]
+            description: string
+            detail: string
+            /** @enum {string} */
+            facing: 'EXTERNAL'
+            /** @enum {string} */
+            level: 'ERROR' | 'INFO' | 'WARN'
+            metadata?: {
+              entity?: string
+              fkey_columns?: number[]
+              fkey_name?: string
+              name?: string
+              schema?: string
+              /** @enum {string} */
+              type?:
+                | 'auth'
+                | 'compliance'
+                | 'extension'
+                | 'foreign table'
+                | 'function'
+                | 'health'
+                | 'materialized view'
+                | 'table'
+                | 'view'
+            }
+            /** @enum {string} */
+            name:
+              | 'advisor_check_unavailable'
+              | 'auth_insufficient_mfa_options'
+              | 'auth_leaked_password_protection'
+              | 'auth_otp_long_expiry'
+              | 'auth_otp_short_length'
+              | 'auth_password_policy_missing'
+              | 'auth_rls_initplan'
+              | 'auth_users_exposed'
+              | 'db_connection_failing'
+              | 'db_connection_limit_reached'
+              | 'db_not_reachable'
+              | 'duplicate_index'
+              | 'extension_in_public'
+              | 'foreign_table_in_api'
+              | 'function_search_path_mutable'
+              | 'instance_alert_firing'
+              | 'instance_db_down'
+              | 'instance_telemetry_lost'
+              | 'leaked_service_key'
+              | 'log_auth_error_rate_high'
+              | 'log_connections_not_enabled'
+              | 'log_data_api_error_rate_high'
+              | 'log_edge_function_error_rate_high'
+              | 'log_storage_error_rate_high'
+              | 'materialized_view_in_api'
+              | 'multiple_permissive_policies'
+              | 'network_restrictions_not_set'
+              | 'no_backup_admin'
+              | 'no_primary_key'
+              | 'password_requirements_min_length'
+              | 'pitr_not_enabled'
+              | 'policy_exists_rls_disabled'
+              | 'project_not_active'
+              | 'realtime_authorization_timeouts'
+              | 'realtime_concurrent_users_near_limit'
+              | 'realtime_postgres_changes_spike'
+              | 'rls_disabled_in_public'
+              | 'rls_enabled_no_policy'
+              | 'rls_references_user_metadata'
+              | 'security_definer_view'
+              | 'ssl_not_enforced'
+              | 'unindexed_foreign_keys'
+              | 'unsupported_reg_types'
+              | 'unused_index'
+              | 'vulnerable_postgres_version'
+            /** Format: date-time */
+            observed_at?: string
+            remediation: string
+            title: string
+          }[]
+        }
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'project_issues'
+      }
+    }
     V2RunProjectAdvisorsBody: {
       data: {
         attributes: {
@@ -3244,6 +3389,66 @@ export interface components {
          * @enum {string}
          */
         type: 'project_advisors'
+      } & {
+        [key: string]: unknown
+      }
+    }
+    V2RunProjectIssuesBody: {
+      data: {
+        attributes: {
+          lints: {
+            /** @enum {string} */
+            name:
+              | 'auth_insufficient_mfa_options'
+              | 'auth_leaked_password_protection'
+              | 'auth_otp_long_expiry'
+              | 'auth_otp_short_length'
+              | 'auth_password_policy_missing'
+              | 'auth_rls_initplan'
+              | 'auth_users_exposed'
+              | 'db_connection_failing'
+              | 'db_connection_limit_reached'
+              | 'db_not_reachable'
+              | 'duplicate_index'
+              | 'extension_in_public'
+              | 'foreign_table_in_api'
+              | 'function_search_path_mutable'
+              | 'instance_alert_firing'
+              | 'instance_db_down'
+              | 'instance_telemetry_lost'
+              | 'leaked_service_key'
+              | 'log_auth_error_rate_high'
+              | 'log_connections_not_enabled'
+              | 'log_data_api_error_rate_high'
+              | 'log_edge_function_error_rate_high'
+              | 'log_storage_error_rate_high'
+              | 'materialized_view_in_api'
+              | 'multiple_permissive_policies'
+              | 'network_restrictions_not_set'
+              | 'no_backup_admin'
+              | 'no_primary_key'
+              | 'password_requirements_min_length'
+              | 'pitr_not_enabled'
+              | 'policy_exists_rls_disabled'
+              | 'realtime_authorization_timeouts'
+              | 'realtime_concurrent_users_near_limit'
+              | 'realtime_postgres_changes_spike'
+              | 'rls_disabled_in_public'
+              | 'rls_enabled_no_policy'
+              | 'rls_references_user_metadata'
+              | 'security_definer_view'
+              | 'ssl_not_enforced'
+              | 'unindexed_foreign_keys'
+              | 'unsupported_reg_types'
+              | 'unused_index'
+              | 'vulnerable_postgres_version'
+          }[]
+        }
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'project_issues'
       } & {
         [key: string]: unknown
       }
@@ -9902,6 +10107,159 @@ export interface operations {
       }
       /** @description Failed to delete project functions */
       500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-get-performance-issues': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2ProjectIssuesResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-run-project-issues': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['V2RunProjectIssuesBody']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2ProjectIssuesResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-get-security-issues': {
+    parameters: {
+      query?: {
+        lint_type?: 'sql'
+      }
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2ProjectIssuesResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
         headers: {
           [name: string]: unknown
         }

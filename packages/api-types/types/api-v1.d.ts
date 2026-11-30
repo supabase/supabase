@@ -485,7 +485,8 @@ export interface paths {
     }
     /**
      * Gets project performance advisors.
-     * @description This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.
+     * @deprecated
+     * @description Use GET /v2/projects/{ref}/issues/performance instead. The replacement returns lints in data.attributes.lints with resource type project_issues. This endpoint remains available.
      */
     get: operations['v1-get-performance-advisors']
     put?: never
@@ -505,7 +506,8 @@ export interface paths {
     }
     /**
      * Gets project security advisors.
-     * @description This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.
+     * @deprecated
+     * @description Use GET /v2/projects/{ref}/issues/security instead. The replacement returns lints in data.attributes.lints with resource type project_issues. This endpoint remains available.
      */
     get: operations['v1-get-security-advisors']
     put?: never

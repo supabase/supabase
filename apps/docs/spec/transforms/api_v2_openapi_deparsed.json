@@ -409,6 +409,8 @@
     },
     "/v2/projects/{ref}/advisors/run": {
       "post": {
+        "deprecated": true,
+        "description": "Use POST /v2/projects/{ref}/issues/run instead with resource type project_issues in the request and response. This endpoint remains available with resource type project_advisors.",
         "operationId": "v2-run-project-advisors",
         "parameters": [
           {
@@ -20119,6 +20121,253 @@
         "summary": "Retry delivery",
         "description": "Retry delivering the same event again.\n\nAutomatic retries are not applicable to manual retries - if the delivery fails, there won't be any automatic retries attempted.\n\nThis endpoint is heavy rate-limited to allow for 10 request within 60 seconds."
       }
+    },
+    "/v2/projects/{ref}/issues/performance": {
+      "get": {
+        "operationId": "v2-get-performance-issues",
+        "parameters": [
+          {
+            "description": "Project ref",
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "example": "abcdefghijklmnopqrst",
+              "maxLength": 20,
+              "minLength": 20,
+              "pattern": "^[a-z]+$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ProjectIssuesResponse_Output"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseBody"
+                }
+              }
+            },
+            "description": "Forbidden action"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseBody"
+                }
+              }
+            },
+            "description": "Rate limit exceeded"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Gets project performance issues",
+        "tags": ["Issues"],
+        "x-badges": [
+          {
+            "name": "OAuth scope: database:read",
+            "position": "after"
+          }
+        ],
+        "x-endpoint-owners": ["control-plane"],
+        "x-fga-permissions": [["advisors_read"]],
+        "x-oauth-scope": "database:read"
+      }
+    },
+    "/v2/projects/{ref}/issues/run": {
+      "post": {
+        "operationId": "v2-run-project-issues",
+        "parameters": [
+          {
+            "description": "Project ref",
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "example": "abcdefghijklmnopqrst",
+              "maxLength": 20,
+              "minLength": 20,
+              "pattern": "^[a-z]+$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/V2RunProjectIssuesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ProjectIssuesResponse_Output"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseBody"
+                }
+              }
+            },
+            "description": "Forbidden action"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseBody"
+                }
+              }
+            },
+            "description": "Rate limit exceeded"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Runs the project issue checks with the given names",
+        "tags": ["Issues"],
+        "x-endpoint-owners": ["control-plane"],
+        "x-fga-permissions": [["advisors_read"]]
+      }
+    },
+    "/v2/projects/{ref}/issues/security": {
+      "get": {
+        "operationId": "v2-get-security-issues",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lint_type",
+            "required": false,
+            "schema": {
+              "enum": ["sql"],
+              "example": "sql",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Project ref",
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "example": "abcdefghijklmnopqrst",
+              "maxLength": 20,
+              "minLength": 20,
+              "pattern": "^[a-z]+$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ProjectIssuesResponse_Output"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseBody"
+                }
+              }
+            },
+            "description": "Forbidden action"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseBody"
+                }
+              }
+            },
+            "description": "Rate limit exceeded"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Gets project security issues",
+        "tags": ["Issues"],
+        "x-badges": [
+          {
+            "name": "OAuth scope: database:read",
+            "position": "after"
+          }
+        ],
+        "x-endpoint-owners": ["control-plane"],
+        "x-fga-permissions": [["advisors_read"]],
+        "x-oauth-scope": "database:read"
+      }
     }
   },
   "components": {
@@ -24898,6 +25147,257 @@
           }
         },
         "required": ["data"]
+      },
+      "V2ProjectIssuesResponse_Output": {
+        "properties": {
+          "data": {
+            "properties": {
+              "attributes": {
+                "properties": {
+                  "lints": {
+                    "items": {
+                      "properties": {
+                        "cache_key": {
+                          "type": "string"
+                        },
+                        "categories": {
+                          "items": {
+                            "enum": ["HEALTH", "PERFORMANCE", "SECURITY"],
+                            "type": "string"
+                          },
+                          "type": "array",
+                          "x-ignore-array-items-must-be-objects": true
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "detail": {
+                          "type": "string"
+                        },
+                        "facing": {
+                          "enum": ["EXTERNAL"],
+                          "type": "string"
+                        },
+                        "level": {
+                          "enum": ["ERROR", "INFO", "WARN"],
+                          "type": "string"
+                        },
+                        "metadata": {
+                          "properties": {
+                            "entity": {
+                              "type": "string"
+                            },
+                            "fkey_columns": {
+                              "items": {
+                                "type": "number"
+                              },
+                              "type": "array",
+                              "x-ignore-array-items-must-be-objects": true
+                            },
+                            "fkey_name": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "schema": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "enum": [
+                                "auth",
+                                "compliance",
+                                "extension",
+                                "foreign table",
+                                "function",
+                                "health",
+                                "materialized view",
+                                "table",
+                                "view"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "name": {
+                          "enum": [
+                            "advisor_check_unavailable",
+                            "auth_insufficient_mfa_options",
+                            "auth_leaked_password_protection",
+                            "auth_otp_long_expiry",
+                            "auth_otp_short_length",
+                            "auth_password_policy_missing",
+                            "auth_rls_initplan",
+                            "auth_users_exposed",
+                            "db_connection_failing",
+                            "db_connection_limit_reached",
+                            "db_not_reachable",
+                            "duplicate_index",
+                            "extension_in_public",
+                            "foreign_table_in_api",
+                            "function_search_path_mutable",
+                            "instance_alert_firing",
+                            "instance_db_down",
+                            "instance_telemetry_lost",
+                            "leaked_service_key",
+                            "log_auth_error_rate_high",
+                            "log_connections_not_enabled",
+                            "log_data_api_error_rate_high",
+                            "log_edge_function_error_rate_high",
+                            "log_storage_error_rate_high",
+                            "materialized_view_in_api",
+                            "multiple_permissive_policies",
+                            "network_restrictions_not_set",
+                            "no_backup_admin",
+                            "no_primary_key",
+                            "password_requirements_min_length",
+                            "pitr_not_enabled",
+                            "policy_exists_rls_disabled",
+                            "project_not_active",
+                            "realtime_authorization_timeouts",
+                            "realtime_concurrent_users_near_limit",
+                            "realtime_postgres_changes_spike",
+                            "rls_disabled_in_public",
+                            "rls_enabled_no_policy",
+                            "rls_references_user_metadata",
+                            "security_definer_view",
+                            "ssl_not_enforced",
+                            "unindexed_foreign_keys",
+                            "unsupported_reg_types",
+                            "unused_index",
+                            "vulnerable_postgres_version"
+                          ],
+                          "type": "string"
+                        },
+                        "observed_at": {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        "remediation": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "cache_key",
+                        "categories",
+                        "description",
+                        "detail",
+                        "facing",
+                        "level",
+                        "name",
+                        "remediation",
+                        "title"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": ["lints"],
+                "type": "object"
+              },
+              "type": {
+                "description": "Resource type.",
+                "enum": ["project_issues"],
+                "type": "string"
+              }
+            },
+            "required": ["attributes", "type"],
+            "type": "object"
+          }
+        },
+        "required": ["data"],
+        "type": "object"
+      },
+      "V2RunProjectIssuesBody": {
+        "properties": {
+          "data": {
+            "additionalProperties": {},
+            "properties": {
+              "attributes": {
+                "additionalProperties": false,
+                "properties": {
+                  "lints": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "enum": [
+                            "auth_insufficient_mfa_options",
+                            "auth_leaked_password_protection",
+                            "auth_otp_long_expiry",
+                            "auth_otp_short_length",
+                            "auth_password_policy_missing",
+                            "auth_rls_initplan",
+                            "auth_users_exposed",
+                            "db_connection_failing",
+                            "db_connection_limit_reached",
+                            "db_not_reachable",
+                            "duplicate_index",
+                            "extension_in_public",
+                            "foreign_table_in_api",
+                            "function_search_path_mutable",
+                            "instance_alert_firing",
+                            "instance_db_down",
+                            "instance_telemetry_lost",
+                            "leaked_service_key",
+                            "log_auth_error_rate_high",
+                            "log_connections_not_enabled",
+                            "log_data_api_error_rate_high",
+                            "log_edge_function_error_rate_high",
+                            "log_storage_error_rate_high",
+                            "materialized_view_in_api",
+                            "multiple_permissive_policies",
+                            "network_restrictions_not_set",
+                            "no_backup_admin",
+                            "no_primary_key",
+                            "password_requirements_min_length",
+                            "pitr_not_enabled",
+                            "policy_exists_rls_disabled",
+                            "realtime_authorization_timeouts",
+                            "realtime_concurrent_users_near_limit",
+                            "realtime_postgres_changes_spike",
+                            "rls_disabled_in_public",
+                            "rls_enabled_no_policy",
+                            "rls_references_user_metadata",
+                            "security_definer_view",
+                            "ssl_not_enforced",
+                            "unindexed_foreign_keys",
+                            "unsupported_reg_types",
+                            "unused_index",
+                            "vulnerable_postgres_version"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": ["name"],
+                      "type": "object"
+                    },
+                    "maxItems": 15,
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "required": ["lints"],
+                "type": "object"
+              },
+              "type": {
+                "description": "Resource type.",
+                "enum": ["project_issues"],
+                "type": "string"
+              }
+            },
+            "required": ["attributes", "type"],
+            "type": "object"
+          }
+        },
+        "required": ["data"],
+        "type": "object"
       }
     }
   }

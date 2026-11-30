@@ -758,6 +758,30 @@
   },
   {
     "type": "category",
+    "title": "Issues",
+    "items": [
+      {
+        "id": "v2-get-performance-issues",
+        "title": "Get performance issues",
+        "slug": "v2-get-performance-issues",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-security-issues",
+        "title": "Get security issues",
+        "slug": "v2-get-security-issues",
+        "type": "operation"
+      },
+      {
+        "id": "v2-run-project-issues",
+        "title": "Run project issues",
+        "slug": "v2-run-project-issues",
+        "type": "operation"
+      }
+    ]
+  },
+  {
+    "type": "category",
     "title": "OAuth",
     "items": [
       {
