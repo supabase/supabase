@@ -26,7 +26,7 @@ export const EnableVersioningConfirmationModal = ({
       title: 'Storage object versioning is in public alpha',
       description: (
         <p className="text-pretty">
-          The behavior of this feature may change during development and is not recommended
+          The behavior of this feature may change during development and is not recommended for
           production use.
         </p>
       ),

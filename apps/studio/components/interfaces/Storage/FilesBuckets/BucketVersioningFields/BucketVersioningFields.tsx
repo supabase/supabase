@@ -189,7 +189,7 @@ const StorageVersioningAlphaPopover = () => {
             Storage object versioning is in public alpha
           </p>
           <p className="text-xs text-foreground-light text-pretty">
-            The behavior of this feature may change during development and is not recommended
+            The behavior of this feature may change during development and is not recommended for
             production use.
           </p>
         </div>
