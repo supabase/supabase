@@ -1,5 +1,6 @@
 'use client'
 
+import { QUESTION_TOO_LONG_ERROR_CODE } from 'ai-commands/edge'
 import type { DocsSearchV2AskAiQuestionSubmittedEvent } from 'common/telemetry-constants'
 import { SearchInputRow, type SearchDialogProps } from 'docs-search/components'
 import { FileText } from 'lucide-react'
@@ -138,10 +139,11 @@ export function AskAiPanel({ initialQuestion }: AskAiPanelProps) {
   // focus stays in the input while the answer renders, so this tells a screen reader what changed.
   // it never reads the streamed text
   const getStatusMessage = (): string => {
-    if (hasError) return 'No answer from Supabase AI. Try again in a moment.'
+    const lastMessage = messages.at(-1)
+    if (hasError && lastMessage) return getFailedAnswerText(lastMessage)
     if (isLoading) return 'Searching the docs…'
     if (isResponding) return 'Writing the answer…'
-    if (messages.at(-1)?.status === MessageStatus.Complete) return 'Answer ready.'
+    if (lastMessage?.status === MessageStatus.Complete) return 'Answer ready.'
     return ''
   }
 
@@ -219,6 +221,13 @@ export function AskAiPanel({ initialQuestion }: AskAiPanelProps) {
   )
 }
 
+function getFailedAnswerText(message: Message): string {
+  if (message.errorCode === QUESTION_TOO_LONG_ERROR_CODE) {
+    return 'Question is too long for Supabase AI. Shorten it and try again.'
+  }
+  return 'No answer from Supabase AI. Try again in a moment.'
+}
+
 function AiMessages({ messages, hasError }: AiMessagesProps) {
   const sendTelemetryEvent = useSendTelemetryEvent()
   // the input shows a pending answer. a failed request leaves its answer incomplete.
@@ -267,7 +276,7 @@ function AiMessages({ messages, hasError }: AiMessagesProps) {
             )}
             {isFailedAnswer(message, index) ? (
               <p className="text-search-dialog text-foreground-lighter">
-                No answer from Supabase AI. Try again in a moment.
+                {getFailedAnswerText(message)}
               </p>
             ) : null}
             {message.sources?.length ? (
