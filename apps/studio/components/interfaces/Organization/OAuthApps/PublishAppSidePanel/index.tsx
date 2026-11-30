@@ -387,11 +387,14 @@ export const PublishAppSidePanel = ({
 
   useEffect(() => {
     if (visible) {
-      // @ts-expect-error known issue in TS https://github.com/microsoft/TypeScript/issues/50754
-      const defaultValues = getFormDefaultValues(selectedApp, areOAuthAppScopedGrantsEnabled)
+      const defaultValues = getFormDefaultValues(
+        selectedApp,
+        areOAuthAppScopedGrantsEnabled,
+        areOAuthAppPartialGrantsEnabled
+      )
       reset(defaultValues)
     }
-  }, [visible, selectedApp, reset, areOAuthAppScopedGrantsEnabled])
+  }, [visible, selectedApp, reset, areOAuthAppScopedGrantsEnabled, areOAuthAppPartialGrantsEnabled])
 
   const name = useWatch({ name: 'name', control: form.control })
   const website = useWatch({ name: 'website', control: form.control })
