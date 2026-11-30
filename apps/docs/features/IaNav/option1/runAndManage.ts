@@ -392,7 +392,7 @@ export const runAndManage: NavMenuConstant = {
           items: [
             { name: 'Configure logging', url: '/guides/observability/configure-logging' },
             {
-              name: 'Log slow and failing queries',
+              name: 'Find slow queries',
               url: '/guides/observability/log-slow-queries',
             },
             { name: 'Log drains', url: '/guides/observability/log-drains' },
