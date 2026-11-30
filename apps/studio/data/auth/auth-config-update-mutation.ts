@@ -48,9 +48,10 @@ export const useAuthConfigUpdateMutation = ({
       const { projectRef, skipInvalidation = false } = variables
 
       if (!skipInvalidation) {
-        await queryClient.invalidateQueries({
-          queryKey: authKeys.authConfig(projectRef),
-        })
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: authKeys.authConfig(projectRef) }),
+          queryClient.invalidateQueries({ queryKey: subscriptionKeys.addons(projectRef) }),
+        ])
       }
 
       await onSuccess?.(data, variables, context)
@@ -58,7 +59,6 @@ export const useAuthConfigUpdateMutation = ({
       Promise.all([
         queryClient.invalidateQueries({ queryKey: lintKeys.lint(projectRef) }),
         queryClient.invalidateQueries({ queryKey: configKeys.projectConfig(projectRef) }),
-        queryClient.invalidateQueries({ queryKey: subscriptionKeys.addons(projectRef) }),
       ])
         .then(() =>
           queryClient.refetchQueries({

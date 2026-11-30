@@ -2,6 +2,7 @@ import {
   DISK_LIMITS,
   DiskType,
 } from '@/components/interfaces/DiskManagement/ui/DiskManagement.constants'
+import { formatCurrency } from '@/lib/helpers'
 
 export interface IPv4DisabledReasonOptions {
   isAws: boolean
@@ -152,12 +153,24 @@ export const isComputeAddonEnabled = (computeSize: string | null | undefined) =>
 export const getActiveCountLabel = (count: number) => `${count} active`
 
 // Prices that don't come from the billing add-ons API, see packages/shared-data/pricing.ts
-export const PIPELINES_PRICE_LABEL =
-  '$40 / pipeline / month\n+ $3.00 per GB ongoing replication\n+ $0.60 per GB initial sync'
+export const PIPELINES_PRICE_LABEL = [
+  '$40 / pipeline / month',
+  '+ $3.00 per GB ongoing replication',
+  '+ $0.60 per GB initial sync',
+] as const
 
-export const LOG_DRAIN_PRICE_LABEL =
-  '$60 / drain / month\n+ $0.20 per million events\n+ $0.09 per GB egress'
+export const LOG_DRAIN_PRICE_LABEL = [
+  '$60 / drain / month',
+  '+ $0.20 per million events',
+  '+ $0.09 per GB egress',
+] as const
+
 export const SMS_MFA_PRICE_LABEL = '$75 / month'
+
+export const formatMonthlyAddonPrice = (price: number | undefined, prefix = '') => {
+  const formatted = formatCurrency(price)
+  return formatted ? `${prefix}${formatted} / month` : undefined
+}
 
 /** Lowest paid variant price for an add-on type, ignoring free and excluded variants */
 export const getLowestPaidPrice = (

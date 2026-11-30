@@ -32,6 +32,7 @@ export const DocsButton = ({
   }
 
   const text = label ?? (abbrev ? 'Docs' : 'Documentation')
+  const topicLabel = topic ? `${topic} documentation (opens in new tab)` : undefined
 
   if (iconOnly) {
     return (
@@ -47,7 +48,7 @@ export const DocsButton = ({
           target="_blank"
           rel="noopener noreferrer"
           href={href}
-          aria-label={`${topic ? `${topic} documentation` : text} (opens in new tab)`}
+          aria-label={topicLabel ?? `${text} (opens in new tab)`}
         />
       </ButtonTooltip>
     )
@@ -61,12 +62,7 @@ export const DocsButton = ({
       icon={<BookOpenIcon />}
       onClick={handleClick}
     >
-      <a
-        target="_blank"
-        rel="noopener noreferrer"
-        href={href}
-        aria-label={topic ? `${topic} documentation (opens in new tab)` : undefined}
-      >
+      <a target="_blank" rel="noopener noreferrer" href={href} aria-label={topicLabel}>
         {text}
       </a>
     </Button>

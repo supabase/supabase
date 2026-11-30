@@ -2,14 +2,15 @@ import { describe, expect, it } from 'vitest'
 
 import {
   countReadReplicas,
+  formatMonthlyAddonPrice,
   getActiveCountLabel,
-  getCustomDomainDisabledReason,
   getAdvancedDiskDetail,
-  getLowestPaidPrice,
-  isAdvancedDiskEnabled,
+  getCustomDomainDisabledReason,
   getIPv4DisabledReason,
+  getLowestPaidPrice,
   getPitrAlertState,
   getPitrDisabledReason,
+  isAdvancedDiskEnabled,
   isComputeAddonEnabled,
 } from './Addons.utils'
 
@@ -355,12 +356,25 @@ describe('isAdvancedDiskEnabled', () => {
   })
 })
 
+describe('formatMonthlyAddonPrice', () => {
+  it('formats prices with and without a prefix', () => {
+    expect(formatMonthlyAddonPrice(10)).toBe('$10.00 / month')
+    expect(formatMonthlyAddonPrice(100, 'from ')).toBe('from $100.00 / month')
+  })
+
+  it('omits the price line when the amount is undefined', () => {
+    expect(formatMonthlyAddonPrice(undefined)).toBeUndefined()
+    expect(formatMonthlyAddonPrice(undefined, 'from ')).toBeUndefined()
+  })
+})
+
 describe('getAdvancedDiskDetail', () => {
   it('describes the configured disk when enabled', () => {
     expect(getAdvancedDiskDetail({ type: 'io2', iops: 2000 })).toBe('High-performance · 2,000 IOPS')
     expect(getAdvancedDiskDetail({ type: 'gp3', iops: 4000, throughput_mibps: 200 })).toBe(
       '4,000 IOPS · 200 MiB/s'
     )
+    expect(getAdvancedDiskDetail({ type: 'gp3', iops: 4000 })).toBe('4,000 IOPS')
   })
 
   it('falls back to provision based when not enabled', () => {

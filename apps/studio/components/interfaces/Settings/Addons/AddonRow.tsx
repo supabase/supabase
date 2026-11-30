@@ -1,43 +1,44 @@
-import { ReactNode } from 'react'
+import type { LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { cn } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { DocsButton } from '@/components/ui/DocsButton'
 import { ResourceList } from '@/components/ui/Resource/ResourceList'
 
-interface AddonRowProps {
-  icon: ReactNode
+export interface AddonRowProps {
+  icon: LucideIcon
   title: string
   description: string
-  /** Opens in a new tab from a Docs button next to the action */
   docsUrl: string
   isEnabled: boolean
-  /** Short state shown on the right, e.g. "Disabled", "Small", "2 active". Hidden while loading */
+  /** Short state shown on the right (e.g. "Enabled", "Small", "2 active"). Hidden while loading. */
   status?: string
-  /** Secondary text under the status, e.g. a price. Newlines render as separate lines, with the first line emphasized */
-  detail?: string
+  /** Secondary text under the status (e.g. price). When multiple lines are passed, the first is emphasized. */
+  detail?: string | readonly string[]
   action: ReactNode
-  /** Shows a placeholder instead of status and detail while the add-on state is loading */
   isLoading?: boolean
-  /** Shows a failure message instead of status and detail */
   isError?: boolean
 }
 
-const AddonDetail = ({ detail }: { detail: string }) => {
-  const [firstLine, ...otherLines] = detail.split('\n')
+const AddonDetail = ({ detail }: { detail: string | readonly string[] }) => {
+  const lines = typeof detail === 'string' ? [detail] : detail
+  if (lines.length === 0) return null
+
+  const [firstLine, ...otherLines] = lines
 
   return (
     <div className="text-xs text-foreground-lighter">
       <div className={cn(otherLines.length > 0 && 'text-foreground-light')}>{firstLine}</div>
-      {otherLines.map((line) => (
-        <div key={line}>{line}</div>
+      {otherLines.map((line, index) => (
+        <div key={`${index}-${line}`}>{line}</div>
       ))}
     </div>
   )
 }
 
 export const AddonRow = ({
-  icon,
+  icon: Icon,
   title,
   description,
   docsUrl,
@@ -60,7 +61,7 @@ export const AddonRow = ({
               : 'bg-surface-100 text-foreground-light'
           )}
         >
-          {icon}
+          <Icon size={16} strokeWidth={1.5} />
         </div>
         <div className="flex-1 space-y-0.5">
           <div className="text-foreground">{title}</div>
@@ -73,9 +74,11 @@ export const AddonRow = ({
           {!isLoading && isError && <span className="text-foreground-lighter">Failed to load</span>}
           {!isLoading && !isError && (
             <>
-              <div className={cn(isEnabled ? 'text-foreground' : 'text-foreground-lighter')}>
-                {status}
-              </div>
+              {status && (
+                <div className={cn(isEnabled ? 'text-foreground' : 'text-foreground-lighter')}>
+                  {status}
+                </div>
+              )}
               {detail && <AddonDetail detail={detail} />}
             </>
           )}
