@@ -309,10 +309,12 @@ describe('getFallbackImportMapPath', () => {
     [['notdeno.jsonc', 'deno.jsonc'], 'deno.jsonc'],
     [
       ['custom_import_map.json', 'functions/hello/import_map.json'],
-      'functions/hello/import_map.json',
+      'custom_import_map.json',
     ],
     [['custom_import_map.json', 'other_import_map.json'], 'custom_import_map.json'],
-  ])('prefers an exact file name in %j', (names, expected) => {
+    [['custom_import_map.json', 'deno.json'], 'custom_import_map.json'],
+    [['deno.json', 'custom_import_map.json'], 'deno.json'],
+  ])('selects the first supported file name in %j', (names, expected) => {
     const files = [{ name: 'index.ts' }, ...names.map((name) => ({ name }))]
     expect(getFallbackImportMapPath(files)).toBe(expected)
   })
