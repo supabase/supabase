@@ -1,80 +1,87 @@
 {
   "title": "Reference definition frontmatter",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Frontmatter of one reference definition file, `definitions/<id>.md`. The Markdown body below it holds optional notes.",
   "type": "object",
   "properties": {
     "id": {
-      "description": "Stable, shared across languages. Must match the file name.",
+      "description": "Stable identifier, unique within the library and shared across language versions. Lowercase letters, numbers and hyphens. Must match the file name without `.md`.",
       "type": "string",
       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
     },
     "kind": {
+      "description": "What the definition is, which decides the fields that apply and how the page is laid out. `method`: a function that belongs to a type (libraries). `function`: a free function, not attached to a type (libraries). `class`: a class or a struct with behavior, including error types; list its methods in `methods` (libraries). `interface`: a contract a caller implements, such as an interface, protocol, trait or mixin (libraries). `enum`: a closed set of values; list the cases in `properties` with `location: case` (libraries). `extension`: a block that adds members to an existing type from outside it; name that type in `receiver` (libraries). `type`: a type alias, a bag of values such as a record, struct or options object, a union, or a function type (libraries). `constant`: an exported constant, such as an error code or a config map (libraries). `command`: one CLI command (CLI). `endpoint`: one HTTP operation (API).",
       "type": "string",
       "enum": [
         "method",
-        "command",
-        "endpoint",
+        "function",
         "class",
+        "interface",
+        "enum",
+        "extension",
         "type",
-        "constant"
+        "constant",
+        "command",
+        "endpoint"
       ]
     },
     "category": {
-      "description": "Groups definitions in the navigation.",
+      "description": "Group the definition belongs to in the sidebar, e.g. `Database`. Labels with a capital letter or a space are shown as written; an all-lowercase value is capitalized and its hyphens become spaces. Defaults to `general`.",
       "default": "general",
       "type": "string"
     },
     "subcategory": {
-      "description": "Groups definitions within their category, as a sub-group in the navigation.",
+      "description": "Sub-group of the category in the sidebar, e.g. `Filters`. Only definitions with the same category and subcategory share a group. Set `category` too.",
       "type": "string"
     },
     "title": {
+      "description": "Display name, used as the page title, in the breadcrumb and in the sidebar. Use the bare name, without parentheses for functions: `signUp`, `db push`.",
       "type": "string"
     },
     "symbol": {
-      "description": "Fully qualified name, e.g. `supabase.auth.signUp`.",
+      "description": "Fully qualified name or invocation, e.g. `supabase.auth.signUp` or `supabase db push`. Shown under the summary when it differs from the title. Libraries and CLI.",
       "type": "string"
     },
     "summary": {
-      "description": "One line, used in lists.",
+      "description": "One line saying what it does. Used as the subtitle of its page and in lists of definitions.",
       "type": "string"
     },
     "description": {
-      "description": "Markdown.",
+      "description": "Full explanation of what it does and when to use it, shown below the page header. Markdown syntax is supported.",
       "type": "string"
     },
-    "signature": {
-      "description": "Methods, classes, types and constants.",
+    "construct": {
+      "description": "The language's own word for the construct, when `kind` is broader: `data class`, `actor`, `record`, `dataclass`, `sealed class`, `protocol`. Shown next to the title. Libraries only.",
       "type": "string"
     },
-    "usage": {
-      "description": "Commands only.",
+    "artifact": {
+      "description": "The unit a user installs: a package (JS, Swift, Dart, C#) or a module (Go, Kotlin), e.g. `@supabase/auth-js`. Shown on the page, and not used for grouping. Libraries only.",
       "type": "string"
     },
-    "http": {
-      "description": "Endpoints only.",
-      "type": "object",
-      "properties": {
-        "method": {
-          "type": "string"
-        },
-        "path": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "method",
-        "path"
-      ],
-      "additionalProperties": false
+    "namespace": {
+      "description": "The unit a user imports from: a module (JS, Swift, Python), a package (Go, Kotlin), a library (Dart) or a namespace (C#), e.g. `supabase_auth.types`. Shown on the page, and not used for grouping. Libraries only.",
+      "type": "string"
     },
-    "type_params": {
+    "exported_from": {
+      "description": "Other places the symbol can be imported from, when it is re-exported, e.g. `@supabase/supabase-js`. Document a symbol once, where it is declared. Libraries only.",
       "type": "array",
       "items": {
         "type": "string"
       }
     },
+    "receiver": {
+      "description": "The type a function, method or extension is attached to: a Go receiver, the type a Swift or Kotlin extension adds to. Shown on the page. Libraries only.",
+      "type": "string"
+    },
+    "signature": {
+      "description": "The declaration as written in the language, shown as a code block. Libraries only: methods, functions, classes, interfaces, enums, types and constants.",
+      "type": "string"
+    },
+    "type_params": {
+      "$ref": "#/$defs/TypeParams"
+    },
     "stability": {
+      "description": "How much it can be relied on. `stable`: safe to depend on; this is the default and shows no label. `beta`: usable, but may change before it is stable. `experimental`: may change or be removed without notice. Any other value than `stable` is shown as a label.",
       "default": "stable",
       "type": "string",
       "enum": [
@@ -84,27 +91,97 @@
       ]
     },
     "deprecated": {
+      "description": "Whether it is deprecated and will be removed. Shown as a label. Put the notice and the replacement in the description, or in the Markdown body of a definition file.",
       "default": false,
       "type": "boolean"
     },
     "since": {
+      "description": "Version in which it was introduced, e.g. `2.4.0`.",
       "type": "string"
     },
     "requires": {
+      "description": "What the caller needs in place before using it, e.g. an enabled feature or a linked project. One entry per requirement, listed under \"Requirements\".",
       "type": "array",
       "items": {
         "type": "string"
       }
     },
+    "platforms": {
+      "description": "Platforms or targets it is available on, e.g. `iOS`, `JVM`, `net8.0`. Listed on the page. Libraries only.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "static": {
+      "description": "Whether it belongs to the type itself and not to an instance: a `static` member, a Kotlin companion member, a Python `classmethod` or `staticmethod`. Shown as a label. Libraries only.",
+      "type": "boolean"
+    },
+    "inherited": {
+      "description": "Whether it is declared on a parent type and not on this one. Shown as a label. Name the parent in `inherited_from`. Libraries only.",
+      "type": "boolean"
+    },
+    "inherited_from": {
+      "description": "Name of the type that declares an inherited member, e.g. `BaseClient`. Libraries only.",
+      "type": "string"
+    },
+    "abstract": {
+      "description": "Whether a subclass or a conforming type must implement it. Shown as a label. Libraries only.",
+      "type": "boolean"
+    },
+    "extension": {
+      "description": "Whether it is added from outside the type, e.g. by a Swift, Kotlin, C# or Dart extension. Shown as a label. Libraries only.",
+      "type": "boolean"
+    },
+    "async": {
+      "description": "Whether the caller must await the result: declared with a keyword (Swift, Kotlin, Python) or by returning an awaitable type (a TypeScript `Promise`, a Dart `Future`, a C# `Task`). Omit it for languages without the concept, and when unsure. Shown as a label. Libraries only.",
+      "type": "boolean"
+    },
+    "parameters": {
+      "$ref": "#/$defs/Parameters"
+    },
+    "returns": {
+      "$ref": "#/$defs/Returns"
+    },
+    "throws": {
+      "$ref": "#/$defs/Throws"
+    },
+    "examples": {
+      "$ref": "#/$defs/Examples"
+    },
+    "usage": {
+      "description": "The usage line of the command, e.g. `supabase db push [flags]`. Shown as a code block. CLI only.",
+      "type": "string"
+    },
+    "http": {
+      "description": "HTTP method and path of the operation, shown at the top of the page. API only.",
+      "type": "object",
+      "properties": {
+        "method": {
+          "description": "HTTP method, e.g. `GET` or `POST`.",
+          "type": "string"
+        },
+        "path": {
+          "description": "Request path including its path parameters, e.g. `/v1/projects/{ref}`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method",
+        "path"
+      ],
+      "additionalProperties": false
+    },
     "inherits_flags": {
-      "description": "Commands that also accept a shared flag group.",
+      "description": "Name of a shared flag group the command also accepts, e.g. the global flags. CLI only.",
       "type": "string"
     },
     "auth": {
-      "description": "Endpoints only.",
+      "description": "Authorization needed to call the operation, listed under \"Authorization\". API only.",
       "type": "object",
       "properties": {
         "scopes": {
+          "description": "OAuth scopes that grant access to the operation.",
           "default": [],
           "type": "array",
           "items": {
@@ -112,6 +189,7 @@
           }
         },
         "permissions": {
+          "description": "Token permissions required to call the operation.",
           "default": [],
           "type": "array",
           "items": {
@@ -121,53 +199,33 @@
       },
       "additionalProperties": false
     },
-    "parameters": {
-      "description": "Arguments of methods, commands and endpoints; constructor arguments of classes.",
-      "default": [],
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/__schema0"
-      }
-    },
     "properties": {
-      "description": "Members of classes and types. Same shape as parameters, `location: property`.",
+      "description": "Members of a class, interface, type or constant (`location: property`) and the cases of an enum (`location: case`). Libraries only.",
       "default": [],
       "type": "array",
       "items": {
-        "$ref": "#/$defs/__schema0"
+        "$ref": "#/$defs/Field"
       }
-    },
-    "returns": {
-      "description": "Methods.",
-      "type": "object",
-      "properties": {
-        "type": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "type"
-      ],
-      "additionalProperties": false
     },
     "responses": {
-      "description": "Endpoints only.",
+      "description": "Responses the operation can return, one per status code. API only.",
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "status": {
+            "description": "HTTP status code, e.g. `200`.",
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
           "description": {
+            "description": "When the operation returns this status and what it means. Markdown syntax is supported.",
             "type": "string"
           },
-          "schema": {}
+          "schema": {
+            "description": "Schema of the response body, fully inlined: no references to other schemas."
+          }
         },
         "required": [
           "status"
@@ -175,57 +233,114 @@
         "additionalProperties": false
       }
     },
-    "throws": {
-      "default": [],
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "description": "Error type. Omitted when only a description is given.",
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": false
-      }
-    },
-    "examples": {
+    "methods": {
+      "description": "Methods of a class, interface, enum or extension, listed on its page. Each one has the fields of a `method` definition, without `kind`, `category` and `subcategory`. Use it so a type is one file; use separate `method` definitions when your docs have one page per method. Libraries only.",
       "default": [],
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "id": {
-            "description": "Stable within the definition.",
-            "type": "string"
+            "description": "Identifier, unique within the type, used as the anchor of the method on the page. Lowercase letters, numbers and hyphens. Defaults to a slug of the title. Give overloads distinct ids.",
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
           },
           "title": {
+            "description": "Display name, used as the page title, in the breadcrumb and in the sidebar. Use the bare name, without parentheses for functions: `signUp`, `db push`.",
+            "type": "string"
+          },
+          "symbol": {
+            "description": "Fully qualified name or invocation, e.g. `supabase.auth.signUp` or `supabase db push`. Shown under the summary when it differs from the title. Libraries and CLI.",
+            "type": "string"
+          },
+          "summary": {
+            "description": "One line saying what it does. Used as the subtitle of its page and in lists of definitions.",
             "type": "string"
           },
           "description": {
-            "description": "Markdown.",
+            "description": "Full explanation of what it does and when to use it, shown below the page header. Markdown syntax is supported.",
             "type": "string"
           },
-          "lang": {
-            "description": "Code fence language, e.g. `js`, `sh`.",
-            "default": "plaintext",
+          "signature": {
+            "description": "The declaration as written in the language, shown as a code block. Libraries only: methods, functions, classes, interfaces, enums, types and constants.",
             "type": "string"
           },
-          "code": {
+          "type_params": {
+            "$ref": "#/$defs/TypeParams"
+          },
+          "stability": {
+            "description": "How much it can be relied on. `stable`: safe to depend on; this is the default and shows no label. `beta`: usable, but may change before it is stable. `experimental`: may change or be removed without notice. Any other value than `stable` is shown as a label.",
+            "default": "stable",
+            "type": "string",
+            "enum": [
+              "stable",
+              "beta",
+              "experimental"
+            ]
+          },
+          "deprecated": {
+            "description": "Whether it is deprecated and will be removed. Shown as a label. Put the notice and the replacement in the description, or in the Markdown body of a definition file.",
+            "default": false,
+            "type": "boolean"
+          },
+          "since": {
+            "description": "Version in which it was introduced, e.g. `2.4.0`.",
             "type": "string"
           },
-          "response": {
-            "description": "Sample output.",
+          "requires": {
+            "description": "What the caller needs in place before using it, e.g. an enabled feature or a linked project. One entry per requirement, listed under \"Requirements\".",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "platforms": {
+            "description": "Platforms or targets it is available on, e.g. `iOS`, `JVM`, `net8.0`. Listed on the page. Libraries only.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "static": {
+            "description": "Whether it belongs to the type itself and not to an instance: a `static` member, a Kotlin companion member, a Python `classmethod` or `staticmethod`. Shown as a label. Libraries only.",
+            "type": "boolean"
+          },
+          "inherited": {
+            "description": "Whether it is declared on a parent type and not on this one. Shown as a label. Name the parent in `inherited_from`. Libraries only.",
+            "type": "boolean"
+          },
+          "inherited_from": {
+            "description": "Name of the type that declares an inherited member, e.g. `BaseClient`. Libraries only.",
             "type": "string"
+          },
+          "abstract": {
+            "description": "Whether a subclass or a conforming type must implement it. Shown as a label. Libraries only.",
+            "type": "boolean"
+          },
+          "extension": {
+            "description": "Whether it is added from outside the type, e.g. by a Swift, Kotlin, C# or Dart extension. Shown as a label. Libraries only.",
+            "type": "boolean"
+          },
+          "async": {
+            "description": "Whether the caller must await the result: declared with a keyword (Swift, Kotlin, Python) or by returning an awaitable type (a TypeScript `Promise`, a Dart `Future`, a C# `Task`). Omit it for languages without the concept, and when unsure. Shown as a label. Libraries only.",
+            "type": "boolean"
+          },
+          "parameters": {
+            "$ref": "#/$defs/Parameters"
+          },
+          "returns": {
+            "$ref": "#/$defs/Returns"
+          },
+          "throws": {
+            "$ref": "#/$defs/Throws"
+          },
+          "examples": {
+            "$ref": "#/$defs/Examples"
           }
         },
         "required": [
-          "id",
           "title",
-          "code"
+          "summary"
         ],
         "additionalProperties": false
       }
@@ -239,14 +354,55 @@
   ],
   "additionalProperties": false,
   "$defs": {
-    "__schema0": {
+    "TypeParams": {
+      "description": "Generic type parameters, listed on the page. A plain name (`T`) or an object with a constraint and a default. Libraries only, for languages with generics.",
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "description": "Name of the type parameter, e.g. `T`.",
+                "type": "string"
+              },
+              "constraint": {
+                "description": "Bound the argument must satisfy, e.g. `Record<string, unknown>` or `Equatable`.",
+                "type": "string"
+              },
+              "default": {
+                "description": "Type used when the caller names none.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "Parameters": {
+      "description": "Inputs: the arguments of a method or function, the constructor arguments of a class (libraries), the positional arguments and flags of a command (CLI), or the path, query, header and body parameters of an endpoint (API).",
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Field"
+      }
+    },
+    "Field": {
       "type": "object",
       "properties": {
         "name": {
+          "description": "Name as written: an argument, field or property name, an enum case, a flag with its dashes (`--force`), or a header name.",
           "type": "string"
         },
         "location": {
-          "description": "Where the parameter is passed.",
+          "description": "Where the value is passed, or what the member is, which also decides the section it is listed in. `argument`: argument of a function or constructor (libraries). `property`: a field or property of a type (libraries). `case`: one value of an enum, a literal union or a set of typed constants (libraries). `positional`: command argument given by position (CLI). `flag`: command option such as `--force` (CLI). `path`: segment of the URL path (API). `query`: URL query string parameter (API). `header`: HTTP request header (API). `body`: field of the request body (API).",
           "type": "string",
           "enum": [
             "argument",
@@ -256,22 +412,45 @@
             "query",
             "header",
             "body",
-            "property"
+            "property",
+            "case"
           ]
         },
-        "type": {
+        "passing": {
+          "description": "How the caller matches a value to a parameter, for languages that give a choice. `positional`: by position only (Python positional-only, Dart positional). `named`: by name only (Python keyword-only, Dart named). `positional_or_named`: either (the usual case in Python, and Kotlin). Combine with `variadic` for `*args` (`positional`) and `**kwargs` (`named`). Libraries only.",
+          "type": "string",
+          "enum": [
+            "positional",
+            "named",
+            "positional_or_named"
+          ]
+        },
+        "label": {
+          "description": "Name the caller writes at the call site when it differs from the parameter name, e.g. a Swift argument label. Use `_` when the call site has none. Libraries only.",
           "type": "string"
         },
+        "type": {
+          "description": "Type as written in the language or in the CLI help, e.g. `string` or `boolean`.",
+          "type": "string"
+        },
+        "nullable": {
+          "description": "Whether the value can be null (`null`, `None`, `nil`), which is not the same as optional: a required value can be nullable. Shown as a label.",
+          "type": "boolean"
+        },
         "required": {
+          "description": "Whether a value must be provided: by the caller of a parameter, or when the type is constructed for a property that has no optional marker or default. Independent of `nullable`. Shown as a `required` or `optional` label; not used for cases. Defaults to `false`.",
           "default": false,
           "type": "boolean"
         },
         "description": {
-          "description": "Markdown.",
+          "description": "What the parameter, property or case is for and how to use it. Markdown syntax is supported.",
           "type": "string"
         },
-        "default": {},
+        "default": {
+          "description": "Value used when none is provided. Any type; shown as written."
+        },
         "allowed_values": {
+          "description": "The only values accepted, when the parameter or property is an enumeration.",
           "type": "array",
           "items": {
             "anyOf": [
@@ -287,28 +466,76 @@
             ]
           }
         },
+        "value": {
+          "description": "Raw value of an enum case, e.g. `\"auto\"` or `3`. Cases only.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
         "short": {
-          "description": "Short flag, e.g. `-i`. Commands only.",
+          "description": "Short form of a flag, e.g. `-i`. CLI only.",
           "type": "string"
         },
         "env": {
-          "description": "Environment variable that sets this parameter.",
+          "description": "Environment variable that sets the same value, e.g. `SUPABASE_WORKDIR`. CLI only.",
           "type": "string"
         },
         "variadic": {
+          "description": "Whether the parameter takes any number of values, e.g. a rest argument or a repeated positional argument. Libraries and CLI.",
           "type": "boolean"
         },
         "deprecated": {
+          "description": "Whether it is deprecated and will be removed. Shown as a label. Name its replacement in `replaced_by`.",
           "type": "boolean"
         },
         "replaced_by": {
+          "description": "Name of the field that replaces this deprecated one.",
           "type": "string"
         },
-        "children": {
-          "description": "Nested fields, same shape.",
+        "static": {
+          "description": "Whether it belongs to the type itself and not to an instance: a `static` member, a Kotlin companion member, a Python `classmethod` or `staticmethod`. Shown as a label. Libraries only.",
+          "type": "boolean"
+        },
+        "inherited": {
+          "description": "Whether it is declared on a parent type and not on this one. Shown as a label. Name the parent in `inherited_from`. Libraries only.",
+          "type": "boolean"
+        },
+        "inherited_from": {
+          "description": "Name of the type that declares an inherited member, e.g. `BaseClient`. Libraries only.",
+          "type": "string"
+        },
+        "abstract": {
+          "description": "Whether a subclass or a conforming type must implement it. Shown as a label. Libraries only.",
+          "type": "boolean"
+        },
+        "extension": {
+          "description": "Whether it is added from outside the type, e.g. by a Swift, Kotlin, C# or Dart extension. Shown as a label. Libraries only.",
+          "type": "boolean"
+        },
+        "readonly": {
+          "description": "Whether a property can not be reassigned once set: TypeScript `readonly`, Swift `let`, Kotlin `val`. Shown as a label. Libraries only.",
+          "type": "boolean"
+        },
+        "platforms": {
+          "description": "Platforms or targets it is available on, e.g. `iOS`, `JVM`, `net8.0`. Listed on the page. Libraries only.",
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema0"
+            "type": "string"
+          }
+        },
+        "children": {
+          "description": "Fields of an object-like value, or the associated values of an enum case, fully inlined so a reader needs no other page. Same shape as this one, and can nest further.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Field"
           }
         }
       },
@@ -316,6 +543,103 @@
         "name"
       ],
       "additionalProperties": false
+    },
+    "Returns": {
+      "description": "What a method or function returns, listed under \"Returns\". Libraries only.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "description": "Return type as written in the language, e.g. `Promise<AuthResponse>`.",
+          "type": "string"
+        },
+        "description": {
+          "description": "What the returned value contains and when it is what. Markdown syntax is supported.",
+          "type": "string"
+        },
+        "children": {
+          "description": "Fields of the returned object, fully inlined so a reader needs no other page: expand the value the caller receives, not the wrapper around it (`Promise<AuthResponse>` lists the fields of `AuthResponse`). Same shape as the children of a parameter; set `required: true` on the fields that are always present. Leave it out when the value is not an object.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Field"
+          }
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "Throws": {
+      "description": "Errors it can raise, listed under \"Throws\". Each entry needs a type, a description, or both. Libraries only.",
+      "default": [],
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "required": [
+              "type"
+            ]
+          },
+          {
+            "required": [
+              "description"
+            ]
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "description": "Error type or class, e.g. `EnvError`. Omit it when the source only gives a description.",
+            "type": "string"
+          },
+          "description": {
+            "description": "When the error is raised and what causes it. Markdown syntax is supported.",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "Examples": {
+      "description": "Code examples, shown at the end of the page in the order given.",
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Stable identifier, unique within the definition. Used as the anchor of its heading.",
+            "type": "string"
+          },
+          "title": {
+            "description": "Heading of the example, e.g. `Sign up with an email and password`.",
+            "type": "string"
+          },
+          "description": {
+            "description": "What the example demonstrates, shown between its heading and its code. Markdown syntax is supported.",
+            "type": "string"
+          },
+          "lang": {
+            "description": "Language of the code, used for syntax highlighting, e.g. `ts`, `sh` or `http`.",
+            "default": "plaintext",
+            "type": "string"
+          },
+          "code": {
+            "description": "Source of the example, without the surrounding Markdown fences.",
+            "type": "string"
+          },
+          "response": {
+            "description": "Sample output of running the example, e.g. the JSON a call returns.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "code"
+        ],
+        "additionalProperties": false
+      }
     }
   }
 }

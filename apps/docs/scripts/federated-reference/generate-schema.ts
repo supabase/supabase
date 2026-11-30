@@ -29,12 +29,21 @@ const SCHEMAS = {
   },
 }
 
+const toJSONSchema = (schema: z.ZodType) =>
+  z.toJSONSchema(schema, {
+    // Keeps defaulted keys optional: authors may omit them.
+    io: 'input',
+    // A schema with an `id` becomes an entry in `$defs`; the key is the name already.
+    override: ({ jsonSchema }) => {
+      delete jsonSchema.id
+    },
+  })
+
 export function renderSchemas(): Record<string, string> {
   return Object.fromEntries(
     Object.entries(SCHEMAS).map(([file, { title, schema }]) => [
       file,
-      // `input` keeps defaulted keys optional: authors may omit them.
-      JSON.stringify({ title, ...z.toJSONSchema(schema, { io: 'input' }) }, null, 2) + '\n',
+      JSON.stringify({ title, ...toJSONSchema(schema) }, null, 2) + '\n',
     ])
   )
 }

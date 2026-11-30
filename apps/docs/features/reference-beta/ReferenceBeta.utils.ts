@@ -11,7 +11,8 @@ import {
   libraryIndexFrontmatterSchema,
   type DefinitionFrontmatter,
   type LibraryIndexFrontmatter,
-  type Parameter,
+  type Method,
+  type Field,
 } from './ReferenceBeta.schema'
 
 /**
@@ -262,27 +263,71 @@ export function buildNavigationMenu(
   }
 }
 
-/**
- * Labels shown after a parameter's name: `required` or `optional`, and
- * `deprecated`. Anything in `hidden` (the library's `hidden_labels`) is left out.
- */
-export function parameterLabels(parameter: Parameter, hidden: ReadonlySet<string>) {
-  return [
-    parameter.required ? 'required' : 'optional',
-    ...(parameter.deprecated ? ['deprecated'] : []),
-  ].filter((label) => !hidden.has(label))
-}
+type LabelPair = [id: string, text: string]
+
+const shown = (pairs: (LabelPair | false)[], hidden: ReadonlySet<string>) =>
+  pairs.flatMap((pair) => (pair && !hidden.has(pair[0]) ? [pair[1]] : []))
+
+const inheritedLabel = (from?: string): LabelPair => [
+  'inherited',
+  from ? `inherited from ${from}` : 'inherited',
+]
 
 /**
- * Labels shown under a definition's summary: its stability when not `stable`,
- * and `deprecated`. Anything in `hidden` is left out.
+ * Labels shown after a parameter's or member's name: `required` or `optional`
+ * (not for enum cases), `nullable`, `deprecated`, and what kind of member it
+ * is (`static`, `inherited`, ...). Anything in `hidden` (the library's
+ * `hidden_labels`) is left out.
+ */
+export function parameterLabels(f: Field, hidden: ReadonlySet<string>) {
+  return shown(
+    [
+      f.location !== 'case' && (f.required ? ['required', 'required'] : ['optional', 'optional']),
+      !!f.nullable && ['nullable', 'nullable'],
+      !!f.deprecated && ['deprecated', 'deprecated'],
+      !!f.static && ['static', 'static'],
+      !!f.abstract && ['abstract', 'abstract'],
+      !!f.readonly && ['readonly', 'readonly'],
+      !!f.inherited && inheritedLabel(f.inherited_from),
+      !!f.extension && ['extension', 'extension'],
+    ],
+    hidden
+  )
+}
+
+/** How a parameter is matched to its value, when that isn't the usual either-or. Not hideable. */
+export const passingLabel = ({ passing }: Pick<Field, 'passing'>) =>
+  passing === 'named' ? 'named' : passing === 'positional' ? 'positional' : undefined
+
+/**
+ * Labels shown under a definition's summary, or beside a method: its stability
+ * when not `stable`, `deprecated`, and what kind of method it is. Anything in
+ * `hidden` is left out.
  */
 export function definitionLabels(
-  { stability, deprecated }: Pick<DefinitionFrontmatter, 'stability' | 'deprecated'>,
+  f: Pick<
+    Method,
+    | 'stability'
+    | 'deprecated'
+    | 'static'
+    | 'abstract'
+    | 'async'
+    | 'inherited'
+    | 'inherited_from'
+    | 'extension'
+  >,
   hidden: ReadonlySet<string>
 ) {
-  return [
-    ...(stability !== 'stable' ? [stability] : []),
-    ...(deprecated ? ['deprecated'] : []),
-  ].filter((label) => !hidden.has(label))
+  return shown(
+    [
+      f.stability !== 'stable' && [f.stability, f.stability],
+      !!f.deprecated && ['deprecated', 'deprecated'],
+      !!f.static && ['static', 'static'],
+      !!f.abstract && ['abstract', 'abstract'],
+      !!f.async && ['async', 'async'],
+      !!f.inherited && inheritedLabel(f.inherited_from),
+      !!f.extension && ['extension', 'extension'],
+    ],
+    hidden
+  )
 }
