@@ -112,6 +112,19 @@ const createMockMemberGrants = (
 })
 
 describe('OAuthAppsAuthorizedList', () => {
+  test('copies the app ID without opening access details', async () => {
+    const user = userEvent.setup()
+    addAPIMock({
+      path: '/platform/organizations/:slug/oauth/approvals',
+      method: 'get',
+      response: () => HttpResponse.json<OAuthApprovalsData>(createMockApprovals()),
+    })
+    customRender(<OAuthAppsAuthorizedList />)
+    await user.click(await screen.findByRole('button', { name: 'approval_id' }))
+    expect(await navigator.clipboard.readText()).toBe('approval_id')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   test('opens access from the app row without requiring the action menu', async () => {
     addAPIMock({
       path: '/platform/organizations/:slug/oauth/approvals',
