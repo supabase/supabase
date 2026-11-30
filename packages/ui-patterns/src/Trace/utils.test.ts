@@ -141,6 +141,20 @@ describe('ticks', () => {
     expect(createTimeScale([5, 5], 800, 5).ticks).toEqual([])
     expect(createTimeScale([0, 100], 0, 0).ticks).toEqual([])
   })
+
+  it('subdivides each major step into evenly spaced minor ticks', () => {
+    const { minorTicks } = createTimeScale([100, 1100], 800, 100)
+    // 11 major ticks at every 100ms, 4 minor ticks per 100ms gap, none overlapping a major tick.
+    expect(minorTicks).toHaveLength(40)
+    expect(minorTicks[0]).toBeCloseTo(0.02)
+    expect(minorTicks).not.toContainEqual(expect.closeTo(0, 5))
+    expect(minorTicks).not.toContainEqual(expect.closeTo(0.1, 5))
+  })
+
+  it('has no minor ticks for an empty window or zero width', () => {
+    expect(createTimeScale([5, 5], 800, 5).minorTicks).toEqual([])
+    expect(createTimeScale([0, 100], 0, 0).minorTicks).toEqual([])
+  })
 })
 
 describe('flattenTree', () => {

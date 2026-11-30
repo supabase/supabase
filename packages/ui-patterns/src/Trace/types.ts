@@ -50,6 +50,7 @@ export interface TimeScale {
   width: number
   durationMs: number
   ticks: readonly TimeTick[]
+  minorTicks: readonly number[]
   toFraction: (ms: number) => number
   toX: (ms: number) => number
   toMs: (x: number) => number

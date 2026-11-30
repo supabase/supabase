@@ -185,17 +185,26 @@ export function Ruler({ className, children, ...props }: ComponentProps<'div'>) 
         </div>
       </div>
       <div aria-hidden className="relative min-w-0 flex-1 select-none overflow-hidden">
+        {scale.minorTicks.map((fraction, i) => (
+          <div
+            key={i}
+            className={cn(
+              'absolute bottom-0 h-1/2 border-l border-muted',
+              !isZoomed && LIVE_GROWTH_TRANSITION
+            )}
+            style={{ left: `${fraction * 100}%` }}
+          />
+        ))}
         {scale.ticks.map((tick) => (
           <div
             key={tick.ms}
             data-trace-tick
-            className={cn(
-              'absolute inset-y-0',
-              tick.fraction > 0 && 'border-l border-muted',
-              !isZoomed && LIVE_GROWTH_TRANSITION
-            )}
+            className={cn('absolute inset-y-0', !isZoomed && LIVE_GROWTH_TRANSITION)}
             style={{ left: `${tick.fraction * 100}%` }}
           >
+            {tick.fraction > 0 && (
+              <span className="absolute bottom-0 h-1/2 border-l border-muted" />
+            )}
             <span className="absolute left-2 top-1/2 -translate-y-1/2 whitespace-nowrap font-mono text-xs tabular-nums text-foreground-muted">
               {tick.label}
             </span>
