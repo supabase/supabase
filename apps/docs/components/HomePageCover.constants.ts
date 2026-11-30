@@ -1,8 +1,11 @@
+import { AGENT_SETUP_COMMANDS } from 'common/agent-setup-prompt'
+
+// Shared with the getting started prompt and Studio's project home prompt
 export const setupCommand = {
-  installCli: 'npm install supabase --save-dev',
-  installPlugin: 'npx plugins add supabase-community/supabase-plugin',
-  initialize: 'npx supabase init',
-  start: 'npx supabase start',
+  installCli: AGENT_SETUP_COMMANDS.installCli,
+  installPlugin: AGENT_SETUP_COMMANDS.installPlugin,
+  initialize: AGENT_SETUP_COMMANDS.initialize,
+  start: AGENT_SETUP_COMMANDS.start,
 } as const
 
 export const setupCommands = [setupCommand.installCli, setupCommand.installPlugin].join('\n')
