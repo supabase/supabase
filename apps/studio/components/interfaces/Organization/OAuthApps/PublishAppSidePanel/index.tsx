@@ -394,14 +394,14 @@ export const PublishAppSidePanel = ({
                       <p className="text-xs text-foreground-lighter">
                         Used to identify your app when it makes OAuth requests to Supabase.
                       </p>
-                      <OAuthAppId id={selectedApp.client_id ?? ''} shorten={false} />
+                      <OAuthAppId id={selectedApp.client_id ?? ''} />
                     </div>
                     <div className="space-y-1">
                       <p className="text-sm text-foreground">App ID</p>
                       <p className="text-xs text-foreground-lighter">
                         Used to manage your app on Supabase, such as updating or deleting it.
                       </p>
-                      <OAuthAppId id={selectedApp.id} shorten={false} />
+                      <OAuthAppId id={selectedApp.id} />
                     </div>
                   </div>
                 )}

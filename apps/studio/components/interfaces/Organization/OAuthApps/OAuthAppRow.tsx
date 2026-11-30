@@ -14,6 +14,7 @@ import {
 } from 'ui'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
+import { IdCopyChip } from './IdCopyChip'
 import { OAuthAppId } from './OAuthAppId'
 import type { OAuthApp } from '@/data/oauth/oauth-apps-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
@@ -43,15 +44,15 @@ export const OAuthAppRow = ({ app, onSelectEdit, onSelectDelete }: OAuthAppRowPr
         </div>
       </TableCell>
       <TableCell className="pl-0">
-        <p title={app.name} className="truncate">
-          {app.name}
-        </p>
+        <div>
+          <p title={app.name} className="truncate">
+            {app.name}
+          </p>
+          <IdCopyChip id={app.id} label="Copy app ID" />
+        </div>
       </TableCell>
       <TableCell>
         <OAuthAppId id={app.client_id ?? ''} />
-      </TableCell>
-      <TableCell>
-        <OAuthAppId id={app.id} />
       </TableCell>
       <TableCell>
         <TimestampInfo
