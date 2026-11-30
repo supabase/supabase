@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { mockIntersectionObserver } from 'jsdom-testing-mocks'
+import { mockAnimationsApi, mockIntersectionObserver } from 'jsdom-testing-mocks'
 import merge from 'lodash/merge'
 import { HttpResponse } from 'msw'
 import { toast } from 'sonner'
@@ -28,6 +28,7 @@ vi.mock('common', async (importOriginal) => {
 let canRevoke = true
 
 mockIntersectionObserver()
+mockAnimationsApi()
 
 vi.mock('@/hooks/misc/useCheckPermissions', () => ({
   useAsyncCheckPermissions: (action: string) => ({
@@ -111,6 +112,77 @@ const createMockMemberGrants = (
 })
 
 describe('OAuthAppsAuthorizedList', () => {
+  test('opens access from the app row without requiring the action menu', async () => {
+    addAPIMock({
+      path: '/platform/organizations/:slug/oauth/approvals',
+      method: 'get',
+      response: () => HttpResponse.json<OAuthApprovalsData>(createMockApprovals()),
+    })
+    addAPIMock({
+      path: '/platform/organizations/:slug/oauth/approvals/:app_id/grants',
+      method: 'get',
+      response: () => HttpResponse.json<OAuthAppMemberGrantsData>(createMockMemberGrants()),
+    })
+    customRender(<OAuthAppsAuthorizedList />)
+    await userEvent.click(await rowFor('Vercel'))
+    expect(
+      await screen.findByRole('dialog', { name: 'Member grants for Vercel' })
+    ).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Manage app' })).toHaveFocus()
+    })
+  })
+
+  test.each(['{Enter}', ' '])(
+    'opens access from the app name with %s and returns focus on close',
+    async (key) => {
+      addAPIMock({
+        path: '/platform/organizations/:slug/oauth/approvals',
+        method: 'get',
+        response: () => HttpResponse.json<OAuthApprovalsData>(createMockApprovals()),
+      })
+      addAPIMock({
+        path: '/platform/organizations/:slug/oauth/approvals/:app_id/grants',
+        method: 'get',
+        response: () => HttpResponse.json<OAuthAppMemberGrantsData>(createMockMemberGrants()),
+      })
+      customRender(<OAuthAppsAuthorizedList />)
+      const name = await screen.findByRole('button', { name: 'Vercel' })
+      name.focus()
+      await userEvent.keyboard(key)
+      expect(
+        await screen.findByRole('dialog', { name: 'Member grants for Vercel' })
+      ).toBeInTheDocument()
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+        expect(name).toHaveFocus()
+      })
+    }
+  )
+
+  test('cancels revocation without opening grant details and returns focus to the menu', async () => {
+    addAPIMock({
+      path: '/platform/organizations/:slug/oauth/approvals',
+      method: 'get',
+      response: () => HttpResponse.json<OAuthApprovalsData>(createMockApprovals()),
+    })
+    customRender(<OAuthAppsAuthorizedList />)
+    await openRowMenu('Vercel')
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Revoke access' }))
+    const confirmation = await screen.findByRole('alertdialog', { name: 'Revoke access' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await userEvent.click(within(confirmation).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Manage app' })).toHaveFocus()
+    })
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
   test('expands a member to show their projects and permission groups', async () => {
     addAPIMock({
       path: '/platform/organizations/:slug/oauth/approvals',
@@ -125,7 +197,7 @@ describe('OAuthAppsAuthorizedList', () => {
     customRender(<OAuthAppsAuthorizedList />)
 
     await openRowMenu('Vercel')
-    await userEvent.click(await screen.findByText('View grants'))
+    await userEvent.click(await screen.findByText('View access'))
 
     expect(await screen.findByText('Member grants for Vercel')).toBeInTheDocument()
     await userEvent.click(await screen.findByText('admin@example.com'))
@@ -170,7 +242,7 @@ describe('OAuthAppsAuthorizedList', () => {
     customRender(<OAuthAppsAuthorizedList />)
 
     await openRowMenu('Vercel')
-    await userEvent.click(await screen.findByText('View grants'))
+    await userEvent.click(await screen.findByText('View access'))
 
     expect(await screen.findByText('Organization-wide')).toBeInTheDocument()
     expect(await screen.findByText(/All projects/)).toBeInTheDocument()
@@ -191,8 +263,8 @@ describe('OAuthAppsAuthorizedList', () => {
     customRender(<OAuthAppsAuthorizedList />)
 
     await openRowMenu('Vercel')
-    expect(await screen.findByText('View grants')).toBeInTheDocument()
-    expect(await screen.findByText('Revoke grants')).toBeInTheDocument()
+    expect(await screen.findByText('View access')).toBeInTheDocument()
+    expect(await screen.findByText('Revoke access')).toBeInTheDocument()
   })
 
   test('does not offer Revoke to non admins on an active row', async () => {
@@ -210,8 +282,12 @@ describe('OAuthAppsAuthorizedList', () => {
     customRender(<OAuthAppsAuthorizedList />)
 
     await openRowMenu('Vercel')
-    expect(await screen.findByText('View grants')).toBeInTheDocument()
-    expect(screen.queryByText('Revoke grants')).not.toBeInTheDocument()
+    expect(await screen.findByText('View access')).toBeInTheDocument()
+    expect(screen.queryByText('Revoke access')).not.toBeInTheDocument()
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByText('View access'))
+    const sheet = await screen.findByRole('dialog', { name: 'Member grants for Vercel' })
+    expect(within(sheet).queryByRole('button', { name: 'Revoke access' })).not.toBeInTheDocument()
   })
 
   test('renders the revoke caveats and revokes on confirm', async () => {
@@ -228,26 +304,25 @@ describe('OAuthAppsAuthorizedList', () => {
     addAPIMock({
       path: '/platform/organizations/:slug/oauth/approvals/:app_id',
       method: 'delete',
-      response: () => new HttpResponse('', { status: 200 }),
+      response: () => HttpResponse.json({}),
     })
     customRender(<OAuthAppsAuthorizedList />)
 
     await openRowMenu('Vercel')
-    await userEvent.click(await screen.findByText('Revoke grants'))
+    await userEvent.click(await screen.findByText('Revoke access'))
 
-    expect(await screen.findByText('Revoke access for Vercel')).toBeInTheDocument()
+    expect(await screen.findByRole('alertdialog', { name: 'Revoke access' })).toHaveTextContent(
+      'Vercel'
+    )
     expect(screen.queryByText(/organization-wide grant will be revoked/)).not.toBeInTheDocument()
-    expect(
-      await screen.findByText("All members lose access on the app's next request")
-    ).toBeInTheDocument()
-    expect(
-      await screen.findByText('Members must authorize the app again to reconnect')
-    ).toBeInTheDocument()
+    expect(await screen.findByText(/members on its next request/)).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))
 
     await waitFor(() => {
       expect(toast.success).toHaveBeenCalledWith('Revoked access for Vercel')
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Manage app' })).toHaveFocus()
     })
   })
 })

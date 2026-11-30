@@ -1,9 +1,9 @@
-import { LockIcon, MoreVerticalIcon, XIcon } from 'lucide-react'
+import { EyeIcon, MoreVerticalIcon, XIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import {
+  AlertDialog,
   Button,
   Dialog,
-  DialogTrigger,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -11,9 +11,6 @@ import {
   DropdownMenuTrigger,
   TableCell,
   TableRow,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
 } from 'ui'
 
 import { IdCopyChip } from './IdCopyChip'
@@ -32,12 +29,44 @@ export const OAuthAppsAuthorizedRow = ({
   className,
   canRevoke,
 }: OAuthAppsAuthorizedRowProps) => {
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [dialogContent, setDialogContent] = useState<'grants' | 'revoke' | null>(null)
+  const AccessRoot = dialogContent === 'revoke' ? AlertDialog : Dialog
   const menuTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const returnFocusRef = useRef<HTMLButtonElement | null>(null)
+
+  const handleCloseAccess = () => {
+    setDialogContent(null)
+    // Wait for the closing surface to finish restoring its own focus.
+    setTimeout(() => {
+      const trigger = returnFocusRef.current
+      if (trigger?.isConnected) trigger.focus()
+      else menuTriggerRef.current?.focus()
+    })
+  }
+
+  const handleOpenAccess = () => {
+    returnFocusRef.current = menuTriggerRef.current
+    setDialogContent('grants')
+  }
+
+  const handleOpenRevoke = () => {
+    returnFocusRef.current = menuTriggerRef.current
+    setDialogContent('revoke')
+  }
 
   return (
-    <TableRow className={className}>
+    <TableRow
+      className={`cursor-pointer ${className ?? ''}`}
+      onClick={(event) => {
+        if (
+          event.target instanceof Element &&
+          (!event.currentTarget.contains(event.target) ||
+            event.target.closest('button, a, [role="dialog"], [role="alertdialog"], [role="menu"]'))
+        )
+          return
+        handleOpenAccess()
+      }}
+    >
       <TableCell className="pr-2">
         <div
           className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full border border-control bg-cover bg-center bg-no-repeat text-xs"
@@ -52,57 +81,48 @@ export const OAuthAppsAuthorizedRow = ({
       </TableCell>
       <TableCell className="pl-0">
         <div>
-          <p className="min-w-0 truncate" title={approval.attributes.app.name}>
+          <button
+            type="button"
+            tabIndex={0}
+            className="min-w-0 truncate text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            onClick={(event) => {
+              returnFocusRef.current = event.currentTarget
+              setDialogContent('grants')
+            }}
+          >
             {approval.attributes.app.name}
-          </p>
+          </button>
           <IdCopyChip id={approval.id} label="Copy app ID" />
         </div>
       </TableCell>
       <TableCell>{getGrantTargetLabel(approval.attributes.target)}</TableCell>
       <TableCell className="text-right">
-        <Dialog
-          open={isDialogOpen}
+        <AccessRoot
+          open={dialogContent !== null}
           onOpenChange={(open) => {
-            setIsDialogOpen(open)
-            // When users close the dialogs, we need to restore the focus on the menu button
-            // Done in a setTimeout because the dialog tries to restore focus on the trigger despite onCloseAutoFocus being cancelled in the dialog contents
-            setTimeout(() => {
-              if (!open && menuTriggerRef.current) {
-                menuTriggerRef.current.focus()
-              }
-            })
+            if (!open) handleCloseAccess()
           }}
         >
           <DropdownMenu>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    ref={menuTriggerRef}
-                    icon={<MoreVerticalIcon />}
-                    className="px-1"
-                    aria-label="Manage app"
-                    aria-describedby={undefined}
-                  />
-                </DropdownMenuTrigger>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">Manage app</TooltipContent>
-            </Tooltip>
+            <DropdownMenuTrigger asChild>
+              <Button
+                ref={menuTriggerRef}
+                icon={<MoreVerticalIcon />}
+                className="px-1"
+                aria-label="Manage app"
+              />
+            </DropdownMenuTrigger>
             <DropdownMenuContent align="end" side="bottom" className="w-40">
-              <DialogTrigger asChild>
-                <DropdownMenuItem className="gap-x-2" onClick={() => setDialogContent('grants')}>
-                  <LockIcon size={14} />
-                  View grants
-                </DropdownMenuItem>
-              </DialogTrigger>
-              <DropdownMenuSeparator />
+              <DropdownMenuItem className="gap-x-2" onSelect={handleOpenAccess}>
+                <EyeIcon size={14} />
+                View access
+              </DropdownMenuItem>
+              {canRevoke && <DropdownMenuSeparator />}
               {canRevoke && (
-                <DialogTrigger asChild>
-                  <DropdownMenuItem className="gap-x-2" onClick={() => setDialogContent('revoke')}>
-                    <XIcon size={14} />
-                    Revoke grants
-                  </DropdownMenuItem>
-                </DialogTrigger>
+                <DropdownMenuItem className="gap-x-2" onSelect={handleOpenRevoke}>
+                  <XIcon size={14} />
+                  Revoke access
+                </DropdownMenuItem>
               )}
             </DropdownMenuContent>
           </DropdownMenu>
@@ -115,11 +135,11 @@ export const OAuthAppsAuthorizedRow = ({
           {dialogContent === 'revoke' && (
             <OAuthAppsRevokeDialogContent
               approval={approval}
-              onClose={() => setDialogContent(null)}
+              onClose={handleCloseAccess}
               onCloseAutoFocus={preventDefault}
             />
           )}
-        </Dialog>
+        </AccessRoot>
       </TableCell>
     </TableRow>
   )

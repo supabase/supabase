@@ -2,21 +2,20 @@ import { useParams } from 'common'
 import { ComponentProps } from 'react'
 import { toast } from 'sonner'
 import {
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
   Button,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogSection,
-  DialogSectionSeparator,
-  DialogTitle,
 } from 'ui'
 
 import { AlertError } from '@/components/ui/AlertError'
 import { OAuthApproval } from '@/data/oauth-apps/oauth-apps-approvals-query'
 import { useOAuthAppRevokeMutation } from '@/data/oauth-apps/oauth-apps-revoke-mutation'
 
-export interface OAuthAppsRevokeDialogProps extends ComponentProps<typeof DialogContent> {
+export interface OAuthAppsRevokeDialogProps extends ComponentProps<typeof AlertDialogContent> {
   approval?: OAuthApproval
   onClose: () => void
 }
@@ -46,42 +45,23 @@ export const OAuthAppsRevokeDialogContent = ({
   })
 
   if (!approval) return null
-  const hasOrgGrant = Boolean(approval.attributes.org_grant)
 
   return (
-    <DialogContent size="medium" {...props}>
-      <DialogHeader>
-        <DialogTitle>Revoke access for {approval.attributes.app.name}</DialogTitle>
-      </DialogHeader>
-      <DialogSectionSeparator />
-
-      {isError && (
-        <AlertError
-          subject={`An error occurred while revoking this ${approval.attributes.app.name} grant`}
-          className="mb-0 rounded-none border-x-0 border-t-0"
-          error={error}
-        />
-      )}
-
-      <DialogSection className="flex flex-col gap-y-2 text-sm text-foreground-light">
-        <p>
-          Revoking access removes app for the{' '}
-          <span className="font-medium text-foreground">entire organization</span>:
-        </p>
-
-        <ul className="flex flex-col gap-y-1 list-disc pl-6">
-          {hasOrgGrant && <li>The organization-wide grant is removed</li>}
-          <li>All members lose access on the app's next request</li>
-          <li>Members must authorize the app again to reconnect</li>
-        </ul>
-      </DialogSection>
-
-      <DialogFooter>
-        <DialogClose asChild>
+    <AlertDialogContent size="small" {...props}>
+      <AlertDialogHeader>
+        <AlertDialogTitle>Revoke access</AlertDialogTitle>
+        <AlertDialogDescription>
+          “{approval.attributes.app.name}” will lose access for this organization and all its
+          members on its next request.
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+      {isError && <AlertError subject="Failed to revoke access" error={error} />}
+      <AlertDialogFooter>
+        <AlertDialogCancel asChild>
           <Button variant="default" disabled={isPending} onClick={() => reset()}>
             Cancel
           </Button>
-        </DialogClose>
+        </AlertDialogCancel>
         <Button
           variant="danger"
           loading={isPending}
@@ -91,7 +71,7 @@ export const OAuthAppsRevokeDialogContent = ({
         >
           Revoke
         </Button>
-      </DialogFooter>
-    </DialogContent>
+      </AlertDialogFooter>
+    </AlertDialogContent>
   )
 }
