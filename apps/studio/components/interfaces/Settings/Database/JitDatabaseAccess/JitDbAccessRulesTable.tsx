@@ -1,9 +1,14 @@
+import { useParams } from 'common'
 import { EllipsisVerticalIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import {
   Badge,
   Button,
   Card,
   CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -16,13 +21,14 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
 } from 'ui'
 
 import type { JitUserRule } from './JitDbAccess.types'
 import { getJitStatusDisplay } from './JitDbAccess.utils'
+import { JitDbAccessInfo } from './JitDbAccessInfo'
+import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { useJitDbAccessStatusQuery } from '@/data/jit-db-access/jit-db-access-status-query'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 
 interface JitDbAccessRulesTableProps {
   users: JitUserRule[]
@@ -45,6 +51,8 @@ export function JitDbAccessRulesTable({
   onEditRule,
   onDeleteRule,
 }: JitDbAccessRulesTableProps) {
+  const { ref: projectRef } = useParams()
+
   const addDisabled = disableActions || !canUpdate || allProjectMembersHaveRules
   const addRuleTooltip = !canUpdate
     ? 'Additional permissions required'
@@ -52,7 +60,15 @@ export function JitDbAccessRulesTable({
       ? 'All project members already have temporary access rules'
       : undefined
 
-  if (isLoading) {
+  const { can: canManageJitDbAccess } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.DATABASE_JIT_WRITE
+  )
+
+  const { data: jitDbAccess, isPending: isLoadingUserJitDbAccess } = useJitDbAccessStatusQuery({
+    projectRef,
+  })
+
+  if (isLoading || isLoadingUserJitDbAccess) {
     return (
       <Card>
         <CardContent className="space-y-4 p-4">
@@ -71,142 +87,156 @@ export function JitDbAccessRulesTable({
 
   return (
     <Card>
-      <CardContent className="space-y-4 p-0">
-        <div className="flex items-center justify-between px-4 pb-2 pt-6">
-          <div>
-            <h3 className="text-sm text-foreground">Temporary access rules</h3>
-            <p className="text-sm text-foreground-light">
+      <CardContent className="p-0">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div className="flex flex-col gap-y-0.5 mb-0">
+            <CardTitle>Temporary access rules</CardTitle>
+            <CardDescription>
               Manage member access, allowed roles, and expiry settings.
-            </p>
+            </CardDescription>
           </div>
+          {canManageJitDbAccess && (
+            <ButtonTooltip
+              icon={<PlusIcon />}
+              onClick={onAddRule}
+              disabled={addDisabled}
+              tooltip={{ content: { side: 'bottom', text: addRuleTooltip } }}
+            >
+              Add rule
+            </ButtonTooltip>
+          )}
+        </CardHeader>
 
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="inline-flex">
-                <Button icon={<PlusIcon />} onClick={onAddRule} disabled={addDisabled}>
-                  Add rule
-                </Button>
-              </span>
-            </TooltipTrigger>
-            {addRuleTooltip && <TooltipContent side="bottom">{addRuleTooltip}</TooltipContent>}
-          </Tooltip>
-        </div>
+        <JitDbAccessInfo />
 
-        <Table className="border-t">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Member</TableHead>
-              <TableHead>Roles</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="w-1">
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {users.length === 0 ? (
-              <TableRow className="[&>td]:hover:bg-inherit">
-                <TableCell colSpan={4}>
-                  <p className="text-sm text-foreground">No rules yet</p>
-                  <p className="text-sm text-foreground-lighter">
-                    Add your first temporary access rule above
-                  </p>
-                </TableCell>
+        {canManageJitDbAccess && (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Member</TableHead>
+                <TableHead>Roles</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="w-1">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
-            ) : (
-              users.map((user) => {
-                const statusDisplay = getJitStatusDisplay(user.status)
-                const enabledGrants = user.grants.filter((grant) => grant.enabled)
-                const rowIsInteractive = canUpdate && !disableActions
+            </TableHeader>
+            <TableBody>
+              {users.length === 0 ? (
+                <TableRow className="[&>td]:hover:bg-inherit">
+                  <TableCell colSpan={4}>
+                    <p className="text-sm text-foreground">No rules yet</p>
+                    <p className="text-sm text-foreground-lighter">
+                      Add your first temporary access rule above
+                    </p>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                users.map((user) => {
+                  const statusDisplay = getJitStatusDisplay(user.status)
+                  const enabledGrants = user.grants.filter((grant) => grant.enabled)
+                  const rowIsInteractive = canUpdate && !disableActions
 
-                return (
-                  <TableRow
-                    key={user.id}
-                    className={rowIsInteractive ? 'relative focus-inset cursor-pointer' : undefined}
-                    onClick={
-                      rowIsInteractive
-                        ? (event) => {
-                            if ((event.target as HTMLElement).closest('button')) return
-                            onEditRule(user)
-                          }
-                        : undefined
-                    }
-                    onKeyDown={
-                      rowIsInteractive
-                        ? (event) => {
-                            if ((event.target as HTMLElement).closest('button')) return
-                            if (event.key === 'Enter' || event.key === ' ') {
-                              event.preventDefault()
+                  return (
+                    <TableRow
+                      key={user.id}
+                      className={
+                        rowIsInteractive ? 'relative focus-inset cursor-pointer' : undefined
+                      }
+                      onClick={
+                        rowIsInteractive
+                          ? (event) => {
+                              if ((event.target as HTMLElement).closest('button')) return
                               onEditRule(user)
                             }
-                          }
-                        : undefined
-                    }
-                    tabIndex={rowIsInteractive ? 0 : undefined}
-                  >
-                    <TableCell className="text-sm">
-                      {user.name && <p>{user.name}</p>}
-                      <p className="text-foreground-lighter">{user.email}</p>
-                    </TableCell>
-                    <TableCell className="text-sm text-foreground-light">
-                      {enabledGrants.length} role{enabledGrants.length === 1 ? '' : <span>s</span>}
-                    </TableCell>
-                    <TableCell className="text-sm text-foreground-light">
-                      {statusDisplay.badges.length > 0 ? (
-                        <span className="flex flex-wrap gap-1.5">
-                          {statusDisplay.badges.map((badge) => (
-                            <Badge key={badge.label} variant={badge.variant}>
-                              {badge.label}
-                            </Badge>
-                          ))}
-                        </span>
-                      ) : null}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            icon={<EllipsisVerticalIcon />}
-                            aria-label="More actions"
-                            size="tiny"
-                            className="w-7 hit-area-2"
-                            disabled={!canUpdate || disableActions}
-                          />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" side="bottom" className="w-40">
-                          <DropdownMenuItem
-                            className="gap-x-2"
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              onEditRule(user)
-                            }}
-                            disabled={!canUpdate || disableActions}
-                          >
-                            <PencilIcon size={14} className="text-foreground-lighter" />
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="gap-x-2"
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              onDeleteRule(user)
-                            }}
-                            disabled={!canUpdate || disableActions}
-                          >
-                            <Trash2Icon size={14} className="text-foreground-lighter" />
-                            Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
+                          : undefined
+                      }
+                      onKeyDown={
+                        rowIsInteractive
+                          ? (event) => {
+                              if ((event.target as HTMLElement).closest('button')) return
+                              if (event.key === 'Enter' || event.key === ' ') {
+                                event.preventDefault()
+                                onEditRule(user)
+                              }
+                            }
+                          : undefined
+                      }
+                      tabIndex={rowIsInteractive ? 0 : undefined}
+                    >
+                      <TableCell className="text-sm">
+                        {user.name && <p>{user.name}</p>}
+                        <p className="text-foreground-lighter">{user.email}</p>
+                      </TableCell>
+                      <TableCell className="text-sm text-foreground-light">
+                        {enabledGrants.length} role
+                        {enabledGrants.length === 1 ? '' : <span>s</span>}
+                      </TableCell>
+                      <TableCell className="text-sm text-foreground-light">
+                        {statusDisplay.badges.length > 0 ? (
+                          <span className="flex flex-wrap gap-1.5">
+                            {statusDisplay.badges.map((badge) => (
+                              <Badge key={badge.label} variant={badge.variant}>
+                                {badge.label}
+                              </Badge>
+                            ))}
+                          </span>
+                        ) : null}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              icon={<EllipsisVerticalIcon />}
+                              aria-label="More actions"
+                              size="tiny"
+                              className="w-7 hit-area-2"
+                              disabled={!canUpdate || disableActions}
+                            />
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" side="bottom" className="w-40">
+                            <DropdownMenuItem
+                              className="gap-x-2"
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                onEditRule(user)
+                              }}
+                              disabled={!canUpdate || disableActions}
+                            >
+                              <PencilIcon size={14} className="text-foreground-lighter" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              className="gap-x-2"
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                onDeleteRule(user)
+                              }}
+                              disabled={!canUpdate || disableActions}
+                            >
+                              <Trash2Icon size={14} className="text-foreground-lighter" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })
+              )}
+            </TableBody>
+          </Table>
+        )}
       </CardContent>
+
+      {!canManageJitDbAccess && jitDbAccess?.user_id !== undefined && (
+        <CardFooter>
+          <p className="text-foreground-lighter text-sm">
+            You need additional permissions to manage temporary database access
+          </p>
+        </CardFooter>
+      )}
     </Card>
   )
 }
