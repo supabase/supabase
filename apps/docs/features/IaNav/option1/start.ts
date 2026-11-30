@@ -52,6 +52,7 @@ export const start: NavMenuConstant = {
       items: [
         {
           name: 'JavaScript and TypeScript',
+          id: 'start-javascript-and-typescript',
           items: [
             { name: 'React', url: '/guides/getting-started/quickstarts/reactjs' },
             { name: 'Next.js', url: '/guides/getting-started/quickstarts/nextjs' },
@@ -93,6 +94,7 @@ export const start: NavMenuConstant = {
     },
     {
       name: 'Web app tutorials',
+      id: 'start-web-app-tutorials',
       enabled: webAppsEnabled,
       items: [
         { name: 'Next.js', url: '/guides/getting-started/tutorials/with-nextjs' },

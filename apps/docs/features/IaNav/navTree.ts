@@ -43,7 +43,10 @@ function dropdownItemNode(item: DropdownMenuItem, menus: Record<string, unknown>
   const entries = menu.items.filter((entry) => isRenderable(entry))
   if (entries.length <= 1) return { label: item.label, route: item.href }
 
-  const group = entries.find((entry) => entry.name === item.label && entry.items?.length)
+  const group = entries.find(
+    (entry) =>
+      entry.items?.length && (item.group ? entry.id === item.group : entry.name === item.label)
+  )
   if (group) {
     const { children } = entryNode(group)
     return { label: item.label, route: item.href, children }

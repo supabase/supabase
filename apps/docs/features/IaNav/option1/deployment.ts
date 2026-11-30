@@ -55,6 +55,7 @@ export const deployment: NavMenuConstant = {
     },
     {
       name: 'Terraform',
+      id: 'terraform',
       items: [
         { name: 'Overview', url: '/guides/deployment/terraform' },
         { name: 'Terraform tutorial', url: '/guides/deployment/terraform/tutorial' },

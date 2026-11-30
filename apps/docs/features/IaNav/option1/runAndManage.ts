@@ -15,6 +15,7 @@ export const runAndManage: NavMenuConstant = {
   items: [
     {
       name: 'Projects and compute',
+      id: 'projects-and-compute',
       items: [
         {
           name: 'Compute and disk',
@@ -70,6 +71,7 @@ export const runAndManage: NavMenuConstant = {
     },
     {
       name: 'Network, SSL and domains',
+      id: 'network-ssl-and-domains',
       items: [
         { name: 'SSL enforcement', url: '/guides/platform/ssl-enforcement' },
         {
@@ -83,6 +85,7 @@ export const runAndManage: NavMenuConstant = {
     },
     {
       name: 'Team',
+      id: 'team',
       items: [
         { name: 'Roles and permissions', url: '/guides/platform/access-control' },
         {
@@ -139,6 +142,7 @@ export const runAndManage: NavMenuConstant = {
     },
     {
       name: 'Security and compliance',
+      id: 'security-and-compliance',
       items: [
         {
           name: 'SOC 2, HIPAA and GDPR',
@@ -179,6 +183,7 @@ export const runAndManage: NavMenuConstant = {
     },
     {
       name: 'Backups and upgrades',
+      id: 'backups-and-upgrades',
       items: [
         { name: 'Database backups', url: '/guides/platform/backups' },
         { name: 'Restore to a new project', url: '/guides/platform/clone-project' },
@@ -206,6 +211,7 @@ export const runAndManage: NavMenuConstant = {
     },
     {
       name: 'Billing and usage',
+      id: 'billing-and-usage',
       enabled: billingEnabled,
       items: [
         { name: 'Get set up for billing', url: '/guides/platform/get-set-up-for-billing' },
@@ -335,6 +341,7 @@ export const runAndManage: NavMenuConstant = {
     },
     {
       name: 'Logs and monitoring',
+      id: 'logs-and-monitoring',
       items: [
         {
           name: 'Logs',

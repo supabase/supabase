@@ -96,6 +96,7 @@ export const auth: NavMenuConstant = {
     },
     {
       name: 'Social sign-in (OAuth)',
+      id: 'auth-social-sign-in',
       enabled: allAuthProvidersEnabled && authFlowsEnabled,
       items: [
         { name: 'Overview', url: '/guides/auth/social-sign-in' },

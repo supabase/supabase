@@ -346,6 +346,7 @@ export const database: NavMenuConstant = {
         },
         {
           name: 'Databases and warehouses',
+          id: 'fdw-databases-and-warehouses',
           items: [
             { name: 'BigQuery', url: '/guides/database/extensions/wrappers/bigquery' },
             { name: 'ClickHouse', url: '/guides/database/extensions/wrappers/clickhouse' },
@@ -370,6 +371,7 @@ export const database: NavMenuConstant = {
         },
         {
           name: 'Apps and APIs',
+          id: 'fdw-apps-and-apis',
           items: [
             { name: 'Airtable', url: '/guides/database/extensions/wrappers/airtable' },
             { name: 'Auth0', url: '/guides/database/extensions/wrappers/auth0' },
