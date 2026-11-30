@@ -183,7 +183,9 @@ export const PublishAppSidePanel = ({
   const { slug } = useParams()
   const uploadButtonRef = useRef<HTMLInputElement | null>(null)
   const areOAuthAppScopedGrantsEnabled = useFlag('enableScopedOAuthPublish')
-  const areOAuthAppPartialGrantsEnabled = useFlag('enableScopedOAuthPartialGrants')
+  const areOAuthAppPartialGrantsEnabled =
+    // Scoped grants must be enabled for partial grants support
+    useFlag('enableScopedOAuthPartialGrants') && areOAuthAppScopedGrantsEnabled
 
   const { data: organization } = useSelectedOrganizationQuery()
 
@@ -293,7 +295,7 @@ export const PublishAppSidePanel = ({
             ? {
                 grant_kind: values.member_bound_grant ? 'member_bound' : 'organization_bound',
                 project_scoping_mode: values.project_scoping,
-                allow_partial_grants: values.allow_partial_grants,
+                allow_partial_grants: values.member_bound_grant && values.allow_partial_grants,
               }
             : isFormValuesWithOAuthAppScopedGrants(values, areOAuthAppScopedGrantsEnabled)
               ? {
@@ -316,7 +318,7 @@ export const PublishAppSidePanel = ({
             ? {
                 grant_kind: values.member_bound_grant ? 'member_bound' : 'organization_bound',
                 project_scoping_mode: values.project_scoping,
-                allow_partial_grants: values.allow_partial_grants,
+                allow_partial_grants: values.member_bound_grant && values.allow_partial_grants,
               }
             : isFormValuesWithOAuthAppScopedGrants(values, areOAuthAppScopedGrantsEnabled)
               ? {
@@ -372,7 +374,7 @@ export const PublishAppSidePanel = ({
       areOAuthAppPartialGrantsEnabled
     ),
     resolver: zodResolver(
-      areOAuthAppScopedGrantsEnabled
+      areOAuthAppPartialGrantsEnabled
         ? formSchemaWithOAuthAppPartialGrants
         : areOAuthAppScopedGrantsEnabled
           ? formSchemaWithOAuthAppScopedGrants
