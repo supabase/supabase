@@ -84,7 +84,7 @@ If you depend on any of these overrides, plan to migrate before they are removed
 - Updated to `1.56.0` - [Release](https://github.com/Logflare/logflare/releases/tag/v1.56.0)
   - ⚠️ Fixed a **security** issue: unauthenticated remote code execution via BERT request bodies. The Analytics port isn't exposed outside the Docker network by default - [GHSA-9vrw-v58h-6x3j](https://github.com/Logflare/logflare/security/advisories/GHSA-9vrw-v58h-6x3j)
   - Fixed **security** issues in the Erlang/OTP and Elixir runtime - [GHSA-gr2q-vcfm-7c49](https://github.com/Logflare/logflare/security/advisories/GHSA-gr2q-vcfm-7c49)
-  - ⚠️ Changed: adds one-way database migrations that move Logflare's job tables into the `_analytics` schema. Rolling back to `1.50.15` isn't tested
+  - ⚠️ Changed: adds one-way database migrations; Logflare's job tables are now created in the `_analytics` schema. Rolling back to `1.50.15` isn't tested
 - Fixed `docker compose stop` killing Analytics before it finished shutting down (requires `docker-compose.logs.yml` update) - PR [#54193](https://github.com/supabase/supabase/pull/54193)
 
 ---

@@ -69,7 +69,7 @@
     "gate": null,
     "migration_guide_url": null,
     "requires": [
-      "With the logs override (docker-compose.logs.yml), Analytics (Logflare) database migrations in this release are one-way: its job tables move into the _analytics schema, and going back to an older Logflare image isn't tested. Back up your database before running 'docker compose up'."
+      "With the logs override (docker-compose.logs.yml), Analytics (Logflare) database migrations in this release are one-way: its job tables are now created in the _analytics schema (the old ones in public are left in place), and going back to an older Logflare image isn't tested. Back up your database before running 'docker compose up'."
     ]
   }
 }
