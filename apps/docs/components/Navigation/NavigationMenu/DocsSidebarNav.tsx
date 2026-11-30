@@ -335,7 +335,7 @@ export const DocsSidebarNav = ({ children }: PropsWithChildren) => {
       className={cn(
         MENU_ROW_CLASS_NAME,
         'hidden lg:flex',
-        overviewHref === pathname && 'text-foreground'
+        overviewHref === pathname && 'bg-selection font-medium text-foreground'
       )}
     />
   ) : null

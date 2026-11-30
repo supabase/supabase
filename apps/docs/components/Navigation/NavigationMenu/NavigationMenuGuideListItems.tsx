@@ -125,15 +125,15 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
                 'focus-inset rounded-md',
                 activeItem
                   ? 'text-primary font-medium layout-v2:text-foreground layout-v2:[font-weight:inherit]'
-                  : 'hover:text-foreground text-foreground-lighter',
+                  : 'hover:text-foreground text-foreground-lighter layout-v2:text-foreground-light layout-v2:hover:text-foreground',
               ].join(' ')}
             >
               <span className="flex items-center justify-between w-full">
                 <div className="flex items-center gap-2">
                   {props.subItem.icon && (
                     <Image
-                      alt={props.subItem.name}
-                      src={`${props.subItem.icon}${!resolvedTheme?.includes('dark') ? '-light' : ''}.svg`}
+                      alt=""
+                      src={`${props.subItem.icon}${props.subItem.hasLightIcon && !resolvedTheme?.includes('dark') ? '-light' : ''}.svg`}
                       width={15}
                       height={15}
                     />
@@ -162,7 +162,7 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
                             'focus-inset rounded-md layout-v2:rounded-l-none',
                             child.url === pathname
                               ? 'text-primary layout-v2:text-foreground'
-                              : 'hover:text-primary text-foreground-lighter layout-v2:hover:text-foreground',
+                              : 'hover:text-primary text-foreground-lighter layout-v2:text-foreground-light layout-v2:hover:text-foreground',
                           ].join(' ')}
                         >
                           {child.url === pathname && (
@@ -198,16 +198,16 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
             'cursor-pointer transition layout-v2:transition-none text-sm',
             'focus-inset rounded-md',
             activeItem
-              ? 'text-primary font-medium layout-v2:text-foreground layout-v2:[font-weight:inherit]'
-              : 'hover:text-foreground text-foreground-lighter',
+              ? 'text-primary font-medium layout-v2:bg-selection layout-v2:text-foreground'
+              : 'hover:text-foreground text-foreground-lighter layout-v2:text-foreground-light layout-v2:hover:text-foreground',
           ].join(' ')}
           parent={props.subItem.parent}
         >
           <div className="flex items-center gap-2">
             {props.subItem.icon && (
               <Image
-                alt={props.subItem.name}
-                src={`${props.subItem.icon}${!resolvedTheme?.includes('dark') ? '-light' : ''}.svg`}
+                alt=""
+                src={`${props.subItem.icon}${props.subItem.hasLightIcon && !resolvedTheme?.includes('dark') ? '-light' : ''}.svg`}
                 width={15}
                 height={15}
               />
@@ -234,8 +234,8 @@ const ContentLink = React.memo(function ContentLink(props: any) {
           'cursor-pointer transition layout-v2:transition-none text-sm',
           'focus-inset rounded-md',
           props.url === pathname
-            ? 'text-primary layout-v2:text-foreground'
-            : 'hover:text-foreground text-foreground-lighter',
+            ? 'text-primary layout-v2:bg-selection layout-v2:font-medium layout-v2:text-foreground'
+            : 'hover:text-foreground text-foreground-lighter layout-v2:text-foreground-light layout-v2:hover:text-foreground',
         ].join(' ')}
       >
         {props.icon && (
@@ -278,7 +278,7 @@ const Content = (props) => {
                   <span className="font-mono text-xs uppercase text-foreground font-medium tracking-wider layout-v2:hidden">
                     {entry.name}
                   </span>
-                  <SidebarGroupLabel className="hidden layout-v2:flex pb-1.5 group-first/entry:pt-2">
+                  <SidebarGroupLabel className="hidden layout-v2:flex pt-6 pb-1.5 group-first/entry:pt-2">
                     {entry.shortName ?? entry.name}
                   </SidebarGroupLabel>
                   <ul className="flex flex-col gap-2.5 layout-v2:gap-0">
