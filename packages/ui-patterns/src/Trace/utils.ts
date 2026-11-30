@@ -351,6 +351,19 @@ export function formatAttributeValue(value: unknown): string {
   return JSON.stringify(value)
 }
 
+/** Number of levels in the tree, counting the root as 1. 0 for an empty trace. */
+export function getTraceDepth(index: TraceIndex): number {
+  let maxDepth = -1
+  const stack = index.roots.map((id) => ({ id, depth: 0 }))
+  while (stack.length > 0) {
+    const { id, depth } = stack.pop()!
+    if (depth > maxDepth) maxDepth = depth
+    for (const childId of index.childrenOf.get(id) ?? [])
+      stack.push({ id: childId, depth: depth + 1 })
+  }
+  return maxDepth + 1
+}
+
 export function areAllCollapsed(index: TraceIndex, collapsed: ReadonlySet<string>): boolean {
   if (index.childrenOf.size === 0) return false
   for (const id of index.childrenOf.keys()) {

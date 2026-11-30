@@ -131,7 +131,7 @@ export function RequestTrace({ row }: { row: ColumnSchema }) {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       <Trace.Root trace={trace}>
-        <Trace.Header className="border-b px-4 py-2 mt-2.5 gap-y-0.5">
+        <Trace.Header className="px-4 py-2 mt-2.5 gap-y-0.5">
           <AudioWaveformIcon size={14} className="shrink-0 text-foreground-lighter" />
           <Trace.Title />
           <Trace.Status />
@@ -142,10 +142,8 @@ export function RequestTrace({ row }: { row: ColumnSchema }) {
                 : `${unplacedCount} spans have no start time and are not shown`}
             </span>
           )}
-          <span className="ml-auto flex items-center gap-2 text-xs">
-            {startMs !== null && (
-              <span className="font-mono text-foreground-lighter">{formatDateTime(startMs)}</span>
-            )}
+          <span className="ml-auto flex items-center gap-2 text-xs text-foreground-lighter">
+            <span className="font-mono">{traceId}</span>
             {data.meta.partial && (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -158,17 +156,22 @@ export function RequestTrace({ row }: { row: ColumnSchema }) {
               </Tooltip>
             )}
           </span>
-          {/* basis-full wraps this onto its own line beneath the title */}
-          <span className="flex basis-full items-center gap-2 text-xs text-foreground-lighter">
-            {services.length > 0 && (
-              <>
-                <span>{services.join(', ')}</span>
-                <span aria-hidden>•</span>
-              </>
-            )}
-            <span className="font-mono">{traceId}</span>
-          </span>
         </Trace.Header>
+        <Trace.Summary>
+          {startMs !== null && (
+            <Trace.SummaryItem label="Trace Start">{formatDateTime(startMs)}</Trace.SummaryItem>
+          )}
+          <Trace.SummaryItem label="Duration">
+            <Trace.TotalDuration />
+          </Trace.SummaryItem>
+          <Trace.SummaryItem label="Services">{services.length}</Trace.SummaryItem>
+          <Trace.SummaryItem label="Depth">
+            <Trace.Depth />
+          </Trace.SummaryItem>
+          <Trace.SummaryItem label="Total Spans">
+            <Trace.SpanCount />
+          </Trace.SummaryItem>
+        </Trace.Summary>
         <Trace.Waterfall treeWidth={220} className="min-h-0 flex-1">
           <Trace.Ruler>
             <Trace.CollapseAll />

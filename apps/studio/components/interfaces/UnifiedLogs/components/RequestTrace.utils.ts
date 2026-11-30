@@ -49,6 +49,11 @@ function toSpanName(attributes: TraceSpan['attributes']): string {
  * whatever precision the ISO string carries past the 3rd decimal place as a fractional ms.
  */
 function parseStartMs(startTime: string): number {
+  // `Date.parse` only reliably follows the spec for ISO 8601 input — anything else falls back to
+  // lenient, engine-specific heuristics (e.g. `Date.parse('70')` silently returns a 1969 date
+  // instead of NaN). `start_time` is documented as ISO 8601, so reject anything that doesn't look
+  // like it up front rather than let a malformed value parse into a bogus near-epoch timestamp.
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(startTime)) return NaN
   const ms = Date.parse(startTime)
   if (Number.isNaN(ms)) return ms
   const subMsDigits = startTime.match(/\.\d{3}(\d+)/)?.[1]
@@ -126,8 +131,16 @@ export function toTraceData(traceId: string, response: UnifiedLogTraceSpansData)
   return { trace: { traceId, spans: breakCycles(placed) }, unplacedCount }
 }
 
-/** Absolute start of the earliest placed span, for the header. */
+// Spans position correctly relative to each other even when their shared absolute epoch is wrong
+// (e.g. a backend seconds-vs-milliseconds bug shifts every span by the same bogus offset — the
+// waterfall still reads fine, only the literal wall-clock date would be nonsense). Below this,
+// hide the absolute "Trace Start" reading rather than show something like a 1970 date; Supabase
+// didn't exist yet, so nothing this old is a real trace.
+const EARLIEST_PLAUSIBLE_START_MS = Date.UTC(2020, 0, 1)
+
+/** Absolute start of the earliest placed span, for the header. Null if implausibly old. */
 export function getTraceStartMs(trace: TraceData): number | null {
   if (trace.spans.length === 0) return null
-  return Math.min(...trace.spans.map((span) => span.startMs))
+  const startMs = Math.min(...trace.spans.map((span) => span.startMs))
+  return startMs >= EARLIEST_PLAUSIBLE_START_MS ? startMs : null
 }

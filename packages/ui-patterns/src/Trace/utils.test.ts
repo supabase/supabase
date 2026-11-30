@@ -15,6 +15,7 @@ import {
   formatMs,
   getSpanBounds,
   getTimingPlacement,
+  getTraceDepth,
   MAX_COLLAPSED_MARKS,
   niceTickStep,
   resizeWindow,
@@ -61,6 +62,28 @@ describe('buildTraceIndex', () => {
   it('slowestId is null when no span has finished', () => {
     expect(buildTraceIndex([span('a', 0, null)]).slowestId).toBeNull()
     expect(buildTraceIndex([]).slowestId).toBeNull()
+  })
+})
+
+describe('getTraceDepth', () => {
+  it('is 0 for an empty trace', () => {
+    expect(getTraceDepth(buildTraceIndex([]))).toBe(0)
+  })
+
+  it('is 1 for a single root with no children', () => {
+    expect(getTraceDepth(buildTraceIndex([span('a', 0, 10)]))).toBe(1)
+  })
+
+  it('counts the deepest chain, not just the longest sibling list', () => {
+    const spans = [
+      span('root', 0, 100),
+      span('a', 0, 50, 'root'),
+      span('b', 0, 50, 'root'),
+      span('c', 0, 50, 'root'),
+      span('a1', 0, 25, 'a'),
+      span('a2', 0, 25, 'a1'),
+    ]
+    expect(getTraceDepth(buildTraceIndex(spans))).toBe(4)
   })
 })
 

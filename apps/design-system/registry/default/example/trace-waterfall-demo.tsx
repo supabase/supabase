@@ -63,6 +63,17 @@ export default function TraceWaterfallDemo() {
           <Trace.Title />
           <Trace.Status />
         </Trace.Header>
+        <Trace.Summary>
+          <Trace.SummaryItem label="Duration">
+            <Trace.TotalDuration />
+          </Trace.SummaryItem>
+          <Trace.SummaryItem label="Depth">
+            <Trace.Depth />
+          </Trace.SummaryItem>
+          <Trace.SummaryItem label="Total Spans">
+            <Trace.SpanCount />
+          </Trace.SummaryItem>
+        </Trace.Summary>
         <Trace.Waterfall treeWidth={220} className="h-64">
           <Trace.Minimap />
           <Trace.Ruler>

@@ -109,6 +109,18 @@ describe('toTraceData', () => {
     expect(unplacedCount).toBe(1)
   })
 
+  // `Date.parse` falls back to lenient, non-ISO heuristics for input like this (e.g. returning a
+  // 1969 date instead of NaN) — these must be rejected up front rather than silently placed at a
+  // bogus near-epoch instant.
+  test.each(['70', '0', '1764500000', ''])(
+    'treats the non-ISO start time %j as unparseable rather than a bogus epoch date',
+    (start_time) => {
+      const { trace, unplacedCount } = toTraceData('t', response([span({ id: 'a', start_time })]))
+      expect(trace.spans).toEqual([])
+      expect(unplacedCount).toBe(1)
+    }
+  )
+
   test('cuts the back-edge of a parent cycle so one span becomes a root', () => {
     const { trace } = toTraceData(
       't',
@@ -196,6 +208,20 @@ describe('getTraceStartMs', () => {
 
   test('is null for an empty trace', () => {
     expect(getTraceStartMs({ traceId: 't', spans: [] })).toBeNull()
+  })
+
+  // A shared backend offset bug (e.g. seconds mistaken for milliseconds) shifts every span's
+  // absolute start by the same bogus amount while their relative spacing stays correct — the
+  // waterfall itself is unaffected, but the literal wall-clock date would read as 1970.
+  test('is null when the earliest start predates Supabase, rather than a bogus 1970 date', () => {
+    const { trace } = toTraceData(
+      't',
+      response([
+        span({ id: 'a', start_time: '1970-01-21T19:46:57.000Z' }),
+        span({ id: 'b', start_time: '1970-01-21T19:46:59.130Z', parent_span_id: 'a' }),
+      ])
+    )
+    expect(getTraceStartMs(trace)).toBeNull()
   })
 })
 

@@ -1,5 +1,16 @@
 import { Bar, CollapsedChildren, Markers, Timing } from './Bar'
-import { CollapseAll, Header, ResetZoom, Status, Title } from './Header'
+import {
+  CollapseAll,
+  Depth,
+  Header,
+  ResetZoom,
+  SpanCount,
+  Status,
+  Summary,
+  SummaryItem,
+  Title,
+  TotalDuration,
+} from './Header'
 import { Inspector } from './Inspector'
 import { Minimap } from './Minimap'
 import { Cell, Duration, Lane, Rows } from './Rows'
@@ -27,6 +38,11 @@ export const Trace = {
   Status,
   CollapseAll,
   ResetZoom,
+  Summary,
+  SummaryItem,
+  TotalDuration,
+  SpanCount,
+  Depth,
 }
 
 export { useView } from './Trace'
