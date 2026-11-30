@@ -107,16 +107,16 @@ const PanelActionButton = ({
 )
 
 /** Maps a query to the loading/error props of an AddonRow. Failed reads without cached data are errors, not empty results */
-const getReadState = (query: {
-  isPending: boolean
-  isError: boolean
-  data: unknown
-  refetch: () => unknown
-}) => ({
+const getReadState = (query: { isPending: boolean; isError: boolean; data: unknown }) => ({
   isLoading: query.isPending,
-  error:
-    query.isError && query.data === undefined ? { onRetry: () => void query.refetch() } : undefined,
+  isError: query.isError && query.data === undefined,
 })
+
+/** Monthly price line for an add-on that isn't enabled. Undefined when no paid variant exists, so no placeholder price renders */
+const getLowestPriceDetail = (lowestPrice: number | undefined, prefix = '') =>
+  lowestPrice !== undefined && lowestPrice > 0
+    ? `${prefix}${formatCurrency(lowestPrice)} / month`
+    : undefined
 
 const FREE_PLAN_REASON = 'Upgrade to Pro to configure add-ons'
 
@@ -225,7 +225,7 @@ export const Addons = () => {
   const isPipelinesNotConfigured =
     pipelinesQuery.isError && isPipelinesNotConfiguredError(pipelinesQuery.error)
   const pipelinesReadState = isPipelinesNotConfigured
-    ? { isLoading: false, error: undefined }
+    ? { isLoading: false, isError: false }
     : getReadState(pipelinesQuery)
 
   const advancedDiskEnabled = isAdvancedDiskEnabled(diskData?.attributes)
@@ -378,9 +378,11 @@ export const Addons = () => {
           docsUrl={`${DOCS_URL}/guides/platform/ipv4-address`}
           isEnabled={ipv4Enabled}
           status={ipv4Enabled ? 'Enabled' : undefined}
-          detail={`${ipv4Enabled ? '' : 'from '}${formatCurrency(
-            ipv4Enabled ? ipv4.variant.price : lowestIpv4Price
-          )} / month`}
+          detail={
+            ipv4Enabled
+              ? `${formatCurrency(ipv4.variant.price)} / month`
+              : getLowestPriceDetail(lowestIpv4Price, 'from ')
+          }
           action={
             <PanelActionButton
               label="Configure"
@@ -403,9 +405,11 @@ export const Addons = () => {
           docsUrl={`${DOCS_URL}/guides/platform/custom-domains`}
           isEnabled={customDomainEnabled}
           status={customDomainEnabled ? 'Enabled' : undefined}
-          detail={`${formatCurrency(
-            customDomainEnabled ? customDomain.variant.price : lowestCustomDomainPrice
-          )} / month`}
+          detail={
+            customDomainEnabled
+              ? `${formatCurrency(customDomain.variant.price)} / month`
+              : getLowestPriceDetail(lowestCustomDomainPrice)
+          }
           action={
             <PanelActionButton
               label="Configure"
@@ -489,7 +493,7 @@ export const Addons = () => {
             detail={
               pitrEnabled
                 ? `${formatCurrency(pitr.variant.price)} / month`
-                : `from ${formatCurrency(lowestPitrPrice)} / month`
+                : getLowestPriceDetail(lowestPitrPrice, 'from ')
             }
             action={
               <PanelActionButton

@@ -1,5 +1,5 @@
 import { ReactNode } from 'react'
-import { Button, cn } from 'ui'
+import { cn } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { DocsButton } from '@/components/ui/DocsButton'
@@ -19,8 +19,8 @@ interface AddonRowProps {
   action: ReactNode
   /** Shows a placeholder instead of status and detail while the add-on state is loading */
   isLoading?: boolean
-  /** Shows a failure message with a retry button instead of status and detail */
-  error?: { onRetry: () => void }
+  /** Shows a failure message instead of status and detail */
+  isError?: boolean
 }
 
 const AddonDetail = ({ detail }: { detail: string }) => {
@@ -46,47 +46,44 @@ export const AddonRow = ({
   detail,
   action,
   isLoading = false,
-  error,
+  isError = false,
 }: AddonRowProps) => {
   return (
-    <div className="flex items-center gap-3 border-b px-4 py-3 text-sm last:border-b-0">
-      <div
-        aria-hidden="true"
-        className={cn(
-          'flex size-8 shrink-0 items-center justify-center rounded-lg border',
-          isEnabled
-            ? 'border-brand-400 bg-brand-200 text-brand-600'
-            : 'bg-surface-100 text-foreground-light'
-        )}
-      >
-        {icon}
+    <div className="flex flex-col gap-3 border-b px-4 py-3 text-sm last:border-b-0 sm:flex-row sm:items-center">
+      <div className="flex flex-1 items-start gap-3 sm:items-center">
+        <div
+          aria-hidden="true"
+          className={cn(
+            'flex size-8 shrink-0 items-center justify-center rounded-lg border',
+            isEnabled
+              ? 'border-brand-400 bg-brand-200 text-brand-600'
+              : 'bg-surface-100 text-foreground-light'
+          )}
+        >
+          {icon}
+        </div>
+        <div className="flex-1 space-y-0.5">
+          <div className="text-foreground">{title}</div>
+          <p className="m-0 text-foreground-light">{description}</p>
+        </div>
       </div>
-      <div className="flex-1 space-y-0.5">
-        <div className="text-foreground">{title}</div>
-        <p className="m-0 text-foreground-light">{description}</p>
-      </div>
-      <div className="text-right">
-        {isLoading && <ShimmeringLoader className="w-24 py-2.5" />}
-        {!isLoading && error && (
-          <div className="flex items-center justify-end gap-2 text-foreground-lighter">
-            <span>Failed to load</span>
-            <Button variant="outline" size="tiny" onClick={error.onRetry}>
-              Retry
-            </Button>
-          </div>
-        )}
-        {!isLoading && !error && (
-          <>
-            <div className={cn(isEnabled ? 'text-foreground' : 'text-foreground-lighter')}>
-              {status}
-            </div>
-            {detail && <AddonDetail detail={detail} />}
-          </>
-        )}
-      </div>
-      <div className="ml-3 flex items-center justify-end gap-2">
-        <DocsButton iconOnly href={docsUrl} topic={title} />
-        {action}
+      <div className="flex items-center justify-between gap-3 pl-11 sm:justify-end sm:pl-0">
+        <div className="sm:text-right">
+          {isLoading && <ShimmeringLoader className="w-24 py-2.5" />}
+          {!isLoading && isError && <span className="text-foreground-lighter">Failed to load</span>}
+          {!isLoading && !isError && (
+            <>
+              <div className={cn(isEnabled ? 'text-foreground' : 'text-foreground-lighter')}>
+                {status}
+              </div>
+              {detail && <AddonDetail detail={detail} />}
+            </>
+          )}
+        </div>
+        <div className="flex items-center justify-end gap-2 sm:ml-3">
+          <DocsButton iconOnly href={docsUrl} topic={title} />
+          {action}
+        </div>
       </div>
     </div>
   )
