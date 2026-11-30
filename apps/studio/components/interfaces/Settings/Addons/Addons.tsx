@@ -71,15 +71,13 @@ import { DOCS_URL } from '@/lib/constants'
 import { formatCurrency, getDatabaseMajorVersion, getSemanticVersion } from '@/lib/helpers'
 import { useAddonsPagePanel } from '@/state/addons-page'
 
-type ActionLabel = 'Configure' | 'Enable'
-
 const ADDON_GROUPS = ['Networking', 'Database', 'Observability', 'Auth'] as const
 
 type AddonEntry = {
   id: string
   group: (typeof ADDON_GROUPS)[number]
   isEnabled: boolean
-  render: (actionLabel: ActionLabel) => ReactElement
+  render: () => ReactElement
 }
 
 const docsLink = (path: string) => (
@@ -93,7 +91,7 @@ const PanelActionButton = ({
   disabledReason,
   onClick,
 }: {
-  label: ActionLabel
+  label: string
   disabledReason?: string
   onClick: () => void
 }) => (
@@ -111,11 +109,9 @@ const FREE_PLAN_REASON = 'Upgrade to Pro to configure add-ons'
 
 /** Link-style action button that renders as a disabled button when the add-on can't be configured */
 const ActionLinkButton = ({
-  label,
   isDisabled,
   children,
 }: {
-  label: ActionLabel
   isDisabled: boolean
   children: ReactElement
 }) => {
@@ -126,7 +122,7 @@ const ActionLinkButton = ({
         disabled
         tooltip={{ content: { side: 'bottom', text: FREE_PLAN_REASON } }}
       >
-        {label}
+        Configure
       </ButtonTooltip>
     )
   }
@@ -353,7 +349,7 @@ export const Addons = () => {
       id: 'ipv4',
       group: 'Networking',
       isEnabled: ipv4Enabled,
-      render: (actionLabel) => (
+      render: () => (
         <AddonRow
           icon={<GlobeIcon size={16} strokeWidth={1.5} />}
           title="Dedicated IPv4 address"
@@ -366,7 +362,7 @@ export const Addons = () => {
           )} / month`}
           action={
             <PanelActionButton
-              label={actionLabel}
+              label="Configure"
               disabledReason={getDisabledReason(canOpenIPv4 ? undefined : ipv4DisabledReason)}
               onClick={() => setPanel('ipv4')}
             />
@@ -378,7 +374,7 @@ export const Addons = () => {
       id: 'custom-domain',
       group: 'Networking',
       isEnabled: customDomainEnabled,
-      render: (actionLabel) => (
+      render: () => (
         <AddonRow
           icon={<LinkIcon size={16} strokeWidth={1.5} />}
           title="Custom domain"
@@ -391,7 +387,7 @@ export const Addons = () => {
           )} / month`}
           action={
             <PanelActionButton
-              label={actionLabel}
+              label="Configure"
               disabledReason={getDisabledReason(
                 canOpenCustomDomain ? undefined : customDomainDisabledReason
               )}
@@ -405,7 +401,7 @@ export const Addons = () => {
       id: 'compute',
       group: 'Database',
       isEnabled: computeEnabled,
-      render: (actionLabel) => (
+      render: () => (
         <AddonRow
           icon={<CpuIcon size={16} strokeWidth={1.5} />}
           title="Compute size"
@@ -415,13 +411,13 @@ export const Addons = () => {
           status={computeEnabled ? (getComputeSizeLabel(computeSize) ?? 'Enabled') : undefined}
           detail={computeDetail}
           action={
-            <ActionLinkButton label={actionLabel} isDisabled={isFreePlan}>
+            <ActionLinkButton isDisabled={isFreePlan}>
               <Link
                 to="/project/$ref/settings/infrastructure"
                 params={{ ref: projectRef ?? '' }}
                 hash="compute"
               >
-                {actionLabel}
+                Configure
               </Link>
             </ActionLinkButton>
           }
@@ -432,7 +428,7 @@ export const Addons = () => {
       id: 'read-replicas',
       group: 'Database',
       isEnabled: replicaCount > 0,
-      render: (actionLabel) => (
+      render: () => (
         <AddonRow
           icon={<CopyIcon size={16} strokeWidth={1.5} />}
           title="Read replicas"
@@ -444,13 +440,13 @@ export const Addons = () => {
           }
           detail="Billed per replica"
           action={
-            <ActionLinkButton label={actionLabel} isDisabled={isFreePlan}>
+            <ActionLinkButton isDisabled={isFreePlan}>
               <Link
                 to="/project/$ref/settings/infrastructure"
                 params={{ ref: projectRef ?? '' }}
                 hash="read-replicas"
               >
-                {actionLabel}
+                Configure
               </Link>
             </ActionLinkButton>
           }
@@ -461,7 +457,7 @@ export const Addons = () => {
       id: 'pitr',
       group: 'Database',
       isEnabled: pitrEnabled,
-      render: (actionLabel) => (
+      render: () => (
         <>
           <AddonRow
             icon={<HistoryIcon size={16} strokeWidth={1.5} />}
@@ -477,7 +473,7 @@ export const Addons = () => {
             }
             action={
               <PanelActionButton
-                label={actionLabel}
+                label="Configure"
                 disabledReason={getDisabledReason(canOpenPITR ? undefined : pitrDisabledReason)}
                 onClick={() => setPanel('pitr')}
               />
@@ -491,7 +487,7 @@ export const Addons = () => {
       id: 'advanced-disk',
       group: 'Database',
       isEnabled: advancedDiskEnabled,
-      render: (actionLabel) => (
+      render: () => (
         <AddonRow
           icon={<HardDriveIcon size={16} strokeWidth={1.5} />}
           title="Advanced Disk"
@@ -501,13 +497,13 @@ export const Addons = () => {
           status={!isLoadingDisk && advancedDiskEnabled ? 'Enabled' : undefined}
           detail={getAdvancedDiskDetail(diskData?.attributes)}
           action={
-            <ActionLinkButton label={actionLabel} isDisabled={isFreePlan}>
+            <ActionLinkButton isDisabled={isFreePlan}>
               <Link
                 to="/project/$ref/settings/infrastructure"
                 params={{ ref: projectRef ?? '' }}
                 hash="advanced"
               >
-                {actionLabel}
+                Configure
               </Link>
             </ActionLinkButton>
           }
@@ -518,7 +514,7 @@ export const Addons = () => {
       id: 'pipelines',
       group: 'Database',
       isEnabled: pipelineCount > 0,
-      render: (actionLabel) => (
+      render: () => (
         <AddonRow
           icon={<WorkflowIcon size={16} strokeWidth={1.5} />}
           title="Pipelines"
@@ -532,9 +528,9 @@ export const Addons = () => {
           }
           detail={PIPELINES_PRICE_LABEL}
           action={
-            <ActionLinkButton label={actionLabel} isDisabled={isFreePlan}>
+            <ActionLinkButton isDisabled={isFreePlan}>
               <Link to="/project/$ref/database/pipelines" params={{ ref: projectRef ?? '' }}>
-                {actionLabel}
+                Configure
               </Link>
             </ActionLinkButton>
           }
@@ -545,7 +541,7 @@ export const Addons = () => {
       id: 'log-drains',
       group: 'Observability',
       isEnabled: logDrainCount > 0,
-      render: (actionLabel) => (
+      render: () => (
         <AddonRow
           icon={<ScrollTextIcon size={16} strokeWidth={1.5} />}
           title="Log drains"
@@ -559,9 +555,9 @@ export const Addons = () => {
           }
           detail={LOG_DRAIN_PRICE_LABEL}
           action={
-            <ActionLinkButton label={actionLabel} isDisabled={isFreePlan}>
+            <ActionLinkButton isDisabled={isFreePlan}>
               <Link to="/project/$ref/settings/log-drains" params={{ ref: projectRef ?? '' }}>
-                {actionLabel}
+                Configure
               </Link>
             </ActionLinkButton>
           }
@@ -572,7 +568,7 @@ export const Addons = () => {
       id: 'sms-mfa',
       group: 'Auth',
       isEnabled: smsMfaEnabled,
-      render: (actionLabel) => (
+      render: () => (
         <AddonRow
           icon={<MessageSquareLockIcon size={16} strokeWidth={1.5} />}
           title="Advanced Multi-Factor Auth - SMS"
@@ -582,9 +578,9 @@ export const Addons = () => {
           status={!isLoadingAuthConfig && smsMfaEnabled ? 'Enabled' : undefined}
           detail={SMS_MFA_PRICE_LABEL}
           action={
-            <ActionLinkButton label={actionLabel} isDisabled={isFreePlan}>
+            <ActionLinkButton isDisabled={isFreePlan}>
               <Link to="/project/$ref/auth/mfa" params={{ ref: projectRef ?? '' }} hash="sms-mfa">
-                {actionLabel}
+                Configure
               </Link>
             </ActionLinkButton>
           }
@@ -656,7 +652,7 @@ export const Addons = () => {
               <AddonGroup label="Active">
                 <ResourceList>
                   {activeEntries.map((entry) => (
-                    <Fragment key={entry.id}>{entry.render('Configure')}</Fragment>
+                    <Fragment key={entry.id}>{entry.render()}</Fragment>
                   ))}
                 </ResourceList>
               </AddonGroup>
@@ -671,7 +667,7 @@ export const Addons = () => {
                 <AddonGroup key={group} label={`Available · ${group}`}>
                   <ResourceList>
                     {availableEntries.map((entry) => (
-                      <Fragment key={entry.id}>{entry.render('Enable')}</Fragment>
+                      <Fragment key={entry.id}>{entry.render()}</Fragment>
                     ))}
                   </ResourceList>
                 </AddonGroup>
