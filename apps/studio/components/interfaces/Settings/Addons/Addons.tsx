@@ -24,6 +24,7 @@ import {
   PageSectionTitle,
 } from 'ui-patterns/PageSection'
 
+import { formatRoundedCurrency } from '../../Organization/BillingSettings/Subscription/PlanChangeSummary.utils'
 import { AddonCategory, AddonRow } from './AddonRow'
 import {
   countReadReplicas,
@@ -48,6 +49,7 @@ import {
   getAddons,
   subscriptionHasHipaaAddon,
 } from '@/components/interfaces/Billing/Subscription/Subscription.utils'
+import { getMonthlyComputePrice } from '@/components/interfaces/Project/ResumeProjectCost.utils'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -71,7 +73,7 @@ import {
   useIsProjectActive,
   useSelectedProjectQuery,
 } from '@/hooks/misc/useSelectedProject'
-import { getComputeCpuLabel, getComputeSizeLabel } from '@/lib/compute-labels'
+import { getComputeSizeLabel } from '@/lib/compute-labels'
 import { DOCS_URL } from '@/lib/constants'
 import { formatCurrency, getDatabaseMajorVersion, getSemanticVersion } from '@/lib/helpers'
 import { useAddonsPagePanel } from '@/state/addons-page'
@@ -220,17 +222,10 @@ export const Addons = () => {
   const lowestIpv4Price = getLowestPaidPrice(availableAddons, 'ipv4')
   const lowestCustomDomainPrice = getLowestPaidPrice(availableAddons, 'custom_domain')
   const lowestPitrPrice = getLowestPaidPrice(availableAddons, 'pitr')
-  const computeMeta = availableAddons
-    .find((addon) => addon.type === 'compute_instance')
-    ?.variants.find((variant) => variant.identifier === computeSize)?.meta
-  const computeDetail = computeEnabled
-    ? [
-        computeSize ? getComputeCpuLabel(computeSize, computeMeta?.cpu_cores) : undefined,
-        computeMeta?.memory_gb ? `${computeMeta.memory_gb} GB` : undefined,
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    : 'Provision based'
+  const computeDetail =
+    computeEnabled && computeInstance
+      ? `${formatRoundedCurrency(getMonthlyComputePrice(computeInstance.variant))} / month`
+      : 'Provision based'
   const smsMfaEnabled =
     authConfig?.MFA_PHONE_ENROLL_ENABLED === true || authConfig?.MFA_PHONE_VERIFY_ENABLED === true
 
@@ -415,7 +410,9 @@ export const Addons = () => {
           description="Choose the CPU and memory available to your database."
           docsUrl={`${DOCS_URL}/guides/platform/compute-and-disk`}
           isEnabled={computeEnabled}
-          status={computeEnabled ? (getComputeSizeLabel(computeSize) ?? 'Enabled') : undefined}
+          status={
+            computeEnabled ? `${getComputeSizeLabel(computeSize) ?? 'Custom'} Compute` : undefined
+          }
           detail={computeDetail}
           action={
             <ActionLinkButton isDisabled={isFreePlan}>
