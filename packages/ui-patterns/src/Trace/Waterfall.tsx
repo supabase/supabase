@@ -175,7 +175,7 @@ export function Ruler({ className, children, ...props }: ComponentProps<'div'>) 
     <div
       data-trace-ruler
       className={cn(
-        'flex h-(--trace-ruler-height) shrink-0 divide-x divide-default border-b border-default bg-surface-200',
+        'flex h-(--trace-ruler-height) shrink-0 border-b border-default bg-surface-200',
         className
       )}
       {...props}
@@ -196,7 +196,7 @@ export function Ruler({ className, children, ...props }: ComponentProps<'div'>) 
             data-trace-tick
             className={cn(
               'absolute inset-y-0',
-              tick.fraction > 0 && 'border-l border-strong',
+              tick.fraction > 0 && 'border-l border-muted',
               !isZoomed && LIVE_GROWTH_TRANSITION
             )}
             style={{ left: `${tick.fraction * 100}%` }}
