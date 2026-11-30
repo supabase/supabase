@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { unescapeNewlines } from './AuthProvidersForm.utils'
+import { getNormalizedMultilineValues, unescapeNewlines } from './AuthProvidersForm.utils'
 
 describe('unescapeNewlines', () => {
   it('converts a literal \\n escape sequence to a real newline', () => {
@@ -33,5 +33,59 @@ describe('unescapeNewlines', () => {
 
   it('converts a string that is only a literal \\n', () => {
     expect(unescapeNewlines('\\n')).toEqual('\n')
+  })
+
+  it('preserves a literal \\n escape inside a template expression', () => {
+    expect(unescapeNewlines('{{ printf "%s\\n" .Code }}')).toEqual('{{ printf "%s\\n" .Code }}')
+  })
+
+  it('converts plain-text \\n escapes but preserves them inside template expressions', () => {
+    expect(unescapeNewlines('Your code is {{ .Code }}\\n{{ printf "%s\\n" .Code }}')).toEqual(
+      'Your code is {{ .Code }}\n{{ printf "%s\\n" .Code }}'
+    )
+  })
+
+  it('preserves literal \\n escapes in an unclosed template expression', () => {
+    expect(unescapeNewlines('Your code is {{ printf "%s\\n" .Code')).toEqual(
+      'Your code is {{ printf "%s\\n" .Code'
+    )
+  })
+
+  it('preserves literal \\n escapes across multiple template expressions', () => {
+    expect(unescapeNewlines('{{ printf "%s\\n" .Code }}\\n{{ printf "%s\\n" .Code }}')).toEqual(
+      '{{ printf "%s\\n" .Code }}\n{{ printf "%s\\n" .Code }}'
+    )
+  })
+})
+
+describe('getNormalizedMultilineValues', () => {
+  const properties = {
+    SMS_TEMPLATE: { type: 'multiline-string' },
+    SMS_MESSAGE: { type: 'string' },
+    SMS_AUTOCONFIRM: { type: 'boolean' },
+  }
+
+  it('returns multiline-string fields whose stored value contains literal \\n escapes', () => {
+    expect(
+      getNormalizedMultilineValues(
+        { SMS_TEMPLATE: 'Your code is {{ .Code }}\\nThanks', SMS_MESSAGE: 'hi\\nthere' },
+        properties
+      )
+    ).toEqual({ SMS_TEMPLATE: 'Your code is {{ .Code }}\nThanks' })
+  })
+
+  it('returns an empty object when no multiline-string value needs normalizing', () => {
+    expect(
+      getNormalizedMultilineValues(
+        { SMS_TEMPLATE: 'Your code is {{ .Code }}\nThanks', SMS_MESSAGE: 'hi\\nthere' },
+        properties
+      )
+    ).toEqual({})
+  })
+
+  it('ignores non-string multiline-string values', () => {
+    expect(
+      getNormalizedMultilineValues({ SMS_TEMPLATE: true, SMS_MESSAGE: 'hi' }, properties)
+    ).toEqual({})
   })
 })

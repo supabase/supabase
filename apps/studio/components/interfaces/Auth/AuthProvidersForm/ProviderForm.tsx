@@ -24,7 +24,7 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { NO_REQUIRED_CHARACTERS } from '../Auth.constants'
 import { AuthAlert } from './AuthAlert'
 import type { Provider } from './AuthProvidersForm.types'
-import { unescapeNewlines } from './AuthProvidersForm.utils'
+import { getNormalizedMultilineValues } from './AuthProvidersForm.utils'
 import FormField from './FormField'
 import { Markdown } from '@/components/interfaces/Markdown'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -108,17 +108,15 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
             values[key] = !(config as any)[key]
           } else {
             const configValue = (config as any)[key]
-            let value: string | boolean = configValue
+            const value: string | boolean = configValue
               ? configValue
               : provider.properties[key].type === 'boolean'
                 ? false
                 : ''
-            // Stored multiline values (e.g. the SMS template) can contain literal
-            // `\n` escape sequences; convert them to real newlines so the textarea
-            // displays them correctly (required for WebOTP-compatible SMS templates).
-            if (provider.properties[key].type === 'multiline-string' && typeof value === 'string') {
-              value = unescapeNewlines(value)
-            }
+            // Keep the stored value as the baseline, including literal `\n`
+            // escape sequences in multiline values. The display conversion to
+            // real newlines is applied (and marked dirty) when the form opens,
+            // so the conversion can be saved without another edit.
             values[key] = value
           }
         }
@@ -155,7 +153,9 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
         onSuccess: (newValues) => {
           setOpen(false)
           setUrlProvider(null)
-          form.reset(getValuesForProvider(newValues))
+          const values = getValuesForProvider(newValues)
+          form.reset(values)
+          markNormalizedMultilineFieldsDirty(values)
           toast.success('Successfully updated settings')
         },
       }
@@ -182,11 +182,27 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
     shouldUnregister: false,
   })
 
+  // Stored multiline values (e.g. the SMS template) can contain literal `\n`
+  // escape sequences; show them as real newlines in the textarea, but keep the
+  // stored value as the baseline so the field is marked dirty and the
+  // conversion can be saved without another edit.
+  const markNormalizedMultilineFieldsDirty = useCallback(
+    (values: { [x: string]: string | boolean }) => {
+      Object.entries(getNormalizedMultilineValues(values, provider.properties)).forEach(
+        ([key, normalized]) => {
+          form.setValue(key, normalized, { shouldDirty: true, shouldValidate: true })
+        }
+      )
+    },
+    [form, provider]
+  )
+
   useEffect(() => {
     if (open) {
       form.reset(INITIAL_VALUES)
+      if (INITIAL_VALUES) markNormalizedMultilineFieldsDirty(INITIAL_VALUES)
     }
-  }, [open, form, INITIAL_VALUES])
+  }, [open, form, INITIAL_VALUES, markNormalizedMultilineFieldsDirty])
   const formId = useId()
 
   return (
