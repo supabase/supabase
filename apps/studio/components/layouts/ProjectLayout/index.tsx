@@ -184,6 +184,8 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
     } = useMobileSheet()
 
     const pathname = getPathnameWithoutQuery(router.asPath, router.pathname)
+    const hashIndex = router.asPath.indexOf('#')
+    const hasHash = hashIndex !== -1 && hashIndex < router.asPath.length - 1
     const isIssuesInboxEnabled = useFlag('issuesInbox')
     const sectionKey = getSectionKeyFromPathname(pathname)
     const currentSectionKey =
@@ -296,8 +298,9 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
     ])
 
     useLayoutEffect(() => {
+      if (hasHash) return
       mainScrollContainer?.scrollTo({ top: 0, left: 0 })
-    }, [pathname, mainScrollContainer])
+    }, [pathname, hasHash, mainScrollContainer])
 
     return (
       <>

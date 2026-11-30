@@ -24,6 +24,10 @@ export function getRouter() {
     routeTree,
     context,
     scrollRestoration: true,
+    // Hash scrolling is handled centrally by `HashScrollController` in `routes/__root.tsx`,
+    // which supports async-mounted sections, layout shifts, and reduced-motion preferences,
+    // and avoids re-scrolling when nuqs search-param updates preserve the current hash.
+    defaultHashScrollIntoView: false,
     defaultPreload: 'intent',
     // Next-style search params (plain strings, repeated keys → arrays)
     // instead of TanStack's JSON defaults, which coerce "2"→2/"true"→true

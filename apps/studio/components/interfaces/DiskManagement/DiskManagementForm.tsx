@@ -425,26 +425,6 @@ export function DiskManagementForm({
     recommendedCompute,
   ])
 
-  // Deep links from billing / UpgradePlanButton / the add-ons page (#compute, #advanced).
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    const { hash } = window.location
-    if (hash !== '#compute' && hash !== '#advanced') return
-
-    const timeoutId = setTimeout(() => {
-      const target =
-        hash === '#compute' ? computeSettingsRef.current : document.getElementById('advanced')
-      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      target?.scrollIntoView({
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-        block: 'start',
-      })
-    }, 100)
-
-    return () => clearTimeout(timeoutId)
-    // isAws gates AdvancedSection, so re-check the #advanced target once it mounts
-  }, [isAws])
-
   useEffect(() => {
     const fieldErrors = Object.keys(errors)
     if (fieldErrors.length === 0) return

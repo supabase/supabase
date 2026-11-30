@@ -8,19 +8,24 @@ import { ProjectLayout } from './index'
 import type { MobileMenuContentProps } from './LayoutHeader/MobileMenuContent'
 import { STUDIO_PAGE_TITLE_SEPARATOR } from '@/lib/page-title'
 
-const { mockRouter, mockSetSelectedDatabaseId, mockSetMobileMenuOpen, mockViewport } = vi.hoisted(
-  () => ({
-    mockRouter: {
-      pathname: '/project/[ref]/observability/query-performance',
-      asPath: '/project/default/observability/query-performance',
-      push: vi.fn(),
-      replace: vi.fn(),
-    },
-    mockSetSelectedDatabaseId: vi.fn(),
-    mockSetMobileMenuOpen: vi.fn(),
-    mockViewport: { isMobile: false },
-  })
-)
+const {
+  mockRouter,
+  mockSetSelectedDatabaseId,
+  mockSetMobileMenuOpen,
+  mockViewport,
+  mockMainScrollContainer,
+} = vi.hoisted(() => ({
+  mockRouter: {
+    pathname: '/project/[ref]/observability/query-performance',
+    asPath: '/project/default/observability/query-performance',
+    push: vi.fn(),
+    replace: vi.fn(),
+  },
+  mockSetSelectedDatabaseId: vi.fn(),
+  mockSetMobileMenuOpen: vi.fn(),
+  mockViewport: { isMobile: false },
+  mockMainScrollContainer: { current: null as { scrollTo: ReturnType<typeof vi.fn> } | null },
+}))
 
 const {
   mockAddBanner,
@@ -109,7 +114,7 @@ vi.mock('../editors/EditorsLayout.hooks', () => ({
 }))
 
 vi.mock('../MainScrollContainerContext', () => ({
-  useMainScrollContainer: () => null,
+  useMainScrollContainer: () => mockMainScrollContainer.current,
   useSetMainScrollContainer: () => () => {},
 }))
 
@@ -280,6 +285,7 @@ const renderLayout = () =>
 describe('ProjectLayout title', () => {
   beforeEach(() => {
     mockViewport.isMobile = false
+    mockMainScrollContainer.current = null
     mockRouter.pathname = '/project/[ref]/observability/query-performance'
     mockRouter.asPath = '/project/default/observability/query-performance'
     document.title = ''
@@ -428,6 +434,28 @@ describe('ProjectLayout title', () => {
     renderLayout()
 
     expect(screen.queryByText('Project paused')).not.toBeInTheDocument()
+  })
+
+  it('resets main scroll container to the top when navigating without a hash', () => {
+    const scrollTo = vi.fn()
+    mockMainScrollContainer.current = { scrollTo }
+    mockRouter.pathname = '/project/[ref]/auth/mfa'
+    mockRouter.asPath = '/project/default/auth/mfa'
+
+    renderLayout()
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0 })
+  })
+
+  it('does not reset main scroll container to the top when a hash fragment is present', () => {
+    const scrollTo = vi.fn()
+    mockMainScrollContainer.current = { scrollTo }
+    mockRouter.pathname = '/project/[ref]/auth/mfa'
+    mockRouter.asPath = '/project/default/auth/mfa#sms-mfa'
+
+    renderLayout()
+
+    expect(scrollTo).not.toHaveBeenCalled()
   })
 })
 

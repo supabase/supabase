@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useParams } from 'common'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -143,21 +143,6 @@ export const PhoneMfaForm = ({
       phoneForm.handleSubmit(onSubmitPhoneForm)()
     }
   }
-
-  // Deep link from the add-ons page (#sms-mfa)
-  useEffect(() => {
-    if (window.location.hash !== '#sms-mfa') return
-
-    const timeoutId = setTimeout(() => {
-      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      document.getElementById('sms-mfa')?.scrollIntoView({
-        behavior: prefersReducedMotion ? 'instant' : 'smooth',
-        block: 'start',
-      })
-    }, 100)
-
-    return () => clearTimeout(timeoutId)
-  }, [])
 
   return (
     <>
