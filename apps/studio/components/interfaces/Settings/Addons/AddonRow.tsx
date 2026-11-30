@@ -2,12 +2,15 @@ import { ReactNode } from 'react'
 import { Button, cn } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { DocsButton } from '@/components/ui/DocsButton'
+import { ResourceList } from '@/components/ui/Resource/ResourceList'
+
 interface AddonRowProps {
   icon: ReactNode
   title: string
   description: string
-  /** Muted text after the description, usually a docs link */
-  descriptionAction?: ReactNode
+  /** Opens in a new tab from a Docs button next to the action */
+  docsUrl: string
   isEnabled: boolean
   /** Short state shown on the right, e.g. "Disabled", "Small", "2 active". Hidden while loading */
   status?: string
@@ -37,7 +40,7 @@ export const AddonRow = ({
   icon,
   title,
   description,
-  descriptionAction,
+  docsUrl,
   isEnabled,
   status,
   detail,
@@ -60,9 +63,7 @@ export const AddonRow = ({
       </div>
       <div className="flex-1 space-y-0.5">
         <div className="text-foreground">{title}</div>
-        <p className="m-0 text-foreground-light">
-          {description} {descriptionAction}
-        </p>
+        <p className="m-0 text-foreground-light">{description}</p>
       </div>
       <div className="text-right">
         {isLoading && <ShimmeringLoader className="w-24 py-2.5" />}
@@ -83,21 +84,24 @@ export const AddonRow = ({
           </>
         )}
       </div>
-      <div className="flex min-w-[60px] justify-end">{action}</div>
+      <div className="ml-3 flex items-center justify-end gap-2">
+        <DocsButton iconOnly href={docsUrl} topic={title} />
+        {action}
+      </div>
     </div>
   )
 }
 
-interface AddonGroupProps {
+interface AddonCategoryProps {
   label: string
   children: ReactNode
 }
 
-export const AddonGroup = ({ label, children }: AddonGroupProps) => (
-  <section className="mt-6 first:mt-0">
-    <h3 className="mb-3 font-mono text-xs uppercase tracking-wider text-foreground-lighter">
+export const AddonCategory = ({ label, children }: AddonCategoryProps) => (
+  <ResourceList>
+    <h3 className="heading-meta flex h-9 items-center border-b bg-surface-75 px-4 text-foreground-lighter">
       {label}
     </h3>
     {children}
-  </section>
+  </ResourceList>
 )

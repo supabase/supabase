@@ -46,3 +46,15 @@ test('clicking does not bubble to a clickable parent', async () => {
 
   expect(onParentClick).not.toHaveBeenCalled()
 })
+
+test('icon-only keeps the topic in the accessible name and still tracks clicks', async () => {
+  const user = userEvent.setup()
+  customRender(<DocsButton iconOnly href="https://supabase.com/docs/guides/auth" topic="Auth" />)
+
+  const link = screen.getByRole('link', { name: 'Auth documentation (opens in new tab)' })
+  expect(link).not.toHaveTextContent('Docs')
+
+  await user.click(link)
+
+  expect(track).toHaveBeenCalledWith('docs_button_clicked', { topic: 'Auth' })
+})

@@ -269,7 +269,11 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
             focusableWhenDisabled,
             block,
             rounded,
-            iconOnly: children == null || children === false,
+            iconOnly: asChild
+              ? !!showIcon &&
+                isValidElement<{ children?: ReactNode }>(children) &&
+                children.props.children == null
+              : children == null || children === false,
           }),
           className
         )}

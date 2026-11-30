@@ -16,9 +16,15 @@ import { Fragment, ReactElement } from 'react'
 import { Alert, AlertDescription, AlertTitle, Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { PageContainer } from 'ui-patterns/PageContainer'
-import { PageSection } from 'ui-patterns/PageSection'
+import {
+  PageSection,
+  PageSectionContent,
+  PageSectionMeta,
+  PageSectionSummary,
+  PageSectionTitle,
+} from 'ui-patterns/PageSection'
 
-import { AddonGroup, AddonRow } from './AddonRow'
+import { AddonCategory, AddonRow } from './AddonRow'
 import {
   countReadReplicas,
   getActiveCountLabel,
@@ -80,12 +86,6 @@ type AddonEntry = {
   isEnabled: boolean
   render: () => ReactElement
 }
-
-const docsLink = (path: string) => (
-  <InlineLink className="text-foreground-light" href={`${DOCS_URL}${path}`}>
-    Docs
-  </InlineLink>
-)
 
 const PanelActionButton = ({
   label,
@@ -308,8 +308,6 @@ export const Addons = () => {
 
   const getDisabledReason = (reason?: string) => (isFreePlan ? FREE_PLAN_REASON : reason)
 
-  const listTopSpacing = isBranch ? 'mt-6' : undefined
-
   let pitrAlert = null
 
   if (pitrAlertState === 'hipaa') {
@@ -377,7 +375,7 @@ export const Addons = () => {
           icon={<GlobeIcon size={16} strokeWidth={1.5} />}
           title="Dedicated IPv4 address"
           description="Reserve a dedicated IPv4 address for your project."
-          descriptionAction={docsLink('/guides/platform/ipv4-address')}
+          docsUrl={`${DOCS_URL}/guides/platform/ipv4-address`}
           isEnabled={ipv4Enabled}
           status={ipv4Enabled ? 'Enabled' : undefined}
           detail={`${ipv4Enabled ? '' : 'from '}${formatCurrency(
@@ -402,7 +400,7 @@ export const Addons = () => {
           icon={<LinkIcon size={16} strokeWidth={1.5} />}
           title="Custom domain"
           description="Serve your project on your own domain name."
-          descriptionAction={docsLink('/guides/platform/custom-domains')}
+          docsUrl={`${DOCS_URL}/guides/platform/custom-domains`}
           isEnabled={customDomainEnabled}
           status={customDomainEnabled ? 'Enabled' : undefined}
           detail={`${formatCurrency(
@@ -429,7 +427,7 @@ export const Addons = () => {
           icon={<CpuIcon size={16} strokeWidth={1.5} />}
           title="Compute size"
           description="Choose the CPU and memory available to your database."
-          descriptionAction={docsLink('/guides/platform/compute-and-disk')}
+          docsUrl={`${DOCS_URL}/guides/platform/compute-and-disk`}
           isEnabled={computeEnabled}
           status={computeEnabled ? (getComputeSizeLabel(computeSize) ?? 'Enabled') : undefined}
           detail={computeDetail}
@@ -456,7 +454,7 @@ export const Addons = () => {
           icon={<CopyIcon size={16} strokeWidth={1.5} />}
           title="Read replicas"
           description="Deploy read-only copies of your database across regions."
-          descriptionAction={docsLink('/guides/platform/read-replicas')}
+          docsUrl={`${DOCS_URL}/guides/platform/read-replicas`}
           isEnabled={replicaCount > 0}
           {...getReadState(replicasQuery)}
           status={replicaCount > 0 ? getActiveCountLabel(replicaCount) : undefined}
@@ -485,7 +483,7 @@ export const Addons = () => {
             icon={<HistoryIcon size={16} strokeWidth={1.5} />}
             title="Point in time recovery"
             description="Restore your database to a specific moment in the past."
-            descriptionAction={docsLink('/guides/platform/backups#point-in-time-recovery')}
+            docsUrl={`${DOCS_URL}/guides/platform/backups#point-in-time-recovery`}
             isEnabled={pitrEnabled}
             status={pitrEnabled ? 'Enabled' : undefined}
             detail={
@@ -514,7 +512,7 @@ export const Addons = () => {
           icon={<HardDriveIcon size={16} strokeWidth={1.5} />}
           title="Advanced Disk"
           description="Provision IOPS and throughput, or configure a high-performance disk."
-          descriptionAction={docsLink('/guides/platform/compute-and-disk#disk')}
+          docsUrl={`${DOCS_URL}/guides/platform/compute-and-disk#disk`}
           isEnabled={advancedDiskEnabled}
           {...getReadState(diskQuery)}
           status={advancedDiskEnabled ? 'Enabled' : undefined}
@@ -542,7 +540,7 @@ export const Addons = () => {
           icon={<WorkflowIcon size={16} strokeWidth={1.5} />}
           title="Pipelines"
           description="Replicate database changes to external destinations."
-          descriptionAction={docsLink('/guides/database/replication/pipelines')}
+          docsUrl={`${DOCS_URL}/guides/database/replication/pipelines`}
           isEnabled={pipelineCount > 0}
           {...pipelinesReadState}
           status={pipelineCount > 0 ? getActiveCountLabel(pipelineCount) : undefined}
@@ -566,7 +564,7 @@ export const Addons = () => {
           icon={<ScrollTextIcon size={16} strokeWidth={1.5} />}
           title="Log drains"
           description="Send your project logs to external destinations."
-          descriptionAction={docsLink('/guides/telemetry/log-drains')}
+          docsUrl={`${DOCS_URL}/guides/telemetry/log-drains`}
           isEnabled={logDrainCount > 0}
           {...getReadState(logDrainsQuery)}
           status={logDrainCount > 0 ? getActiveCountLabel(logDrainCount) : undefined}
@@ -590,7 +588,7 @@ export const Addons = () => {
           icon={<MessageSquareLockIcon size={16} strokeWidth={1.5} />}
           title="Advanced Multi-Factor Auth - SMS"
           description="Let users verify sign-ins with a code sent by SMS."
-          descriptionAction={docsLink('/guides/auth/auth-mfa/phone')}
+          docsUrl={`${DOCS_URL}/guides/auth/auth-mfa/phone`}
           isEnabled={smsMfaEnabled}
           {...getReadState(authConfigQuery)}
           status={smsMfaEnabled ? 'Enabled' : undefined}
@@ -608,106 +606,150 @@ export const Addons = () => {
   ]
   const entries = allEntries.filter((entry) => entry !== false)
   const activeEntries = entries.filter((entry) => entry.isEnabled)
+  const availableGroups = ADDON_GROUPS.map((group) => ({
+    group,
+    entries: entries.filter((entry) => entry.group === group && !entry.isEnabled),
+  })).filter(({ entries: groupEntries }) => groupEntries.length > 0)
 
   return (
     <PageContainer size="default">
-      <PageSection className="gap-0 pb-16">
-        {isFreePlan && (
-          <UpgradeToPro
-            className="mb-6"
-            primaryText="Upgrade to Pro to use add-ons"
-            secondaryText="Add-ons aren't available on the Free plan. Upgrade to configure compute, backups, networking and more."
-            source="addons"
-          />
-        )}
-        {!isFreePlan && (
-          <Admonition type="default" className="mb-6" title="Billed by the hour">
-            Add-ons are charged with your plan at the end of each billing cycle. Remove one and you
-            stop paying for it.
-          </Admonition>
-        )}
-        <HighAvailabilityDisabledSectionNotice
-          className="mb-4"
-          title="Add-ons unavailable on High Availability projects"
-          description="We're working to bring add-ons to High Availability projects. Contact support if this is blocking your work."
-        />
-        {isBranch && (
-          <Admonition
-            type="default"
-            className="mb-4"
-            title="You are currently on a preview branch of your project"
-          >
-            Updating add-ons here will only apply to this preview branch. To manage add-ons for your
-            main branch, please visit the{' '}
-            <InlineLink href={`/project/${selectedProject.parent_project_ref}/settings/addons`}>
-              main branch
-            </InlineLink>
-            .
-          </Admonition>
-        )}
-
-        {/* Always mounted so screen readers register the region before its text changes */}
-        <div role="status" aria-live="polite" className="sr-only">
-          {isSuccess &&
-            `Add-ons loaded. ${activeEntries.length} ${activeEntries.length === 1 ? 'add-on' : 'add-ons'} active.`}
-        </div>
-
-        {isLoading && (
-          <ResourceList className={listTopSpacing}>
-            {Array.from({ length: 3 }).map((_, index) => (
-              <div
-                key={index}
-                className="flex items-center gap-3 border-b px-4 py-3 last:border-b-0"
+      <div className="grid pb-16 @4xl:grid-cols-[minmax(0,1fr)_15rem] @4xl:gap-x-12">
+        <div className="min-w-0">
+          <div className="flex flex-col gap-4 pt-12 empty:hidden">
+            {isFreePlan && (
+              <UpgradeToPro
+                primaryText="Upgrade to Pro to use add-ons"
+                secondaryText="Add-ons aren't available on the Free plan. Upgrade to configure compute, backups, networking and more."
+                source="addons"
+              />
+            )}
+            <HighAvailabilityDisabledSectionNotice
+              title="Add-ons unavailable on High Availability projects"
+              description="We're working to bring add-ons to High Availability projects. Contact support if this is blocking your work."
+            />
+            {isBranch && (
+              <Admonition
+                type="default"
+                title="You are currently on a preview branch of your project"
               >
-                <div className="shimmering-loader size-8 shrink-0 rounded-lg" />
-                <div className="flex-1">
-                  <HorizontalShimmerWithIcon />
-                </div>
-              </div>
-            ))}
-          </ResourceList>
-        )}
+                Updating add-ons here will only apply to this preview branch. To manage add-ons for
+                your main branch, please visit the{' '}
+                <InlineLink href={`/project/${selectedProject.parent_project_ref}/settings/addons`}>
+                  main branch
+                </InlineLink>
+                .
+              </Admonition>
+            )}
+          </div>
 
-        {isError && <AlertError error={error} subject="Failed to retrieve project add-ons" />}
+          {/* Always mounted so screen readers register the region before its text changes */}
+          <div role="status" aria-live="polite" className="sr-only">
+            {isSuccess &&
+              `Add-ons loaded. ${activeEntries.length} ${activeEntries.length === 1 ? 'add-on' : 'add-ons'} active.`}
+          </div>
 
-        {isSuccess && (
-          <div className={listTopSpacing}>
-            {activeEntries.length > 0 && (
-              <AddonGroup label="Active">
+          {isLoading && (
+            <PageSection>
+              <PageSectionContent>
+                <ResourceList>
+                  {Array.from({ length: 3 }).map((_, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center gap-3 border-b px-4 py-3 last:border-b-0"
+                    >
+                      <div className="shimmering-loader size-8 shrink-0 rounded-lg" />
+                      <div className="flex-1">
+                        <HorizontalShimmerWithIcon />
+                      </div>
+                    </div>
+                  ))}
+                </ResourceList>
+              </PageSectionContent>
+            </PageSection>
+          )}
+
+          {isError && (
+            <PageSection>
+              <PageSectionContent>
+                <AlertError error={error} subject="Failed to retrieve project add-ons" />
+              </PageSectionContent>
+            </PageSection>
+          )}
+
+          {isSuccess && activeEntries.length > 0 && (
+            <PageSection>
+              <PageSectionMeta>
+                <PageSectionSummary>
+                  <PageSectionTitle>Active</PageSectionTitle>
+                </PageSectionSummary>
+              </PageSectionMeta>
+              <PageSectionContent>
                 <ResourceList>
                   {activeEntries.map((entry) => (
                     <Fragment key={entry.id}>{entry.render()}</Fragment>
                   ))}
                 </ResourceList>
-              </AddonGroup>
-            )}
-            {ADDON_GROUPS.map((group) => {
-              const availableEntries = entries.filter(
-                (entry) => entry.group === group && !entry.isEnabled
-              )
-              if (availableEntries.length === 0) return null
+              </PageSectionContent>
+            </PageSection>
+          )}
 
-              return (
-                <AddonGroup key={group} label={`Available · ${group}`}>
-                  <ResourceList>
-                    {availableEntries.map((entry) => (
+          {isSuccess && availableGroups.length > 0 && (
+            <PageSection>
+              <PageSectionMeta>
+                <PageSectionSummary>
+                  <PageSectionTitle>Available</PageSectionTitle>
+                </PageSectionSummary>
+              </PageSectionMeta>
+              <PageSectionContent className="flex flex-col gap-4">
+                {availableGroups.map(({ group, entries: groupEntries }) => (
+                  <AddonCategory key={group} label={group}>
+                    {groupEntries.map((entry) => (
                       <Fragment key={entry.id}>{entry.render()}</Fragment>
                     ))}
-                  </ResourceList>
-                </AddonGroup>
-              )
-            })}
-          </div>
-        )}
+                  </AddonCategory>
+                ))}
+              </PageSectionContent>
+            </PageSection>
+          )}
+        </div>
 
-        {!isHighAvailability && (
-          <>
-            <PITRSidePanel />
-            <CustomDomainSidePanel />
-            <IPv4SidePanel />
-          </>
-        )}
-      </PageSection>
+        <aside aria-label="Billing" className="flex flex-col gap-3 @4xl:pt-12">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-sm text-foreground">Billed by the hour</h2>
+            <p className="text-sm text-foreground-light">
+              Add-ons are charged with your plan at the end of each billing cycle. Remove one and
+              you stop paying for it.
+            </p>
+          </div>
+          {/* The upcoming invoice breakdown only renders for paid plans */}
+          {isFreePlan ? (
+            <Link
+              to="/org/$slug/billing"
+              params={{ slug: selectedOrg?.slug ?? '_' }}
+              className="text-link self-start text-sm"
+            >
+              Organization billing
+            </Link>
+          ) : (
+            <Link
+              to="/org/$slug/billing"
+              params={{ slug: selectedOrg?.slug ?? '_' }}
+              hash="breakdown"
+              className="text-link self-start text-sm"
+            >
+              View upcoming invoice
+            </Link>
+          )}
+        </aside>
+      </div>
+
+      {!isHighAvailability && (
+        <>
+          <PITRSidePanel />
+          <CustomDomainSidePanel />
+          <IPv4SidePanel />
+        </>
+      )}
     </PageContainer>
   )
 }
