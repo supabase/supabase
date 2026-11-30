@@ -363,9 +363,9 @@ describe('getAdvancedDiskDetail', () => {
     )
   })
 
-  it('falls back to usage based when not enabled', () => {
+  it('falls back to provision based when not enabled', () => {
     expect(getAdvancedDiskDetail({ type: 'gp3', iops: 3000, throughput_mibps: 125 })).toBe(
-      'Usage based'
+      'Provision based'
     )
   })
 })

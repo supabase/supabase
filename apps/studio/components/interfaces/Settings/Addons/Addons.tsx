@@ -12,7 +12,7 @@ import {
   ScrollTextIcon,
   WorkflowIcon,
 } from 'lucide-react'
-import { ReactElement } from 'react'
+import { Fragment, ReactElement } from 'react'
 import { Alert, AlertDescription, AlertTitle, Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { PageContainer } from 'ui-patterns/PageContainer'
@@ -21,7 +21,6 @@ import { PageSection } from 'ui-patterns/PageSection'
 import { AddonGroup, AddonRow } from './AddonRow'
 import {
   countReadReplicas,
-  DEFAULT_COMPUTE_SIZE,
   getActiveCountLabel,
   getAdvancedDiskDetail,
   getCustomDomainDisabledReason,
@@ -32,6 +31,7 @@ import {
   isAdvancedDiskEnabled,
   isComputeAddonEnabled,
   LOG_DRAIN_PRICE_LABEL,
+  PIPELINES_PRICE_LABEL,
   SMS_MFA_PRICE_LABEL,
 } from './Addons.utils'
 import CustomDomainSidePanel from './CustomDomainSidePanel'
@@ -71,6 +71,17 @@ import { DOCS_URL } from '@/lib/constants'
 import { formatCurrency, getDatabaseMajorVersion, getSemanticVersion } from '@/lib/helpers'
 import { useAddonsPagePanel } from '@/state/addons-page'
 
+type ActionLabel = 'Configure' | 'Enable'
+
+const ADDON_GROUPS = ['Networking', 'Database', 'Observability', 'Auth'] as const
+
+type AddonEntry = {
+  id: string
+  group: (typeof ADDON_GROUPS)[number]
+  isEnabled: boolean
+  render: (actionLabel: ActionLabel) => ReactElement
+}
+
 const docsLink = (path: string) => (
   <InlineLink className="text-foreground-light" href={`${DOCS_URL}${path}`}>
     Docs
@@ -82,7 +93,7 @@ const PanelActionButton = ({
   disabledReason,
   onClick,
 }: {
-  label: string
+  label: ActionLabel
   disabledReason?: string
   onClick: () => void
 }) => (
@@ -98,11 +109,13 @@ const PanelActionButton = ({
 
 const FREE_PLAN_REASON = 'Upgrade to Pro to configure add-ons'
 
-/** Link-style "Configure" button that renders as a disabled button when the add-on can't be configured */
-const ConfigureLinkButton = ({
+/** Link-style action button that renders as a disabled button when the add-on can't be configured */
+const ActionLinkButton = ({
+  label,
   isDisabled,
   children,
 }: {
+  label: ActionLabel
   isDisabled: boolean
   children: ReactElement
 }) => {
@@ -113,7 +126,7 @@ const ConfigureLinkButton = ({
         disabled
         tooltip={{ content: { side: 'bottom', text: FREE_PLAN_REASON } }}
       >
-        Configure
+        {label}
       </ButtonTooltip>
     )
   }
@@ -206,9 +219,6 @@ export const Addons = () => {
   const lowestIpv4Price = getLowestPaidPrice(availableAddons, 'ipv4')
   const lowestCustomDomainPrice = getLowestPaidPrice(availableAddons, 'custom_domain')
   const lowestPitrPrice = getLowestPaidPrice(availableAddons, 'pitr')
-  const lowestComputePrice = getLowestPaidPrice(availableAddons, 'compute_instance', [
-    DEFAULT_COMPUTE_SIZE,
-  ])
   const computeMeta = availableAddons
     .find((addon) => addon.type === 'compute_instance')
     ?.variants.find((variant) => variant.identifier === computeSize)?.meta
@@ -219,7 +229,7 @@ export const Addons = () => {
       ]
         .filter(Boolean)
         .join(' · ')
-    : `from ${formatCurrency(lowestComputePrice)} / month`
+    : 'Provision based'
   const smsMfaEnabled =
     authConfig?.MFA_PHONE_ENROLL_ENABLED === true || authConfig?.MFA_PHONE_VERIFY_ENABLED === true
 
@@ -338,6 +348,253 @@ export const Addons = () => {
     )
   }
 
+  const allEntries: (AddonEntry | false)[] = [
+    projectAddonsDedicatedIpv4Address && {
+      id: 'ipv4',
+      group: 'Networking',
+      isEnabled: ipv4Enabled,
+      render: (actionLabel) => (
+        <AddonRow
+          icon={<GlobeIcon size={16} strokeWidth={1.5} />}
+          title="Dedicated IPv4 address"
+          description="Reserve a dedicated IPv4 address for your project."
+          descriptionAction={docsLink('/guides/platform/ipv4-address')}
+          isEnabled={ipv4Enabled}
+          status={ipv4Enabled ? 'Enabled' : undefined}
+          detail={`${ipv4Enabled ? '' : 'from '}${formatCurrency(
+            ipv4Enabled ? ipv4.variant.price : lowestIpv4Price
+          )} / month`}
+          action={
+            <PanelActionButton
+              label={actionLabel}
+              disabledReason={getDisabledReason(canOpenIPv4 ? undefined : ipv4DisabledReason)}
+              onClick={() => setPanel('ipv4')}
+            />
+          }
+        />
+      ),
+    },
+    projectSettingsCustomDomains && {
+      id: 'custom-domain',
+      group: 'Networking',
+      isEnabled: customDomainEnabled,
+      render: (actionLabel) => (
+        <AddonRow
+          icon={<LinkIcon size={16} strokeWidth={1.5} />}
+          title="Custom domain"
+          description="Serve your project on your own domain name."
+          descriptionAction={docsLink('/guides/platform/custom-domains')}
+          isEnabled={customDomainEnabled}
+          status={customDomainEnabled ? 'Enabled' : undefined}
+          detail={`${formatCurrency(
+            customDomainEnabled ? customDomain.variant.price : lowestCustomDomainPrice
+          )} / month`}
+          action={
+            <PanelActionButton
+              label={actionLabel}
+              disabledReason={getDisabledReason(
+                canOpenCustomDomain ? undefined : customDomainDisabledReason
+              )}
+              onClick={() => setPanel('customDomain')}
+            />
+          }
+        />
+      ),
+    },
+    {
+      id: 'compute',
+      group: 'Database',
+      isEnabled: computeEnabled,
+      render: (actionLabel) => (
+        <AddonRow
+          icon={<CpuIcon size={16} strokeWidth={1.5} />}
+          title="Compute size"
+          description="Choose the CPU and memory available to your database."
+          descriptionAction={docsLink('/guides/platform/compute-and-disk')}
+          isEnabled={computeEnabled}
+          status={computeEnabled ? (getComputeSizeLabel(computeSize) ?? 'Enabled') : undefined}
+          detail={computeDetail}
+          action={
+            <ActionLinkButton label={actionLabel} isDisabled={isFreePlan}>
+              <Link
+                to="/project/$ref/settings/infrastructure"
+                params={{ ref: projectRef ?? '' }}
+                hash="compute"
+              >
+                {actionLabel}
+              </Link>
+            </ActionLinkButton>
+          }
+        />
+      ),
+    },
+    infrastructureReadReplicas && {
+      id: 'read-replicas',
+      group: 'Database',
+      isEnabled: replicaCount > 0,
+      render: (actionLabel) => (
+        <AddonRow
+          icon={<CopyIcon size={16} strokeWidth={1.5} />}
+          title="Read replicas"
+          description="Deploy read-only copies of your database across regions."
+          descriptionAction={docsLink('/guides/platform/read-replicas')}
+          isEnabled={replicaCount > 0}
+          status={
+            !isLoadingReplicas && replicaCount > 0 ? getActiveCountLabel(replicaCount) : undefined
+          }
+          detail="Billed per replica"
+          action={
+            <ActionLinkButton label={actionLabel} isDisabled={isFreePlan}>
+              <Link
+                to="/project/$ref/settings/infrastructure"
+                params={{ ref: projectRef ?? '' }}
+                hash="read-replicas"
+              >
+                {actionLabel}
+              </Link>
+            </ActionLinkButton>
+          }
+        />
+      ),
+    },
+    {
+      id: 'pitr',
+      group: 'Database',
+      isEnabled: pitrEnabled,
+      render: (actionLabel) => (
+        <>
+          <AddonRow
+            icon={<HistoryIcon size={16} strokeWidth={1.5} />}
+            title="Point in time recovery"
+            description="Restore your database to a specific moment in the past."
+            descriptionAction={docsLink('/guides/platform/backups#point-in-time-recovery')}
+            isEnabled={pitrEnabled}
+            status={pitrEnabled ? 'Enabled' : undefined}
+            detail={
+              pitrEnabled
+                ? `${formatCurrency(pitr.variant.price)} / month`
+                : `from ${formatCurrency(lowestPitrPrice)} / month`
+            }
+            action={
+              <PanelActionButton
+                label={actionLabel}
+                disabledReason={getDisabledReason(canOpenPITR ? undefined : pitrDisabledReason)}
+                onClick={() => setPanel('pitr')}
+              />
+            }
+          />
+          {pitrAlert}
+        </>
+      ),
+    },
+    isAws && {
+      id: 'advanced-disk',
+      group: 'Database',
+      isEnabled: advancedDiskEnabled,
+      render: (actionLabel) => (
+        <AddonRow
+          icon={<HardDriveIcon size={16} strokeWidth={1.5} />}
+          title="Advanced Disk"
+          description="Provision IOPS and throughput, or configure a high-performance disk."
+          descriptionAction={docsLink('/guides/platform/compute-and-disk#disk')}
+          isEnabled={advancedDiskEnabled}
+          status={!isLoadingDisk && advancedDiskEnabled ? 'Enabled' : undefined}
+          detail={getAdvancedDiskDetail(diskData?.attributes)}
+          action={
+            <ActionLinkButton label={actionLabel} isDisabled={isFreePlan}>
+              <Link
+                to="/project/$ref/settings/infrastructure"
+                params={{ ref: projectRef ?? '' }}
+                hash="advanced"
+              >
+                {actionLabel}
+              </Link>
+            </ActionLinkButton>
+          }
+        />
+      ),
+    },
+    databaseReplication && {
+      id: 'pipelines',
+      group: 'Database',
+      isEnabled: pipelineCount > 0,
+      render: (actionLabel) => (
+        <AddonRow
+          icon={<WorkflowIcon size={16} strokeWidth={1.5} />}
+          title="Pipelines"
+          description="Replicate database changes to external destinations."
+          descriptionAction={docsLink('/guides/database/replication/pipelines')}
+          isEnabled={pipelineCount > 0}
+          status={
+            !isLoadingPipelines && pipelineCount > 0
+              ? getActiveCountLabel(pipelineCount)
+              : undefined
+          }
+          detail={PIPELINES_PRICE_LABEL}
+          action={
+            <ActionLinkButton label={actionLabel} isDisabled={isFreePlan}>
+              <Link to="/project/$ref/database/pipelines" params={{ ref: projectRef ?? '' }}>
+                {actionLabel}
+              </Link>
+            </ActionLinkButton>
+          }
+        />
+      ),
+    },
+    projectSettingsLogDrains && {
+      id: 'log-drains',
+      group: 'Observability',
+      isEnabled: logDrainCount > 0,
+      render: (actionLabel) => (
+        <AddonRow
+          icon={<ScrollTextIcon size={16} strokeWidth={1.5} />}
+          title="Log drains"
+          description="Send your project logs to external destinations."
+          descriptionAction={docsLink('/guides/telemetry/log-drains')}
+          isEnabled={logDrainCount > 0}
+          status={
+            !isLoadingLogDrains && logDrainCount > 0
+              ? getActiveCountLabel(logDrainCount)
+              : undefined
+          }
+          detail={LOG_DRAIN_PRICE_LABEL}
+          action={
+            <ActionLinkButton label={actionLabel} isDisabled={isFreePlan}>
+              <Link to="/project/$ref/settings/log-drains" params={{ ref: projectRef ?? '' }}>
+                {actionLabel}
+              </Link>
+            </ActionLinkButton>
+          }
+        />
+      ),
+    },
+    {
+      id: 'sms-mfa',
+      group: 'Auth',
+      isEnabled: smsMfaEnabled,
+      render: (actionLabel) => (
+        <AddonRow
+          icon={<MessageSquareLockIcon size={16} strokeWidth={1.5} />}
+          title="Advanced Multi-Factor Auth - SMS"
+          description="Let users verify sign-ins with a code sent by SMS."
+          descriptionAction={docsLink('/guides/auth/auth-mfa/phone')}
+          isEnabled={smsMfaEnabled}
+          status={!isLoadingAuthConfig && smsMfaEnabled ? 'Enabled' : undefined}
+          detail={SMS_MFA_PRICE_LABEL}
+          action={
+            <ActionLinkButton label={actionLabel} isDisabled={isFreePlan}>
+              <Link to="/project/$ref/auth/mfa" params={{ ref: projectRef ?? '' }} hash="sms-mfa">
+                {actionLabel}
+              </Link>
+            </ActionLinkButton>
+          }
+        />
+      ),
+    },
+  ]
+  const entries = allEntries.filter((entry) => entry !== false)
+  const activeEntries = entries.filter((entry) => entry.isEnabled)
+
   return (
     <PageContainer size="default">
       <PageSection className="gap-0 pb-16">
@@ -395,242 +652,31 @@ export const Addons = () => {
 
         {isSuccess && (
           <div className={listTopSpacing}>
-            {(projectAddonsDedicatedIpv4Address || projectSettingsCustomDomains) && (
-              <AddonGroup label="Networking">
+            {activeEntries.length > 0 && (
+              <AddonGroup label="Active">
                 <ResourceList>
-                  {projectAddonsDedicatedIpv4Address && (
-                    <AddonRow
-                      icon={<GlobeIcon size={16} strokeWidth={1.5} />}
-                      title="Dedicated IPv4 address"
-                      description="Reserve a dedicated IPv4 address for your project."
-                      descriptionAction={docsLink('/guides/platform/ipv4-address')}
-                      isEnabled={ipv4Enabled}
-                      status={ipv4Enabled ? 'Enabled' : 'Disabled'}
-                      detail={`${ipv4Enabled ? '' : 'from '}${formatCurrency(
-                        ipv4Enabled ? ipv4.variant.price : lowestIpv4Price
-                      )} / month`}
-                      action={
-                        <PanelActionButton
-                          label="Configure"
-                          disabledReason={getDisabledReason(
-                            canOpenIPv4 ? undefined : ipv4DisabledReason
-                          )}
-                          onClick={() => setPanel('ipv4')}
-                        />
-                      }
-                    />
-                  )}
-                  {projectSettingsCustomDomains && (
-                    <AddonRow
-                      icon={<LinkIcon size={16} strokeWidth={1.5} />}
-                      title="Custom domain"
-                      description="Serve your project on your own domain name."
-                      descriptionAction={docsLink('/guides/platform/custom-domains')}
-                      isEnabled={customDomainEnabled}
-                      status={customDomainEnabled ? 'Enabled' : 'Disabled'}
-                      detail={`${formatCurrency(
-                        customDomainEnabled ? customDomain.variant.price : lowestCustomDomainPrice
-                      )} / month`}
-                      action={
-                        <PanelActionButton
-                          label="Configure"
-                          disabledReason={getDisabledReason(
-                            canOpenCustomDomain ? undefined : customDomainDisabledReason
-                          )}
-                          onClick={() => setPanel('customDomain')}
-                        />
-                      }
-                    />
-                  )}
+                  {activeEntries.map((entry) => (
+                    <Fragment key={entry.id}>{entry.render('Configure')}</Fragment>
+                  ))}
                 </ResourceList>
               </AddonGroup>
             )}
+            {ADDON_GROUPS.map((group) => {
+              const availableEntries = entries.filter(
+                (entry) => entry.group === group && !entry.isEnabled
+              )
+              if (availableEntries.length === 0) return null
 
-            <AddonGroup label="Database">
-              <ResourceList>
-                <AddonRow
-                  icon={<CpuIcon size={16} strokeWidth={1.5} />}
-                  title="Compute size"
-                  description="Choose the CPU and memory available to your database."
-                  descriptionAction={docsLink('/guides/platform/compute-and-disk')}
-                  isEnabled={computeEnabled}
-                  status={
-                    computeEnabled ? (getComputeSizeLabel(computeSize) ?? 'Enabled') : 'Disabled'
-                  }
-                  detail={computeDetail}
-                  action={
-                    <ConfigureLinkButton isDisabled={isFreePlan}>
-                      <Link
-                        to="/project/$ref/settings/infrastructure"
-                        params={{ ref: projectRef ?? '' }}
-                        hash="compute"
-                      >
-                        Configure
-                      </Link>
-                    </ConfigureLinkButton>
-                  }
-                />
-                {infrastructureReadReplicas && (
-                  <AddonRow
-                    icon={<CopyIcon size={16} strokeWidth={1.5} />}
-                    title="Read replicas"
-                    description="Deploy read-only copies of your database across regions."
-                    descriptionAction={docsLink('/guides/platform/read-replicas')}
-                    isEnabled={replicaCount > 0}
-                    status={
-                      isLoadingReplicas
-                        ? undefined
-                        : replicaCount > 0
-                          ? getActiveCountLabel(replicaCount)
-                          : 'Disabled'
-                    }
-                    detail="Billed per replica"
-                    action={
-                      <ConfigureLinkButton isDisabled={isFreePlan}>
-                        <Link
-                          to="/project/$ref/settings/infrastructure"
-                          params={{ ref: projectRef ?? '' }}
-                          hash="read-replicas"
-                        >
-                          Configure
-                        </Link>
-                      </ConfigureLinkButton>
-                    }
-                  />
-                )}
-                <AddonRow
-                  icon={<HistoryIcon size={16} strokeWidth={1.5} />}
-                  title="Point in time recovery"
-                  description="Restore your database to a specific moment in the past."
-                  descriptionAction={docsLink('/guides/platform/backups#point-in-time-recovery')}
-                  isEnabled={pitrEnabled}
-                  status={pitrEnabled ? 'Enabled' : 'Disabled'}
-                  detail={
-                    pitrEnabled
-                      ? `${formatCurrency(pitr.variant.price)} / month`
-                      : `from ${formatCurrency(lowestPitrPrice)} / month`
-                  }
-                  action={
-                    <PanelActionButton
-                      label="Configure"
-                      disabledReason={getDisabledReason(
-                        canOpenPITR ? undefined : pitrDisabledReason
-                      )}
-                      onClick={() => setPanel('pitr')}
-                    />
-                  }
-                />
-                {pitrAlert}
-                {isAws && (
-                  <AddonRow
-                    icon={<HardDriveIcon size={16} strokeWidth={1.5} />}
-                    title="Advanced Disk"
-                    description="Provision IOPS and throughput, or configure a high-performance disk."
-                    descriptionAction={docsLink('/guides/platform/compute-and-disk#disk')}
-                    isEnabled={advancedDiskEnabled}
-                    status={
-                      isLoadingDisk ? undefined : advancedDiskEnabled ? 'Enabled' : 'Disabled'
-                    }
-                    detail={getAdvancedDiskDetail(diskData?.attributes)}
-                    action={
-                      <ConfigureLinkButton isDisabled={isFreePlan}>
-                        <Link
-                          to="/project/$ref/settings/infrastructure"
-                          params={{ ref: projectRef ?? '' }}
-                          hash="advanced"
-                        >
-                          Configure
-                        </Link>
-                      </ConfigureLinkButton>
-                    }
-                  />
-                )}
-                {databaseReplication && (
-                  <AddonRow
-                    icon={<WorkflowIcon size={16} strokeWidth={1.5} />}
-                    title="Pipelines"
-                    description="Replicate database changes to external destinations."
-                    descriptionAction={docsLink('/guides/database/replication/pipelines')}
-                    isEnabled={pipelineCount > 0}
-                    status={
-                      isLoadingPipelines
-                        ? undefined
-                        : pipelineCount > 0
-                          ? getActiveCountLabel(pipelineCount)
-                          : 'Disabled'
-                    }
-                    detail="Usage based"
-                    action={
-                      <ConfigureLinkButton isDisabled={isFreePlan}>
-                        <Link
-                          to="/project/$ref/database/pipelines"
-                          params={{ ref: projectRef ?? '' }}
-                        >
-                          Configure
-                        </Link>
-                      </ConfigureLinkButton>
-                    }
-                  />
-                )}
-              </ResourceList>
-            </AddonGroup>
-
-            {projectSettingsLogDrains && (
-              <AddonGroup label="Observability">
-                <ResourceList>
-                  <AddonRow
-                    icon={<ScrollTextIcon size={16} strokeWidth={1.5} />}
-                    title="Log drains"
-                    description="Send your project logs to external destinations."
-                    descriptionAction={docsLink('/guides/telemetry/log-drains')}
-                    isEnabled={logDrainCount > 0}
-                    status={
-                      isLoadingLogDrains
-                        ? undefined
-                        : logDrainCount > 0
-                          ? getActiveCountLabel(logDrainCount)
-                          : 'Disabled'
-                    }
-                    detail={LOG_DRAIN_PRICE_LABEL}
-                    action={
-                      <ConfigureLinkButton isDisabled={isFreePlan}>
-                        <Link
-                          to="/project/$ref/settings/log-drains"
-                          params={{ ref: projectRef ?? '' }}
-                        >
-                          Configure
-                        </Link>
-                      </ConfigureLinkButton>
-                    }
-                  />
-                </ResourceList>
-              </AddonGroup>
-            )}
-
-            <AddonGroup label="Auth">
-              <ResourceList>
-                <AddonRow
-                  icon={<MessageSquareLockIcon size={16} strokeWidth={1.5} />}
-                  title="Advanced Multi-Factor Auth - SMS"
-                  description="Let users verify sign-ins with a code sent by SMS."
-                  descriptionAction={docsLink('/guides/auth/auth-mfa/phone')}
-                  isEnabled={smsMfaEnabled}
-                  status={isLoadingAuthConfig ? undefined : smsMfaEnabled ? 'Enabled' : 'Disabled'}
-                  detail={SMS_MFA_PRICE_LABEL}
-                  action={
-                    <ConfigureLinkButton isDisabled={isFreePlan}>
-                      <Link
-                        to="/project/$ref/auth/mfa"
-                        params={{ ref: projectRef ?? '' }}
-                        hash="sms-mfa"
-                      >
-                        Configure
-                      </Link>
-                    </ConfigureLinkButton>
-                  }
-                />
-              </ResourceList>
-            </AddonGroup>
+              return (
+                <AddonGroup key={group} label={`Available · ${group}`}>
+                  <ResourceList>
+                    {availableEntries.map((entry) => (
+                      <Fragment key={entry.id}>{entry.render('Enable')}</Fragment>
+                    ))}
+                  </ResourceList>
+                </AddonGroup>
+              )
+            })}
           </div>
         )}
 

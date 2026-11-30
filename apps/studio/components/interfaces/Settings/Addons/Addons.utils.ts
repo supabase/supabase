@@ -152,7 +152,11 @@ export const isComputeAddonEnabled = (computeSize: string | null | undefined) =>
 export const getActiveCountLabel = (count: number) => `${count} active`
 
 // Prices that don't come from the billing add-ons API, see packages/shared-data/pricing.ts
-export const LOG_DRAIN_PRICE_LABEL = '$60 / drain / month'
+export const PIPELINES_PRICE_LABEL =
+  '$40 / pipeline / month\n+ $3.00 per GB ongoing replication\n+ $0.60 per GB initial sync'
+
+export const LOG_DRAIN_PRICE_LABEL =
+  '$60 / drain / month\n+ $0.20 per million events\n+ $0.09 per GB egress'
 export const SMS_MFA_PRICE_LABEL = '$75 / month'
 
 /** Lowest paid variant price for an add-on type, ignoring free and excluded variants */
@@ -188,7 +192,7 @@ export const isAdvancedDiskEnabled = (attributes: DiskAttributes | undefined) =>
 }
 
 export const getAdvancedDiskDetail = (attributes: DiskAttributes | undefined) => {
-  if (!attributes || !isAdvancedDiskEnabled(attributes)) return 'Usage based'
+  if (!attributes || !isAdvancedDiskEnabled(attributes)) return 'Provision based'
   if (attributes.type === 'io2')
     return `High-performance · ${attributes.iops.toLocaleString()} IOPS`
 

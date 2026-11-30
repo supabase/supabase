@@ -10,9 +10,22 @@ interface AddonRowProps {
   isEnabled: boolean
   /** Short state shown on the right, e.g. "Disabled", "Small", "2 active". Hidden while loading */
   status?: string
-  /** Secondary line under the status, e.g. a price */
+  /** Secondary text under the status, e.g. a price. Newlines render as separate lines, with the first line emphasized */
   detail?: string
   action: ReactNode
+}
+
+const AddonDetail = ({ detail }: { detail: string }) => {
+  const [firstLine, ...otherLines] = detail.split('\n')
+
+  return (
+    <div className="text-xs text-foreground-lighter">
+      <div className={cn(otherLines.length > 0 && 'text-foreground-light')}>{firstLine}</div>
+      {otherLines.map((line) => (
+        <div key={line}>{line}</div>
+      ))}
+    </div>
+  )
 }
 
 export const AddonRow = ({
@@ -48,7 +61,7 @@ export const AddonRow = ({
         <div className={cn(isEnabled ? 'text-foreground' : 'text-foreground-lighter')}>
           {status}
         </div>
-        {detail && <div className="text-xs text-foreground-lighter">{detail}</div>}
+        {detail && <AddonDetail detail={detail} />}
       </div>
       <div className="flex min-w-[60px] justify-end">{action}</div>
     </div>

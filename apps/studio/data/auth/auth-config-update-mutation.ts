@@ -6,6 +6,7 @@ import { authKeys } from './keys'
 import type { components } from '@/data/api'
 import { handleError, patch } from '@/data/fetchers'
 import { lintKeys } from '@/data/lint/keys'
+import { subscriptionKeys } from '@/data/subscriptions/keys'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { UseCustomMutationOptions } from '@/types'
 
@@ -57,6 +58,7 @@ export const useAuthConfigUpdateMutation = ({
       Promise.all([
         queryClient.invalidateQueries({ queryKey: lintKeys.lint(projectRef) }),
         queryClient.invalidateQueries({ queryKey: configKeys.projectConfig(projectRef) }),
+        queryClient.invalidateQueries({ queryKey: subscriptionKeys.addons(projectRef) }),
       ])
         .then(() =>
           queryClient.refetchQueries({
