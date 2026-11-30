@@ -1,11 +1,11 @@
 'use client'
 
-import { createContext, use, useCallback, useEffect, useMemo, useState } from 'react'
-import type { ComponentProps, CSSProperties, KeyboardEvent, PointerEvent } from 'react'
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ComponentProps, CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from 'react'
 import { cn } from 'ui'
 
 import { useTrace, useView } from './Trace'
-import type { TimeScale, WaterfallProps } from './types'
+import type { TimeScale, TimeWindow, WaterfallProps } from './types'
 import { createTimeScale, formatDuration } from './utils'
 
 export const LIVE_GROWTH_TRANSITION =
@@ -14,6 +14,9 @@ export const LIVE_GROWTH_TRANSITION =
 const DEFAULT_MIN_TREE_WIDTH = 140
 const MIN_LANE_WIDTH = 120
 const RESIZE_STEP = 16
+const PAN_THRESHOLD_PX = 4
+const WHEEL_ZOOM_SENSITIVITY = 0.002
+const WHEEL_ZOOM_MAX_STEP = 0.6
 
 const WaterfallContext = createContext<TimeScale | null>(null)
 
@@ -39,12 +42,15 @@ export function Waterfall({
   ...props
 }: WaterfallProps) {
   const { bounds } = useTrace()
-  const { window } = useView()
+  const { window, setWindow } = useView()
   const [element, setElement] = useState<HTMLDivElement | null>(null)
   const [width, setWidth] = useState(0)
   const [height, setHeight] = useState(0)
   const [treeWidth, setTreeWidth] = useState(initialTreeWidth)
   const [hoverMs, setHoverMs] = useState<number | null>(null)
+  const panRef = useRef<{ originX: number; originWindow: TimeWindow; dragging: boolean } | null>(
+    null
+  )
   const ref = useCallback((node: HTMLDivElement | null) => setElement(node), [])
 
   useEffect(() => {
@@ -80,16 +86,97 @@ export function Waterfall({
 
   const nudge = useCallback((delta: number) => setTreeWidth((current) => current + delta), [])
 
-  const handleHoverMove = useCallback(
-    (event: PointerEvent<HTMLDivElement>) => {
-      if (!element) return
-      const laneX = event.clientX - element.getBoundingClientRect().left - clampedTreeWidth
-      setHoverMs(laneX >= 0 && laneX <= scale.width ? scale.toMs(laneX) : null)
-    },
-    [element, clampedTreeWidth, scale]
+  const laneXOf = useCallback(
+    (clientX: number) =>
+      element ? clientX - element.getBoundingClientRect().left - clampedTreeWidth : null,
+    [element, clampedTreeWidth]
   )
 
+  const handlePointerDown = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      if (event.button !== 0) return
+      const target = event.target as HTMLElement
+      if (target.closest('button, [role="slider"], [data-trace-tree-resize]')) return
+      const laneX = laneXOf(event.clientX)
+      if (laneX === null || laneX < 0 || laneX > scale.width) return
+      panRef.current = { originX: event.clientX, originWindow: window, dragging: false }
+    },
+    [laneXOf, scale.width, window]
+  )
+
+  const handlePointerMove = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      const laneX = laneXOf(event.clientX)
+      setHoverMs(laneX !== null && laneX >= 0 && laneX <= scale.width ? scale.toMs(laneX) : null)
+
+      const pan = panRef.current
+      if (!pan || event.buttons !== 1) return
+      const deltaX = event.clientX - pan.originX
+      if (!pan.dragging) {
+        if (Math.abs(deltaX) < PAN_THRESHOLD_PX) return
+        pan.dragging = true
+        event.currentTarget.setPointerCapture(event.pointerId)
+      }
+      const originDuration = pan.originWindow[1] - pan.originWindow[0]
+      const deltaMs = scale.width > 0 ? (-deltaX / scale.width) * originDuration : 0
+      setWindow(pan.originWindow[0] + deltaMs, pan.originWindow[1] + deltaMs)
+    },
+    [laneXOf, scale.width, scale.toMs, setWindow]
+  )
+
+  const handlePointerUp = useCallback((event: PointerEvent<HTMLDivElement>) => {
+    if (panRef.current?.dragging) event.currentTarget.releasePointerCapture(event.pointerId)
+  }, [])
+
   const clearHover = useCallback(() => setHoverMs(null), [])
+
+  const handleClickCapture = useCallback((event: MouseEvent<HTMLDivElement>) => {
+    if (!panRef.current?.dragging) return
+    event.stopPropagation()
+    panRef.current = null
+  }, [])
+
+  useEffect(() => {
+    if (!element) return
+    let rafId: number | null = null
+    let accumulatedDeltaY = 0
+    let lastClientX = 0
+
+    const applyZoom = () => {
+      rafId = null
+      const laneX = lastClientX - element.getBoundingClientRect().left - clampedTreeWidth
+      if (laneX < 0 || laneX > scale.width || scale.width <= 0) {
+        accumulatedDeltaY = 0
+        return
+      }
+      const anchorMs = scale.toMs(laneX)
+      const magnitude = Math.min(
+        Math.abs(accumulatedDeltaY) * WHEEL_ZOOM_SENSITIVITY,
+        WHEEL_ZOOM_MAX_STEP
+      )
+      const factor = accumulatedDeltaY > 0 ? 1 + magnitude : 1 / (1 + magnitude)
+      setWindow(
+        anchorMs - (anchorMs - window[0]) * factor,
+        anchorMs + (window[1] - anchorMs) * factor
+      )
+      accumulatedDeltaY = 0
+    }
+
+    const handleWheel = (event: globalThis.WheelEvent) => {
+      const laneX = event.clientX - element.getBoundingClientRect().left - clampedTreeWidth
+      if (laneX < 0 || laneX > scale.width || scale.width <= 0) return
+      event.preventDefault()
+      accumulatedDeltaY += event.deltaY
+      lastClientX = event.clientX
+      if (rafId === null) rafId = requestAnimationFrame(applyZoom)
+    }
+
+    element.addEventListener('wheel', handleWheel, { passive: false })
+    return () => {
+      element.removeEventListener('wheel', handleWheel)
+      if (rafId !== null) cancelAnimationFrame(rafId)
+    }
+  }, [element, clampedTreeWidth, scale, setWindow, window])
 
   return (
     <WaterfallContext.Provider value={scale}>
@@ -113,9 +200,12 @@ export function Waterfall({
           {minimap}
           <div
             ref={ref}
-            className="relative flex min-h-0 flex-1 flex-col"
-            onPointerMove={handleHoverMove}
+            className="relative flex min-h-0 flex-1 select-none flex-col"
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
             onPointerLeave={clearHover}
+            onClickCapture={handleClickCapture}
           >
             {children}
             <TreeResizeHandle
