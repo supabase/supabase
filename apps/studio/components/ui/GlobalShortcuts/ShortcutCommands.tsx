@@ -49,7 +49,9 @@ export function ShortcutCommands() {
       name: registration.options.meta!.name!,
       action: () => {
         setCommandMenuOpen(false)
-        registration.trigger()
+        // The open menu traps focus, so a shortcut that focuses a field, such
+        // as a list search, runs on the next task, once the menu has closed.
+        setTimeout(() => registration.trigger(), 0)
       },
       badge: shortcutBadge(registration.hotkey),
     })),
