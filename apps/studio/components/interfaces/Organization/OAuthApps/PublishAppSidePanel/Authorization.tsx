@@ -277,7 +277,7 @@ const AuthorizationPreview = ({
         <div className="min-w-0">
           <p className="text-sm">
             <span className="text-foreground-lighter">Resulting grant: </span>
-            <span className="text-foreground-light">
+            <span className="text-foreground-light" aria-live="polite">
               {getResultingGrantDescription(
                 isMemberBoundGrant,
                 isProjectScopingEnabled,
