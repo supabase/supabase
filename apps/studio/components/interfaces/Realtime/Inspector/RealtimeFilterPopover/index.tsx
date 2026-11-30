@@ -243,7 +243,7 @@ export const RealtimeFilterPopover = ({
                     className="underline"
                     target="_blank"
                     rel="noreferrer"
-                    href={`${DOCS_URL}/guides/realtime/postgres-changes#available-filters`}
+                    href={`${DOCS_URL}/guides/realtime/postgres-changes-filters`}
                   >
                     our docs
                   </Link>
