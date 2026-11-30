@@ -18,63 +18,8 @@ module.exports = [
   { permanent: false, source: '/blog/page/:number', destination: '/blog' },
   {
     permanent: true,
-    source: '/join',
-    destination: 'https://supabase.com/',
-  },
-  {
-    permanent: true,
-    source: '/_app',
-    destination: 'https://supabase.com/dashboard',
-  },
-  {
-    permanent: true,
-    source: '/sign-in',
-    destination: 'https://supabase.com/dashboard/sign-in',
-  },
-  {
-    permanent: true,
-    source: '/login',
-    destination: 'https://supabase.com/dashboard/sign-in',
-  },
-  {
-    permanent: true,
-    source: '/sign-up',
-    destination: 'https://supabase.com/dashboard/sign-up',
-  },
-  {
-    permanent: true,
-    source: '/forgot-password',
-    destination: 'https://supabase.com/dashboard/forgot-password',
-  },
-  {
-    permanent: true,
-    source: '/projects',
-    destination: 'https://supabase.com/dashboard/projects',
-  },
-  {
-    permanent: true,
-    source: '/support/new',
-    destination: 'https://supabase.com/dashboard/support/new',
-  },
-  {
-    permanent: true,
-    source: '/account/tokens',
-    destination: 'https://supabase.com/dashboard/account/tokens',
-  },
-  {
-    permanent: true,
     source: '/project/:path+',
     destination: 'https://supabase.com/dashboard/project/:path+',
-  },
-  {
-    permanent: true,
-    source: '/contact/enterprise',
-    destination: 'https://forms.supabase.com/enterprise',
-  },
-  {
-    permanent: true,
-    source: '/legal/soc2',
-    destination: 'https://forms.supabase.com/soc2',
   },
   // Catch-all: any other /partners/integrations/<slug> not covered by a specific rule above.
   // Must come after all specific /partners/integrations/* rules
@@ -82,11 +27,6 @@ module.exports = [
     permanent: true,
     source: '/partners/integrations/:slug*',
     destination: '/partners/catalog/:slug*',
-  },
-  {
-    permanent: true,
-    source: '/blog/supabase-ai-content-storm',
-    destination: 'https://dev.to/supabase/ai-ignites-the-rain-content-storm-is-back-kdl',
   },
   {
     permanent: false,
@@ -97,12 +37,6 @@ module.exports = [
     permanent: true,
     source: '/partners/experts/:path*',
     destination: '/partners',
-  },
-  // marketing
-  {
-    permanent: true,
-    source: '/changelogpod',
-    destination: 'https://forms.supabase.com/changelog-podcast-sponsorship',
   },
   // design
   {
@@ -139,12 +73,12 @@ module.exports = [
   },
   {
     permanent: true,
-    source: '/changelog/29260-upcoming-changes-to-supabase-api-keys',
-    destination: 'https://github.com/orgs/supabase/discussions/29260',
+    source: '/builder-day/:path*',
+    destination: '/builderday/:path*',
   },
   {
     permanent: true,
-    source: '/builder-day/:path*',
+    source: '/buildersday/:path*',
     destination: '/builderday/:path*',
   },
 ]
