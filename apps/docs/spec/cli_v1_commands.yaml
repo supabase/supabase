@@ -4943,6 +4943,8 @@ commands:
     description: |
 
 
+      Requires CLI `v3.5.0-beta.1` or later on the beta channel, or `v4.0.0-next.51` or later on the next channel. Stable `v3.4.0` does not include this command. See [Check issues with the CLI](/docs/guides/observability/issues#check-issues-with-the-cli) for beta invocation instructions.
+
       Checks a project for security, performance, and health issues. Findings are grouped by check, with every affected resource and its evidence preserved. Severities are `info`, `warning`, and `critical`, corresponding to the underlying INFO, WARN, and ERROR findings.
 
       The default `--type all --severity info` displays every issue. Use `--fail-on warning` to exit with status 1 when a displayed issue is warning or critical. The severity filter applies before the exit threshold.
