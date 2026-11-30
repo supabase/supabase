@@ -135,7 +135,7 @@ To add [Supabase auth](/docs/guides/auth) per route:
 1. Copy the [Hono bridge](https://github.com/supabase/server/blob/main/examples/frameworks/hono/supabase-middleware.ts) into your function. [Frameworks](/docs/reference/server/frameworks) explains how bridges work.
 2. Add `hono` and `@supabase/middleware` to the `imports` field of your function's `deno.json`. The bridge imports both by bare name, so Deno resolves neither on its own.
 3. Compose `withRequiredClaims()` from `npm:@supabase/server@^1/middleware/required-claims` into the bridge's entry array.
-4. If a browser calls the function, put `withCors` from `@supabase/middleware/cors` ahead of `withRequiredClaims()` in that array. A browser's preflight request carries no token, so without `withCors` first the auth gate rejects it without CORS headers and the browser blocks the call.
+4. If a browser calls the function, put `withCors({ origin: ['https://app.example.com'] })` from `@supabase/middleware/cors` ahead of `withRequiredClaims()` in that array, with your app's origin. A browser's preflight request carries no token, so without `withCors` first the auth gate rejects it without CORS headers and the browser blocks the call.
 
 For per-request auth details, see [Securing Edge Functions](/docs/guides/functions/auth).
 
@@ -414,7 +414,7 @@ To add Supabase auth per route:
 1. Copy the [Hono bridge](https://github.com/supabase/server/blob/main/examples/frameworks/hono/supabase-middleware.ts) into your function. [Frameworks](/docs/reference/server/frameworks) explains how bridges work.
 2. Add `hono` and `@supabase/middleware` to the `imports` field of your function's `deno.json`. The bridge imports both by bare name, so Deno resolves neither on its own.
 3. Compose `withRequiredClaims()` from `npm:@supabase/server@^1/middleware/required-claims` into the bridge's entry array.
-4. If a browser calls the function, put `withCors` from `@supabase/middleware/cors` ahead of `withRequiredClaims()` in that array. A browser's preflight request carries no token, so without `withCors` first the auth gate rejects it without CORS headers and the browser blocks the call.
+4. If a browser calls the function, put `withCors({ origin: ['https://app.example.com'] })` from `@supabase/middleware/cors` ahead of `withRequiredClaims()` in that array, with your app's origin. A browser's preflight request carries no token, so without `withCors` first the auth gate rejects it without CORS headers and the browser blocks the call.
 
 For per-request auth details, see [Securing Edge Functions](/docs/guides/functions/auth).
 
