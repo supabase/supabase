@@ -93,6 +93,8 @@ cat > docker/.env.example <<'EOF'
 POSTGRES_PASSWORD=changeme
 JWT_SECRET=changeme
 KEEP_ME=base-default
+SPACED_KEY=vendor-default
+COLON_KEY=vendor-default
 EOF
 printf 'base kong\n' > docker/volumes/api/kong.yml
 printf 'remove me\n'  > docker/old-only.txt
@@ -117,6 +119,8 @@ cat > docker/.env.example <<'EOF'
 POSTGRES_PASSWORD=changeme
 JWT_SECRET=changeme
 KEEP_ME=base-default
+SPACED_KEY=vendor-default
+COLON_KEY=vendor-default
 NEW_KEY=new-default
 EOF
 printf 'brand new\n' > docker/new-only.txt
@@ -175,6 +179,8 @@ make_deploy() { # <dir> [conflict]
     cp "$d/.env.example" "$d/.env"
     sedi "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=test-secret-123/" "$d/.env"
     sedi "s/^KEEP_ME=/#KEEP_ME=/" "$d/.env"
+    sedi "s/^SPACED_KEY=.*/SPACED_KEY = deployment-value/" "$d/.env"
+    sedi "s/^COLON_KEY=.*/COLON_KEY: deployment-value/" "$d/.env"
     printf 'EXTRA_USER_KEY=mine\n' >> "$d/.env"
     # user-owned override (must never be touched)
     printf 'services: {}\n# my override\n' > "$d/docker-compose.override.yml"
@@ -218,6 +224,11 @@ assert_file_contains  ".env" "NEW_KEY=new-default"               "new .env key a
 assert_file_contains  ".env" "EXTRA_USER_KEY=mine"               "extra user key kept"
 assert_line           ".env" "^#KEEP_ME=base-default"            "user's commented key left commented"
 assert_no_line        ".env" "^KEEP_ME="                         "commented .env key not re-added uncommented"
+assert_line           ".env" "^SPACED_KEY = deployment-value$"  "spaced Compose assignment preserved"
+assert_no_line        ".env" "^SPACED_KEY="                      "spaced Compose assignment not shadowed"
+assert_line           ".env" "^COLON_KEY: deployment-value$"     "colon Compose assignment preserved"
+assert_no_line        ".env" "^COLON_KEY="                       "colon Compose assignment not shadowed"
+
 assert_file_contains  "docker-compose.override.yml" "my override" "override untouched"
 assert_file_contains  "volumes/db/data/keep.txt" "DBDATA"        "db data untouched"
 assert_file_contains  "volumes/storage/keep.txt" "OBJ"           "storage untouched"

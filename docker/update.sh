@@ -146,10 +146,10 @@ read_stamp_ref() {
     [ -n "$val" ] && printf '%s' "$val"
 }
 
-# env_has_key <key> <file> - true if the key appears as KEY=, even commented
+# env_has_key <key> <file> - recognize Compose assignments, even commented
 # (e.g. "#GOOGLE_ENABLED="), so we never re-add a key the user disabled on purpose.
 env_has_key() {
-    grep -qE "^[[:space:]]*#?[[:space:]]*$1=" "$2" 2>/dev/null
+    grep -qE "^[[:space:]]*#?[[:space:]]*$1[[:blank:]]*[:=]" "$2" 2>/dev/null
 }
 
 record() { printf '%s:%s\n' "$1" "$2" >> "$REPORT"; }
