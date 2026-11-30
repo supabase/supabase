@@ -1,7 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import { fail } from 'effect/TxQueue'
 import { mockIntersectionObserver } from 'jsdom-testing-mocks'
-import { isEqual } from 'lodash'
 import { HttpResponse } from 'msw'
 import { describe, expect, test, vi } from 'vitest'
 
