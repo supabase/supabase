@@ -1840,6 +1840,16 @@
     "permanent": true
   },
   {
+    "source": "/docs/guides/platform/migrating-and-upgrad",
+    "destination": "/docs/guides/platform/migrating-within-supabase",
+    "permanent": true
+  },
+  {
+    "source": "/docs/guides/platform/migrating-and-upgrad=",
+    "destination": "/docs/guides/platform/migrating-within-supabase",
+    "permanent": true
+  },
+  {
     "source": "/docs/guides/platform/migrating-and-upgrading-projects",
     "destination": "/docs/guides/platform/upgrading",
     "permanent": true
