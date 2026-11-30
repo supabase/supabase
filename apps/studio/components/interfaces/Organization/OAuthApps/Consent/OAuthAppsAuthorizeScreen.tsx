@@ -530,7 +530,7 @@ export const OAuthAppsAuthorizeScreen = ({
                 </div>
               }
             />
-          ) : (
+          ) : flaggedRefs.length ? (
             <Admonition
               type="warning"
               title={
@@ -545,7 +545,7 @@ export const OAuthAppsAuthorizeScreen = ({
                 </span>
               }
             />
-          )
+          ) : null
         ) : null}
 
         <fieldset disabled={isSubmitting} className="contents">
