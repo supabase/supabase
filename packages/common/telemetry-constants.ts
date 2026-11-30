@@ -4,8 +4,8 @@
  * Note that events are not emitted for users that have opted out of telemetry.
  *
  * ## Naming conventions
- * Event names and actions should use standardized past-tense verbs for data quality and consistency.
- * Only use verbs already established in this file or in https://github.com/supabase/platform/blob/develop/packages/api-core/src/shared/telemetry.ts
+ * Event naming, the approved verbs and property rules live in `.agents/skills/telemetry-standards/SKILL.md`.
+ * That list is the authority: this file still holds older events with other verbs, so don't take a verb from an existing event.
  * Adding new verbs requires @growth-eng review to prevent data pollution.
  *
  * @module telemetry-frontend
