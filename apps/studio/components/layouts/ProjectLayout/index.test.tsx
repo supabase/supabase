@@ -436,26 +436,41 @@ describe('ProjectLayout title', () => {
     expect(screen.queryByText('Project paused')).not.toBeInTheDocument()
   })
 
-  it('resets main scroll container to the top when navigating without a hash', () => {
+  describe('main scroll reset', () => {
     const scrollTo = vi.fn()
-    mockMainScrollContainer.current = { scrollTo }
-    mockRouter.pathname = '/project/[ref]/auth/mfa'
-    mockRouter.asPath = '/project/default/auth/mfa'
 
-    renderLayout()
+    beforeEach(() => {
+      scrollTo.mockClear()
+      mockMainScrollContainer.current = { scrollTo }
+    })
 
-    expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0 })
-  })
+    afterEach(() => {
+      window.history.replaceState(null, '', window.location.pathname)
+      document.getElementById('sms-mfa')?.remove()
+    })
 
-  it('does not reset main scroll container to the top when a hash fragment is present', () => {
-    const scrollTo = vi.fn()
-    mockMainScrollContainer.current = { scrollTo }
-    mockRouter.pathname = '/project/[ref]/auth/mfa'
-    mockRouter.asPath = '/project/default/auth/mfa#sms-mfa'
+    it('scrolls to the top on navigation', () => {
+      renderLayout()
 
-    renderLayout()
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0 })
+    })
 
-    expect(scrollTo).not.toHaveBeenCalled()
+    it('leaves the position to HashScrollController when the hash target is on the page', () => {
+      window.history.replaceState(null, '', '#sms-mfa')
+      document.body.append(Object.assign(document.createElement('section'), { id: 'sms-mfa' }))
+
+      renderLayout()
+
+      expect(scrollTo).not.toHaveBeenCalled()
+    })
+
+    it('still scrolls to the top when nothing on the page matches the hash', () => {
+      window.history.replaceState(null, '', '#sms-mfa')
+
+      renderLayout()
+
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0 })
+    })
   })
 })
 
