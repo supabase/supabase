@@ -292,21 +292,24 @@ describe('getFunctionZipEntries', () => {
 })
 
 describe('getFallbackImportMapPath', () => {
-  it.each(['deno.json', 'deno.jsonc', 'import_map.json', 'functions/hello/deno.jsonc'])(
-    'finds %s',
-    (name) => {
-      const files = [{ name: 'index.ts' }, { name }]
-      expect(getFallbackImportMapPath(files)).toBe(name)
-    }
-  )
+  it.each([
+    'deno.json',
+    'deno.jsonc',
+    'import_map.json',
+    'functions/hello/deno.jsonc',
+    'custom_import_map.json',
+    'dir/myimport_map.json',
+    'notdeno.json',
+  ])('finds %s', (name) => {
+    const files = [{ name: 'index.ts' }, { name }]
+    expect(getFallbackImportMapPath(files)).toBe(name)
+  })
 
   it.each([
     'deno.jso',
     'deno-json',
     'import_map.jsonn',
     'deno.json.bak',
-    'notdeno.json',
-    'dir/myimport_map.json',
   ])('ignores %s', (name) => {
     const files = [{ name: 'index.ts' }, { name }]
     expect(getFallbackImportMapPath(files)).toBeUndefined()
