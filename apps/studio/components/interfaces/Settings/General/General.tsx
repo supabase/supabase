@@ -79,6 +79,7 @@ export const General = () => {
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     if (!project?.ref) return console.error('Ref is required')
+    if (values.name.trim() === projectName) return
 
     updateProject(
       { ref: project.ref, name: values.name.trim() },
