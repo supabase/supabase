@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import ExplorerSchemaPage from '@/pages/project/[ref]/explorer/schema'
+import { ExplorerSchemaTab } from '@/components/interfaces/Explorer/ExplorerSchemaTab'
 import { createTabsState, TabsStateContext } from '@/state/tabs'
 import { customRender } from '@/tests/lib/custom-render'
 
@@ -19,7 +19,7 @@ describe('Explorer schema page', () => {
     for (const schema of ['public', 'sales & reports', 'public']) {
       const { unmount } = customRender(
         <TabsStateContext.Provider value={store}>
-          <ExplorerSchemaPage dehydratedState={undefined} />
+          <ExplorerSchemaTab />
         </TabsStateContext.Provider>,
         { nuqs: { searchParams: { schema } } }
       )

@@ -1,11 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import ExplorerSchemaPage from '@/pages/project/[ref]/explorer/schema'
+import { ExplorerSchemaTab } from '@/components/interfaces/Explorer/ExplorerSchemaTab'
 
 export const Route = createFileRoute('/project/$ref/explorer/schema')({
-  component: ProjectExplorerSchemaRoute,
+  component: ExplorerSchemaTab,
 })
-
-function ProjectExplorerSchemaRoute() {
-  return <ExplorerSchemaPage dehydratedState={undefined} />
-}
