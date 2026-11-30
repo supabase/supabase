@@ -1388,7 +1388,7 @@ describe('OAuthAppsAuthorizeScreen', () => {
     renderScreen()
 
     await screen.findByText(
-      "Your Read-only role can't grant everything Vercel asked for. It will get the access you have, tools that need more will be unavailable."
+      "Your role can't grant everything Vercel asked for. It will get the access you have, tools that need more will be unavailable."
     )
 
     fireEvent.click(await screen.findByLabelText('I understand'))
@@ -1468,7 +1468,7 @@ describe('OAuthAppsAuthorizeScreen', () => {
     fireEvent.click(authorize)
 
     await screen.findByText(
-      "Your Read-only role can't grant everything Vercel asked for. It will get the access you have, tools that need more will be unavailable."
+      "Your role can't grant everything Vercel asked for. It will get the access you have, tools that need more will be unavailable."
     )
 
     fireEvent.click(await screen.findByLabelText('I understand'))
