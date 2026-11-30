@@ -34,6 +34,10 @@ assert_contains() {
     if grep -Fq -- "$2" "$1"; then ok "$3"; else bad "$3 (missing '$2' in $1)"; fi
 }
 
+assert_line() {
+    if grep -Fxq -- "$2" "$1"; then ok "$3"; else bad "$3 (missing exact line '$2' in $1)"; fi
+}
+
 echo ""
 echo "=== .env.example does not override Docker Compose's default file list ==="
 if grep -q '^COMPOSE_FILE=' "$ENV_EXAMPLE"; then
@@ -74,12 +78,12 @@ sh ./run.sh config add logs > "$WORK/config-add.log"
 assert_contains "$WORK/config-add.log" \
     "COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml:docker-compose.logs.yml" \
     "config add keeps the override"
-assert_contains .env \
+assert_line .env \
     "COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml:docker-compose.logs.yml" \
     ".env includes the override and the new file"
 
 sh ./run.sh config remove logs > "$WORK/config-remove.log"
-assert_contains .env "COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml" \
+assert_line .env "COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml" \
     "config remove leaves the override"
 
 echo ""
@@ -88,7 +92,7 @@ echo "=== run.sh does not invent an override file ==="
 rm -f docker-compose.override.yml
 : > .env
 sh ./run.sh config add logs > "$WORK/config-no-override.log"
-assert_contains .env "COMPOSE_FILE=docker-compose.yml:docker-compose.logs.yml" \
+assert_line .env "COMPOSE_FILE=docker-compose.yml:docker-compose.logs.yml" \
     "config add without an override writes only real files"
 
 echo ""
@@ -103,8 +107,12 @@ services:
   override:
     image: busybox
 YAML
-    cd "$COMPOSE_CHECK"
-    if docker compose config --services 2>/dev/null | grep -qx override; then
+    (
+        cd "$COMPOSE_CHECK"
+        unset COMPOSE_FILE
+        docker compose config --services 2>/dev/null
+    ) > "$WORK/compose-services.log"
+    if grep -qx override "$WORK/compose-services.log"; then
         ok "docker compose config includes the override"
     else
         bad "docker compose config ignores docker-compose.override.yml"
