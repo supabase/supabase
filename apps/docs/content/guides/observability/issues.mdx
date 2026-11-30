@@ -42,7 +42,7 @@ supabase issues --remote --output-format json
 
 Health checks cover elevated log error rates for the Data API, Auth, Storage, and Edge Functions and require a hosted project. They do not assess CPU, memory, disk, or connection saturation. Local databases and direct database URLs report health as `unavailable` with `--type all`. Explicit `--type health` rejects those targets. Use `--remote=<project-ref>` or `--remote=<branch>` to select another hosted project, or `--remote=<postgresql-url>` for direct database checks. Supply the target with `=`, as in `--remote=your-project-ref`.
 
-Hosted CLI checks require **Advisors** read access (`advisors_read`). Selecting a project can also require `projects_read`; resolving a branch can require `branching_development_read` or `branching_production_read`. Use `supabase issues --help` to inspect conditional token permissions.
+Hosted CLI checks require **Advisors** (Read only) access (`advisors_read`). Selecting a project can also require `projects_read`; resolving a branch can require `branching_development_read` or `branching_production_read`. Use `supabase issues --help` to inspect conditional token permissions.
 
 The CLI defaults to JSON when it detects an agent. Use `--agent no --output-format text` to request human-readable output explicitly.
 
@@ -71,7 +71,7 @@ On a project-scoped connection, the `get_issues` arguments request security issu
 
 </Admonition>
 
-`get_issues` belongs to the `debugging` feature group and supports read-only connections. Hosted checks require **Advisors** read access (`advisors_read`). A tool listed in discovery can still reject calls when your token lacks this permission.
+`get_issues` belongs to the `debugging` feature group and supports read-only connections. Hosted checks require **Advisors** (Read only) access (`advisors_read`). A tool listed in discovery can still reject calls when your token lacks this permission.
 
 ChatGPT connections using published plugin metadata need an updated plugin submission to expose the new tool.
 
