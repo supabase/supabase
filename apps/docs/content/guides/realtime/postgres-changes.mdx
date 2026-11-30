@@ -9,7 +9,7 @@ Use Realtime's Postgres Changes to listen to database events.
 
 ## Quick start
 
-In this example we'll set up a database table, secure it with Row Level Security, and subscribe to all changes using the Supabase client libraries.
+This example creates a table, secures it with Row Level Security, and subscribes to every change with the Supabase JavaScript client.
 
 <StepHikeCompact>
 
@@ -63,7 +63,7 @@ In this example we'll set up a database table, secure it with Row Level Security
 
     <StepHikeCompact.Details title="Allow anonymous access">
 
-    In this example we'll turn on [Row Level Security](/docs/guides/database/postgres/row-level-security) for this table and allow anonymous access. In production, be sure to secure your application with the appropriate permissions.
+    Turn on [Row Level Security](/docs/guides/database/postgres/row-level-security) for the table and let anonymous users read it. In production, secure your application with the appropriate permissions.
 
     </StepHikeCompact.Details>
 
@@ -71,7 +71,7 @@ In this example we'll set up a database table, secure it with Row Level Security
 
       ```sql
       -- Grant the privileges roles need
-      GRANT SELECT ON public.todos TO anon;
+      grant select on public.todos to anon;
 
       -- Turn on security
       alter table "todos"
@@ -91,11 +91,11 @@ In this example we'll set up a database table, secure it with Row Level Security
 
   <StepHikeCompact.Step step={3}>
 
-    <StepHikeCompact.Details title="Enable Postgres replication">
+    <StepHikeCompact.Details title="Add the table to the publication">
 
       Go to your project's [Publications settings](/dashboard/project/_/database/publications), and under `supabase_realtime`, toggle on the tables you want to listen to. If changes still don't arrive, see [Postgres Changes troubleshooting](/kb/troubleshooting/realtime-postgres-changes-troubleshooting).
 
-      Alternatively, add tables to the `supabase_realtime` publication by running the given SQL:
+      Or add the table with SQL:
 
     </StepHikeCompact.Details>
 
@@ -132,7 +132,7 @@ In this example we'll set up a database table, secure it with Row Level Security
 
     <StepHikeCompact.Details title="Create the client">
 
-      This client will be used to listen to Postgres changes.
+      Use this client to listen to Postgres changes.
 
     </StepHikeCompact.Details>
 
@@ -154,7 +154,7 @@ In this example we'll set up a database table, secure it with Row Level Security
   <StepHikeCompact.Step step={6}>
     <StepHikeCompact.Details title="Listen to changes by schema">
 
-    Listen to changes on all tables in the `public` schema by setting the `schema` property to 'public' and event name to `*`. The event name can be one of:
+    Listen to changes on all tables in the `public` schema by setting `schema` to `public` and `event` to `*`. The event can be one of:
       - `INSERT`
       - `UPDATE`
       - `DELETE`
@@ -189,9 +189,9 @@ In this example we'll set up a database table, secure it with Row Level Security
   </StepHikeCompact.Step>
 
     <StepHikeCompact.Step step={7}>
-    <StepHikeCompact.Details title="Insert dummy data">
+    <StepHikeCompact.Details title="Insert a sample row">
 
-    Now we can add some data to our table which will trigger the `channelA` event handler.
+    Insert a row. The `channelA` handler logs the change.
 
     </StepHikeCompact.Details>
 
@@ -800,8 +800,6 @@ await channel.Subscribe();
 </$Show>
 </Tabs>
 
-The channel name can be any string except 'realtime'.
-
 ### Listening to specific tables
 
 Subscribe to specific table events using the `table` parameter:
@@ -922,8 +920,6 @@ await channel.Subscribe();
 </TabPanel>
 </$Show>
 </Tabs>
-
-The channel name can be any string except 'realtime'.
 
 ### Listening to multiple changes
 
@@ -3621,7 +3617,7 @@ await channel.Subscribe();
 
 ### Delete events
 
-You can only filter Delete events when tracking Postgres Changes if the table has the `replica identity` set to `full`. See [Receiving old records](#receiving-old-records).
+You can filter `DELETE` events only when the table's replica identity is `full`. See [Receiving old records](#receiving-old-records).
 
 ## Scaling Postgres Changes
 
@@ -3630,7 +3626,7 @@ Postgres Changes authorizes every event against each subscriber. When you make a
 For most applications this is plenty. To get the best performance:
 
 - Use [filters](#available-filters) and [column selection](#selecting-specific-columns) to send each client only the events and columns it needs.
-- Keep authorization cheap by writing , indexed [RLS policies](/docs/guides/database/postgres/row-level-security).
+- Keep authorization cheap with indexed [RLS policies](/docs/guides/database/postgres/row-level-security).
 
 Use the estimator below to gauge the maximum throughput for your instance, and run your own benchmarks to confirm it fits your use case:
 
