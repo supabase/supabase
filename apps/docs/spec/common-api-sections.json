@@ -83,6 +83,12 @@
         "type": "operation"
       },
       {
+        "id": "v1-post-project-logs",
+        "title": "Post project logs",
+        "slug": "v1-post-project-logs",
+        "type": "operation"
+      },
+      {
         "id": "v1-scrape-project-metrics",
         "title": "Scrape project metrics",
         "slug": "v1-scrape-project-metrics",
@@ -611,6 +617,12 @@
         "type": "operation"
       },
       {
+        "id": "v1-delete-all-functions",
+        "title": "Delete all functions",
+        "slug": "v1-delete-all-functions",
+        "type": "operation"
+      },
+      {
         "id": "v1-deploy-a-function",
         "title": "Deploy a function",
         "slug": "v1-deploy-a-function",
@@ -671,6 +683,18 @@
         "type": "operation"
       },
       {
+        "id": "v2-delete-environment-secret",
+        "title": "Delete environment secret",
+        "slug": "v2-delete-environment-secret",
+        "type": "operation"
+      },
+      {
+        "id": "v2-delete-environment-variable",
+        "title": "Delete environment variable",
+        "slug": "v2-delete-environment-variable",
+        "type": "operation"
+      },
+      {
         "id": "v1-diff-a-branch",
         "title": "Diff a branch",
         "slug": "v1-diff-a-branch",
@@ -719,6 +743,18 @@
         "type": "operation"
       },
       {
+        "id": "v2-list-environment-secrets",
+        "title": "List environment secrets",
+        "slug": "v2-list-environment-secrets",
+        "type": "operation"
+      },
+      {
+        "id": "v2-list-environment-variables",
+        "title": "List environment variables",
+        "slug": "v2-list-environment-variables",
+        "type": "operation"
+      },
+      {
         "id": "v1-merge-a-branch",
         "title": "Merge a branch",
         "slug": "v1-merge-a-branch",
@@ -740,6 +776,18 @@
         "id": "v1-restore-a-branch",
         "title": "Restore a branch",
         "slug": "v1-restore-a-branch",
+        "type": "operation"
+      },
+      {
+        "id": "v2-set-environment-secret",
+        "title": "Set environment secret",
+        "slug": "v2-set-environment-secret",
+        "type": "operation"
+      },
+      {
+        "id": "v2-set-environment-variable",
+        "title": "Set environment variable",
+        "slug": "v2-set-environment-variable",
         "type": "operation"
       },
       {
@@ -1079,6 +1127,12 @@
         "type": "operation"
       },
       {
+        "id": "v2-delete-project-function",
+        "title": "Delete project function",
+        "slug": "v2-delete-project-function",
+        "type": "operation"
+      },
+      {
         "id": "v2-download-project-backup",
         "title": "Download project backup",
         "slug": "v2-download-project-backup",
@@ -1217,6 +1271,24 @@
         "type": "operation"
       },
       {
+        "id": "v2-project-get-downloadable-backups",
+        "title": "Project get downloadable backups",
+        "slug": "v2-project-get-downloadable-backups",
+        "type": "operation"
+      },
+      {
+        "id": "v2-projects-database-clone-status",
+        "title": "Projects database clone status",
+        "slug": "v2-projects-database-clone-status",
+        "type": "operation"
+      },
+      {
+        "id": "v2-projects-database-cloneable-backups",
+        "title": "Projects database cloneable backups",
+        "slug": "v2-projects-database-cloneable-backups",
+        "type": "operation"
+      },
+      {
         "id": "v1-restart-a-project",
         "title": "Restart a project",
         "slug": "v1-restart-a-project",
@@ -1262,6 +1334,126 @@
         "id": "v1-upgrade-postgres-version",
         "title": "Upgrade postgres version",
         "slug": "v1-upgrade-postgres-version",
+        "type": "operation"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "title": "Projects Warehouse",
+    "items": [
+      {
+        "id": "v2-add-warehouse-replication",
+        "title": "Add warehouse replication",
+        "slug": "v2-add-warehouse-replication",
+        "type": "operation"
+      },
+      {
+        "id": "v2-create-warehouse-setup",
+        "title": "Create warehouse setup",
+        "slug": "v2-create-warehouse-setup",
+        "type": "operation"
+      },
+      {
+        "id": "v2-disable-warehouse",
+        "title": "Disable warehouse",
+        "slug": "v2-disable-warehouse",
+        "type": "operation"
+      },
+      {
+        "id": "v2-enable-warehouse",
+        "title": "Enable warehouse",
+        "slug": "v2-enable-warehouse",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-warehouse-capacity",
+        "title": "Get warehouse capacity",
+        "slug": "v2-get-warehouse-capacity",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-warehouse-connection",
+        "title": "Get warehouse connection",
+        "slug": "v2-get-warehouse-connection",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-warehouse-ingestion-stats",
+        "title": "Get warehouse ingestion stats",
+        "slug": "v2-get-warehouse-ingestion-stats",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-warehouse-query-stats",
+        "title": "Get warehouse query stats",
+        "slug": "v2-get-warehouse-query-stats",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-warehouse-setup",
+        "title": "Get warehouse setup",
+        "slug": "v2-get-warehouse-setup",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-warehouse-status",
+        "title": "Get warehouse status",
+        "slug": "v2-get-warehouse-status",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-warehouse-storage-stats",
+        "title": "Get warehouse storage stats",
+        "slug": "v2-get-warehouse-storage-stats",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-warehouse-table",
+        "title": "Get warehouse table",
+        "slug": "v2-get-warehouse-table",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-warehouse-table-layout",
+        "title": "Get warehouse table layout",
+        "slug": "v2-get-warehouse-table-layout",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-warehouse-teardown",
+        "title": "Get warehouse teardown",
+        "slug": "v2-get-warehouse-teardown",
+        "type": "operation"
+      },
+      {
+        "id": "v2-list-warehouse-tables",
+        "title": "List warehouse tables",
+        "slug": "v2-list-warehouse-tables",
+        "type": "operation"
+      },
+      {
+        "id": "v2-remove-warehouse-replication",
+        "title": "Remove warehouse replication",
+        "slug": "v2-remove-warehouse-replication",
+        "type": "operation"
+      },
+      {
+        "id": "v2-restart-warehouse-replication",
+        "title": "Restart warehouse replication",
+        "slug": "v2-restart-warehouse-replication",
+        "type": "operation"
+      },
+      {
+        "id": "v2-resync-warehouse-replication",
+        "title": "Resync warehouse replication",
+        "slug": "v2-resync-warehouse-replication",
+        "type": "operation"
+      },
+      {
+        "id": "v2-update-warehouse-table-layout",
+        "title": "Update warehouse table layout",
+        "slug": "v2-update-warehouse-table-layout",
         "type": "operation"
       }
     ]
