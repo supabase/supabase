@@ -185,7 +185,13 @@ export function flattenTree(index: TraceIndex, collapsed: ReadonlySet<string>): 
     const children = index.childrenOf.get(id) ?? []
     const hasChildren = children.length > 0
     const isExpanded = hasChildren && !collapsed.has(id)
-    rows.push({ span: index.byId.get(id)!, depth, hasChildren, isExpanded })
+    rows.push({
+      span: index.byId.get(id)!,
+      depth,
+      hasChildren,
+      isExpanded,
+      childCount: children.length,
+    })
     if (!isExpanded) continue
     for (let i = children.length - 1; i >= 0; i--) stack.push({ id: children[i], depth: depth + 1 })
   }

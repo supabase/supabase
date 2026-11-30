@@ -1,7 +1,7 @@
 'use client'
 
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { ChevronRight, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import type { ComponentProps, KeyboardEvent } from 'react'
 import { createContext, use, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, cn, ScrollBar, ScrollRoot, ScrollViewport } from 'ui'
@@ -10,14 +10,14 @@ import { useTrace, useView } from './Trace'
 import type { SpanContextValue } from './types'
 import { effectiveEndMs, flattenTree, formatDuration, STATUS_TEXT } from './utils'
 
-const ROW_HEIGHT = 30
+const ROW_HEIGHT = 28
 const OVERSCAN = 8
 const INDENT = 14
-// Matches the Ruler label's `pl-4`, so the depth-0 chevron/name line up with the "Span" heading.
+// Matches the Ruler label's `pl-4`, so the depth-0 toggle/name line up with the "Span" heading.
 const BASE_PADDING = 16
-// Half of the depth-toggle button's width (`size-4.5` = 18px) — keeps each indent guide centered
-// through its depth's chevron column rather than at the row's bare left edge.
-const CHEVRON_CENTER_OFFSET = 9
+// Half of the depth-toggle's width (`size-4.5` = 18px) — keeps each indent guide centered through
+// its depth's toggle column rather than at the row's bare left edge.
+const TOGGLE_CENTER_OFFSET = 9
 
 const SpanContext = createContext<SpanContextValue | null>(null)
 
@@ -180,30 +180,24 @@ export function Cell({ className, style, ...props }: ComponentProps<'div'>) {
           key={depth}
           aria-hidden
           className="absolute inset-y-0 w-px bg-border"
-          style={{ left: depth * INDENT + BASE_PADDING + CHEVRON_CENTER_OFFSET }}
+          style={{ left: depth * INDENT + BASE_PADDING + TOGGLE_CENTER_OFFSET }}
         />
       ))}
       <span className="flex size-4.5 shrink-0 items-center justify-center">
         {row.hasChildren && (
           <Button
-            variant="text"
+            variant="outline"
             size="tiny"
             tabIndex={-1}
             aria-label={row.isExpanded ? 'Collapse' : 'Expand'}
-            className="size-4.5 p-0"
-            icon={
-              <ChevronRight
-                className={cn(
-                  'transition-transform motion-reduce:transition-none',
-                  row.isExpanded && 'rotate-90'
-                )}
-              />
-            }
+            className="size-4.5 rounded-xs border-default p-0 font-mono text-[10px] tabular-nums text-foreground-muted"
             onClick={(event) => {
               event.stopPropagation()
               setCollapsed(row.span.id, row.isExpanded)
             }}
-          />
+          >
+            {row.childCount}
+          </Button>
         )}
       </span>
       <span

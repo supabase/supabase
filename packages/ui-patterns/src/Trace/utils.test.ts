@@ -161,8 +161,17 @@ describe('flattenTree', () => {
       ['a1', 2],
       ['b', 1],
     ])
-    expect(rows[1]).toMatchObject({ hasChildren: true, isExpanded: true })
-    expect(rows[2]).toMatchObject({ hasChildren: false, isExpanded: false })
+    expect(rows[1]).toMatchObject({ hasChildren: true, isExpanded: true, childCount: 1 })
+    expect(rows[2]).toMatchObject({ hasChildren: false, isExpanded: false, childCount: 0 })
+  })
+
+  it('counts direct children regardless of collapse state', () => {
+    const rows = flattenTree(buildTraceIndex(spans), new Set(['a']))
+    expect(rows.map((row) => [row.span.id, row.childCount])).toEqual([
+      ['root', 2],
+      ['a', 1],
+      ['b', 0],
+    ])
   })
 
   it('hides descendants of a collapsed span', () => {

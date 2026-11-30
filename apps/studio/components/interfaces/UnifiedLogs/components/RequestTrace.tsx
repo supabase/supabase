@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'common'
-import { AudioWaveformIcon, WaypointsIcon } from 'lucide-react'
+import { WaypointsIcon } from 'lucide-react'
 import { Badge, Skeleton, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { Trace } from 'ui-patterns/Trace'
 
@@ -132,7 +132,7 @@ export function RequestTrace({ row }: { row: ColumnSchema }) {
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       <Trace.Root trace={trace}>
         <Trace.Header className="px-4 py-2 mt-2.5 gap-y-0.5">
-          <AudioWaveformIcon size={14} className="shrink-0 text-foreground-lighter" />
+          <WaypointsIcon size={14} className="shrink-0 text-foreground-lighter" />
           <Trace.Title />
           <Trace.Status />
           {unplacedCount > 0 && (

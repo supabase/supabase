@@ -73,6 +73,7 @@ export interface VisibleRow {
   depth: number
   hasChildren: boolean
   isExpanded: boolean
+  childCount: number
 }
 
 export interface ViewContextValue {
