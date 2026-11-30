@@ -15,6 +15,8 @@
 # What it never touches: .env values you set, docker-compose.override.yml, and
 # the data directories (volumes/db/data, volumes/storage, etc.). New keys from
 # .env.example are appended to your .env; existing values are kept as-is.
+# Use KEY=value assignments, as in .env.example. The updater stops if it sees
+# a spaced or colon-delimited assignment.
 #
 # By default it updates to the latest self-hosted/v* release tag (or 'master'
 # until the first tag exists). Pass --to to pin a specific tag/branch.
@@ -146,45 +148,27 @@ read_stamp_ref() {
     [ -n "$val" ] && printf '%s' "$val"
 }
 
-# env_has_key <key> <file> - recognize Compose assignments, even commented
-# (e.g. "#GOOGLE_ENABLED="), without treating quoted value text as assignments.
+# env_has_key <key> <file> - recognize canonical assignments, even commented
+# (e.g. "#GOOGLE_ENABLED="), so intentionally disabled keys are not re-added.
 env_has_key() {
-    awk -v key="$1" -v single_quote="'" '
-        function ends_quoted_value(value, quote,    i, char) {
-            for (i = 1; i <= length(value); i++) {
-                char = substr(value, i, 1)
-                if (char == "\\") i++
-                else if (char == quote) return 1
-            }
-            return 0
-        }
+    grep -qE "^[[:space:]]*#?[[:space:]]*$1=" "$2" 2>/dev/null
+}
 
-        marker != "" {
-            if (ends_quoted_value($0, marker)) marker = ""
-            next
+check_env_assignment_format() {
+    # Report key names and line numbers only. Values can contain secrets.
+    unsupported=$(awk '
+        /^[[:blank:]]*[A-Za-z_][A-Za-z0-9_]*[[:blank:]]*[:=]/ && !/^[A-Za-z_][A-Za-z0-9_]*=/ {
+            key = $0
+            sub(/^[[:blank:]]*/, "", key)
+            sub(/[[:blank:]]*[:=].*$/, "", key)
+            printf "  .env:%d: %s\n", NR, key
         }
-
-        {
-            line = $0
-            sub(/^[[:blank:]]*/, "", line)
-            commented = substr(line, 1, 1) == "#"
-            if (commented) sub(/^#[[:blank:]]*/, "", line)
-            sub(/^export[[:blank:]]+/, "", line)
-            if (!match(line, /^[^[:space:]#=:]+[[:blank:]]*[:=][[:blank:]]*/)) next
-            name = substr(line, 1, RLENGTH)
-            value = substr(line, RLENGTH + 1)
-            sub(/[[:blank:]]*[:=][[:blank:]]*$/, "", name)
-            if (name == key) {
-                found = 1
-                exit
-            }
-            quote = substr(value, 1, 1)
-            if (!commented && (quote == single_quote || quote == "\"") &&
-                !ends_quoted_value(substr(value, 2), quote)) marker = quote
-        }
-
-        END { exit !found }
-    ' "$2"
+    ' .env) || die "Could not read .env."
+    if [ -n "$unsupported" ]; then
+        warn "Unsupported .env assignment format:"
+        printf '%s\n' "$unsupported" >&2
+        die "Use KEY=value with no leading whitespace or spaces before =, then rerun the updater."
+    fi
 }
 
 record() { printf '%s:%s\n' "$1" "$2" >> "$REPORT"; }
@@ -670,6 +654,7 @@ done
 command -v git >/dev/null 2>&1 || die "git is required but was not found on PATH."
 command -v jq >/dev/null 2>&1 || die "jq is required but was not found on PATH."
 
+check_env_assignment_format
 resolve_target_ref
 resolve_base_ref
 TARGET_VER=$(normalize_version "$TARGET_REF")
