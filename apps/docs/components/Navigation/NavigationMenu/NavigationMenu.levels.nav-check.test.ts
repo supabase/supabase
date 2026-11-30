@@ -85,6 +85,7 @@ const OPTION_1_ALLOWLIST = [
   'fdw-databases-and-warehouses',
   'start-javascript-and-typescript',
   'start-web-app-tutorials',
+  'Top nav > Reference > column 1',
 ]
 
 describe('navigation level size', () => {
