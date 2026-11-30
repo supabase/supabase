@@ -60,15 +60,15 @@ export const ROLE_PERMISSIONS = {
     description: 'User bypasses every row level security policy',
     grant_by_dashboard: true,
   },
-  isSuperuser: {
-    disabled: true,
-    description: 'User is a Superuser',
-    grant_by_dashboard: false,
-  },
   isReplicationRole: {
     disabled: false,
     description:
       'User can initiate streaming replication and put the system in and out of backup mode',
     grant_by_dashboard: true,
+  },
+  isSuperuser: {
+    disabled: true,
+    description: 'User is a superuser',
+    grant_by_dashboard: false,
   },
 } as const

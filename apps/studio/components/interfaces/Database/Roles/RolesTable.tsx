@@ -21,11 +21,8 @@ const columns: ColumnDef<PgRole>[] = [
   {
     accessorKey: 'activeConnections',
     header: ({ column }) => (
-      <TanStackTableHeadSort
-        column={column}
-        className="justify-end whitespace-normal text-right [&>div]:shrink-0"
-      >
-        Active connections
+      <TanStackTableHeadSort column={column} className="justify-end text-right [&>div]:shrink-0">
+        Connections
       </TanStackTableHeadSort>
     ),
   },

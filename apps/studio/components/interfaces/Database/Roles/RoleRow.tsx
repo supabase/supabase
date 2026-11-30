@@ -1,12 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { KeyRoundIcon, MoreVerticalIcon, TrashIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm, useWatch, type SubmitHandler } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
   Button,
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuTrigger,
   Form,
   FormControl,
@@ -18,7 +19,6 @@ import {
   SheetHeader,
   SheetSection,
   SheetTitle,
-  SheetTrigger,
   Switch,
   TableCell,
   TableRow,
@@ -33,7 +33,6 @@ import { ResetRolePasswordDialog } from './ResetRolePasswordDialog'
 import { RolePasswordField } from './RolePasswordField'
 import { ROLE_PERMISSIONS, SYSTEM_ROLES } from './Roles.constants'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
-import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip'
 import { StateDot } from '@/components/ui/StateDot'
 import { useDatabaseRoleUpdateMutation } from '@/data/database-roles/database-role-update-mutation'
 import type { PgRole } from '@/data/database-roles/database-roles-query'
@@ -131,6 +130,13 @@ export const RoleRow = ({ role, disabled = false, onSelectDelete }: RoleRowProps
     },
   })
 
+  const rowRef = useRef<HTMLTableRowElement>(null)
+  const resetPasswordDescription = isSystemRole
+    ? 'System role passwords cannot be reset here.'
+    : 'Enable login in Role permissions first.'
+  const resetDescriptionId = `role-reset-description-${role.id}`
+  const deleteDescriptionId = `role-delete-description-${role.id}`
+
   const formId = `role-update-form-${role.id}`
 
   return (
@@ -142,24 +148,38 @@ export const RoleRow = ({ role, disabled = false, onSelectDelete }: RoleRowProps
           else if (!isUpdating) handleOpenChange(open)
         }}
       >
-        <TableRow>
-          <TableCell className="p-0 whitespace-normal">
-            <SheetTrigger asChild>
-              <Button
-                type="button"
-                variant="text"
-                className="h-auto w-full justify-start px-4 py-2 text-left text-sm whitespace-normal"
-              >
-                <span className="min-w-0 wrap-anywhere">
-                  {role.name} <span className="text-foreground-lighter">(ID: {role.id})</span>
-                </span>
-              </Button>
-            </SheetTrigger>
+        <TableRow
+          ref={rowRef}
+          tabIndex={0}
+          aria-haspopup="dialog"
+          className="cursor-pointer focus-inset"
+          onClick={(event) => {
+            if (
+              event.target instanceof Element &&
+              event.currentTarget.contains(event.target) &&
+              !event.target.closest('button')
+            ) {
+              setIsEditorOpen(true)
+            }
+          }}
+          onKeyDown={(event) => {
+            if (
+              event.target === event.currentTarget &&
+              (event.key === 'Enter' || event.key === ' ')
+            ) {
+              event.preventDefault()
+              setIsEditorOpen(true)
+            }
+          }}
+        >
+          <TableCell className="whitespace-normal wrap-anywhere">
+            {role.name} <span className="text-foreground-lighter">(ID: {role.id})</span>
           </TableCell>
           <TableCell className="text-right tabular-nums">
             <StateDot
               variant={role.activeConnections > 0 ? 'success' : 'default'}
               isPulsing={role.activeConnections > 0}
+              className={role.activeConnections === 0 ? '[&>:first-child]:opacity-40' : undefined}
             >
               {role.activeConnections}
             </StateDot>
@@ -180,49 +200,54 @@ export const RoleRow = ({ role, disabled = false, onSelectDelete }: RoleRowProps
                   </TooltipTrigger>
                   <TooltipContent side="bottom">More options</TooltipContent>
                 </Tooltip>
-                <DropdownMenuContent side="bottom" align="end" className="w-[160px]">
-                  <DropdownMenuItemTooltip
-                    className="space-x-2"
+                <DropdownMenuContent side="bottom" align="end" className="w-60">
+                  <DropdownMenuItem
+                    className="items-start data-disabled:opacity-100 data-disabled:text-foreground-muted"
                     disabled={!canResetPassword}
-                    tooltip={{
-                      content: {
-                        side: 'left',
-                        text: isSystemRole
-                          ? `The ${role.name} role is a system role and its password cannot be reset here`
-                          : `The ${role.name} role cannot log in. Turn on "User can login" to set a password`,
-                      },
-                    }}
-                    onClick={(event) => {
-                      event.stopPropagation()
-                      setIsResetPasswordOpen(true)
-                    }}
+                    aria-label="Reset password"
+                    aria-describedby={!canResetPassword ? resetDescriptionId : undefined}
+                    onSelect={() => setIsResetPasswordOpen(true)}
                   >
-                    <KeyRoundIcon size="14" strokeWidth={2} />
-                    <p>Reset password</p>
-                  </DropdownMenuItemTooltip>
-                  <DropdownMenuItemTooltip
-                    className="space-x-2"
+                    <KeyRoundIcon size={14} className="mt-0.5 shrink-0" />
+                    <div>
+                      <span>Reset password</span>
+                      {!canResetPassword && (
+                        <p id={resetDescriptionId} className="text-xs text-foreground-light">
+                          {resetPasswordDescription}
+                        </p>
+                      )}
+                    </div>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="items-start data-disabled:opacity-100 data-disabled:text-foreground-muted"
                     disabled={isSystemRole}
-                    tooltip={{
-                      content: {
-                        side: 'left',
-                        text: `The ${role.name} role is a system role and cannot be deleted`,
-                      },
-                    }}
-                    onClick={(event) => {
-                      event.stopPropagation()
-                      onSelectDelete(role.id.toString())
-                    }}
+                    aria-label="Delete"
+                    aria-describedby={isSystemRole ? deleteDescriptionId : undefined}
+                    onSelect={() => onSelectDelete(role.id.toString())}
                   >
-                    <TrashIcon className="text-red-800" size="14" strokeWidth={2} />
-                    <p>Delete</p>
-                  </DropdownMenuItemTooltip>
+                    <TrashIcon size={14} className="mt-0.5 shrink-0 text-destructive" />
+                    <div>
+                      <span>Delete</span>
+                      {isSystemRole && (
+                        <p id={deleteDescriptionId} className="text-xs text-foreground-light">
+                          System roles cannot be deleted.
+                        </p>
+                      )}
+                    </div>
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
           </TableCell>
         </TableRow>
-        <SheetContent size="lg" className="flex flex-col gap-0">
+        <SheetContent
+          size="lg"
+          className="flex flex-col gap-0"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            rowRef.current?.focus()
+          }}
+        >
           <SheetHeader>
             <SheetTitle>Role permissions</SheetTitle>
             <SheetDescription className="wrap-anywhere">{role.name}</SheetDescription>

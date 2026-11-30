@@ -164,7 +164,7 @@ describe('RoleRow', () => {
     await user.click(await screen.findByRole('button', { name: 'Discard changes' }))
     expect(screen.queryByRole('dialog', { name: 'Role permissions' })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /app_user \(ID:/ }))
+    await user.click(screen.getByRole('row', { name: /app_user \(ID:/ }))
     expect(getLoginSwitch()).not.toBeChecked()
   })
 
@@ -195,11 +195,15 @@ describe('RoleRow', () => {
     test.each([
       ['a system role', createRole({ name: 'postgres', canLogin: true })],
       ['a role that cannot log in', createRole({ canLogin: false })],
-    ])('is disabled for %s', async (_, role) => {
+    ])('explains why reset is disabled for %s', async (_, role) => {
       await openMenu(role)
 
-      expect(await screen.findByRole('menuitem', { name: 'Reset password' })).toHaveAttribute(
-        'data-disabled'
+      const item = await screen.findByRole('menuitem', { name: 'Reset password' })
+      expect(item).toHaveAttribute('data-disabled')
+      expect(item).toHaveAccessibleDescription(
+        role.name === 'postgres'
+          ? 'System role passwords cannot be reset here.'
+          : 'Enable login in Role permissions first.'
       )
     })
 

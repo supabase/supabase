@@ -111,12 +111,10 @@ describe('RoleRow', () => {
     )
 
     await userEvent.click(screen.getByRole('button', { name: 'postgres actions' }))
-    await userEvent.hover(await screen.findByRole('menuitem', { name: 'Delete' }))
-    expect(
-      await screen.findByRole('tooltip', {
-        name: 'The postgres role is a system role and cannot be deleted',
-      })
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('menuitem', { name: 'Delete' })).toHaveAccessibleDescription(
+      'System roles cannot be deleted.'
+    )
+    expect(screen.getByText('System roles cannot be deleted.')).toBeVisible()
   })
 
   test('keeps the postgres permission editor available', async () => {
@@ -128,7 +126,9 @@ describe('RoleRow', () => {
       </table>
     )
 
-    await userEvent.click(screen.getByRole('button', { name: /postgres \(ID: 1\)/ }))
+    const row = screen.getByRole('row', { name: /postgres \(ID: 1\)/ })
+    row.focus()
+    await userEvent.keyboard('{Enter}')
     const loginSwitch = await screen.findByRole('switch', { name: 'User can login' })
     expect(loginSwitch).not.toBeDisabled()
     await userEvent.click(loginSwitch)
@@ -162,7 +162,7 @@ describe('RoleRow', () => {
     )
 
     expect(screen.queryByRole('button', { name: 'custom_role actions' })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /custom_role \(ID: 4\)/ }))
+    await userEvent.click(screen.getByRole('row', { name: /custom_role \(ID: 4\)/ }))
     expect(await screen.findByRole('switch', { name: 'User can login' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
   })
@@ -172,14 +172,15 @@ describe('RolesList', () => {
   test('clears the active connections filter from the empty state', async () => {
     customRender(<RolesList />)
 
-    await screen.findByRole('button', { name: /custom_role \(ID: 4\)/ })
+    await screen.findByRole('row', { name: /custom_role \(ID: 4\)/ })
     const projectRoles = screen.getByRole('region', { name: 'Project database roles' })
     const managedRoles = screen.getByRole('region', { name: 'Roles managed by Supabase' })
     expect(
       projectRoles.compareDocumentPosition(managedRoles) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()
 
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Has active connections' }))
+    await userEvent.click(screen.getByRole('button', { name: 'All roles' }))
+    await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Active roles' }))
 
     expect(projectRoles).not.toBeInTheDocument()
     expect(managedRoles).not.toBeInTheDocument()
@@ -195,8 +196,8 @@ describe('RolesList', () => {
     customRender(<RolesList />)
 
     const table = within(screen.getByRole('table', { name: 'Project database roles' }))
-    const customRole = await table.findByRole('button', { name: /custom_role \(ID: 4\)/ })
-    const postgresRole = table.getByRole('button', { name: /postgres \(ID: 1\)/ })
+    const customRole = await table.findByRole('row', { name: /custom_role \(ID: 4\)/ })
+    const postgresRole = table.getByRole('row', { name: /postgres \(ID: 1\)/ })
     const sortByRole = table.getByRole('button', { name: 'Role' })
 
     await userEvent.click(sortByRole)
@@ -220,8 +221,8 @@ describe('RolesList', () => {
     expect(serviceRoles.getByText('supabase_auth_admin')).toBeInTheDocument()
     expect(serviceRoles.getByText('acme_user')).toBeInTheDocument()
     expect(serviceRoles.queryByText('postgres')).not.toBeInTheDocument()
-    expect(projectRoles.getByRole('button', { name: /postgres \(ID: 1\)/ })).toBeInTheDocument()
-    expect(projectRoles.getByRole('button', { name: /custom_role \(ID: 4\)/ })).toBeInTheDocument()
+    expect(projectRoles.getByRole('row', { name: /postgres \(ID: 1\)/ })).toBeInTheDocument()
+    expect(projectRoles.getByRole('row', { name: /custom_role \(ID: 4\)/ })).toBeInTheDocument()
     expect(
       serviceRoles.queryByRole('button', { name: 'supabase_privileged_role actions' })
     ).not.toBeInTheDocument()

@@ -1,9 +1,18 @@
 import { partition, sortBy } from 'lodash'
-import { PlusIcon, SearchIcon, XIcon } from 'lucide-react'
+import { ChevronDownIcon, PlusIcon, SearchIcon, XIcon } from 'lucide-react'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Button, Checkbox, Label } from 'ui'
+import {
+  Button,
+  Card,
+  CardContent,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
 
@@ -13,6 +22,7 @@ import { RolesTable } from './RolesTable'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { Shortcut } from '@/components/ui/Shortcut'
+import { SparkBar } from '@/components/ui/SparkBar'
 import { useDatabaseRoleDeleteMutation } from '@/data/database-roles/database-role-delete-mutation'
 import { useDatabaseRolesQuery } from '@/data/database-roles/database-roles-query'
 import { useMaxConnectionsQuery } from '@/data/database/max-connections-query'
@@ -109,14 +119,27 @@ export const RolesList = () => {
   return (
     <>
       {isSuccess && (
-        <p className="mb-4 text-sm text-foreground-light">
-          <span className="font-medium tabular-nums text-foreground">
-            {maxConnectionLimit
-              ? `${totalActiveConnections} of ${maxConnectionLimit}`
-              : totalActiveConnections}
-          </span>{' '}
-          <span>project connections in use</span>
-        </p>
+        <Card className="mb-6">
+          <CardContent className="space-y-3 p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+              <h2 className="font-medium">Project connections</h2>
+              <p className="tabular-nums text-foreground-light">
+                {maxConnectionLimit
+                  ? `${totalActiveConnections} of ${maxConnectionLimit} in use`
+                  : `${totalActiveConnections} in use`}
+              </p>
+            </div>
+            {maxConnectionLimit && maxConnectionLimit > 0 ? (
+              <div aria-hidden>
+                <SparkBar
+                  type="horizontal"
+                  max={maxConnectionLimit}
+                  value={Math.min(totalActiveConnections, maxConnectionLimit)}
+                />
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
       )}
       <div className="mb-4 flex items-center justify-between gap-2 flex-wrap">
         <div className="flex flex-wrap items-center gap-3">
@@ -144,14 +167,22 @@ export const RolesList = () => {
               )
             }
           />
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="roles-active-connections"
-              checked={hasActiveConnections}
-              onCheckedChange={(checked) => setHasActiveConnections(checked === true)}
-            />
-            <Label htmlFor="roles-active-connections">Has active connections</Label>
-          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="tiny" iconRight={<ChevronDownIcon />}>
+                {hasActiveConnections ? 'Active roles' : 'All roles'}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuRadioGroup
+                value={hasActiveConnections ? 'active' : 'all'}
+                onValueChange={(value) => setHasActiveConnections(value === 'active')}
+              >
+                <DropdownMenuRadioItem value="all">All roles</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="active">Active roles</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
         <div>
           {canUpdateRoles ? (
@@ -187,12 +218,17 @@ export const RolesList = () => {
         </div>
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-8">
         {(isLoading || otherRoles.length > 0) && (
-          <section aria-labelledby="project-database-roles" className="space-y-2">
-            <h2 id="project-database-roles" className="text-sm font-medium">
-              Project database roles
-            </h2>
+          <section aria-labelledby="project-database-roles" className="space-y-3">
+            <div className="space-y-1">
+              <h2 id="project-database-roles" className="text-lg font-medium">
+                Project database roles
+              </h2>
+              <p className="text-sm text-foreground-light">
+                Includes the <code>postgres</code> administrator role and custom roles.
+              </p>
+            </div>
             <RolesTable
               label="Project database roles"
               roles={otherRoles}
@@ -204,10 +240,16 @@ export const RolesList = () => {
         )}
 
         {(isLoading || supabaseRoles.length > 0) && (
-          <section aria-labelledby="supabase-managed-roles" className="space-y-2">
-            <h2 id="supabase-managed-roles" className="text-sm font-medium">
-              Roles managed by Supabase
-            </h2>
+          <section aria-labelledby="supabase-managed-roles" className="space-y-3">
+            <div className="space-y-1">
+              <h2 id="supabase-managed-roles" className="text-lg font-medium">
+                Roles managed by Supabase
+              </h2>
+              <p className="text-sm text-foreground-light">
+                Supabase manages these roles for database services and integrations. You can view
+                their permissions here.
+              </p>
+            </div>
             <RolesTable
               label="Roles managed by Supabase"
               roles={supabaseRoles}

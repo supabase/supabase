@@ -796,14 +796,15 @@ test.describe('Database', () => {
       await rolesLoadWait
 
       // filter between active and all roles
-      await page.getByRole('checkbox', { name: 'Has active connections' }).check()
-      await expect(page.getByRole('button', { name: 'supabase_admin' })).toBeVisible()
-      await expect(page.getByRole('button', { name: 'authenticator' })).toBeVisible()
+      await page.getByRole('button', { name: 'All roles' }).click()
+      await page.getByRole('menuitemradio', { name: 'Active roles' }).click()
+      await expect(page.getByRole('row', { name: /supabase_admin/ })).toBeVisible()
+      await expect(page.getByRole('row', { name: /authenticator/ })).toBeVisible()
 
       // filter by querying
       await page.getByRole('textbox', { name: 'Search roles' }).fill('supabase')
-      await expect(page.getByRole('button', { name: 'supabase_admin' })).toBeVisible()
-      await expect(page.getByRole('button', { name: 'authenticator' })).not.toBeVisible()
+      await expect(page.getByRole('row', { name: /supabase_admin/ })).toBeVisible()
+      await expect(page.getByRole('row', { name: /authenticator/ })).not.toBeVisible()
     })
 
     test('CRUD operations works as expected', async ({ page, ref }) => {
@@ -820,7 +821,8 @@ test.describe('Database', () => {
       await databaseRolesWait
 
       // delete role if exists
-      const exists = (await page.getByRole('button', { name: databaseRoleName }).count()) > 0
+      const exists =
+        (await page.getByRole('row', { name: new RegExp(databaseRoleName) }).count()) > 0
       if (exists) {
         await page.getByRole('button', { name: `${databaseRoleName} actions` }).click()
         await page.getByRole('menuitem', { name: 'Delete' }).click()
