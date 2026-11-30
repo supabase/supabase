@@ -9,7 +9,9 @@ export const realtime: NavMenuConstant = {
   title: 'Realtime',
   url: '/guides/realtime',
   items: [
+    { name: 'Overview', url: '/guides/realtime' },
     { name: 'Getting started', url: '/guides/realtime/getting_started' },
+    { name: 'Authorization', url: '/guides/realtime/authorization' },
     {
       name: 'Usage',
       items: [
@@ -19,7 +21,6 @@ export const realtime: NavMenuConstant = {
         { name: 'Settings', url: '/guides/realtime/settings' },
       ],
     },
-    { name: 'Authorization', url: '/guides/realtime/authorization' },
     {
       name: 'Tutorials',
       items: [

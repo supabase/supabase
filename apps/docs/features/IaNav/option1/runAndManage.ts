@@ -61,8 +61,9 @@ export const runAndManage: NavMenuConstant = {
             },
             { name: 'Free project pausing', url: '/guides/platform/free-project-pausing' },
             {
-              name: 'Pause a paid-plan project',
+              name: 'Pause a Pro or Team project',
               url: '/guides/platform/project-transfer/pause-project',
+              enabled: fullPlatformEnabled,
             },
             { name: 'Delete a project', url: '/guides/platform/delete-project' },
           ],

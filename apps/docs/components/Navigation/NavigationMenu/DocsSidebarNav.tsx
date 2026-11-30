@@ -196,7 +196,7 @@ const useDocsSidebarNavState = (
     setLevelChangeId(null)
   }
 
-  // option-1 menu ids can share a tree, like realtime and api, so products match on the tree
+  // option-1 menu ids can share a tree, like api and graphql, so products match on the tree
   const pageTree = menuId ? navItems[menuId] : undefined
   const treeItems = pageTree
     ? sectionItems.filter((item) => item.level && navItems[item.level] === pageTree)
