@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useParams } from 'common'
 import { RefreshCwIcon, SearchIcon, XIcon } from 'lucide-react'
 import { useRouter } from 'next/router'
@@ -18,8 +19,7 @@ import { AlertError } from '@/components/ui/AlertError'
 import { useQueuesQuery } from '@/data/database-queues/database-queues-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { onSearchInputEscape } from '@/lib/keyboard'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export const QueuesTab = () => {
   const router = useRouter()
@@ -43,17 +43,17 @@ export const QueuesTab = () => {
     setSearchQuery('')
   }
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search queues' }
+    { meta: { name: 'Search queues' } }
   )
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, clearSearch)
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_NEW_ITEM, () => setCreateQueueSheetShown(true), {
-    label: 'Create queue',
+  useHotkey(appHotkeys['list-page.reset-filters'], clearSearch)
+  useHotkey(appHotkeys['list-page.new-item'], () => setCreateQueueSheetShown(true), {
+    meta: { name: 'Create queue' },
   })
 
   const {

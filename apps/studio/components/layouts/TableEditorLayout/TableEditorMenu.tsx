@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'common'
 import { FilterIcon, PlusIcon } from 'lucide-react'
@@ -43,8 +44,7 @@ import { useLocalStorage } from '@/hooks/misc/useLocalStorage'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 import { useTableEditorStateSnapshot } from '@/state/table-editor'
 
 type Sort = 'alphabetical' | 'grouped-alphabetical'
@@ -133,9 +133,7 @@ export const TableEditorMenu = () => {
     setSelectedSchema(selectedTable.schema)
   }
 
-  useShortcut(SHORTCUT_IDS.TABLE_EDITOR_FOCUS_SCHEMA, () => setIsSchemaDropdownOpen(true), {
-    registerInCommandMenu: true,
-  })
+  useHotkey(appHotkeys['table-editor.focus-schema'], () => setIsSchemaDropdownOpen(true))
 
   const tableEditorTabsCleanUp = useTableEditorTabsCleanUp()
 
@@ -230,7 +228,7 @@ export const TableEditorMenu = () => {
       <div className="flex flex-col grow gap-5 pt-5 h-full">
         <div className="flex flex-col gap-y-1.5">
           <ShortcutTooltip
-            shortcutId={SHORTCUT_IDS.TABLE_EDITOR_FOCUS_SCHEMA}
+            shortcutId={'table-editor.focus-schema'}
             label="Switch schema"
             side="bottom"
             open={isSchemaDropdownOpen ? false : undefined}

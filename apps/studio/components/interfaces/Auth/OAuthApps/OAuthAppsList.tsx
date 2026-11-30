@@ -1,4 +1,5 @@
 import type { OAuthClient } from '@supabase/supabase-js'
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useParams } from 'common'
 import {
   EditIcon,
@@ -55,8 +56,7 @@ import { useOAuthServerAppDeleteMutation } from '@/data/oauth-server-apps/oauth-
 import { useOAuthServerAppRegenerateSecretMutation } from '@/data/oauth-server-apps/oauth-server-app-regenerate-secret-mutation'
 import { useOAuthServerAppsQuery } from '@/data/oauth-server-apps/oauth-server-apps-query'
 import { onSearchInputEscape } from '@/lib/keyboard'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 const OAUTH_APPS_SORT_VALUES = [
   'name:asc',
@@ -175,16 +175,16 @@ export const OAuthAppsList = () => {
     setFilteredClientTypes([])
   }
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search OAuth apps' }
+    { meta: { name: 'Search OAuth apps' } }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, handleResetFilters)
+  useHotkey(appHotkeys['list-page.reset-filters'], handleResetFilters)
 
   const handleSortChange = (column: OAuthAppsSortColumn) => {
     const [currentCol, currentOrder] = sort.split(':') as [OAuthAppsSortColumn, OAuthAppsSortOrder]
@@ -298,7 +298,7 @@ export const OAuthAppsList = () => {
           <div className="flex items-center gap-x-2">
             {isOAuthServerEnabled ? (
               <Shortcut
-                id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
+                id={'list-page.new-item'}
                 label="Create new OAuth app"
                 onTrigger={() => setShowCreateSheet(true)}
                 side="bottom"

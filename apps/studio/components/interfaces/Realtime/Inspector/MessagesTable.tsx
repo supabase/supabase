@@ -18,7 +18,6 @@ import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { DOCS_URL } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export const isErrorLog = (l: LogData) => {
   return l.message === 'SYSTEM' && l.metadata?.status === 'error'
@@ -65,7 +64,7 @@ const NoResultAlert = ({
                 <p className="text-foreground-lighter text-xs">Send a message in the channel</p>
               </div>
               {enabled ? (
-                <ShortcutTooltip shortcutId={SHORTCUT_IDS.INSPECTOR_BROADCAST} side="bottom">
+                <ShortcutTooltip shortcutId={'realtime-inspector.broadcast'} side="bottom">
                   {broadcastButton}
                 </ShortcutTooltip>
               ) : (
@@ -172,7 +171,7 @@ const MessagesTable = ({
                         : `No message found yet...`}
                     </div>
                   </div>
-                  <ShortcutTooltip shortcutId={SHORTCUT_IDS.INSPECTOR_BROADCAST} side="bottom">
+                  <ShortcutTooltip shortcutId={'realtime-inspector.broadcast'} side="bottom">
                     <Button onClick={showSendMessage} icon={<MegaphoneIcon strokeWidth={1.5} />}>
                       <span>Broadcast a message</span>
                     </Button>

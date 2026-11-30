@@ -46,7 +46,6 @@ import { withAuth } from '@/hooks/misc/withAuth'
 import { DOCS_URL } from '@/lib/constants'
 import { getErrorMessage } from '@/lib/get-error-message'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 interface EdgeFunctionDetailsLayoutProps {
   title: string
@@ -245,7 +244,7 @@ const EdgeFunctionDetailsLayout = ({
               <PageBreadcrumbsActions>
                 <DocsButton href={`${DOCS_URL}/guides/functions`} />
                 {!IS_PLATFORM && !!functionUrl && (
-                  <ShortcutTooltip shortcutId={SHORTCUT_IDS.FUNCTION_DETAIL_COPY_URL} side="bottom">
+                  <ShortcutTooltip shortcutId={'functions-detail.copy-url'} side="bottom">
                     <Button icon={<CopyIcon />} onClick={copyFunctionUrl}>
                       Copy URL
                     </Button>
@@ -253,7 +252,7 @@ const EdgeFunctionDetailsLayout = ({
                 )}
                 <Popover open={isDownloadOpen} onOpenChange={setIsDownloadOpen}>
                   <ShortcutTooltip
-                    shortcutId={SHORTCUT_IDS.FUNCTION_DETAIL_OPEN_DOWNLOAD}
+                    shortcutId={'functions-detail.open-download'}
                     side="bottom"
                     open={isDownloadOpen ? false : undefined}
                   >
@@ -292,10 +291,7 @@ const EdgeFunctionDetailsLayout = ({
                   </PopoverContent>
                 </Popover>
                 {!!functionSlug && (
-                  <ShortcutTooltip
-                    shortcutId={SHORTCUT_IDS.FUNCTION_DETAIL_OPEN_TEST}
-                    side="bottom"
-                  >
+                  <ShortcutTooltip shortcutId={'functions-detail.open-test'} side="bottom">
                     <Button icon={<SendIcon />} onClick={openTestSheet}>
                       Test
                     </Button>

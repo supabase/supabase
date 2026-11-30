@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useParams } from 'common'
 import { Loader2Icon } from 'lucide-react'
 import { useRouter } from 'next/router'
@@ -24,8 +25,7 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { cleanPointerEventsNoneOnBody } from '@/lib/helpers'
 import { createNavigationHandler } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 const EMPTY_CRON_JOB = { jobname: '', schedule: '', active: true, command: '' }
 
@@ -101,16 +101,18 @@ export const CronjobsTab = () => {
 
   const searchInputRef = useRef<HTMLInputElement>(null)
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search cron jobs' }
+    { meta: { name: 'Search cron jobs' } }
   )
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, handleClearSearch)
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_NEW_ITEM, onOpenCreateJobSheet, { label: 'Create cron job' })
+  useHotkey(appHotkeys['list-page.reset-filters'], handleClearSearch)
+  useHotkey(appHotkeys['list-page.new-item'], onOpenCreateJobSheet, {
+    meta: { name: 'Create cron job' },
+  })
 
   // Row click handler
   const handleRowClick = (row: CronJob, event: MouseEvent<HTMLDivElement>) => {

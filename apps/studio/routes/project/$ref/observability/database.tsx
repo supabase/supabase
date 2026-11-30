@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
@@ -61,8 +62,7 @@ import { useFormatDateTime } from '@/lib/datetime'
 import { formatBytes } from '@/lib/helpers'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import { useMemoryCommitmentPreview } from '@/state/metrics-preview'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export const Route = createFileRoute('/project/$ref/observability/database')({
   component: DatabaseReport,
@@ -216,10 +216,10 @@ const DatabaseUsage = () => {
     }
   )
 
-  useShortcut(SHORTCUT_IDS.OBSERVABILITY_REFRESH, onRefreshReport, {
+  useHotkey(appHotkeys['observability.refresh'], onRefreshReport, {
     enabled: !isRefreshing,
   })
-  useShortcut(SHORTCUT_IDS.OBSERVABILITY_TOGGLE_DATE_PICKER, () => {
+  useHotkey(appHotkeys['observability.toggle-date-picker'], () => {
     setShowDatePicker((open) => !open)
   })
 
@@ -235,7 +235,7 @@ const DatabaseUsage = () => {
         content={
           <div className="w-full flex items-center gap-2 flex-wrap">
             <ShortcutTooltip
-              shortcutId={SHORTCUT_IDS.OBSERVABILITY_REFRESH}
+              shortcutId={'observability.refresh'}
               label="Refresh report"
               side="bottom"
             >
@@ -255,7 +255,7 @@ const DatabaseUsage = () => {
                 helpers={datePickerHelpers}
                 open={showDatePicker}
                 onOpenChange={setShowDatePicker}
-                shortcutId={SHORTCUT_IDS.OBSERVABILITY_TOGGLE_DATE_PICKER}
+                shortcutId={'observability.toggle-date-picker'}
               />
               <UpgradePrompt
                 show={showUpgradePrompt}

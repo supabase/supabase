@@ -1,4 +1,3 @@
-import { Hotkey } from '@tanstack/react-hotkeys'
 import { LOCAL_STORAGE_KEYS, useFlag, useParams } from 'common'
 import {
   AlignLeftIcon,
@@ -20,7 +19,6 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  KeyboardShortcut,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -37,11 +35,10 @@ import { RoleImpersonationPopover } from '@/components/interfaces/RoleImpersonat
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DatabaseSelector } from '@/components/ui/DatabaseSelector'
 import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip'
+import { ShortcutBadge } from '@/components/ui/ShortcutBadge'
 import { type QuerySourceBinding } from '@/data/query-sources/query-source-registry'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { IS_PLATFORM } from '@/lib/constants'
-import { hotkeyToKeys } from '@/state/shortcuts/formatShortcut'
-import { SHORTCUT_DEFINITIONS, SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useSqlEditorSaveCoordinator } from '@/state/sql-editor/sql-editor-save-coordinator'
 import { useSqlEditorSessionSnapshot } from '@/state/sql-editor/sql-editor-session-state'
 import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
@@ -102,10 +99,6 @@ export const UtilityActions = ({
 
   const snippet = snapV2.snippets[id]
   const isFavorite = snippet !== undefined ? snippet.snippet.favorite : false
-
-  const hotkeySequnece: Hotkey | undefined =
-    SHORTCUT_DEFINITIONS[SHORTCUT_IDS.SQL_EDITOR_FORMAT].sequence[0]
-  const formatKeys = hotkeySequnece ? hotkeyToKeys(hotkeySequnece) : undefined
 
   const toggleIntellisense = () => {
     setIntellisenseEnabled(!intellisenseEnabled)
@@ -191,7 +184,7 @@ export const UtilityActions = ({
               <AlignLeftIcon size={14} strokeWidth={2} className="text-foreground-light" />
               Prettify SQL
             </span>
-            {formatKeys && <KeyboardShortcut keys={formatKeys} />}
+            <ShortcutBadge shortcutId="sql-editor.format" variant="pill" />
           </DropdownMenuItemTooltip>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -278,7 +271,7 @@ export const UtilityActions = ({
               ) : (
                 <div className="flex items-center gap-2.5">
                   <span>Prettify SQL</span>
-                  {formatKeys && <KeyboardShortcut keys={formatKeys} />}
+                  <ShortcutBadge shortcutId="sql-editor.format" variant="pill" />
                 </div>
               ),
             },

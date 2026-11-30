@@ -57,7 +57,6 @@ import { Shortcut } from '@/components/ui/Shortcut'
 import { LogDrainData } from '@/data/log-drains/log-drains-query'
 import { DOCS_URL } from '@/lib/constants'
 import { httpEndpointUrlSchema } from '@/lib/validation/http-url'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 const FORM_ID = 'log-drain-destination-form'
 
@@ -995,7 +994,7 @@ export function LogDrainDestinationSheetForm({
               <TaxDisclaimer />
             </div>
             <Shortcut
-              id={SHORTCUT_IDS.LOG_DRAINS_SAVE_DESTINATION}
+              id={'log-drains.save-destination'}
               onTrigger={() => formRef.current?.requestSubmit()}
               options={{ enabled: open && !isLoading }}
               side="top"

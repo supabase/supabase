@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from '@uidotdev/usehooks'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
@@ -21,8 +22,7 @@ import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { PROJECT_STATUS } from '@/lib/constants'
 import { onSearchInputEscape } from '@/lib/keyboard'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 interface HomePageActionsProps {
   slug?: string
@@ -65,7 +65,7 @@ export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePag
 
   const searchInputRef = useRef<HTMLInputElement>(null)
 
-  useShortcut(SHORTCUT_IDS.ORG_PROJECTS_SEARCH, () => {
+  useHotkey(appHotkeys['org.projects-search'], () => {
     searchInputRef.current?.focus()
   })
 
@@ -168,7 +168,7 @@ export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePag
 
         {projectCreationEnabled && !hideNewProject && (
           <Shortcut
-            id={SHORTCUT_IDS.ORG_PROJECTS_NEW}
+            id={'org.projects-new'}
             onTrigger={() => {
               if (slug) router.push(`/new/${slug}`)
             }}

@@ -1,4 +1,5 @@
 import { safeSql } from '@supabase/pg-meta'
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useQuery } from '@tanstack/react-query'
 import { DatabaseZapIcon, SearchIcon } from 'lucide-react'
 import { parseAsBoolean, parseAsJson, parseAsString, useQueryState } from 'nuqs'
@@ -45,8 +46,7 @@ import { DOCS_URL } from '@/lib/constants'
 import { getWriteGrantToastMessage, useGrant } from '@/lib/grants'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { useEditorPanelStateSnapshot } from '@/state/editor-panel-state'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
 export const TriggersList = () => {
@@ -200,24 +200,24 @@ execute function function_name();`
 
   const canAddTriggers = canCreateTriggers && !isSchemaLocked && hasTables
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search triggers' }
+    { meta: { name: 'Search triggers' } }
   )
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_NEW_ITEM,
+  useHotkey(
+    appHotkeys['list-page.new-item'],
     () => {
       createTrigger()
     },
-    { enabled: canAddTriggers, label: 'Create new trigger' }
+    { enabled: canAddTriggers, meta: { name: 'Create new trigger' } }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
+  useHotkey(appHotkeys['list-page.reset-filters'], () => {
     setFilterString('')
     setTablesFilter([])
   })
@@ -267,7 +267,7 @@ execute function function_name();`
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 flex-wrap">
           <div className="flex flex-col lg:flex-row lg:items-center gap-2 flex-wrap">
             <Shortcut
-              id={SHORTCUT_IDS.LIST_PAGE_FOCUS_SCHEMA}
+              id={'list-page.focus-schema'}
               onTrigger={() => setSchemaSelectorOpen(true)}
               side="bottom"
               tooltipOpen={schemaSelectorOpen ? false : undefined}

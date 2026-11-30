@@ -6,7 +6,6 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { EmptyListState } from '@/components/ui/EmptyListState'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 interface RedirectUrlListProps {
   allowList: string[]
@@ -92,7 +91,7 @@ export const RedirectUrlList = ({
           </div>
         ) : (
           <Shortcut
-            id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
+            id={'list-page.new-item'}
             label="Add redirect URL"
             onTrigger={() => onSelectAddURL()}
             options={{ enabled: canUpdateConfig }}

@@ -1,27 +1,32 @@
+import {
+  useHotkey,
+  type AppHotkeyId,
+  type RegisteredAppHotkeys,
+  type UseAppHotkeyOptions,
+} from '@tanstack/react-hotkeys'
 import type { ReactNode } from 'react'
 import { TooltipContentProps } from 'ui'
 
 import { ShortcutTooltip } from './ShortcutTooltip'
-import type { ShortcutId } from '@/state/shortcuts/registry'
-import type { ShortcutOptions } from '@/state/shortcuts/types'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
-interface ShortcutProps {
-  /** Registered shortcut id — drives both the hotkey binding and the tooltip. */
-  id: ShortcutId
+interface ShortcutProps<T extends AppHotkeyId> {
+  /** App hotkey id — drives both the hotkey binding and the tooltip. */
+  id: T
   /** Fires on the hotkey. Usually the same handler wired to the child's `onClick`. */
   onTrigger: () => void
   /** Element to bind the shortcut to and wrap in the tooltip. */
   children: ReactNode
-  /** Per-mount overrides for the shortcut — see `ShortcutOptions`. */
-  options?: ShortcutOptions
+  /** `useHotkey` options for this registration, such as `enabled`. */
+  options?: UseAppHotkeyOptions<RegisteredAppHotkeys[T]>
   side?: TooltipContentProps['side']
   align?: TooltipContentProps['align']
   sideOffset?: number
   delayDuration?: number
   /**
-   * Override the label from the registry. Use when the wrapped element's
-   * action is a narrower/contextual variant of the registered shortcut.
+   * A name for this page, such as "Search tables" for a shared search
+   * shortcut. Shown in the tooltip, and as the registration's `meta.name` in
+   * the command menu and the reference sheet.
    */
   label?: string
   /**
@@ -33,7 +38,7 @@ interface ShortcutProps {
 }
 
 /**
- * Bind a registered shortcut to an element AND show its keybind on hover,
+ * Register an app hotkey with `useHotkey` and show its keybind on hover,
  * Linear-style. Single source of truth: one `id` drives both the hotkey
  * listener and the tooltip, so they can't drift.
  *
@@ -41,21 +46,21 @@ interface ShortcutProps {
  * focus, and refs through untouched.
  *
  * @example
- * <Shortcut id={SHORTCUT_IDS.RESULTS_COPY_MARKDOWN} onTrigger={handleCopy}>
+ * <Shortcut id="results.copy-markdown" onTrigger={handleCopy}>
  *   <Button onClick={handleCopy}>Copy</Button>
  * </Shortcut>
  *
  * @example
  * // Gate the hotkey on local state; tooltip still renders:
  * <Shortcut
- *   id={SHORTCUT_IDS.ACTION_BAR_SAVE}
+ *   id="action-bar.save"
  *   onTrigger={handleSave}
  *   options={{ enabled: hasUnsavedChanges }}
  * >
  *   <Button onClick={handleSave} disabled={!hasUnsavedChanges}>Save</Button>
  * </Shortcut>
  */
-export const Shortcut = ({
+export const Shortcut = <T extends AppHotkeyId>({
   id,
   onTrigger,
   children,
@@ -66,8 +71,12 @@ export const Shortcut = ({
   delayDuration,
   label,
   tooltipOpen,
-}: ShortcutProps) => {
-  useShortcut(id, onTrigger, label !== undefined ? { ...options, label } : options)
+}: ShortcutProps<T>) => {
+  useHotkey(
+    appHotkeys[id],
+    onTrigger,
+    label === undefined ? options : { ...options, meta: { ...options?.meta, name: label } }
+  )
 
   return (
     <ShortcutTooltip

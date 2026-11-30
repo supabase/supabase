@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { IS_PLATFORM, useParams } from 'common'
 import { CopyIcon, EyeIcon, EyeOffIcon, PlayIcon } from 'lucide-react'
 import { Key, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -51,8 +52,7 @@ import {
   useAsyncCheckUserContentPermissions,
 } from '@/hooks/misc/useCheckPermissionsV2'
 import type { StudioError } from '@/lib/errors/studio-errors'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 interface Props {
   data?: LogData[]
@@ -364,16 +364,16 @@ export const LogTable = ({
     }
   }
 
-  useShortcut(SHORTCUT_IDS.LOGS_PREVIEW_START_NAV_DOWN, () => navigate('down'), {
+  useHotkey(appHotkeys['logs-preview.start-nav-down'], () => navigate('down'), {
     enabled: logDataRows.length > 0,
   })
 
-  useShortcut(SHORTCUT_IDS.LOGS_PREVIEW_START_NAV_UP, () => navigate('up'), {
+  useHotkey(appHotkeys['logs-preview.start-nav-up'], () => navigate('up'), {
     enabled: logDataRows.length > 0,
   })
 
-  useShortcut(
-    SHORTCUT_IDS.LOGS_PREVIEW_TOGGLE_ALL_SELECTION,
+  useHotkey(
+    appHotkeys['logs-preview.toggle-all-selection'],
     () => {
       if (selectedRows.size === logDataRows.length) {
         setSelectedRows(new Set())
@@ -386,8 +386,8 @@ export const LogTable = ({
     { enabled: logDataRows.length > 0 }
   )
 
-  useShortcut(
-    SHORTCUT_IDS.LOGS_PREVIEW_TOGGLE_ROW_SELECTION,
+  useHotkey(
+    appHotkeys['logs-preview.toggle-row-selection'],
     () => {
       if (!selectedRow) return
       const key = getRowKey(selectedRow)
@@ -402,8 +402,8 @@ export const LogTable = ({
     { enabled: selectedRow !== null }
   )
 
-  useShortcut(
-    SHORTCUT_IDS.LOGS_PREVIEW_CLOSE_PANEL,
+  useHotkey(
+    appHotkeys['logs-preview.close-panel'],
     () => {
       onSelectedLogChange?.(null)
       setSelectedRow(null)
@@ -411,8 +411,8 @@ export const LogTable = ({
     { enabled: selectionOpen }
   )
 
-  useShortcut(
-    SHORTCUT_IDS.LOGS_PREVIEW_EXIT_SELECTION,
+  useHotkey(
+    appHotkeys['logs-preview.exit-selection'],
     () => {
       setSelectedRows(new Set())
       ;(document.activeElement as HTMLElement | null)?.blur()
@@ -461,19 +461,24 @@ export const LogTable = ({
     })
   }
 
-  useShortcut(SHORTCUT_IDS.RESULTS_COPY_JSON, () => handleCopySelectedRows('json'), {
+  // Copying selected rows stays out of the command menu, which lists the
+  // results-wide copy actions of DownloadResultsButton.
+  useHotkey(appHotkeys['results.copy-json'], () => handleCopySelectedRows('json'), {
     enabled: selectedRowsData.length > 0,
     conflictBehavior: 'allow',
+    meta: { commandMenu: false },
   })
 
-  useShortcut(SHORTCUT_IDS.RESULTS_COPY_MARKDOWN, () => handleCopySelectedRows('markdown'), {
+  useHotkey(appHotkeys['results.copy-markdown'], () => handleCopySelectedRows('markdown'), {
     enabled: selectedRowsData.length > 0,
     conflictBehavior: 'allow',
+    meta: { commandMenu: false },
   })
 
-  useShortcut(SHORTCUT_IDS.RESULTS_COPY_CSV, () => handleCopySelectedRows('csv'), {
+  useHotkey(appHotkeys['results.copy-csv'], () => handleCopySelectedRows('csv'), {
     enabled: selectedRowsData.length > 0,
     conflictBehavior: 'allow',
+    meta: { commandMenu: false },
   })
 
   const logsExplorerTableHeader = (

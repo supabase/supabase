@@ -1,5 +1,6 @@
 import type { Monaco } from '@monaco-editor/react'
 import { acceptUntrustedSql, safeSql, untrustedSql } from '@supabase/pg-meta'
+import { useAppHotkeys } from '@tanstack/react-hotkeys'
 import { useQueryClient } from '@tanstack/react-query'
 import { useDebounce } from '@uidotdev/usehooks'
 import { useParams } from 'common'
@@ -66,8 +67,6 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { BASE_PATH } from '@/lib/constants'
 import { useProfile } from '@/lib/profile'
 import { editorPanelState, useEditorPanelStateSnapshot } from '@/state/editor-panel-state'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useIsShortcutEnabled } from '@/state/shortcuts/useIsShortcutEnabled'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 import { useSqlEditorSaveCoordinator } from '@/state/sql-editor/sql-editor-save-coordinator'
 import { sqlEditorSessionState } from '@/state/sql-editor/sql-editor-session-state'
@@ -117,8 +116,9 @@ export const EditorPanel = () => {
     setActiveSnippet({ ...activeSnippet, name: newName })
     setIsEditingTitle(false)
   }
-  const isInlineEditorHotkeyEnabled = useIsShortcutEnabled(SHORTCUT_IDS.INLINE_EDITOR_TOGGLE)
-  const isAIAssistantHotkeyEnabled = useIsShortcutEnabled(SHORTCUT_IDS.AI_ASSISTANT_TOGGLE)
+  const effectiveHotkeys = useAppHotkeys()
+  const isInlineEditorHotkeyEnabled = effectiveHotkeys['inline-editor.toggle'].hotkey !== null
+  const isAIAssistantHotkeyEnabled = effectiveHotkeys['ai-assistant.toggle'].hotkey !== null
 
   const currentValue = value || safeSql``
 

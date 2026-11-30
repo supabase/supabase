@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CreatePublishableAPIKeyDialog } from './CreatePublishableAPIKeyDialog'
 import { CreateSecretAPIKeyDialog } from './CreateSecretAPIKeyDialog'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { customRender as render } from '@/tests/lib/custom-render'
 import { mockPermissionsError } from '@/tests/lib/msw-permissions'
 import { NO_PERMISSIONS } from '@/tests/lib/permissions-fixtures'
@@ -49,7 +48,7 @@ describe('API key create dialogs', () => {
 
     expect(mockShortcut).toHaveBeenCalledWith(
       expect.objectContaining({
-        id: SHORTCUT_IDS.API_KEYS_NEW_PUBLISHABLE,
+        id: 'api-keys.new-publishable',
         onTrigger: expect.any(Function),
       }),
       undefined
@@ -69,7 +68,7 @@ describe('API key create dialogs', () => {
 
     expect(mockShortcut).toHaveBeenCalledWith(
       expect.objectContaining({
-        id: SHORTCUT_IDS.API_KEYS_CREATE_PUBLISHABLE,
+        id: 'api-keys.create-publishable',
         onTrigger: expect.any(Function),
         options: { enabled: true },
       }),
@@ -85,7 +84,7 @@ describe('API key create dialogs', () => {
 
     expect(mockShortcut).toHaveBeenCalledWith(
       expect.objectContaining({
-        id: SHORTCUT_IDS.API_KEYS_NEW_SECRET,
+        id: 'api-keys.new-secret',
         onTrigger: expect.any(Function),
       }),
       undefined
@@ -105,7 +104,7 @@ describe('API key create dialogs', () => {
 
     expect(mockShortcut).toHaveBeenCalledWith(
       expect.objectContaining({
-        id: SHORTCUT_IDS.API_KEYS_CREATE_SECRET,
+        id: 'api-keys.create-secret',
         onTrigger: expect.any(Function),
         options: { enabled: true },
       }),

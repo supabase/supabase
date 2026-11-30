@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { LOCAL_STORAGE_KEYS } from 'common'
 import { useRouter } from 'next/router'
 import { parseAsString, useQueryState } from 'nuqs'
@@ -9,8 +10,7 @@ import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 import {
   sidebarManagerState,
   useRegisterSidebar,
@@ -103,10 +103,10 @@ export const LayoutSidebarProvider = ({ children }: PropsWithChildren) => {
     true
   )
 
-  useShortcut(SHORTCUT_IDS.AI_ASSISTANT_TOGGLE, () =>
+  useHotkey(appHotkeys['ai-assistant.toggle'], () =>
     sidebarManagerState.toggleSidebar(SIDEBAR_KEYS.AI_ASSISTANT)
   )
-  useShortcut(SHORTCUT_IDS.INLINE_EDITOR_TOGGLE, () =>
+  useHotkey(appHotkeys['inline-editor.toggle'], () =>
     sidebarManagerState.toggleSidebar(SIDEBAR_KEYS.EDITOR_PANEL)
   )
 

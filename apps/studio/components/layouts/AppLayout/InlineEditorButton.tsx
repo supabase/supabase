@@ -1,15 +1,15 @@
+import { useAppHotkeys } from '@tanstack/react-hotkeys'
 import { SqlEditor } from 'icons'
 import { cn, KeyboardShortcut } from 'ui'
 
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useIsShortcutEnabled } from '@/state/shortcuts/useIsShortcutEnabled'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
 const InlineEditorKeyboardTooltip = () => {
-  const hotkeyEnabled = useIsShortcutEnabled(SHORTCUT_IDS.INLINE_EDITOR_TOGGLE)
+  const effectiveHotkeys = useAppHotkeys()
+  const hotkeyEnabled = effectiveHotkeys['inline-editor.toggle'].hotkey !== null
 
   return hotkeyEnabled ? <KeyboardShortcut keys={['Meta', 'E']} /> : null
 }

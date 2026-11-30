@@ -1,14 +1,16 @@
+import { useAppHotkeys, type AppHotkeyId } from '@tanstack/react-hotkeys'
 import { Fragment } from 'react'
 import { cn, KeyboardShortcut } from 'ui'
 
 import { hotkeyToKeys } from '@/state/shortcuts/formatShortcut'
-import { SHORTCUT_DEFINITIONS, type ShortcutId } from '@/state/shortcuts/registry'
 
 interface ShortcutBadgeProps {
-  shortcutId: ShortcutId
+  shortcutId: AppHotkeyId
   className?: string
   /** `'inline'` (default) is flat text; `'pill'` is a boxed badge. */
   variant?: 'inline' | 'pill'
+  /** Show the declared keys instead of the user's, such as on the settings page. */
+  showDefault?: boolean
 }
 
 /**
@@ -22,19 +24,24 @@ interface ShortcutBadgeProps {
  * @example
  * <DropdownMenuItem>
  *   <p>Copy as CSV</p>
- *   <ShortcutBadge shortcutId={SHORTCUT_IDS.RESULTS_COPY_CSV} className="ml-auto" />
+ *   <ShortcutBadge shortcutId="results.copy-csv" className="ml-auto" />
  * </DropdownMenuItem>
  */
 export const ShortcutBadge = ({
   shortcutId,
   className,
   variant = 'inline',
+  showDefault = false,
 }: ShortcutBadgeProps) => {
-  const def = SHORTCUT_DEFINITIONS[shortcutId]
+  // The effective hotkey, so a user's custom binding shows here.
+  const appHotkey = useAppHotkeys()[shortcutId]
+  const hotkey = showDefault ? appHotkey.defaultHotkey : appHotkey.hotkey
+  if (!hotkey) return null
+  const sequence = typeof hotkey === 'string' ? [hotkey] : hotkey
 
   return (
     <span className={cn('flex items-center gap-1', className)}>
-      {def.sequence.map((step, i) => (
+      {sequence.map((step, i) => (
         <Fragment key={i}>
           {i > 0 && <span className="text-foreground-lighter text-[11px]">then</span>}
           <KeyboardShortcut keys={hotkeyToKeys(step)} variant={variant} />

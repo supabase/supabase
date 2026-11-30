@@ -7,7 +7,6 @@ import { ProductMenu } from '@/components/ui/ProductMenu'
 import type { ProductMenuGroup } from '@/components/ui/ProductMenu/ProductMenu.types'
 import { ProductMenuShortcuts } from '@/components/ui/ProductMenu/ProductMenuShortcuts'
 import { withAuth } from '@/hooks/misc/withAuth'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 const useGenerateEdgeFunctionsMenu = (): ProductMenuGroup[] => {
   const { ref: projectRef = 'default' } = useParams()
@@ -23,14 +22,14 @@ const useGenerateEdgeFunctionsMenu = (): ProductMenuGroup[] => {
             pages: ['', '[functionSlug]', 'new'],
             url: `/project/${projectRef}/functions`,
             items: [],
-            shortcutId: SHORTCUT_IDS.NAV_FUNCTIONS_OVERVIEW,
+            shortcutId: 'nav.functions-overview',
           },
           {
             name: 'Secrets',
             key: 'secrets',
             url: `/project/${projectRef}/functions/secrets`,
             items: [],
-            shortcutId: SHORTCUT_IDS.NAV_FUNCTIONS_SECRETS,
+            shortcutId: 'nav.functions-secrets',
           },
         ],
       },

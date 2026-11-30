@@ -1,9 +1,9 @@
+import type { AppHotkeyId } from '@tanstack/react-hotkeys'
 import { LoaderCircleIcon, RefreshCcwIcon } from 'lucide-react'
 import { Button } from 'ui'
 
 import { ButtonTooltip } from '../ButtonTooltip'
 import { Shortcut } from '@/components/ui/Shortcut'
-import type { ShortcutId } from '@/state/shortcuts/registry'
 
 interface RefreshButtonProps {
   isLoading: boolean
@@ -13,7 +13,7 @@ interface RefreshButtonProps {
    * tooltip that surfaces the keybind). Otherwise it falls back to a plain
    * "Refresh logs" tooltip with no keybind.
    */
-  shortcutId?: ShortcutId
+  shortcutId?: AppHotkeyId
 }
 
 export const RefreshButton = ({ isLoading, onRefresh, shortcutId }: RefreshButtonProps) => {
@@ -28,7 +28,7 @@ export const RefreshButton = ({ isLoading, onRefresh, shortcutId }: RefreshButto
       <Shortcut
         id={shortcutId}
         onTrigger={onRefresh}
-        options={{ enabled: !isLoading, registerInCommandMenu: true }}
+        options={{ enabled: !isLoading }}
         side="bottom"
       >
         <Button

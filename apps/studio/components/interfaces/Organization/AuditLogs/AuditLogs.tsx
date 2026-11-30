@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { keepPreviousData } from '@tanstack/react-query'
 import {
   getCoreRowModel,
@@ -59,8 +60,7 @@ import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infini
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 const CONTENT_PADDING = 'w-full px-6 xl:px-9'
 const logsUpgradeError = 'upgrade to Team or Enterprise Plan to access audit logs.'
@@ -223,7 +223,7 @@ export const AuditLogs = () => {
   const shouldShowLoadingState =
     (isLoading && fetchStatus !== 'idle') || isLoadingPermissions || isLoadingEntitlements
 
-  useShortcut(SHORTCUT_IDS.ORG_AUDIT_LOGS_REFRESH, () => refetch(), {
+  useHotkey(appHotkeys['org.audit-logs-refresh'], () => refetch(), {
     enabled: !isLoading && !isRefetching && canReadAuditLogs,
   })
 

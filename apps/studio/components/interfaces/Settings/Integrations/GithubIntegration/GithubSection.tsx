@@ -1,4 +1,5 @@
 import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useParams } from 'common'
 import { PlusIcon } from 'lucide-react'
 import { useRouter } from 'next/router'
@@ -36,8 +37,7 @@ import {
   GITHUB_INTEGRATION_INSTALLATION_URL,
   GITHUB_INTEGRATION_REVOKE_AUTHORIZATION_URL,
 } from '@/lib/github'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 const toIntegrationProjectConnection = (
   connection: GitHubConnection
@@ -97,7 +97,7 @@ export const GitHubSection = ({ isProjectScoped = false }: { isProjectScoped?: b
     router.push('/project/_/settings/integrations')
   }, [router])
 
-  useShortcut(SHORTCUT_IDS.ORG_INTEGRATIONS_ADD_CONNECTION, onAddGitHubConnection, {
+  useHotkey(appHotkeys['org.integrations-add-connection'], onAddGitHubConnection, {
     enabled: !isProjectScoped && canCreateGitHubConnection,
   })
 

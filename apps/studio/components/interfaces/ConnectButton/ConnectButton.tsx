@@ -9,7 +9,6 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAppStateSnapshot } from '@/state/app-state'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 interface ConnectButtonProps {
   buttonVariant?: ComponentProps<typeof Button>['variant']
@@ -35,7 +34,7 @@ export const ConnectButton = ({
   if (isActiveHealthy) {
     return (
       <ShortcutTooltip
-        shortcutId={SHORTCUT_IDS.CONNECT_OPEN_SHEET}
+        shortcutId={'connect.open-sheet'}
         side="bottom"
         open={showConnect ? false : undefined}
       >

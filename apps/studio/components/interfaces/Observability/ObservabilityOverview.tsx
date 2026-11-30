@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
@@ -26,8 +27,7 @@ import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useIsDataApiEnabled } from '@/hooks/misc/useIsDataApiEnabled'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 const REPORT_TITLE = 'Overview'
 
@@ -70,8 +70,8 @@ export const ObservabilityOverview = () => {
     queryClient.invalidateQueries({ queryKey: ['max-connections'] })
   }, [queryClient, projectRef])
 
-  useShortcut(SHORTCUT_IDS.OBSERVABILITY_REFRESH, handleRefresh)
-  useShortcut(SHORTCUT_IDS.OBSERVABILITY_TOGGLE_DATE_PICKER, () => {
+  useHotkey(appHotkeys['observability.refresh'], handleRefresh)
+  useHotkey(appHotkeys['observability.toggle-date-picker'], () => {
     setShowIntervalDropdown((open) => !open)
   })
 
@@ -197,7 +197,7 @@ export const ObservabilityOverview = () => {
         <div className="flex items-center gap-2">
           <DocsButton href={OBSERVABILITY_DOCS_HREFS.overview} topic={REPORT_TITLE} />
           <ShortcutTooltip
-            shortcutId={SHORTCUT_IDS.OBSERVABILITY_REFRESH}
+            shortcutId={'observability.refresh'}
             label="Refresh report"
             side="bottom"
           >

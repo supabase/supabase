@@ -1,7 +1,7 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useRouter } from 'next/router'
 
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 interface UseFunctionsDetailShortcutsParams {
   projectRef: string | undefined
@@ -39,37 +39,37 @@ export function useFunctionsDetailShortcuts({
   const shortcutsEnabled = ready && canReadFunctions
   const base = `/project/${projectRef}/functions/${functionSlug}`
 
-  useShortcut(SHORTCUT_IDS.NAV_FUNCTION_DETAIL_OVERVIEW, () => router.push(base), {
+  useHotkey(appHotkeys['nav.function-detail-overview'], () => router.push(base), {
     enabled: shortcutsEnabled && isPlatform,
   })
 
-  useShortcut(
-    SHORTCUT_IDS.NAV_FUNCTION_DETAIL_INVOCATIONS,
+  useHotkey(
+    appHotkeys['nav.function-detail-invocations'],
     () => router.push(`${base}/invocations`),
     { enabled: shortcutsEnabled && isPlatform && hasInvocationsTab }
   )
 
-  useShortcut(SHORTCUT_IDS.NAV_FUNCTION_DETAIL_LOGS, () => router.push(`${base}/logs`), {
+  useHotkey(appHotkeys['nav.function-detail-logs'], () => router.push(`${base}/logs`), {
     enabled: shortcutsEnabled && isPlatform,
   })
 
-  useShortcut(SHORTCUT_IDS.NAV_FUNCTION_DETAIL_CODE, () => router.push(`${base}/code`), {
+  useHotkey(appHotkeys['nav.function-detail-code'], () => router.push(`${base}/code`), {
     enabled: shortcutsEnabled,
   })
 
-  useShortcut(SHORTCUT_IDS.NAV_FUNCTION_DETAIL_SETTINGS, () => router.push(`${base}/details`), {
+  useHotkey(appHotkeys['nav.function-detail-settings'], () => router.push(`${base}/details`), {
     enabled: shortcutsEnabled,
   })
 
-  useShortcut(SHORTCUT_IDS.FUNCTION_DETAIL_OPEN_TEST, onOpenTest, {
+  useHotkey(appHotkeys['functions-detail.open-test'], onOpenTest, {
     enabled: shortcutsEnabled,
   })
 
-  useShortcut(SHORTCUT_IDS.FUNCTION_DETAIL_OPEN_DOWNLOAD, onOpenDownload, {
+  useHotkey(appHotkeys['functions-detail.open-download'], onOpenDownload, {
     enabled: shortcutsEnabled,
   })
 
-  useShortcut(SHORTCUT_IDS.FUNCTION_DETAIL_COPY_URL, onCopyUrl, {
+  useHotkey(appHotkeys['functions-detail.copy-url'], onCopyUrl, {
     enabled: shortcutsEnabled,
   })
 }

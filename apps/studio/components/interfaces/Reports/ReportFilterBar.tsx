@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useParams } from 'common'
 import { Auth, Realtime, Storage } from 'icons'
 import {
@@ -38,8 +39,7 @@ import { DatabaseSelector } from '@/components/ui/DatabaseSelector'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useLoadBalancersQuery } from '@/data/read-replicas/load-balancers-query'
 import { BASE_PATH } from '@/lib/constants'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 interface ReportFilterBarProps {
   filters: ReportFilterItem[]
@@ -185,28 +185,28 @@ const ReportFilterBar = ({
     onRemoveFilters(customFilters)
   }, [customFilters, onRemoveFilters])
 
-  useShortcut(
-    SHORTCUT_IDS.OBSERVABILITY_REFRESH,
+  useHotkey(
+    appHotkeys['observability.refresh'],
     () => {
       onRefresh?.()
     },
     { enabled: Boolean(onRefresh) && !isLoading }
   )
-  useShortcut(
-    SHORTCUT_IDS.OBSERVABILITY_TOGGLE_DATE_PICKER,
+  useHotkey(
+    appHotkeys['observability.toggle-date-picker'],
     () => {
       setShowDatePicker((open) => !open)
     },
     { enabled: !hideDatepicker }
   )
-  useShortcut(SHORTCUT_IDS.OBSERVABILITY_FOCUS_FILTER, () => {
+  useHotkey(appHotkeys['observability.focus-filter'], () => {
     setShowAdder(true)
   })
-  useShortcut(SHORTCUT_IDS.OBSERVABILITY_RESET_FILTERS, handleClearFilters, {
+  useHotkey(appHotkeys['observability.reset-filters'], handleClearFilters, {
     enabled: customFilters.length > 0,
   })
-  useShortcut(
-    SHORTCUT_IDS.OBSERVABILITY_FILTER_REQUESTS,
+  useHotkey(
+    appHotkeys['observability.filter-requests'],
     () => {
       setShowProductFilter((open) => !open)
     },
@@ -240,7 +240,7 @@ const ReportFilterBar = ({
       <div className="flex flex-row justify-start items-center flex-wrap gap-2">
         {onRefresh && (
           <ShortcutTooltip
-            shortcutId={SHORTCUT_IDS.OBSERVABILITY_REFRESH}
+            shortcutId={'observability.refresh'}
             label="Refresh report"
             side="bottom"
           >
@@ -259,14 +259,14 @@ const ReportFilterBar = ({
             helpers={datepickerHelpers}
             open={showDatePicker}
             onOpenChange={setShowDatePicker}
-            shortcutId={SHORTCUT_IDS.OBSERVABILITY_TOGGLE_DATE_PICKER}
+            shortcutId={'observability.toggle-date-picker'}
             align="start"
           />
         )}
         {!selectedProduct && (
           <DropdownMenu open={showProductFilter} onOpenChange={setShowProductFilter}>
             <ShortcutTooltip
-              shortcutId={SHORTCUT_IDS.OBSERVABILITY_FILTER_REQUESTS}
+              shortcutId={'observability.filter-requests'}
               side="bottom"
               open={showProductFilter ? false : undefined}
             >
@@ -345,7 +345,7 @@ const ReportFilterBar = ({
         ))}
         <Popover open={showAdder} onOpenChange={(openValue) => setShowAdder(openValue)}>
           <ShortcutTooltip
-            shortcutId={SHORTCUT_IDS.OBSERVABILITY_FOCUS_FILTER}
+            shortcutId={'observability.focus-filter'}
             side="bottom"
             open={showAdder ? false : undefined}
           >

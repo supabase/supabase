@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { createFileRoute } from '@tanstack/react-router'
 import { ArrowRightIcon, ExternalLinkIcon, RefreshCwIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -29,8 +30,7 @@ import { useStorageReport } from '@/data/reports/storage-report-query'
 import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDateRange'
 import { DOCS_URL } from '@/lib/constants'
 import { useFormatDateTime } from '@/lib/datetime'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export const Route = createFileRoute('/project/$ref/observability/storage')({
   component: StorageReport,
@@ -65,10 +65,10 @@ function StorageReport() {
 
   const [showDatePicker, setShowDatePicker] = useState(false)
 
-  useShortcut(SHORTCUT_IDS.OBSERVABILITY_REFRESH, onRefreshReport, {
+  useHotkey(appHotkeys['observability.refresh'], onRefreshReport, {
     enabled: !report.isLoading,
   })
-  useShortcut(SHORTCUT_IDS.OBSERVABILITY_TOGGLE_DATE_PICKER, () => {
+  useHotkey(appHotkeys['observability.toggle-date-picker'], () => {
     setShowDatePicker((open) => !open)
   })
 
@@ -80,7 +80,7 @@ function StorageReport() {
           <div className="flex flex-col gap-2 w-full">
             <div className="w-full flex items-center gap-2 flex-wrap">
               <ShortcutTooltip
-                shortcutId={SHORTCUT_IDS.OBSERVABILITY_REFRESH}
+                shortcutId={'observability.refresh'}
                 label="Refresh report"
                 side="bottom"
               >
@@ -97,7 +97,7 @@ function StorageReport() {
                 helpers={datePickerHelpers}
                 open={showDatePicker}
                 onOpenChange={setShowDatePicker}
-                shortcutId={SHORTCUT_IDS.OBSERVABILITY_TOGGLE_DATE_PICKER}
+                shortcutId={'observability.toggle-date-picker'}
               />
               {selectedDateRange && (
                 <div className="order-last flex w-full flex-wrap items-center gap-x-2 text-xs xl:order-none xl:w-auto">

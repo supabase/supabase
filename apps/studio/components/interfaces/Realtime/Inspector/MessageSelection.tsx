@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { XIcon } from 'lucide-react'
 import { useMemo } from 'react'
 import { toast } from 'sonner'
@@ -8,8 +9,7 @@ import { SelectedRealtimeMessagePanel } from './SelectedRealtimeMessagePanel'
 import CopyButton from '@/components/ui/CopyButton'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export interface MessageSelectionProps {
   log: LogData | null
@@ -29,10 +29,9 @@ const MessageSelection = ({ log, onClose }: MessageSelectionProps) => {
     toast.success('Message copied to clipboard')
   }
 
-  useShortcut(SHORTCUT_IDS.INSPECTOR_COPY_MESSAGE, handleCopy, {
+  useHotkey(appHotkeys['realtime-inspector.copy-message'], handleCopy, {
     enabled: !!log,
     ignoreInputs: true,
-    registerInCommandMenu: true,
   })
 
   const copyButton = (
@@ -92,7 +91,7 @@ const MessageSelection = ({ log, onClose }: MessageSelectionProps) => {
           <div className="px-4 flex flex-row justify-between items-center">
             <div className="transition">
               {log ? (
-                <ShortcutTooltip shortcutId={SHORTCUT_IDS.INSPECTOR_COPY_MESSAGE} side="bottom">
+                <ShortcutTooltip shortcutId={'realtime-inspector.copy-message'} side="bottom">
                   {copyButton}
                 </ShortcutTooltip>
               ) : (

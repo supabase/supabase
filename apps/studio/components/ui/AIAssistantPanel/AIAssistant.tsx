@@ -1,4 +1,5 @@
 import type { UIMessage as MessageType } from '@ai-sdk/react'
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useParams } from 'common/hooks'
 import { useRouter } from 'next/router'
 import { useEffect, useEffectEvent } from 'react'
@@ -15,8 +16,7 @@ import {
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { useAiAssistantState, useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import type { SqlSnippet } from '@/state/ai-assistant-state'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
 
@@ -44,7 +44,7 @@ export const AIAssistant = ({ className }: AIAssistantProps) => {
 
   const handleNewChat = () => state.newChat()
 
-  useShortcut(SHORTCUT_IDS.AI_ASSISTANT_NEW_CHAT, handleNewChat, {
+  useHotkey(appHotkeys['ai-assistant.new-chat'], handleNewChat, {
     enabled: shortcutsEnabled,
   })
 

@@ -1,3 +1,5 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
+import type { AppHotkeyId } from '@tanstack/react-hotkeys'
 import { useParams } from 'common'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
@@ -12,13 +14,12 @@ import {
 } from '@/data/config/project-storage-config-query'
 import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { SHORTCUT_IDS, type ShortcutId } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
-const BUCKET_TYPE_SHORTCUTS: Record<keyof typeof BUCKET_TYPES, ShortcutId> = {
-  files: SHORTCUT_IDS.NAV_STORAGE_FILES,
-  analytics: SHORTCUT_IDS.NAV_STORAGE_ANALYTICS,
-  vectors: SHORTCUT_IDS.NAV_STORAGE_VECTORS,
+const BUCKET_TYPE_SHORTCUTS: Record<keyof typeof BUCKET_TYPES, AppHotkeyId> = {
+  files: 'nav.storage-files',
+  analytics: 'nav.storage-analytics',
+  vectors: 'nav.storage-vectors',
 }
 
 export const StorageMenuV2 = () => {
@@ -39,22 +40,22 @@ export const StorageMenuV2 = () => {
   const showAnalytics = isPlatform && storageAnalytics
   const showVectors = (isPlatform && storageVectors) || isCli
 
-  useShortcut(SHORTCUT_IDS.NAV_STORAGE_FILES, () => router.push(`/project/${ref}/storage/files`))
-  useShortcut(
-    SHORTCUT_IDS.NAV_STORAGE_ANALYTICS,
+  useHotkey(appHotkeys['nav.storage-files'], () => router.push(`/project/${ref}/storage/files`))
+  useHotkey(
+    appHotkeys['nav.storage-analytics'],
     () => router.push(`/project/${ref}/storage/analytics`),
     { enabled: showAnalytics }
   )
-  useShortcut(
-    SHORTCUT_IDS.NAV_STORAGE_VECTORS,
+  useHotkey(
+    appHotkeys['nav.storage-vectors'],
     () => router.push(`/project/${ref}/storage/vectors`),
     { enabled: showVectors }
   )
-  useShortcut(SHORTCUT_IDS.NAV_STORAGE_S3, () => router.push(`/project/${ref}/storage/s3`), {
+  useHotkey(appHotkeys['nav.storage-s3'], () => router.push(`/project/${ref}/storage/s3`), {
     enabled: isPlatform,
   })
-  useShortcut(
-    SHORTCUT_IDS.NAV_STORAGE_SIGNING_KEYS,
+  useHotkey(
+    appHotkeys['nav.storage-signing-keys'],
     () => router.push(`/project/${ref}/storage/signing-keys`),
     { enabled: isPlatform }
   )
@@ -109,11 +110,7 @@ export const StorageMenuV2 = () => {
             <div className="md:mx-3">
               <Menu.Group title={<span className="uppercase font-mono">Configuration</span>} />
 
-              <ShortcutTooltip
-                shortcutId={SHORTCUT_IDS.NAV_STORAGE_S3}
-                side="right"
-                delayDuration={1000}
-              >
+              <ShortcutTooltip shortcutId={'nav.storage-s3'} side="right" delayDuration={1000}>
                 <Link href={`/project/${ref}/storage/s3`}>
                   <Menu.Item rounded active={page === 's3'}>
                     <p className="truncate">S3</p>
@@ -122,7 +119,7 @@ export const StorageMenuV2 = () => {
               </ShortcutTooltip>
 
               <ShortcutTooltip
-                shortcutId={SHORTCUT_IDS.NAV_STORAGE_SIGNING_KEYS}
+                shortcutId={'nav.storage-signing-keys'}
                 side="right"
                 delayDuration={1000}
               >

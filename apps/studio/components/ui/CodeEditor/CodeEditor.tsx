@@ -1,4 +1,5 @@
 import Editor, { EditorProps, Monaco, OnChange, OnMount, useMonaco } from '@monaco-editor/react'
+import { useAppHotkeys } from '@tanstack/react-hotkeys'
 import { merge, noop } from 'lodash'
 import { Loader2Icon } from 'lucide-react'
 import type { editor } from 'monaco-editor'
@@ -15,8 +16,6 @@ import { Markdown } from '@/components/interfaces/Markdown'
 import { useLatest } from '@/hooks/misc/useLatest'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { formatSql } from '@/lib/formatSql'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useIsShortcutEnabled } from '@/state/shortcuts/useIsShortcutEnabled'
 
 type CodeEditorActions = { enabled: boolean; callback: (value: any) => void }
 
@@ -104,8 +103,9 @@ export const CodeEditor = ({
   // Monaco claims Cmd+K as a chord prefix, which swallows the global command menu
   // shortcut while the editor is focused. CodeEditor intercepts it for every editor
   // (see handleMount) so it behaves the same inside and outside the editor.
+  const effectiveHotkeys = useAppHotkeys()
   const commandMenuHotkeyEnabledRef = useLatest(
-    useIsShortcutEnabled(SHORTCUT_IDS.COMMAND_MENU_OPEN)
+    effectiveHotkeys['command-menu.open'].hotkey !== null
   )
   const setCommandMenuOpenRef = useLatest(useSetCommandMenuOpen())
   const runQueryCallbackRef = useLatest(runQuery.callback)

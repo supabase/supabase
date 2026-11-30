@@ -1,8 +1,8 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { RefObject } from 'react'
 
 import { STORAGE_VIEWS } from '../Storage.constants'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 interface UseFileExplorerHeaderShortcutsParams {
   uploadButtonRef: RefObject<HTMLInputElement | null>
@@ -25,8 +25,8 @@ export function useFileExplorerHeaderShortcuts({
   addNewFolderPlaceholder,
   setView,
 }: UseFileExplorerHeaderShortcutsParams) {
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       if (!isSearching) setIsSearching(true)
       requestAnimationFrame(() => {
@@ -34,17 +34,17 @@ export function useFileExplorerHeaderShortcuts({
         searchInputRef.current?.select()
       })
     },
-    { label: 'Search files' }
+    { meta: { name: 'Search files' } }
   )
 
-  useShortcut(SHORTCUT_IDS.STORAGE_EXPLORER_UPLOAD, () => uploadButtonRef.current?.click(), {
+  useHotkey(appHotkeys['storage-explorer.upload'], () => uploadButtonRef.current?.click(), {
     enabled: canUpdateStorage && hasBreadcrumbs,
   })
 
-  useShortcut(SHORTCUT_IDS.STORAGE_EXPLORER_NEW_FOLDER, () => addNewFolderPlaceholder(-1), {
+  useHotkey(appHotkeys['storage-explorer.new-folder'], () => addNewFolderPlaceholder(-1), {
     enabled: canUpdateStorage && hasBreadcrumbs,
   })
 
-  useShortcut(SHORTCUT_IDS.STORAGE_EXPLORER_VIEW_COLUMNS, () => setView(STORAGE_VIEWS.COLUMNS))
-  useShortcut(SHORTCUT_IDS.STORAGE_EXPLORER_VIEW_LIST, () => setView(STORAGE_VIEWS.LIST))
+  useHotkey(appHotkeys['storage-explorer.view-columns'], () => setView(STORAGE_VIEWS.COLUMNS))
+  useHotkey(appHotkeys['storage-explorer.view-list'], () => setView(STORAGE_VIEWS.LIST))
 }

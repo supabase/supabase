@@ -1,8 +1,8 @@
+import { useHotkeys } from '@tanstack/react-hotkeys'
 import { useRouter } from 'next/router'
-import { useCallback } from 'react'
 
 import type { ProductMenuGroup, ProductMenuGroupItem } from './ProductMenu.types'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 interface ProductMenuShortcutsProps {
   menu: ProductMenuGroup[]
@@ -24,29 +24,19 @@ const getShortcutItems = (items: ProductMenuGroupItem[]): ProductMenuShortcutIte
   })
 }
 
-const ProductMenuShortcut = ({ item }: { item: ProductMenuShortcutItem }) => {
-  const router = useRouter()
-  const { shortcutId, url } = item
-
-  const navigate = useCallback(() => {
-    router.push(url)
-  }, [router, url])
-
-  useShortcut(shortcutId, navigate, {
-    label: shortcutId.startsWith('nav.advisors-') ? `Go to ${item.name}` : undefined,
-  })
-
-  return null
-}
-
 export const ProductMenuShortcuts = ({ menu }: ProductMenuShortcutsProps) => {
+  const router = useRouter()
   const shortcutItems = menu.flatMap((group) => getShortcutItems(group.items))
 
-  return (
-    <>
-      {shortcutItems.map((item) => (
-        <ProductMenuShortcut key={`${item.shortcutId}-${item.url}`} item={item} />
-      ))}
-    </>
+  useHotkeys(
+    shortcutItems.map((item) => ({
+      hotkey: appHotkeys[item.shortcutId],
+      callback: () => router.push(item.url),
+      options: item.shortcutId.startsWith('nav.advisors-')
+        ? { meta: { name: `Go to ${item.name}` } }
+        : undefined,
+    }))
   )
+
+  return null
 }

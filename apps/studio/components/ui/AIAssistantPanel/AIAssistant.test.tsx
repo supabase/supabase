@@ -80,10 +80,6 @@ vi.mock('@/state/sidebar-manager-state', () => ({
   useSidebarManagerSnapshot: () => ({ activeSidebar: undefined, closeSidebar: vi.fn() }),
 }))
 
-vi.mock('@/state/shortcuts/useShortcut', () => ({
-  useShortcut: () => {},
-}))
-
 vi.mock('./AssistantChat', () => ({
   AssistantChat: () => null,
 }))

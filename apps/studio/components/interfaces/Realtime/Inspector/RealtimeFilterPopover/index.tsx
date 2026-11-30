@@ -26,7 +26,6 @@ import { useDatabasePublicationsQuery } from '@/data/database-publications/datab
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 type ControlledOpenProps =
   | { open: boolean; onOpenChange: (open: boolean) => void }
@@ -109,7 +108,7 @@ export const RealtimeFilterPopover = ({
     <>
       <Popover open={open} onOpenChange={onOpen}>
         {!open && config.channelName.length > 0 ? (
-          <ShortcutTooltip shortcutId={SHORTCUT_IDS.INSPECTOR_TOGGLE_FILTERS} side="bottom">
+          <ShortcutTooltip shortcutId={'realtime-inspector.toggle-filters'} side="bottom">
             {filterPopoverTrigger}
           </ShortcutTooltip>
         ) : (

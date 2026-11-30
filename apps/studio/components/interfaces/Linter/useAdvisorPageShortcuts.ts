@@ -1,8 +1,8 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useRouter } from 'next/router'
 
 import { LINTER_LEVELS } from './Linter.constants'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 interface UseAdvisorPageShortcutsParams {
   setCurrentTab: (level: LINTER_LEVELS) => void
@@ -25,17 +25,17 @@ export function useAdvisorPageShortcuts({
     router.push({ ...router, query: { ...rest, preset: level } })
   }
 
-  useShortcut(SHORTCUT_IDS.ADVISORS_TAB_ERRORS, () => switchTab(LINTER_LEVELS.ERROR))
-  useShortcut(SHORTCUT_IDS.ADVISORS_TAB_WARNINGS, () => switchTab(LINTER_LEVELS.WARN))
-  useShortcut(SHORTCUT_IDS.ADVISORS_TAB_INFO, () => switchTab(LINTER_LEVELS.INFO))
+  useHotkey(appHotkeys['advisors-page.tab-errors'], () => switchTab(LINTER_LEVELS.ERROR))
+  useHotkey(appHotkeys['advisors-page.tab-warnings'], () => switchTab(LINTER_LEVELS.WARN))
+  useHotkey(appHotkeys['advisors-page.tab-info'], () => switchTab(LINTER_LEVELS.INFO))
 
-  useShortcut(SHORTCUT_IDS.ADVISORS_REFRESH, refetch, {
+  useHotkey(appHotkeys['advisors-page.refresh'], refetch, {
     enabled: !isRefreshDisabled,
-    label: 'Refresh advisor',
+    meta: { name: 'Refresh advisor' },
   })
 
-  useShortcut(
-    SHORTCUT_IDS.ADVISORS_CLOSE_DETAIL,
+  useHotkey(
+    appHotkeys['advisors-page.close-detail'],
     () => {
       const { id, ...rest } = router.query
       router.push({ query: rest })
