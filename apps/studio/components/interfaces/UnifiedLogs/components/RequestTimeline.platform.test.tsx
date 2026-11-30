@@ -363,7 +363,9 @@ describe('request timeline tab', () => {
     // Trace.Title is the root span's name; the rest of the header is ours
     expect(await screen.findByRole('heading', { name: 'GET /rest/v1/orders' })).toBeVisible()
     expect(screen.getByText(TRACE_ID)).toBeVisible()
-    expect(screen.getByText('postgres, postgrest')).toBeVisible()
+    expect(
+      screen.getByText((_, element) => element?.textContent?.trim() === 'Services 2')
+    ).toBeVisible()
     expect(screen.getByText('Partial')).toBeVisible()
     // The waterfall virtualises its rows against a measured viewport, which jsdom never lays
     // out, so individual span rows can't be asserted here — only that the tree mounted.
