@@ -16,8 +16,10 @@ const firebaseApp =
   getApps()[0] ?? initializeApp({ credential: cert(JSON.parse(requireEnv('FIREBASE_SERVICE_ACCOUNT'))) })
 
 const oneSignalAppId = requireEnv('ONESIGNAL_API_APP_ID')
+const oneSignalApiKey = requireEnv('ONESIGNAL_API_KEY')
+
 const firebase = createFirebaseSender(getMessaging(firebaseApp))
-const oneSignal = createOneSignalClient(createOneSignalApi(requireEnv('ONESIGNAL_API_KEY')), oneSignalAppId)
+const oneSignal = createOneSignalClient(createOneSignalApi(oneSignalApiKey), oneSignalAppId)
 
 const app = createApp((ctx) => ({
   repo: createSupabasePushRepository(ctx.supabaseAdmin),

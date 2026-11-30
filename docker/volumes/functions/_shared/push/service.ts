@@ -2,7 +2,7 @@
 Push service: the steps of each use case, run against ports. No HTTP, env, or SDKs, so it is
 tested with plain fake objects (tests/_shared/push/service.test.ts). HTTP mapping is in push/app.ts.
 */
-import { validatePushNotificationRequestV2 } from '../one-signal/validation.ts'
+import { validatePushNotificationRequest } from './validation.ts'
 import {
   applyFcmResults,
   applyOneSignalResult,
@@ -16,7 +16,7 @@ import {
   userIdsToLookUp,
 } from './logic.ts'
 import { OneSignalApiError, type PushDeps, RepositoryError } from './ports.ts'
-import type { PushNotificationRequestV2 } from '../one-signal/models.ts'
+import { PushNotificationRequest } from './models.ts'
 
 export type SendResult =
   | { kind: 'sent'; records: ProcessingRecord[] }
@@ -37,7 +37,7 @@ export const createPushService = ({ repo, firebase, oneSignal }: PushDeps) => {
   }
 
   /** Sends to FIDs through FCM and marks permanently invalid FIDs stale. FCM errors propagate. */
-  const sendViaFirebase = async (records: ProcessingRecord[], req: PushNotificationRequestV2) => {
+  const sendViaFirebase = async (records: ProcessingRecord[], req: PushNotificationRequest) => {
     const fids = firebaseFids(records)
     if (!fids.length) return records
 
@@ -51,7 +51,7 @@ export const createPushService = ({ repo, firebase, oneSignal }: PushDeps) => {
   }
 
   /** Sends to Supabase users through OneSignal. API errors are recorded per user; others propagate. */
-  const sendViaOneSignal = async (records: ProcessingRecord[], req: PushNotificationRequestV2) => {
+  const sendViaOneSignal = async (records: ProcessingRecord[], req: PushNotificationRequest) => {
     const externalIds = oneSignalExternalIds(records)
     if (!externalIds.length) return records
 
@@ -85,7 +85,7 @@ export const createPushService = ({ repo, firebase, oneSignal }: PushDeps) => {
 
   return {
     async send(body: unknown): Promise<SendResult> {
-      const validation = validatePushNotificationRequestV2(body)
+      const validation = validatePushNotificationRequest(body)
       if (!validation.valid || validation.value == null) return { kind: 'invalid', props: validation.props }
       const req = validation.value
 

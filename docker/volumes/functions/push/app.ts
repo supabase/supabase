@@ -30,7 +30,7 @@ const requireAuth = (auth: AuthConfig) =>
   createMiddleware<Env>(async (c, next) => {
     const { data: ctx, error } = await createSupabaseContext(c.req.raw, { auth })
     if (error) {
-      console.error('push auth', error.code, error.message)
+      console.error('push auth', error.code, error.message, error.hint ?? '', JSON.stringify(error.details ?? {}))
       return Response.json({ error: error.message, code: error.code }, { status: error.status })
     }
     c.set('ctx', ctx)

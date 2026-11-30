@@ -13,9 +13,6 @@ export const json =(body: unknown, status = 200, allow: string = 'POST, OPTIONS'
     },
   })
 
-export const isObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v)
-
 /** Reads a JSON body, or returns undefined when the body is empty or not valid JSON. */
 export const readJson = async (req: Request): Promise<unknown> => {
   try {

@@ -1,6 +1,6 @@
 import { assertEquals } from 'jsr:@std/assert'
 import { describe, it } from 'jsr:@std/testing/bdd'
-import type { PushNotificationRequestV2 } from '../../../_shared/one-signal/models.ts'
+import { PushNotificationRequest } from '../../../_shared/push/models.ts'
 import {
   applyFcmResults,
   applyOneSignalResult,
@@ -27,7 +27,7 @@ const fidRecord: ProcessingRecord = { unique_identifier: 'fid-1', providers: { f
 const userRecord: ProcessingRecord = { unique_identifier: USER_ID, providers: { supabase: { supabaseUser: USER } } }
 const unmatched = (id: string): ProcessingRecord => ({ unique_identifier: id, providers: {} })
 
-const request = (overrides: Partial<PushNotificationRequestV2> = {}): PushNotificationRequestV2 => ({
+const request = (overrides: Partial<PushNotificationRequest> = {}): PushNotificationRequest => ({
   unique_identifier: ['fid-1', USER_ID],
   contents: { en: 'body' },
   headings: { en: 'title' },

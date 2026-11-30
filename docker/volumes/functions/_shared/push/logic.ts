@@ -3,7 +3,7 @@ Pure push-notification logic: no I/O, no env, no clients. Everything here is inp
 so it is tested with plain values (tests/_shared/push/logic.test.ts).
 */
 import type { BatchResponse, FidMulticastMessage } from 'npm:firebase-admin/messaging'
-import type { PushNotificationRequestV2, StringMap } from '../one-signal/models.ts'
+import  { PushNotificationRequest, StringMap } from './models.ts'
 
 /** Row of firebase.reference: a Firebase Installation ID (FID) registered for a user. */
 export interface FirebaseReference {
@@ -105,7 +105,7 @@ export const toFcmData = (data: Record<string, unknown> | undefined): Record<str
   )
 }
 
-export const buildFcmMessage = (fids: string[], req: PushNotificationRequestV2): FidMulticastMessage => ({
+export const buildFcmMessage = (fids: string[], req: PushNotificationRequest): FidMulticastMessage => ({
   fids,
   notification: {
     title: pickLocalizedText(req.headings),
@@ -155,7 +155,7 @@ export interface OneSignalNotification {
 
 export const buildOneSignalNotification = (
   externalIds: string[],
-  req: PushNotificationRequestV2,
+  req: PushNotificationRequest,
   newIdempotencyKey: () => string = () => crypto.randomUUID()
 ): OneSignalNotification => ({
   target_channel: 'push',

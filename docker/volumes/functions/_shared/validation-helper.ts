@@ -1,15 +1,11 @@
-import { isObject } from './helper.ts'
-
 import { validate as isUuid } from 'jsr:@std/uuid'
 
-export { isObject }
+export const isObject = (v: unknown): v is Record<string, unknown> =>  typeof v === 'object' && v !== null && !Array.isArray(v)
 export const isString = (v: unknown): v is string => typeof v === 'string'
 export const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 export const isStringArray = (v: unknown): v is string[] => Array.isArray(v) && v.every(isString)
-export const isStringMap = (v: unknown): v is Record<string, string> =>
-  isObject(v) && Object.values(v).every(isString)
-export const isNumberMap = (v: unknown): v is Record<string, number> =>
-  isObject(v) && Object.values(v).every(isNumber)
+export const isStringMap = (v: unknown): v is Record<string, string> =>  isObject(v) && Object.values(v).every(isString)
+export const isNumberMap = (v: unknown): v is Record<string, number> =>  isObject(v) && Object.values(v).every(isNumber)
 
 export type ValidationErrors = Record<string, string>
 export type ValidationResult<T> = { valid: boolean; value?: T; props: ValidationErrors }
