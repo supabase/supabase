@@ -184,6 +184,7 @@ export function RequestTrace({ row }: { row: ColumnSchema }) {
           </Trace.Ruler>
           <Trace.Grid />
           <Trace.Cursor />
+          <Trace.Scrubber />
           <Trace.Rows>
             <Trace.Cell />
             <Trace.Lane>

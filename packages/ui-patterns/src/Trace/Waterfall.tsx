@@ -6,7 +6,7 @@ import { cn } from 'ui'
 
 import { useTrace, useView } from './Trace'
 import type { TimeScale, WaterfallProps } from './types'
-import { createTimeScale } from './utils'
+import { createTimeScale, formatDuration } from './utils'
 
 export const LIVE_GROWTH_TRANSITION =
   'transition-[left,right,width] duration-300 ease-linear motion-reduce:transition-none'
@@ -21,6 +21,12 @@ export function useWaterfallScale(): TimeScale {
   const value = use(WaterfallContext)
   if (!value) throw new Error('Trace parts must be rendered inside Trace.Waterfall')
   return value
+}
+
+const HoverContext = createContext<number | null>(null)
+
+function useHoverMs(): number | null {
+  return use(HoverContext)
 }
 
 export function Waterfall({
@@ -38,6 +44,7 @@ export function Waterfall({
   const [width, setWidth] = useState(0)
   const [height, setHeight] = useState(0)
   const [treeWidth, setTreeWidth] = useState(initialTreeWidth)
+  const [hoverMs, setHoverMs] = useState<number | null>(null)
   const ref = useCallback((node: HTMLDivElement | null) => setElement(node), [])
 
   useEffect(() => {
@@ -73,36 +80,54 @@ export function Waterfall({
 
   const nudge = useCallback((delta: number) => setTreeWidth((current) => current + delta), [])
 
+  const handleHoverMove = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      if (!element) return
+      const laneX = event.clientX - element.getBoundingClientRect().left - clampedTreeWidth
+      setHoverMs(laneX >= 0 && laneX <= scale.width ? scale.toMs(laneX) : null)
+    },
+    [element, clampedTreeWidth, scale]
+  )
+
+  const clearHover = useCallback(() => setHoverMs(null), [])
+
   return (
     <WaterfallContext.Provider value={scale}>
-      <div
-        data-trace-waterfall
-        className={cn(
-          'isolate flex min-h-0 flex-col overflow-hidden bg-surface-100 text-sm text-foreground',
-          className
-        )}
-        style={
-          {
-            '--trace-tree-width': `${clampedTreeWidth}px`,
-            '--trace-ruler-height': '28px',
-            '--trace-waterfall-height': `${height}px`,
-            ...style,
-          } as CSSProperties
-        }
-        {...props}
-      >
-        {minimap}
-        <div ref={ref} className="relative flex min-h-0 flex-1 flex-col">
-          {children}
-          <TreeResizeHandle
-            width={clampedTreeWidth}
-            min={minTreeWidth}
-            max={maxTreeWidth}
-            onResize={resizeTo}
-            onNudge={nudge}
-          />
+      <HoverContext.Provider value={hoverMs}>
+        <div
+          data-trace-waterfall
+          className={cn(
+            'isolate flex min-h-0 flex-col overflow-hidden bg-surface-100 text-sm text-foreground',
+            className
+          )}
+          style={
+            {
+              '--trace-tree-width': `${clampedTreeWidth}px`,
+              '--trace-ruler-height': '28px',
+              '--trace-waterfall-height': `${height}px`,
+              ...style,
+            } as CSSProperties
+          }
+          {...props}
+        >
+          {minimap}
+          <div
+            ref={ref}
+            className="relative flex min-h-0 flex-1 flex-col"
+            onPointerMove={handleHoverMove}
+            onPointerLeave={clearHover}
+          >
+            {children}
+            <TreeResizeHandle
+              width={clampedTreeWidth}
+              min={minTreeWidth}
+              max={maxTreeWidth}
+              onResize={resizeTo}
+              onNudge={nudge}
+            />
+          </div>
         </div>
-      </div>
+      </HoverContext.Provider>
     </WaterfallContext.Provider>
   )
 }
@@ -275,6 +300,39 @@ export function Cursor({ className, ...props }: ComponentProps<'div'>) {
           style={{ left: `${fraction * 100}%` }}
         >
           <span className="absolute -left-[0.5px] top-(--trace-ruler-height) size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function Scrubber({ className, ...props }: ComponentProps<'div'>) {
+  const scale = useWaterfallScale()
+  const { bounds } = useTrace()
+  const hoverMs = useHoverMs()
+  if (hoverMs === null) return null
+  const fraction = scale.toFraction(hoverMs)
+  if (fraction < 0 || fraction > 1) return null
+
+  return (
+    <div data-trace-scrubber-anchor className="relative z-10 h-0 shrink-0">
+      <div
+        aria-hidden
+        data-trace-scrubber-track
+        className={cn(
+          'pointer-events-none absolute left-(--trace-tree-width) right-0 top-[calc(var(--trace-ruler-height)*-1)] h-(--trace-waterfall-height) overflow-hidden',
+          className
+        )}
+        {...props}
+      >
+        <div
+          data-trace-scrubber
+          className="absolute inset-y-0 w-px bg-foreground-muted/40"
+          style={{ left: `${fraction * 100}%` }}
+        >
+          <span className="absolute left-1.5 top-[calc(var(--trace-ruler-height)/2)] -translate-y-1/2 whitespace-nowrap rounded-xs border border-default bg-surface-100 px-1 py-0.5 font-mono text-[10px] tabular-nums text-foreground-light">
+            {formatDuration(hoverMs - bounds[0])}
+          </span>
         </div>
       </div>
     </div>

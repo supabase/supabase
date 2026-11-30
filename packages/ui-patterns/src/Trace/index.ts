@@ -15,7 +15,7 @@ import { Inspector } from './Inspector'
 import { Minimap } from './Minimap'
 import { Cell, Duration, Lane, Rows } from './Rows'
 import { Root } from './Trace'
-import { Cursor, Grid, Ruler, Waterfall } from './Waterfall'
+import { Cursor, Grid, Ruler, Scrubber, Waterfall } from './Waterfall'
 
 export const Trace = {
   Root,
@@ -23,6 +23,7 @@ export const Trace = {
   Ruler,
   Grid,
   Cursor,
+  Scrubber,
   Rows,
   Cell,
   Lane,

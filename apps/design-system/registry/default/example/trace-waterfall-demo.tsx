@@ -81,6 +81,7 @@ export default function TraceWaterfallDemo() {
           </Trace.Ruler>
           <Trace.Grid />
           <Trace.Cursor />
+          <Trace.Scrubber />
           <Trace.Rows>
             <Trace.Cell />
             <Trace.Lane>
