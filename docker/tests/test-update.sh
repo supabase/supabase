@@ -122,6 +122,8 @@ KEEP_ME=base-default
 SPACED_KEY=vendor-default
 COLON_KEY=vendor-default
 NEW_KEY=new-default
+NEW_COLON_KEY=colon-default
+NEW_SPACED_KEY=spaced-default
 EOF
 printf 'brand new\n' > docker/new-only.txt
 printf 'target main\n' > docker/volumes/functions/main/index.ts
@@ -181,7 +183,15 @@ make_deploy() { # <dir> [conflict]
     sedi "s/^KEEP_ME=/#KEEP_ME=/" "$d/.env"
     sedi "s/^SPACED_KEY=.*/SPACED_KEY = deployment-value/" "$d/.env"
     sedi "s/^COLON_KEY=.*/COLON_KEY: deployment-value/" "$d/.env"
-    printf 'EXTRA_USER_KEY=mine\n' >> "$d/.env"
+    cat >> "$d/.env" <<'EOF'
+EXTRA_USER_KEY=mine
+SINGLE_QUOTED='escaped \' quote
+NEW_COLON_KEY: literal text
+end'
+DOUBLE_QUOTED="escaped \" quote
+NEW_SPACED_KEY = literal text
+end"
+EOF
     # user-owned override (must never be touched)
     printf 'services: {}\n# my override\n' > "$d/docker-compose.override.yml"
     # data dirs with sentinels (must never be touched)
@@ -228,6 +238,9 @@ assert_line           ".env" "^SPACED_KEY = deployment-value$"  "spaced Compose 
 assert_no_line        ".env" "^SPACED_KEY="                      "spaced Compose assignment not shadowed"
 assert_line           ".env" "^COLON_KEY: deployment-value$"     "colon Compose assignment preserved"
 assert_no_line        ".env" "^COLON_KEY="                       "colon Compose assignment not shadowed"
+assert_line           ".env" "^NEW_COLON_KEY=colon-default$"    "key-shaped text in a single-quoted value is ignored"
+assert_line           ".env" "^NEW_SPACED_KEY=spaced-default$"  "key-shaped text in a double-quoted value is ignored"
+
 
 assert_file_contains  "docker-compose.override.yml" "my override" "override untouched"
 assert_file_contains  "volumes/db/data/keep.txt" "DBDATA"        "db data untouched"

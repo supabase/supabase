@@ -147,9 +147,44 @@ read_stamp_ref() {
 }
 
 # env_has_key <key> <file> - recognize Compose assignments, even commented
-# (e.g. "#GOOGLE_ENABLED="), so we never re-add a key the user disabled on purpose.
+# (e.g. "#GOOGLE_ENABLED="), without treating quoted value text as assignments.
 env_has_key() {
-    grep -qE "^[[:space:]]*#?[[:space:]]*$1[[:blank:]]*[:=]" "$2" 2>/dev/null
+    awk -v key="$1" -v single_quote="'" '
+        function ends_quoted_value(value, quote,    i, char) {
+            for (i = 1; i <= length(value); i++) {
+                char = substr(value, i, 1)
+                if (char == "\\") i++
+                else if (char == quote) return 1
+            }
+            return 0
+        }
+
+        marker != "" {
+            if (ends_quoted_value($0, marker)) marker = ""
+            next
+        }
+
+        {
+            line = $0
+            sub(/^[[:blank:]]*/, "", line)
+            commented = substr(line, 1, 1) == "#"
+            if (commented) sub(/^#[[:blank:]]*/, "", line)
+            sub(/^export[[:blank:]]+/, "", line)
+            if (!match(line, /^[^[:space:]#=:]+[[:blank:]]*[:=][[:blank:]]*/)) next
+            name = substr(line, 1, RLENGTH)
+            value = substr(line, RLENGTH + 1)
+            sub(/[[:blank:]]*[:=][[:blank:]]*$/, "", name)
+            if (name == key) {
+                found = 1
+                exit
+            }
+            quote = substr(value, 1, 1)
+            if (!commented && (quote == single_quote || quote == "\"") &&
+                !ends_quoted_value(substr(value, 2), quote)) marker = quote
+        }
+
+        END { exit !found }
+    ' "$2"
 }
 
 record() { printf '%s:%s\n' "$1" "$2" >> "$REPORT"; }
