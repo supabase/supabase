@@ -32,6 +32,11 @@ export const start: NavMenuConstant = {
   items: [
     { name: 'The Supabase way to build', url: '/guides/getting-started/the-supabase-way-to-build' },
     { name: 'Architecture', url: '/guides/getting-started/architecture' },
+    { name: 'API keys', url: '/guides/getting-started/api-keys' },
+    {
+      name: 'Migrate from legacy API keys',
+      url: '/guides/getting-started/migrating-to-new-api-keys',
+    },
     {
       name: 'Framework quickstarts',
       enabled: frameworkQuickstartsEnabled,
@@ -122,11 +127,6 @@ export const start: NavMenuConstant = {
           enabled: sdkSwiftEnabled,
         },
       ],
-    },
-    { name: 'API keys', url: '/guides/getting-started/api-keys' },
-    {
-      name: 'Migrate from legacy API keys',
-      url: '/guides/getting-started/migrating-to-new-api-keys',
     },
     {
       name: 'Migrate to Supabase',

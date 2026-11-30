@@ -345,7 +345,6 @@ export const runAndManage: NavMenuConstant = {
       name: 'Logs and monitoring',
       id: 'logs-and-monitoring',
       items: [
-        { name: 'Overview', url: '/guides/observability' },
         {
           name: 'Read project data',
           items: [

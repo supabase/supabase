@@ -159,7 +159,7 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
           {
             label: 'Logs and monitoring',
             icon: 'telemetry',
-            href: '/guides/observability/logs',
+            href: '/guides/observability',
             level: 'telemetry',
             group: 'logs-and-monitoring',
           },
