@@ -25,6 +25,11 @@ const EDGE_PX = 8
 // entirely, making a flush-to-the-edge brush effectively ungrabbable at full zoom.
 // Shifts only the rendered edges inward; hit-testing math is untouched.
 const EDGE_INSET_PX = 4
+// The inset costs the brush `EDGE_INSET_PX` a side, which at the minimum window leaves nothing
+// to grab: 1% of a 500px strip is 5px, less than the 8px taken. Floor the rendered width so both
+// handles stay visible, and pull the brush back inside the strip when that floor makes it wider
+// than the window it represents.
+const MIN_BRUSH_PX = 20
 const KEY_STEP = 0.1
 // Below this, a press outside the brush is a click rather than a selection, and recenters the
 // window the way it always has. Without it, a stray click would select a zero-width range that
@@ -141,9 +146,10 @@ export function Minimap({ className, ...props }: ComponentProps<'div'>) {
   }
 
   const left = duration > 0 ? ((window[0] - boundsStart) / duration) * 100 : 0
-  const right = duration > 0 ? ((boundsEnd - window[1]) / duration) * 100 : 0
-  const leftEdge = `calc(${left}% + ${EDGE_INSET_PX}px)`
-  const rightEdge = `calc(${right}% + ${EDGE_INSET_PX}px)`
+  const widthPercent = duration > 0 ? ((window[1] - window[0]) / duration) * 100 : 100
+  const brushWidth = `max(${MIN_BRUSH_PX}px, calc(${widthPercent}% - ${EDGE_INSET_PX * 2}px))`
+  const brushLeft = `min(calc(${left}% + ${EDGE_INSET_PX}px), calc(100% - ${brushWidth} - ${EDGE_INSET_PX}px))`
+  const dimRight = `calc(100% - ${brushLeft} - ${brushWidth})`
 
   return (
     <div
@@ -181,12 +187,12 @@ export function Minimap({ className, ...props }: ComponentProps<'div'>) {
         <div
           aria-hidden
           className="pointer-events-none absolute inset-y-0 left-0 bg-surface-100/60"
-          style={{ width: leftEdge }}
+          style={{ width: brushLeft }}
         />
         <div
           aria-hidden
           className="pointer-events-none absolute inset-y-0 right-0 bg-surface-100/60"
-          style={{ width: rightEdge }}
+          style={{ width: dimRight }}
         />
         <div
           role="slider"
@@ -199,7 +205,7 @@ export function Minimap({ className, ...props }: ComponentProps<'div'>) {
           aria-valuetext={`${formatDuration(window[0] - boundsStart)} to ${formatDuration(window[1] - boundsStart)}`}
           data-trace-brush
           className="absolute top-1 bottom-1 cursor-grab rounded-xs bg-foreground/5 outline-none ring-1 ring-inset ring-foreground-muted focus-visible:ring-foreground active:cursor-grabbing active:bg-foreground/10"
-          style={{ left: leftEdge, right: rightEdge }}
+          style={{ left: brushLeft, width: brushWidth }}
           onKeyDown={handleKeyDown}
         >
           <div aria-hidden className="absolute inset-y-0 -left-1 w-2 cursor-ew-resize">
