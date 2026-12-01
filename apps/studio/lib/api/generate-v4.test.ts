@@ -1,11 +1,14 @@
+import type { User } from '@supabase/auth-js'
 import { safeSql } from '@supabase/pg-meta'
 import { streamText, UIMessage } from 'ai'
+import { http, HttpResponse } from 'msw'
 import { beforeEach, expect, test, vi } from 'vitest'
 
 import { ASSISTANT_TIMEOUT_MS } from '@/lib/ai/assistant-timeout'
 import { getTools } from '@/lib/ai/tools'
 import { sanitizeMessagePart } from '@/lib/ai/tools/tool-sanitizer'
 import { Route } from '@/routes/api/ai/sql/generate-v4'
+import { mswServer } from '@/tests/lib/msw'
 import { callRoute } from '@/tests/lib/server-route'
 
 vi.mock('@/lib/ai/tools/tool-sanitizer', () => ({
@@ -42,14 +45,19 @@ vi.mock('ai', async () => {
     // Braintrust reads this property to check whether `ai` is a language model.
     // Vitest throws if the mock omits it.
     specificationVersion: undefined,
-    streamText: vi.fn().mockImplementation(() => ({
-      stream: new ReadableStream({
-        start(controller) {
-          controller.enqueue({ type: 'start' })
-          controller.close()
-        },
-      }),
-    })),
+    streamText: vi
+      .fn()
+      .mockImplementation(
+        (options?: { onEnd?: (arg: { steps: never[]; finishReason: string }) => void }) => ({
+          stream: new ReadableStream({
+            start(controller) {
+              controller.enqueue({ type: 'start' })
+              controller.close()
+              options?.onEnd?.({ steps: [], finishReason: 'stop' })
+            },
+          }),
+        })
+      ),
   }
 })
 
@@ -76,12 +84,26 @@ async function readSseChunks(response: Response): Promise<unknown[]> {
   return chunks
 }
 
-function createRequest() {
+function createJwt(sub: string): string {
+  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url')
+  const payload = Buffer.from(
+    JSON.stringify({
+      sub,
+      aud: 'authenticated',
+      role: 'authenticated',
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    })
+  ).toString('base64url')
+  const signature = Buffer.from('test-signature').toString('base64url')
+  return `${header}.${payload}.${signature}`
+}
+
+function createRequest(authorization = 'Bearer test-token') {
   const clientConnection = new AbortController()
   const request = new Request('http://localhost/api/ai/sql/generate-v4', {
     method: 'POST',
     headers: {
-      Authorization: 'Bearer test-token',
+      Authorization: authorization,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
@@ -109,6 +131,7 @@ function createRequest() {
   })
 
   return {
+    request,
     disconnectClient: () => clientConnection.abort(),
     callGenerateV4: () => callRoute(Route, request),
   }
@@ -208,4 +231,66 @@ test('generateV4 flags a response the deadline stopped and releases the request'
   expect(totalMs).toBeLessThanOrEqual(ASSISTANT_TIMEOUT_MS)
   // Ending the stream aborts the request signal, which closes the remote MCP client.
   await vi.waitFor(() => expect(params.abortSignal?.aborted).toBe(true))
+})
+
+test('generateV4 sets the x-braintrust-span-id response header when tracing is enabled', async () => {
+  const gotrueUrl = 'https://auth.example.test'
+  const token = createJwt('user-1')
+  mswServer.use(
+    http.get(`${gotrueUrl}/user`, () =>
+      HttpResponse.json<User>({
+        id: 'user-1',
+        aud: 'authenticated',
+        app_metadata: {},
+        user_metadata: {},
+        created_at: '2026-01-01T00:00:00Z',
+      })
+    )
+  )
+
+  vi.resetModules()
+  vi.stubEnv('NEXT_PUBLIC_IS_PLATFORM', 'true')
+  vi.stubEnv('NEXT_PUBLIC_GOTRUE_URL', gotrueUrl)
+  vi.stubEnv('BRAINTRUST_API_KEY', 'test-api-key')
+  vi.stubEnv('BRAINTRUST_PROJECT_ID', '00000000-0000-4000-8000-000000000000')
+  vi.doMock('common', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('common')>()),
+    IS_PLATFORM: true,
+  }))
+  try {
+    const braintrust = await import('braintrust')
+    const { setInitialTestState, simulateLoginForTests, useTestBackgroundLogger } =
+      braintrust._exportsForTestingOnly
+    setInitialTestState()
+    await simulateLoginForTests()
+    const uploads = useTestBackgroundLogger()
+
+    const { Route: TracedRoute } = await import('@/routes/api/ai/sql/generate-v4')
+    // Use a named test project to avoid a network lookup.
+    braintrust.initLogger({
+      projectId: process.env.BRAINTRUST_PROJECT_ID,
+      projectName: 'test',
+    })
+    const { request } = createRequest(`Bearer ${token}`)
+
+    const response = await callRoute(TracedRoute, request)
+    expect(response.status).toBe(200)
+
+    const spanId = response.headers.get('x-braintrust-span-id')
+    expect(spanId).toBeTruthy()
+
+    await response.text()
+    await braintrust.flush()
+
+    expect(await uploads.drain()).toContainEqual(
+      expect.objectContaining({
+        id: spanId,
+        span_attributes: expect.objectContaining({ name: 'generateAssistantResponse' }),
+      })
+    )
+  } finally {
+    vi.doUnmock('common')
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  }
 })
