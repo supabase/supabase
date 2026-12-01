@@ -92,5 +92,7 @@ jobs:
         with:
           api_key: ${{ secrets.BRAINTRUST_API_KEY }}
           runtime: node
-          package_manager: npm # npx uses the CLI installed in apps/studio by pnpm.
+          # Use `npx braintrust` to run Studio's locked CLI because `pnpm dlx braintrust`
+          # fetches the latest package, which stopped bundling the CLI in 4.0.
+          package_manager: npm
           root: apps/studio
