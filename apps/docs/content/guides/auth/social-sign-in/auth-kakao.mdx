@@ -85,7 +85,7 @@ In the Kakao Developers Portal, the "account_email" consent item is only availab
 
 <$Partial path="social_provider_settings_supabase.mdx" variables={{ "provider": "Kakao" }} />
 
-If you set `account_email` to **Optional consent** in Kakao, users can decline to share their email address. In that case, enable **Allow users without an email** in the Kakao provider settings.
+Kakao doesn't always return an email address. For example, users can decline to share it if you set `account_email` to **Optional consent**, and some Kakao Accounts don't have an email address. To let these users sign in, enable **Allow users without an email** in the Kakao provider settings.
 
 ## Add sign-in code to your client app
 
