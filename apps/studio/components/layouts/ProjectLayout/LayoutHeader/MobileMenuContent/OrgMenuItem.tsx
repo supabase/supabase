@@ -1,7 +1,7 @@
-import Link from 'next/link'
 import { cn, sidebarMenuButtonVariants, SidebarMenuItem } from 'ui'
 
 import type { OrgNavItem } from './OrgMenuContent.utils'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 export interface OrgMenuItemProps {
   item: OrgNavItem
@@ -52,7 +52,7 @@ export function OrgMenuItem({
           {content}
         </span>
       ) : (
-        <Link
+        <DynamicLink
           href={item.href}
           onClick={() => {
             onSelect?.()
@@ -62,7 +62,7 @@ export function OrgMenuItem({
           className={menuButtonClass}
         >
           {content}
-        </Link>
+        </DynamicLink>
       )}
     </SidebarMenuItem>
   )

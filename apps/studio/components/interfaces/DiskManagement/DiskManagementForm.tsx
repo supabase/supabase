@@ -425,18 +425,6 @@ export function DiskManagementForm({
     recommendedCompute,
   ])
 
-  // Deep links from billing / UpgradePlanButton (e.g. #compute).
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    if (window.location.hash !== '#compute') return
-
-    const timeoutId = setTimeout(() => {
-      computeSettingsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }, 100)
-
-    return () => clearTimeout(timeoutId)
-  }, [])
-
   useEffect(() => {
     const fieldErrors = Object.keys(errors)
     if (fieldErrors.length === 0) return
