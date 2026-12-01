@@ -2,6 +2,7 @@
 id: 'auth-anonymous'
 title: 'Anonymous sign-ins'
 subtitle: 'Create and use anonymous users to authenticate with Supabase'
+description: 'Learn how anonymous users differ from permanent users, how to sign one in, and what limits apply, so you can decide when to let guests use your project.'
 ---
 
 [Enable anonymous sign-ins](/dashboard/project/_/auth/providers) to give users an authenticated experience without asking for an email address, password, OAuth provider, or other personally identifiable information (PII). Later, the user can link an authentication method and become a permanent user. On a self-hosted or local project, enable it in the [CLI configuration](/docs/guides/local-development/cli/config) instead.
@@ -131,10 +132,12 @@ Use anonymous sign-ins to build:
 - Full-feature demos without collecting personal information
 - Temporary or throwaway accounts
 
-## Resources
+## Related resources
+
+To read more about anonymous users, see these pages:
 
 - [Convert an anonymous user](/docs/guides/auth/auth-anonymous/convert): link an email, phone, or OAuth identity to a guest.
 - [Restrict anonymous user access](/docs/guides/auth/auth-anonymous/access-control): tell anonymous users apart in RLS policies.
-- [Supabase JS Client](https://github.com/supabase/supabase-js)
-- [Supabase Flutter Client](https://github.com/supabase/supabase-flutter)
-- [Supabase Kotlin Client](https://github.com/supabase-community/supabase-kt)
+- [Supabase JS Client](https://github.com/supabase/supabase-js): source and issues for the JavaScript SDK.
+- [Supabase Flutter Client](https://github.com/supabase/supabase-flutter): source and issues for the Flutter SDK.
+- [Supabase Kotlin Client](https://github.com/supabase-community/supabase-kt): source and issues for the Kotlin SDK.
