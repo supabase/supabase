@@ -152,10 +152,14 @@ customRender(<MyComponent />, { profileContext: PROFILE_CONTEXT })
 You don't need to configure a router for project-scoped components.
 Just use `'default'` as the project ref in your mock paths:
 `/v1/projects/default/secrets`, `/platform/projects/default/...`. If
-you need a different ref, dynamic route params, or URL search params,
-render the route with `renderRoute` (`apps/studio/tests/lib/route-render.tsx`)
-or pass a TanStack router / `initialUrl` to `customRender` (see
-`apps/studio/tests/lib/custom-render.tsx`).
+you need a different ref or dynamic route params read via `useParams`
+from `'common'`, render the route with `renderRoute`
+(`apps/studio/tests/lib/route-render.tsx`), which provides
+`RenderedRouteContext` so the global `useParams` mock delegates to the
+real hook. Passing `initialUrl` or `router` to `customRender` alone
+still returns `{ ref: 'default' }` from `common`'s `useParams` (it only
+drives TanStack Router hooks and `useFramework()`, unless the test also
+restores the real `useParams` implementation).
 
 ### 6. Unhandled requests fail loudly — mock every endpoint a render triggers
 
