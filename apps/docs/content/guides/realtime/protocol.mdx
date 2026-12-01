@@ -149,7 +149,7 @@ The two special message types have a well defined binary format where the first 
 - **Topic**: Variable length string
 - **User Event**: Variable length string
 - **Metadata**: Variable length JSON string. Optional keys:
-  - `persist`: Stores the broadcast for [replay](#phx_join). Use `true` to keep it for 72 hours, or `{"ttl": <seconds>}` with a value from 1 to 259200. This option works only on private channels and only in binary frames. Text-frame broadcasts don't support it.
+  - `persist`: Makes the broadcast available for [replay](#phx_join). Use `true` for 72 hours, or `{"ttl": <seconds>}` with a value from 1 to 259200. The `ttl` sets how long replay returns the message, not when it's deleted. This option works only in binary frames on private channels. Anywhere else, the server delivers the broadcast without storing it and returns no error.
 - **User Payload**: Variable length payload data
 
 #### User Broadcast
@@ -963,15 +963,15 @@ The `ids` array on incoming `postgres_changes` payloads must match the subscript
 
 ### Broadcast errors
 
-When `config.broadcast.ack` is `false` (the default), the server drops a failed push without a reply. When `ack` is `true`, it replies with the error in `response.error` (an atom string), not `response.reason`:
+When `config.broadcast.ack` is `false` (the default), the server doesn't reply to a failed push. When `ack` is `true`, it replies with the error in `response.error` (an atom string), not `response.reason`:
 
 ```json
 { "status": "error", "response": { "error": "payload_size_exceeded" } }
 ```
 
-On public channels, the only error is `payload_size_exceeded`. Private channels can also return authorization errors, such as `unauthorized` when no RLS policy allows the sender to write, and the persistence errors below.
+On public channels, the only error is `payload_size_exceeded`. Private channels can also return authorization errors, such as `unauthorized` when no RLS policy allows the sender to write, and persistence errors.
 
-Note that the JS client (`send()`) resolves to the string `'error'` and does not expose the specific `error` atom to callers. The exception is a `send()` with `persist`: it resolves to the `error` code, such as `persistence_unauthorized`.
+Note that the JS client (`send()`) resolves to the string `'error'` and does not expose the specific `error` atom to callers. The exception is a `send()` with both `ack` and `persist`: it resolves to the server's `error` code, such as `persistence_unauthorized` or `payload_size_exceeded`.
 
 When `ack` is `true`, a persistence failure replies with one of the following codes in `response.error`:
 
