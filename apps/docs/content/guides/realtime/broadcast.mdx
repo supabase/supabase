@@ -1145,7 +1145,7 @@ const changes = supabase
 
 Realtime delivers a Broadcast message to connected clients and then drops it. Set `persist` on a message to also store it in `realtime.messages`. Clients that join later can then get it with [Broadcast replay](#broadcast-replay).
 
-Persistence works only on private channels. Over WebSocket, it needs protocol version 2.0.0.
+Persistence works only on private channels and needs the Supabase JavaScript client 2.119.0 or later, which uses [protocol version 2.0.0](/docs/guides/realtime/protocol#200) over WebSocket by default. For other client libraries, see the [SDK Capability Matrix](https://supabase.github.io/sdk/#area-realtime) on GitHub.
 
 ### Allow users to store messages
 
@@ -1154,9 +1154,7 @@ A sender needs two RLS policies for `insert` on `realtime.messages`:
 - `broadcast` lets the sender send to the private channel. See [Authorization](/docs/guides/realtime/authorization).
 - `persistence` lets Realtime store what the sender sends.
 
-The policy checks `realtime.messages.extension` to tell them apart. One policy can cover both:
-
-Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
+The policy checks `realtime.messages.extension` to tell them apart. One policy can cover both. Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
 
 ```sql
 create policy "authenticated can send and store broadcast on topic"
@@ -1223,7 +1221,7 @@ channel.subscribe(async (status) => {
 
 With `ack: true`, `send()` resolves to `'ok'` when Realtime delivered and stored the message. Otherwise it resolves to an error code, such as `persistence_unauthorized` when the sender doesn't pass a `persistence` policy. For every code, see [Broadcast errors](/docs/guides/realtime/protocol#broadcast-errors).
 
-`send()` also resolves to `'error'` and sends nothing when the channel is public, or when the WebSocket isn't connected.
+`send()` also resolves to `'error'` and sends nothing when the channel is public, or before the channel is subscribed.
 
 ### Store a message over REST
 
@@ -1241,11 +1239,7 @@ Send to the [single message endpoint](#broadcast-using-the-rest-api) with `priva
     Pass `persist` to `httpSend()`. You don't need to subscribe to the channel.
 
     {/* prettier-ignore */}
-    ```js
-    import { createClient } from '@supabase/supabase-js'
-    const supabase = createClient('your_project_url', 'your_supabase_api_key')
-
-    // ---cut---
+    
     const channel = supabase.channel('room:1', { config: { private: true } })
 
     const result = await channel.httpSend(
@@ -1253,7 +1247,7 @@ Send to the [single message endpoint](#broadcast-using-the-rest-api) with `priva
       { text: 'Hello' },
       { persist: { ttl: 3600 } }
     )
-    console.log(result) // { success: true } when delivered
+    console.log(result) // { success: true } when Realtime accepts it
     ```
 
   </TabPanel>
