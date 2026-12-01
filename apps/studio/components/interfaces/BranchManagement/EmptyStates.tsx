@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import { Button, GithubIcon } from 'ui'
 
 import { BranchSelector } from './BranchSelector'
@@ -38,7 +38,9 @@ export const PullRequestsEmptyState = ({
           </Button>
         ) : (
           <Button asChild variant="outline">
-            <Link href={`/project/${projectRef}/settings/integrations`}>Connect to GitHub</Link>
+            <Link to="/project/$ref/settings/integrations" params={{ ref: projectRef ?? '_' }}>
+              Connect to GitHub
+            </Link>
           </Button>
         )}
         <BranchSelector
