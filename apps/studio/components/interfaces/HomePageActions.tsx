@@ -1,9 +1,8 @@
 import { keepPreviousData } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import { GridIcon, ListIcon, Loader2Icon, PlusIcon, SearchIcon, XIcon } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsArrayOf, parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs'
 import { useEffect, useRef } from 'react'
 import { Button, ToggleGroup, ToggleGroupItem, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -175,7 +174,9 @@ export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePag
             side="bottom"
           >
             <Button asChild icon={<PlusIcon />} variant="primary" size="tiny">
-              <Link href={`/new/${slug}`}>New project</Link>
+              <Link to="/new/$slug" params={{ slug: slug ?? '_' }}>
+                New project
+              </Link>
             </Button>
           </Shortcut>
         )}

@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { BoxIcon, PlusIcon } from 'lucide-react'
-import Link from 'next/link'
 import type { ComponentProps } from 'react'
 import { useState } from 'react'
 import { Button, CommandGroup } from 'ui'
@@ -43,7 +43,8 @@ function ProjectDropdownNewProjectActions({
     return (
       <Button block size="small" asChild icon={<PlusIcon size={14} strokeWidth={1.5} />}>
         <Link
-          href={href}
+          to="/new/$slug"
+          params={{ slug: organizationSlug ?? '_' }}
           onClick={onClose}
           className="text-xs text-foreground-light hover:text-foreground"
         >
@@ -85,7 +86,11 @@ function ProjectDropdownPlatformView({
 }: ProjectDropdownPlatformViewProps) {
   return (
     <div className="flex items-center shrink-0">
-      <Link href={`/project/${projectRef}`} className="flex items-center gap-2 shrink-0 text-sm">
+      <Link
+        to="/project/$ref"
+        params={{ ref: projectRef ?? '_' }}
+        className="flex items-center gap-2 shrink-0 text-sm"
+      >
         <BoxIcon size={14} strokeWidth={1.5} className="text-foreground-lighter" />
         <span title={projectName} className="text-foreground max-w-32 lg:max-w-64 truncate">
           {projectName}

@@ -12,7 +12,6 @@ import {
   UsersIcon,
 } from 'lucide-react'
 import { AnimatePresence, motion, MotionProps } from 'motion/react'
-import Link from 'next/link'
 import { ComponentProps, ComponentPropsWithoutRef, FC, ReactNode, useEffect } from 'react'
 import {
   Badge,
@@ -45,6 +44,7 @@ import {
   useGenerateToolRoutes,
 } from '@/components/layouts/Navigation/NavigationBar/NavigationBar.utils'
 import { ORG_SETTINGS_ROUTES } from '@/components/layouts/OrganizationLayout/OrganizationLayout.utils'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ProjectIndexPageLink } from '@/data/prefetchers/project.$ref'
 import { useHideSidebar } from '@/hooks/misc/useHideSidebar'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
@@ -226,7 +226,7 @@ export function SideBarNavLink({
 
   const button = isActiveLink ? (
     <SidebarMenuButton {...buttonProps} asChild>
-      <Link href={route.link!}>{content}</Link>
+      <DynamicLink href={route.link!}>{content}</DynamicLink>
     </SidebarMenuButton>
   ) : (
     <SidebarMenuButton {...buttonProps}>{content}</SidebarMenuButton>

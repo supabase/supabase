@@ -1,7 +1,6 @@
-import { useLocation } from '@tanstack/react-router'
+import { Link, useLocation } from '@tanstack/react-router'
 import { FlaskConicalIcon, SettingsIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import Link from 'next/link'
 import {
   cn,
   DropdownMenu,
@@ -55,7 +54,7 @@ export const LocalDropdown = ({
       <DropdownMenuContent side="bottom" align="end" className={cn('w-44', contentClassName)}>
         <DropdownMenuItem className="flex gap-2 cursor-pointer" asChild>
           <Link
-            href="/account/me"
+            to="/account/me"
             onClick={() => {
               if (pathname !== '/account/me') {
                 appStateSnapshot.setLastRouteBeforeVisitingAccountPage(currentRoute)

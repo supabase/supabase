@@ -1,8 +1,7 @@
-import { useLocation, useNavigate } from '@tanstack/react-router'
+import { Link, useLocation, useNavigate } from '@tanstack/react-router'
 import { useDevToolbar } from 'dev-tools'
 import { FlaskConicalIcon, Loader2Icon, ScrollTextIcon, User2Icon } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import Link from 'next/link'
 import { useState } from 'react'
 import {
   cn,
@@ -112,7 +111,7 @@ export function UserDropdown({
             <DropdownMenuGroup>
               <DropdownMenuItem className="flex gap-2 cursor-pointer" asChild>
                 <Link
-                  href="/account/me"
+                  to="/account/me"
                   onClick={() => {
                     if (pathname !== '/account/me') {
                       appStateSnapshot.setLastRouteBeforeVisitingAccountPage(currentRoute)
@@ -131,14 +130,10 @@ export function UserDropdown({
                 Feature previews
               </DropdownMenuItem>
               <DropdownMenuItem className="flex gap-2 cursor-pointer" asChild>
-                <Link
-                  href="https://supabase.com/changelog"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+                <a href="https://supabase.com/changelog" target="_blank" rel="noopener noreferrer">
                   <ScrollTextIcon size={14} strokeWidth={1.5} className="text-foreground-lighter" />
                   Changelog
-                </Link>
+                </a>
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </>
