@@ -15,9 +15,9 @@ describe('SitePageRedirect', () => {
   })
 
   it('keeps the same domain when the query holds another address', async () => {
-    window.history.replaceState({}, '', '/dashboard/hackathon?next=//evil.example')
+    window.history.replaceState({}, '', '/dashboard/builderday?next=//evil.example')
     const onRedirect = vi.fn()
-    customRender(<SitePageRedirect path="/hackathon" onRedirect={onRedirect} />)
-    await waitFor(() => expect(onRedirect).toHaveBeenCalledWith('/hackathon?next=//evil.example'))
+    customRender(<SitePageRedirect path="/builderday" onRedirect={onRedirect} />)
+    await waitFor(() => expect(onRedirect).toHaveBeenCalledWith('/builderday?next=//evil.example'))
   })
 })
