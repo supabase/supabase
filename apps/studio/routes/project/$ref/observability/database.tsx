@@ -1,18 +1,28 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
-import dayjs from 'dayjs'
 import { ArrowRightIcon, ExternalLinkIcon, RefreshCwIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { Alert, AlertDescription, Button } from 'ui'
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  Card,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from 'ui'
 
 import {
   useDatabaseChartDeepLink,
   useDatabaseSelectionFromUrl,
 } from '@/components/interfaces/Observability/DatabaseReport.hooks'
 import { OBSERVABILITY_DOCS_HREFS } from '@/components/interfaces/Observability/Observability.constants'
-import ReportHeader from '@/components/interfaces/Reports/ReportHeader'
+import { ReportHeader } from '@/components/interfaces/Reports/ReportHeader'
 import { ReportPadding } from '@/components/interfaces/Reports/ReportPadding'
 import { REPORT_DATERANGE_HELPER_LABELS } from '@/components/interfaces/Reports/Reports.constants'
 import ReportStickyNav from '@/components/interfaces/Reports/ReportStickyNav'
@@ -23,7 +33,6 @@ import DiskSizeConfigurationModal from '@/components/interfaces/Settings/Databas
 import { getInfrastructurePath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
 import { LogsDatePicker } from '@/components/interfaces/Settings/Logs/Logs.DatePickers'
 import UpgradePrompt from '@/components/interfaces/Settings/Logs/UpgradePrompt'
-import Table from '@/components/to-be-cleaned/Table'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import type { MultiAttribute } from '@/components/ui/Charts/ComposedChart.utils'
 import { LazyComposedChartHandler } from '@/components/ui/Charts/ComposedChartHandler'
@@ -48,6 +57,7 @@ import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDat
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useIsHighAvailability, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
+import { useFormatDateTime } from '@/lib/datetime'
 import { formatBytes } from '@/lib/helpers'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import { useMemoryCommitmentPreview } from '@/state/metrics-preview'
@@ -86,6 +96,7 @@ const DatabaseUsage = () => {
     setShowUpgradePrompt,
     handleDatePickerChange,
   } = useReportDateRange(REPORT_DATERANGE_HELPER_LABELS.LAST_60_MINUTES)
+  const formatDateTime = useFormatDateTime()
 
   const state = useDatabaseSelectorStateSnapshot()
   const queryClient = useQueryClient()
@@ -256,13 +267,13 @@ const DatabaseUsage = () => {
               {selectedDateRange && (
                 <div className="order-last flex w-full flex-wrap items-center gap-x-2 text-xs xl:order-none xl:w-auto">
                   <p className="text-foreground-light">
-                    {dayjs(selectedDateRange.period_start.date).format('MMM D, h:mma')}
+                    {formatDateTime(selectedDateRange.period_start.date, 'MMM D, h:mma')}
                   </p>
                   <p className="text-foreground-light">
                     <ArrowRightIcon size={12} />
                   </p>
                   <p className="text-foreground-light">
-                    {dayjs(selectedDateRange.period_end.date).format('MMM D, h:mma')}
+                    {formatDateTime(selectedDateRange.period_end.date, 'MMM D, h:mma')}
                   </p>
                 </div>
               )}
@@ -275,71 +286,73 @@ const DatabaseUsage = () => {
           </div>
         }
       >
-        {selectedDateRange &&
-          REPORT_ATTRIBUTES.filter((chart) => !chart.hide).map((chart) => {
-            const chartPreviewData =
-              chart.id === 'memory-commitment' ? memoryCommitmentPreviewData : undefined
-            const chartAvailable =
-              !chart.entitlement ||
-              isEntitlementLoading ||
-              entitledFeatures.includes(chart.entitlement)
-            return chartAvailable ? (
-              <LazyComposedChartHandler
-                key={chart.id}
-                {...chart}
-                data={chartPreviewData}
-                highlightedValue={chartPreviewData?.at(-1)?.ram_commit_used}
-                attributes={chart.attributes as MultiAttribute[]}
-                interval={selectedDateRange.interval}
-                startDate={selectedDateRange?.period_start?.date}
-                endDate={selectedDateRange?.period_end?.date}
-                updateDateRange={updateDateRange}
-                defaultChartStyle={chart.defaultChartStyle as 'line' | 'bar' | 'stackedAreaLine'}
-                syncId="database-charts"
-                showMaxValue={
-                  chart.id === 'client-connections' ||
-                  chart.id === 'client-connections-basic' ||
-                  chart.id === 'pgbouncer-connections'
-                    ? true
-                    : chart.showMaxValue
-                }
-              />
-            ) : (
-              <ReportChartUpsell
-                key={chart.id}
-                report={{ label: chart.label, requiredPlan: chart.requiredPlan }}
-                orgSlug={org?.slug ?? ''}
-              />
-            )
-          })}
-        {selectedDateRange && isReplicaSelected && (
-          <LazyComposedChartHandler
-            id="replication-lag"
-            label="Replication lag"
-            format="s"
-            valuePrecision={2}
-            showTooltip
-            YAxisProps={{
-              width: 50,
-              tickFormatter: (value: number) => `${value}s`,
-            }}
-            attributes={[
-              {
-                attribute: 'physical_replication_lag_physical_replication_lag_seconds',
-                provider: 'infra-monitoring',
-                label: 'Replication lag',
-                tooltip:
-                  'Seconds the read replica is behind its primary. Sustained or growing lag may indicate the replica cannot keep up with write throughput',
-              },
-            ]}
-            interval={selectedDateRange.interval}
-            startDate={selectedDateRange?.period_start?.date}
-            endDate={selectedDateRange?.period_end?.date}
-            updateDateRange={updateDateRange}
-            defaultChartStyle="line"
-            syncId="database-charts"
-          />
-        )}
+        <div className="grid @6xl:grid-cols-2 gap-4">
+          {selectedDateRange &&
+            REPORT_ATTRIBUTES.filter((chart) => !chart.hide).map((chart) => {
+              const chartPreviewData =
+                chart.id === 'memory-commitment' ? memoryCommitmentPreviewData : undefined
+              const chartAvailable =
+                !chart.entitlement ||
+                isEntitlementLoading ||
+                entitledFeatures.includes(chart.entitlement)
+              return chartAvailable ? (
+                <LazyComposedChartHandler
+                  key={chart.id}
+                  {...chart}
+                  data={chartPreviewData}
+                  highlightedValue={chartPreviewData?.at(-1)?.ram_commit_used}
+                  attributes={chart.attributes as MultiAttribute[]}
+                  interval={selectedDateRange.interval}
+                  startDate={selectedDateRange?.period_start?.date}
+                  endDate={selectedDateRange?.period_end?.date}
+                  updateDateRange={updateDateRange}
+                  defaultChartStyle={chart.defaultChartStyle as 'line' | 'bar' | 'stackedAreaLine'}
+                  syncId="database-charts"
+                  showMaxValue={
+                    chart.id === 'client-connections' ||
+                    chart.id === 'client-connections-basic' ||
+                    chart.id === 'pgbouncer-connections'
+                      ? true
+                      : chart.showMaxValue
+                  }
+                />
+              ) : (
+                <ReportChartUpsell
+                  key={chart.id}
+                  report={{ label: chart.label, requiredPlan: chart.requiredPlan }}
+                  orgSlug={org?.slug ?? ''}
+                />
+              )
+            })}
+          {selectedDateRange && isReplicaSelected && (
+            <LazyComposedChartHandler
+              id="replication-lag"
+              label="Replication lag"
+              format="s"
+              valuePrecision={2}
+              showTooltip
+              YAxisProps={{
+                width: 50,
+                tickFormatter: (value: number) => `${value}s`,
+              }}
+              attributes={[
+                {
+                  attribute: 'physical_replication_lag_physical_replication_lag_seconds',
+                  provider: 'infra-monitoring',
+                  label: 'Replication lag',
+                  tooltip:
+                    'Seconds the read replica is behind its primary. Sustained or growing lag may indicate the replica cannot keep up with write throughput',
+                },
+              ]}
+              interval={selectedDateRange.interval}
+              startDate={selectedDateRange?.period_start?.date}
+              endDate={selectedDateRange?.period_end?.date}
+              updateDateRange={updateDateRange}
+              defaultChartStyle="line"
+              syncId="database-charts"
+            />
+          )}
+        </div>
       </ReportStickyNav>
       <section id="database-size-report">
         <ReportWidget
@@ -403,34 +416,35 @@ const DatabaseUsage = () => {
                   </span>
                 )}
                 {!props.isLoading && props.data.length > 0 && (
-                  <Table
-                    className="space-y-3 mt-4"
-                    head={[
-                      <Table.th key="object" className="py-2">
-                        Object
-                      </Table.th>,
-                      <Table.th key="size" className="py-2">
-                        Size
-                      </Table.th>,
-                    ]}
-                    body={props.data?.map((object) => {
-                      const percentage = (
-                        ((object.table_size as number) / databaseSizeBytes) *
-                        100
-                      ).toFixed(2)
+                  <Card className="mt-4">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead key="object">Object</TableHead>
+                          <TableHead key="size">Size</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {props.data.map((object) => {
+                          const percentage = (
+                            ((object.table_size as number) / databaseSizeBytes) *
+                            100
+                          ).toFixed(2)
 
-                      return (
-                        <Table.tr key={`${object.schema_name}.${object.relname}`}>
-                          <Table.td>
-                            {object.schema_name}.{object.relname}
-                          </Table.td>
-                          <Table.td>
-                            {formatBytes(object.table_size)} ({percentage}%)
-                          </Table.td>
-                        </Table.tr>
-                      )
-                    })}
-                  />
+                          return (
+                            <TableRow key={`${object.schema_name}.${object.relname}`}>
+                              <TableCell>
+                                {object.schema_name}.{object.relname}
+                              </TableCell>
+                              <TableCell>
+                                {formatBytes(object.table_size)} ({percentage}%)
+                              </TableCell>
+                            </TableRow>
+                          )
+                        })}
+                      </TableBody>
+                    </Table>
+                  </Card>
                 )}
               </div>
             )
@@ -455,14 +469,14 @@ const renderDatabaseSizeAdditionalInfo = () => {
     <div className="px-6 pb-6">
       <Alert variant="default" className="mt-4">
         <AlertDescription>
-          <div className="space-y-2">
+          <div className="flex flex-col gap-y-2">
             <p>
               New Supabase projects have a database size of ~40-60mb. This space includes
               pre-installed extensions, schemas, and default Postgres data. Additional database size
               is used when installing extensions, even if those extensions are inactive.
             </p>
 
-            <Button asChild icon={<ExternalLinkIcon />}>
+            <Button asChild icon={<ExternalLinkIcon />} className="w-min">
               <a
                 href={`${DOCS_URL}/guides/platform/database-size#disk-space-usage`}
                 target="_blank"
