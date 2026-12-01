@@ -2,6 +2,8 @@
 
 Docs has two flag systems. Static flags resolve at build time. PostHog flags resolve in the browser.
 
+Verified at: c1330ca99f (2026-12-01).
+
 ## Static flags (`enabled-features`)
 
 - Source: `packages/common/enabled-features/enabled-features.json`. The schema is `enabled-features.schema.json` in the same folder.
@@ -31,7 +33,9 @@ Where docs uses static flags:
 
 - A local build is not on the platform, so no PostHog flags load. Variant hooks return `control` (or the cached value from an earlier visit).
 - The URL override still works. `?<flag>=<variant>` shows that variant locally with no PostHog access.
-- The URL override applies only to the page that has it in its URL. Navigation links drop the query parameter, and the hook does not cache the override. After you follow a link, the page returns to `control` or the cached variant. Add the parameter to each page that you want to preview.
+- Navigation links drop the query parameter, so each hook decides whether the override outlives the page:
+  - Most hooks read only the URL. After you follow a link, the page returns to `control` or the cached variant, so add the parameter to each page that you want to preview.
+  - The IA nav hook (`features/IaNav/useIaNavVariant.ts`) saves a valid override in `sessionStorage`, so it lasts for the browser session. Picking a layout with the layout toggle clears it.
 - Only Supabase staff can create, change, or ramp PostHog flags. Contributors without access suggest an experiment in the PR or a GitHub issue. See `pm-the-docs` for both paths.
 
 ## Variant hook pattern
