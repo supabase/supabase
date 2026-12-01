@@ -49,14 +49,18 @@ const CardBrandTile = ({ brand }: { brand: string }) => {
   )
 }
 
-const getScreenReaderText = (source: InvoicePaymentSource) => {
+const getScreenReaderText = (source: InvoicePaymentSource, amount?: string | null) => {
   switch (source.kind) {
-    case 'card':
-      return `Paid with ${getCardBrandLabels(source.brand).full} ending in ${source.last4}`
-    case 'other':
-      return `Paid with ${source.label}${source.detail ? `, ${source.detail}` : ''}`
+    case 'card': {
+      const text = `Paid with ${getCardBrandLabels(source.brand).full} ending in ${source.last4}`
+      return amount ? `${text}, ${amount} charged` : text
+    }
+    case 'other': {
+      const text = `Paid with ${source.label}${source.detail ? `, ${source.detail}` : ''}`
+      return amount ? `${text}, ${amount} charged` : text
+    }
     case 'prepaid':
-      return 'Paid with prepaid credits'
+      return amount ? `Paid with prepaid credits, ${amount} applied` : 'Paid with prepaid credits'
   }
 }
 
@@ -66,7 +70,7 @@ const PaymentSource = ({ part }: { part: InvoicePaymentPart }) => {
 
   return (
     <span className="flex items-center gap-x-3" translate="no">
-      <span className="sr-only">{getScreenReaderText(source)}</span>
+      <span className="sr-only">{getScreenReaderText(source, amount)}</span>
       {source.kind === 'card' && (
         <>
           <CardBrandTile brand={source.brand} />
