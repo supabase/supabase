@@ -15,14 +15,14 @@ The Docs team (`@supabase/docs`) reviews every docs pull request (PR). How a PR 
 
 ### Pick a review category
 
-Branch PRs need a review category. In the **Review category** section of the PR template, select the category that fits your change. The category sets the review deadline, counted in business days from when the PR is marked ready for review.
+Branch PRs need a review category. In the **Review category** section of the PR template, select the category that fits your change.
 
-| Category | Use it when                                                  | Review deadline  |
-| -------- | ------------------------------------------------------------ | ---------------- |
-| Critical | The change needs a review as soon as possible                | 1 business day   |
-| Urgent   | The feature ships soon, or the change is blocking other work | 3 business days  |
-| Moderate | The change is good to have soon, but not urgent              | 5 business days  |
-| Low      | The change can wait until a reviewer has time                | 10 business days |
+| Category | Use it when                                                  |
+| -------- | ------------------------------------------------------------ |
+| Critical | The change needs a review as soon as possible                |
+| Urgent   | The feature ships soon, or the change is blocking other work |
+| Moderate | The change is good to have soon, but not urgent              |
+| Low      | The change can wait until a reviewer has time                |
 
 A check fails until a branch PR has a category, and the PR can't merge while the check fails.
 
