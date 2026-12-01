@@ -109,7 +109,6 @@ import { Route as ApiAiSqlCheckApiKeyRouteImport } from './routes/api/ai/sql/che
 import { Route as ApiAiSqlCronV2RouteImport } from './routes/api/ai/sql/cron-v2'
 import { Route as ApiAiSqlFilterV1RouteImport } from './routes/api/ai/sql/filter-v1'
 import { Route as ApiAiSqlGenerateV4RouteImport } from './routes/api/ai/sql/generate-v4'
-import { Route as ApiAiSqlParseClientCodeRouteImport } from './routes/api/ai/sql/parse-client-code'
 import { Route as ApiAiSqlPolicyRouteImport } from './routes/api/ai/sql/policy'
 import { Route as ApiAiSqlTitleV2RouteImport } from './routes/api/ai/sql/title-v2'
 import { Route as ApiPlatformIntegrationsSlugRouteImport } from './routes/api/platform/integrations/$slug'
@@ -842,11 +841,6 @@ const ApiAiSqlFilterV1Route = ApiAiSqlFilterV1RouteImport.update({
 const ApiAiSqlGenerateV4Route = ApiAiSqlGenerateV4RouteImport.update({
   id: '/api/ai/sql/generate-v4',
   path: '/api/ai/sql/generate-v4',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAiSqlParseClientCodeRoute = ApiAiSqlParseClientCodeRouteImport.update({
-  id: '/api/ai/sql/parse-client-code',
-  path: '/api/ai/sql/parse-client-code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAiSqlPolicyRoute = ApiAiSqlPolicyRouteImport.update({
@@ -2256,7 +2250,6 @@ export interface FileRoutesByFullPath {
   '/api/ai/sql/cron-v2': typeof ApiAiSqlCronV2Route
   '/api/ai/sql/filter-v1': typeof ApiAiSqlFilterV1Route
   '/api/ai/sql/generate-v4': typeof ApiAiSqlGenerateV4Route
-  '/api/ai/sql/parse-client-code': typeof ApiAiSqlParseClientCodeRoute
   '/api/ai/sql/policy': typeof ApiAiSqlPolicyRoute
   '/api/ai/sql/title-v2': typeof ApiAiSqlTitleV2Route
   '/api/platform/integrations/$slug': typeof ApiPlatformIntegrationsSlugRoute
@@ -2570,7 +2563,6 @@ export interface FileRoutesByTo {
   '/api/ai/sql/cron-v2': typeof ApiAiSqlCronV2Route
   '/api/ai/sql/filter-v1': typeof ApiAiSqlFilterV1Route
   '/api/ai/sql/generate-v4': typeof ApiAiSqlGenerateV4Route
-  '/api/ai/sql/parse-client-code': typeof ApiAiSqlParseClientCodeRoute
   '/api/ai/sql/policy': typeof ApiAiSqlPolicyRoute
   '/api/ai/sql/title-v2': typeof ApiAiSqlTitleV2Route
   '/api/platform/integrations/$slug': typeof ApiPlatformIntegrationsSlugRoute
@@ -2895,7 +2887,6 @@ export interface FileRoutesById {
   '/api/ai/sql/cron-v2': typeof ApiAiSqlCronV2Route
   '/api/ai/sql/filter-v1': typeof ApiAiSqlFilterV1Route
   '/api/ai/sql/generate-v4': typeof ApiAiSqlGenerateV4Route
-  '/api/ai/sql/parse-client-code': typeof ApiAiSqlParseClientCodeRoute
   '/api/ai/sql/policy': typeof ApiAiSqlPolicyRoute
   '/api/ai/sql/title-v2': typeof ApiAiSqlTitleV2Route
   '/api/platform/integrations/$slug': typeof ApiPlatformIntegrationsSlugRoute
@@ -3223,7 +3214,6 @@ export interface FileRouteTypes {
     | '/api/ai/sql/cron-v2'
     | '/api/ai/sql/filter-v1'
     | '/api/ai/sql/generate-v4'
-    | '/api/ai/sql/parse-client-code'
     | '/api/ai/sql/policy'
     | '/api/ai/sql/title-v2'
     | '/api/platform/integrations/$slug'
@@ -3537,7 +3527,6 @@ export interface FileRouteTypes {
     | '/api/ai/sql/cron-v2'
     | '/api/ai/sql/filter-v1'
     | '/api/ai/sql/generate-v4'
-    | '/api/ai/sql/parse-client-code'
     | '/api/ai/sql/policy'
     | '/api/ai/sql/title-v2'
     | '/api/platform/integrations/$slug'
@@ -3861,7 +3850,6 @@ export interface FileRouteTypes {
     | '/api/ai/sql/cron-v2'
     | '/api/ai/sql/filter-v1'
     | '/api/ai/sql/generate-v4'
-    | '/api/ai/sql/parse-client-code'
     | '/api/ai/sql/policy'
     | '/api/ai/sql/title-v2'
     | '/api/platform/integrations/$slug'
@@ -4136,7 +4124,6 @@ export interface RootRouteChildren {
   ApiAiSqlCronV2Route: typeof ApiAiSqlCronV2Route
   ApiAiSqlFilterV1Route: typeof ApiAiSqlFilterV1Route
   ApiAiSqlGenerateV4Route: typeof ApiAiSqlGenerateV4Route
-  ApiAiSqlParseClientCodeRoute: typeof ApiAiSqlParseClientCodeRoute
   ApiAiSqlPolicyRoute: typeof ApiAiSqlPolicyRoute
   ApiAiSqlTitleV2Route: typeof ApiAiSqlTitleV2Route
   ApiPlatformIntegrationsSlugRoute: typeof ApiPlatformIntegrationsSlugRoute
@@ -4914,13 +4901,6 @@ declare module '@tanstack/react-router' {
       path: '/api/ai/sql/generate-v4'
       fullPath: '/api/ai/sql/generate-v4'
       preLoaderRoute: typeof ApiAiSqlGenerateV4RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/ai/sql/parse-client-code': {
-      id: '/api/ai/sql/parse-client-code'
-      path: '/api/ai/sql/parse-client-code'
-      fullPath: '/api/ai/sql/parse-client-code'
-      preLoaderRoute: typeof ApiAiSqlParseClientCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/ai/sql/policy': {
@@ -7302,7 +7282,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAiSqlCronV2Route: ApiAiSqlCronV2Route,
   ApiAiSqlFilterV1Route: ApiAiSqlFilterV1Route,
   ApiAiSqlGenerateV4Route: ApiAiSqlGenerateV4Route,
-  ApiAiSqlParseClientCodeRoute: ApiAiSqlParseClientCodeRoute,
   ApiAiSqlPolicyRoute: ApiAiSqlPolicyRoute,
   ApiAiSqlTitleV2Route: ApiAiSqlTitleV2Route,
   ApiPlatformIntegrationsSlugRoute: ApiPlatformIntegrationsSlugRoute,
