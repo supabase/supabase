@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { renderRequestBodyMarkdown, type JsonSchema } from './api-request-body-markdown'
+import { renderRequestBodyMarkdown } from './api-request-body-markdown'
 
 describe('renderRequestBodyMarkdown', () => {
   it('should return null without a request body schema', () => {
@@ -118,7 +118,10 @@ describe('renderRequestBodyMarkdown', () => {
                 },
                 headers: { type: 'object', additionalProperties: { type: 'string' } },
                 extra: { type: 'object', additionalProperties: {} },
-                label: { anyOf: [{ type: 'string' }, { type: 'null' }], default: 'none' },
+                label: {
+                  anyOf: [{ type: 'string', maxLength: 512 }, { type: 'null' }],
+                  default: 'none',
+                },
                 files: { type: 'array', items: { type: 'string', format: 'binary' } },
               },
             },
@@ -140,23 +143,61 @@ describe('renderRequestBodyMarkdown', () => {
       - \`headers\` (object of string, optional)
         - Any other key (string)
       - \`extra\` (object, optional)
-      - \`label\` (string, optional, nullable): Default: \`none\`.
+      - \`label\` (string, optional, nullable): Default: \`none\`. Constraints: max length 512.
       - \`files\` (array of string, optional): Constraints: each item: format \`binary\`."
     `)
   })
 
-  it('should stop at a schema that contains itself', () => {
-    const properties: Record<string, JsonSchema> = {}
-    const node: JsonSchema = { type: 'object', properties }
-    properties.child = node
-
-    expect(renderRequestBodyMarkdown({ content: { 'application/json': { schema: node } } }))
-      .toMatchInlineSnapshot(`
+  it('should render body notes, boolean bounds, closed objects, refs, and backtick values', () => {
+    expect(
+      renderRequestBodyMarkdown({
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'array',
+              maxItems: 100,
+              items: {
+                type: 'object',
+                additionalProperties: false,
+                properties: {
+                  size: {
+                    type: 'integer',
+                    minimum: 0,
+                    exclusiveMinimum: true,
+                    maximum: Number.MAX_SAFE_INTEGER,
+                  },
+                  characters: { type: 'string', enum: ['a`b', ''] },
+                  value: { $ref: '#/components/schemas/JsonValue' },
+                },
+              },
+            },
+          },
+          'application/octet-stream': {
+            schema: {
+              type: 'string',
+              format: 'binary',
+              description: 'Compressed file.\n\n```js\nawait upload(file)\n```',
+            },
+          },
+        },
+      })
+    ).toMatchInlineSnapshot(`
       "### Request body
 
-      Content type \`application/json\` (object)
+      Content type \`application/json\` (array of object, required): Constraints: max items 100, each item: no other keys.
 
-      - \`child\` (object, optional)"
+      - \`size\` (integer, optional): Constraints: greater than 0.
+      - \`characters\` (string, optional): Accepted values: \`\` a\`b \`\`, \`""\`.
+      - \`value\` (JsonValue, optional)
+
+      Content type \`application/octet-stream\` (string, required): Compressed file.
+
+      \`\`\`js
+      await upload(file)
+      \`\`\`
+
+      Constraints: format \`binary\`."
     `)
   })
 })

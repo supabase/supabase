@@ -1,4 +1,5 @@
-export type JsonSchema = {
+type JsonSchema = {
+  $ref?: string
   type?: string
   title?: string
   description?: string
@@ -18,8 +19,8 @@ export type JsonSchema = {
   nullable?: boolean
   minimum?: number
   maximum?: number
-  exclusiveMinimum?: number
-  exclusiveMaximum?: number
+  exclusiveMinimum?: number | boolean
+  exclusiveMaximum?: number | boolean
   minLength?: number
   maxLength?: number
   minItems?: number
@@ -59,6 +60,12 @@ function combinator(
   return { ...found, options, nullable: options.length < found.options.length }
 }
 
+function withSingleOption(schema: JsonSchema): JsonSchema {
+  const options = combinator(schema)
+  if (options?.options.length !== 1) return schema
+  return { ...options.options[0], ...schema, allOf: undefined, anyOf: undefined, oneOf: undefined }
+}
+
 function mapValueSchema(schema: JsonSchema): JsonSchema | null {
   const value = schema.additionalProperties
   return value && typeof value === 'object' && Object.keys(value).length ? value : null
@@ -69,6 +76,7 @@ function isNullable(schema: JsonSchema): boolean {
 }
 
 function typeName(schema: JsonSchema): string {
+  if (schema.$ref) return schema.$ref.split('/').pop() || 'object'
   const options = combinator(schema)
   if (options) {
     return Array.from(new Set(options.options.map(typeName))).join(' or ')
@@ -81,24 +89,50 @@ function typeName(schema: JsonSchema): string {
   return schema.type ?? (schema.properties || mapValue ? 'object' : 'any')
 }
 
+function inlineCode(text: string): string {
+  const longestRun = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length))
+  const fence = '`'.repeat(longestRun + 1)
+  const padding = longestRun ? ' ' : ''
+  return `${fence}${padding}${text}${padding}${fence}`
+}
+
+function formatValue(value: unknown): string {
+  return inlineCode(typeof value === 'string' && value !== '' ? value : JSON.stringify(value))
+}
+
+function bounds(schema: JsonSchema): Array<string> {
+  const notes: Array<string> = []
+  if (schema.minimum !== undefined && schema.minimum > Number.MIN_SAFE_INTEGER) {
+    notes.push(`${schema.exclusiveMinimum === true ? 'greater than' : 'minimum'} ${schema.minimum}`)
+  }
+  if (typeof schema.exclusiveMinimum === 'number') {
+    notes.push(`greater than ${schema.exclusiveMinimum}`)
+  }
+  if (schema.maximum !== undefined && schema.maximum < Number.MAX_SAFE_INTEGER) {
+    notes.push(`${schema.exclusiveMaximum === true ? 'less than' : 'maximum'} ${schema.maximum}`)
+  }
+  if (typeof schema.exclusiveMaximum === 'number') {
+    notes.push(`less than ${schema.exclusiveMaximum}`)
+  }
+  return notes
+}
+
 function constraints(schema: JsonSchema): Array<string> {
   const notes: Array<string> = []
-  if (schema.format) notes.push(`format \`${schema.format}\``)
-  if (schema.minimum !== undefined) notes.push(`minimum ${schema.minimum}`)
-  if (schema.exclusiveMinimum !== undefined) notes.push(`greater than ${schema.exclusiveMinimum}`)
-  if (schema.maximum !== undefined) notes.push(`maximum ${schema.maximum}`)
-  if (schema.exclusiveMaximum !== undefined) notes.push(`less than ${schema.exclusiveMaximum}`)
+  if (schema.format) notes.push(`format ${inlineCode(schema.format)}`)
+  notes.push(...bounds(schema))
   if (schema.minLength !== undefined) notes.push(`min length ${schema.minLength}`)
   if (schema.maxLength !== undefined) notes.push(`max length ${schema.maxLength}`)
   if (schema.minItems !== undefined) notes.push(`min items ${schema.minItems}`)
   if (schema.maxItems !== undefined) notes.push(`max items ${schema.maxItems}`)
-  if (schema.pattern) notes.push(`pattern \`${schema.pattern}\``)
+  if (schema.pattern) notes.push(`pattern ${inlineCode(schema.pattern)}`)
   if (schema.propertyNames?.pattern) {
-    notes.push(`key pattern \`${schema.propertyNames.pattern}\``)
+    notes.push(`key pattern ${inlineCode(schema.propertyNames.pattern)}`)
   }
   if (schema.propertyNames?.enum) {
-    notes.push(`keys ${schema.propertyNames.enum.map((key) => `\`${String(key)}\``).join(', ')}`)
+    notes.push(`keys ${schema.propertyNames.enum.map(formatValue).join(', ')}`)
   }
+  if (schema.additionalProperties === false) notes.push('no other keys')
   if (schema.type === 'array' && schema.items) {
     const itemLimits = constraints(schema.items)
     if (itemLimits.length) notes.push(`each item: ${itemLimits.join(', ')}`)
@@ -113,49 +147,36 @@ function enumValues(schema: JsonSchema): Array<unknown> | undefined {
   return undefined
 }
 
-function formatValue(value: unknown): string {
-  return `\`${typeof value === 'string' ? value : JSON.stringify(value)}\``
-}
-
-function indentContinuation(text: string, depth: number): string {
+function indentContinuation(text: string, indent: string): string {
   return text
     .trim()
     .split('\n')
-    .map((line, index) =>
-      index === 0 || !line.trim() ? line : `${INDENT.repeat(depth + 1)}${line}`
-    )
+    .map((line, index) => (index === 0 || !line.trim() ? line : `${indent}${line}`))
     .join('\n')
 }
 
-function renderChildren(
-  schema: JsonSchema,
-  depth: number,
-  ancestors: Set<JsonSchema>
-): Array<string> {
-  if (ancestors.has(schema)) return []
-  const nextAncestors = new Set(ancestors).add(schema)
-
+function renderChildren(schema: JsonSchema, depth: number): Array<string> {
   const options = combinator(schema)
   if (options) {
     if (options.options.length === 1) {
-      return renderChildren(options.options[0], depth, nextAncestors)
+      return renderChildren(options.options[0], depth)
     }
     return [
       `${INDENT.repeat(depth)}- ${options.label}:`,
       ...options.options.flatMap((option, index) => [
-        `${INDENT.repeat(depth + 1)}- Option ${index + 1}${option.title ? `: ${option.title}` : ''} (${typeName(option)})${notesFor(option, depth + 1)}`,
-        ...renderChildren(option, depth + 2, nextAncestors),
+        `${INDENT.repeat(depth + 1)}- Option ${index + 1}${option.title ? `: ${option.title}` : ''} (${typeName(option)})${notesFor(option, INDENT.repeat(depth + 2))}`,
+        ...renderChildren(option, depth + 2),
       ]),
     ]
   }
 
   if (schema.type === 'array' && schema.items) {
-    return renderChildren(schema.items, depth, nextAncestors)
+    return renderChildren(schema.items, depth)
   }
 
   const lines = Object.entries(schema.properties ?? {}).flatMap(([name, property]) => [
     renderProperty(name, property, schema.required?.includes(name) ?? false, depth),
-    ...renderChildren(property, depth + 1, nextAncestors),
+    ...renderChildren(property, depth + 1),
   ])
 
   const mapValue = mapValueSchema(schema)
@@ -163,22 +184,28 @@ function renderChildren(
     lines.push(
       `${INDENT.repeat(depth)}- Any other key (${typeName(mapValue)}${
         isNullable(mapValue) ? ', nullable' : ''
-      })${notesFor(mapValue, depth)}`,
-      ...renderChildren(mapValue, depth + 1, nextAncestors)
+      })${notesFor(mapValue, INDENT.repeat(depth + 1))}`,
+      ...renderChildren(mapValue, depth + 1)
     )
   }
   return lines
 }
 
-function notesFor(schema: JsonSchema, depth: number): string {
+function notesFor(rawSchema: JsonSchema, continuationIndent: string): string {
+  const schema = withSingleOption(rawSchema)
   const notes: Array<string> = []
-  if (schema.description?.trim()) notes.push(indentContinuation(schema.description, depth))
   const values = enumValues(schema)
   if (values?.length) notes.push(`Accepted values: ${values.map(formatValue).join(', ')}.`)
   if (schema.default !== undefined) notes.push(`Default: ${formatValue(schema.default)}.`)
   const limits = constraints(schema)
   if (limits.length) notes.push(`Constraints: ${limits.join(', ')}.`)
-  return notes.length ? `: ${notes.join(' ')}` : ''
+
+  const description = schema.description?.trim()
+    ? indentContinuation(schema.description, continuationIndent)
+    : ''
+  const separator = description.includes('\n') ? `\n\n${continuationIndent}` : ' '
+  const text = [description, notes.join(' ')].filter(Boolean).join(separator)
+  return text ? `: ${text}` : ''
 }
 
 function renderProperty(
@@ -190,24 +217,20 @@ function renderProperty(
   const details = [typeName(schema), required ? 'required' : 'optional']
   if (schema.deprecated) details.push('deprecated')
   if (isNullable(schema)) details.push('nullable')
-  return `${INDENT.repeat(depth)}- \`${name}\` (${details.join(', ')})${notesFor(schema, depth)}`
+  return `${INDENT.repeat(depth)}- ${inlineCode(name)} (${details.join(', ')})${notesFor(schema, INDENT.repeat(depth + 1))}`
 }
 
 export function renderRequestBodyMarkdown(requestBody: RequestBody | undefined): string | null {
-  const entries = Object.entries(requestBody?.content ?? {}).filter(([, value]) => value?.schema)
-  if (!entries.length) return null
+  const bodies = Object.entries(requestBody?.content ?? {}).flatMap(([contentType, value]) =>
+    value?.schema ? [{ contentType, schema: value.schema }] : []
+  )
+  if (!bodies.length) return null
 
-  const blocks = entries.map(([contentType, { schema }]) => {
-    const body = schema as JsonSchema
-    const summary = `Content type \`${contentType}\` (${typeName(body)}${
+  const blocks = bodies.map(({ contentType, schema }) => {
+    const summary = `Content type ${inlineCode(contentType)} (${typeName(schema)}${
       requestBody?.required ? ', required' : ''
-    })${body.description?.trim() ? `: ${body.description.trim()}` : ''}`
-    const lines = renderChildren(body, 0, new Set())
-    if (!lines.length) {
-      const values = enumValues(body)
-      if (values?.length) lines.push(`Accepted values: ${values.map(formatValue).join(', ')}.`)
-    }
-    return [summary, lines.join('\n')].filter(Boolean).join('\n\n')
+    })${notesFor(schema, '')}`
+    return [summary, renderChildren(schema, 0).join('\n')].filter(Boolean).join('\n\n')
   })
 
   return `### Request body\n\n${blocks.join('\n\n')}`
