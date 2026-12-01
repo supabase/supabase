@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -247,7 +247,9 @@ export const S3Connection = () => {
                     </AlertDescription>
                     <div className="mt-3 flex items-center space-x-2">
                       <Button asChild>
-                        <Link href={`/project/${projectRef}`}>Restore project</Link>
+                        <Link to="/project/$ref" params={{ ref: projectRef ?? '_' }}>
+                          Restore project
+                        </Link>
                       </Button>
                     </div>
                   </Alert>
@@ -284,7 +286,9 @@ export const S3Connection = () => {
                 </AlertDescription>
                 <AlertDescription>
                   <Button asChild className="mt-3">
-                    <Link href={`/project/${projectRef}`}>Restore project</Link>
+                    <Link to="/project/$ref" params={{ ref: projectRef ?? '_' }}>
+                      Restore project
+                    </Link>
                   </Button>
                 </AlertDescription>
               </Alert>

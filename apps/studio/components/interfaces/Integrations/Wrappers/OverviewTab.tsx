@@ -1,5 +1,4 @@
 import { useParams } from 'common'
-import Link from 'next/link'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { PageContainer } from 'ui-patterns/PageContainer'
@@ -11,6 +10,7 @@ import { AddWrapperButton } from './AddWrapperButton'
 import { WRAPPERS } from './Wrappers.constants'
 import { WrapperTable } from './WrapperTable'
 import { getServiceVersionsPath } from '@/components/interfaces/Settings/General/ServiceVersions/ServiceVersions.utils'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useDatabaseExtensionsQuery } from '@/data/database-extensions/database-extensions-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
@@ -63,7 +63,7 @@ const AddNewWrapperCTA = () => {
           </p>
         </div>
         <Button asChild className="w-min mt-3">
-          <Link
+          <DynamicLink
             href={
               databaseNeedsUpgrading
                 ? getServiceVersionsPath(project?.ref)
@@ -71,7 +71,7 @@ const AddNewWrapperCTA = () => {
             }
           >
             {databaseNeedsUpgrading ? 'Upgrade database' : 'View wrappers extension'}
-          </Link>
+          </DynamicLink>
         </Button>
       </Admonition>
     )

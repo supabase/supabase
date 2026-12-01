@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -130,7 +130,7 @@ export const SecuritySettings = () => {
                   description="You need to set up multi-factor authentication (MFA) on your own account before you can enforce it on your organization."
                   actions={
                     <Button asChild>
-                      <Link href="/account/security">Set up MFA</Link>
+                      <Link to="/account/security">Set up MFA</Link>
                     </Button>
                   }
                 />

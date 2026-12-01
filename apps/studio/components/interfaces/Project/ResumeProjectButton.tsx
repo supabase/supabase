@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { useMemo, useRef, useState, type ComponentPropsWithoutRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { AWS_REGIONS, CloudProvider } from 'shared-data'
@@ -36,6 +35,7 @@ import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useChe
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
+import { useTrack } from '@/lib/telemetry/track'
 
 const FormSchema = z.object({
   postgresVersionSelection: z.string(),
@@ -46,6 +46,8 @@ type ResumeProjectButtonProps = Pick<
   'className' | 'size' | 'variant'
 > & {
   label?: string
+  /** Where the button is rendered, sent with the resume telemetry event */
+  source: 'settings_general' | 'project_layout_paused'
 }
 
 export const ResumeProjectButton = ({
@@ -53,8 +55,10 @@ export const ResumeProjectButton = ({
   label = 'Resume project',
   size,
   variant = 'default',
+  source,
 }: ResumeProjectButtonProps) => {
-  const router = useRouter()
+  const navigate = useNavigate()
+  const track = useTrack()
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
@@ -96,7 +100,7 @@ export const ResumeProjectButton = ({
     onSuccess: async (_, variables) => {
       setProjectStatus({ ref: variables.ref, status: PROJECT_STATUS.RESTORING })
       toast.success('Restoring project, project will be ready in a few minutes')
-      await router.push(`/project/${variables.ref}`)
+      await navigate({ to: '/project/$ref', params: { ref: variables.ref } })
     },
     onError: (error) => {
       // 402s from restore (unpaid invoices, restrictions, Free Plan limits) are all resolved from billing
@@ -139,6 +143,8 @@ export const ResumeProjectButton = ({
     if (!project) {
       return toast.error('Unable to restore: project is required')
     }
+
+    track('project_lifecycle_action_submitted', { action: 'resume', source })
 
     if (!newProjectInternalOnlyConfiguration) {
       return restoreProject({ ref: project.ref })
@@ -277,7 +283,9 @@ export const ResumeProjectButton = ({
               Cancel
             </Button>
             <Button asChild variant="primary">
-              <Link href={`/org/${orgSlug}/billing`}>Go to billing</Link>
+              <Link to="/org/$slug/billing" params={{ slug: orgSlug ?? '_' }}>
+                Go to billing
+              </Link>
             </Button>
           </DialogFooter>
         </DialogContent>

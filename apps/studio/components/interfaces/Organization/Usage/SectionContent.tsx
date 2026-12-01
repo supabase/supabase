@@ -1,5 +1,4 @@
 import { ExternalLinkIcon } from 'lucide-react'
-import Link from 'next/link'
 import { PropsWithChildren } from 'react'
 import { Badge, Separator } from 'ui'
 import { PageContainer } from 'ui-patterns/PageContainer'
@@ -45,12 +44,12 @@ export const SectionContent = ({
                     </p>
                     {links.map((link) => (
                       <div key={link.url}>
-                        <Link href={link.url} target="_blank" rel="noreferrer">
+                        <a href={link.url} target="_blank" rel="noreferrer noopener">
                           <div className="inline-flex items-center space-x-2 text-foreground-light hover:text-foreground transition">
                             <p className="text-sm">{link.name}</p>
                             <ExternalLinkIcon size={16} strokeWidth={1.5} />
                           </div>
-                        </Link>
+                        </a>
                       </div>
                     ))}
                   </div>
