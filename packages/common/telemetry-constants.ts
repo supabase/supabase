@@ -905,6 +905,143 @@ export interface SqlEditorTemplateClickedEvent {
 }
 
 /**
+ * User chose an option in the "+" (create new) menu of the SQL editor sidebar.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/sql
+ * @page /project/{ref}/sql/{id}
+ */
+export interface SqlEditorNewItemClickedEvent {
+  action: 'sql_editor_new_item_clicked'
+  properties: {
+    /** Which item the user chose to create */
+    itemType: 'snippet' | 'logs_query' | 'folder'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User started a search in the SQL editor sidebar snippet search. Fires once per search
+ * session, on the first keystroke into an empty search input. Clearing the input ends the
+ * session. The search text is not sent.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/sql
+ * @page /project/{ref}/sql/{id}
+ */
+export interface SqlEditorSnippetSearchSubmittedEvent {
+  action: 'sql_editor_snippet_search_submitted'
+  groups: TelemetryGroups
+}
+
+/**
+ * User changed the sort order of the SQL editor sidebar snippet list.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/sql
+ * @page /project/{ref}/sql/{id}
+ */
+export interface SqlEditorSnippetSortUpdatedEvent {
+  action: 'sql_editor_snippet_sort_updated'
+  properties: {
+    /** The sort order the user chose: alphabetical (name) or created at (inserted_at) */
+    sortBy: 'name' | 'inserted_at'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User chose an action in the context menu of a snippet or a folder in the SQL editor sidebar.
+ * Actions that open a modal (rename, move, share, unshare, export, delete) fire when the menu
+ * item is chosen, not when the modal is confirmed.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/sql
+ * @page /project/{ref}/sql/{id}
+ */
+export interface SqlEditorSnippetActionClickedEvent {
+  action: 'sql_editor_snippet_action_clicked'
+  properties: {
+    /** Which context menu action the user chose */
+    action:
+      | 'rename'
+      | 'move'
+      | 'share'
+      | 'unshare'
+      | 'duplicate'
+      | 'favorite'
+      | 'unfavorite'
+      | 'export'
+      | 'delete'
+      | 'open_new_tab'
+      | 'folder_create_snippet'
+      | 'folder_rename'
+      | 'folder_delete'
+    /** Whether the action applies to several selected snippets at once */
+    isBulk: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User confirmed sharing a snippet with the project team in the share snippet modal.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/sql
+ * @page /project/{ref}/sql/{id}
+ */
+export interface SqlEditorSnippetShareSubmittedEvent {
+  action: 'sql_editor_snippet_share_submitted'
+  groups: TelemetryGroups
+}
+
+/**
+ * One or more snippets were moved to a folder from the move snippet modal. Fires after the
+ * move succeeds.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/sql
+ * @page /project/{ref}/sql/{id}
+ */
+export interface SqlEditorSnippetFolderUpdatedEvent {
+  action: 'sql_editor_snippet_folder_updated'
+  properties: {
+    /** Number of snippets moved */
+    snippetCount: number
+    /** Whether the snippets were moved into a folder created in the same step */
+    toNewFolder: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User closed one or more editor tabs in the SQL, Table or Explorer editor tab bar. Fires when
+ * the tabs close, after any unsaved changes confirmation.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/sql
+ * @page /project/{ref}/editor
+ * @page /project/{ref}/explorer
+ */
+export interface EditorTabClosedEvent {
+  action: 'editor_tab_closed'
+  properties: {
+    /** Which close option the user chose: the tab itself, other tabs, tabs to the right, or all tabs */
+    closeType: 'single' | 'others' | 'right' | 'all'
+    /** Which editor the tab bar belongs to */
+    editor: 'sql' | 'table' | 'explorer'
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * User clicked the "Disable" button next to the autosave status text in the
  * SQL Editor, to open the feature preview modal for manual snippet saving.
  *
@@ -1337,6 +1474,28 @@ export interface DocsGettingStartedOptionClickedEvent {
      * For a feature, true when the click selected it and false when it cleared it.
      */
     isSelected?: boolean
+  }
+}
+
+/**
+ * User switched the docs layout with the layout switch button on a guide page. A switch keeps the
+ * layout over the docs-ia-mvp-v1 flag assignment.
+ *
+ * @group Events
+ * @source docs
+ */
+export interface DocsLayoutUpdatedEvent {
+  action: 'docs_layout_updated'
+  properties: {
+    /**
+     * Layout the user switched to. option-1 is the new layout, control is the previous layout.
+     */
+    layoutVariant: 'control' | 'option-1'
+    /**
+     * docs-ia-mvp-v1 variant the user is assigned to. Absent when the user is outside the
+     * experiment or the flags have not loaded.
+     */
+    assignedVariant?: 'control' | 'option-1'
   }
 }
 
@@ -2863,6 +3022,119 @@ export interface BranchDeleteButtonClickedEvent {
      * Where the delete action was initiated from
      */
     origin: 'branches_page' | 'merge_page' | 'settings_page'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * Triggered when a user saves a new project name in project settings.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/settings/general
+ */
+export interface ProjectNameUpdatedEvent {
+  action: 'project_name_updated'
+  groups: TelemetryGroups
+}
+
+/**
+ * Triggered when a user copies the project ID or region from project settings.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/settings/general
+ */
+export interface ProjectSettingsValueCopiedEvent {
+  action: 'project_settings_value_copied'
+  properties: {
+    /**
+     * The field that was copied
+     */
+    field: 'projectRef' | 'region'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * Triggered when a user confirms a project lifecycle action: a full project restart, a fast
+ * database reboot, a pause, a resume, or a transfer to another organization.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/settings/general or /dashboard/project/{ref} (resume from the paused project state)
+ */
+export interface ProjectLifecycleActionSubmittedEvent {
+  action: 'project_lifecycle_action_submitted'
+  properties: {
+    /**
+     * The lifecycle action the user confirmed
+     */
+    action: 'restart_project' | 'restart_database' | 'pause' | 'resume' | 'transfer'
+    /**
+     * Where the action was confirmed from
+     */
+    source: 'settings_general' | 'project_layout_paused'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * Triggered when a user toggles the high compliance (sensitive data) mode of a project.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/settings/general
+ */
+export interface ProjectComplianceModeUpdatedEvent {
+  action: 'project_compliance_mode_updated'
+  properties: {
+    /**
+     * Whether the project is marked as storing sensitive data after the toggle
+     */
+    isSensitive: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * Triggered when a user submits a step of the custom domain flow: adding the hostname,
+ * verifying its DNS records, activating it, or deleting the active custom domain.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/settings/general
+ */
+export interface CustomDomainStepSubmittedEvent {
+  action: 'custom_domain_step_submitted'
+  properties: {
+    /**
+     * The step of the custom domain flow that was submitted
+     */
+    step: 'configure' | 'verify' | 'activate' | 'remove'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * Triggered when a user copies the name or value of a DNS record shown in the custom domain
+ * verification step.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/settings/general
+ */
+export interface CustomDomainDnsRecordCopiedEvent {
+  action: 'custom_domain_dns_record_copied'
+  properties: {
+    /**
+     * The type of DNS record that was copied
+     */
+    recordType: 'CNAME' | 'TXT'
+    /**
+     * Whether the record name or the record value was copied
+     */
+    field: 'name' | 'value'
   }
   groups: TelemetryGroups
 }
@@ -5224,6 +5496,13 @@ export type TelemetryEvent =
   | TableRealtimeDisabledEvent
   | SqlEditorQuickstartClickedEvent
   | SqlEditorTemplateClickedEvent
+  | SqlEditorNewItemClickedEvent
+  | SqlEditorSnippetSearchSubmittedEvent
+  | SqlEditorSnippetSortUpdatedEvent
+  | SqlEditorSnippetActionClickedEvent
+  | SqlEditorSnippetShareSubmittedEvent
+  | SqlEditorSnippetFolderUpdatedEvent
+  | EditorTabClosedEvent
   | SqlEditorAutosaveDisableClickedEvent
   | SqlEditorResultDownloadCsvClickedEvent
   | SqlEditorResultCopyMarkdownClickedEvent
@@ -5247,6 +5526,7 @@ export type TelemetryEvent =
   | ExampleLinkClickedEvent
   | DocsCodeCopiedEvent
   | DocsGettingStartedOptionClickedEvent
+  | DocsLayoutUpdatedEvent
   | DocsSearchV2OpenedEvent
   | DocsSearchV2SearchSubmittedEvent
   | DocsSearchV2ResultClickedEvent
@@ -5342,6 +5622,12 @@ export type TelemetryEvent =
   | StorageBucketLifecycleRuleRemovedEvent
   | BranchCreateButtonClickedEvent
   | BranchDeleteButtonClickedEvent
+  | ProjectNameUpdatedEvent
+  | ProjectSettingsValueCopiedEvent
+  | ProjectLifecycleActionSubmittedEvent
+  | ProjectComplianceModeUpdatedEvent
+  | CustomDomainStepSubmittedEvent
+  | CustomDomainDnsRecordCopiedEvent
   | BranchCreateMergeRequestButtonClickedEvent
   | BranchCloseMergeRequestButtonClickedEvent
   | BranchMergeSubmittedEvent
