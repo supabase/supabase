@@ -104,13 +104,10 @@ import { Route as AppOrgSlugUsageRouteImport } from './routes/_app/org/$slug/usa
 import { Route as ApiAiCodeCompleteRouteImport } from './routes/api/ai/code/complete'
 import { Route as ApiAiFeedbackClassifyRouteImport } from './routes/api/ai/feedback/classify'
 import { Route as ApiAiFeedbackRateRouteImport } from './routes/api/ai/feedback/rate'
-import { Route as ApiAiOnboardingDesignRouteImport } from './routes/api/ai/onboarding/design'
 import { Route as ApiAiSqlCheckApiKeyRouteImport } from './routes/api/ai/sql/check-api-key'
 import { Route as ApiAiSqlCronV2RouteImport } from './routes/api/ai/sql/cron-v2'
 import { Route as ApiAiSqlFilterV1RouteImport } from './routes/api/ai/sql/filter-v1'
 import { Route as ApiAiSqlGenerateV4RouteImport } from './routes/api/ai/sql/generate-v4'
-import { Route as ApiAiSqlParseClientCodeRouteImport } from './routes/api/ai/sql/parse-client-code'
-import { Route as ApiAiSqlPolicyRouteImport } from './routes/api/ai/sql/policy'
 import { Route as ApiAiSqlTitleV2RouteImport } from './routes/api/ai/sql/title-v2'
 import { Route as ApiPlatformIntegrationsSlugRouteImport } from './routes/api/platform/integrations/$slug'
 import { Route as ApiPlatformOrganizationsIndexRouteImport } from './routes/api/platform/organizations/index'
@@ -819,11 +816,6 @@ const ApiAiFeedbackRateRoute = ApiAiFeedbackRateRouteImport.update({
   path: '/api/ai/feedback/rate',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiAiOnboardingDesignRoute = ApiAiOnboardingDesignRouteImport.update({
-  id: '/api/ai/onboarding/design',
-  path: '/api/ai/onboarding/design',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiAiSqlCheckApiKeyRoute = ApiAiSqlCheckApiKeyRouteImport.update({
   id: '/api/ai/sql/check-api-key',
   path: '/api/ai/sql/check-api-key',
@@ -842,16 +834,6 @@ const ApiAiSqlFilterV1Route = ApiAiSqlFilterV1RouteImport.update({
 const ApiAiSqlGenerateV4Route = ApiAiSqlGenerateV4RouteImport.update({
   id: '/api/ai/sql/generate-v4',
   path: '/api/ai/sql/generate-v4',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAiSqlParseClientCodeRoute = ApiAiSqlParseClientCodeRouteImport.update({
-  id: '/api/ai/sql/parse-client-code',
-  path: '/api/ai/sql/parse-client-code',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAiSqlPolicyRoute = ApiAiSqlPolicyRouteImport.update({
-  id: '/api/ai/sql/policy',
-  path: '/api/ai/sql/policy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAiSqlTitleV2Route = ApiAiSqlTitleV2RouteImport.update({
@@ -2251,13 +2233,10 @@ export interface FileRoutesByFullPath {
   '/api/ai/code/complete': typeof ApiAiCodeCompleteRoute
   '/api/ai/feedback/classify': typeof ApiAiFeedbackClassifyRoute
   '/api/ai/feedback/rate': typeof ApiAiFeedbackRateRoute
-  '/api/ai/onboarding/design': typeof ApiAiOnboardingDesignRoute
   '/api/ai/sql/check-api-key': typeof ApiAiSqlCheckApiKeyRoute
   '/api/ai/sql/cron-v2': typeof ApiAiSqlCronV2Route
   '/api/ai/sql/filter-v1': typeof ApiAiSqlFilterV1Route
   '/api/ai/sql/generate-v4': typeof ApiAiSqlGenerateV4Route
-  '/api/ai/sql/parse-client-code': typeof ApiAiSqlParseClientCodeRoute
-  '/api/ai/sql/policy': typeof ApiAiSqlPolicyRoute
   '/api/ai/sql/title-v2': typeof ApiAiSqlTitleV2Route
   '/api/platform/integrations/$slug': typeof ApiPlatformIntegrationsSlugRoute
   '/api/platform/telemetry/event': typeof ApiPlatformTelemetryEventRoute
@@ -2565,13 +2544,10 @@ export interface FileRoutesByTo {
   '/api/ai/code/complete': typeof ApiAiCodeCompleteRoute
   '/api/ai/feedback/classify': typeof ApiAiFeedbackClassifyRoute
   '/api/ai/feedback/rate': typeof ApiAiFeedbackRateRoute
-  '/api/ai/onboarding/design': typeof ApiAiOnboardingDesignRoute
   '/api/ai/sql/check-api-key': typeof ApiAiSqlCheckApiKeyRoute
   '/api/ai/sql/cron-v2': typeof ApiAiSqlCronV2Route
   '/api/ai/sql/filter-v1': typeof ApiAiSqlFilterV1Route
   '/api/ai/sql/generate-v4': typeof ApiAiSqlGenerateV4Route
-  '/api/ai/sql/parse-client-code': typeof ApiAiSqlParseClientCodeRoute
-  '/api/ai/sql/policy': typeof ApiAiSqlPolicyRoute
   '/api/ai/sql/title-v2': typeof ApiAiSqlTitleV2Route
   '/api/platform/integrations/$slug': typeof ApiPlatformIntegrationsSlugRoute
   '/api/platform/telemetry/event': typeof ApiPlatformTelemetryEventRoute
@@ -2890,13 +2866,10 @@ export interface FileRoutesById {
   '/api/ai/code/complete': typeof ApiAiCodeCompleteRoute
   '/api/ai/feedback/classify': typeof ApiAiFeedbackClassifyRoute
   '/api/ai/feedback/rate': typeof ApiAiFeedbackRateRoute
-  '/api/ai/onboarding/design': typeof ApiAiOnboardingDesignRoute
   '/api/ai/sql/check-api-key': typeof ApiAiSqlCheckApiKeyRoute
   '/api/ai/sql/cron-v2': typeof ApiAiSqlCronV2Route
   '/api/ai/sql/filter-v1': typeof ApiAiSqlFilterV1Route
   '/api/ai/sql/generate-v4': typeof ApiAiSqlGenerateV4Route
-  '/api/ai/sql/parse-client-code': typeof ApiAiSqlParseClientCodeRoute
-  '/api/ai/sql/policy': typeof ApiAiSqlPolicyRoute
   '/api/ai/sql/title-v2': typeof ApiAiSqlTitleV2Route
   '/api/platform/integrations/$slug': typeof ApiPlatformIntegrationsSlugRoute
   '/api/platform/telemetry/event': typeof ApiPlatformTelemetryEventRoute
@@ -3218,13 +3191,10 @@ export interface FileRouteTypes {
     | '/api/ai/code/complete'
     | '/api/ai/feedback/classify'
     | '/api/ai/feedback/rate'
-    | '/api/ai/onboarding/design'
     | '/api/ai/sql/check-api-key'
     | '/api/ai/sql/cron-v2'
     | '/api/ai/sql/filter-v1'
     | '/api/ai/sql/generate-v4'
-    | '/api/ai/sql/parse-client-code'
-    | '/api/ai/sql/policy'
     | '/api/ai/sql/title-v2'
     | '/api/platform/integrations/$slug'
     | '/api/platform/telemetry/event'
@@ -3532,13 +3502,10 @@ export interface FileRouteTypes {
     | '/api/ai/code/complete'
     | '/api/ai/feedback/classify'
     | '/api/ai/feedback/rate'
-    | '/api/ai/onboarding/design'
     | '/api/ai/sql/check-api-key'
     | '/api/ai/sql/cron-v2'
     | '/api/ai/sql/filter-v1'
     | '/api/ai/sql/generate-v4'
-    | '/api/ai/sql/parse-client-code'
-    | '/api/ai/sql/policy'
     | '/api/ai/sql/title-v2'
     | '/api/platform/integrations/$slug'
     | '/api/platform/telemetry/event'
@@ -3856,13 +3823,10 @@ export interface FileRouteTypes {
     | '/api/ai/code/complete'
     | '/api/ai/feedback/classify'
     | '/api/ai/feedback/rate'
-    | '/api/ai/onboarding/design'
     | '/api/ai/sql/check-api-key'
     | '/api/ai/sql/cron-v2'
     | '/api/ai/sql/filter-v1'
     | '/api/ai/sql/generate-v4'
-    | '/api/ai/sql/parse-client-code'
-    | '/api/ai/sql/policy'
     | '/api/ai/sql/title-v2'
     | '/api/platform/integrations/$slug'
     | '/api/platform/telemetry/event'
@@ -4131,13 +4095,10 @@ export interface RootRouteChildren {
   ApiAiCodeCompleteRoute: typeof ApiAiCodeCompleteRoute
   ApiAiFeedbackClassifyRoute: typeof ApiAiFeedbackClassifyRoute
   ApiAiFeedbackRateRoute: typeof ApiAiFeedbackRateRoute
-  ApiAiOnboardingDesignRoute: typeof ApiAiOnboardingDesignRoute
   ApiAiSqlCheckApiKeyRoute: typeof ApiAiSqlCheckApiKeyRoute
   ApiAiSqlCronV2Route: typeof ApiAiSqlCronV2Route
   ApiAiSqlFilterV1Route: typeof ApiAiSqlFilterV1Route
   ApiAiSqlGenerateV4Route: typeof ApiAiSqlGenerateV4Route
-  ApiAiSqlParseClientCodeRoute: typeof ApiAiSqlParseClientCodeRoute
-  ApiAiSqlPolicyRoute: typeof ApiAiSqlPolicyRoute
   ApiAiSqlTitleV2Route: typeof ApiAiSqlTitleV2Route
   ApiPlatformIntegrationsSlugRoute: typeof ApiPlatformIntegrationsSlugRoute
   ApiPlatformTelemetryEventRoute: typeof ApiPlatformTelemetryEventRoute
@@ -4881,13 +4842,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAiFeedbackRateRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/ai/onboarding/design': {
-      id: '/api/ai/onboarding/design'
-      path: '/api/ai/onboarding/design'
-      fullPath: '/api/ai/onboarding/design'
-      preLoaderRoute: typeof ApiAiOnboardingDesignRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/ai/sql/check-api-key': {
       id: '/api/ai/sql/check-api-key'
       path: '/api/ai/sql/check-api-key'
@@ -4914,20 +4868,6 @@ declare module '@tanstack/react-router' {
       path: '/api/ai/sql/generate-v4'
       fullPath: '/api/ai/sql/generate-v4'
       preLoaderRoute: typeof ApiAiSqlGenerateV4RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/ai/sql/parse-client-code': {
-      id: '/api/ai/sql/parse-client-code'
-      path: '/api/ai/sql/parse-client-code'
-      fullPath: '/api/ai/sql/parse-client-code'
-      preLoaderRoute: typeof ApiAiSqlParseClientCodeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/ai/sql/policy': {
-      id: '/api/ai/sql/policy'
-      path: '/api/ai/sql/policy'
-      fullPath: '/api/ai/sql/policy'
-      preLoaderRoute: typeof ApiAiSqlPolicyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/ai/sql/title-v2': {
@@ -7297,13 +7237,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAiCodeCompleteRoute: ApiAiCodeCompleteRoute,
   ApiAiFeedbackClassifyRoute: ApiAiFeedbackClassifyRoute,
   ApiAiFeedbackRateRoute: ApiAiFeedbackRateRoute,
-  ApiAiOnboardingDesignRoute: ApiAiOnboardingDesignRoute,
   ApiAiSqlCheckApiKeyRoute: ApiAiSqlCheckApiKeyRoute,
   ApiAiSqlCronV2Route: ApiAiSqlCronV2Route,
   ApiAiSqlFilterV1Route: ApiAiSqlFilterV1Route,
   ApiAiSqlGenerateV4Route: ApiAiSqlGenerateV4Route,
-  ApiAiSqlParseClientCodeRoute: ApiAiSqlParseClientCodeRoute,
-  ApiAiSqlPolicyRoute: ApiAiSqlPolicyRoute,
   ApiAiSqlTitleV2Route: ApiAiSqlTitleV2Route,
   ApiPlatformIntegrationsSlugRoute: ApiPlatformIntegrationsSlugRoute,
   ApiPlatformTelemetryEventRoute: ApiPlatformTelemetryEventRoute,
