@@ -31,6 +31,7 @@ import { computeVersionFate, type VersionFate } from './VersionHistory.utils'
 import { VersionHistoryPolicyRow } from './VersionHistoryPolicyRow'
 import { VersionThumbnail } from './VersionThumbnail'
 import { AlertError } from '@/components/ui/AlertError'
+import CopyButton from '@/components/ui/CopyButton'
 import { useObjectVersionDeleteMutation } from '@/data/storage/versioning/object-version-delete-mutation'
 import { useObjectVersionRestoreMutation } from '@/data/storage/versioning/object-version-restore-mutation'
 import {
@@ -125,7 +126,19 @@ const VersionDetailsRow = ({ label, children }: { label: string; children: React
 const VersionDetails = ({ version, fate }: { version: ObjectVersion; fate?: VersionFate }) => (
   <>
     <div className="space-y-1 px-2 py-1.5">
-      <VersionDetailsRow label="Version ID">{version.versionId}</VersionDetailsRow>
+      <VersionDetailsRow label="Version ID">
+        <span className="flex items-center justify-end gap-x-1">
+          <span className="break-all">{version.versionId}</span>
+          <CopyButton
+            text={version.versionId}
+            iconOnly
+            variant="text"
+            size="tiny"
+            className="shrink-0"
+            aria-label="Copy version ID"
+          />
+        </span>
+      </VersionDetailsRow>
       <VersionDetailsRow label="Created at">
         {dayjs(version.createdAt).format('MMM D, YYYY · HH:mm')}
       </VersionDetailsRow>
