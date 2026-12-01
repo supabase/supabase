@@ -314,6 +314,25 @@ describe('multi-select', () => {
       expect(screen.getByTestId('values')).toHaveTextContent(/^a@b\.co$/)
     })
 
+    it('announces added values in a live region only when one is added', () => {
+      render(<InlineDemo />)
+      const status = document.querySelector('[aria-live="polite"]')!
+      const input = screen.getByPlaceholderText('Add emails')
+      fireEvent.keyDown(input, { key: 'Enter' })
+      expect(status).toBeEmptyDOMElement()
+      fireEvent.change(input, { target: { value: 'a@b.co' } })
+      fireEvent.keyDown(input, { key: 'Enter' })
+      expect(status).toHaveTextContent('Added a@b.co')
+    })
+
+    it('ignores Enter while an IME composition is active', () => {
+      render(<InlineDemo />)
+      const input = typeInto('a@b.co')
+      fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
+      fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 })
+      expect(screen.getByTestId('values')).toHaveTextContent(/^$/)
+    })
+
     it('adds a valid typed value when the input loses focus', () => {
       render(<InlineDemo />)
       fireEvent.blur(typeInto('a@b.co'))

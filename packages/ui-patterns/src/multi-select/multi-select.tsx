@@ -109,6 +109,7 @@ function MultiSelector({
   const [open, setOpenState] = React.useState<boolean>(false)
   const [inputValue, setInputValue] = React.useState<string>('')
   const [activeIndex, setActiveIndex] = React.useState<number>(-1)
+  const [announcement, setAnnouncement] = React.useState('')
   const [dropdownMaxHeight, setDropdownMaxHeight] = React.useState<number>(DROPDOWN_MAX_HEIGHT)
   const openRef = React.useRef(false)
   const generatedId = React.useId()
@@ -139,7 +140,10 @@ function MultiSelector({
     if (!shouldCommitTypedValue) return false
     const nextValue = inputValue.trim()
     if (nextValue.length === 0) return false
-    if (!values.includes(nextValue)) onValuesChange([...values, nextValue])
+    if (!values.includes(nextValue)) {
+      onValuesChange([...values, nextValue])
+      setAnnouncement(`Added ${nextValue}`)
+    }
     setInputValue('')
     return true
   }, [shouldCommitTypedValue, inputValue, values, onValuesChange])
@@ -199,6 +203,8 @@ function MultiSelector({
           break
         case 'Enter':
         case ',':
+          // Enter/comma can confirm an IME composition (e.g. CJK input); don't treat it as a commit
+          if (e.nativeEvent.isComposing || e.keyCode === 229) break
           if (shouldCommitTypedValue && activeIndex === -1 && commitTypedValue()) {
             // Stops cmdk from also selecting the highlighted "Create" item (which would toggle it off)
             e.preventDefault()
@@ -249,6 +255,9 @@ function MultiSelector({
           {...props}
         >
           {children}
+          <div role="status" aria-live="polite" className="sr-only">
+            {announcement}
+          </div>
         </Command>
       </Popover>
     </MultiSelectContext.Provider>
