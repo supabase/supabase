@@ -48,13 +48,13 @@ Use this path for an integration. You build the OAuth flow so users can connect,
 
 ### Build the OAuth flow
 
-The OAuth flow is how a user lets your app act securely on their Supabase organization and projects. The user chooses which organization to connect and approves the scopes you request. Your app then gets an access token limited to those scopes, so it never sees the user's password. The user can revoke access at any time. Do steps 1 and 2 first. Steps 3 and 4 work together: the redirect endpoint starts the OAuth flow that step 4 implements, so build them as a pair.
+The OAuth flow is how a user lets your app act securely on their Supabase organization and projects. The user chooses which organization to connect and approves the scopes you request. Your app then gets an access token limited to those scopes, so it never sees the user's password. The user can revoke access at any time. Do steps 1 and 2 first. Steps 3 and 4 work together: the redirect endpoint starts the OAuth flow that step 4 implements, so build them as a pair. To let users limit your app to chosen projects, or let any organization member authorize it, turn on scoped access. Scoped access is in private beta. See [Scoped access for OAuth apps](/docs/guides/integrations/build-a-supabase-oauth-integration/scoped-access).
 
 <ContentListings id="build-integration-oauth-build" />
 
 ### Build the integration
 
-Call the Management API with the access token to read and change your users' organizations and projects. With it, your app can list a user's organizations and projects, read project settings and API keys, run database migrations, deploy Edge Functions and manage their secrets, and create projects. What your app can do depends on the scopes the user approved.
+Call the Management API with the access token to read and change your users' organizations and projects. With it, your app can list a user's organizations and projects, read project settings and API keys, run database migrations, deploy Edge Functions and manage their secrets, and create projects. What your app can do depends on the scopes the user approved and, with scoped access, the projects they chose. To update your code for scoped access, see [Update your app for scoped access](/docs/guides/integrations/build-a-supabase-oauth-integration/update-for-scoped-access).
 
 <ContentListings id="build-integration-api-build" />
 
