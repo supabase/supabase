@@ -284,4 +284,40 @@ describe('multi-select', () => {
 
     await waitFor(() => expect(onSearchChange).toHaveBeenCalledWith('Ap'))
   })
+
+  describe('commitTypedValue', () => {
+    function InlineDemo() {
+      const [values, setValues] = useState<string[]>([])
+      return (
+        <>
+          <MultiSelector values={values} onValuesChange={setValues} commitTypedValue>
+            <MultiSelectorTrigger mode="inline-combobox" label="Add emails" badgeLimit="wrap" />
+            <MultiSelectorContent>
+              <MultiSelectorList creatable />
+            </MultiSelectorContent>
+          </MultiSelector>
+          <button>outside</button>
+          <output data-testid="values">{values.join('|')}</output>
+        </>
+      )
+    }
+
+    const typeInto = (text: string) => {
+      const input = screen.getByPlaceholderText('Add emails')
+      fireEvent.change(input, { target: { value: text } })
+      return input
+    }
+
+    it('adds a valid typed value on Enter exactly once', () => {
+      render(<InlineDemo />)
+      fireEvent.keyDown(typeInto('a@b.co'), { key: 'Enter' })
+      expect(screen.getByTestId('values')).toHaveTextContent(/^a@b\.co$/)
+    })
+
+    it('adds a valid typed value when the input loses focus', () => {
+      render(<InlineDemo />)
+      fireEvent.blur(typeInto('a@b.co'))
+      expect(screen.getByTestId('values')).toHaveTextContent(/^a@b\.co$/)
+    })
+  })
 })

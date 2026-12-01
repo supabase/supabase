@@ -30,6 +30,8 @@ interface MultiSelectContextProps {
   values: string[]
   onValuesChange: (value: string[]) => void
   toggleValue: (values: string) => void
+  commitTypedValue: () => boolean
+  shouldCommitTypedValue: boolean
   open: boolean
   setOpen: (open: boolean) => void
   inputValue: string
@@ -81,6 +83,11 @@ type MultiSelectorProps = {
   onOpenChange?: (open: boolean) => void
   onSearchChange?: (value: string) => void
   disabled?: boolean
+  /**
+   * Adds the typed text as a value on Enter, comma, or when the input loses focus,
+   * so free-form entries aren't silently dropped.
+   */
+  commitTypedValue?: boolean
 } & React.ComponentPropsWithoutRef<typeof Command> &
   VariantProps<typeof MultiSelectorVariants>
 
@@ -90,6 +97,7 @@ function MultiSelector({
   onOpenChange,
   onSearchChange,
   disabled,
+  commitTypedValue: shouldCommitTypedValue = false,
   dir,
   size,
   className,
@@ -126,6 +134,15 @@ function MultiSelector({
     },
     [onValuesChange, values]
   )
+
+  const commitTypedValue = React.useCallback(() => {
+    if (!shouldCommitTypedValue) return false
+    const nextValue = inputValue.trim()
+    if (nextValue.length === 0) return false
+    if (!values.includes(nextValue)) onValuesChange([...values, nextValue])
+    setInputValue('')
+    return true
+  }, [shouldCommitTypedValue, inputValue, values, onValuesChange])
 
   useEffect(() => {
     if (!open) return
@@ -181,11 +198,17 @@ function MultiSelector({
           }
           break
         case 'Enter':
-          handleOpenChange(true)
+        case ',':
+          if (shouldCommitTypedValue && activeIndex === -1 && commitTypedValue()) {
+            // Stops cmdk from also selecting the highlighted "Create" item (which would toggle it off)
+            e.preventDefault()
+            break
+          }
+          if (e.key === 'Enter') handleOpenChange(true)
           break
       }
     },
-    [values, inputValue, activeIndex, handleOpenChange]
+    [values, inputValue, activeIndex, handleOpenChange, shouldCommitTypedValue, commitTypedValue]
   )
 
   const handleSearchChange = React.useCallback(
@@ -202,6 +225,8 @@ function MultiSelector({
         id,
         values,
         toggleValue,
+        commitTypedValue,
+        shouldCommitTypedValue,
         onValuesChange,
         open,
         setOpen: handleOpenChange,
@@ -544,6 +569,7 @@ const MultiSelectorInput = React.forwardRef<
     setOpen,
     inputValue,
     setInputValue,
+    commitTypedValue,
     activeIndex,
     setActiveIndex,
     size,
@@ -584,6 +610,9 @@ const MultiSelectorInput = React.forwardRef<
       value={inputValue}
       onValueChange={activeIndex === -1 ? setInputValue : undefined}
       onFocus={handleFocus}
+      onBlur={() => {
+        commitTypedValue()
+      }}
       onClick={handleClick}
       tabIndex={open ? 0 : -1}
       disabled={disabled}
@@ -662,7 +691,14 @@ const MultiSelectorList = React.forwardRef<
     },
     ref
   ) => {
-    const { open, inputValue, setInputValue, toggleValue, dropdownMaxHeight } = useMultiSelect()
+    const {
+      open,
+      inputValue,
+      setInputValue,
+      toggleValue,
+      shouldCommitTypedValue,
+      dropdownMaxHeight,
+    } = useMultiSelect()
 
     const options = Children.toArray(children)
     const availableOptions = options
@@ -704,11 +740,14 @@ const MultiSelectorList = React.forwardRef<
                 }}
                 className={commandItemClass}
               >
-                Create "{inputValue}"
+                <span className="truncate">Create "{inputValue}"</span>
+                {shouldCommitTypedValue && (
+                  <span className="ml-auto shrink-0 text-xs text-foreground-muted">Enter ↵</span>
+                )}
               </CommandItem>
             ) : creatable && options.length === 0 ? (
               <div className="p-2 py-1.5 text-xs text-foreground-lighter font-italic">
-                Type to add a value
+                Type a value, then press Enter to add it
               </div>
             ) : (
               <CommandEmpty>
