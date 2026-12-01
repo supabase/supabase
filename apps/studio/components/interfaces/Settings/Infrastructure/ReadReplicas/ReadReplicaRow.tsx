@@ -90,7 +90,7 @@ export const ReadReplicaRow = ({ replica, onUpdateReplica }: ReadReplicaRow) => 
                 Read Replica (ID: {formattedId})
               </button>
             </TooltipTrigger>
-            <TooltipContent side="bottom">Copy ID</TooltipContent>
+            <TooltipContent side="right">Copy ID</TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
