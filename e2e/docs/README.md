@@ -167,7 +167,7 @@ staged and unstaged working-tree changes.
 
 The `@a11y`-tagged test scans each in-scope page for WCAG 2.1 A/AA violations using
 `@axe-core/playwright`, limited to the main article. The scans are slow, so CI
-skips them unless a manual run sets `run_a11y`.
+runs skip them.
 
 ```bash
 PLAYWRIGHT_BASE_URL=https://supabase.com pnpm e2e:docs:a11y
@@ -217,5 +217,4 @@ owned docs content, partials, or `e2e/docs`.
 
 Draft pull requests stay skipped until you mark them ready for review. Manual
 `workflow_dispatch` runs require a `page_paths` input and accept an optional
-`base_url`, which defaults to production. To include the accessibility scans in a
-manual run, set the `run_a11y` input, which is off by default.
+`base_url`, which defaults to production.

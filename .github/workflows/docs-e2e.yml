@@ -21,11 +21,6 @@ on:
         required: false
         default: ''
         type: string
-      run_a11y:
-        description: 'Also run the accessibility scans'
-        required: false
-        default: false
-        type: boolean
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -245,15 +240,9 @@ jobs:
       - name: Run docs E2E
         if: steps.base-url.outputs.should_test == 'true'
         working-directory: e2e/docs
-        # Accessibility scans are slow, so they run only on manual runs that ask for them.
-        run: |
-          if [ "$RUN_A11Y" = "true" ]; then
-            pnpm run e2e:docs
-          else
-            pnpm run e2e:docs --grep-invert @a11y
-          fi
+        # Accessibility scans are slow, so CI runs skip them.
+        run: pnpm run e2e:docs --grep-invert @a11y
         env:
-          RUN_A11Y: ${{ inputs.run_a11y }}
           PLAYWRIGHT_BASE_URL: ${{ steps.base-url.outputs.url }}
           DOCS_E2E_PAGE_PATHS: ${{ steps.scope.outputs.paths }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ steps.base-url.outputs.use_bypass == 'true' && secrets.VERCEL_AUTOMATION_BYPASS_DOCS || '' }}
