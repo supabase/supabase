@@ -41,7 +41,7 @@ const Lw15Page = ({ meetups }: Props) => {
         openGraph={{
           title: TITLE,
           description: DESCRIPTION,
-          url: LW15_URL,
+          url: `${LW15_URL}/15`,
           images: [
             {
               url: OG_IMAGE,
