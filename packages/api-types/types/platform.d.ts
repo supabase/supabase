@@ -7984,6 +7984,7 @@ export interface components {
       expires_at?: string
       name: string
       organization_slugs?: string[]
+      /** @description issues_read is an alias for advisors_read. Both authorize Issues and Advisors and are returned as advisors_read. */
       permissions: (
         | 'organizations_read'
         | 'organizations_create'
@@ -8007,6 +8008,7 @@ export interface components {
         | 'action_runs_read'
         | 'action_runs_write'
         | 'advisors_read'
+        | 'issues_read'
         | 'analytics_config_read'
         | 'analytics_config_write'
         | 'analytics_logs_read'
