@@ -24,7 +24,7 @@ const CARD_BRAND_IMAGES: Record<string, string> = {
 const IconTile = ({ children }: { children: ReactNode }) => (
   <span
     aria-hidden="true"
-    className="flex h-6 w-8 shrink-0 items-center justify-center rounded border border-default bg-surface-200 text-foreground-light"
+    className="flex w-[21px] shrink-0 items-center justify-center text-foreground-light"
   >
     {children}
   </span>
@@ -44,7 +44,7 @@ const CardBrandTile = ({ brand }: { brand: string }) => {
       alt=""
       aria-hidden="true"
       src={`${BASE_PATH}/img/payment-methods/${image}.png`}
-      className="h-6 w-8 shrink-0 rounded object-contain"
+      className="w-[21px] shrink-0 rounded-sm object-contain"
     />
   )
 }
@@ -105,12 +105,8 @@ const PaymentSource = ({ part }: { part: InvoicePaymentPart }) => {
           </IconTile>
           <span aria-hidden="true" className="flex flex-col">
             <span className="text-foreground">Prepaid credits</span>
-            {(amount || typeof source.balanceRemainingCents === 'number') && (
-              <span className="text-xs text-foreground-muted tabular-nums">
-                {amount
-                  ? `${amount} applied`
-                  : `${formatCents(source.balanceRemainingCents ?? 0)} balance remaining`}
-              </span>
+            {amount && (
+              <span className="text-xs text-foreground-muted tabular-nums">{amount} applied</span>
             )}
           </span>
         </>

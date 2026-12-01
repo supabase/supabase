@@ -178,7 +178,14 @@ describe('InvoicesSettings', () => {
     }
 
     it('shows the total and card without adjustments', () => {
-      renderInvoice(createMockInvoice({ subtotal: 2500, total_cents: 2500, payment_details: card }))
+      renderInvoice(
+        createMockInvoice({
+          subtotal: 2500,
+          amount_due: 2500,
+          total_cents: 2500,
+          payment_details: card,
+        })
+      )
 
       expect(screen.getByText('$25.00')).toBeInTheDocument()
       expect(screen.getByText('Paid with Visa ending in 4242')).toBeInTheDocument()
@@ -204,7 +211,8 @@ describe('InvoicesSettings', () => {
         createMockInvoice({
           subtotal: 5000,
           credit_notes_applied_cents: 1000,
-          total_cents: 4000,
+          amount_due: 4000,
+          total_cents: 5000,
           payment_details: card,
         })
       )
@@ -220,7 +228,8 @@ describe('InvoicesSettings', () => {
           subtotal: 10000,
           credit_notes_applied_cents: 2000,
           prepaid_credits_applied_cents: 3000,
-          total_cents: 5000,
+          amount_due: 5000,
+          total_cents: 7000,
           payment_details: card,
         })
       )
@@ -232,10 +241,39 @@ describe('InvoicesSettings', () => {
     })
 
     it('omits the payment sub-line when there is no payment method data', () => {
-      renderInvoice(createMockInvoice({ subtotal: 2500, total_cents: 2500 }))
+      renderInvoice(createMockInvoice({ subtotal: 2500, amount_due: 2500, total_cents: 2500 }))
 
       expect(screen.queryByText(/Paid with/)).not.toBeInTheDocument()
       expect(screen.getAllByRole('row')).toHaveLength(2)
     })
+  })
+
+  it('shows tax and post-tax credits in the amount breakdown', async () => {
+    mockInvoicesCountQuery.mockReturnValue({ data: 1, isError: false })
+    mockInvoicesQuery.mockReturnValue({
+      data: [
+        createMockInvoice({
+          subtotal: 50000,
+          credit_notes_applied_cents: 10000,
+          amount_due: 44500,
+          total_cents: 50000,
+          payment_details: null,
+        }),
+      ],
+      error: null,
+      isPending: false,
+      isError: false,
+    })
+
+    render(<InvoicesSettings />)
+    await userEvent.tab()
+    await userEvent.tab()
+    await userEvent.tab()
+
+    const trigger = screen.getByText('$445.00').closest('[tabindex="0"]') as HTMLElement
+    trigger.focus()
+
+    expect((await screen.findAllByText('+$45.00')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('−$100.00')).length).toBeGreaterThan(0)
   })
 })

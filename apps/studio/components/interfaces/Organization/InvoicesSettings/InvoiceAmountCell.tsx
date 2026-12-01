@@ -37,17 +37,12 @@ interface InvoiceAmountCellProps {
 }
 
 export const InvoiceAmountCell = ({ amounts, extras = {} }: InvoiceAmountCellProps) => {
-  const { subtotalCents, creditsAppliedCents, prepaidCreditsAppliedCents, totalCents } = amounts
+  const { subtotalCents, taxCents, creditsAppliedCents, prepaidCreditsAppliedCents, totalCents } =
+    amounts
 
   if (!amounts.hasAdjustments) {
     return <p className="tabular-nums text-right">{formatCents(totalCents)}</p>
   }
-
-  const balanceRemaining = extras.prepaidBalanceRemainingCents
-  const prepaidHelper =
-    typeof balanceRemaining === 'number'
-      ? `Drawn from your prepaid balance. ${formatCents(balanceRemaining)} remaining after this invoice.`
-      : 'Drawn from your prepaid balance.'
 
   return (
     <div className="flex flex-col items-end">
@@ -68,6 +63,14 @@ export const InvoiceAmountCell = ({ amounts, extras = {} }: InvoiceAmountCellPro
         <TooltipContent side="bottom" align="end" className="p-3 text-sm">
           <div className="flex flex-col gap-y-2 min-w-56">
             <BreakdownLine label="Subtotal" value={formatCents(subtotalCents)} />
+            {prepaidCreditsAppliedCents > 0 && (
+              <BreakdownLine
+                label="Prepaid credits"
+                value={`−${formatCents(prepaidCreditsAppliedCents)}`}
+                helper="Drawn from your prepaid balance."
+              />
+            )}
+            {taxCents > 0 && <BreakdownLine label="Tax" value={`+${formatCents(taxCents)}`} />}
             {creditsAppliedCents > 0 && (
               <BreakdownLine
                 label="Credits applied"
@@ -77,13 +80,6 @@ export const InvoiceAmountCell = ({ amounts, extras = {} }: InvoiceAmountCellPro
                     ? `${extras.creditsReason}. Reduces what you owe; not charged.`
                     : 'Reduces what you owe; not charged.'
                 }
-              />
-            )}
-            {prepaidCreditsAppliedCents > 0 && (
-              <BreakdownLine
-                label="Prepaid credits"
-                value={`−${formatCents(prepaidCreditsAppliedCents)}`}
-                helper={prepaidHelper}
               />
             )}
             <div role="separator" className="border-t border-default" />

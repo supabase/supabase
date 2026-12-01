@@ -5,7 +5,7 @@ export type Invoice = NonNullable<InvoicesData>[number]
 export type InvoicePaymentSource =
   | { kind: 'card'; brand: string; last4: string; expMonth: number; expYear: number }
   | { kind: 'other'; label: string; detail?: string }
-  | { kind: 'prepaid'; balanceRemainingCents?: number }
+  | { kind: 'prepaid' }
 
 export type InvoicePaymentPart = {
   source: InvoicePaymentSource
@@ -15,6 +15,7 @@ export type InvoicePaymentPart = {
 
 export type InvoiceAmounts = {
   subtotalCents: number
+  taxCents: number
   creditsAppliedCents: number
   prepaidCreditsAppliedCents: number
   totalCents: number
@@ -22,31 +23,39 @@ export type InvoiceAmounts = {
 }
 
 /**
- * Backend gap: `credits_applied` reason and `prepaid_balance_remaining` are not on the invoice
- * response yet, so they are optional extras that callers can supply once exposed.
+ * Backend gap: the `credits_applied` reason is not on the invoice response yet, so it is an
+ * optional extra that callers can supply once exposed.
  */
 export type InvoiceExtras = {
   creditsReason?: string
-  prepaidBalanceRemainingCents?: number
 }
 
+/**
+ * Prepaid credits reduce the invoice before tax (`total_cents`), while regular credits are applied
+ * after tax, so `amount_due = total_cents + tax - credits`. Tax is derived from that identity
+ * because the invoice response has no tax field.
+ */
 export const getInvoiceAmounts = (invoice: Invoice): InvoiceAmounts => {
   const creditsAppliedCents = invoice.credit_notes_applied_cents ?? 0
   const prepaidCreditsAppliedCents = invoice.prepaid_credits_applied_cents ?? 0
+  const totalCents = invoice.amount_due
+
+  const taxCents = Math.max(0, Math.round(totalCents - invoice.total_cents + creditsAppliedCents))
+  // Prepaid-covered invoices can arrive with a zero or negative subtotal even though credits were
+  // drawn, so keep the breakdown reconciled: subtotal - prepaid = pre-tax total.
+  const subtotalCents = Math.max(invoice.subtotal, invoice.total_cents + prepaidCreditsAppliedCents)
 
   return {
-    subtotalCents: invoice.subtotal,
+    subtotalCents,
+    taxCents,
     creditsAppliedCents,
     prepaidCreditsAppliedCents,
-    totalCents: invoice.total_cents,
+    totalCents,
     hasAdjustments: creditsAppliedCents > 0 || prepaidCreditsAppliedCents > 0,
   }
 }
 
-export const getInvoicePaymentParts = (
-  invoice: Invoice,
-  extras: InvoiceExtras = {}
-): InvoicePaymentPart[] => {
+export const getInvoicePaymentParts = (invoice: Invoice): InvoicePaymentPart[] => {
   const { prepaidCreditsAppliedCents, totalCents } = getInvoiceAmounts(invoice)
   const details = invoice.payment_details
 
@@ -64,17 +73,12 @@ export const getInvoicePaymentParts = (
   if (card && hasPrepaid) {
     return [
       { source: card, amountCents: totalCents },
-      {
-        source: { kind: 'prepaid', balanceRemainingCents: extras.prepaidBalanceRemainingCents },
-        amountCents: prepaidCreditsAppliedCents,
-      },
+      { source: { kind: 'prepaid' }, amountCents: prepaidCreditsAppliedCents },
     ]
   }
   if (card) return [{ source: card }]
   if (hasPrepaid) {
-    return [
-      { source: { kind: 'prepaid', balanceRemainingCents: extras.prepaidBalanceRemainingCents } },
-    ]
+    return [{ source: { kind: 'prepaid' } }]
   }
   return []
 }
