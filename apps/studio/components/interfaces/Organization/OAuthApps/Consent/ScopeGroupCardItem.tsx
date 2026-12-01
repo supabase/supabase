@@ -30,7 +30,7 @@ export const ScopeGroupCardItem = ({
 const permissionDescriptions: Partial<Record<string, string>> = {
   database: 'Access database settings. Write access also allows the app to run SQL.',
   environment: 'Access project branches.',
-  database_token_access: 'Connect directly to Postgres to access table data.',
+  database_token_access: 'Connect directly to Postgres as the app’s database role.',
 }
 
 export function ScopePermissionLabel({ permission }: { permission: string }) {
