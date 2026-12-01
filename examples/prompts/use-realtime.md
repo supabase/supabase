@@ -149,6 +149,7 @@ useEffect(() => {
   const setup = async () => {
     // Wait for the last removal, or channel() returns the channel that is still leaving
     await removalRef.current
+    if (cancelled) return
 
     // Set auth before creating the channel. channel() reuses an existing channel
     // for the same topic, so a failure here must not remove one
