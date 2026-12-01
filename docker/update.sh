@@ -172,7 +172,7 @@ check_env_assignment_format() {
             next
         }
 
-        /^[A-Za-z_][A-Za-z0-9_]*=/ {
+        /^[A-Za-z_][A-Za-z0-9_.-]*=/ {
             value = $0
             sub(/^[^=]*=[[:blank:]]*/, "", value)
             quote = substr(value, 1, 1)

@@ -420,6 +420,12 @@ OTHER: do-not-print-quoted-value
 last'
 CUSTOM_JSON="{\"first\": 1,
 DETAIL : 2}"
+CUSTOM.TEXT='first
+DOTTED_DETAIL: quoted
+last'
+CUSTOM-TEXT="first
+HYPHENATED_DETAIL : quoted
+last"
 EOF
 cat "$WORK/quoted-values" >> .env
 cp .env "$WORK/quoted-env.original"
