@@ -65,7 +65,6 @@ const FETCH_TYPE_BYPASS_EXCEPTIONS = [
   'data/log-drains/delete-log-drain-mutation.ts',
   // untyped `fetchGet` / `fetchPost`
   'lib/api/self-hosted/generate-types.ts',
-  'lib/api/self-hosted/pg-meta.ts',
   'routes/api/platform/auth/$ref/invite.ts',
   'routes/api/platform/auth/$ref/magiclink.ts',
   'routes/api/platform/auth/$ref/otp.ts',
