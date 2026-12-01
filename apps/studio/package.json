@@ -70,7 +70,7 @@
     "@supabase/mcp-server-supabase": "^0.20.0",
     "@supabase/pg-meta": "workspace:*",
     "@supabase/realtime-js": "catalog:",
-    "@supabase/shared-types": "0.1.102",
+    "@supabase/shared-types": "0.1.98",
     "@supabase/supabase-js": "catalog:",
     "@tanstack/react-devtools": "^0.10.3",
     "@tanstack/react-hotkeys": "^0.10.0",
