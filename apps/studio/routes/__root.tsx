@@ -48,15 +48,7 @@ import relativeTime from 'dayjs/plugin/relativeTime'
 import timezone from 'dayjs/plugin/timezone'
 import utc from 'dayjs/plugin/utc'
 import { DevToolbar, DevToolbarProvider, DevToolbarTrigger, type ExtraTab } from 'dev-tools'
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  type ComponentProps,
-  type ErrorInfo,
-  type ReactNode,
-} from 'react'
+import { lazy, Suspense, useCallback, useEffect, type ComponentProps, type ReactNode } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 import { TooltipProvider } from 'ui'
 import { TimestampInfoProvider } from 'ui-patterns/TimestampInfo'
@@ -76,6 +68,10 @@ import { ShellFallback } from '@/components/interfaces/App/ShellFallback'
 import { StudioFrameworkProvider } from '@/components/interfaces/App/StudioFrameworkProvider'
 import { MainScrollContainerProvider } from '@/components/layouts/MainScrollContainerContext'
 import { BannerStackProvider } from '@/components/ui/BannerStack/BannerStackProvider'
+import {
+  errorBoundaryHandler,
+  reportGlobalCrashMetric,
+} from '@/components/ui/ErrorBoundary/globalErrorBoundaryHandler'
 import { GlobalErrorBoundaryState } from '@/components/ui/ErrorBoundary/GlobalErrorBoundaryState'
 import { useChunkLoadReload } from '@/components/ui/ErrorBoundary/useChunkLoadReload'
 import { GlobalShortcuts } from '@/components/ui/GlobalShortcuts/GlobalShortcuts'
@@ -84,7 +80,7 @@ import { usePageviewMetric } from '@/hooks/misc/usePageviewMetric'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedOrganizationCreatedAtQuery } from '@/hooks/misc/useSelectedOrganizationCreatedAt'
 import { AuthProvider } from '@/lib/auth'
-import { getChunkLoadReloadDecision, isChunkLoadError } from '@/lib/chunk-load-error'
+import { isChunkLoadError } from '@/lib/chunk-load-error'
 import { getCLIFaviconRoute } from '@/lib/cli-favicon'
 import { toUnixSecondsString } from '@/lib/configcat-attributes'
 import { configureMonacoLoader } from '@/lib/configure-monaco-loader'
@@ -269,27 +265,6 @@ function DynamicTitle() {
   return <title>{appTitle}</title>
 }
 
-const errorBoundaryHandler = (error: Error, _info: ErrorInfo) => {
-  // A chunk failure a reload recovers from isn't worth reporting; one that
-  // recurs inside the reload guard window is reported below
-  if (getChunkLoadReloadDecision(error)) {
-    window.location.reload()
-    return
-  }
-
-  Sentry.withScope(function (scope) {
-    scope.setTag('globalErrorBoundary', true)
-    if (isChunkLoadError(error)) scope.setTag('chunkLoadError', true)
-    const eventId = Sentry.captureException(error)
-    // Attach the Sentry event ID to the error object so it can be accessed by the error boundary
-    if (eventId && error && typeof error === 'object') {
-      ;(error as Error & { sentryId?: string }).sentryId = eventId
-    }
-  })
-
-  console.error(error.stack)
-}
-
 function NotFound() {
   return <NotFoundPage />
 }
@@ -312,6 +287,7 @@ function ErrorBoundaryRoute({ error }: ErrorComponentProps) {
         Object.assign(error, { sentryId: eventId })
       }
     })
+    reportGlobalCrashMetric(error)
     console.error(error instanceof Error ? error.stack : error)
   }, [error, isReloading])
 

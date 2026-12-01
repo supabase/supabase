@@ -1,10 +1,12 @@
 const METRICS_ENDPOINT = 'https://misc-functions.vercel.app/api/metrics'
 
+type FrontendMetricName = 'pageview' | 'global_crash'
+
 /**
- * Fire-and-forget pageview metric. Sent as text/plain so the request stays
+ * Fire-and-forget frontend metric. Sent as text/plain so the request stays
  * CORS-simple (no preflight). Failures are intentionally swallowed.
  */
-export function sendPageviewMetric(): void {
+export function sendFrontendMetric(metricName: FrontendMetricName): void {
   try {
     fetch(METRICS_ENDPOINT, {
       method: 'POST',
@@ -13,7 +15,7 @@ export function sendPageviewMetric(): void {
       headers: { 'Content-Type': 'text/plain' },
       body: JSON.stringify({
         environment: 'staging',
-        events: [{ metric_name: 'pageview', value: 1, metadata: { app: 'studio' } }],
+        events: [{ metric_name: metricName, value: 1, metadata: { app: 'studio' } }],
       }),
     }).catch(() => {})
   } catch {

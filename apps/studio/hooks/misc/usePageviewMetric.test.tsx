@@ -3,7 +3,7 @@ import { StrictMode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { usePageviewMetric } from './usePageviewMetric'
-import { sendPageviewMetric } from '@/lib/pageview-metric'
+import { sendFrontendMetric } from '@/lib/frontend-metrics'
 
 const mocks = vi.hoisted(() => ({
   isEnabled: true,
@@ -16,7 +16,7 @@ vi.mock('@/lib/constants', () => ({
   },
 }))
 
-vi.mock('@/lib/pageview-metric', () => ({ sendPageviewMetric: vi.fn() }))
+vi.mock('@/lib/frontend-metrics', () => ({ sendFrontendMetric: vi.fn() }))
 
 vi.mock('@tanstack/react-router', () => ({
   useLocation: ({ select }: { select: (location: typeof mocks.location) => unknown }) =>
@@ -29,18 +29,18 @@ const setLocation = (pathname: string, search = '') => {
 
 describe('usePageviewMetric', () => {
   beforeEach(() => {
-    vi.mocked(sendPageviewMetric).mockClear()
+    vi.mocked(sendFrontendMetric).mockClear()
     mocks.isEnabled = true
     setLocation('/project/abc')
   })
 
   it('sends once on mount and once per pathname change', () => {
     const { rerender } = renderHook(() => usePageviewMetric())
-    expect(sendPageviewMetric).toHaveBeenCalledTimes(1)
+    expect(sendFrontendMetric).toHaveBeenCalledTimes(1)
 
     setLocation('/project/abc/database')
     rerender()
-    expect(sendPageviewMetric).toHaveBeenCalledTimes(2)
+    expect(sendFrontendMetric).toHaveBeenCalledTimes(2)
   })
 
   it('does not send again on a search-only change or a same-pathname re-render', () => {
@@ -49,12 +49,12 @@ describe('usePageviewMetric', () => {
     setLocation('/project/abc', '?filter=a')
     rerender()
     rerender()
-    expect(sendPageviewMetric).toHaveBeenCalledTimes(1)
+    expect(sendFrontendMetric).toHaveBeenCalledTimes(1)
   })
 
   it('sends once on mount under StrictMode', () => {
     renderHook(() => usePageviewMetric(), { wrapper: StrictMode })
-    expect(sendPageviewMetric).toHaveBeenCalledTimes(1)
+    expect(sendFrontendMetric).toHaveBeenCalledTimes(1)
   })
 
   it('sends nothing when the gate is off', () => {
@@ -63,6 +63,6 @@ describe('usePageviewMetric', () => {
 
     setLocation('/project/abc/database')
     rerender()
-    expect(sendPageviewMetric).not.toHaveBeenCalled()
+    expect(sendFrontendMetric).not.toHaveBeenCalled()
   })
 })
