@@ -4,8 +4,8 @@
  * Note that events are not emitted for users that have opted out of telemetry.
  *
  * ## Naming conventions
- * Event names and actions should use standardized past-tense verbs for data quality and consistency.
- * Only use verbs already established in this file or in https://github.com/supabase/platform/blob/develop/packages/api-core/src/shared/telemetry.ts
+ * Event naming, the approved verbs and property rules live in `.agents/skills/telemetry-standards/SKILL.md`.
+ * That list is the authority: this file still holds older events with other verbs, so don't take a verb from an existing event.
  * Adding new verbs requires @growth-eng review to prevent data pollution.
  *
  * @module telemetry-frontend
@@ -456,10 +456,10 @@ export interface ProjectCreationSimpleVersionSubmittedEvent {
      */
     freeTierGeneralRegionExperiment?: 'control' | 'test'
     /**
-     * How the submitted region was arrived at. 'auto' = the user never touched the region field
-     * and kept the auto-assigned default. 'general' = the user picked a smart region group (e.g.
-     * Americas). 'specific' = the user picked an exact region (e.g. us-east-1). Only set when
-     * smart regions are enabled for the selected cloud provider.
+     * Which kind of region was submitted. 'auto' = the Auto (best available) region option.
+     * 'general' = a smart region group (e.g. Americas). 'specific' = an exact region (e.g.
+     * us-east-1). An untouched field reports whichever default it holds. Only set when smart
+     * regions are enabled for the selected cloud provider.
      */
     regionSelectionType?: 'general' | 'auto' | 'specific'
     /**
@@ -500,6 +500,71 @@ export interface ProjectCreationSimpleVersionConfirmModalOpenedEvent {
     instanceSize?: string
   }
   groups: Omit<TelemetryGroups, 'project'>
+}
+
+type OnboardingSurveySurface = 'org_form' | 'follow_up'
+
+/**
+ * User clicked Answer on the onboarding survey follow-up card.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface OnboardingSurveyAnswerButtonClickedEvent {
+  action: 'onboarding_survey_answer_button_clicked'
+  properties: { surface: 'follow_up' }
+  groups: Partial<TelemetryGroups>
+}
+
+/**
+ * User clicked Submit. Fires before the backend mutation; pair with
+ * OnboardingSurveySubmitFailedEvent for failure rate. The platform's own
+ * `onboarding_survey_submitted` event tracks actual completions.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface OnboardingSurveySubmitButtonClickedEvent {
+  action: 'onboarding_survey_submit_button_clicked'
+  properties: {
+    surface: OnboardingSurveySurface
+    hasKind: boolean
+    hasBuilding: boolean
+    hasCanCode: boolean
+  }
+  groups: Partial<TelemetryGroups>
+}
+
+/**
+ * User dismissed the onboarding survey.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface OnboardingSurveyDismissedEvent {
+  action: 'onboarding_survey_dismissed'
+  properties: {
+    surface: OnboardingSurveySurface
+    reason: 'org_form_blank' | 'follow_up_skip' | 'follow_up_closed' | 'follow_up_expired'
+  }
+  groups: Partial<TelemetryGroups>
+}
+
+/**
+ * Onboarding survey submit failed.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface OnboardingSurveySubmitFailedEvent {
+  action: 'onboarding_survey_submit_failed'
+  properties: {
+    surface: OnboardingSurveySurface
+    hasKind: boolean
+    hasBuilding: boolean
+    hasCanCode: boolean
+  }
+  groups: Partial<TelemetryGroups>
 }
 
 /**
@@ -565,6 +630,23 @@ export interface FreeTierGeneralRegionUpgradeClickedEvent {
 export interface FreeTierGeneralRegionDocsLinkClickedEvent {
   action: 'free_tier_general_region_docs_link_clicked'
   groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * User clicked a "Docs" button rendered by the shared DocsButton component.
+ *
+ * @group Events
+ * @source studio
+ * @page any page that renders a DocsButton; the page is identified by the pathname sent with every event
+ */
+export interface DocsButtonClickedEvent {
+  action: 'docs_button_clicked'
+  properties: {
+    /** Fixed topic label passed to the button, e.g. the feature the docs link covers. Omitted when the button has no topic. */
+    topic?: string
+  }
+  // Rendered on project, organization, and account pages, so either group can be missing
+  groups: Partial<TelemetryGroups>
 }
 
 /**
@@ -659,8 +741,8 @@ export interface RealtimeInspectorListenChannelClickedEvent {
  * @source studio
  * @page /dashboard/project/{ref}/realtime/inspector
  */
-export interface RealtimeInspectorBroadcastSentEvent {
-  action: 'realtime_inspector_broadcast_sent'
+export interface RealtimeInspectorBroadcastSubmittedEvent {
+  action: 'realtime_inspector_broadcast_submitted'
   groups: TelemetryGroups
 }
 
@@ -818,6 +900,143 @@ export interface SqlEditorTemplateClickedEvent {
      * The name of the template card clicked.
      */
     templateName: string
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User chose an option in the "+" (create new) menu of the SQL editor sidebar.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/sql
+ * @page /project/{ref}/sql/{id}
+ */
+export interface SqlEditorNewItemClickedEvent {
+  action: 'sql_editor_new_item_clicked'
+  properties: {
+    /** Which item the user chose to create */
+    itemType: 'snippet' | 'logs_query' | 'folder'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User started a search in the SQL editor sidebar snippet search. Fires once per search
+ * session, on the first keystroke into an empty search input. Clearing the input ends the
+ * session. The search text is not sent.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/sql
+ * @page /project/{ref}/sql/{id}
+ */
+export interface SqlEditorSnippetSearchSubmittedEvent {
+  action: 'sql_editor_snippet_search_submitted'
+  groups: TelemetryGroups
+}
+
+/**
+ * User changed the sort order of the SQL editor sidebar snippet list.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/sql
+ * @page /project/{ref}/sql/{id}
+ */
+export interface SqlEditorSnippetSortUpdatedEvent {
+  action: 'sql_editor_snippet_sort_updated'
+  properties: {
+    /** The sort order the user chose: alphabetical (name) or created at (inserted_at) */
+    sortBy: 'name' | 'inserted_at'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User chose an action in the context menu of a snippet or a folder in the SQL editor sidebar.
+ * Actions that open a modal (rename, move, share, unshare, export, delete) fire when the menu
+ * item is chosen, not when the modal is confirmed.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/sql
+ * @page /project/{ref}/sql/{id}
+ */
+export interface SqlEditorSnippetActionClickedEvent {
+  action: 'sql_editor_snippet_action_clicked'
+  properties: {
+    /** Which context menu action the user chose */
+    action:
+      | 'rename'
+      | 'move'
+      | 'share'
+      | 'unshare'
+      | 'duplicate'
+      | 'favorite'
+      | 'unfavorite'
+      | 'export'
+      | 'delete'
+      | 'open_new_tab'
+      | 'folder_create_snippet'
+      | 'folder_rename'
+      | 'folder_delete'
+    /** Whether the action applies to several selected snippets at once */
+    isBulk: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User confirmed sharing a snippet with the project team in the share snippet modal.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/sql
+ * @page /project/{ref}/sql/{id}
+ */
+export interface SqlEditorSnippetShareSubmittedEvent {
+  action: 'sql_editor_snippet_share_submitted'
+  groups: TelemetryGroups
+}
+
+/**
+ * One or more snippets were moved to a folder from the move snippet modal. Fires after the
+ * move succeeds.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/sql
+ * @page /project/{ref}/sql/{id}
+ */
+export interface SqlEditorSnippetFolderUpdatedEvent {
+  action: 'sql_editor_snippet_folder_updated'
+  properties: {
+    /** Number of snippets moved */
+    snippetCount: number
+    /** Whether the snippets were moved into a folder created in the same step */
+    toNewFolder: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User closed one or more editor tabs in the SQL, Table or Explorer editor tab bar. Fires when
+ * the tabs close, after any unsaved changes confirmation.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/sql
+ * @page /project/{ref}/editor
+ * @page /project/{ref}/explorer
+ */
+export interface EditorTabClosedEvent {
+  action: 'editor_tab_closed'
+  properties: {
+    /** Which close option the user chose: the tab itself, other tabs, tabs to the right, or all tabs */
+    closeType: 'single' | 'others' | 'right' | 'all'
+    /** Which editor the tab bar belongs to */
+    editor: 'sql' | 'table' | 'explorer'
   }
   groups: TelemetryGroups
 }
@@ -1023,14 +1242,21 @@ export type MarkdownAffordancePageType =
   | 'pricing'
   | 'changelog'
   | 'guide'
-  | 'troubleshooting'
+  | 'kb'
+  | 'ask_ai_answer'
 
 /**
- * User clicked 'Copy as Markdown' on a page and the markdown was copied successfully.
+ * Part of the docs page actions split button that a user ran an action from.
+ */
+export type PageActionsOrigin = 'page_actions_button' | 'page_actions_menu'
+
+/**
+ * User clicked 'Copy as Markdown' on a page or under a Supabase AI answer, and the markdown was copied
+ * successfully.
  * Fires on success only; failed fetch/clipboard writes are not counted.
  *
  * @group Events
- * @source www, docs
+ * @source www, docs, kb
  */
 export interface CopyAsMarkdownClickedEvent {
   action: 'copy_as_markdown_clicked'
@@ -1039,6 +1265,10 @@ export interface CopyAsMarkdownClickedEvent {
      * Page class the affordance sits on.
      */
     pageType: MarkdownAffordancePageType
+    /**
+     * Docs page actions control that sent the event. Not set by other surfaces.
+     */
+    origin?: PageActionsOrigin
   }
 }
 
@@ -1046,10 +1276,52 @@ export interface CopyAsMarkdownClickedEvent {
  * User clicked the sidebar link to set up an AI coding agent with Supabase.
  *
  * @group Events
- * @source docs
+ * @source docs, kb
  */
 export interface AgentSetupClickedEvent {
   action: 'agent_setup_clicked'
+}
+
+/**
+ * User copied the URL of a page's Markdown version and the clipboard write succeeded.
+ *
+ * @group Events
+ * @source docs
+ * @page /docs/guides
+ */
+export interface MarkdownUrlCopiedEvent {
+  action: 'markdown_url_copied'
+  properties: {
+    /**
+     * Page class the affordance sits on.
+     */
+    pageType: MarkdownAffordancePageType
+    /**
+     * Docs page actions control that sent the event.
+     */
+    origin: PageActionsOrigin
+  }
+}
+
+/**
+ * User clicked "View as Markdown" to open a page's Markdown version.
+ *
+ * @group Events
+ * @source docs
+ * @page /docs/guides
+ */
+export interface ViewAsMarkdownClickedEvent {
+  action: 'view_as_markdown_clicked'
+  properties: {
+    /**
+     * Page class the affordance sits on.
+     */
+    pageType: MarkdownAffordancePageType
+    /**
+     * Docs page actions control that sent the event.
+     */
+    origin: PageActionsOrigin
+  }
 }
 
 /**
@@ -1072,7 +1344,7 @@ export interface PreferredSourceClickedEvent {
  * User clicked "Ask..." to open a new window to consult an agent about the current page.
  *
  * @group Events
- * @source www, docs
+ * @source www, docs, kb
  */
 export interface AskAiClickedEvent {
   action: 'ask_ai_clicked'
@@ -1082,6 +1354,10 @@ export interface AskAiClickedEvent {
      * Page class the affordance sits on.
      */
     pageType: MarkdownAffordancePageType
+    /**
+     * Docs page actions control that sent the event. Not set by other surfaces.
+     */
+    origin?: PageActionsOrigin
   }
 }
 
@@ -1121,7 +1397,9 @@ export interface DocsAiPromptCopiedEvent {
 }
 
 /**
- * User clicked a curated orientation link from a content listings MDX component.
+ * User clicked a curated orientation link from a content listings MDX component, or a
+ * link card or quickstart link in the getting started stepper (`listingId` is
+ * `getting-started-stepper`).
  *
  * @group Events
  * @source docs
@@ -1137,6 +1415,91 @@ export interface DocsContentListingClickedEvent {
 }
 
 /**
+ * User clicked a link to an example in the supabase/supabase GitHub repo's examples/ folder.
+ *
+ * @group Events
+ * @source PageTelemetry, in every app that mounts it (docs, www, studio, learn, ui-library, kb)
+ */
+export interface ExampleLinkClickedEvent {
+  action: 'example_link_clicked'
+  properties: {
+    /**
+     * Path after examples/ in the GitHub URL, e.g. auth/nextjs.
+     */
+    examplePath: string
+  }
+}
+
+/**
+ * User copied a docs code block with its copy button, and the clipboard write succeeded.
+ *
+ * @group Events
+ * @source docs
+ */
+export interface DocsCodeCopiedEvent {
+  action: 'docs_code_copied'
+  properties: {
+    /**
+     * Language of the code block, such as `bash` or `ts`.
+     */
+    lang?: string
+    /**
+     * Identifier that a page gives a code block it measures, such as
+     * `getting-started-install`.
+     */
+    copyId?: string
+  }
+}
+
+/**
+ * User picked an option in the getting started stepper: how to start, a framework, or a
+ * feature for the agent prompt.
+ *
+ * @group Events
+ * @source docs
+ * @page /docs/guides/getting-started
+ */
+export interface DocsGettingStartedOptionClickedEvent {
+  action: 'docs_getting_started_option_clicked'
+  properties: {
+    /**
+     * Stepper step the option belongs to.
+     */
+    optionType: 'start' | 'framework' | 'feature'
+    /**
+     * Start option id, framework slug, or feature id.
+     */
+    optionId: string
+    /**
+     * For a feature, true when the click selected it and false when it cleared it.
+     */
+    isSelected?: boolean
+  }
+}
+
+/**
+ * User switched the docs layout with the layout switch button on a guide page. A switch keeps the
+ * layout over the docs-ia-mvp-v1 flag assignment.
+ *
+ * @group Events
+ * @source docs
+ */
+export interface DocsLayoutUpdatedEvent {
+  action: 'docs_layout_updated'
+  properties: {
+    /**
+     * Layout the user switched to. option-1 is the new layout, control is the previous layout.
+     */
+    layoutVariant: 'control' | 'option-1'
+    /**
+     * docs-ia-mvp-v1 variant the user is assigned to. Absent when the user is outside the
+     * experiment or the flags have not loaded.
+     */
+    assignedVariant?: 'control' | 'option-1'
+  }
+}
+
+/**
  * User opened the Search V2 dialog.
  *
  * @group Events
@@ -1148,8 +1511,24 @@ export interface DocsSearchV2OpenedEvent {
     /**
      * The trigger that opened the Search V2 dialog.
      */
-    triggerType: 'keyboard_shortcut' | 'search_input'
+    triggerType: 'keyboard_shortcut' | 'search_input' | 'not_found_button'
   }
+}
+
+/**
+ * How a search term is reported. Free text can contain credentials and personal data, so the
+ * term's text is sent only when it is a short letters-only keyword.
+ */
+export interface SearchQueryProperties {
+  /**
+   * The search term, present only when it is a keyword: up to 4 letters-only parts of at most
+   * 16 letters each, joined by single spaces, hyphens or underscores, 40 characters at most.
+   */
+  query?: string
+  /** Length of the search term, trimmed and with repeated whitespace collapsed. */
+  queryLength: number
+  /** Number of whitespace-separated words in the search term. */
+  queryWordCount: number
 }
 
 /**
@@ -1160,11 +1539,7 @@ export interface DocsSearchV2OpenedEvent {
  */
 export interface DocsSearchV2SearchSubmittedEvent {
   action: 'docs_search_v2_search_submitted'
-  properties: {
-    /**
-     * The search term sent to the Search V2 endpoint.
-     */
-    query: string
+  properties: SearchQueryProperties & {
     /**
      * Whether the Search V2 endpoint returned at least one result for the query.
      */
@@ -1180,15 +1555,73 @@ export interface DocsSearchV2SearchSubmittedEvent {
  */
 export interface DocsSearchV2ResultClickedEvent {
   action: 'docs_search_v2_result_clicked'
-  properties: {
+  properties: SearchQueryProperties & {
     /**
      * The path of the result that was activated.
      */
     resultPath: string
-    /**
-     * The search term whose results were showing when the result was activated.
-     */
-    query: string
+  }
+}
+
+/**
+ * User opened the knowledge base search dialog.
+ *
+ * @group Events
+ * @source kb
+ */
+export interface KbSearchOpenedEvent {
+  action: 'kb_search_opened'
+  properties: {
+    /** The trigger that opened the dialog: Cmd+K or Ctrl+K, or a search button on the page. */
+    triggerType: 'keyboard_shortcut' | 'search_input'
+  }
+}
+
+/**
+ * User closed the knowledge base search dialog.
+ *
+ * @group Events
+ * @source kb
+ */
+export interface KbSearchClosedEvent {
+  action: 'kb_search_closed'
+  properties: {
+    /** Why the dialog closed: the user dismissed it or opened a result. */
+    closeReason: 'dismissed' | 'result_navigated'
+  }
+}
+
+/**
+ * A knowledge base search returned, with or without results.
+ *
+ * @group Events
+ * @source kb
+ */
+export interface KbSearchSubmittedEvent {
+  action: 'kb_search_submitted'
+  properties: SearchQueryProperties & {
+    /** Number of results the search returned. */
+    resultCount: number
+    /** Whether the search returned at least one result. */
+    hasResults: boolean
+  }
+}
+
+/**
+ * User activated a knowledge base search result, by clicking it or selecting it via keyboard.
+ *
+ * @group Events
+ * @source kb
+ */
+export interface KbSearchResultClickedEvent {
+  action: 'kb_search_result_clicked'
+  properties: {
+    /** The path of the result that was activated. */
+    resultPath: string
+    /** 1-based position of the result in the list. */
+    resultPosition: number
+    /** Number of results showing when the result was activated. */
+    resultCount: number
   }
 }
 
@@ -1200,6 +1633,142 @@ export interface DocsSearchV2ResultClickedEvent {
  */
 export interface DocsSearchV2ClosedEvent {
   action: 'docs_search_v2_closed'
+  properties: {
+    /**
+     * Why the dialog closed: the user dismissed it, opened a result, or switched to Ask AI.
+     */
+    closeReason: 'dismissed' | 'result_navigated' | 'switched_to_ask_ai'
+  }
+}
+
+/**
+ * User opened Ask AI in the Search V2 dialog.
+ *
+ * @group Events
+ * @source docs
+ */
+export interface DocsSearchV2AskAiOpenedEvent {
+  action: 'docs_search_v2_ask_ai_opened'
+  properties: {
+    /**
+     * The trigger that opened Ask AI: the top bar button, Cmd+I or Ctrl+I, the item shown when a
+     * search has no results, or the button in the search results footer.
+     */
+    triggerType: 'ask_ai_button' | 'keyboard_shortcut' | 'no_results_item' | 'results_footer_button'
+  }
+}
+
+/**
+ * User's question was sent to Ask AI in the Search V2 dialog. The question text is left out
+ * because it can contain personal data; only its length is sent.
+ *
+ * @group Events
+ * @source docs
+ */
+export interface DocsSearchV2AskAiQuestionSubmittedEvent {
+  action: 'docs_search_v2_ask_ai_question_submitted'
+  properties: {
+    /**
+     * The length of the question, in characters.
+     */
+    questionLength: number
+    /**
+     * Where the question came from: typed in Ask AI, or carried over from a search.
+     */
+    questionSource: 'typed' | 'search'
+  }
+}
+
+/**
+ * User clicked a source link under an Ask AI answer in the Search V2 dialog.
+ *
+ * @group Events
+ * @source docs
+ */
+export interface DocsSearchV2AskAiSourceClickedEvent {
+  action: 'docs_search_v2_ask_ai_source_clicked'
+  properties: {
+    /**
+     * The path of the source that was clicked.
+     */
+    sourcePath: string
+  }
+}
+
+/**
+ * User closed Ask AI in the Search V2 dialog, by closing the dialog or by switching to search.
+ *
+ * @group Events
+ * @source docs
+ */
+export interface DocsSearchV2AskAiClosedEvent {
+  action: 'docs_search_v2_ask_ai_closed'
+  properties: {
+    /**
+     * Why Ask AI closed: the user dismissed the dialog, or switched to search.
+     */
+    closeReason: 'dismissed' | 'switched_to_search'
+  }
+}
+
+/**
+ * Ask AI finished streaming an answer in the Search V2 dialog.
+ *
+ * @group Events
+ * @source docs
+ */
+export interface DocsSearchV2AskAiAnswerCompletedEvent {
+  action: 'docs_search_v2_ask_ai_answer_completed'
+  properties: {
+    /**
+     * Where the question came from: typed in Ask AI, or carried over from a search.
+     */
+    questionSource: 'typed' | 'search'
+    /**
+     * Time from sending the question to the end of the answer, in milliseconds.
+     */
+    durationMs: number
+    /**
+     * The number of source pages listed under the answer.
+     */
+    sourceCount: number
+  }
+}
+
+/**
+ * Ask AI failed to answer a question in the Search V2 dialog.
+ *
+ * @group Events
+ * @source docs
+ */
+export interface DocsSearchV2AskAiAnswerFailedEvent {
+  action: 'docs_search_v2_ask_ai_answer_failed'
+  properties: {
+    /**
+     * Where the question came from: typed in Ask AI, or carried over from a search.
+     */
+    questionSource: 'typed' | 'search'
+    /**
+     * Time from sending the question to the failure, in milliseconds.
+     */
+    durationMs: number
+  }
+}
+
+/**
+ * User clicked a link inside an Ask AI answer in the Search V2 dialog.
+ *
+ * @group Events
+ * @source docs
+ */
+export interface DocsSearchV2AskAiAnswerLinkClickedEvent {
+  action: 'docs_search_v2_ask_ai_answer_link_clicked'
+  properties: {
+    /**
+     * The link's destination, as written in the answer.
+     */
+    href: string
+  }
 }
 
 /**
@@ -1319,8 +1888,8 @@ export interface WwwEventPageCtaClickedEvent {
  * @source www
  * @page /legal/customer-resources/subprocessor-list
  */
-export interface WwwSubprocessorUpdatesSubscribedEvent {
-  action: 'www_subprocessor_updates_subscribed'
+export interface WwwSubprocessorUpdatesFormCompletedEvent {
+  action: 'www_subprocessor_updates_form_completed'
 }
 
 /**
@@ -1563,7 +2132,7 @@ export interface SqlEditorQueryRunButtonClickedEvent {
 }
 
 /**
- * User clicked on the "Cancel Subscription" Button on the billing settings page.
+ * User clicked on the "Cancel subscription" Button on the billing settings page.
  *
  * @group Events
  * @source studio
@@ -1578,6 +2147,56 @@ export interface StudioBillingCancelSubscriptionClickedEvent {
     currentPlan: string
   }
   groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * User confirmed a downgrade to the Free Plan and was shown the modal saying members
+ * have exceeded their free project limits, which blocks the downgrade.
+ *
+ * @group Events
+ * @source studio
+ * @page /billing or /billing?panel=subscriptionPlan
+ */
+export interface StudioBillingDowngradeBlockedModalOpenedEvent {
+  action: 'studio_billing_downgrade_blocked_modal_opened'
+  properties: {
+    /**
+     * The plan type the org is currently on.
+     */
+    currentPlan: string
+    /**
+     * Number of organization members over their free project limit.
+     */
+    membersExceedingLimitCount: number
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * User selected a target organization in the transfer project dialog and the transfer
+ * preview failed because members have reached their free project limits.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/settings/general
+ */
+export interface ProjectTransferPreviewFailedEvent {
+  action: 'project_transfer_preview_failed'
+  properties: {
+    /**
+     * The plan type of the organization the project is transferred from.
+     */
+    sourcePlan: string
+    /**
+     * The plan type of the selected target organization.
+     */
+    targetPlan: string | null
+    /**
+     * Number of members over their free project limit.
+     */
+    membersExceedingLimitCount: number
+  }
+  groups: TelemetryGroups
 }
 
 /**
@@ -1598,6 +2217,10 @@ export interface StudioPricingPlanCtaClickedEvent {
      * The plan type the org is currently on.
      */
     currentPlan?: string
+    /**
+     * Tracks how user landed on the Pricing side panel, e.g. diskManagementPanelDiskSize, backupsRestoreToNewProject
+     */
+    origin?: string
   }
   groups: Omit<TelemetryGroups, 'project'>
 }
@@ -1622,6 +2245,82 @@ export interface StudioPricingSidePanelOpenedEvent {
 }
 
 /**
+ * Properties shared by the events on the plan change screen that follows a plan CTA click.
+ */
+export interface StudioPricingPlanChangeProperties {
+  /**
+   * The plan type being changed to, same values as studio_pricing_plan_cta_clicked.
+   */
+  selectedPlan?: string
+  /**
+   * The plan type the org is currently on.
+   */
+  currentPlan?: string
+  /**
+   * Tracks how user landed on the Pricing side panel, e.g. diskManagementPanelDiskSize, backupsRestoreToNewProject
+   */
+  origin?: string
+  /**
+   * Paused projects listed on the plan change bill. Counts the first page of org projects only.
+   */
+  pausedProjectCount: number
+}
+
+/**
+ * User expanded the "Billed every hour, even when idle" explainer on the plan change screen in studio.
+ *
+ * @group Events
+ * @source studio
+ * @page /billing?panel=subscriptionPlan
+ */
+export interface StudioPricingComputeBillingExplainerOpenedEvent {
+  action: 'studio_pricing_compute_billing_explainer_opened'
+  properties: StudioPricingPlanChangeProperties
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * User clicked a docs link on the plan change screen in studio.
+ *
+ * @group Events
+ * @source studio
+ * @page /billing?panel=subscriptionPlan
+ */
+export interface StudioPricingPlanChangeDocsLinkClickedEvent {
+  action: 'studio_pricing_plan_change_docs_link_clicked'
+  properties: StudioPricingPlanChangeProperties & {
+    docsLink: 'compute' | 'project_transfer'
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * User clicked the confirm button on the plan change screen in studio.
+ *
+ * @group Events
+ * @source studio
+ * @page /billing?panel=subscriptionPlan
+ */
+export interface StudioPricingPlanChangeConfirmClickedEvent {
+  action: 'studio_pricing_plan_change_confirm_clicked'
+  properties: StudioPricingPlanChangeProperties
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * The plan change submitted from the plan change screen in studio succeeded, including any payment confirmation step.
+ *
+ * @group Events
+ * @source studio
+ * @page /billing?panel=subscriptionPlan
+ */
+export interface StudioPricingPlanChangeCompletedEvent {
+  action: 'studio_pricing_plan_change_completed'
+  properties: StudioPricingPlanChangeProperties
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
  * User clicks on grafana banner in studio Reports page.
  *
  * @group Events
@@ -1630,32 +2329,6 @@ export interface StudioPricingSidePanelOpenedEvent {
  */
 export interface ReportsDatabaseGrafanaBannerClickedEvent {
   action: 'reports_database_grafana_banner_clicked'
-  groups: TelemetryGroups
-}
-
-/**
- * The logs.all deprecation banner was rendered, fired once per mount. Acts as the
- * denominator for the dismiss rate. Migration outcome itself is measured via decay in
- * `/v1/projects/:ref/analytics/endpoints/logs.all` traffic in the warehouse, not from this event.
- *
- * @group Events
- * @source studio
- * @page /project/[ref]/logs/*, /project/[ref]/observability/*
- */
-export interface LogsAllDeprecationBannerExposedEvent {
-  action: 'logs_all_deprecation_banner_exposed'
-  groups: TelemetryGroups
-}
-
-/**
- * User dismissed the logs.all deprecation banner.
- *
- * @group Events
- * @source studio
- * @page /project/[ref]/logs/*, /project/[ref]/observability/*
- */
-export interface LogsAllDeprecationBannerDismissButtonClickedEvent {
-  action: 'logs_all_deprecation_banner_dismiss_button_clicked'
   groups: TelemetryGroups
 }
 
@@ -2225,6 +2898,91 @@ export interface StorageBucketVersioningEnabledEvent {
 }
 
 /**
+ * Triggered when a standby URL signing key is created for a project's Storage.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/storage/signing-keys
+ */
+export interface StorageUrlSigningKeyCreatedEvent {
+  action: 'storage_url_signing_key_created'
+  properties: {
+    /** The algorithm the standby key was created with. */
+    algorithm: 'ES256' | 'HS512'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * Triggered when a URL signing key's role changes: a standby key is rotated to active,
+ * a standby key is revoked, or a revoked key is moved back to standby.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/storage/signing-keys
+ */
+export interface StorageUrlSigningKeyUpdatedEvent {
+  action: 'storage_url_signing_key_updated'
+  properties: {
+    /** What happened to the key. */
+    change: 'rotated' | 'revoked' | 'moved_to_standby'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * Triggered when a lifecycle rule is added to a bucket from its card on the Storage policies page.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/storage/files/policies
+ */
+export interface StorageBucketLifecycleRuleCreatedEvent {
+  action: 'storage_bucket_lifecycle_rule_created'
+  properties: {
+    /** The new rule's status, Enabled or Disabled. */
+    ruleStatus: 'Enabled' | 'Disabled'
+    /** How many rules the bucket's lifecycle configuration holds after the save. */
+    ruleCount: number
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * Triggered when a bucket lifecycle rule is edited, enabled, or disabled on the Storage policies page.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/storage/files/policies
+ */
+export interface StorageBucketLifecycleRuleUpdatedEvent {
+  action: 'storage_bucket_lifecycle_rule_updated'
+  properties: {
+    /** The rule's status after the save, Enabled or Disabled. */
+    ruleStatus: 'Enabled' | 'Disabled'
+    /** How many rules the bucket's lifecycle configuration holds after the save. */
+    ruleCount: number
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * Triggered when a bucket lifecycle rule is deleted on the Storage policies page.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/storage/files/policies
+ */
+export interface StorageBucketLifecycleRuleRemovedEvent {
+  action: 'storage_bucket_lifecycle_rule_removed'
+  properties: {
+    /** How many rules remain; 0 means the configuration was removed. */
+    ruleCount: number
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * Triggered when a new branch is created.
  *
  * @group Events
@@ -2264,6 +3022,119 @@ export interface BranchDeleteButtonClickedEvent {
      * Where the delete action was initiated from
      */
     origin: 'branches_page' | 'merge_page' | 'settings_page'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * Triggered when a user saves a new project name in project settings.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/settings/general
+ */
+export interface ProjectNameUpdatedEvent {
+  action: 'project_name_updated'
+  groups: TelemetryGroups
+}
+
+/**
+ * Triggered when a user copies the project ID or region from project settings.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/settings/general
+ */
+export interface ProjectSettingsValueCopiedEvent {
+  action: 'project_settings_value_copied'
+  properties: {
+    /**
+     * The field that was copied
+     */
+    field: 'projectRef' | 'region'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * Triggered when a user confirms a project lifecycle action: a full project restart, a fast
+ * database reboot, a pause, a resume, or a transfer to another organization.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/settings/general or /dashboard/project/{ref} (resume from the paused project state)
+ */
+export interface ProjectLifecycleActionSubmittedEvent {
+  action: 'project_lifecycle_action_submitted'
+  properties: {
+    /**
+     * The lifecycle action the user confirmed
+     */
+    action: 'restart_project' | 'restart_database' | 'pause' | 'resume' | 'transfer'
+    /**
+     * Where the action was confirmed from
+     */
+    source: 'settings_general' | 'project_layout_paused'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * Triggered when a user toggles the high compliance (sensitive data) mode of a project.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/settings/general
+ */
+export interface ProjectComplianceModeUpdatedEvent {
+  action: 'project_compliance_mode_updated'
+  properties: {
+    /**
+     * Whether the project is marked as storing sensitive data after the toggle
+     */
+    isSensitive: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * Triggered when a user submits a step of the custom domain flow: adding the hostname,
+ * verifying its DNS records, activating it, or deleting the active custom domain.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/settings/general
+ */
+export interface CustomDomainStepSubmittedEvent {
+  action: 'custom_domain_step_submitted'
+  properties: {
+    /**
+     * The step of the custom domain flow that was submitted
+     */
+    step: 'configure' | 'verify' | 'activate' | 'remove'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * Triggered when a user copies the name or value of a DNS record shown in the custom domain
+ * verification step.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/settings/general
+ */
+export interface CustomDomainDnsRecordCopiedEvent {
+  action: 'custom_domain_dns_record_copied'
+  properties: {
+    /**
+     * The type of DNS record that was copied
+     */
+    recordType: 'CNAME' | 'TXT'
+    /**
+     * Whether the record name or the record value was copied
+     */
+    field: 'name' | 'value'
   }
   groups: TelemetryGroups
 }
@@ -2436,11 +3307,12 @@ export interface HomeActivityStatClickedEvent {
     /**
      * The type of activity stat clicked
      */
-    stat_type: 'migrations' | 'backups' | 'branches'
+    stat_type: 'compute' | 'github' | 'migrations' | 'backups' | 'branches'
     /**
-     * The current value of the stat
+     * The current value of the stat: the number of migrations, backups or branches,
+     * or 1 if a GitHub repository is connected and 0 if not. Not sent for compute.
      */
-    stat_value: number
+    stat_value?: number
   }
   groups: TelemetryGroups
 }
@@ -2534,6 +3406,55 @@ export interface HomeCustomReportBlockRemovedEvent {
 }
 
 /**
+ * User copied a credential from the "Copy" popover next to the project URL on the project homepage.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}
+ */
+export interface HomeProjectCredentialCopiedEvent {
+  action: 'home_project_credential_copied'
+  properties: {
+    /**
+     * The kind of credential copied. The copied value itself is never sent.
+     */
+    credentialType: 'project_url' | 'publishable_key' | 'direct_connection_string' | 'cli_setup'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked the "Refresh" button of the custom report on the project homepage.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}
+ */
+export interface HomeCustomReportRefreshClickedEvent {
+  action: 'home_custom_report_refresh_clicked'
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked a notebook action in the Notebooks section on the project homepage:
+ * "New notebook", "Create your first notebook" in the empty state, or "Analyze" on a notebook.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}
+ */
+export interface HomeNotebookActionClickedEvent {
+  action: 'home_notebook_action_clicked'
+  properties: {
+    /**
+     * The action clicked: creating a new notebook, or analyzing an existing one
+     */
+    action: 'create' | 'analyze'
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * Connect section was shown to the user on the project homepage.
  *
  * @group Events
@@ -2563,7 +3484,11 @@ export interface HomeConnectActionClickedEvent {
   groups: TelemetryGroups
 }
 
-export type ConnectSheetSource = 'header_button' | 'connect_section' | 'keyboard_shortcut'
+export type ConnectSheetSource =
+  | 'header_button'
+  | 'connect_section'
+  | 'keyboard_shortcut'
+  | 'home_popover'
 
 /**
  * User opened the ConnectSheet panel.
@@ -2590,8 +3515,8 @@ export interface ConnectSheetOpenedEvent {
  * @source studio
  * @page /project/{ref}
  */
-export interface HomeSectionRowsMovedEvent {
-  action: 'home_section_rows_moved'
+export interface HomeSectionRowsUpdatedEvent {
+  action: 'home_section_rows_updated'
   properties: {
     /**
      * The section that was moved
@@ -2833,10 +3758,6 @@ export interface AuthUsersSearchSubmittedEvent {
      */
     user_type?: string
     /**
-     * The keywords being searched for
-     */
-    keywords?: string
-    /**
      * The column being filtered on, e.g. email, phone
      * (only included if filtering by a specific column and not all columns)
      */
@@ -2880,11 +3801,12 @@ export interface CommandMenuOpenedEvent {
  */
 export interface CommandMenuSearchSubmittedEvent {
   action: 'command_menu_search_submitted'
-  properties: {
+  properties: Omit<SearchQueryProperties, 'query'> & {
     /**
-     * Search term typed into the command menu input
+     * Search term typed into the command menu input, present only when it is a keyword (see
+     * `SearchQueryProperties`)
      */
-    value: string
+    value?: string
     /**
      * In which app the command input was typed
      */
@@ -2910,7 +3832,13 @@ export interface CommandMenuCommandClickedEvent {
     command_value?: string
     command_type: 'action' | 'route'
     /**
-     * The search query that was active when the command was clicked
+     * Heading of the section the command was listed under, e.g. `Related resources`.
+     * Absent when the command was not listed under one, as on a command menu sub-page.
+     */
+    command_section?: string
+    /**
+     * The search query that was active when the command was clicked, present only when it is
+     * a keyword (see `SearchQueryProperties`)
      */
     search_query?: string
     /**
@@ -3175,7 +4103,7 @@ type AdvisorLevel = 'ERROR' | 'WARN' | 'INFO'
  *
  * @group Events
  * @source studio
- * @page /dashboard/project/{ref}/advisors/security or home page or advisor panel sidebar
+ * @page /dashboard/project/{ref}/issues or home page or advisor panel sidebar
  */
 export interface AdvisorDetailOpenedEvent {
   action: 'advisor_detail_opened'
@@ -3210,7 +4138,7 @@ export interface AdvisorDetailOpenedEvent {
  *
  * @group Events
  * @source studio
- * @page /dashboard/project/{ref} (homepage), /dashboard/project/{ref}/advisors/security or /dashboard/project/{ref}/advisors/performance (lint detail panel)
+ * @page /dashboard/project/{ref} (homepage), /dashboard/project/{ref}/issues/{id} (issue detail)
  */
 export interface AdvisorAssistantButtonClickedEvent {
   action: 'advisor_assistant_button_clicked'
@@ -3266,6 +4194,7 @@ export type AiAssistantSource =
   | 'error_code'
   | 'advisor_signal_detail'
   | 'database_connections'
+  | 'edge_function_errors'
 
 /**
  * User copied an AI prompt to clipboard instead of using the built-in assistant.
@@ -3722,6 +4651,25 @@ export interface FreeMicroUpgradeBannerCtaClickedEvent {
 }
 
 /**
+ * User confirmed moving a Nano project to Micro on the screen shown after upgrading the
+ * organization to a paid plan. Starts the compute change, which restarts the project.
+ *
+ * @group Events
+ * @source studio
+ * @page /org/{slug}/billing?panel=planUpgraded
+ */
+export interface PlanUpgradedMicroComputeUpgradeSubmittedEvent {
+  action: 'plan_upgraded_micro_compute_upgrade_submitted'
+  properties: {
+    /** The paid plan the organization just upgraded to. */
+    planId: 'pro' | 'team'
+    /** Projects on the screen that can still move to Micro, including the confirmed one. */
+    nanoProjectCount: number
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * User clicked the Navigate action in the storage explorer header.
  *
  * @group Events
@@ -3884,7 +4832,8 @@ export interface AccessTokenDoneButtonClickedEvent {
 
 /**
  * User clicked the "Upgrade to Pro" CTA. Fired from each CTA placement surface, with
- * `placement` identifying which one (the user dropdown or the org project-list usage card).
+ * `placement` identifying which one (the user dropdown, the org project-list usage card, or the
+ * Free plan badge next to the organization name in the header).
  *
  * @group Events
  * @source studio
@@ -3892,7 +4841,7 @@ export interface AccessTokenDoneButtonClickedEvent {
 export interface UpgradeCtaClickedEvent {
   action: 'upgrade_cta_clicked'
   properties: {
-    placement: 'user_dropdown' | 'org_projects_list'
+    placement: 'user_dropdown' | 'org_projects_list' | 'org_plan_badge'
   }
   groups: Omit<TelemetryGroups, 'project'>
 }
@@ -3964,12 +4913,102 @@ export interface UnifiedLogsRowClickedEvent {
       | 'auth'
       | 'storage'
       | 'edge function'
+      | 'edge function runtime'
       | 'realtime'
       | 'supavisor'
       | 'pgbouncer'
       | 'multigres'
+      | 'pipelines'
       | 'compute'
   }
+  groups: TelemetryGroups
+}
+
+/**
+ * User opened the Unified Logs saved views panel from the sidebar entry or the mobile drawer.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/[ref]/logs
+ */
+export interface UnifiedLogsViewsPanelOpenedEvent {
+  action: 'unified_logs_views_panel_opened'
+  properties: {
+    surface: 'sidebar' | 'mobile_drawer'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User applied a preset or saved view to the Unified Logs filters.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/[ref]/logs
+ */
+export interface UnifiedLogsViewAppliedEvent {
+  action: 'unified_logs_view_applied'
+  properties: {
+    viewType: 'preset' | 'saved'
+    /** 'select' is a direct row click; 'reset' discards local edits by re-applying the active view. */
+    trigger: 'select' | 'reset'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User created a new saved view in Unified Logs.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/[ref]/logs
+ */
+export interface UnifiedLogsViewCreatedEvent {
+  action: 'unified_logs_view_created'
+  properties: {
+    source: 'new' | 'duplicate' | 'save_as_new'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User updated an existing saved view's name or content in Unified Logs.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/[ref]/logs
+ */
+export interface UnifiedLogsViewUpdatedEvent {
+  action: 'unified_logs_view_updated'
+  properties: {
+    /** 'content' covers filters and view options (sort, latency range, log type toggles), which are saved and compared together. */
+    updateType: 'name' | 'content'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User deleted a saved view in Unified Logs.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/[ref]/logs
+ */
+export interface UnifiedLogsViewRemovedEvent {
+  action: 'unified_logs_view_removed'
+  groups: TelemetryGroups
+}
+
+/**
+ * User dismissed the "this view has been modified" popover without updating, saving, or
+ * resetting.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/[ref]/logs
+ */
+export interface UnifiedLogsViewModifiedPopoverClosedEvent {
+  action: 'unified_logs_view_modified_popover_closed'
   groups: TelemetryGroups
 }
 
@@ -4079,7 +5118,7 @@ export interface HeaderFeedbackDropdownOpenedEvent {
 }
 
 /**
- * User clicked the Advisor Center toggle button in the page header.
+ * User clicked the Issues panel toggle button in the page header (formerly the Advisor Center).
  *
  * @group Events
  * @source studio
@@ -4183,9 +5222,283 @@ export interface WarehouseDisabledEvent {
 }
 
 /**
+ * Account recovery rollout exposure when the takeover opens.
+ * @group Events
+ * @source Automatic reminder controller
+ * @page /organizations, /org/*, /project/*, /new, /new/*
+ */
+export interface AccountRecoveryReminderExposedEvent {
+  action: 'account_recovery_reminder_exposed'
+  properties: { gap: 'missing' | 'exhausted' }
+  groups: TelemetryGroups
+}
+
+/**
+ * @group Events
+ * @source User starts a recovery task
+ * @page /organizations, /org/*, /project/*, /new
+ */
+export interface AccountRecoveryActionClickedEvent {
+  action: 'account_recovery_action_clicked'
+  properties: { actionType: 'generate_codes' | 'regenerate_codes' | 'add_factor' }
+  groups: TelemetryGroups
+}
+
+/**
+ * @group Events
+ * @source User saves recovery codes or verifies another authenticator
+ * @page /organizations, /org/*, /project/*, /new
+ */
+export interface AccountRecoveryTaskCompletedEvent {
+  action: 'account_recovery_task_completed'
+  properties: { taskType: 'recovery_codes' | 'authenticator' }
+  groups: TelemetryGroups
+}
+
+/**
+ * @group Events
+ * @source User skips or continues from the recovery interstitial
+ * @page /organizations, /org/*, /project/*, /new
+ */
+export interface AccountRecoveryReminderClosedEvent {
+  action: 'account_recovery_reminder_closed'
+  properties: { hasCompletedTask: boolean }
+  groups: TelemetryGroups
+}
+
+export type RecoveryCodesSurface = 'account_security' | 'mfa_setup' | 'recovery_interstitial'
+
+/**
+ * @group Events
+ * @source User successfully copies codes from the Save your recovery codes dialog
+ * @page /account/security, /organizations, /org/*, /project/*, /new, /new/*
+ */
+export interface RecoveryCodesCopiedEvent {
+  action: 'recovery_codes_copied'
+  properties: { surface: RecoveryCodesSurface }
+  groups: TelemetryGroups
+}
+
+/**
+ * @group Events
+ * @source User starts a download from the Save your recovery codes dialog
+ * @page /account/security, /organizations, /org/*, /project/*, /new, /new/*
+ */
+export interface RecoveryCodesDownloadClickedEvent {
+  action: 'recovery_codes_download_clicked'
+  properties: { surface: RecoveryCodesSurface }
+  groups: TelemetryGroups
+}
+
+/**
+ * Kind of database schema, without the schema name.
+ * `public` is the public schema, `protected` is a schema managed by Supabase
+ * (internal or used by a foreign data wrapper), `custom` is any other schema.
+ */
+export type DatabaseSchemaType = 'public' | 'protected' | 'custom'
+
+/**
+ * User selected a schema in a database schema selector.
+ *
+ * @group Events
+ * @source Studio schema selector (SchemaSelector), when the user picks a schema
+ * @page /project/{ref}/database/schemas
+ */
+export interface DatabaseSchemaSelectorUpdatedEvent {
+  action: 'database_schema_selector_updated'
+  properties: {
+    /** Kind of the selected schema */
+    schemaType: DatabaseSchemaType
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User selected a table in the Find table selector of the schema visualizer.
+ * Fires for selections opened by click and by keyboard shortcut.
+ *
+ * @group Events
+ * @source Schema visualizer toolbar, Find table result
+ * @page /project/{ref}/database/schemas
+ */
+export interface DatabaseSchemaVisualizerFindTableClickedEvent {
+  action: 'database_schema_visualizer_find_table_clicked'
+  groups: TelemetryGroups
+}
+
+/**
+ * User copied something from the schema visualizer.
+ *
+ * @group Events
+ * @source Schema visualizer toolbar (Copy as SQL, Copy as Markdown, or their keyboard shortcuts), or a table or column menu on the graph (Copy name, Copy as SQL, Copy as Markdown)
+ * @page /project/{ref}/database/schemas
+ */
+export interface DatabaseSchemaVisualizerCopiedEvent {
+  action: 'database_schema_visualizer_copied'
+  properties: {
+    /** What was copied: the whole schema, one table, or a name */
+    content:
+      | 'schema_sql'
+      | 'schema_markdown'
+      | 'table_name'
+      | 'table_sql'
+      | 'table_markdown'
+      | 'column_name'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User started a download of the schema visualizer graph as an image.
+ *
+ * @group Events
+ * @source Schema visualizer toolbar export menu (Download as PNG or SVG), or their keyboard shortcuts
+ * @page /project/{ref}/database/schemas
+ */
+export interface DatabaseSchemaVisualizerImageDownloadClickedEvent {
+  action: 'database_schema_visualizer_image_download_clicked'
+  properties: {
+    /** Image format of the download */
+    format: 'png' | 'svg'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User confirmed Auto layout in the schema visualizer.
+ * Fires for dialogs opened by click and by keyboard shortcut.
+ *
+ * @group Events
+ * @source Schema visualizer Auto layout dialog, Apply button
+ * @page /project/{ref}/database/schemas
+ */
+export interface DatabaseSchemaVisualizerAutoLayoutAppliedEvent {
+  action: 'database_schema_visualizer_auto_layout_applied'
+  groups: TelemetryGroups
+}
+
+/**
+ * User chose an edit action in a table or column menu of the schema visualizer.
+ *
+ * @group Events
+ * @source Schema visualizer table menu (Edit table) or column menu (Edit column)
+ * @page /project/{ref}/database/schemas
+ */
+export interface DatabaseSchemaVisualizerNodeMenuClickedEvent {
+  action: 'database_schema_visualizer_node_menu_clicked'
+  properties: {
+    /** Which edit action the user chose */
+    action: 'edit_table' | 'edit_column'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User copied an API key with its Copy button on the API keys pages: a publishable or secret key,
+ * or a legacy anon or service_role key. Keyboard copies from the key input are not counted. Not
+ * fired when the copy is blocked by missing permissions or the clipboard write fails.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/settings/api-keys
+ * @page /project/{ref}/settings/api-keys/legacy
+ */
+export interface ApiKeyCopiedEvent {
+  action: 'api_key_copied'
+  properties: {
+    /** Which key was copied */
+    keyType: 'publishable' | 'secret' | 'legacy_anon' | 'legacy_service_role'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked to reveal a secret key (the new secret key or the legacy service_role key).
+ * Publishable and legacy anon keys are always visible and don't fire this event.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/settings/api-keys
+ * @page /project/{ref}/settings/api-keys/legacy
+ */
+export interface ApiKeyRevealClickedEvent {
+  action: 'api_key_reveal_clicked'
+  properties: {
+    /** Which key the user revealed */
+    keyType: 'secret' | 'legacy_service_role'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * An API key was successfully created, either from the create dialog or the first-time setup.
+ * The first-time setup creates a default publishable and secret key and fires once per key, so a
+ * failed secret key doesn't lose the publishable key's event.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/settings/api-keys
+ */
+export interface ApiKeyCreatedEvent {
+  action: 'api_key_created'
+  properties: {
+    /** Which key was created */
+    keyType: 'publishable' | 'secret'
+    /** Where the user created the key */
+    source: 'create_dialog' | 'initial_setup'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * An API key was successfully deleted after the user confirmed in the delete modal.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/settings/api-keys
+ */
+export interface ApiKeyRemovedEvent {
+  action: 'api_key_removed'
+  properties: {
+    /** Which key was deleted */
+    keyType: 'publishable' | 'secret'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * Legacy JWT-based API keys (anon and service_role) were successfully disabled or re-enabled.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/settings/api-keys/legacy
+ */
+export interface LegacyApiKeysUpdatedEvent {
+  action: 'legacy_api_keys_updated'
+  properties: {
+    /** Whether the legacy keys are enabled after the update */
+    enabled: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * @hidden
  */
 export type TelemetryEvent =
+  | AccountRecoveryReminderExposedEvent
+  | DocsButtonClickedEvent
+  | AccountRecoveryActionClickedEvent
+  | AccountRecoveryTaskCompletedEvent
+  | AccountRecoveryReminderClosedEvent
+  | RecoveryCodesCopiedEvent
+  | RecoveryCodesDownloadClickedEvent
+  | DatabaseSchemaSelectorUpdatedEvent
+  | DatabaseSchemaVisualizerFindTableClickedEvent
+  | DatabaseSchemaVisualizerCopiedEvent
+  | DatabaseSchemaVisualizerImageDownloadClickedEvent
+  | DatabaseSchemaVisualizerAutoLayoutAppliedEvent
+  | DatabaseSchemaVisualizerNodeMenuClickedEvent
   | ExplorerQuerySubmittedEvent
   | ExplorerQueryCompletedEvent
   | ExplorerQueryFailedEvent
@@ -4214,6 +5527,10 @@ export type TelemetryEvent =
   | ProjectCreationGithubConnectClickedEvent
   | ProjectCreationSimpleVersionSubmittedEvent
   | ProjectCreationSimpleVersionConfirmModalOpenedEvent
+  | OnboardingSurveyAnswerButtonClickedEvent
+  | OnboardingSurveySubmitButtonClickedEvent
+  | OnboardingSurveyDismissedEvent
+  | OnboardingSurveySubmitFailedEvent
   | ProjectCreationFormExposedEvent
   | FreeTierGeneralRegionExperimentExposedEvent
   | FreeTierGeneralRegionUpgradeClickedEvent
@@ -4223,7 +5540,7 @@ export type TelemetryEvent =
   | OrganizationCreationCompletedEvent
   | TableApiAccessToggleClickedEvent
   | RealtimeInspectorListenChannelClickedEvent
-  | RealtimeInspectorBroadcastSentEvent
+  | RealtimeInspectorBroadcastSubmittedEvent
   | RealtimeInspectorMessageClickedEvent
   | RealtimeInspectorCopyMessageClickedEvent
   | RealtimeInspectorFiltersAppliedEvent
@@ -4233,6 +5550,13 @@ export type TelemetryEvent =
   | TableRealtimeDisabledEvent
   | SqlEditorQuickstartClickedEvent
   | SqlEditorTemplateClickedEvent
+  | SqlEditorNewItemClickedEvent
+  | SqlEditorSnippetSearchSubmittedEvent
+  | SqlEditorSnippetSortUpdatedEvent
+  | SqlEditorSnippetActionClickedEvent
+  | SqlEditorSnippetShareSubmittedEvent
+  | SqlEditorSnippetFolderUpdatedEvent
+  | EditorTabClosedEvent
   | SqlEditorAutosaveDisableClickedEvent
   | SqlEditorResultDownloadCsvClickedEvent
   | SqlEditorResultCopyMarkdownClickedEvent
@@ -4248,20 +5572,37 @@ export type TelemetryEvent =
   | CopyAsMarkdownClickedEvent
   | AgentSetupClickedEvent
   | PreferredSourceClickedEvent
+  | MarkdownUrlCopiedEvent
+  | ViewAsMarkdownClickedEvent
   | AskAiClickedEvent
   | DocsAiPromptCopiedEvent
   | DocsContentListingClickedEvent
+  | ExampleLinkClickedEvent
+  | DocsCodeCopiedEvent
+  | DocsGettingStartedOptionClickedEvent
+  | DocsLayoutUpdatedEvent
   | DocsSearchV2OpenedEvent
   | DocsSearchV2SearchSubmittedEvent
   | DocsSearchV2ResultClickedEvent
+  | KbSearchOpenedEvent
+  | KbSearchClosedEvent
+  | KbSearchSubmittedEvent
+  | KbSearchResultClickedEvent
   | DocsSearchV2ClosedEvent
+  | DocsSearchV2AskAiOpenedEvent
+  | DocsSearchV2AskAiQuestionSubmittedEvent
+  | DocsSearchV2AskAiSourceClickedEvent
+  | DocsSearchV2AskAiClosedEvent
+  | DocsSearchV2AskAiAnswerCompletedEvent
+  | DocsSearchV2AskAiAnswerFailedEvent
+  | DocsSearchV2AskAiAnswerLinkClickedEvent
   | Docs404RecommendationClickedEvent
   | DocsProjectConfigVariablesCopyButtonClickedEvent
   | HomepageFrameworkQuickstartClickedEvent
   | HomepageProductCardClickedEvent
   | WwwPricingPlanCtaClickedEvent
   | WwwEventPageCtaClickedEvent
-  | WwwSubprocessorUpdatesSubscribedEvent
+  | WwwSubprocessorUpdatesFormCompletedEvent
   | HomepageGithubButtonClickedEvent
   | HomepageDiscordButtonClickedEvent
   | HomepageCustomerStoryCardClickedEvent
@@ -4287,10 +5628,14 @@ export type TelemetryEvent =
   | StoragePublicBucketSelectPolicyWarningDismissButtonClickedEvent
   | StudioPricingPlanCtaClickedEvent
   | StudioBillingCancelSubscriptionClickedEvent
+  | StudioBillingDowngradeBlockedModalOpenedEvent
+  | ProjectTransferPreviewFailedEvent
   | StudioPricingSidePanelOpenedEvent
+  | StudioPricingComputeBillingExplainerOpenedEvent
+  | StudioPricingPlanChangeDocsLinkClickedEvent
+  | StudioPricingPlanChangeConfirmClickedEvent
+  | StudioPricingPlanChangeCompletedEvent
   | ReportsDatabaseGrafanaBannerClickedEvent
-  | LogsAllDeprecationBannerExposedEvent
-  | LogsAllDeprecationBannerDismissButtonClickedEvent
   | IndexAdvisorEnableButtonClickedEvent
   | IndexAdvisorBannerDismissButtonClickedEvent
   | IndexAdvisorTabClickedEvent
@@ -4324,8 +5669,19 @@ export type TelemetryEvent =
   | ForeignDataWrapperCreatedEvent
   | StorageBucketCreatedEvent
   | StorageBucketVersioningEnabledEvent
+  | StorageUrlSigningKeyCreatedEvent
+  | StorageUrlSigningKeyUpdatedEvent
+  | StorageBucketLifecycleRuleCreatedEvent
+  | StorageBucketLifecycleRuleUpdatedEvent
+  | StorageBucketLifecycleRuleRemovedEvent
   | BranchCreateButtonClickedEvent
   | BranchDeleteButtonClickedEvent
+  | ProjectNameUpdatedEvent
+  | ProjectSettingsValueCopiedEvent
+  | ProjectLifecycleActionSubmittedEvent
+  | ProjectComplianceModeUpdatedEvent
+  | CustomDomainStepSubmittedEvent
+  | CustomDomainDnsRecordCopiedEvent
   | BranchCreateMergeRequestButtonClickedEvent
   | BranchCloseMergeRequestButtonClickedEvent
   | BranchMergeSubmittedEvent
@@ -4339,12 +5695,15 @@ export type TelemetryEvent =
   | HomeConnectSectionExposedEvent
   | HomeConnectActionClickedEvent
   | ConnectSheetOpenedEvent
-  | HomeSectionRowsMovedEvent
+  | HomeSectionRowsUpdatedEvent
   | HomeActivityStatClickedEvent
   | HomeProjectUsageServiceClickedEvent
   | HomeProjectUsageChartClickedEvent
   | HomeCustomReportBlockAddedEvent
   | HomeCustomReportBlockRemovedEvent
+  | HomeProjectCredentialCopiedEvent
+  | HomeCustomReportRefreshClickedEvent
+  | HomeNotebookActionClickedEvent
   | DocumentViewButtonClickedEvent
   | HipaaRequestButtonClickedEvent
   | TableCreatedEvent
@@ -4390,6 +5749,7 @@ export type TelemetryEvent =
   | ComputeBadgeUpgradeClickedEvent
   | FreeMicroUpgradeBannerDismissedEvent
   | FreeMicroUpgradeBannerCtaClickedEvent
+  | PlanUpgradedMicroComputeUpgradeSubmittedEvent
   | UpgradeCtaClickedEvent
   | AccessTokenCreatedEvent
   | AccessTokenCreationSheetDismissedEvent
@@ -4401,6 +5761,12 @@ export type TelemetryEvent =
   | ResourceExhaustionBannerAiAssistantClickedEvent
   | ResourceExhaustionBannerTroubleshootClickedEvent
   | UnifiedLogsRowClickedEvent
+  | UnifiedLogsViewsPanelOpenedEvent
+  | UnifiedLogsViewAppliedEvent
+  | UnifiedLogsViewCreatedEvent
+  | UnifiedLogsViewUpdatedEvent
+  | UnifiedLogsViewRemovedEvent
+  | UnifiedLogsViewModifiedPopoverClosedEvent
   | HeaderHomeLogoClickedEvent
   | HeaderBackToDashboardClickedEvent
   | HeaderExceedingUsageBadgeClickedEvent
@@ -4416,5 +5782,10 @@ export type TelemetryEvent =
   | HeaderUserDropdownOpenedEvent
   | HeaderLocalDropdownOpenedEvent
   | HeaderLocalVersionPopoverOpenedEvent
+  | ApiKeyCopiedEvent
+  | ApiKeyRevealClickedEvent
+  | ApiKeyCreatedEvent
+  | ApiKeyRemovedEvent
+  | LegacyApiKeysUpdatedEvent
   | WarehouseEnabledEvent
   | WarehouseDisabledEvent

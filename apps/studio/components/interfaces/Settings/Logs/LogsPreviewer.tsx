@@ -1,7 +1,7 @@
+import { type AnyRouter, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { RewindIcon } from 'lucide-react'
-import { useRouter } from 'next/router'
 import { PropsWithChildren, useEffect, useRef, useState } from 'react'
 import { Button } from 'ui'
 import { LogsBarChart } from 'ui-patterns/LogsBarChart'
@@ -14,7 +14,7 @@ import {
 } from './Logs.constants'
 import { DatePickerValue } from './Logs.DatePickers'
 import type { Filters, LogSearchCallback, LogTemplate, QueryType } from './Logs.types'
-import { maybeShowUpgradePromptIfNotEntitled } from './Logs.utils'
+import { isStartOutsideRetention } from './Logs.utils'
 import { calculateBarClickTimeRange } from './LogsBarChart.utils'
 import { LogTable } from './LogTable'
 import UpgradePrompt from './UpgradePrompt'
@@ -29,6 +29,7 @@ import { useLogsUrlState } from '@/hooks/analytics/useLogsUrlState'
 import { useSelectedLog } from '@/hooks/analytics/useSelectedLog'
 import useSingleLog from '@/hooks/analytics/useSingleLog'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
+import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useUpgradePrompt } from '@/hooks/misc/useUpgradePrompt'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
@@ -63,8 +64,9 @@ export const LogsPreviewer = ({
   EmptyState,
   filterPanelClassName,
 }: PropsWithChildren<LogsPreviewerProps>) => {
-  const router = useRouter()
-  const { db } = useParams()
+  const navigate = useNavigate()
+  const routePattern = useRoutePattern()
+  const { db, iso_timestamp_start, iso_timestamp_end } = useParams()
   const { data: organization } = useSelectedOrganizationQuery()
   const state = useDatabaseSelectorStateSnapshot()
 
@@ -93,9 +95,6 @@ export const LogsPreviewer = ({
 
   // TODO: Move this to useLogsUrlState to simplify LogsPreviewer. - Jordi
   function getDefaultDatePickerValue() {
-    const iso_timestamp_start = router.query.iso_timestamp_start as string
-    const iso_timestamp_end = router.query.iso_timestamp_end as string
-
     if (iso_timestamp_start && iso_timestamp_end) {
       return {
         to: iso_timestamp_end,
@@ -173,10 +172,7 @@ export const LogsPreviewer = ({
       setSelectedLogId(null)
       setTimeRange(from || '', to || '')
     } else if (event === 'datepicker-change') {
-      const shouldShowUpgradePrompt = maybeShowUpgradePromptIfNotEntitled(
-        from || '',
-        entitledToAuditLogDays
-      )
+      const shouldShowUpgradePrompt = isStartOutsideRetention(from || '', entitledToAuditLogDays)
       if (shouldShowUpgradePrompt) {
         setShowUpgradePrompt(!showUpgradePrompt)
       } else {
@@ -189,7 +185,7 @@ export const LogsPreviewer = ({
   // Show the prompt on page load based on query params
   useEffect(() => {
     if (timestampStart) {
-      const shouldShowUpgradePrompt = maybeShowUpgradePromptIfNotEntitled(
+      const shouldShowUpgradePrompt = isStartOutsideRetention(
         timestampStart,
         entitledToAuditLogDays
       )
@@ -204,10 +200,13 @@ export const LogsPreviewer = ({
       const database = databases?.find((d) => d.identifier === db)
       if (database !== undefined) state.setSelectedDatabaseId(db)
     } else if (state.selectedDatabaseId !== undefined && state.selectedDatabaseId !== projectRef) {
-      if (LOG_ROUTES_WITH_REPLICA_SUPPORT.includes(router.pathname)) {
-        router.push({
-          pathname: router.pathname,
-          query: { ...router.query, db: state.selectedDatabaseId },
+      if (LOG_ROUTES_WITH_REPLICA_SUPPORT.includes(routePattern)) {
+        navigate<AnyRouter, string>({
+          to: '.',
+          search: (prev: Record<string, unknown>) => ({
+            ...prev,
+            db: state.selectedDatabaseId,
+          }),
         })
       } else {
         state.setSelectedDatabaseId(projectRef)
@@ -238,10 +237,12 @@ export const LogsPreviewer = ({
     onToggleEventChart: () => setShowChart(!showChart),
     onSelectedDatabaseChange: (id: string) => {
       setFilters({ ...filters, database: id !== projectRef ? id : undefined })
-      const { db, ...params } = router.query
-      router.push({
-        pathname: router.pathname,
-        query: id !== projectRef ? { ...router.query, db: id } : params,
+      navigate<AnyRouter, string>({
+        to: '.',
+        search: (prev: Record<string, unknown>) => {
+          const { db: _db, ...params } = prev
+          return id !== projectRef ? { ...params, db: id } : params
+        },
       })
     },
     selectedDatePickerValue,

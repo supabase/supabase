@@ -2,8 +2,8 @@ import { useMutation, UseMutationOptions, useQueryClient } from '@tanstack/react
 import { toast } from 'sonner'
 
 import { jitDbAccessKeys } from './keys'
-import { handleError, put } from '@/data/fetchers'
-import type { ResponseError } from '@/types'
+import { handleError, put, unguarded } from '@/data/fetchers'
+import type { StudioError } from '@/lib/errors/studio-errors'
 
 type JitDbAccessGrantVariables = {
   projectRef: string
@@ -30,6 +30,7 @@ async function grantJitDbAccess({ projectRef, userId, roles }: JitDbAccessGrantV
       user_id: userId,
       roles,
     },
+    grant: unguarded.migrating,
   })
 
   if (error) handleError(error)
@@ -43,17 +44,22 @@ export const useJitDbAccessGrantMutation = ({
   onError,
   ...options
 }: Omit<
-  UseMutationOptions<JitDbAccessGrantData, ResponseError, JitDbAccessGrantVariables>,
+  UseMutationOptions<JitDbAccessGrantData, StudioError, JitDbAccessGrantVariables>,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<JitDbAccessGrantData, ResponseError, JitDbAccessGrantVariables>({
+  return useMutation<JitDbAccessGrantData, StudioError, JitDbAccessGrantVariables>({
     mutationFn: (vars) => grantJitDbAccess(vars),
 
     async onSuccess(data, variables, context, mutationContext) {
       const { projectRef } = variables
-      await queryClient.invalidateQueries({ queryKey: jitDbAccessKeys.members(projectRef) })
+
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: jitDbAccessKeys.members(projectRef) }),
+        queryClient.invalidateQueries({ queryKey: jitDbAccessKeys.status(projectRef) }),
+      ])
+
       await onSuccess?.(data, variables, context, mutationContext)
     },
     async onError(data, variables, context, mutationContext) {

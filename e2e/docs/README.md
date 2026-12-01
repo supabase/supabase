@@ -3,9 +3,12 @@
 This guide explains how to run Playwright end-to-end checks against docs pages
 this repo owns.
 
-Use this suite when you change guides, troubleshooting entries, or shared
+Use this suite when you change guides or shared
 partials under `apps/docs/content`. It loads each in-scope page, checks that the
-article renders, and verifies that docs-owned links in the article resolve.
+article renders, and verifies that docs-owned links in the article resolve. For
+links with an anchor, it also checks that the target page's article has an element
+with that `id` or an `a[name]` with that value, including same-page `#anchor`
+links.
 
 This page covers:
 
@@ -108,25 +111,17 @@ paths.
 
 ### Run every in-scope page
 
-To test every guide and troubleshooting entry instead of a changed-files scope
+To test every guide instead of a changed-files scope
 — for example, a periodic full-site check — run:
 
 ```bash
 PLAYWRIGHT_BASE_URL=https://supabase.com pnpm e2e:docs:all
 ```
 
-This ignores `DOCS_E2E_PAGE_PATHS` and the 20-page cap described in
-[Limits](#limits), and tests every page listed by
-`pnpm -C e2e/docs resolve-docs-scope` across the whole `guides` and
-`troubleshooting` trees — several hundred pages as of this writing. `--all`
-runs also default to `--max-failures=0`, so a full run isn't cut short by
-`playwright.config.ts`'s global `maxFailures: 3`. Expect a long run: the suite
-runs one worker by default, so pass `--workers` to parallelize it, for
-example:
-
-```bash
-PLAYWRIGHT_BASE_URL=https://supabase.com pnpm e2e:docs:all -- --workers=4
-```
+This ignores `DOCS_E2E_PAGE_PATHS` and tests every page listed by
+`pnpm -C e2e/docs resolve-docs-scope` across the whole `guides`
+tree — several hundred pages as of this writing. Expect a long run. A list that
+long runs on three workers, and `--workers` overrides that.
 
 Run this against a deployed site, not the local dev server — see
 [Local docs server](#local-docs-server) for why local runs are unreliable for
@@ -136,11 +131,10 @@ pages linking into reference docs or server-side auth guides.
 
 ### In scope
 
-| Changed path                                 | Behavior                                                 |
-| -------------------------------------------- | -------------------------------------------------------- |
-| `apps/docs/content/guides/**/*.mdx`          | Test `/docs/guides/<slug>`, excluding federated sections |
-| `apps/docs/content/troubleshooting/**/*.mdx` | Test `/docs/guides/troubleshooting/<slug>`               |
-| `apps/docs/content/_partials/**`             | Test owned pages that include that partial               |
+| Changed path                        | Behavior                                                 |
+| ----------------------------------- | -------------------------------------------------------- |
+| `apps/docs/content/guides/**/*.mdx` | Test `/docs/guides/<slug>`, excluding federated sections |
+| `apps/docs/content/_partials/**`    | Test owned pages that include that partial               |
 
 ### Out of scope
 
@@ -148,14 +142,14 @@ pages linking into reference docs or server-side auth guides.
   `ai/python`, `deployment/terraform`, `deployment/ci`
 - Reference docs under `/docs/reference`
 - Non-docs routes such as `/dashboard` and `/ui`, which the link checker skips
+- Guides that the nav disables, listed in `NAV_DISABLED_PAGES` in
+  `utils/resolve-docs-scope.ts`, because their HTML page returns 404
 
 ### Limits
 
-Resolved scope is capped at 20 pages so a widely shared partial cannot explode
-runtime. If a change resolves to more pages than that, only the first 20 in
-sorted order are tested and the rest are silently dropped from that run. To
-test beyond the cap, use `pnpm e2e:docs:all` instead of raising it. See
-[Run every in-scope page](#run-every-in-scope-page).
+The suite tests every in-scope page, with no cap, and doesn't stop early on
+failures, so a run reports every page with a broken link. Past 20 pages it runs
+on three workers instead of one.
 
 To inspect the resolved list without running Playwright, replicate the same
 scope `pnpm e2e:docs` uses by default: commits since `origin/master`, plus
@@ -172,7 +166,8 @@ staged and unstaged working-tree changes.
 ## Accessibility scans
 
 The `@a11y`-tagged test scans each in-scope page for WCAG 2.1 A/AA violations using
-`@axe-core/playwright`, limited to the main article.
+`@axe-core/playwright`, limited to the main article. The scans are slow, so CI
+runs skip them.
 
 ```bash
 PLAYWRIGHT_BASE_URL=https://supabase.com pnpm e2e:docs:a11y
@@ -208,14 +203,17 @@ navigation, focus management, and screen reader behavior need manual testing.
 The workflow at `.github/workflows/docs-e2e.yml` runs on pull requests that touch
 owned docs content, partials, or `e2e/docs`.
 
-1. Diff the pull request against its base branch and resolve in-scope page paths.
-2. Skip Playwright when nothing in scope changed.
-3. When `apps/docs` changed, wait for the Vercel docs preview and set
+1. When `e2e/docs` or `e2e/shared` changed, run the harness unit tests
+   (`pnpm -C e2e/docs test`).
+2. Diff the pull request against its base branch and resolve in-scope page paths.
+3. Skip Playwright when nothing in scope changed.
+4. When `apps/docs` changed, wait for the Vercel docs preview and set
    `PLAYWRIGHT_BASE_URL` to that preview. If Vercel skipped the head commit's
    build as not affected, the newest ready preview from an earlier commit of the
    pull request is used instead. When no preview resolves, skip rather than test
    against production.
-4. Run the suite with `DOCS_E2E_PAGE_PATHS` set to the resolved list.
+5. Run the suite with `DOCS_E2E_PAGE_PATHS` set to the resolved list, without the
+   `@a11y` accessibility scans.
 
 Draft pull requests stay skipped until you mark them ready for review. Manual
 `workflow_dispatch` runs require a `page_paths` input and accept an optional

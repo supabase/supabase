@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import {
   GUIDE_LIST_COMPONENT,
   GUIDE_LIST_COMPONENT_PAGES,
+  resolveAllDocsPages,
   resolveDocsScope,
 } from './resolve-docs-scope.ts'
 
@@ -28,4 +29,47 @@ test('ignores unrelated docs component changes', async () => {
 
   assert.deepEqual(result.pages, [])
   assert.equal(result.skip, true)
+})
+
+test('skips a guide that the navigation disables', async () => {
+  const result = await resolveDocsScope({
+    changedFiles: [
+      'apps/docs/content/guides/ai-tools/agent-feedback.mdx',
+      'apps/docs/content/guides/ai-tools/mcp.mdx',
+    ],
+    repoRoot,
+  })
+
+  assert.deepEqual(result.pages, ['/docs/guides/ai-tools/mcp'])
+})
+
+test('excludes a guide that the navigation disables from the full run', async () => {
+  const pages = await resolveAllDocsPages(repoRoot)
+
+  assert.ok(pages.includes('/docs/guides/ai-tools/mcp'))
+  assert.ok(!pages.includes('/docs/guides/ai-tools/agent-feedback'))
+})
+
+test('keeps every page in a large change', async () => {
+  const changedFiles = Array.from(
+    { length: 82 },
+    (_, i) => `apps/docs/content/guides/ai-tools/page-${String(i).padStart(2, '0')}.mdx`
+  )
+
+  const result = await resolveDocsScope({ changedFiles, repoRoot })
+
+  assert.equal(result.pages.length, 82)
+  assert.deepEqual(result.pages, [...result.pages].sort())
+})
+
+test('keeps the pages a guide list component change requires alongside the changed pages', async () => {
+  const result = await resolveDocsScope({
+    changedFiles: [GUIDE_LIST_COMPONENT, 'apps/docs/content/guides/ai-tools/mcp.mdx'],
+    repoRoot,
+  })
+
+  assert.deepEqual(
+    result.pages,
+    [...GUIDE_LIST_COMPONENT_PAGES, '/docs/guides/ai-tools/mcp'].sort()
+  )
 })

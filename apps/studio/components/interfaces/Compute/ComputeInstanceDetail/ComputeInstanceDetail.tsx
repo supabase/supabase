@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ContainerIcon, PackageIcon } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsStringEnum, useQueryState } from 'nuqs'
 import {
   BreadcrumbItem,
@@ -28,6 +28,10 @@ import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { ComputeInstanceStatePill } from '../ComputeInstanceStatePill'
 import { RuntimeBadge } from '../RuntimeBadge'
+import {
+  ComputeInstanceDetailSkeleton,
+  ComputeInstanceOverviewTabSkeleton,
+} from './ComputeInstanceDetailSkeleton'
 import { ComputeInstanceLogsTab } from './ComputeInstanceLogsTab'
 import { ComputeInstanceOverviewTab } from './ComputeInstanceOverviewTab'
 import { AlertError } from '@/components/ui/AlertError'
@@ -69,7 +73,14 @@ export const ComputeInstanceDetail = () => {
   } = useQuery(computeInstanceQueryOptions({ projectRef, name: instanceName }))
 
   if (!projectRef) return null
-  if (isPending) return <GenericSkeletonLoader className="p-6" />
+  if (isPending) {
+    return (
+      <ComputeInstanceDetailSkeleton>
+        {tab === 'overview' && <ComputeInstanceOverviewTabSkeleton />}
+        {tab !== 'overview' && <GenericSkeletonLoader className="p-4" />}
+      </ComputeInstanceDetailSkeleton>
+    )
+  }
   if (isError) return <AlertError error={error} subject="Failed to retrieve instance" />
 
   if (!instance) {
@@ -79,7 +90,9 @@ export const ComputeInstanceDetail = () => {
           Instance "{instanceName}" does not exist in this project
         </p>
         <Button asChild>
-          <Link href={`/project/${projectRef}/compute`}>Back to {PRODUCT_NAME}</Link>
+          <Link to="/project/$ref/compute" params={{ ref: projectRef ?? '_' }}>
+            Back to {PRODUCT_NAME}
+          </Link>
         </Button>
       </div>
     )
@@ -93,7 +106,9 @@ export const ComputeInstanceDetail = () => {
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
-              <Link href={`/project/${projectRef}/compute`}>{PRODUCT_NAME}</Link>
+              <Link to="/project/$ref/compute" params={{ ref: projectRef ?? '_' }}>
+                {PRODUCT_NAME}
+              </Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
