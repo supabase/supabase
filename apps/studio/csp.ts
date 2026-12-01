@@ -58,6 +58,7 @@ const STRIPE_NETWORK_URL = 'https://*.stripe.network'
 const CLOUDFLARE_URL = 'https://www.cloudflare.com'
 const VERCEL_URL = 'https://vercel.com'
 const VERCEL_INSIGHTS_URL = 'https://*.vercel-insights.com'
+const METRICS_URL = 'https://misc-functions.vercel.app'
 const GITHUB_URL = 'https://github.com'
 const GITHUB_API_URL = 'https://api.github.com'
 const GITHUB_USER_CONTENT_URL = 'https://raw.githubusercontent.com'
@@ -212,6 +213,7 @@ export function getCSP() {
       : []),
     PUSHER_URL_WS,
     SENTRY_URL,
+    METRICS_URL,
   ].join(' ')
 
   const cspDirectives = [

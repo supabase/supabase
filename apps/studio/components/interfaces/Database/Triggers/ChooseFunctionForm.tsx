@@ -1,9 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link as RouterLink } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { map as lodashMap, uniqBy } from 'lodash'
 import { HelpCircleIcon, TerminalIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger, Button, SidePanel } from 'ui'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
 
@@ -75,12 +74,9 @@ export const ChooseFunctionForm = ({ visible, onChange, setVisible }: ChooseFunc
               description="You will need to create a trigger function before you can add it to your trigger."
             >
               <Button asChild variant="default">
-                <RouterLink
-                  to="/project/$ref/database/functions"
-                  params={{ ref: project?.ref ?? '' }}
-                >
+                <Link to="/project/$ref/database/functions" params={{ ref: project?.ref ?? '' }}>
                   Create a trigger function
-                </RouterLink>
+                </Link>
               </Button>
             </EmptyStatePresentational>
           </div>
@@ -101,7 +97,9 @@ const NoticeBox = () => {
         description={`You can make functions by using the Database Functions`}
         button={
           <Button asChild>
-            <Link href={`/project/${ref}/database/functions`}>Go to Functions</Link>
+            <Link to="/project/$ref/database/functions" params={{ ref: ref ?? '_' }}>
+              Go to Functions
+            </Link>
           </Button>
         }
       />
