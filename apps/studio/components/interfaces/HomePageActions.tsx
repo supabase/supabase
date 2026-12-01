@@ -1,4 +1,4 @@
-import { keepPreviousData } from '@tanstack/react-query'
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
@@ -7,6 +7,7 @@ import { parseAsArrayOf, parseAsString, parseAsStringLiteral, useQueryState } fr
 import { useEffect, useRef } from 'react'
 import { Button, ToggleGroup, ToggleGroupItem, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
+import { useDebouncedCallback } from 'use-debounce'
 
 import { FilterPopover } from '../ui/FilterPopover'
 import { SortDropdown } from '../ui/SortDropdown'
@@ -15,13 +16,25 @@ import {
   type ProjectListSort,
 } from '@/components/interfaces/Home/ProjectList/ProjectListSort.utils'
 import { Shortcut } from '@/components/ui/Shortcut'
-import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
+import { projectKeys } from '@/data/projects/keys'
+import {
+  getOrganizationProjects,
+  useOrgProjectsInfiniteQuery,
+} from '@/data/projects/org-projects-infinite-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { PROJECT_STATUS } from '@/lib/constants'
 import { onSearchInputEscape } from '@/lib/keyboard'
+import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
+
+const SEARCH_DEBOUNCE_MS = 500
+
+const STATUS_TRACKING_VALUES: Record<string, 'active' | 'paused'> = {
+  [PROJECT_STATUS.ACTIVE_HEALTHY]: 'active',
+  [PROJECT_STATUS.INACTIVE]: 'paused',
+}
 
 interface HomePageActionsProps {
   slug?: string
@@ -31,11 +44,13 @@ interface HomePageActionsProps {
 export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePageActionsProps) => {
   const { slug: urlSlug } = useParams()
   const navigate = useNavigate()
+  const track = useTrack()
+  const queryClient = useQueryClient()
   const projectCreationEnabled = useIsFeatureEnabled('projects:create')
 
   const slug = _slug ?? urlSlug
   const [search, setSearch] = useQueryState('search', parseAsString.withDefault(''))
-  const debouncedSearch = useDebounce(search, 500)
+  const debouncedSearch = useDebounce(search, SEARCH_DEBOUNCE_MS)
   const [filterStatus, setFilterStatus] = useQueryState(
     'status',
     parseAsArrayOf(parseAsString, ',').withDefault([])
@@ -64,6 +79,56 @@ export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePag
 
   const searchInputRef = useRef<HTMLInputElement>(null)
 
+  // Waits for the same debounce as the query, then reads the result count from that query's cache
+  // entry (same key as the list query, so fetchInfiniteQuery reuses its in-flight request). Skips empty searches and never sends
+  // the search text.
+  const trackSearch = useDebouncedCallback(async (value: string) => {
+    if (value.length === 0) return
+    try {
+      const statuses = filterStatus
+      const data = await queryClient.fetchInfiniteQuery({
+        queryKey: projectKeys.infiniteListByOrg(slug, { sort, search: value, statuses, refs: [] }),
+        queryFn: ({ signal, pageParam }) =>
+          getOrganizationProjects({ slug, page: pageParam, sort, search: value, statuses }, signal),
+        initialPageParam: 0,
+        staleTime: 30 * 60 * 1000,
+      })
+      const projectCount = data.pages[0]?.pagination?.count
+      if (projectCount !== undefined) {
+        track('org_projects_filter_applied', { filterType: 'search', projectCount })
+      }
+    } catch {
+      // No result count to report when the search request failed
+    }
+  }, SEARCH_DEBOUNCE_MS)
+
+  const handleSearchChange = (value: string) => {
+    setSearch(value)
+    if (value.length === 0) trackSearch.cancel()
+    else trackSearch(value)
+  }
+
+  const handleSaveStatusFilter = (options: string[]) => {
+    setFilterStatusStorage(options)
+    const hasChanged =
+      options.length !== filterStatus.length || options.some((x, i) => x !== filterStatus[i])
+    if (!hasChanged) return
+    track('org_projects_filter_applied', {
+      filterType: 'status',
+      statuses: options.flatMap((x) => STATUS_TRACKING_VALUES[x] ?? []),
+    })
+  }
+
+  const handleSortChange = (value: ProjectListSort) => {
+    setSortStorage(value)
+    if (value !== sort) track('org_projects_filter_applied', { filterType: 'sort', sort: value })
+  }
+
+  const handleViewModeChange = (value: 'grid' | 'table') => {
+    setViewMode(value)
+    if (value !== viewMode) track('org_projects_view_mode_updated', { viewMode: value })
+  }
+
   useShortcut(SHORTCUT_IDS.ORG_PROJECTS_SEARCH, () => {
     searchInputRef.current?.focus()
   })
@@ -86,8 +151,8 @@ export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePag
           size="tiny"
           className="w-full sm:w-32 md:w-64"
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          onKeyDown={onSearchInputEscape(search, (v) => setSearch(v))}
+          onChange={(event) => handleSearchChange(event.target.value)}
+          onKeyDown={onSearchInputEscape(search, handleSearchChange)}
           actions={[
             search && (
               <Button
@@ -95,7 +160,7 @@ export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePag
                 size="tiny"
                 variant="text"
                 icon={<XIcon />}
-                onClick={() => setSearch('')}
+                onClick={() => handleSearchChange('')}
                 className="p-0 h-5 w-5"
                 aria-label="Clear"
               />
@@ -116,7 +181,7 @@ export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePag
             activeOptions={filterStatus}
             valueKey="key"
             labelKey="label"
-            onSaveFilters={(options) => setFilterStatusStorage(options)}
+            onSaveFilters={handleSaveStatusFilter}
           />
 
           <SortDropdown
@@ -125,7 +190,7 @@ export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePag
               { label: 'creation date', value: 'created' },
             ]}
             value={sort}
-            setValue={(val) => setSortStorage(val as ProjectListSort)}
+            setValue={(val) => handleSortChange(val as ProjectListSort)}
           />
 
           {isFetchingProjects && <Loader2Icon className="animate-spin" size={14} />}
@@ -133,12 +198,12 @@ export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePag
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
-        {viewMode && setViewMode && (
+        {viewMode && (
           <ToggleGroup
             type="single"
             size="sm"
             value={viewMode}
-            onValueChange={(value) => value && setViewMode(value as 'grid' | 'table')}
+            onValueChange={(value) => value && handleViewModeChange(value as 'grid' | 'table')}
           >
             <Tooltip>
               <TooltipTrigger asChild>
