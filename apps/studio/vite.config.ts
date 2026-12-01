@@ -769,10 +769,6 @@ export default defineConfig(({ command, mode }) => {
         // `server.ts` is TanStack Start's SSR entry, not a Nitro entry;
         // without this Nitro's scan picks it up as both and warns.
         serverEntry: false,
-        // Nitro bundles dependencies. libpg-query's emscripten glue reads
-        // `__dirname` and loads its `.wasm` from disk, so keep it external
-        // and fully copied (`*`).
-        traceDeps: ['libpg-query*'],
         vercel: {
           // Content-addressed chunks under `/_vercel/immutable/`, shared
           // across deployments, so a tab opened before a redeploy keeps

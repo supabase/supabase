@@ -41,7 +41,6 @@ import { Route as ApiGetDeploymentCommitRouteImport } from './routes/api/get-dep
 import { Route as ApiGetIpAddressRouteImport } from './routes/api/get-ip-address'
 import { Route as ApiGetS3KeysRouteImport } from './routes/api/get-s3-keys'
 import { Route as ApiGetUtcTimeRouteImport } from './routes/api/get-utc-time'
-import { Route as ApiParseQueryRouteImport } from './routes/api/parse-query'
 import { Route as ApiScopedAccessTokenPermissionsRouteImport } from './routes/api/scoped-access-token-permissions'
 import { Route as ApiStatusPageRouteImport } from './routes/api/status-page'
 import { Route as IntegrationsVercelRouteImport } from './routes/integrations/vercel'
@@ -61,7 +60,6 @@ import { Route as AppSupportLinkRouteImport } from './routes/_app/support/link'
 import { Route as AppSupportNewRouteImport } from './routes/_app/support/new'
 import { Route as AuthCliLoginRouteImport } from './routes/_auth/cli/login'
 import { Route as ApiAiDocsRouteImport } from './routes/api/ai/docs'
-import { Route as ApiConnectIndexRouteImport } from './routes/api/connect/index'
 import { Route as ApiContentGraphqlRouteImport } from './routes/api/content/graphql'
 import { Route as ApiEdgeFunctionsTestRouteImport } from './routes/api/edge-functions/test'
 import { Route as ApiIntegrationsStripeSyncRouteImport } from './routes/api/integrations/stripe-sync'
@@ -499,11 +497,6 @@ const ApiGetUtcTimeRoute = ApiGetUtcTimeRouteImport.update({
   path: '/api/get-utc-time',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiParseQueryRoute = ApiParseQueryRouteImport.update({
-  id: '/api/parse-query',
-  path: '/api/parse-query',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiScopedAccessTokenPermissionsRoute =
   ApiScopedAccessTokenPermissionsRouteImport.update({
     id: '/api/scoped-access-token-permissions',
@@ -598,11 +591,6 @@ const AuthCliLoginRoute = AuthCliLoginRouteImport.update({
 const ApiAiDocsRoute = ApiAiDocsRouteImport.update({
   id: '/api/ai/docs',
   path: '/api/ai/docs',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiConnectIndexRoute = ApiConnectIndexRouteImport.update({
-  id: '/api/connect/',
-  path: '/api/connect/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiContentGraphqlRoute = ApiContentGraphqlRouteImport.update({
@@ -2202,7 +2190,6 @@ export interface FileRoutesByFullPath {
   '/api/get-ip-address': typeof ApiGetIpAddressRoute
   '/api/get-s3-keys': typeof ApiGetS3KeysRoute
   '/api/get-utc-time': typeof ApiGetUtcTimeRoute
-  '/api/parse-query': typeof ApiParseQueryRoute
   '/api/scoped-access-token-permissions': typeof ApiScopedAccessTokenPermissionsRoute
   '/api/status-page': typeof ApiStatusPageRoute
   '/integrations/vercel': typeof IntegrationsVercelRouteWithChildren
@@ -2247,7 +2234,6 @@ export interface FileRoutesByFullPath {
   '/project/_/$': typeof ProjectChar91_Char93SplatRoute
   '/new/': typeof AppNewIndexRoute
   '/org/': typeof AppOrgIndexRoute
-  '/api/connect/': typeof ApiConnectIndexRoute
   '/api/mcp/': typeof ApiMcpIndexRoute
   '/project/$ref/': typeof ProjectRefIndexRoute
   '/account/tokens/scoped': typeof AppAccountTokensScopedRoute
@@ -2529,7 +2515,6 @@ export interface FileRoutesByTo {
   '/api/get-ip-address': typeof ApiGetIpAddressRoute
   '/api/get-s3-keys': typeof ApiGetS3KeysRoute
   '/api/get-utc-time': typeof ApiGetUtcTimeRoute
-  '/api/parse-query': typeof ApiParseQueryRoute
   '/api/scoped-access-token-permissions': typeof ApiScopedAccessTokenPermissionsRoute
   '/api/status-page': typeof ApiStatusPageRoute
   '/integrations/vercel': typeof IntegrationsVercelRouteWithChildren
@@ -2563,7 +2548,6 @@ export interface FileRoutesByTo {
   '/project/_/$': typeof ProjectChar91_Char93SplatRoute
   '/new': typeof AppNewIndexRoute
   '/org': typeof AppOrgIndexRoute
-  '/api/connect': typeof ApiConnectIndexRoute
   '/api/mcp': typeof ApiMcpIndexRoute
   '/project/$ref': typeof ProjectRefIndexRoute
   '/account/tokens/scoped': typeof AppAccountTokensScopedRoute
@@ -2845,7 +2829,6 @@ export interface FileRoutesById {
   '/api/get-ip-address': typeof ApiGetIpAddressRoute
   '/api/get-s3-keys': typeof ApiGetS3KeysRoute
   '/api/get-utc-time': typeof ApiGetUtcTimeRoute
-  '/api/parse-query': typeof ApiParseQueryRoute
   '/api/scoped-access-token-permissions': typeof ApiScopedAccessTokenPermissionsRoute
   '/api/status-page': typeof ApiStatusPageRoute
   '/integrations/vercel': typeof IntegrationsVercelRouteWithChildren
@@ -2890,7 +2873,6 @@ export interface FileRoutesById {
   '/project/_/$': typeof ProjectChar91_Char93SplatRoute
   '/_app/new/': typeof AppNewIndexRoute
   '/_app/org/': typeof AppOrgIndexRoute
-  '/api/connect/': typeof ApiConnectIndexRoute
   '/api/mcp/': typeof ApiMcpIndexRoute
   '/project/$ref/': typeof ProjectRefIndexRoute
   '/_app/account/tokens/scoped': typeof AppAccountTokensScopedRoute
@@ -3175,7 +3157,6 @@ export interface FileRouteTypes {
     | '/api/get-ip-address'
     | '/api/get-s3-keys'
     | '/api/get-utc-time'
-    | '/api/parse-query'
     | '/api/scoped-access-token-permissions'
     | '/api/status-page'
     | '/integrations/vercel'
@@ -3220,7 +3201,6 @@ export interface FileRouteTypes {
     | '/project/_/$'
     | '/new/'
     | '/org/'
-    | '/api/connect/'
     | '/api/mcp/'
     | '/project/$ref/'
     | '/account/tokens/scoped'
@@ -3502,7 +3482,6 @@ export interface FileRouteTypes {
     | '/api/get-ip-address'
     | '/api/get-s3-keys'
     | '/api/get-utc-time'
-    | '/api/parse-query'
     | '/api/scoped-access-token-permissions'
     | '/api/status-page'
     | '/integrations/vercel'
@@ -3536,7 +3515,6 @@ export interface FileRouteTypes {
     | '/project/_/$'
     | '/new'
     | '/org'
-    | '/api/connect'
     | '/api/mcp'
     | '/project/$ref'
     | '/account/tokens/scoped'
@@ -3817,7 +3795,6 @@ export interface FileRouteTypes {
     | '/api/get-ip-address'
     | '/api/get-s3-keys'
     | '/api/get-utc-time'
-    | '/api/parse-query'
     | '/api/scoped-access-token-permissions'
     | '/api/status-page'
     | '/integrations/vercel'
@@ -3862,7 +3839,6 @@ export interface FileRouteTypes {
     | '/project/_/$'
     | '/_app/new/'
     | '/_app/org/'
-    | '/api/connect/'
     | '/api/mcp/'
     | '/project/$ref/'
     | '/_app/account/tokens/scoped'
@@ -4136,7 +4112,6 @@ export interface RootRouteChildren {
   ApiGetIpAddressRoute: typeof ApiGetIpAddressRoute
   ApiGetS3KeysRoute: typeof ApiGetS3KeysRoute
   ApiGetUtcTimeRoute: typeof ApiGetUtcTimeRoute
-  ApiParseQueryRoute: typeof ApiParseQueryRoute
   ApiScopedAccessTokenPermissionsRoute: typeof ApiScopedAccessTokenPermissionsRoute
   ApiStatusPageRoute: typeof ApiStatusPageRoute
   IntegrationsVercelRoute: typeof IntegrationsVercelRouteWithChildren
@@ -4152,7 +4127,6 @@ export interface RootRouteChildren {
   ApiIntegrationsStripeSyncRoute: typeof ApiIntegrationsStripeSyncRoute
   ApiPlatformDeploymentModeRoute: typeof ApiPlatformDeploymentModeRoute
   IntegrationsGithubAuthorizeRoute: typeof IntegrationsGithubAuthorizeRoute
-  ApiConnectIndexRoute: typeof ApiConnectIndexRoute
   ApiMcpIndexRoute: typeof ApiMcpIndexRoute
   ApiAiCodeCompleteRoute: typeof ApiAiCodeCompleteRoute
   ApiAiFeedbackClassifyRoute: typeof ApiAiFeedbackClassifyRoute
@@ -4466,13 +4440,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGetUtcTimeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/parse-query': {
-      id: '/api/parse-query'
-      path: '/api/parse-query'
-      fullPath: '/api/parse-query'
-      preLoaderRoute: typeof ApiParseQueryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/scoped-access-token-permissions': {
       id: '/api/scoped-access-token-permissions'
       path: '/api/scoped-access-token-permissions'
@@ -4604,13 +4571,6 @@ declare module '@tanstack/react-router' {
       path: '/api/ai/docs'
       fullPath: '/api/ai/docs'
       preLoaderRoute: typeof ApiAiDocsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/connect/': {
-      id: '/api/connect/'
-      path: '/api/connect'
-      fullPath: '/api/connect/'
-      preLoaderRoute: typeof ApiConnectIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/content/graphql': {
@@ -7318,7 +7278,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiGetIpAddressRoute: ApiGetIpAddressRoute,
   ApiGetS3KeysRoute: ApiGetS3KeysRoute,
   ApiGetUtcTimeRoute: ApiGetUtcTimeRoute,
-  ApiParseQueryRoute: ApiParseQueryRoute,
   ApiScopedAccessTokenPermissionsRoute: ApiScopedAccessTokenPermissionsRoute,
   ApiStatusPageRoute: ApiStatusPageRoute,
   IntegrationsVercelRoute: IntegrationsVercelRouteWithChildren,
@@ -7334,7 +7293,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiIntegrationsStripeSyncRoute: ApiIntegrationsStripeSyncRoute,
   ApiPlatformDeploymentModeRoute: ApiPlatformDeploymentModeRoute,
   IntegrationsGithubAuthorizeRoute: IntegrationsGithubAuthorizeRoute,
-  ApiConnectIndexRoute: ApiConnectIndexRoute,
   ApiMcpIndexRoute: ApiMcpIndexRoute,
   ApiAiCodeCompleteRoute: ApiAiCodeCompleteRoute,
   ApiAiFeedbackClassifyRoute: ApiAiFeedbackClassifyRoute,
