@@ -110,6 +110,10 @@ Next.js static page rendering can cache user metadata and serve it to other anon
 
 </Admonition>
 
+## Convert an anonymous user to a permanent user [#convert-an-anonymous-user-to-a-permanent-user]
+
+To convert an anonymous user, see [Convert an anonymous user](/docs/guides/auth/auth-anonymous/convert).
+
 ## Abuse prevention and rate limits
 
 Because anonymous users are stored in your database, bad actors can abuse the endpoint to inflate your [database size](/docs/guides/platform/database-size). [Enable invisible CAPTCHA or Cloudflare Turnstile](/docs/guides/auth/auth-captcha) to prevent abuse of anonymous sign-ins. Anonymous sign-ins have an IP-based rate limit of 30 requests per hour, which you can change in the [dashboard](/dashboard/project/_/auth/rate-limits). For every rate limit, see [Rate limiting, resource allocation, and abuse prevention](/docs/guides/deployment/going-into-prod#rate-limiting-resource-allocation--abuse-prevention).

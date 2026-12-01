@@ -231,7 +231,12 @@ Data conflicts can arise when an anonymous user becomes a permanent user. For ex
 
 To link an anonymous user to an existing account instead of creating a new permanent account, handle the conflicts yourself. A general approach:
 
-```javascript
+```js
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient('https://your-project-id.supabase.co', 'sb_publishable_...')
+
+// ---cut---
 // 1. Get the current session and verify the user is anonymous
 const { data: anonData, error: anonError } = await supabase.auth.getSession()
 
