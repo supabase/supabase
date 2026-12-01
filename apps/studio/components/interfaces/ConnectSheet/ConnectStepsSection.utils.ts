@@ -1,6 +1,30 @@
+import type { ConnectionStringCopiedEvent } from 'common/telemetry-constants'
+
+import { FRAMEWORKS, MOBILES, ORMS } from './Connect.constants'
 import type { ConnectMode, ConnectState } from './Connect.types'
 
 type FieldValue = ConnectState[string]
+
+export function getSnippetCopyProperties(
+  state: ConnectState
+): ConnectionStringCopiedEvent['properties'] | undefined {
+  if (state.mode === 'orm') {
+    const orm = ORMS.find((item) => item.key === state.orm)
+    return { connectionTab: 'ORMs', selectedItem: orm?.label, source: 'studio' }
+  }
+
+  if (state.mode !== 'framework') return undefined
+
+  const mobile = MOBILES.find((item) => item.key === state.framework)
+  const framework = mobile ?? FRAMEWORKS.find((item) => item.key === state.framework)
+  return {
+    connectionTab: mobile ? 'Mobile Frameworks' : 'App Frameworks',
+    selectedItem: framework?.label,
+    connectionType: 'Framework snippet',
+    lang: String(state.library ?? 'unknown'),
+    source: 'studio',
+  }
+}
 
 /**
  * Resolves a content path template by replacing {{key}} placeholders with state values.

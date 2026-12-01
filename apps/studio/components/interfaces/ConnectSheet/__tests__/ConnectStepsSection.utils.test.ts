@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import type { ConnectMode, ConnectState } from '../Connect.types'
 import {
+  getSnippetCopyProperties,
   resolveContentPath,
   shouldFetchDataApiConfig,
   shouldShowDataApiDisabledWarning,
@@ -15,6 +16,45 @@ const MCP_WITH_DATABASE_TOOLS = {
   mode: 'mcp' as const,
   mcpFeatures: ['database'],
 }
+
+describe('getSnippetCopyProperties', () => {
+  test('describes an app framework snippet copy', () => {
+    expect(
+      getSnippetCopyProperties({ mode: 'framework', framework: 'nextjs', library: 'supabasejs' })
+    ).toEqual({
+      connectionTab: 'App Frameworks',
+      selectedItem: 'Next.js',
+      connectionType: 'Framework snippet',
+      lang: 'supabasejs',
+      source: 'studio',
+    })
+  })
+
+  test('describes a mobile framework snippet copy', () => {
+    expect(
+      getSnippetCopyProperties({
+        mode: 'framework',
+        framework: 'flutter',
+        library: 'supabaseflutter',
+      })
+    ).toMatchObject({ connectionTab: 'Mobile Frameworks', selectedItem: 'Flutter' })
+  })
+
+  test('describes an ORM snippet copy', () => {
+    expect(getSnippetCopyProperties({ mode: 'orm', orm: 'prisma' })).toEqual({
+      connectionTab: 'ORMs',
+      selectedItem: 'Prisma',
+      source: 'studio',
+    })
+  })
+
+  test.each(['direct', 'mcp', 'server', 'warehouse'] as const)(
+    'returns undefined for %s mode',
+    (mode) => {
+      expect(getSnippetCopyProperties({ mode })).toBeUndefined()
+    }
+  )
+})
 
 describe('shouldFetchDataApiConfig', () => {
   test('returns true for framework mode', () => {

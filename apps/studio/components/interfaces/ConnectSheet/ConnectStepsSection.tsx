@@ -11,6 +11,7 @@ import {
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
+import { CopyCallbackContext } from 'ui-patterns/SimpleCodeBlock/SimpleCodeBlock'
 
 import type {
   ConnectionStringPooler,
@@ -22,6 +23,7 @@ import type {
 } from './Connect.types'
 import { ConnectSheetStep } from './ConnectSheetStep'
 import {
+  getSnippetCopyProperties,
   resolveContentPath,
   shouldFetchDataApiConfig,
   shouldShowDataApiDisabledWarning,
@@ -45,6 +47,7 @@ import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useIsAwsCloudProvider, useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 import { pluckObjectFields } from '@/lib/helpers'
+import { useTrack } from '@/lib/telemetry/track'
 
 interface ConnectStepsSectionProps {
   steps: ResolvedStep[]
@@ -214,15 +217,23 @@ function StepContent({
   const filePath = useMemo(() => resolveContentPath(contentId, state), [contentId, state])
   const ContentComponent = getStepContentComponent(filePath)
 
+  const track = useTrack()
+  const snippetCopyProperties = getSnippetCopyProperties(state)
+  const trackSnippetCopy = snippetCopyProperties
+    ? () => track('connection_string_copied', snippetCopyProperties)
+    : undefined
+
   return (
-    <Suspense fallback={stepContentFallback}>
-      <ContentComponent
-        state={state}
-        projectKeys={projectKeys}
-        connectionStringPooler={connectionStringPooler}
-        deploymentMode={deploymentMode}
-      />
-    </Suspense>
+    <CopyCallbackContext.Provider value={trackSnippetCopy}>
+      <Suspense fallback={stepContentFallback}>
+        <ContentComponent
+          state={state}
+          projectKeys={projectKeys}
+          connectionStringPooler={connectionStringPooler}
+          deploymentMode={deploymentMode}
+        />
+      </Suspense>
+    </CopyCallbackContext.Provider>
   )
 }
 
