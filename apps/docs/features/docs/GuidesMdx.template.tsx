@@ -1,5 +1,5 @@
 import Breadcrumbs from '~/components/Breadcrumbs'
-import { GuidesSidebar } from '~/components/GuidesSidebar'
+import { GuidePageLinks, GuidesSidebar } from '~/components/GuidesSidebar'
 import { LayoutSwitchButton } from '~/features/DocsLayout/LayoutSwitchButton'
 import { GuideTocMenu, TocAnchorsProvider } from '~/features/docs/GuidesMdx.client'
 import { MDXRemoteBase } from '~/features/docs/MdxBase'
@@ -167,12 +167,13 @@ const GuideTemplate = ({
             )}
             {children}
 
-            <footer className="mt-16 not-prose flex flex-col items-start gap-6 layout-v2:lg:hidden">
+            <footer className="mt-16 not-prose layout-v2:lg:hidden">
               <a
                 href={editHref}
                 className={cn(
+                  'hidden md:flex layout-v2:hidden',
                   'relative w-fit',
-                  'flex items-center gap-1.5',
+                  'items-center gap-1.5',
                   'text-sm text-tertiary-foreground hover:text-foreground',
                   'transition-colors',
                   'after:absolute after:-inset-y-3 after:inset-x-0'
@@ -183,7 +184,10 @@ const GuideTemplate = ({
                 <IconGitHubSolid size={14} aria-hidden />
                 Edit this page
               </a>
-              <LayoutSwitchButton className="md:hidden md:self-start layout-v2:md:inline-flex" />
+              <div className="flex flex-col md:hidden layout-v2:md:flex">
+                <LayoutSwitchButton className="mb-3 pl-2.5 md:self-start" />
+                <GuidePageLinks editHref={editHref} className="border-t py-2 pl-3" />
+              </div>
             </footer>
           </article>
         </div>
