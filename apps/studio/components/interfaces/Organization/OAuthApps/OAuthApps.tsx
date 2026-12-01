@@ -16,7 +16,7 @@ export const OAuthApps = () => {
   const { hasLoaded } = useFeatureFlags()
   const { mock_scenario } = useParams()
   const showsDatabaseAccessPreview =
-    (import.meta.env.DEV || IS_STAGING_OR_LOCAL) &&
+    (process.env.NODE_ENV === 'development' || IS_STAGING_OR_LOCAL) &&
     mock_scenario === 'trusted_partner_authorized_apps'
   return (
     <>
