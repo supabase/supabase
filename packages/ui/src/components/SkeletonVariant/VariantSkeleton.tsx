@@ -43,6 +43,8 @@ export function VariantSkeleton({ original, className, ref, ...props }: VariantS
       return <DitheredSkeletonGif ref={ref} shine={false} {...shared} />
     case 'hatched':
       return <HatchedSkeleton {...shared} />
+    case 'hatched-drift':
+      return <HatchedSkeleton drift {...shared} />
     case 'hatched-inset':
       return <HatchedSkeleton inset {...shared} />
     case 'lite':

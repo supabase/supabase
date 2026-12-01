@@ -18,6 +18,10 @@ const HatchedSkeletonInset = (props: HTMLAttributes<HTMLDivElement>) => (
   <HatchedSkeleton inset {...props} />
 )
 
+const HatchedSkeletonDrift = (props: HTMLAttributes<HTMLDivElement>) => (
+  <HatchedSkeleton drift {...props} />
+)
+
 const VARIANTS = {
   Canvas: DitheredSkeleton,
   Lite: DitheredSkeletonLite,
@@ -26,6 +30,7 @@ const VARIANTS = {
   Gradient: GradientSkeleton,
   Hatched: HatchedSkeleton,
   'Hatched, inset': HatchedSkeletonInset,
+  'Hatched, drift': HatchedSkeletonDrift,
 }
 
 type Variant = keyof typeof VARIANTS

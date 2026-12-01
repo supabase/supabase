@@ -23,6 +23,11 @@ export const SKELETON_VARIANTS = [
     description: 'Muted block with faint diagonal lines, a hairline ring and a quick sweep.',
   },
   {
+    id: 'hatched-drift',
+    label: 'Hatched drift',
+    description: 'Hatched, with the hairlines sliding continuously to the right.',
+  },
+  {
     id: 'hatched-inset',
     label: 'Hatched inset',
     description: 'Hatched, pressed slightly into the surface.',

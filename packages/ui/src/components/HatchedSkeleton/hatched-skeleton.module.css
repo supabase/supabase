@@ -5,6 +5,7 @@
 
 .root {
   --hs-sweep-duration: 1.8s;
+  --hs-line-gap: 5px;
   --hs-line: color-mix(in oklab, currentColor 5%, transparent);
   /* Light themes brighten towards the page background; dark themes lift towards the foreground. */
   --hs-light-color: var(--background-default);
@@ -14,13 +15,17 @@
    * A hairline ring in the border token gives the block an edge against the page, drawn as an
    * inset shadow so it never changes the skeleton's size. Variants add depth after it.
    */
-  --hs-ring: color-mix(in oklab, var(--border-default) 90%, transparent);
+  --hs-ring: color-mix(in oklab, var(--border-default) 45%, transparent);
   --hs-depth: 0 0 transparent;
 
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background-image: repeating-linear-gradient(-45deg, var(--hs-line) 0 1px, transparent 1px 5px);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--hs-line) 0 1px,
+    transparent 1px var(--hs-line-gap)
+  );
   box-shadow:
     inset 0 0 0 1px var(--hs-ring),
     var(--hs-depth);
@@ -35,26 +40,58 @@
 
 /*
  * Inset: the block reads as pressed slightly into the surface. A soft inner shadow falls from the
- * top edge and a 1px inner light catches the bottom edge. Inset shadows paint above the hairlines
+ * top edge and a diffuse inner light catches the bottom edge. Inset shadows paint above the hairlines
  * and below the sweep, so the light still crosses the recess.
  */
 .inset {
-  --hs-inset-shadow: color-mix(in oklab, currentColor 22%, transparent);
-  --hs-inset-crease: color-mix(in oklab, currentColor 10%, transparent);
-  --hs-inset-light: var(--background-default);
+  --hs-inset-shadow: color-mix(in oklab, currentColor 0.9%, transparent);
+  --hs-inset-crease: color-mix(in oklab, currentColor 0.9%, transparent);
+  --hs-inset-light: color-mix(in oklab, var(--background-default) 0.5%, transparent);
 
   --hs-depth:
-    inset 0 1.5px 3px var(--hs-inset-shadow), inset 0 1px 0 var(--hs-inset-crease),
-    inset 0 -1px 0 var(--hs-inset-light);
+    inset 0 3px 10px -6px var(--hs-inset-shadow), inset 0 1px 2px var(--hs-inset-crease),
+    inset 0 -1px 1px 0px var(--hs-inset-light);
 }
 
 /* In dark themes a darker shade of the page background casts the shadow instead. */
 :global(.dark) .inset,
 :global([data-theme*='dark']) .inset {
   /* The page background is barely darker than the fill here, so the shade is derived from it. */
-  --hs-inset-shadow: oklch(from var(--background-default) calc(l * 0.55) c h);
-  --hs-inset-crease: oklch(from var(--background-default) calc(l * 0.7) c h / 0.8);
-  --hs-inset-light: color-mix(in oklab, currentColor 15%, transparent);
+  --hs-inset-shadow: oklch(from var(--background-default) calc(l * 0.85) c h / 0.5);
+  --hs-inset-crease: oklch(from var(--background-default) calc(l * 0.2) c h / 0.35);
+  --hs-inset-light: color-mix(in oklab, currentColor 5%, transparent);
+}
+
+/*
+ * Drift: the hairlines slide to the right. One cycle travels exactly one stripe period, which is
+ * the gap times sqrt(2) because the stripes run at 45 degrees, so the loop is seamless. The pattern
+ * moves as a transform on a pseudo-element extended one period to the left, so nothing repaints and
+ * no gap opens behind it.
+ */
+.drift {
+  --hs-drift-duration: 3s;
+  --hs-line-shift: calc(var(--hs-line-gap) * 1.4142);
+
+  background-image: none;
+}
+
+.drift::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 calc(-1 * var(--hs-line-shift));
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--hs-line) 0 1px,
+    transparent 1px var(--hs-line-gap)
+  );
+  animation: hs-drift var(--hs-drift-duration) linear infinite;
+}
+
+@keyframes hs-drift {
+  to {
+    transform: translateX(var(--hs-line-shift));
+  }
 }
 
 /* The sweep is a transform on a pseudo-element, so the compositor animates it without repaints. */
@@ -90,5 +127,9 @@
   .root::after {
     animation: none;
     transform: translateX(-100%);
+  }
+
+  .drift::before {
+    animation: none;
   }
 }

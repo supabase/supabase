@@ -7,8 +7,9 @@ import { BAYER_8, hash } from './dither'
 
 const FRAME_INTERVAL_MS = 1000 / 30
 const SWEEP_PERIOD_PX = 1100
-const SWEEP_VELOCITY_PX_PER_MS = 0.42
+const SWEEP_VELOCITY_PX_PER_MS = 0.52
 const COLOR_REFRESH_FRAMES = 30
+const SWEEP_STRENGTH = 0.6
 
 type Renderer = (now: number) => void
 
@@ -77,7 +78,7 @@ export interface DitheredSkeletonProps extends HTMLAttributes<HTMLDivElement> {
 
 export function DitheredSkeleton({
   className,
-  pixelSize = 2,
+  pixelSize = 1.2,
   speed = 1,
   grain = 0,
   ...props
@@ -150,7 +151,7 @@ export function DitheredSkeleton({
           const falloff = distance > 0 ? distance / 70 : distance / 220
           const band = Math.exp(-falloff * falloff)
 
-          const intensity = 0.05 + grain * 0.14 + band * (0.35 + grain * 0.55)
+          const intensity = 0.05 + grain * 0.14 + band * (0.35 + grain * 0.55) * SWEEP_STRENGTH
           const index = (y * width + x) * 4
 
           data[index] = r
@@ -203,7 +204,10 @@ export function DitheredSkeleton({
 
   return (
     <div
-      className={cn('relative overflow-hidden rounded-md bg-muted isolate', className)}
+      className={cn(
+        'relative overflow-hidden rounded-md border border-default/15 bg-muted isolate',
+        className
+      )}
       {...props}
     >
       <canvas
