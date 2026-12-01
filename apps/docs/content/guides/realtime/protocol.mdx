@@ -973,13 +973,19 @@ On public channels, the only error is `payload_size_exceeded`. Private channels 
 
 Note that the JS client (`send()`) resolves to the string `'error'` and does not expose the specific `error` atom to callers. The exception is a `send()` with both `ack` and `persist`: it resolves to the server's `error` code, such as `persistence_unauthorized` or `payload_size_exceeded`.
 
-When `ack` is `true`, a persistence failure replies with one of the following codes in `response.error`:
+When `ack` is `true`, a broadcast sent with `persist` can fail with one of the following codes in `response.error`:
 
-| Error code                 | Description                                                            |
-| -------------------------- | ---------------------------------------------------------------------- |
-| `persistence_unauthorized` | Delivered but not stored: RLS doesn't allow the sender to persist      |
-| `persistence_failed`       | Delivered but not stored: writing to `realtime.messages` failed        |
-| `persistence_invalid_ttl`  | Not delivered or stored: the `persist` value or its `ttl` is not valid |
+| Error code                 | Description                                                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `persistence_unauthorized` | Delivered but not stored: RLS doesn't allow the sender to persist                                             |
+| `persistence_rate_limit`   | Delivered but not stored: the connection sent more persisted messages than its limit, across all its channels |
+| `persistence_buffer_full`  | Delivered but not stored: too many messages or bytes are waiting to be stored for the project                 |
+| `persistence_failed`       | Delivered but not stored: inserting into `realtime.messages` failed                                           |
+| `persistence_unavailable`  | Delivered, may or may not be stored: the pipeline that writes messages isn't running                          |
+| `persistence_timeout`      | Delivered, may still be stored: the write didn't finish within the ack timeout                                |
+| `persistence_invalid_ttl`  | Not delivered or stored: the `persist` value or its `ttl` is not valid                                        |
+
+The server delivers a broadcast before it stores it. If you resend a message after any code except `persistence_invalid_ttl`, subscribers receive it twice.
 
 To allow persistence, create an `insert` policy on `realtime.messages` where `realtime.messages.extension` is `persistence`. See [Realtime Authorization](/docs/guides/realtime/authorization) for how these policies work.
 
