@@ -167,12 +167,13 @@ staged and unstaged working-tree changes.
 
 ## Accessibility scans
 
-The `@a11y`-tagged test scans each in-scope page for WCAG 2.1 A/AA violations using
-`@axe-core/playwright`, limited to the main article. The scans are slow, so Docs
-E2E runs skip them. Instead, the Docs Accessibility Scan workflow
-(`.github/workflows/docs-a11y-scan.yml`) scans every guide on production once a
-day, and a failure posts to the docs alerts channel in Slack. To start it by hand,
-run `gh workflow run docs-a11y-scan.yml`.
+The `@a11y`-tagged test scans each in-scope page with `@axe-core/playwright`. It
+reports WCAG 2.1 A/AA violations in the main article, and fails on the rules in
+`ENFORCED_RULES` in `utils/axe-helpers.ts`, which it checks across the whole page.
+The scans are slow, so Docs E2E runs skip them. Instead, the Docs Accessibility
+Scan workflow (`.github/workflows/docs-a11y-scan.yml`) scans every MDX guide on
+production daily at 05:17 UTC, and a failure posts to the docs alerts channel in
+Slack. To start it by hand, run `gh workflow run docs-a11y-scan.yml`.
 
 ```bash
 PLAYWRIGHT_BASE_URL=https://supabase.com pnpm e2e:docs:a11y

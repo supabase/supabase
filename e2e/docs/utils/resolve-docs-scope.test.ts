@@ -65,6 +65,7 @@ test('skips a guide that redirects out of the docs', async () => {
 test('excludes a guide that redirects out of the docs from the full run', async () => {
   const pages = await resolveAllDocsPages(repoRoot)
 
+  assert.ok(pages.includes('/docs/guides/ai-tools/mcp'))
   assert.ok(!pages.includes('/docs/guides/getting-started/features'))
 })
 
