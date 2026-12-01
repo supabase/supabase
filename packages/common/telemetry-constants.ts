@@ -1341,8 +1341,8 @@ export interface DocsGettingStartedOptionClickedEvent {
 }
 
 /**
- * User switched the docs layout with the layout switch button in the guide right column. A switch
- * keeps the layout over the docs-ia-mvp-v1 flag assignment.
+ * User switched the docs layout with the layout switch button on a guide page. A switch keeps the
+ * layout over the docs-ia-mvp-v1 flag assignment.
  *
  * @group Events
  * @source docs
@@ -1354,6 +1354,11 @@ export interface DocsLayoutUpdatedEvent {
      * Layout the user switched to. option-1 is the new layout, control is the previous layout.
      */
     layoutVariant: 'control' | 'option-1'
+    /**
+     * docs-ia-mvp-v1 variant the user is assigned to. Absent when the user is outside the
+     * experiment or the flags have not loaded.
+     */
+    assignedVariant?: 'control' | 'option-1'
   }
 }
 

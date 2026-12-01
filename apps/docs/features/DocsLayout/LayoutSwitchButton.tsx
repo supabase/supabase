@@ -1,6 +1,6 @@
 'use client'
 
-import { IA_NAV_FLAG, type IaNavVariant } from '~/features/IaNav/constants'
+import { IA_NAV_FLAG, isIaNavVariant, type IaNavVariant } from '~/features/IaNav/constants'
 import { useDocsPathname, useIaNavRouteVariant } from '~/features/IaNav/IaNavRouteProvider'
 import { setLayoutChoice } from '~/features/IaNav/layoutChoice'
 import { useIaNavReady } from '~/features/IaNav/useIaNavReady'
@@ -8,6 +8,7 @@ import { useIaNavVariant } from '~/features/IaNav/useIaNavVariant'
 import { BASE_PATH, IS_PLATFORM } from '~/lib/constants'
 import { supabase } from '~/lib/supabase'
 import { useSendTelemetryEvent } from '~/lib/telemetry'
+import { useFeatureFlags } from 'common'
 import { PanelsTopLeft } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { useRef, useState } from 'react'
@@ -23,6 +24,7 @@ export const LayoutSwitchButton = ({ className }: LayoutSwitchButtonProps) => {
   const variant = useIaNavVariant()
   const isNavReady = useIaNavReady()
   const sendTelemetryEvent = useSendTelemetryEvent()
+  const assignedVariant = useFeatureFlags().posthog[IA_NAV_FLAG]
   const pathname = usePathname() ?? ''
   const routeVariant = useIaNavRouteVariant()
   const docsPathname = useDocsPathname()
@@ -33,7 +35,10 @@ export const LayoutSwitchButton = ({ className }: LayoutSwitchButtonProps) => {
     setLayoutChoice(nextVariant)
     sendTelemetryEvent({
       action: 'docs_layout_updated',
-      properties: { layoutVariant: nextVariant },
+      properties: {
+        layoutVariant: nextVariant,
+        ...(isIaNavVariant(assignedVariant) && { assignedVariant }),
+      },
     })
 
     // a forced url or route keeps its variant over the choice, so only a load of the public page switches

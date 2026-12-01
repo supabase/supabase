@@ -21,6 +21,7 @@ vi.mock('~/lib/telemetry', () => ({ useSendTelemetryEvent: () => sendTelemetryEv
 vi.mock('~/lib/constants', () => ({ IS_PLATFORM: true }))
 vi.mock('~/lib/supabase', () => ({ supabase: () => ({ from: () => ({ insert }) }) }))
 vi.mock('next/navigation', () => ({ usePathname: () => '/guides/database/prisma' }))
+vi.mock('common', () => ({ useFeatureFlags: () => ({ posthog: { 'docs-ia-mvp-v1': 'control' } }) }))
 
 const readLayoutChoice = () => localStorage.getItem(LOCAL_STORAGE_KEYS.DOCS_LAYOUT_CHOICE)
 
@@ -55,7 +56,7 @@ it('switches to the new layout in one click and records the switch', () => {
   expect(readLayoutChoice()).toBe('option-1')
   expect(sendTelemetryEvent).toHaveBeenCalledWith({
     action: 'docs_layout_updated',
-    properties: { layoutVariant: 'option-1' },
+    properties: { layoutVariant: 'option-1', assignedVariant: 'control' },
   })
 })
 
