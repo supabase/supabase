@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { createApiHandlers } from '@/lib/api/apiWrapper'
 import { selfHostedSupabaseAdmin as supabase } from '@/lib/api/self-hosted-admin'
+import { storageErrorResponse } from '@/lib/api/self-hosted/storage'
 
 export const Route = createFileRoute(
   '/api/platform/storage/$ref/vector-buckets/$id/indexes/$indexName'
@@ -13,7 +14,7 @@ export const Route = createFileRoute(
           .from(params.id)
           .deleteIndex(params.indexName)
 
-        if (error) return Response.json({ error: { message: error.message } }, { status: 400 })
+        if (error) return storageErrorResponse(error)
         return Response.json(data)
       },
     }),

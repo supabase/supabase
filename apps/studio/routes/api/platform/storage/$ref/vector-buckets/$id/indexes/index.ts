@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { parseJsonBody } from '@/lib/api/apiHelpers'
 import { createApiHandlers } from '@/lib/api/apiWrapper'
 import { selfHostedSupabaseAdmin as supabase } from '@/lib/api/self-hosted-admin'
+import { storageErrorResponse } from '@/lib/api/self-hosted/storage'
 
 type CreateIndexOptions = Parameters<
   ReturnType<typeof supabase.storage.vectors.from>['createIndex']
@@ -20,7 +21,7 @@ export const Route = createFileRoute('/api/platform/storage/$ref/vector-buckets/
         const bucket = supabase.storage.vectors.from(params.id)
         const { data, error } = await bucket.listIndexes({ maxResults: 100 })
 
-        if (error) return Response.json({ error: { message: error.message } }, { status: 500 })
+        if (error) return storageErrorResponse(error, 500)
 
         const indexes = await Promise.all(
           data.indexes.map(async ({ indexName }) => (await bucket.getIndex(indexName)).data?.index)
@@ -39,7 +40,7 @@ export const Route = createFileRoute('/api/platform/storage/$ref/vector-buckets/
           distanceMetric,
           metadataConfiguration: { nonFilterableMetadataKeys: metadataKeys },
         })
-        if (error) return Response.json({ error: { message: error.message } }, { status: 400 })
+        if (error) return storageErrorResponse(error)
         return Response.json(data)
       },
     }),

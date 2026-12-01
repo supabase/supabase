@@ -46,7 +46,7 @@ describe('/api/platform/storage/$ref/vector-buckets', () => {
     expect(await response.json()).toEqual({})
   })
 
-  it('returns 400 when upstream createBucket fails', async () => {
+  it('forwards the upstream status code when createBucket fails', async () => {
     mswServer.use(
       http.post(`${SUPABASE_URL}/storage/v1/vector/CreateVectorBucket`, () =>
         HttpResponse.json<StorageVectorsErrorResponse>(
@@ -61,7 +61,7 @@ describe('/api/platform/storage/$ref/vector-buckets', () => {
       createBucketRequest(JSON.stringify({ bucketName: 'embeddings' }))
     )
 
-    expect(response.status).toBe(400)
+    expect(response.status).toBe(409)
     expect(await response.json()).toEqual({ error: { message: 'Bucket already exists' } })
   })
 

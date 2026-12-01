@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { parseJsonBody } from '@/lib/api/apiHelpers'
 import { createApiHandlers } from '@/lib/api/apiWrapper'
 import { selfHostedSupabaseAdmin as supabase } from '@/lib/api/self-hosted-admin'
+import { storageErrorResponse } from '@/lib/api/self-hosted/storage'
 
 const createVectorBucketBodySchema = z.object({
   bucketName: z.string(),
@@ -14,7 +15,7 @@ export const Route = createFileRoute('/api/platform/storage/$ref/vector-buckets/
     handlers: createApiHandlers({
       GET: async () => {
         const { data, error } = await supabase.storage.vectors.listBuckets()
-        if (error) return Response.json({ error: { message: error.message } }, { status: 500 })
+        if (error) return storageErrorResponse(error, 500)
 
         return Response.json(data)
       },
@@ -26,7 +27,7 @@ export const Route = createFileRoute('/api/platform/storage/$ref/vector-buckets/
         }
 
         const { data, error } = await supabase.storage.vectors.createBucket(parsed.data.bucketName)
-        if (error) return Response.json({ error: { message: error.message } }, { status: 400 })
+        if (error) return storageErrorResponse(error)
         return Response.json(data)
       },
     }),

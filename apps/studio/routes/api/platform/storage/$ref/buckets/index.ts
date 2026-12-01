@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { parseJsonBody } from '@/lib/api/apiHelpers'
 import { createApiHandlers } from '@/lib/api/apiWrapper'
 import { selfHostedSupabaseAdmin as supabase } from '@/lib/api/self-hosted-admin'
+import { storageErrorResponse } from '@/lib/api/self-hosted/storage'
 
 // Invalid values are dropped rather than rejected
 const listBucketsQuerySchema = z.object({
@@ -37,9 +38,7 @@ export const Route = createFileRoute('/api/platform/storage/$ref/buckets/')({
           ...(sortColumn ? { sortColumn } : {}),
           ...(sortOrder ? { sortOrder } : {}),
         })
-        if (error) {
-          return Response.json({ error: { message: 'Internal Server Error' } }, { status: 500 })
-        }
+        if (error) return storageErrorResponse(error, 500)
 
         return Response.json(data)
       },
@@ -56,9 +55,7 @@ export const Route = createFileRoute('/api/platform/storage/$ref/buckets/')({
           allowedMimeTypes,
           fileSizeLimit,
         })
-        if (error) {
-          return Response.json({ error: { message: error.message } }, { status: 400 })
-        }
+        if (error) return storageErrorResponse(error)
 
         return Response.json(data)
       },
