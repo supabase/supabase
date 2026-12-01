@@ -46,7 +46,7 @@ The validation is done when the user connects. When their WebSocket connection i
 - The request headers
 - The Channel topic the user is trying to connect to
 
-When Realtime generates a policy for a client it performs a query on the `realtime.messages` table and then rolls it back. Realtime does not store any messages in your `realtime.messages` table.
+When Realtime generates a policy for a client it performs a query on the `realtime.messages` table and then rolls it back. Realtime stores a message in `realtime.messages` only when the sender sets [`persist`](/docs/guides/realtime/broadcast#broadcast-persistence) and a policy allows it, or when you use [Broadcast from the Database](/docs/guides/realtime/broadcast#broadcast-from-the-database).
 
 Using Realtime Authorization involves two steps:
 
