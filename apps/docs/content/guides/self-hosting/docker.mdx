@@ -196,17 +196,22 @@ While we provided example placeholder passwords and keys in the `.env.example` f
 
 ### Generate keys and secrets
 
-To generate secure passwords and secrets, run:
+To generate secure passwords and secrets and write them to `.env`, run:
 
 ```sh
-sh utils/generate-keys.sh
+sh utils/generate-keys.sh --update-env
 ```
 
-As the **next step**, use the following script to add the new API keys and asymmetric key pair:
+As the **next step**, use the following script to add the new API keys and asymmetric key pair. It reads `JWT_SECRET` from `.env`, so run it after the first script has updated the file. When it writes `.env`, it also enables the matching auth key settings in `docker-compose.yml`:
 
 ```sh
-sh utils/add-new-auth-keys.sh
+sh utils/add-new-auth-keys.sh --update-env
 ```
+
+Both scripts print the generated values, then write them to `.env` only when you pass `--update-env` or confirm at the prompt:
+
+- **In a terminal:** without `--update-env`, each script asks `Update .env file? (y/N)`. Answer `y` to write the values. The default is No.
+- **Without a terminal:** in a CI job or another automated run, `--update-env` is the only way to write. Without it, the script prints `Running non-interactively. Pass --update-env to write to .env.` and leaves `.env` unchanged.
 
 Review the output of both scripts and check the `.env` file **before proceeding** to configure [Supabase URLs](#configure-supabase-urls).
 
