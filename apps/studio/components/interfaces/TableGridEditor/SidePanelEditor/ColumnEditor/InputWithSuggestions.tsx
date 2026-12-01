@@ -23,9 +23,9 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import type { Suggestion } from './ColumnEditor.types'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { EMPTY_ARR } from '@/lib/void'
 
 const MAX_SUGGESTIONS = 3
-const EMPTY_SUGGESTIONS: Suggestion[] = []
 
 interface InputWithSuggestionsProps {
   label?: string
@@ -54,7 +54,7 @@ const InputWithSuggestions = ({
   layout,
   disabled = false,
   value = '',
-  suggestions = EMPTY_SUGGESTIONS,
+  suggestions = EMPTY_ARR,
   suggestionsTooltip,
   suggestionsHeader,
   onChange = noop,

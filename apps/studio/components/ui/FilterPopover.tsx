@@ -15,6 +15,8 @@ import {
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { EMPTY_ARR } from '@/lib/void'
+
 interface FilterPopoverProps<T, ValueType extends keyof T = keyof T> {
   title?: string
   options: T[]
@@ -52,15 +54,13 @@ interface FilterPopoverProps<T, ValueType extends keyof T = keyof T> {
   renderLabel?: (option: T, value: string) => React.ReactNode
 }
 
-const EMPTY_ARRAY: never[] = []
-
 // [Joshen] Known issue currently that FilterPopover trigger label will not show selected options properly
 // for async data with infinite loading. Thinking this requires quite a bit of change that I'd rather do in
 // a separate PR
 export const FilterPopover = <T extends Record<string, any>, ValueType extends keyof T = keyof T>({
   title,
-  options = EMPTY_ARRAY,
-  activeOptions = EMPTY_ARRAY,
+  options = EMPTY_ARR,
+  activeOptions = EMPTY_ARR,
   valueKey,
   labelKey,
   iconKey = 'icon',
