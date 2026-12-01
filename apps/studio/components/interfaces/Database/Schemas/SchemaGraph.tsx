@@ -1,6 +1,7 @@
 import '@xyflow/react/dist/style.css'
 
 import type { PGSchema } from '@supabase/pg-meta'
+import { Link } from '@tanstack/react-router'
 import {
   Background,
   BackgroundVariant,
@@ -23,7 +24,6 @@ import {
   PlusIcon,
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -595,7 +595,13 @@ export const SchemaGraph = () => {
                     icon={<PlusIcon />}
                     data-attr="schema-visualizer-new-table"
                   >
-                    <Link href={`/project/${ref}/editor?create=table`}>New table</Link>
+                    <Link
+                      to="/project/$ref/editor"
+                      params={{ ref: ref ?? '_' }}
+                      search={{ create: 'table' }}
+                    >
+                      New table
+                    </Link>
                   </Button>
                 )}
               </Admonition>

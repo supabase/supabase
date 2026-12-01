@@ -1,7 +1,7 @@
 import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { useIntersectionObserver } from '@uidotdev/usehooks'
 import { useParams } from 'common'
-import { Fragment, useEffect, useMemo } from 'react'
+import { Fragment, useEffect, useMemo, useRef } from 'react'
 import { Card, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 import {
   PageSection,
@@ -21,6 +21,8 @@ import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
 
 export const OAuthAppsAuthorizedList = () => {
   const { slug } = useParams()
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const handleFocusFallback = () => headingRef.current?.focus()
 
   const { can: canReadOAuthApps, isLoading: isLoadingPermissions } = useAsyncCheckPermissions(
     PermissionAction.READ,
@@ -67,7 +69,9 @@ export const OAuthAppsAuthorizedList = () => {
     <PageSection id="authorized-apps">
       <PageSectionMeta>
         <PageSectionSummary>
-          <PageSectionTitle>Authorized apps</PageSectionTitle>
+          <PageSectionTitle ref={headingRef} tabIndex={-1}>
+            Authorized apps
+          </PageSectionTitle>
           <PageSectionDescription>
             Applications that have access to your organizations and projects
           </PageSectionDescription>
@@ -148,6 +152,7 @@ export const OAuthAppsAuthorizedList = () => {
                                 'border-none'
                             )}
                             canRevoke={canRevokeOAuthApps}
+                            onFocusFallback={handleFocusFallback}
                           />
                         ))}
                       </Fragment>

@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import {
   lazy,
   Suspense,
@@ -302,7 +302,12 @@ export function ConnectStepsSection({ steps, state, projectKeys }: ConnectStepsS
             description="Client library database queries will not work until the Data API is enabled."
             actions={[
               <Button asChild key="enable">
-                <Link href={`/project/${ref}/integrations/data_api`}>Enable Data API</Link>
+                <Link
+                  to="/project/$ref/integrations/$id"
+                  params={{ ref: ref ?? '_', id: 'data_api' }}
+                >
+                  Enable Data API
+                </Link>
               </Button>,
             ]}
           />
@@ -323,7 +328,13 @@ export function ConnectStepsSection({ steps, state, projectKeys }: ConnectStepsS
             }
             actions={
               <Button asChild>
-                <Link href={`/project/${ref}/settings/addons?panel=ipv4`}>Enable IPv4 add-on</Link>
+                <Link
+                  to="/project/$ref/settings/addons"
+                  params={{ ref: ref ?? '_' }}
+                  search={{ panel: 'ipv4' }}
+                >
+                  Enable IPv4 add-on
+                </Link>
               </Button>
             }
           />
