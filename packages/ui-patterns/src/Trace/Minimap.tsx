@@ -101,9 +101,14 @@ export function Minimap({ className, ...props }: ComponentProps<'div'>) {
     if (state.mode === 'select') {
       if (!state.dragged && Math.abs(deltaX) < SELECT_THRESHOLD_PX) return
       state.dragged = true
+      // Reads the pointer against the current bounds rather than stepping from the anchor by a
+      // delta: the anchor was taken under the duration at press time, so on a live trace a
+      // delta scaled by the grown duration would land short of the pointer.
+      const rect = event.currentTarget.getBoundingClientRect()
+      const pointerMs = boundsStart + ((event.clientX - rect.left) / rect.width) * duration
       const anchor = start
       const next = clampWindow(
-        [Math.min(anchor, anchor + deltaMs), Math.max(anchor, anchor + deltaMs)],
+        [Math.min(anchor, pointerMs), Math.max(anchor, pointerMs)],
         index.bounds
       )
       setWindow(next[0], next[1])
