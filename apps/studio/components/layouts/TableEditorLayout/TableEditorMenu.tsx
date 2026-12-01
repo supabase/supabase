@@ -165,7 +165,7 @@ export const TableEditorMenu = () => {
       projectRef: project?.ref!,
       id: Number(id),
       isLocked: isSchemaLocked,
-      onExportCLI: () => onSelectExportCLI(Number(id)),
+      onExportCLI: onSelectExportCLI,
       apiAccessMap: apiAccessByTableName,
       onViewPartitions: setPartitionParentId,
     }),
@@ -280,7 +280,7 @@ export const TableEditorMenu = () => {
             )}
           </div>
         </div>
-        <div className="relative grow min-h-0 overflow-hidden">
+        <div className="relative grow min-h-0 overflow-hidden flex flex-col">
           <AnimatePresence mode="wait">
             <motion.div
               key={partitionParentId ?? 'tables'}
@@ -288,7 +288,7 @@ export const TableEditorMenu = () => {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: slideOffset }}
               transition={LEVEL_TRANSITION}
-              className="absolute inset-0 flex flex-col"
+              className="grow min-h-0 flex flex-col"
             >
               {partitionParentId !== undefined && (
                 <PartitionListMenu

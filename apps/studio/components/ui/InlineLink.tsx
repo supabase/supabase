@@ -1,6 +1,7 @@
-import Link from 'next/link'
 import { type MouseEvent, type PropsWithChildren } from 'react'
 import { cn } from 'ui'
+
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 interface InlineLinkProps {
   href: string
@@ -37,8 +38,8 @@ export const InlineLink = ({
     )
   }
   return (
-    <Link className={className} href={href} title={title} {...props}>
+    <DynamicLink className={className} href={href} title={title} {...props}>
       {children}
-    </Link>
+    </DynamicLink>
   )
 }

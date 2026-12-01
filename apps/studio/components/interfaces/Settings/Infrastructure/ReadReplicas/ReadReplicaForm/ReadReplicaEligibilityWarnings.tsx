@@ -1,6 +1,6 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Button } from 'ui'
@@ -16,6 +16,7 @@ import { getServiceVersionsPath } from '@/components/interfaces/Settings/General
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { UpgradePlanButton } from '@/components/ui/UpgradePlanButton'
 import { useEnablePhysicalBackupsMutation } from '@/data/database/enable-physical-backups-mutation'
@@ -115,7 +116,9 @@ export const ReadReplicaEligibilityWarnings = ({
         <>
           <p>Please resolve all outstanding invoices first before deploying a new read replica.</p>
           <Button asChild className="mt-2">
-            <Link href={`/org/${org?.slug}/billing#invoices`}>View invoices</Link>
+            <Link to="/org/$slug/billing" params={{ slug: org?.slug ?? '_' }} hash="invoices">
+              View invoices
+            </Link>
           </Button>
         </>
       ),
@@ -204,7 +207,7 @@ export const ReadReplicaEligibilityWarnings = ({
             upgraded Postgres.
           </p>
           <Button asChild className="mt-2">
-            <Link href={getServiceVersionsPath(projectRef)}>Upgrade Postgres</Link>
+            <DynamicLink href={getServiceVersionsPath(projectRef)}>Upgrade Postgres</DynamicLink>
           </Button>
         </>
       ),

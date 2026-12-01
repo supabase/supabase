@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ExternalLinkIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -268,7 +268,8 @@ export const BasicAuthSettingsForm = () => {
                             apply to the <code>public</code> and <code>authenticated</code> roles.
                             We strongly advise{' '}
                             <Link
-                              href={`/project/${projectRef}/database/policies`}
+                              to="/project/$ref/database/policies"
+                              params={{ ref: projectRef ?? '_' }}
                               className="text-foreground underline"
                             >
                               reviewing your RLS policies
@@ -276,9 +277,13 @@ export const BasicAuthSettingsForm = () => {
                             to ensure that access to your data is restricted where required.
                           </p>
                           <Button asChild className="w-min" icon={<ExternalLinkIcon />}>
-                            <Link href={`${DOCS_URL}/guides/auth/auth-anonymous/access-control`}>
+                            <a
+                              href={`${DOCS_URL}/guides/auth/auth-anonymous/access-control`}
+                              target="_blank"
+                              rel="noreferrer noopener"
+                            >
                               View access control docs
-                            </Link>
+                            </a>
                           </Button>
                         </AlertDescription>
                       </div>
