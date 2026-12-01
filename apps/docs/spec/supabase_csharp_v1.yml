@@ -205,7 +205,7 @@ functions:
           You may also need to specify the scopes in the provider's OAuth app settings, depending on the provider.
         code: |
           ```c#
-          var signInUrl = supabase.Auth.SignIn(Provider.Github, 'repo gist notifications');
+          var signInUrl = supabase.Auth.SignIn(Provider.Github, new SignInOptions { Scopes = "repo gist notifications" });
 
           // after user comes back from signin flow
           var session = supabase.Auth.GetSessionFromUrl(REDIRECTED_URI);
@@ -867,7 +867,7 @@ functions:
 
           // A result can be fetched like so.
           var result = await supabase.From<City>().Get();
-          var cities = result.Models
+          var cities = result.Models;
           ```
       - id: selecting-specific-columns
         name: Selecting specific columns
@@ -1309,7 +1309,7 @@ functions:
           // OR
 
           var channel = supabase.Realtime.Channel("realtime", "public", "*");
-          channel.Unsubscribe()
+          channel.Unsubscribe();
           ```
 
   - id: get-channels
