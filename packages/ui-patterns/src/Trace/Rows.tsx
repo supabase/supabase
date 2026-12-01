@@ -15,6 +15,10 @@ const OVERSCAN = 8
 const INDENT = 14
 const BASE_PADDING = 16
 const TOGGLE_CENTER_OFFSET = 9
+/** The cell's own `gap-1.5`, needed to reach the status dot from the toggle slot. */
+const CELL_GAP = 6
+/** Width of a guide line. The elbow starts past it so the two don't stack and read brighter. */
+const GUIDE_WIDTH = 1
 
 const SpanContext = createContext<SpanContextValue | null>(null)
 
@@ -180,6 +184,21 @@ export function Cell({ className, style, ...props }: ComponentProps<'div'>) {
           style={{ left: depth * INDENT + BASE_PADDING + TOGGLE_CENTER_OFFSET }}
         />
       ))}
+      {/*
+        A leaf has no toggle to anchor it to its parent's guide, so an elbow runs from that
+        guide across the empty toggle slot to the status dot. Rows that do have a toggle are
+        already anchored by the toggle itself.
+      */}
+      {!row.hasChildren && row.depth > 0 && (
+        <span
+          aria-hidden
+          className="absolute top-1/2 h-px -translate-y-1/2 bg-border"
+          style={{
+            left: (row.depth - 1) * INDENT + BASE_PADDING + TOGGLE_CENTER_OFFSET + GUIDE_WIDTH,
+            width: INDENT + TOGGLE_CENTER_OFFSET + CELL_GAP - GUIDE_WIDTH,
+          }}
+        />
+      )}
       <span className="flex size-4.5 shrink-0 items-center justify-center">
         {row.hasChildren && (
           <Button
