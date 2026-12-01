@@ -146,6 +146,9 @@ pages linking into reference docs or server-side auth guides.
   `utils/resolve-docs-scope.ts`, because their HTML page returns 404
 - Guides that `apps/docs/lib/redirects/static-redirects.json` redirects
   elsewhere, because they have no docs article to test
+- Guides with no MDX file, such as the CLI and self-hosting config pages that
+  the docs app builds from config files, because the suite only resolves MDX
+  guides. This is a known limitation.
 
 ### Limits
 
