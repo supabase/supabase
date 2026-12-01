@@ -142,9 +142,12 @@ async function handleSetupStripeSyncInstall({ request }: ApiHandlerContext) {
 
 export const Route = createFileRoute('/api/integrations/stripe-sync')({
   server: {
-    handlers: createApiHandlers({
-      POST: handleSetupStripeSyncInstall,
-      DELETE: handleDeleteStripeSyncInstall,
-    }),
+    handlers: createApiHandlers(
+      {
+        POST: handleSetupStripeSyncInstall,
+        DELETE: handleDeleteStripeSyncInstall,
+      },
+      { withAuth: true }
+    ),
   },
 })

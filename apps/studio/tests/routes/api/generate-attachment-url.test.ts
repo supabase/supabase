@@ -44,8 +44,10 @@ function postAttachmentUrl(init: { headers?: HeadersInit; body: string }) {
 }
 
 function mockGoTrueUser(token: string, userId: string) {
+  const getCalls = vi.fn()
   mswServer.use(
     http.get<never, never, User | GoTrueErrorResponse>(`${GOTRUE_URL}/user`, ({ request }) => {
+      getCalls()
       if (request.headers.get('authorization') !== `Bearer ${token}`) {
         return HttpResponse.json<GoTrueErrorResponse>({ msg: 'Invalid JWT' }, { status: 401 })
       }
@@ -58,6 +60,7 @@ function mockGoTrueUser(token: string, userId: string) {
       })
     })
   )
+  return getCalls
 }
 
 describe('/api/generate-attachment-url', () => {
@@ -151,5 +154,38 @@ describe('/api/generate-attachment-url', () => {
     })
 
     expect(response.status).toBe(403)
+  })
+
+  it('reuses platform withAuth claims without calling GoTrue twice', async () => {
+    vi.resetModules()
+    vi.stubEnv('NEXT_PUBLIC_IS_PLATFORM', 'true')
+    vi.stubEnv('NEXT_PUBLIC_GOTRUE_URL', GOTRUE_URL)
+    const { Route: PlatformRoute } = await import('@/routes/api/generate-attachment-url')
+
+    const token = createJwt('user-1')
+    const goTrueCalls = mockGoTrueUser(token, 'user-1')
+    mswServer.use(
+      http.post(`${SUPPORT_API_URL}/storage/v1/object/sign/support-attachments`, () =>
+        HttpResponse.json<CreateSignedUrlsResponse>([
+          {
+            error: null,
+            path: 'user-1/screenshot.png',
+            signedURL: '/object/sign/support-attachments/user-1/screenshot.png?token=abc',
+          },
+        ])
+      )
+    )
+
+    const response = await callRoute(
+      PlatformRoute,
+      new Request('http://localhost/api/generate-attachment-url', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ filenames: ['user-1/screenshot.png'] }),
+      })
+    )
+
+    expect(response.status).toBe(200)
+    expect(goTrueCalls).toHaveBeenCalledTimes(1)
   })
 })

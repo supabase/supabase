@@ -143,7 +143,7 @@ describe('createApiHandlers', () => {
     })
 
     expect(response.status).toBe(400)
-    expect(await response.text()).toBe('Invalid JSON')
+    expect(await response.json()).toEqual({ error: { message: 'Invalid JSON' } })
     expect(Sentry.captureException).not.toHaveBeenCalled()
   })
 

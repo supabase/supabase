@@ -14,14 +14,18 @@ const GenerateAttachmentUrlSchema = z.object({
     .default('support-attachments'),
 })
 
-async function handlePost({ request }: ApiHandlerContext) {
-  const { claims, error: userClaimsError } = await getUserClaims(
-    request.headers.get('authorization')!
-  )
-  if (userClaimsError || !claims) {
-    return Response.json({ error: { message: 'Unauthorized' } }, { status: 401 })
+async function handlePost({ request, claims }: ApiHandlerContext) {
+  let userId = claims?.sub
+  if (!userId) {
+    const authHeader = request.headers.get('authorization')
+    const { claims: verifiedClaims, error: userClaimsError } = authHeader
+      ? await getUserClaims(authHeader)
+      : { claims: null, error: new Error('Missing authorization header') }
+    if (userClaimsError || !verifiedClaims) {
+      return Response.json({ error: { message: 'Unauthorized' } }, { status: 401 })
+    }
+    userId = verifiedClaims.sub
   }
-  const userId = claims.sub
 
   const json = await parseJsonBody(request)
   const parseResult = GenerateAttachmentUrlSchema.safeParse(json)

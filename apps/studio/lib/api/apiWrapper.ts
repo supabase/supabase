@@ -81,7 +81,7 @@ export function createApiHandlers<M extends ApiMethod>(
         return await handler({ request, params, claims })
       } catch (error) {
         if (error instanceof InvalidJsonError) {
-          return new Response('Invalid JSON', { status: 400, statusText: 'Invalid JSON' })
+          return Response.json({ error: { message: 'Invalid JSON' } }, { status: 400 })
         }
         Sentry.captureException(error)
         return Response.json({ error: { message: 'Internal Server Error' } }, { status: 500 })
