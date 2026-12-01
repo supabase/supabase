@@ -3,17 +3,17 @@
 /*
  * Fallback for raw `className="shimmering-loader"` elements: a muted block with a faint, drifting
  * film grain. The motion is baked into a tiny looping GIF used as a luminance mask, so the browser
- * animates it without any JavaScript or main-thread work. `ShimmeringLoader` renders
- * `DitheredSkeletonGif` instead, which adds the shine, so it's excluded here.
+ * animates it without any JavaScript or main-thread work. `ShimmeringLoader` renders whichever
+ * variant the dev toolbar selects, marked with `data-skeleton-variant`, so it's excluded here.
  */
-.shimmering-loader:not([data-dithered-skeleton]) {
+.shimmering-loader:not([data-skeleton-variant]):not([data-dithered-skeleton]) {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   background-color: var(--background-muted);
 }
 
-.shimmering-loader:not([data-dithered-skeleton])::after {
+.shimmering-loader:not([data-skeleton-variant]):not([data-dithered-skeleton])::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -28,4 +28,41 @@
   mask-repeat: repeat;
   mask-mode: luminance;
   image-rendering: pixelated;
+}
+
+/* The original shimmer, kept so the dev toolbar can switch back to it for comparison. */
+.shimmering-loader-original {
+  animation: shimmer 2s infinite linear;
+  background: linear-gradient(
+    to right,
+    var(--border-default) 4%,
+    var(--background-surface-200) 25%,
+    var(--border-default) 36%
+  );
+  background-size: 1000px 100%;
+}
+
+.dark .shimmering-loader-original {
+  background: linear-gradient(
+    to right,
+    var(--border-default) 4%,
+    var(--border-control) 25%,
+    var(--border-default) 36%
+  );
+  background-size: 1000px 100%;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmering-loader-original {
+    animation: none;
+  }
 }

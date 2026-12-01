@@ -2,13 +2,13 @@ import { forwardRef, type CSSProperties } from 'react'
 import {
   Card,
   cn,
-  DitheredSkeletonGif,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
+  VariantSkeleton,
 } from 'ui'
 
 export interface ShimmeringLoader {
@@ -23,10 +23,11 @@ export interface ShimmeringLoader {
 export const ShimmeringLoader = forwardRef<HTMLDivElement, ShimmeringLoader>(
   ({ className, style }, ref) => {
     return (
-      // Experimental: the GIF-masked dithered skeleton with its compositor-driven shine. The
+      // Experimental: renders the skeleton variant selected in the dev toolbar. The
       // `shimmering-loader` class stays as a stable hook for existing selectors and tests.
-      <DitheredSkeletonGif
+      <VariantSkeleton
         ref={ref}
+        original="shimmer"
         className={cn('shimmering-loader rounded-sm py-3', className)}
         style={style}
       />
