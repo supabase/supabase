@@ -419,7 +419,6 @@ export const JitDbAccessConfiguration = () => {
                   <FormLayout
                     layout="flex-row-reverse"
                     label="Allow temporary access"
-                    labelClassName="settings-field-title"
                     description="Let project members request temporary database access."
                   >
                     <div className="flex w-fit shrink-0 items-center justify-end gap-2">

@@ -187,7 +187,6 @@ export function PartnerTokenAccessFixture({ showLargeList = false }: { showLarge
             <FormLayout
               layout="flex-row-reverse"
               label="Allow token access"
-              labelClassName="settings-field-title"
               description="Allow members and approved apps to connect to this database using access tokens."
             >
               <Switch

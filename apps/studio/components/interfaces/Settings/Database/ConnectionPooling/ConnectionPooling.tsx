@@ -299,7 +299,6 @@ export const ConnectionPooling = () => {
                         <FormItemLayout
                           layout="flex-row-reverse"
                           label="Connection pool size"
-                          labelClassName="settings-field-title"
                           description={
                             isHighAvailability ? (
                               <p>
@@ -372,7 +371,6 @@ export const ConnectionPooling = () => {
                         <FormItemLayout
                           layout="flex-row-reverse"
                           label="Max client connections"
-                          labelClassName="settings-field-title"
                           className="[&>div]:md:w-1/2 [&>div]:xl:w-2/5 [&>div>div]:w-full"
                           description={
                             isHighAvailability ? (
