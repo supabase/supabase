@@ -1,8 +1,7 @@
 import HCaptcha from '@hcaptcha/react-hcaptcha'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useLocation } from '@tanstack/react-router'
+import { Link, useLocation } from '@tanstack/react-router'
 import { CalendarIcon, InfoIcon, PartyPopperIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import {
@@ -267,7 +266,9 @@ export const CreditCodeRedemption = ({
 
                   {!pathname.includes('/org/') && (
                     <Button asChild>
-                      <Link href={`/org/${org?.slug}`}>Go to organization</Link>
+                      <Link to="/org/$slug" params={{ slug: org?.slug ?? '_' }}>
+                        Go to organization
+                      </Link>
                     </Button>
                   )}
                 </div>
