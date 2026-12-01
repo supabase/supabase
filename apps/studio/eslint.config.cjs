@@ -7,7 +7,7 @@ const reactGoogleTranslate = require('eslint-plugin-react-google-translate')
 // `context.getScope()`, which ESLint 9 removed. fixupPluginRules shims the
 // deprecated context methods so the rules run under flat config.
 const reactHookForm = require('eslint-plugin-react-hook-form')
-const supabaseConfig = require('eslint-config-supabase/next')
+const supabaseConfig = require('eslint-config-supabase/react')
 const fga = require('./scripts/eslint-rules/fga.cjs')
 
 // Analytics SQL wire boundary — see the block below for context. Shared so the
@@ -107,7 +107,6 @@ module.exports = defineConfig([
       'react-google-translate': reactGoogleTranslate,
     },
     rules: {
-      '@next/next/no-img-element': 'off',
       'react/no-unescaped-entities': 'off',
       'react/display-name': 'warn',
       'react/no-unstable-nested-components': 'warn',

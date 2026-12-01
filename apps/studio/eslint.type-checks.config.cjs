@@ -16,7 +16,7 @@ const tsparser = require('@typescript-eslint/parser')
 const fga = require('./scripts/eslint-rules/fga.cjs')
 
 module.exports = defineConfig([
-  { ignores: ['.next', 'dist', 'public', '.contentlayer', '**/*.mts', '**/*.cts', '**/*.d.ts'] },
+  { ignores: ['dist', 'public', '**/*.mts', '**/*.cts', '**/*.d.ts'] },
   {
     files: ['**/*.ts', '**/*.tsx'],
     // Tests and scripts don't build query options for components, and the test fixtures live in
