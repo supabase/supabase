@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse } from 'msw'
-import { describe, expect, test, vi } from 'vitest'
+import { describe, expect, test } from 'vitest'
 
 import type { components } from '@/data/api'
 import { FGA_PERMISSIONS } from '@/hooks/misc/useCheckPermissionsV2'
@@ -12,22 +12,10 @@ import {
   mockBranchProject,
   mockParentProjectPermissions,
 } from '@/tests/lib/branch-test-utils'
+import { createMockAuthContext } from '@/tests/lib/auth-helpers'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
 import { renderRoute } from '@/tests/lib/route-render'
-
-vi.mock('common', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('common')>()
-  return {
-    ...actual,
-    useIsLoggedIn: () => true,
-  }
-})
-
-vi.mock('@/lib/constants', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/constants')>()
-  return { ...actual, IS_PLATFORM: true }
-})
 
 const MAIN_BRANCH = createTestBranch({
   id: 'main-branch-id',
@@ -94,6 +82,7 @@ const renderPage = () =>
     routeId: '/project/$ref/branches/',
     url: `/project/${BRANCH_TEST_SCOPE.branchRef}/branches`,
     profileContext: createMockProfileContext(),
+    authContext: createMockAuthContext(),
   })
 
 async function openMenuFor(branchName: string) {
