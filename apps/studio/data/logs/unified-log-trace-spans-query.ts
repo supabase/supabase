@@ -7,10 +7,13 @@ import { constructHeaders, fetchHandler, handleError } from '@/data/fetchers'
 import { API_URL, IS_PLATFORM } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
 
-// This alpha route is in the v2 OpenAPI spec, but it isn't called through the typed
-// `get()`/`post()` client: the spec declares no `additionalProperties` on a span's
-// `attributes`, so the generated type is closed and would describe none of the OTel
-// attributes this feature reads. Parsing here keeps them, at the cost of a manual fetch.
+// This alpha route is live in the v2 OpenAPI spec but not in the committed `api-types`,
+// so the typed `get()`/`post()` client can't address it — hence the manual fetch and
+// parse below, following the `platform-apps/platform-app-query.ts` precedent.
+//
+// Worth revisiting once `api-types` is regenerated, but the parsing likely stays: the
+// spec declares no `additionalProperties` on a span's `attributes`, so the generated
+// type would describe none of the OTel attributes this feature reads.
 const spanSchema = z.object({
   type: z.literal('span'),
   id: z.string(),
