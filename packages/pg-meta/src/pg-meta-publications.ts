@@ -225,7 +225,7 @@ begin
         where pr.prpubid = id
           and pr.prrelid <> all(new_table_oids)
       loop
-        execute format('alter publication %I drop table %I.%I', old.pubname, r.schema_name, r.table_name);
+        execute format('alter publication %I drop table only %I.%I', old.pubname, r.schema_name, r.table_name);
       end loop;
     end if;
 
