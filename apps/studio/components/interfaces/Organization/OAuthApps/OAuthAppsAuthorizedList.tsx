@@ -1,7 +1,7 @@
 import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { useIntersectionObserver } from '@uidotdev/usehooks'
 import { useParams } from 'common'
-import { Fragment, useEffect, useMemo } from 'react'
+import { Fragment, useEffect, useMemo, useRef } from 'react'
 import { Card, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 import {
   PageSection,
@@ -21,6 +21,8 @@ import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
 
 export const OAuthAppsAuthorizedList = () => {
   const { slug } = useParams()
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const handleFocusFallback = () => headingRef.current?.focus()
 
   const { can: canReadOAuthApps, isLoading: isLoadingPermissions } = useAsyncCheckPermissions(
     PermissionAction.READ,
@@ -50,10 +52,10 @@ export const OAuthAppsAuthorizedList = () => {
   })
 
   useEffect(() => {
-    if (hasNextPage && entry?.isIntersecting) {
+    if (hasNextPage && entry?.isIntersecting && !isFetchingNextPage && !isError) {
       fetchNextPage()
     }
-  }, [hasNextPage, entry?.isIntersecting, fetchNextPage])
+  }, [hasNextPage, entry?.isIntersecting, fetchNextPage, isFetchingNextPage, isError])
 
   const statusText = useMemo(() => {
     if (isFetchingNextPage) return 'Loading more authorized apps...'
@@ -67,7 +69,9 @@ export const OAuthAppsAuthorizedList = () => {
     <PageSection id="authorized-apps">
       <PageSectionMeta>
         <PageSectionSummary>
-          <PageSectionTitle>Authorized apps</PageSectionTitle>
+          <PageSectionTitle ref={headingRef} tabIndex={-1}>
+            Authorized apps
+          </PageSectionTitle>
           <PageSectionDescription>
             Applications that have access to your organizations and projects
           </PageSectionDescription>
@@ -106,7 +110,12 @@ export const OAuthAppsAuthorizedList = () => {
                   >
                     <span className="sr-only">Application icon</span>
                   </TableHead>
-                  <TableHead className={cn('pl-0', !hasAuthorizedApps && 'text-foreground-muted')}>
+                  <TableHead
+                    className={cn(
+                      hasAuthorizedApps && 'pl-0',
+                      !hasAuthorizedApps && 'text-foreground-muted'
+                    )}
+                  >
                     App
                   </TableHead>
                   <TableHead className={cn(!hasAuthorizedApps && 'text-foreground-muted')}>
@@ -118,7 +127,7 @@ export const OAuthAppsAuthorizedList = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.pages.length === 0 ? (
+                {data.pages.length === 0 || data.pages[0].data.length === 0 ? (
                   <TableRow className="[&>td]:hover:bg-inherit">
                     <TableCell colSpan={4}>
                       <p className="text-sm text-foreground">No results found</p>
@@ -133,25 +142,24 @@ export const OAuthAppsAuthorizedList = () => {
                       <Fragment key={pageIndex}>
                         {page.data.map((approval, index) => (
                           <OAuthAppsAuthorizedRow
-                            key={approval.app.id}
+                            key={approval.id}
                             approval={approval}
                             className={cn(
+                              // Avoid a double bottom border when next page isn't loading
                               pageIndex === data.pages.length - 1 &&
                                 index === page.data.length - 1 &&
                                 !isFetchingNextPage &&
                                 'border-none'
                             )}
                             canRevoke={canRevokeOAuthApps}
+                            onFocusFallback={handleFocusFallback}
                           />
                         ))}
                       </Fragment>
                     ))}
-                    <TableRow
-                      ref={sentinelRef}
-                      className={cn('[&>td]:hover:bg-inherit', !isFetchingNextPage && 'hidden')}
-                    >
-                      <TableCell colSpan={4}>
-                        <p className="text-sm text-foreground-lighter">
+                    <TableRow ref={sentinelRef} className="[&>td]:hover:bg-inherit">
+                      <TableCell colSpan={4} className={isFetchingNextPage ? '' : 'p-0'}>
+                        <p aria-live="polite" className="text-sm text-foreground-lighter">
                           {isFetchingNextPage ? 'Loading...' : ''}
                         </p>
                       </TableCell>

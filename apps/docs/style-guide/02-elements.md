@@ -238,6 +238,11 @@ Agents can't use the Dashboard. For any change a reader makes there, also give a
 path, such as `psql`, the Supabase CLI, or the Management API. Put paths with separate
 steps in [tabs](#tabs).
 
+#### Name what a command changes
+
+When a command changes something beyond its stated purpose, say so in the step. For
+example, `supabase db reset` also deletes the data in the local database.
+
 #### For every "run the following SQL" step
 
 Paste this standard snippet before the SQL block:
@@ -247,6 +252,13 @@ Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Su
 ```
 
 ### Code blocks
+
+#### Model an example on the page's other examples
+
+A new example, such as a code block or a table, uses the names, setup, and length of
+the page's other examples, unless they break another rule in this guide. When the page
+has none, follow the closest examples in the docs. Show the general rule that the text
+teaches, not one reader's case.
 
 #### Keep code lines short so the reader doesn't scroll
 
@@ -259,6 +271,17 @@ repository root, or set up automatic formatting in your editor.
 #### Prefer lowercase for SQL
 
 Write `select * from table` rather than `SELECT * FROM table`.
+
+#### Write a placeholder in uppercase with a `YOUR_` prefix
+
+Name the value the reader replaces, in `YOUR_UPPER_SNAKE_CASE`: `YOUR_TABLE`,
+`YOUR_PROJECT_REF`. Skip angle and square brackets, which break shell, JSX, and SQL.
+Say what to replace in the step that first uses it. For the project URL and keys, use
+[`ProjectConfigVariables`](#show-the-readers-project-url-and-keys-with-projectconfigvariables)
+instead.
+
+- **Recommended**: `alter table YOUR_TABLE enable row level security;`
+- **Not recommended**: `alter table <your-table> enable row level security;`
 
 Optionally specify a filename after the language specifier:
 
@@ -493,6 +516,10 @@ Every link is a decision the reader has to make, so a page dense with them costs
 attention than it saves. When a term needs one sentence of explanation, write the
 sentence instead of sending the reader away. Link the same destination once per page,
 unless the page is long enough that a reader is unlikely to have seen the first one.
+
+Don't let two sections each send the reader to the other for the answer. A
+cross-reference between two halves of a split section is fine, as long as each half
+gives its own part.
 
 #### Write link text that describes the destination
 

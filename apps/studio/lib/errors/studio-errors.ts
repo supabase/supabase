@@ -121,8 +121,10 @@ export class PlatformError extends studioError('PlatformError', {
   retryable: () => true,
 }) {}
 
+// A 401 means the browser sent no valid session token (signed out, or the session expired), which
+// the user fixes by signing in again. Other 4xx statuses stay Studio's until a rule refines them.
 export class UnclassifiedApiError extends studioError('UnclassifiedApiError', {
-  fault: 'studio',
+  fault: ({ code }) => (code === 401 ? 'user' : 'studio'),
   classifiedBy: 'default',
   reasons: ['client_error', 'unauthorized', 'forbidden', 'not_found', 'rate_limited'],
   retryable: ({ code }) => code === 429,
@@ -135,6 +137,13 @@ export class ConnectionTimeoutError extends studioError('DbConnectionTimeout', {
   classifiedBy: 'rule',
   reasons: ['connection_timeout'],
   retryable: () => true,
+}) {}
+
+export class SupavisorSessionPoolError extends studioError('SupavisorSessionPool', {
+  fault: 'user',
+  classifiedBy: 'rule',
+  reasons: ['session_pool_limit'],
+  retryable: () => false,
 }) {}
 
 // Postgres rejected SQL the user (or an AI agent acting for them) wrote. The message can echo
@@ -175,6 +184,7 @@ export type StudioError =
   | PlatformError
   | UnclassifiedApiError
   | ConnectionTimeoutError
+  | SupavisorSessionPoolError
   | UserSqlError
   | StudioSqlError
   | UnexpectedError
@@ -182,7 +192,7 @@ export type StudioError =
 export type StudioErrorTag = StudioError['_tag']
 export type StudioErrorReason = StudioError['reason']
 
-export type ClassifiedError = ConnectionTimeoutError
+export type ClassifiedError = ConnectionTimeoutError | SupavisorSessionPoolError
 
 // A Record (not a Set) so a new tag fails typecheck until it is listed here.
 const STUDIO_ERROR_TAGS: Record<StudioErrorTag, true> = {
@@ -192,6 +202,7 @@ const STUDIO_ERROR_TAGS: Record<StudioErrorTag, true> = {
   PlatformError: true,
   UnclassifiedApiError: true,
   DbConnectionTimeout: true,
+  SupavisorSessionPool: true,
   UserSqlError: true,
   StudioSqlError: true,
   UnexpectedError: true,
