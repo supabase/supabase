@@ -277,7 +277,7 @@ function TreeResizeHandle({
       aria-valuemax={max}
       tabIndex={0}
       data-trace-tree-resize
-      className="group absolute inset-y-0 left-(--trace-tree-width) z-10 flex w-2.5 -translate-x-1/2 cursor-col-resize touch-none select-none items-stretch justify-center focus:outline-none"
+      className="group focus-inset absolute inset-y-0 left-(--trace-tree-width) z-10 flex w-2.5 -translate-x-1/2 cursor-col-resize touch-none select-none items-stretch justify-center"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onKeyDown={handleKeyDown}
