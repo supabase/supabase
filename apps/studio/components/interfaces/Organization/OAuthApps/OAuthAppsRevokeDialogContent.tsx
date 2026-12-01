@@ -11,24 +11,18 @@ import {
   Button,
 } from 'ui'
 
-import type { OAuthAppDatabaseAccess } from './OAuthAppsAuthorizedPreview'
 import { AlertError } from '@/components/ui/AlertError'
 import { OAuthApproval } from '@/data/oauth-apps/oauth-apps-approvals-query'
 import { useOAuthAppRevokeMutation } from '@/data/oauth-apps/oauth-apps-revoke-mutation'
+import { getOAuthDatabaseTokenAccess } from '@/data/oauth-apps/types'
 
 export interface OAuthAppsRevokeDialogProps extends ComponentProps<typeof AlertDialogContent> {
   approval?: OAuthApproval
-  databaseAccess?: OAuthAppDatabaseAccess
-  projects?: { name: string; ref: string }[]
-  isPreview?: boolean
   onClose: (revoked: boolean) => void
 }
 
 export const OAuthAppsRevokeDialogContent = ({
   approval,
-  databaseAccess,
-  projects,
-  isPreview = false,
   onClose,
   onEscapeKeyDown,
   ...props
@@ -53,8 +47,8 @@ export const OAuthAppsRevokeDialogContent = ({
   })
 
   if (!approval) return null
-  const databaseLocation =
-    projects?.length === 1 ? 'this project’s database' : 'each project’s database'
+
+  const databaseAccess = getOAuthDatabaseTokenAccess(approval.attributes.org_grant?.approved_scopes)
 
   return (
     <AlertDialogContent
@@ -74,9 +68,9 @@ export const OAuthAppsRevokeDialogContent = ({
       </AlertDialogHeader>
       {databaseAccess && (
         <p className="px-5 pb-4 text-sm text-foreground-light">
-          Revoking access immediately blocks new connections using{' '}
-          <code>{databaseAccess.role}</code>. Existing connections are queued to close. The role
-          stays in {databaseLocation} with login disabled. Objects the app created keep running.
+          Revoking access immediately blocks new database connections. Existing connections are
+          queued to close. The app’s role stays in each affected database with login disabled.
+          Objects the app created keep running.
         </p>
       )}
       {isError && <AlertError subject="Failed to revoke access" error={error} />}
@@ -89,9 +83,8 @@ export const OAuthAppsRevokeDialogContent = ({
         <Button
           variant="danger"
           loading={isPending}
-          disabled={isPreview}
           onClick={() => {
-            if (!isPreview && slug) revokeApp({ slug, appId: approval.id })
+            if (approval && slug) revokeApp({ slug, appId: approval.id })
           }}
         >
           Revoke
