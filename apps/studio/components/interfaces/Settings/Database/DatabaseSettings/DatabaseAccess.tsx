@@ -20,7 +20,7 @@ export function DatabaseAccess() {
         <PageSectionSummary>
           <PageSectionTitle>Database access</PageSectionTitle>
           <PageSectionDescription>
-            Connect to Postgres with a database password or access token.
+            Manage how members and apps connect to Postgres.
           </PageSectionDescription>
         </PageSectionSummary>
       </PageSectionMeta>
