@@ -60,7 +60,7 @@ export const OAuthAppRow = ({ app, onSelectEdit, onSelectDelete }: OAuthAppRowPr
       <TableCell className="text-right">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button icon={<MoreVerticalIcon />} className="px-1" />
+            <Button icon={<MoreVerticalIcon />} className="px-1" aria-label="Manage app" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" side="bottom" className="w-32">
             <Tooltip>

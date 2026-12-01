@@ -85,6 +85,7 @@ export const PublishableApps = () => {
   const handlePublishedSortChange = (column: PublishedAppsSortColumn) => {
     toggleSort(publishedAppsSort, column, setPublishedAppsSort)
   }
+  const [copyOpererationStatusText, setCopyOpererationStatusText] = useState('')
 
   return (
     <PageSection id="published-apps" className="pt-12">
@@ -174,14 +175,32 @@ export const PublishableApps = () => {
                 <div className="flex items-center gap-2">
                   <p className="text-sm text-foreground-light">Client ID</p>
                   <p className="font-mono text-sm">{createdApp.client_id}</p>
-                  <CopyButton text={createdApp.client_id} variant="default" iconOnly />
+                  <CopyButton
+                    text={createdApp.client_id}
+                    variant="default"
+                    iconOnly
+                    onClick={() => setCopyOpererationStatusText('')}
+                    onCopied={() => setCopyOpererationStatusText('Client ID copied to clipboard')}
+                  />
                 </div>
 
                 <div className="flex items-center gap-2">
                   <p className="text-sm text-foreground-light">Client Secret</p>
                   <p className="font-mono text-sm">{createdApp.client_secret}</p>
-                  <CopyButton text={createdApp.client_secret} variant="default" iconOnly />
+                  <CopyButton
+                    text={createdApp.client_secret}
+                    variant="default"
+                    iconOnly
+                    onClick={() => setCopyOpererationStatusText('')}
+                    onCopied={() =>
+                      setCopyOpererationStatusText('Client Secret copied to clipboard')
+                    }
+                  />
                 </div>
+
+                <span className="sr-only" aria-live="polite">
+                  {copyOpererationStatusText}
+                </span>
               </div>
             </div>
           </div>

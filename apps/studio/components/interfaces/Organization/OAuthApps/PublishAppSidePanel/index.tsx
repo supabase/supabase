@@ -332,6 +332,8 @@ export const PublishAppSidePanel = ({
     control: form.control,
   })
 
+  const [copyOpererationStatusText, setCopyOpererationStatusText] = useState('')
+
   return (
     <SidePanel
       size="large"
@@ -405,6 +407,10 @@ export const PublishAppSidePanel = ({
                             variant="default"
                             text={selectedApp.client_id ?? ''}
                             className="px-1"
+                            onClick={() => setCopyOpererationStatusText('')}
+                            onCopied={() =>
+                              setCopyOpererationStatusText('Client ID copied to clipboard')
+                            }
                           />
                         }
                       />
@@ -424,10 +430,17 @@ export const PublishAppSidePanel = ({
                             variant="default"
                             text={selectedApp.id}
                             className="px-1"
+                            onClick={() => setCopyOpererationStatusText('')}
+                            onCopied={() =>
+                              setCopyOpererationStatusText('App ID copied to clipboard')
+                            }
                           />
                         }
                       />
                     </div>
+                    <span className="sr-only" aria-live="polite">
+                      {copyOpererationStatusText}
+                    </span>
                   </div>
                 )}
                 <FormField
