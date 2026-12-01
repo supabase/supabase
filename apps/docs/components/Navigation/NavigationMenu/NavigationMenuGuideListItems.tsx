@@ -4,11 +4,12 @@ import {
   NavSectionList,
 } from '~/components/Navigation/NavSection'
 import { useDocsPathname } from '~/features/IaNav'
+import { listsPage } from '~/features/IaNav/navTree'
 import { useTheme } from 'next-themes'
 import Image from 'next/legacy/image'
 import Link from 'next/link'
 import { Accordion } from 'radix-ui'
-import React, { useEffect, useRef } from 'react'
+import React, { useState, type PropsWithChildren } from 'react'
 
 import MenuIconPicker from './MenuIconPicker'
 import { SidebarGroupLabel } from './SidebarGroupLabel'
@@ -20,10 +21,10 @@ type NavAccordionItem = {
   items?: NavAccordionItem[]
 }
 
-function hasActiveDescendant(item: NavAccordionItem, pathname: string): boolean {
-  if (item.enabled === false) return false
-  if (item.url === pathname) return true
-  return item.items?.some((child) => hasActiveDescendant(child, pathname)) ?? false
+interface LinkContainerProps extends PropsWithChildren {
+  url: string
+  isCurrent: boolean
+  className: string
 }
 
 function isRenderable(item: NavAccordionItem): boolean {
@@ -40,6 +41,10 @@ function groupLinks(item: NavAccordionItem): Array<{ name: string; url: string }
       ...(child.url && child.name ? [{ name: child.name, url: child.url }] : []),
       ...groupLinks(child),
     ])
+}
+
+const scrollIntoViewRef = (node: HTMLElement | null) => {
+  node?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
 }
 
 const HeaderLink = React.memo(function HeaderLink(props: {
@@ -62,6 +67,23 @@ const HeaderLink = React.memo(function HeaderLink(props: {
   )
 })
 
+const LinkContainer = ({ url, isCurrent, className, children }: LinkContainerProps) => {
+  const isExternal = url.startsWith('https://')
+
+  return (
+    <Link
+      ref={isCurrent ? scrollIntoViewRef : undefined}
+      href={url}
+      aria-current={isCurrent ? 'page' : undefined}
+      className={className}
+      target={isExternal ? '_blank' : undefined}
+      rel={isExternal ? 'noopener noreferrer' : undefined}
+    >
+      {children}
+    </Link>
+  )
+}
+
 const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any) {
   const pathname = useDocsPathname()
   const { resolvedTheme } = useTheme()
@@ -69,71 +91,55 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
   const activeItem =
     props.subItem.url === pathname &&
     !childItems.some((child: NavAccordionItem) => child.url === pathname)
-  const activeItemRef = useRef<HTMLLIElement>(null)
   const enabledChildren = childItems.filter(isRenderable)
   const hasChildren = enabledChildren.length > 0
 
   const isChildActive = enabledChildren.some((child: NavAccordionItem) =>
-    hasActiveDescendant(child, pathname)
+    listsPage(child, pathname)
   )
+  const [isOpen, setIsOpen] = useState(isChildActive)
+  const [openedPathname, setOpenedPathname] = useState(pathname)
 
-  const accordionValue = props.subItem.url || props.subItem.name
-
-  const LinkContainer = (props) => {
-    const isExternal = props.url.startsWith('https://')
-
-    return (
-      <Link
-        href={props.url}
-        aria-current={props.isCurrent ? 'page' : undefined}
-        className={props.className}
-        target={isExternal ? '_blank' : undefined}
-        rel={isExternal ? 'noopener noreferrer' : undefined}
-      >
-        {props.children}
-      </Link>
-    )
+  // a route change to a page in the group opens it, and the user can still close it after that
+  if (pathname !== openedPathname) {
+    setOpenedPathname(pathname)
+    if (isChildActive) setIsOpen(true)
   }
 
-  useEffect(() => {
-    // scroll to active item
-    if (activeItem && activeItemRef.current) {
-      // this is a hack, but seems a common one on Stackoverflow
-      setTimeout(() => {
-        activeItemRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-      }, 0)
-    }
-  })
+  const accordionValue = props.subItem.url || props.subItem.name
+  const handleValueChange = (value: string) => setIsOpen(value === accordionValue)
 
   if (!hasChildren && !props.subItem.url) return null
 
   return (
-    <li ref={!hasChildren && activeItem ? activeItemRef : null}>
+    <li>
       {hasChildren ? (
         <Accordion.Root
           collapsible
           type="single"
           className="space-y-0.5"
-          defaultValue={isChildActive ? accordionValue : undefined}
+          value={isOpen ? accordionValue : ''}
+          onValueChange={handleValueChange}
         >
           <Accordion.Item key={accordionValue} value={accordionValue}>
             <Accordion.Trigger
+              ref={activeItem ? scrollIntoViewRef : undefined}
               aria-current={activeItem ? 'page' : undefined}
               className={[
                 'flex items-center gap-2 w-full layout-v2:min-h-8 layout-v2:py-1.5',
-                'cursor-pointer transition text-sm text-left',
+                'cursor-pointer transition layout-v2:transition-none text-sm text-left',
                 'focus-inset rounded-md',
                 activeItem
                   ? 'text-primary font-medium layout-v2:text-foreground layout-v2:[font-weight:inherit]'
-                  : 'hover:text-foreground text-foreground-lighter',
+                  : 'hover:text-foreground text-foreground-lighter layout-v2:text-foreground-light layout-v2:hover:text-foreground',
               ].join(' ')}
             >
               <span className="flex items-center justify-between w-full">
                 <div className="flex items-center gap-2">
                   {props.subItem.icon && (
                     <Image
-                      alt={props.subItem.name}
-                      src={`${props.subItem.icon}${!resolvedTheme?.includes('dark') ? '-light' : ''}.svg`}
+                      alt=""
+                      src={`${props.subItem.icon}${props.subItem.hasLightIcon && !resolvedTheme?.includes('dark') ? '-light' : ''}.svg`}
                       width={15}
                       height={15}
                     />
@@ -154,15 +160,16 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
                     return (
                       <li key={`${props.subItem.name}-${child.url}`}>
                         <Link
+                          ref={child.url === pathname ? scrollIntoViewRef : undefined}
                           href={child.url}
                           aria-current={child.url === pathname ? 'page' : undefined}
                           className={[
-                            'relative block py-1.25 pl-1 -ml-1 cursor-pointer transition text-sm',
-                            'layout-v2:py-1.5 layout-v2:pl-3 layout-v2:-ml-3 layout-v2:pr-2',
-                            'focus-inset rounded-md layout-v2:rounded-l-none layout-v2:hover:bg-surface-200',
+                            'relative block py-1.25 pl-1 -ml-1 cursor-pointer transition layout-v2:transition-none text-sm',
+                            'layout-v2:py-1.5 layout-v2:pl-3 layout-v2:-ml-3 layout-v2:-mr-0.5 layout-v2:pr-2.5',
+                            'focus-inset rounded-md layout-v2:rounded-l-none',
                             child.url === pathname
                               ? 'text-primary layout-v2:text-foreground'
-                              : 'hover:text-primary text-foreground-lighter layout-v2:hover:text-foreground',
+                              : 'hover:text-primary text-foreground-lighter layout-v2:text-foreground-light layout-v2:hover:text-foreground',
                           ].join(' ')}
                         >
                           {child.url === pathname && (
@@ -194,20 +201,19 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
           isCurrent={activeItem}
           className={[
             'flex items-center gap-2',
-            'layout-v2:min-h-8 layout-v2:-ml-2 layout-v2:px-2 layout-v2:py-1.5',
-            'cursor-pointer transition text-sm',
-            'focus-inset rounded-md layout-v2:hover:bg-surface-200',
+            'layout-v2:min-h-8 layout-v2:-ml-2.5 layout-v2:-mr-0.5 layout-v2:px-2.5 layout-v2:py-1.5',
+            'cursor-pointer transition layout-v2:transition-none text-sm',
+            'focus-inset rounded-md',
             activeItem
-              ? 'text-primary font-medium layout-v2:text-foreground layout-v2:[font-weight:inherit]'
-              : 'hover:text-foreground text-foreground-lighter',
+              ? 'text-primary font-medium layout-v2:bg-selection layout-v2:text-foreground'
+              : 'hover:text-foreground text-foreground-lighter layout-v2:text-foreground-light layout-v2:hover:text-foreground',
           ].join(' ')}
-          parent={props.subItem.parent}
         >
           <div className="flex items-center gap-2">
             {props.subItem.icon && (
               <Image
-                alt={props.subItem.name}
-                src={`${props.subItem.icon}${!resolvedTheme?.includes('dark') ? '-light' : ''}.svg`}
+                alt=""
+                src={`${props.subItem.icon}${props.subItem.hasLightIcon && !resolvedTheme?.includes('dark') ? '-light' : ''}.svg`}
                 width={15}
                 height={15}
               />
@@ -226,16 +232,17 @@ const ContentLink = React.memo(function ContentLink(props: any) {
   return (
     <li className="mb-1.5 layout-v2:mb-0">
       <Link
+        ref={props.url === pathname ? scrollIntoViewRef : undefined}
         href={props.url}
         aria-current={props.url === pathname ? 'page' : undefined}
         className={[
           'layout-v2:flex layout-v2:min-h-8 layout-v2:items-center layout-v2:gap-2',
-          'layout-v2:-ml-2 layout-v2:px-2 layout-v2:py-1.5',
-          'cursor-pointer transition text-sm',
-          'focus-inset rounded-md layout-v2:hover:bg-surface-200',
+          'layout-v2:-ml-2.5 layout-v2:-mr-0.5 layout-v2:px-2.5 layout-v2:py-1.5',
+          'cursor-pointer transition layout-v2:transition-none text-sm',
+          'focus-inset rounded-md',
           props.url === pathname
-            ? 'text-primary layout-v2:text-foreground'
-            : 'hover:text-foreground text-foreground-lighter',
+            ? 'text-primary layout-v2:bg-selection layout-v2:font-medium layout-v2:text-foreground'
+            : 'hover:text-foreground text-foreground-lighter layout-v2:text-foreground-light layout-v2:hover:text-foreground',
         ].join(' ')}
       >
         {props.icon && (
@@ -278,7 +285,7 @@ const Content = (props) => {
                   <span className="font-mono text-xs uppercase text-foreground font-medium tracking-wider layout-v2:hidden">
                     {entry.name}
                   </span>
-                  <SidebarGroupLabel className="hidden layout-v2:flex pb-1.5 group-first/entry:pt-2">
+                  <SidebarGroupLabel className="hidden layout-v2:flex pt-6 pb-1.5 group-first/entry:pt-2">
                     {entry.shortName ?? entry.name}
                   </SidebarGroupLabel>
                   <ul className="flex flex-col gap-2.5 layout-v2:gap-0">

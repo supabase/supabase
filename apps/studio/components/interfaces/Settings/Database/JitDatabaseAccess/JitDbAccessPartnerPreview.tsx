@@ -206,6 +206,7 @@ export function JitDbAccessPartnerPreview({ showLargeList = false }: { showLarge
         </Card>
         {isEnabled && (
           <JitDbAccessRulesTable
+            isPreview
             users={memberRules}
             canUpdate={false}
             onAddRule={() => {}}

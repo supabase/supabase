@@ -1,7 +1,6 @@
 import { LOCAL_STORAGE_KEYS, mergeRefs, useFlag, useParams } from 'common'
 import { XIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import Head from 'next/head'
 import { useRouter } from 'next/router'
 import {
   forwardRef,
@@ -44,6 +43,7 @@ import { UnhealthyState } from './UnhealthyState'
 import { UpgradingState } from './UpgradingState'
 import { CreateBranchModal } from '@/components/interfaces/BranchManagement/CreateBranchModal'
 import { ProjectAPIDocs } from '@/components/interfaces/ProjectAPIDocs/ProjectAPIDocs'
+import { isEligibleForFreeMicroUpgrade } from '@/components/interfaces/Support/FreeMicroUpgradeSuggestion.utils'
 import { BannerExplorer } from '@/components/ui/BannerStack/Banners/BannerExplorer'
 import { BannerFreeMicroUpgrade } from '@/components/ui/BannerStack/Banners/BannerFreeMicroUpgrade'
 import { isFreeMicroUpgradeBannerSnoozed } from '@/components/ui/BannerStack/Banners/BannerFreeMicroUpgrade.utils'
@@ -147,10 +147,12 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
     const { data: selectedProject } = useSelectedProjectQuery()
     const { addBanner, dismissBanner } = useBannerStack()
 
-    const isNanoCompute = selectedProject?.infra_compute_size === 'nano'
-    // The free Micro upgrade is only included on paid plans
-    const isPaidPlan = !!selectedOrganization?.plan?.id && selectedOrganization.plan.id !== 'free'
-    const showUpgradeBanner = isPaidPlan && isNanoCompute
+    const showUpgradeBanner =
+      selectedProject?.status === 'ACTIVE_HEALTHY' &&
+      isEligibleForFreeMicroUpgrade({
+        planId: selectedOrganization?.plan?.id,
+        computeSize: selectedProject?.infra_compute_size,
+      })
 
     const isExplorerEnabled = useFlag('explorer')
 
@@ -294,15 +296,16 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
     ])
 
     useLayoutEffect(() => {
+      // `HashScrollController` scrolls to a `#section` that's on the page; don't undo it
+      const hash = window.location.hash.slice(1)
+      if (hash && document.getElementById(hash)) return
       mainScrollContainer?.scrollTo({ top: 0, left: 0 })
     }, [pathname, mainScrollContainer])
 
     return (
       <>
-        <Head>
-          <title>{pageTitle}</title>
-          <meta name="description" content="Supabase Studio" />
-        </Head>
+        <title>{pageTitle}</title>
+        <meta name="description" content="Supabase Studio" />
         <div className="flex flex-row h-full w-full">
           <ResizablePanelGroup orientation="horizontal">
             {productMenu && sideBarIsOpen && (

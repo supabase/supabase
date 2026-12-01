@@ -17,19 +17,20 @@ import { OAuthApproval } from '@/data/oauth-apps/oauth-apps-approvals-query'
 import { useOAuthAppRevokeMutation } from '@/data/oauth-apps/oauth-apps-revoke-mutation'
 
 export interface OAuthAppsRevokeDialogProps extends ComponentProps<typeof AlertDialogContent> {
-  projects?: { name: string; ref: string }[]
   approval?: OAuthApproval
   databaseAccess?: OAuthAppDatabaseAccess
+  projects?: { name: string; ref: string }[]
   isPreview?: boolean
-  onClose: () => void
+  onClose: (revoked: boolean) => void
 }
 
 export const OAuthAppsRevokeDialogContent = ({
   approval,
-  projects,
   databaseAccess,
+  projects,
   isPreview = false,
   onClose,
+  onEscapeKeyDown,
   ...props
 }: OAuthAppsRevokeDialogProps) => {
   const { slug } = useParams()
@@ -43,7 +44,7 @@ export const OAuthAppsRevokeDialogContent = ({
   } = useOAuthAppRevokeMutation({
     onSuccess: () => {
       toast.success(`Revoked access for ${approval?.attributes.app.name}`)
-      onClose()
+      onClose(true)
     },
     onError: () => {
       // Do nothing, we just want to avoid the default toast.
@@ -56,7 +57,14 @@ export const OAuthAppsRevokeDialogContent = ({
     projects?.length === 1 ? 'this project’s database' : 'each project’s database'
 
   return (
-    <AlertDialogContent size="small" {...props}>
+    <AlertDialogContent
+      size="small"
+      {...props}
+      onEscapeKeyDown={(event) => {
+        onEscapeKeyDown?.(event)
+        if (isPending) event.preventDefault()
+      }}
+    >
       <AlertDialogHeader>
         <AlertDialogTitle>Revoke access</AlertDialogTitle>
         <AlertDialogDescription>
@@ -66,9 +74,9 @@ export const OAuthAppsRevokeDialogContent = ({
       </AlertDialogHeader>
       {databaseAccess && (
         <p className="px-5 pb-4 text-sm text-foreground-light">
-          Connections using <code>{databaseAccess.role}</code> will close. The role stays in{' '}
-          {databaseLocation} with login disabled, blocking new connections. Objects the app created
-          keep running.
+          Revoking access immediately blocks new connections using{' '}
+          <code>{databaseAccess.role}</code>. Existing connections are queued to close. The role
+          stays in {databaseLocation} with login disabled. Objects the app created keep running.
         </p>
       )}
       {isError && <AlertError subject="Failed to revoke access" error={error} />}

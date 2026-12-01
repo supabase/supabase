@@ -12,9 +12,8 @@ import {
 } from 'ui'
 
 interface SSLEnforcementConfirmDialogProps {
-  isTargetEnforced: boolean
   isSubmitting: boolean
-  onConfirm: () => Promise<void>
+  onConfirm: () => void
   /**
    * Controlled mode for callers whose control can't act as the dialog trigger
    * (e.g. a switch, where a disabled control must never open the dialog).
@@ -25,7 +24,6 @@ interface SSLEnforcementConfirmDialogProps {
 }
 
 export const SSLEnforcementConfirmDialog = ({
-  isTargetEnforced,
   isSubmitting,
   onConfirm,
   open,
@@ -37,19 +35,16 @@ export const SSLEnforcementConfirmDialog = ({
       {children !== undefined && <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>}
       <AlertDialogContent size="tiny">
         <AlertDialogHeader>
-          <AlertDialogTitle>
-            {isTargetEnforced ? 'Enforce SSL on connections' : 'Disable SSL enforcement'}
-          </AlertDialogTitle>
+          <AlertDialogTitle>Enforce SSL on connections</AlertDialogTitle>
           <AlertDialogDescription>
-            {isTargetEnforced
-              ? 'Enforcing SSL closes existing connections that do not use SSL. Clients must reconnect with SSL. Existing SSL connections stay open.'
-              : 'Disabling SSL enforcement allows clients to connect without SSL. Existing connections stay open.'}
+            Enforcing SSL immediately closes existing connections that don't use SSL. Clients must
+            reconnect with SSL. Existing SSL enabled connections are unaffected.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isSubmitting}>Cancel</AlertDialogCancel>
           <AlertDialogAction variant="warning" disabled={isSubmitting} onClick={onConfirm}>
-            {isTargetEnforced ? 'Enforce SSL' : 'Disable enforcement'}
+            Enforce SSL
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

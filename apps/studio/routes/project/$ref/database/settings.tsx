@@ -42,7 +42,7 @@ function DatabaseSettings() {
   const { mock_scenario } = useParams()
   const showsLargePartnerPreview = mock_scenario === 'trusted_partner_temporary_access_100_rows'
   const showsPartnerPreview =
-    import.meta.env.DEV &&
+    process.env.NODE_ENV === 'development' &&
     (showsLargePartnerPreview || mock_scenario === 'trusted_partner_temporary_access')
   const showsJitConfiguration = jitDbAccessEnabled && !showsPartnerPreview
   const showNewDiskManagementUI = isAws || isAwsK8s
