@@ -2,7 +2,7 @@
 import { LOCAL_STORAGE_KEYS } from 'common/constants/local-storage'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { IA_NAV_CACHE_SCRIPT, IA_NAV_FLAG, IA_NAV_OVERRIDE_KEY } from './constants'
+import { IA_NAV_CACHE_SCRIPT, IA_NAV_FLAG, IA_NAV_FLAG_OFF, IA_NAV_OVERRIDE_KEY } from './constants'
 
 // the layout inlines this string in <head>, so the test runs it the same way the browser does
 const runCacheScript = () => new Function(IA_NAV_CACHE_SCRIPT)()
@@ -69,6 +69,15 @@ describe('IA_NAV_CACHE_SCRIPT', () => {
   it('leaves the page unmarked when the picked layout is control over a cached option-1', () => {
     localStorage.setItem(LOCAL_STORAGE_KEYS.IA_NAV_FLAG, 'option-1')
     localStorage.setItem(LOCAL_STORAGE_KEYS.DOCS_LAYOUT_CHOICE, 'control')
+
+    runCacheScript()
+
+    expect(document.documentElement.dataset.iaNav).toBeUndefined()
+  })
+
+  it('leaves the page unmarked when the flag is off over a picked option-1', () => {
+    localStorage.setItem(LOCAL_STORAGE_KEYS.IA_NAV_FLAG, IA_NAV_FLAG_OFF)
+    localStorage.setItem(LOCAL_STORAGE_KEYS.DOCS_LAYOUT_CHOICE, 'option-1')
 
     runCacheScript()
 

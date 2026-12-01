@@ -7,6 +7,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 
 import {
   IA_NAV_FLAG,
+  IA_NAV_FLAG_OFF,
   IA_NAV_OVERRIDE_KEY,
   isIaNavVariant as isVariant,
   type IaNavVariant,
@@ -30,7 +31,7 @@ const readKnownFlag = () => {
 }
 
 /**
- * Reads the `docs-ia-mvp-v1` PostHog experiment flag. A layout the user picked wins over the flag.
+ * Reads the `docs-ia-mvp-v1` PostHog experiment flag. A layout the user picked wins over the flag, unless the flag is off.
  * While the flags load, or when the posthog request fails, it uses the value from the last visit.
  * If neither is known, it returns `'control'`, the current navigation.
  */
@@ -47,8 +48,6 @@ export function useIaNavVariant(): IaNavVariant {
   )
   const layoutChoice = useLayoutChoice()
   const urlOverride = searchParams.get(IA_NAV_FLAG)
-  const override =
-    routeVariant ?? (isVariant(urlOverride) ? urlOverride : sessionOverride) ?? layoutChoice
   // the value known before the flags load. it is null on the server and on a first visit
   const knownFlag = useSyncExternalStore(subscribeToNothing, readKnownFlag, () => null)
 
@@ -64,12 +63,21 @@ export function useIaNavVariant(): IaNavVariant {
   // `false` means the visitor is outside the rollout, not assigned to control.
   const isAssigned = isVariant(flagValue)
   const flagVariant: IaNavVariant = flagValue === 'option-1' ? 'option-1' : 'control'
+  // a disabled flag ignores the picked layout, so the flag stays the kill switch
+  const isFlagOff = hasPosthogFlags ? !(IA_NAV_FLAG in posthog) : knownFlag === IA_NAV_FLAG_OFF
+  const override =
+    routeVariant ??
+    (isVariant(urlOverride) ? urlOverride : sessionOverride) ??
+    (isFlagOff ? null : layoutChoice)
 
   // exception: the flags arrive through context, with no event to hook
   useEffect(() => {
     if (!hasPosthogFlags) return
     // a missing key means the flag is gone, so the cache drops the old assignment
-    safeLocalStorage.setItem(LOCAL_STORAGE_KEYS.IA_NAV_FLAG, String(posthog[IA_NAV_FLAG] ?? false))
+    safeLocalStorage.setItem(
+      LOCAL_STORAGE_KEYS.IA_NAV_FLAG,
+      IA_NAV_FLAG in posthog ? String(posthog[IA_NAV_FLAG]) : IA_NAV_FLAG_OFF
+    )
   }, [hasPosthogFlags, posthog])
 
   useEffect(() => {

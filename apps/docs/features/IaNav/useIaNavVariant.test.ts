@@ -4,7 +4,7 @@ import { posthogClient, useFeatureFlags, useSearchParamsShallow } from 'common'
 import { LOCAL_STORAGE_KEYS } from 'common/constants/local-storage'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { IA_NAV_FLAG, IA_NAV_OVERRIDE_KEY } from './constants'
+import { IA_NAV_FLAG, IA_NAV_FLAG_OFF, IA_NAV_OVERRIDE_KEY } from './constants'
 import { IaNavRouteProvider } from './IaNavRouteProvider'
 import { setLayoutChoice } from './layoutChoice'
 import { useIaNavVariant } from './useIaNavVariant'
@@ -165,7 +165,23 @@ describe('useIaNavVariant', () => {
     const { result } = renderVariant({ otherFlags: { 'another-flag': true } })
 
     expect(result.current).toBe('control')
-    expect(localStorage.getItem(LOCAL_STORAGE_KEYS.IA_NAV_FLAG)).toBe('false')
+    expect(localStorage.getItem(LOCAL_STORAGE_KEYS.IA_NAV_FLAG)).toBe(IA_NAV_FLAG_OFF)
+  })
+
+  it('ignores the picked layout once the flag is off', () => {
+    setLayoutChoice('option-1')
+
+    const { result } = renderVariant({ otherFlags: { 'another-flag': true } })
+
+    expect(result.current).toBe('control')
+  })
+
+  it('keeps the picked layout when the posthog request fails', () => {
+    setLayoutChoice('option-1')
+
+    const { result } = renderVariant({})
+
+    expect(result.current).toBe('option-1')
   })
 
   it('keeps the layout the user picked over the flag, with no exposure', () => {
