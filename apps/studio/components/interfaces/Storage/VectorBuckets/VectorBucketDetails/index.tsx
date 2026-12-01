@@ -1,8 +1,7 @@
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { SqlEditor, TableEditor } from 'icons'
 import { MoreVerticalIcon, SearchIcon, Trash2Icon } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import {
@@ -239,7 +238,11 @@ export const VectorBucketDetails = () => {
                                           asChild
                                         >
                                           <Link
-                                            href={`/project/${projectRef}/sql/new?content=${encodeURIComponent(`select * from "${foreignTable.schema}"."${foreignTable.name}";`)}`}
+                                            to="/project/$ref/sql/$id"
+                                            params={{ ref: projectRef ?? '_', id: 'new' }}
+                                            search={{
+                                              content: `select * from "${foreignTable.schema}"."${foreignTable.name}";`,
+                                            }}
                                             onClick={(e) => e.stopPropagation()}
                                           >
                                             <SqlEditor
@@ -254,7 +257,12 @@ export const VectorBucketDetails = () => {
                                           asChild
                                         >
                                           <Link
-                                            href={`/project/${projectRef}/editor/${foreignTable.id}?schema=${foreignTable.schema}`}
+                                            to="/project/$ref/editor/$id"
+                                            params={{
+                                              ref: projectRef ?? '_',
+                                              id: String(foreignTable.id),
+                                            }}
+                                            search={{ schema: foreignTable.schema }}
                                             onClick={(e) => e.stopPropagation()}
                                           >
                                             <TableEditor

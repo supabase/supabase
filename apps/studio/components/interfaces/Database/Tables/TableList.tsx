@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useDebounce, useIntersectionObserver } from '@uidotdev/usehooks'
 import { useParams } from 'common'
 import { noop } from 'lodash'
@@ -14,7 +14,6 @@ import {
   TrashIcon,
   XIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -514,7 +513,10 @@ export const TableList = ({
                         <TableCell>
                           <div className="flex justify-end gap-2">
                             <Button asChild>
-                              <Link href={`/project/${ref}/database/tables/${x.id}`}>
+                              <Link
+                                to="/project/$ref/database/tables/$id"
+                                params={{ ref: ref ?? '_', id: String(x.id) }}
+                              >
                                 View columns
                               </Link>
                             </Button>

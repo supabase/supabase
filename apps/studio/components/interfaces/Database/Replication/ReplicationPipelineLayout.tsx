@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import {
   ArrowRightIcon,
@@ -10,7 +10,6 @@ import {
   RotateCcwIcon,
   TrashIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsInteger, useQueryState } from 'nuqs'
 import { PropsWithChildren, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -61,6 +60,7 @@ import { UpdateVersionModal } from './UpdateVersionModal'
 import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useDeleteDestinationPipelineMutation } from '@/data/replication/delete-destination-pipeline-mutation'
 import { useReplicationDestinationByIdQuery } from '@/data/replication/destination-by-id-query'
 import { useReplicationPipelineByIdQuery } from '@/data/replication/pipeline-by-id-query'
@@ -235,7 +235,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
             <PageBreadcrumbsActions>
               <DocsButton href={`${DOCS_URL}/guides/database/replication/pipelines`} />
               <Button asChild variant="default">
-                <Link href={logsUrl}>View logs</Link>
+                <DynamicLink href={logsUrl}>View logs</DynamicLink>
               </Button>
             </PageBreadcrumbsActions>
           }
@@ -243,7 +243,9 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link href={`/project/${projectRef}/database/pipelines`}>Pipelines</Link>
+                <Link to="/project/$ref/database/pipelines" params={{ ref: projectRef ?? '_' }}>
+                  Pipelines
+                </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />

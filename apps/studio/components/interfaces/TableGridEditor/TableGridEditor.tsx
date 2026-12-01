@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useCallback } from 'react'
 import { Button } from 'ui'
@@ -129,13 +129,18 @@ export const TableGridEditor = ({
                 </Button>
               ) : openTabs.length > 0 ? (
                 <Button asChild className="mt-2" onClick={() => setLastVisitedTable(undefined)}>
-                  <Link href={`/project/${projectRef}/editor/${openTabs[0].split('-')[1]}`}>
+                  <Link
+                    to="/project/$ref/editor/$id"
+                    params={{ ref: projectRef ?? '_', id: openTabs[0].split('-')[1] }}
+                  >
                     Close tab
                   </Link>
                 </Button>
               ) : (
                 <Button asChild className="mt-2" onClick={() => setLastVisitedTable(undefined)}>
-                  <Link href={`/project/${projectRef}/editor`}>Head back</Link>
+                  <Link to="/project/$ref/editor" params={{ ref: projectRef ?? '_' }}>
+                    Head back
+                  </Link>
                 </Button>
               )}
             </Admonition>

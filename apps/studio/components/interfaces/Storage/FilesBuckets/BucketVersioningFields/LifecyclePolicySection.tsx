@@ -1,6 +1,5 @@
 import { useParams } from 'common'
 import { AnimatePresence } from 'motion/react'
-import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import {
@@ -21,6 +20,7 @@ import type { BucketFormValues } from '../FilesBucket.schema'
 import { ExpirationModeToggle } from './ExpirationModeToggle'
 import type { ExpirationMode } from '@/components/interfaces/Storage/StorageVersioning.constants'
 import { AlertError } from '@/components/ui/AlertError'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { FormSectionCollapse } from '@/components/ui/FormSectionCollapse'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { DOCS_URL } from '@/lib/constants'
@@ -52,9 +52,9 @@ const SectionHeading = ({ rulesHref }: { rulesHref?: string }) => (
     </div>
     {rulesHref && (
       <Button asChild type="button" size="tiny">
-        <Link href={rulesHref} className="text-sm shrink-0">
+        <DynamicLink href={rulesHref} className="text-sm shrink-0">
           View rules
-        </Link>
+        </DynamicLink>
       </Button>
     )}
   </div>
