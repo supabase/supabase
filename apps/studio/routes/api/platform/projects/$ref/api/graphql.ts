@@ -25,7 +25,13 @@ export const Route = createFileRoute('/api/platform/projects/$ref/api/graphql')(
           return Response.json(data)
         }
 
-        return Response.json({ error: { message: 'Internal Server Error' } }, { status: 500 })
+        const errorBody = await response.json().catch(() => null)
+        return Response.json(
+          errorBody && typeof errorBody === 'object'
+            ? errorBody
+            : { error: { message: response.statusText || 'Internal Server Error' } },
+          { status: response.status || 500 }
+        )
       },
     }),
   },
