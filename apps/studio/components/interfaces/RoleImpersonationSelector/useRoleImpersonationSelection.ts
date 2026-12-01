@@ -41,13 +41,6 @@ export const useRoleImpersonationSelection = (
     : getSelectedRoleOption(state.role)
 
   async function onSelectedChange(value: PostgrestRole) {
-    if (telemetrySurface !== undefined) {
-      track('role_impersonation_updated', {
-        role: ROLE_TELEMETRY_VALUE[value],
-        surface: telemetrySurface,
-      })
-    }
-
     const update = getRoleSelectionUpdate(value)
     if (!update.shouldSetRole) {
       setIsAuthenticatedPending(true)
@@ -57,6 +50,12 @@ export const useRoleImpersonationSelection = (
     try {
       await state.setRole(update.role)
       setIsAuthenticatedPending(false)
+      if (telemetrySurface !== undefined) {
+        track('role_impersonation_updated', {
+          role: ROLE_TELEMETRY_VALUE[value],
+          surface: telemetrySurface,
+        })
+      }
     } catch (error) {
       toast.error(`Failed to impersonate user: ${(error as StudioError).message}`)
     }
