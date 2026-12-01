@@ -203,6 +203,8 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
     error?: string
   }) ?? { status: undefined, progress: undefined, estimations: undefined, error: undefined }
 
+  const handleCopyId = () => copyToClipboard(id, () => toast('Copied replica ID'))
+
   const created = dayjs(inserted_at).format('DD MMM YYYY')
   const stage = progress !== undefined ? Number(progress.split('_')[0]) : 0
   const stagePercent = stage / (Object.keys(INIT_PROGRESS).length - 1)
@@ -246,7 +248,26 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
           <div className="flex flex-col gap-y-0.5">
             <div className="flex items-center gap-x-2">
               <p className="text-sm truncate">
-                Replica {id.length > 0 && <span>{`(ID: ${formatDatabaseID(id)})`}</span>}
+                Replica{' '}
+                {id.length > 0 && (
+                  <span>
+                    (ID:{' '}
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                    tabIndex={0}
+                          className="transition hover:text-foreground-light"
+                          onClick={handleCopyId}
+                        >
+                          {formatDatabaseID(id)}
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom">Click to copy full ID</TooltipContent>
+                    </Tooltip>
+                    )
+                  </span>
+                )}
               </p>
               {initStatus === ReplicaInitializationStatus.InProgress ||
               status === REPLICA_STATUS.COMING_UP ||
@@ -366,6 +387,9 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
               }}
             >
               View connection string
+            </DropdownMenuItem>
+            <DropdownMenuItem className="gap-x-2" onClick={handleCopyId}>
+              Copy replica ID
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="gap-x-2" asChild>

@@ -1,12 +1,21 @@
 import { useParams } from 'common'
 import { Database as DatabaseIcon } from 'icons'
-import { Loader2Icon, MinusIcon, MoreVerticalIcon, RotateCcwIcon, TrashIcon } from 'lucide-react'
+import {
+  CopyIcon,
+  Loader2Icon,
+  MinusIcon,
+  MoreVerticalIcon,
+  RotateCcwIcon,
+  TrashIcon,
+} from 'lucide-react'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { AWS_REGIONS } from 'shared-data'
+import { toast } from 'sonner'
 import {
   Badge,
   Button,
+  copyToClipboard,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -57,6 +66,8 @@ export const ReadReplicaRow = ({ replica, onUpdateReplica }: ReadReplicaRow) => 
 
   const regionMeta = Object.values(AWS_REGIONS).find((x) => x.code === region)
 
+  const handleCopyId = () => copyToClipboard(identifier, () => toast('Copied replica ID'))
+
   const isInTransition = useMemo(() => getIsInTransition({ status }), [status])
   const statusLabel = useMemo(() => getStatusLabel({ status }), [status])
 
@@ -69,7 +80,23 @@ export const ReadReplicaRow = ({ replica, onUpdateReplica }: ReadReplicaRow) => 
 
         <TableCell>
           <div>
-            <p>Read Replica (ID: {formattedId})</p>
+            <p>
+              Read Replica (ID:{' '}
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    tabIndex={0}
+                    className="transition hover:text-foreground-light"
+                    onClick={handleCopyId}
+                  >
+                    {formattedId}
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Click to copy full ID</TooltipContent>
+              </Tooltip>
+              )
+            </p>
             <Tooltip>
               <TooltipTrigger asChild>
                 <p className="text-foreground-lighter w-fit">{regionMeta?.displayName}</p>
@@ -113,9 +140,14 @@ export const ReadReplicaRow = ({ replica, onUpdateReplica }: ReadReplicaRow) => 
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button icon={<MoreVerticalIcon />} className="w-7" />
+                <Button icon={<MoreVerticalIcon />} className="w-7" aria-label="More actions" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuItem className="gap-x-2" onClick={handleCopyId}>
+                  <CopyIcon size={14} />
+                  <span>Copy replica ID</span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="gap-x-2"
                   disabled={status !== 'ACTIVE_HEALTHY'}
