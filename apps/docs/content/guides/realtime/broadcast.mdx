@@ -511,7 +511,7 @@ Broadcast payloads can be binary (`ArrayBuffer` or `ArrayBufferView`, e.g. `Uint
 
 <Admonition type="note">
 
-All the messages sent using Broadcast from the Database are stored in the `realtime.messages` table for 72 hours. See [How long messages are kept](#how-long-messages-are-kept).
+All the messages sent using Broadcast from the Database are stored in the `realtime.messages` table. For how long, see [How long messages are kept](#how-long-messages-are-kept).
 
 </Admonition>
 
@@ -1035,7 +1035,7 @@ You can also send a Broadcast message by making an HTTP request to Realtime serv
 
 Broadcast Changes allows you to trigger messages from your database. To achieve it, Realtime directly reads your Write-Ahead Log (WAL) file using a publication against the `realtime.messages` table. Whenever a new insert occurs, a message is sent to connected users.
 
-It uses partitioned tables per day, which allows performant deletion of your previous messages by dropping the physical tables of this partitioned table. Partitions older than 72 hours are dropped. See [How long messages are kept](#how-long-messages-are-kept).
+It uses partitioned tables per day, which allows performant deletion of your previous messages by dropping the physical tables of this partitioned table. See [How long messages are kept](#how-long-messages-are-kept).
 
 A client connecting over WebSocket creates those daily partitions. `realtime.send` does not. With no partition for today, the insert fails and Postgres logs a `WarnSendingBroadcastMessage` warning, so connect a client before you broadcast from the database. See [Realtime: `WarnSendingBroadcastMessage`](/kb/troubleshooting/realtime-warn-sending-broadcast-message) if you hit that warning.
 
@@ -1181,8 +1181,8 @@ Persistence is available in the Supabase JavaScript client version 2.119.0 and l
 
 Pass `persist` to `send()`:
 
-- `persist: true` keeps the message for the maximum retention of 72 hours.
-- `persist: { ttl }` keeps the message available for replay for `ttl` seconds. `ttl` goes from 1 up to the maximum retention.
+- `persist: true` keeps the message available for replay for the maximum `ttl`.
+- `persist: { ttl }` keeps the message available for replay for `ttl` seconds, from 1 to 259200 (72 hours).
 
 Set `ack: true` to learn whether Realtime stored the message. Without `ack`, Realtime stores it in the background and doesn't report failures.
 
