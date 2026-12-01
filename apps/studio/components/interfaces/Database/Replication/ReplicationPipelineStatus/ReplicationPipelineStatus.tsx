@@ -169,7 +169,11 @@ export const ReplicationPipelineStatus = () => {
   )
 
   const statusName = getStatusName(pipelineStatusData?.status)
-  const config = getDisabledStateConfig({ requestStatus, statusName })
+  const lifecycleState = pipeline?.lifecycle_state
+  // A pipeline whose create, delete or move didn't finish accepts no table changes, whatever its
+  // runtime status.
+  const isReady = lifecycleState === undefined || lifecycleState === 'ready'
+  const config = getDisabledStateConfig({ requestStatus, statusName, lifecycleState })
 
   const tableStatuses = useMemo(
     () => replicationStatusData?.table_statuses ?? [],
@@ -220,16 +224,21 @@ export const ReplicationPipelineStatus = () => {
 
   const hasTableData = tableStatuses.length > 0
   const isPipelineActionable =
-    statusName === PipelineStatusName.STARTED ||
-    statusName === PipelineStatusName.STOPPED ||
-    statusName === PipelineStatusName.FAILED
+    isReady &&
+    (statusName === PipelineStatusName.STARTED ||
+      statusName === PipelineStatusName.STOPPED ||
+      statusName === PipelineStatusName.FAILED)
   const hasOptimisticStatus = requestStatus !== PipelineStatusRequestStatus.None
   const isPipelineBusy = hasOptimisticStatus || isRequestPending(pipelineId)
   const isAnyTableResetting = resettingTableIds.size > 0
 
   const showDisabledState = isPipelineBusy || !isPipelineActionable
   const canResetErroredTables = hasErroredTables && !showDisabledState
-  const stateNotice = getPipelineStateNotice({ requestStatus, statusName, tableStatuses })
+  // The header status already explains a pipeline that isn't ready, and the runtime notice would
+  // suggest actions it doesn't accept, such as starting it.
+  const stateNotice = isReady
+    ? getPipelineStateNotice({ requestStatus, statusName, tableStatuses })
+    : undefined
   const isSlotDisconnected =
     !isStatusError && statusName === PipelineStatusName.STARTED && applyLagMetrics?.active === false
 

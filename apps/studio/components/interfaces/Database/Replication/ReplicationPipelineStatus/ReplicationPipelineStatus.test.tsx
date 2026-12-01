@@ -25,6 +25,7 @@ const pipeline: PipelineResponse = {
   destination_id: 7,
   destination_name: 'Analytics warehouse',
   replicator_id: 1,
+  lifecycle_state: 'ready',
   source_id: 2,
   source_name: 'main-db',
   tenant_id: 'default',
