@@ -192,9 +192,6 @@ Self-hosted Studio reads `ENABLED_FEATURES_*` env vars at container start time t
 | Variable | Type | Set by | Description | Notes |
 |---|---|---|---|---|
 | `DATABASE_URL` | string |  | Database connection string (bare alias). | Required. Alias of `GOTRUE_DB_DATABASE_URL` |
-| `GOTRUE_DB_ADVISOR_ENABLED` | boolean |  | Enables the DB connection-pool advisor. | Default: `true` |
-| `GOTRUE_DB_ADVISOR_OBSERVATION_INTERVAL` | string (duration) |  | Observation window length for the DB advisor. | Default: `20s` |
-| `GOTRUE_DB_ADVISOR_SAMPLING_INTERVAL` | string (duration) |  | Sampling interval for the DB advisor. | Default: `200ms` |
 | `GOTRUE_DB_CLEANUP_ENABLED` | boolean |  | Enables periodic cleanup of expired auth rows. | Default: `false` |
 | `GOTRUE_DB_CONN_MAX_IDLE_TIME` | string (duration) |  | Max time a DB connection may sit idle. |  |
 | `GOTRUE_DB_CONN_MAX_LIFETIME` | string (duration) |  | Max lifetime of a DB connection. |  |
@@ -858,6 +855,7 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 | `API_TOKEN_BLOCKLIST` | string (CSV) | | Comma-separated list of tokens blocked from tenant management API access. | Default: empty list. |
 | `APP_NAME` | string | Both | Application/node name. Used to build the Phoenix endpoint URL host, libcluster DNS basename, and Erlang `RELEASE_NODE`. | Required - raises `APP_NAME not available` if empty. Default: empty (build) / `realtime` (Erlang release script). |
 | `BROADCAST_POOL_SIZE` | integer (count) | | Number of processes used to relay Phoenix.PubSub messages across the cluster. | Default: `10`. |
+| `BROADCAST_REPLAY_MAX_MESSAGES` | integer (count) | | Maximum number of stored broadcast messages replayed to a client that joins a private channel with replay; the `limit` the client asks for is capped to this. | Default: `200`. Values below `1` stop Realtime at startup. |
 | `CHANNEL_ERROR_BACKOFF_MS` | integer (ms) | | Delay (ms) before returning a channel join error to the client. Slows down reconnect storms. | Default: `5000` (5 seconds). |
 | `CLIENT_PRESENCE_MAX_CALLS` | integer (count) | | Maximum presence calls allowed per client (per WebSocket) within the time window. | Default: `5`. |
 | `CLIENT_PRESENCE_WINDOW_MS` | integer (ms) | | Time window (ms) for per-client presence rate limiting. | Default: `30000`. |
@@ -946,7 +944,6 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 | `TENANT_MAX_CHANNELS_PER_CLIENT` | integer (count) | | Default per-tenant maximum channels per client (used when a tenant is first created). | Default: `100`. |
 | `TENANT_MAX_CONCURRENT_USERS` | integer (count) | | Default per-tenant maximum concurrent users per channel (used when a tenant is first created). | Default: `200`. |
 | `TENANT_MAX_EVENTS_PER_SECOND` | integer (count) | | Default per-tenant maximum events per second (used when a tenant is first created). | Default: `100`. |
-| `TENANT_MAX_JOINS_PER_SECOND` | integer (count) | | Default per-tenant maximum channel joins per second (used when a tenant is first created). | Default: `100`. |
 | `USERS_SCOPE_SHARDS` | integer (count) | | Number of partitions used by the `Forum.Census` `users` scope. | Default: `5`. |
 | `WEBSOCKET_MAX_HEAP_SIZE` | integer (bytes) | | Maximum heap (bytes) for each WebSocket transport process; the process is killed if exceeded. | Default: `50000000` (50 MB). |
 
@@ -1271,7 +1268,7 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 | `DB_HOSTNAME` | string | Both | Hostname for Logflare's metadata Postgres. | Self-hosted: from `POSTGRES_HOST` |
 | `DB_PORT` | integer | Both | Port for Logflare's metadata Postgres. | Default: `5432`. Self-hosted: from `POSTGRES_PORT` |
 | `DB_DATABASE` | string | Both | Database name for Logflare's metadata Postgres. | Self-hosted: `_supabase` |
-| `DB_SCHEMA` | string | Both | Postgres schema used for Logflare metadata tables (set as `search_path`). | Self-hosted: `_analytics` |
+| `DB_SCHEMA` | string | Both | Postgres schema used for Logflare metadata tables (set as `search_path`) and for its Oban job tables. | Self-hosted: `_analytics`. Unset: Oban uses `public`. Since Logflare 1.53.0 a migration creates the Oban tables in this schema; tables already in `public` are left in place |
 | `DB_USERNAME` | string | Both | Postgres user for Logflare's metadata connection. | Self-hosted: `supabase_admin` |
 | `DB_PASSWORD` | string | Both | Postgres password for the metadata connection. | Self-hosted: from `POSTGRES_PASSWORD` |
 | `DB_URL` | URL | | Connection URI for Logflare's metadata Postgres (`postgres://user:pass@host:port/db`). Values in the URI override the matching `DB_HOSTNAME`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` and `DB_DATABASE`; variables the URI omits stay in effect. | Query params: `ssl`, `pool_size`, `auth` (`password` or `aws_iam`), `aws_region`. Self-hosted uses the individual `DB_*` variables instead |
@@ -1325,6 +1322,10 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 | `LOGFLARE_HTTP_CONNECTION_POOLS` | string (CSV) | | Comma-separated list of HTTP pool providers to enable. | Default: `all` |
 | `LOGFLARE_PUBSUB_POOL_SIZE` | integer (count) | | PubSub connection pool size. | Default: `56` |
 | `LOGFLARE_NODE_SHUTDOWN_CODE` | string | | Shared secret for `PUT /admin/shutdown`: a request whose `lf-shutdown-code` header matches it shuts down a Logflare node. | Unset: every shutdown request is rejected (401) |
+| `LOGFLARE_SHUTDOWN_WITHDRAWAL_TIMEOUT_MS` | integer (ms) | Self-hosted | On SIGTERM, how long Logflare keeps serving before it drains, so a load balancer can stop routing to it. | Default: `15000`. The self-hosted compose sets `0`: there is no load balancer, and Docker's 10-second stop timeout would otherwise kill the container before the drain runs. Must be a non-negative integer; other values stop Logflare at startup |
+| `LOGFLARE_SHUTDOWN_DRAIN_TIMEOUT_MS` | integer (ms) | | Time allowed during shutdown to flush queued events to the backends. | Unset: no final queue flush. With the self-hosted compose, Docker stops the container after 10 seconds: raise `stop_grace_period` on `analytics` if you set this. Must be a non-negative integer; other values stop Logflare at startup |
+| `LOGFLARE_SHUTDOWN_REQUEST_TIMEOUT_MS` | integer (ms) | | Maximum wait during shutdown for in-flight HTTP requests to finish. | Default: `30000`, capped by `LOGFLARE_SHUTDOWN_TIMEOUT_MS`. Must be a non-negative integer; other values stop Logflare at startup |
+| `LOGFLARE_SHUTDOWN_TIMEOUT_MS` | integer (ms) | | Total time budget for the shutdown drain. | Default: the larger of `LOGFLARE_SHUTDOWN_WITHDRAWAL_TIMEOUT_MS` and `LOGFLARE_SHUTDOWN_DRAIN_TIMEOUT_MS`, plus `20000` (`20000` with the self-hosted compose). Must be a non-negative integer; other values stop Logflare at startup |
 
 ### Logging
 
@@ -1347,6 +1348,8 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 | `LOGFLARE_OTEL_SOURCE_UUID` | string | | Source UUID header attached to OTel exports. | |
 | `LOGFLARE_OTEL_ACCESS_TOKEN` | string | | Access token header attached to OTel exports. | |
 | `LOGFLARE_HEALTH_MAX_MEMORY_UTILIZATION` | number (ratio) | | Memory threshold for `/health` and `/ready`: once the BEAM's memory use divided by the host's total memory reaches it, they return 503. | Default: `0.95`. Must be 0.0-1.0; other values fail at boot |
+| `LOGFLARE_CGROUP_MEMORY_LIMIT` | boolean | | Use the container's cgroup memory limit instead of the host's total memory as the total for memory checks, such as `LOGFLARE_HEALTH_MAX_MEMORY_UTILIZATION`. | Default: `false`. Only the exact value `true` enables it. Falls back to the host's memory if no cgroup limit can be read |
+| `LOGFLARE_CGROUP_MEMORY_PATH` | path | | File to read the cgroup memory limit from when `LOGFLARE_CGROUP_MEMORY_LIMIT=true`. | Unset: tries `/sys/fs/cgroup/memory.max`, then `/sys/fs/cgroup/memory/memory.limit_in_bytes` |
 | `LOGFLARE_ALERTS_ENABLED` | boolean | | Enable the alerting subsystem. | Default: `true` |
 
 ### Encryption
