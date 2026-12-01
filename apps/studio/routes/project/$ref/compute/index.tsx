@@ -80,7 +80,7 @@ function ComputePage() {
               feedbackUrl="https://github.com/orgs/supabase/discussions"
             />
 
-            {!isPending && <GenericSkeletonLoader />}
+            {isPending && <GenericSkeletonLoader />}
             {isNotEnrolled && (
               <Admonition
                 type="default"
