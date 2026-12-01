@@ -1169,13 +1169,15 @@ describe('OAuthAppsAuthorizeScreen', () => {
     )
   })
 
-  test('shows the change in Table data access for a returning partner', async () => {
+  test('shows the change in direct database access for a returning partner', async () => {
     renderScreen({ isPreview: true, authId: OAUTH_APPS_MOCK_SCENARIOS.trustedPartnerReconsent })
 
     expect(await screen.findByRole('list', { name: 'Read and write' })).toHaveTextContent(
-      'Table dataAdded'
+      'Direct database accessAdded'
     )
-    expect(screen.getByRole('list', { name: 'Read only' })).toHaveTextContent('Table dataRemoved')
+    expect(screen.getByRole('list', { name: 'Read only' })).toHaveTextContent(
+      'Direct database accessRemoved'
+    )
     expect(screen.getByRole('list', { name: 'Read only' })).toHaveTextContent('ProjectsUnchanged')
     expect(screen.queryByRole('radio', { name: 'All current and future projects' })).toBeNull()
   })

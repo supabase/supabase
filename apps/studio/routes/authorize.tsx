@@ -73,7 +73,10 @@ const CONSENT_PREVIEWS = [
   },
   { value: 'trusted_partner_multiple_blocked', label: 'Partner · blocked projects' },
   { value: 'trusted_partner_org_wide_blocked', label: 'Partner · organization-wide blockers' },
-  { value: 'trusted_partner_reconsent', label: 'Returning partner · Table data upgrade' },
+  {
+    value: 'trusted_partner_reconsent',
+    label: 'Returning partner · Direct database access upgrade',
+  },
   { value: 'reconsent', label: 'Returning app · changed permissions' },
   { value: 'dynamic_client', label: 'Unverified app' },
   { value: 'org_bound_all', label: 'App · organization-wide' },
