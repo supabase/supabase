@@ -11,6 +11,7 @@ on:
       - 'Docs removed anchors'
       - 'docs_sync'
       - 'Docs Production Smoke Tests'
+      - 'Docs Accessibility Scan'
       - 'Ingest Docs Content for Search V2'
       - 'Docs Tests'
     branches: [master]

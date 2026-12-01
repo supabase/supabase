@@ -15,6 +15,7 @@ const GUIDES_PREFIX = 'apps/docs/content/guides/'
 const PARTIALS_PREFIX = 'apps/docs/content/_partials/'
 const DOCS_GUIDES_URL_PREFIX = '/docs/guides/'
 const FEDERATED_CONTENT_SOURCES_DIR = 'apps/docs/scripts/federated-content/sources'
+const STATIC_REDIRECTS_FILE = 'apps/docs/lib/redirects/static-redirects.json'
 export const GUIDE_LIST_COMPONENT =
   'apps/docs/components/Navigation/NavigationMenu/NavigationMenuGuideListItems.tsx'
 
@@ -26,6 +27,21 @@ export const GUIDE_LIST_COMPONENT_PAGES = [
 
 // the nav disables these guides, so the docs app returns 404 for their html page
 const NAV_DISABLED_PAGES = new Set(['/docs/guides/ai-tools/agent-feedback'])
+
+// a guide that redirects elsewhere has no docs article to test
+async function loadRedirectedPages(repoRoot: string): Promise<Set<string>> {
+  const redirects: unknown = JSON.parse(
+    await readFile(join(repoRoot, STATIC_REDIRECTS_FILE), 'utf8')
+  )
+  if (!Array.isArray(redirects)) {
+    throw new Error(`${STATIC_REDIRECTS_FILE} should be an array of redirects.`)
+  }
+  return new Set(
+    redirects.flatMap((redirect) =>
+      typeof redirect?.source === 'string' ? [redirect.source] : []
+    )
+  )
+}
 
 const PARTIAL_PATH_RE = /<\$Partial\b[\s\S]*?\bpath\s*=\s*"([^"]+)"[\s\S]*?\/?>/g
 const SOURCE_SECTION_RE = /\bsection:\s*'([^']+)'/g
@@ -266,8 +282,9 @@ export async function resolveDocsScope(
     }
   }
 
+  const redirectedPages = await loadRedirectedPages(options.repoRoot)
   const sorted = [...new Set([...requiredPages, ...pages])]
-    .filter((page) => !NAV_DISABLED_PAGES.has(page))
+    .filter((page) => !NAV_DISABLED_PAGES.has(page) && !redirectedPages.has(page))
     .sort()
 
   return {
@@ -282,12 +299,19 @@ export async function resolveAllDocsPages(repoRoot: string): Promise<string[]> {
   const guidesDir = join(repoRoot, 'apps/docs/content/guides')
   const guideFiles = await walkMdxFiles(guidesDir).catch(() => [] as string[])
 
+  const redirectedPages = await loadRedirectedPages(repoRoot)
   const pages = new Set<string>()
 
   for (const file of guideFiles) {
     const relFromGuides = normalizeRepoPath(relative(guidesDir, file)).replace(/\.mdx$/, '')
     const page = `${DOCS_GUIDES_URL_PREFIX}${relFromGuides}`
-    if (isFederatedGuideSlug(relFromGuides) || NAV_DISABLED_PAGES.has(page)) continue
+    if (
+      isFederatedGuideSlug(relFromGuides) ||
+      NAV_DISABLED_PAGES.has(page) ||
+      redirectedPages.has(page)
+    ) {
+      continue
+    }
     pages.add(page)
   }
 
