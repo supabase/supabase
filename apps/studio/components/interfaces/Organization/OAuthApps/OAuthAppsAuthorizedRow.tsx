@@ -3,52 +3,82 @@ import { useRef, useState } from 'react'
 import {
   AlertDialog,
   Button,
-  Dialog,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Sheet,
   TableCell,
   TableRow,
 } from 'ui'
 
-import type { OAuthAppDatabaseAccess, PreviewGrant } from './OAuthAppsAuthorizedPreview'
-import { OAuthAppsMemberGrantsDialogContent } from './OAuthAppsMemberGrantsDialogContent'
+import type { PreviewGrant } from './OAuthAppsAuthorizedPreview'
+import { OAuthAppsGrantDetailsSheet } from './OAuthAppsGrantDetailsSheet'
 import { OAuthAppsRevokeDialogContent } from './OAuthAppsRevokeDialogContent'
 import { OAuthApproval, OAuthApprovalTarget } from '@/data/oauth-apps/oauth-apps-approvals-query'
+import { pluralize } from '@/lib/helpers'
 
 export interface OAuthAppsAuthorizedRowProps {
   approval: OAuthApproval
   className?: string
   canRevoke: boolean
-  databaseAccess?: OAuthAppDatabaseAccess
   previewGrants?: PreviewGrant[]
-  previewScopes?: string[]
-  previewProjects?: { name: string; ref: string }[]
+  onFocusFallback: () => void
 }
 
 export const OAuthAppsAuthorizedRow = ({
   approval,
   className,
   canRevoke,
-  databaseAccess,
-  previewScopes,
   previewGrants,
-  previewProjects,
+  onFocusFallback,
 }: OAuthAppsAuthorizedRowProps) => {
-  const isPreview = previewScopes != null
-  const permissionCount =
-    new Set(previewScopes?.map((scope) => scope.split(':')[0])).size +
-    Number(databaseAccess != null)
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [dialogContent, setDialogContent] = useState<'grants' | 'revoke' | null>(null)
+  const AccessRoot = dialogContent === 'revoke' ? AlertDialog : Sheet
   const menuTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const returnFocusRef = useRef<HTMLButtonElement | null>(null)
 
-  const AccessRoot = dialogContent === 'revoke' ? AlertDialog : Dialog
-  const openAccess = () => {
+  const databaseGrant = previewGrants?.find((grant) => grant.databaseAccess)
+  const hasDatabaseAccess =
+    databaseGrant != null || previewGrants?.some((grant) => grant.scopes.includes('database:write'))
+  const projectCount = new Set(
+    previewGrants?.flatMap((grant) => grant.projects?.map((project) => project.ref) ?? [])
+  ).size
+  const permissionCount =
+    new Set(previewGrants?.flatMap((grant) => grant.scopes.map((scope) => scope.split(':')[0])))
+      .size + Number(databaseGrant != null)
+
+  let scope = getGrantTargetLabel(approval.attributes.target)
+  if (previewGrants) {
+    scope = previewGrants.some((grant) => grant.projects == null)
+      ? 'All projects'
+      : `${projectCount} ${pluralize(projectCount, 'project')}`
+  }
+
+  const handleCloseAccess = (revoked: boolean) => {
+    setDialogContent(null)
+    // Wait for the closing surface to finish restoring its own focus.
+    setTimeout(() => {
+      if (!revoked) {
+        const trigger = returnFocusRef.current
+        if (trigger?.isConnected) trigger.focus()
+        else if (menuTriggerRef.current?.isConnected) menuTriggerRef.current.focus()
+        else onFocusFallback()
+      } else {
+        onFocusFallback()
+      }
+    })
+  }
+
+  const handleOpenAccess = () => {
+    returnFocusRef.current = menuTriggerRef.current
     setDialogContent('grants')
-    setIsDialogOpen(true)
+  }
+
+  const handleOpenRevoke = () => {
+    returnFocusRef.current = menuTriggerRef.current
+    setDialogContent('revoke')
   }
 
   return (
@@ -58,10 +88,10 @@ export const OAuthAppsAuthorizedRow = ({
         if (
           event.target instanceof Element &&
           (!event.currentTarget.contains(event.target) ||
-            event.target.closest('button, a, [role="dialog"], [role="menu"]'))
+            event.target.closest('button, a, [role="dialog"], [role="alertdialog"], [role="menu"]'))
         )
           return
-        openAccess()
+        handleOpenAccess()
       }}
     >
       <TableCell className="pr-2">
@@ -80,59 +110,31 @@ export const OAuthAppsAuthorizedRow = ({
         <div>
           <button
             type="button"
+            tabIndex={0}
             className="min-w-0 truncate text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-            onClick={openAccess}
+            onClick={(event) => {
+              returnFocusRef.current = event.currentTarget
+              setDialogContent('grants')
+            }}
           >
             {approval.attributes.app.name}
           </button>
-          {!isPreview && <p className="min-w-0 text-foreground-lighter font-mono">{approval.id}</p>}
         </div>
       </TableCell>
-      <TableCell>
-        {previewGrants ? (
-          <>
-            <p>
-              {previewGrants.some((grant) => grant.projects == null)
-                ? 'All projects'
-                : `${new Set(previewGrants.flatMap((grant) => grant.projects?.map((project) => project.ref) ?? [])).size} projects`}
-            </p>
-          </>
-        ) : isPreview ? (
-          previewProjects ? (
-            `${previewProjects.length} ${previewProjects.length === 1 ? 'project' : 'projects'}`
-          ) : (
-            'All projects'
-          )
-        ) : (
-          getGrantTargetLabel(approval.attributes.target)
-        )}
-      </TableCell>
-      {isPreview && (
+      <TableCell>{scope}</TableCell>
+      {previewGrants && (
         <TableCell className="min-w-40 whitespace-normal">
           <p>
-            {previewGrants
-              ? `${new Set(previewGrants.flatMap((grant) => [...grant.scopes.map((scope) => scope.split(':')[0]), ...(grant.databaseAccess ? ['table_data'] : [])])).size} permissions`
-              : `${permissionCount} ${permissionCount === 1 ? 'permission' : 'permissions'}`}
+            {permissionCount} {pluralize(permissionCount, 'permission')}
           </p>
-          {(databaseAccess ||
-            previewScopes?.includes('database:write') ||
-            previewGrants?.some(
-              (grant) => grant.databaseAccess || grant.scopes.includes('database:write')
-            )) && <p className="text-sm text-warning">Database access</p>}
+          {hasDatabaseAccess && <p className="text-sm text-warning">Database access</p>}
         </TableCell>
       )}
       <TableCell className="text-right">
         <AccessRoot
-          open={isDialogOpen}
+          open={dialogContent !== null}
           onOpenChange={(open) => {
-            setIsDialogOpen(open)
-            // When users close the dialogs, we need to restore the focus on the menu button
-            // Done in a setTimeout because the dialog tries to restore focus on the trigger despite onCloseAutoFocus being cancelled in the dialog contents
-            setTimeout(() => {
-              if (!open && menuTriggerRef.current) {
-                menuTriggerRef.current.focus()
-              }
-            })
+            if (!open) handleCloseAccess(false)
           }}
         >
           <DropdownMenu>
@@ -145,20 +147,13 @@ export const OAuthAppsAuthorizedRow = ({
               />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" side="bottom" className="w-40">
-              <DropdownMenuItem className="gap-x-2" onSelect={openAccess}>
+              <DropdownMenuItem className="gap-x-2" onSelect={handleOpenAccess}>
                 <EyeIcon size={14} />
                 View access
               </DropdownMenuItem>
-
               {canRevoke && <DropdownMenuSeparator />}
               {canRevoke && (
-                <DropdownMenuItem
-                  className="gap-x-2"
-                  onSelect={() => {
-                    setDialogContent('revoke')
-                    setIsDialogOpen(true)
-                  }}
-                >
+                <DropdownMenuItem className="gap-x-2" onSelect={handleOpenRevoke}>
                   <XIcon size={14} />
                   Revoke access
                 </DropdownMenuItem>
@@ -166,33 +161,20 @@ export const OAuthAppsAuthorizedRow = ({
             </DropdownMenuContent>
           </DropdownMenu>
           {dialogContent === 'grants' && (
-            <OAuthAppsMemberGrantsDialogContent
+            <OAuthAppsGrantDetailsSheet
               approval={approval}
-              previewScopes={previewScopes}
               previewGrants={previewGrants}
-              previewProjects={previewProjects}
-              databaseAccess={databaseAccess}
-              onRevoke={
-                canRevoke
-                  ? () => {
-                      setDialogContent('revoke')
-                      setIsDialogOpen(true)
-                    }
-                  : undefined
-              }
+              onRevoke={canRevoke ? handleOpenRevoke : undefined}
               onCloseAutoFocus={preventDefault}
             />
           )}
           {dialogContent === 'revoke' && (
             <OAuthAppsRevokeDialogContent
               approval={approval}
-              databaseAccess={
-                databaseAccess ??
-                previewGrants?.find((grant) => grant.databaseAccess)?.databaseAccess
-              }
-              isPreview={isPreview}
-              projects={previewProjects}
-              onClose={() => setDialogContent(null)}
+              databaseAccess={databaseGrant?.databaseAccess}
+              projects={databaseGrant?.projects}
+              isPreview={previewGrants != null}
+              onClose={handleCloseAccess}
               onCloseAutoFocus={preventDefault}
             />
           )}
