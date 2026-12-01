@@ -385,14 +385,12 @@ export const CreateBranchModal = () => {
                                 height={16}
                                 alt={`GitHub icon`}
                               />
-                              <a
+                              <InlineLink
                                 href={`https://github.com/${repoOwner}/${repoName}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-foreground hover:underline"
+                                className="text-foreground no-underline hover:underline"
                               >
                                 {repoOwner}/{repoName}
-                              </a>
+                              </InlineLink>
                             </div>
                           </div>
                         }

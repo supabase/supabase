@@ -4,6 +4,7 @@ import { Badge, Menu } from 'ui'
 
 import { BUCKET_TYPES } from './Storage.constants'
 import { useStorageV2Page } from './Storage.utils'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import {
   useIsAnalyticsBucketsEnabled,
@@ -11,7 +12,6 @@ import {
 } from '@/data/config/project-storage-config-query'
 import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { splitInternalUrl } from '@/lib/internal-url'
 import { navigateToUrl } from '@/lib/navigation'
 import { SHORTCUT_IDS, type ShortcutId } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -69,14 +69,14 @@ export const StorageMenuV2 = () => {
             const shortcutId = BUCKET_TYPE_SHORTCUTS[type as keyof typeof BUCKET_TYPES]
 
             const item = (
-              <Link {...splitInternalUrl(`/project/${ref}/storage/${type}`)}>
+              <DynamicLink href={`/project/${ref}/storage/${type}`}>
                 <Menu.Item rounded active={isSelected}>
                   <div className="flex items-center justify-between">
                     <p className="truncate">{config.displayName}</p>
                     {isAlphaEnabled && <Badge variant="success">New</Badge>}
                   </div>
                 </Menu.Item>
-              </Link>
+              </DynamicLink>
             )
 
             return (

@@ -82,7 +82,7 @@ export const ForeignKeyRow = ({
             >
               <Link
                 target="_blank"
-                rel="noreferrer"
+                rel="noreferrer noopener"
                 to="/project/$ref/editor/$id"
                 params={{ ref: ref ?? '_', id: String(foreignKey.tableId) }}
               >

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { noop } from 'lodash'
 import {
@@ -30,6 +30,7 @@ import { stripInArgModePrefixes } from '../Functions.utils'
 import { getDatabaseTriggersHref, getFilteredFunctions } from './FunctionList.utils'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import {
   databaseFunctionsQueryOptions,
@@ -38,7 +39,6 @@ import {
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useGrant } from '@/lib/grants'
-import { splitInternalUrl } from '@/lib/internal-url'
 import { navigateToUrl } from '@/lib/navigation'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
@@ -144,13 +144,13 @@ export const FunctionList = ({
             </TableCell>
             <TableCell className="table-cell">
               {x.return_type === 'trigger' ? (
-                <Link
-                  {...splitInternalUrl(getDatabaseTriggersHref(projectRef, x.name))}
+                <DynamicLink
+                  href={getDatabaseTriggersHref(projectRef, x.name)}
                   className="truncate text-link"
                   title={x.return_type}
                 >
                   {x.return_type}
-                </Link>
+                </DynamicLink>
               ) : (
                 <p
                   title={x.return_type}

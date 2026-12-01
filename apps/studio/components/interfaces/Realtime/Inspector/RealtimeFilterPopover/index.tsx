@@ -238,14 +238,11 @@ export const RealtimeFilterPopover = ({
                 </div>
                 <p className="text-xs text-foreground-light pl-[80px]">
                   Learn more about realtime filtering in{' '}
-                  <a
-                    className="underline"
-                    target="_blank"
-                    rel="noreferrer"
+                  <InlineLink
                     href={`${DOCS_URL}/guides/realtime/postgres-changes#available-filters`}
                   >
                     our docs
-                  </a>
+                  </InlineLink>
                 </p>
               </div>
             </>

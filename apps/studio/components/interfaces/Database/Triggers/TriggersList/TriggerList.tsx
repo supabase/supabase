@@ -35,13 +35,13 @@ import {
 import { selectFilterSchema } from '@/components/interfaces/Reports/v2/ReportsSelectFilter'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { databaseTriggersQueryOptions } from '@/data/database-triggers/database-triggers-query'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { useGrant } from '@/lib/grants'
-import { splitInternalUrl } from '@/lib/internal-url'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
@@ -149,14 +149,12 @@ export const TriggerList = ({ editTrigger, duplicateTrigger, deleteTrigger }: Tr
 
           <TableCell className="space-x-2">
             {x.function_name ? (
-              <Link
-                {...splitInternalUrl(
-                  getDatabaseFunctionsHref(projectRef, x.function_schema, x.function_name)
-                )}
+              <DynamicLink
+                href={getDatabaseFunctionsHref(projectRef, x.function_schema, x.function_name)}
                 className="text-link-table-cell block max-w-40 text-foreground-light"
               >
                 {x.function_name}
-              </Link>
+              </DynamicLink>
             ) : (
               <p className="truncate text-foreground-light">-</p>
             )}

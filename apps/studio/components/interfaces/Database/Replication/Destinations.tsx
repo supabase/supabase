@@ -41,6 +41,7 @@ import { useRedirectLegacyReadReplicaDestination } from './useRedirectLegacyRead
 import { usePipelineCreationPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { useReplicationDestinationsQuery } from '@/data/replication/destinations-query'
@@ -55,7 +56,6 @@ import { useReplicationSourcesQuery } from '@/data/replication/sources-query'
 import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { IS_PLATFORM } from '@/lib/constants'
-import { splitInternalUrl } from '@/lib/internal-url'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -405,7 +405,7 @@ export const Destinations = () => {
               onClick={canLinkToWizard ? undefined : handleAddPipeline}
             >
               {canLinkToWizard ? (
-                <Link {...splitInternalUrl(wizardHref)}>Add pipeline</Link>
+                <DynamicLink href={wizardHref}>Add pipeline</DynamicLink>
               ) : (
                 'Add pipeline'
               )}
@@ -508,7 +508,7 @@ export const Destinations = () => {
               onClick={canLinkToWizard ? undefined : handleAddPipeline}
             >
               {canLinkToWizard ? (
-                <Link {...splitInternalUrl(wizardHref)}>Add pipeline</Link>
+                <DynamicLink href={wizardHref}>Add pipeline</DynamicLink>
               ) : (
                 'Add pipeline'
               )}

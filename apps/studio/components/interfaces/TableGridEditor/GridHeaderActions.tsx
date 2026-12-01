@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import { Realtime } from 'icons'
 import {
@@ -43,6 +42,7 @@ import {
   getTablePoliciesUrl,
 } from '@/components/interfaces/TableGridEditor/TableEntity.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useDatabasePoliciesQuery } from '@/data/database-policies/database-policies-query'
 import { useIsTableRealtimeEnabled } from '@/data/database-publications/database-publications-query'
 import { useProjectLintsQuery } from '@/data/lint/lint-query'
@@ -59,7 +59,6 @@ import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { DOCS_URL } from '@/lib/constants'
-import { splitInternalUrl } from '@/lib/internal-url'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAppStateSnapshot } from '@/state/app-state'
 import { useTableEditorTableStateSnapshot } from '@/state/table-editor-table'
@@ -225,13 +224,9 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
                       },
                     }}
                   >
-                    <Link
-                      {...splitInternalUrl(
-                        getTablePoliciesUrl(projectRef, table.schema, table.name)
-                      )}
-                    >
+                    <DynamicLink href={getTablePoliciesUrl(projectRef, table.schema, table.name)}>
                       Add RLS policy
-                    </Link>
+                    </DynamicLink>
                   </ButtonTooltip>
                 ) : (
                   <Button
@@ -256,13 +251,9 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
                       )
                     }
                   >
-                    <Link
-                      {...splitInternalUrl(
-                        getTablePoliciesUrl(projectRef, table.schema, table.name)
-                      )}
-                    >
+                    <DynamicLink href={getTablePoliciesUrl(projectRef, table.schema, table.name)}>
                       RLS {policies.length > 1 ? <span>policies</span> : <span>policy</span>}
-                    </Link>
+                    </DynamicLink>
                   </Button>
                 )}
               </>
@@ -342,16 +333,16 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
                     />
 
                     <Button asChild>
-                      <Link
+                      <DynamicLink
                         target="_blank"
-                        {...splitInternalUrl(
+                        href={
                           isIssuesInboxEnabled
                             ? `/project/${ref}/issues/${matchingMaterializedViewLint?.name}`
                             : `/project/${ref}/advisors/security?preset=${matchingMaterializedViewLint?.level}&id=${matchingMaterializedViewLint?.cache_key}`
-                        )}
+                        }
                       >
                         Learn more
-                      </Link>
+                      </DynamicLink>
                     </Button>
                   </div>
                 </div>

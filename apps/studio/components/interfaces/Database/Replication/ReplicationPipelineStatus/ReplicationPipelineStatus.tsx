@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ActivityIcon, ChevronDownIcon, RotateCcwIcon, SearchIcon, XIcon } from 'lucide-react'
 import { parseAsString, useQueryState } from 'nuqs'
@@ -47,6 +46,7 @@ import { getDisabledStateConfig } from './ReplicationPipelineStatus.utils'
 import { TableReplicationRow } from './TableReplicationRow'
 import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { AlertError } from '@/components/ui/AlertError'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { useReplicationPipelineByIdQuery } from '@/data/replication/pipeline-by-id-query'
 import {
@@ -54,7 +54,6 @@ import {
   type ReplicationPipelineTableStatus,
 } from '@/data/replication/pipeline-replication-status-query'
 import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-status-query'
-import { splitInternalUrl } from '@/lib/internal-url'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import {
   PipelineStatusRequestStatus,
@@ -266,7 +265,7 @@ export const ReplicationPipelineStatus = () => {
                 actions={
                   stateNotice.showLogsLink ? (
                     <Button asChild variant="default">
-                      <Link {...splitInternalUrl(logsUrl)}>View logs</Link>
+                      <DynamicLink href={logsUrl}>View logs</DynamicLink>
                     </Button>
                   ) : undefined
                 }

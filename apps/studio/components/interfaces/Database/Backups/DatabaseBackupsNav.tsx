@@ -1,9 +1,8 @@
-import { Link } from '@tanstack/react-router'
 import { Badge, NavMenu, NavMenuItem } from 'ui'
 
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { splitInternalUrl } from '@/lib/internal-url'
 
 type Props = {
   active: 'pitr' | 'scheduled' | 'rtnp'
@@ -44,7 +43,7 @@ function DatabaseBackupsNav({ active }: Props) {
         (item) =>
           item.enabled && (
             <NavMenuItem key={item.id} active={item.id === active}>
-              <Link {...splitInternalUrl(item.href)}>{item.label}</Link>
+              <DynamicLink href={item.href}>{item.label}</DynamicLink>
             </NavMenuItem>
           )
       )}
