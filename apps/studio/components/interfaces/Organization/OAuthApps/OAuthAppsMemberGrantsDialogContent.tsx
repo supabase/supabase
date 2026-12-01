@@ -379,13 +379,13 @@ function PermissionLabel({ permission }: { permission: string }) {
   const descriptions: Record<string, string> = {
     database: 'Access database settings. Write access also allows the app to run SQL.',
     environment: 'Access project branches.',
-    table_data: 'Connect directly to Postgres to access table data.',
+    table_data: 'Connect directly to Postgres as the app’s database role.',
   }
   const label =
     permission === 'database'
       ? 'Database management'
       : permission === 'table_data'
-        ? 'Table data'
+        ? 'Direct database access'
         : formatPermissionName(permission)
   if (!descriptions[permission]) return label
   return (

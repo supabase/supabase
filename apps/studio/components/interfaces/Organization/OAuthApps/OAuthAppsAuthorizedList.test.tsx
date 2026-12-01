@@ -145,6 +145,7 @@ describe('OAuthAppsAuthorizedList', () => {
     expect(grants).toHaveTextContent('preview-app-1')
     expect(grants).toHaveTextContent('example_partner_user')
     expect(grants).toHaveTextContent('wloepwuugddbnlnsakjc')
+    expect(within(grants).getByRole('button', { name: 'Direct database access' })).toBeVisible()
     expect(grants).toHaveTextContent('Run SQL on your database')
     expect(grants).toHaveTextContent('Read rows that your access rules normally hide')
     await userEvent.click(within(grants).getByRole('button', { name: 'Close' }))
