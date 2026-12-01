@@ -1,4 +1,3 @@
-import type { IncomingHttpHeaders } from 'node:http'
 import { snakeCase } from 'lodash'
 import z from 'zod'
 
@@ -72,21 +71,6 @@ export const toSnakeCase = (object) => {
 }
 
 /**
- * Converts Node.js `IncomingHttpHeaders` to Fetch API `Headers`.
- */
-export function fromNodeHeaders(nodeHeaders: IncomingHttpHeaders): Headers {
-  const headers = new Headers()
-  for (const [key, value] of Object.entries(nodeHeaders)) {
-    if (Array.isArray(value)) {
-      value.forEach((v) => headers.append(key, v))
-    } else if (value !== undefined) {
-      headers.append(key, value)
-    }
-  }
-  return headers
-}
-
-/**
  * Zod transformer to parse boolean values from strings.
  *
  * Use when accepting a boolean value in a query parameter.
@@ -119,6 +103,19 @@ export function commaSeparatedStringIntoArray(value: string): string[] {
     .split(',')
     .map((v) => v.trim())
     .filter(Boolean)
+}
+
+/**
+ * Collect URL search params into a record. A key that appears more than once maps to an array of
+ * its values, so zod string schemas reject repeated params.
+ */
+export function getSearchParamsRecord(searchParams: URLSearchParams) {
+  const record: Record<string, string | string[]> = {}
+  for (const key of new Set(searchParams.keys())) {
+    const values = searchParams.getAll(key)
+    record[key] = values.length === 1 ? values[0] : values
+  }
+  return record
 }
 
 const BEARER_SCHEME = 'bearer'
