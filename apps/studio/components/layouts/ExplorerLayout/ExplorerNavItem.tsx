@@ -1,10 +1,9 @@
-import { Link } from '@tanstack/react-router'
 import { MessageSquareIcon, NotebookTextIcon, TrashIcon } from 'lucide-react'
 import { type CSSProperties } from 'react'
 import { cn, ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from 'ui'
 
 import { rowClassName } from './ExplorerLayout.constants'
-import { splitInternalUrl } from '@/lib/internal-url'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 interface ExplorerNavItemProps {
   href: string
@@ -30,8 +29,8 @@ export const ExplorerNavItem = ({
   return (
     <ContextMenu modal={false}>
       <ContextMenuTrigger asChild>
-        <Link
-          {...splitInternalUrl(href)}
+        <DynamicLink
+          href={href}
           className={rowClassName(isActive)}
           style={style}
           onDoubleClick={onDoubleClick}
@@ -48,7 +47,7 @@ export const ExplorerNavItem = ({
           {!!description && (
             <span className="shrink-0 text-xs text-foreground-lighter">{description}</span>
           )}
-        </Link>
+        </DynamicLink>
       </ContextMenuTrigger>
       <ContextMenuContent>
         <ContextMenuItem className="gap-x-2" onSelect={onSelectDelete}>

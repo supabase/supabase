@@ -31,6 +31,7 @@ import { getFunctionZipEntries } from '@/components/interfaces/EdgeFunctions/Edg
 import { EdgeFunctionTesterSheet } from '@/components/interfaces/Functions/EdgeFunctionDetails/EdgeFunctionTesterSheet'
 import { useFunctionsDetailShortcuts } from '@/components/interfaces/Functions/useFunctionsDetailShortcuts'
 import { DocsButton } from '@/components/ui/DocsButton'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
@@ -44,7 +45,6 @@ import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useChe
 import { withAuth } from '@/hooks/misc/withAuth'
 import { DOCS_URL } from '@/lib/constants'
 import { getErrorMessage } from '@/lib/get-error-message'
-import { splitInternalUrl } from '@/lib/internal-url'
 import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
@@ -327,7 +327,7 @@ const EdgeFunctionDetailsLayout = ({
                   const isActive = pathname === item.href
                   return (
                     <NavMenuItem key={item.label} active={isActive}>
-                      <Link {...splitInternalUrl(item.href)}>{item.label}</Link>
+                      <DynamicLink href={item.href}>{item.label}</DynamicLink>
                     </NavMenuItem>
                   )
                 })}

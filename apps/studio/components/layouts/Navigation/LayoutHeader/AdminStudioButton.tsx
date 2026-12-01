@@ -30,9 +30,7 @@ export const AdminStudioButton = () => {
         target="_blank"
         rel="noreferrer noopener"
         aria-label="Open in Admin Studio"
-      >
-        <span className="sr-only">Open in Admin Studio</span>
-      </a>
+      />
     </ButtonTooltip>
   )
 }

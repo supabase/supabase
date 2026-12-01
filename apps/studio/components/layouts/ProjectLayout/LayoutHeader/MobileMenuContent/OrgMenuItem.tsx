@@ -1,8 +1,7 @@
-import { Link } from '@tanstack/react-router'
 import { cn, sidebarMenuButtonVariants, SidebarMenuItem } from 'ui'
 
 import type { OrgNavItem } from './OrgMenuContent.utils'
-import { splitInternalUrl } from '@/lib/internal-url'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 export interface OrgMenuItemProps {
   item: OrgNavItem
@@ -53,8 +52,8 @@ export function OrgMenuItem({
           {content}
         </span>
       ) : (
-        <Link
-          {...splitInternalUrl(item.href)}
+        <DynamicLink
+          href={item.href}
           onClick={() => {
             onSelect?.()
             onCloseSheet?.()
@@ -63,7 +62,7 @@ export function OrgMenuItem({
           className={menuButtonClass}
         >
           {content}
-        </Link>
+        </DynamicLink>
       )}
     </SidebarMenuItem>
   )

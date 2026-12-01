@@ -1,9 +1,8 @@
-import { Link } from '@tanstack/react-router'
 import { AlertCircleIcon, ChevronsUpDownIcon } from 'lucide-react'
 import { forwardRef, type ReactNode } from 'react'
 import { Button, cn, Popover, PopoverContent, PopoverTrigger } from 'ui'
 
-import { splitInternalUrl } from '@/lib/internal-url'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 interface AppLayoutDropdownErrorProps {
   message: string
@@ -66,9 +65,9 @@ export function AppLayoutDropdownWithPopover({
   return (
     <Popover open={open} onOpenChange={onOpenChange} modal={false}>
       <div className="flex items-center shrink-0">
-        <Link {...splitInternalUrl(linkHref)} className={linkClassName}>
+        <DynamicLink href={linkHref} className={linkClassName}>
           {linkContent}
-        </Link>
+        </DynamicLink>
         {trailingContent}
         <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
       </div>

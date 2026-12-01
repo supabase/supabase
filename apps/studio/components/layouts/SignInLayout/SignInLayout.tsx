@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { getAccessToken } from 'common'
 import { PropsWithChildren, useEffect, useState } from 'react'
 import { tweets } from 'shared-data'
@@ -14,6 +14,7 @@ import {
 } from '@/components/layouts/InterstitialLayout'
 import { DisabledUntilHydrated } from '@/components/ui/DisabledUntilHydrated'
 import { DocsButton } from '@/components/ui/DocsButton'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { IdentityProviderIcon } from '@/components/ui/ProviderIcon'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
@@ -226,33 +227,18 @@ export const SignInLayout = ({
           <nav className="relative flex items-center justify-between sm:h-10">
             <div className="flex items-center grow shrink-0 lg:grow-0">
               <div className="flex items-center justify-between w-full md:w-auto">
-                {logoLinkToMarketingSite ? (
-                  <a href={marketingSiteUrl}>
-                    <img
-                      src={`${BASE_PATH}/img/supabase-light.svg`}
-                      alt="Supabase Logo"
-                      className={cn('dark:hidden', largeLogo ? 'h-[48px]' : 'h-[24px]')}
-                    />
-                    <img
-                      src={`${BASE_PATH}/img/supabase-dark.svg`}
-                      alt="Supabase Logo"
-                      className={cn('hidden dark:block', largeLogo ? 'h-[48px]' : 'h-[24px]')}
-                    />
-                  </a>
-                ) : (
-                  <Link to="/organizations">
-                    <img
-                      src={`${BASE_PATH}/img/supabase-light.svg`}
-                      alt="Supabase Logo"
-                      className={cn('dark:hidden', largeLogo ? 'h-[48px]' : 'h-[24px]')}
-                    />
-                    <img
-                      src={`${BASE_PATH}/img/supabase-dark.svg`}
-                      alt="Supabase Logo"
-                      className={cn('hidden dark:block', largeLogo ? 'h-[48px]' : 'h-[24px]')}
-                    />
-                  </Link>
-                )}
+                <DynamicLink href={logoLinkToMarketingSite ? marketingSiteUrl : '/organizations'}>
+                  <img
+                    src={`${BASE_PATH}/img/supabase-light.svg`}
+                    alt="Supabase Logo"
+                    className={cn('dark:hidden', largeLogo ? 'h-[48px]' : 'h-[24px]')}
+                  />
+                  <img
+                    src={`${BASE_PATH}/img/supabase-dark.svg`}
+                    alt="Supabase Logo"
+                    className={cn('hidden dark:block', largeLogo ? 'h-[48px]' : 'h-[24px]')}
+                  />
+                </DynamicLink>
               </div>
             </div>
 

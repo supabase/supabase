@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import { cn } from 'ui'
 
 import { CATEGORY_LABELS } from '@/components/interfaces/Issues/Issues.constants'
@@ -7,8 +6,8 @@ import {
   summarizeAffected,
 } from '@/components/interfaces/Issues/Issues.utils'
 import { SeverityIndicator } from '@/components/interfaces/Issues/SeverityIndicator'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import type { Issue } from '@/data/issues/issue.types'
-import { splitInternalUrl } from '@/lib/internal-url'
 import { useTrack } from '@/lib/telemetry/track'
 
 type IssueRowProps = {
@@ -30,8 +29,8 @@ export const IssuesListItem = ({ issue, href, isActive }: IssueRowProps) => {
   }
 
   return (
-    <Link
-      {...splitInternalUrl(href)}
+    <DynamicLink
+      href={href}
       onClick={handleClick}
       aria-current={isActive ? 'page' : undefined}
       className={cn(
@@ -49,6 +48,6 @@ export const IssuesListItem = ({ issue, href, isActive }: IssueRowProps) => {
         {CATEGORY_LABELS[issue.category]}
         {affectedSummary && <span> · {affectedSummary}</span>}
       </span>
-    </Link>
+    </DynamicLink>
   )
 }

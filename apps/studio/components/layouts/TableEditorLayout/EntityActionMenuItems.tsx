@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import {
   CopyIcon,
   CornerDownRightIcon,
@@ -22,7 +21,7 @@ import {
 } from 'ui'
 
 import type { EntityAction, EntityActionGroup, EntityActionId } from './EntityActions.utils'
-import { splitInternalUrl } from '@/lib/internal-url'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 const ICONS: Partial<Record<EntityActionId, ReactNode>> = {
   'copy-name': <CopyIcon size={12} className="shrink-0" />,
@@ -89,7 +88,7 @@ export const EntityActionMenuItems = ({
     if (action.href !== undefined) {
       return (
         <Item key={action.id} className="gap-x-2" asChild>
-          <Link {...splitInternalUrl(action.href)}>{content}</Link>
+          <DynamicLink href={action.href}>{content}</DynamicLink>
         </Item>
       )
     }

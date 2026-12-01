@@ -1,12 +1,11 @@
-import { Link } from '@tanstack/react-router'
 import { cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useLastVisitedOrganization } from '@/hooks/misc/useLastVisitedOrganization'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { BASE_PATH, IS_PLATFORM } from '@/lib/constants'
-import { splitInternalUrl } from '@/lib/internal-url'
 import { useTrack } from '@/lib/telemetry/track'
 
 export const HomeIcon = ({ className }: { className?: string }) => {
@@ -30,8 +29,8 @@ export const HomeIcon = ({ className }: { className?: string }) => {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Link
-          {...splitInternalUrl(href)}
+        <DynamicLink
+          href={href}
           onClick={() => track('header_home_logo_clicked')}
           className={cn('items-center justify-center shrink-0 flex', className)}
           tabIndex={0}
@@ -42,7 +41,7 @@ export const HomeIcon = ({ className }: { className?: string }) => {
             className={largeLogo ? 'h-[20px]' : 'h-[18px]'}
           />
           <span className="sr-only">Back to organization home</span>
-        </Link>
+        </DynamicLink>
       </TooltipTrigger>
       <TooltipContent aria-hidden>Back to organization home</TooltipContent>
     </Tooltip>
