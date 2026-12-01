@@ -408,6 +408,42 @@ for mode in --dry-run --yes; do
     assert_path_absent "backups" "$mode takes no backup"
 done
 
+echo ""
+echo "=== update.sh: quoted .env continuation lines do not trigger preflight ==="
+
+QUOTED_ENV="$WORK/quoted-env"
+make_deploy "$QUOTED_ENV"
+cd "$QUOTED_ENV"
+cat > "$WORK/quoted-values" <<'EOF'
+CUSTOM_TEXT='first\' part
+OTHER: do-not-print-quoted-value
+last'
+CUSTOM_JSON="{\"first\": 1,
+DETAIL : 2}"
+EOF
+cat "$WORK/quoted-values" >> .env
+cp .env "$WORK/quoted-env.original"
+
+rc=0
+SUPABASE_REPO_URL="$SRC" sh ./update.sh --to self-hosted/v1.1.0 --dry-run > "$WORK/quoted-env.log" 2>&1 || rc=$?
+if [ "$rc" -eq 0 ]; then ok "quoted .env dry run succeeds"; else bad "quoted .env dry run expected exit 0, got $rc"; fi
+assert_file_contains "$WORK/quoted-env.log" "NEW_KEY" "quoted .env dry run previews the new key"
+cmp -s .env "$WORK/quoted-env.original" && ok "quoted .env dry run leaves .env byte-identical" || bad "quoted .env dry run changed .env"
+
+rc=0
+SUPABASE_REPO_URL="$SRC" sh ./update.sh --to self-hosted/v1.1.0 --yes > "$WORK/quoted-env.log" 2>&1 || rc=$?
+if [ "$rc" -eq 0 ]; then ok "quoted .env apply succeeds"; else bad "quoted .env apply expected exit 0, got $rc"; fi
+assert_line ".env" "^NEW_KEY=new-default$" "quoted .env apply appends the new key"
+head -n "$(wc -l < "$WORK/quoted-env.original" | tr -d ' ')" .env > "$WORK/quoted-env.prefix"
+cmp -s "$WORK/quoted-env.prefix" "$WORK/quoted-env.original" && ok "quoted .env apply preserves original lines byte-for-byte" || bad "quoted .env apply modified original lines"
+
+printf '%s\n' 'OTHER: do-not-print-top-level' >> .env
+rc=0
+SUPABASE_REPO_URL="$SRC" sh ./update.sh --to self-hosted/v1.1.0 --dry-run > "$WORK/quoted-env.log" 2>&1 || rc=$?
+if [ "$rc" -eq 1 ]; then ok "top-level colon assignment after quoted values still fails"; else bad "top-level colon assignment expected exit 1, got $rc"; fi
+assert_file_contains "$WORK/quoted-env.log" ".env:$(wc -l < .env | tr -d ' '): OTHER" "only the top-level OTHER is reported"
+assert_file_missing_pattern "$WORK/quoted-env.log" "do-not-print-" "quoted and top-level values stay out of output"
+
 # --- summary -----------------------------------------------------------------
 
 echo ""

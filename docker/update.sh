@@ -156,8 +156,32 @@ env_has_key() {
 
 check_env_assignment_format() {
     # Report key names and line numbers only. Values can contain secrets.
-    unsupported=$(awk '
-        /^[[:blank:]]*[A-Za-z_][A-Za-z0-9_]*[[:blank:]]*[:=]/ && !/^[A-Za-z_][A-Za-z0-9_]*=/ {
+    unsupported=$(awk -v single_quote="'" '
+        function ends_quoted_value(value, quote,    i, char) {
+            for (i = 1; i <= length(value); i++) {
+                char = substr(value, i, 1)
+                if (char == "\\") i++
+                else if (char == quote) return 1
+            }
+            return 0
+        }
+
+        # Quoted values can span lines. Their contents are not assignments.
+        open_quote != "" {
+            if (ends_quoted_value($0, open_quote)) open_quote = ""
+            next
+        }
+
+        /^[A-Za-z_][A-Za-z0-9_]*=/ {
+            value = $0
+            sub(/^[^=]*=[[:blank:]]*/, "", value)
+            quote = substr(value, 1, 1)
+            if ((quote == single_quote || quote == "\"") &&
+                !ends_quoted_value(substr(value, 2), quote)) open_quote = quote
+            next
+        }
+
+        /^[[:blank:]]*[A-Za-z_][A-Za-z0-9_]*[[:blank:]]*[:=]/ {
             key = $0
             sub(/^[[:blank:]]*/, "", key)
             sub(/[[:blank:]]*[:=].*$/, "", key)
