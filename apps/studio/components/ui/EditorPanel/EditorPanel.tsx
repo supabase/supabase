@@ -1,6 +1,7 @@
 import type { Monaco } from '@monaco-editor/react'
 import { acceptUntrustedSql, safeSql, untrustedSql } from '@supabase/pg-meta'
 import { useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
 import { useParams } from 'common'
 import {
@@ -14,7 +15,6 @@ import {
   XIcon,
 } from 'lucide-react'
 import type { editor as MonacoEditor } from 'monaco-editor'
-import { useRouter } from 'next/router'
 import { useEffect, useRef, useState } from 'react'
 import {
   Button,
@@ -70,6 +70,7 @@ import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useIsShortcutEnabled } from '@/state/shortcuts/useIsShortcutEnabled'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 import { useSqlEditorSaveCoordinator } from '@/state/sql-editor/sql-editor-save-coordinator'
+import { sqlEditorSessionState } from '@/state/sql-editor/sql-editor-session-state'
 import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
 
 export const EditorPanel = () => {
@@ -122,7 +123,7 @@ export const EditorPanel = () => {
   const currentValue = value || safeSql``
 
   const { ref } = useParams()
-  const router = useRouter()
+  const navigate = useNavigate()
   const { data: project } = useSelectedProjectQuery()
   const { data: org } = useSelectedOrganizationQuery()
 
@@ -247,6 +248,7 @@ export const EditorPanel = () => {
 
     executeSql({
       sql: applyAutoLimit(acceptUntrustedSql(currentValue), 100).sql,
+      sqlOrigin: 'user',
       projectRef: project?.ref,
       connectionString: project?.connectionString,
       isStatementTimeoutDisabled: true,
@@ -315,9 +317,13 @@ export const EditorPanel = () => {
     })
 
     sqlEditorSnap.addSnippet({ projectRef: ref, snippet })
+    if (results !== undefined && !error) {
+      const { appendAutoLimit } = applyAutoLimit(acceptUntrustedSql(currentValue), 100)
+      sqlEditorSessionState.addResult(snippet.id, [...results], appendAutoLimit ? 100 : undefined)
+    }
     requestSave(snippet.id)
 
-    router.push(`/project/${ref}/sql/${snippet.id}`)
+    void navigate({ to: '/project/$ref/sql/$id', params: { ref, id: snippet.id } })
     handleClosePanel()
   }
 
@@ -595,7 +601,8 @@ export const EditorPanel = () => {
             )}
             <div className="text-xs text-foreground-light border-t py-2 px-5 flex items-center justify-between">
               <span className="font-mono">
-                {results.length} rows{results.length >= 100 && ` (Limited to only 100 rows)`}
+                {results.length} rows
+                {results.length >= 100 && <span>{` (Limited to only 100 rows)`}</span>}
               </span>
               <Button size="tiny" className="ml-2" onClick={() => setShowResults((prev) => !prev)}>
                 {showResults ? 'Hide Results' : 'Show Results'}

@@ -1,7 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { Database as DatabaseIcon } from 'icons'
 import { Loader2Icon, MinusIcon, MoreVerticalIcon, RotateCcwIcon, TrashIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { AWS_REGIONS } from 'shared-data'
 import {
@@ -109,7 +109,7 @@ export const ReadReplicaRow = ({ replica, onUpdateReplica }: ReadReplicaRow) => 
         <TableCell>
           <div className="flex items-center justify-end gap-x-2">
             <Button asChild className="relative" disabled={status === 'GOING_DOWN'}>
-              <Link href={getReadReplicaPath(ref, replica.identifier)}>View replica</Link>
+              <Link to={getReadReplicaPath(ref, replica.identifier)}>View replica</Link>
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

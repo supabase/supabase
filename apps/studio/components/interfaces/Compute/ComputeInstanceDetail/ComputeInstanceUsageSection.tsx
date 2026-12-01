@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ArrowUpRightIcon } from 'lucide-react'
-import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Button, type ChartConfig } from 'ui'
 import {
@@ -136,11 +136,14 @@ export const ComputeInstanceUsageSection = ({ instance }: ComputeInstanceUsageSe
           <PageSectionAside>
             <Button asChild iconRight={<ArrowUpRightIcon />}>
               {/*
-                Observability has no Compute page yet. The link is here because this is where
-                someone goes looking for it: these two cards answer "what did this deployment
-                consume", and the next question is always "why", which is Observability's.
+                The link belongs here because this is where someone goes looking: these two
+                cards answer "what did this deployment consume", and the next question is
+                always "why", which is Observability's. It points at the section index rather
+                than /observability/compute, which does not exist yet — the typed router
+                rejects a route that has not been created, so the aspirational URL has to wait
+                for the page.
               */}
-              <Link href={`/project/${projectRef}/observability/compute`}>
+              <Link to="/project/$ref/observability" params={{ ref: projectRef }}>
                 View in Observability
               </Link>
             </Button>

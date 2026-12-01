@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { ChevronRightIcon } from 'lucide-react'
-import Link from 'next/link'
 import { cn } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
@@ -69,7 +69,12 @@ export const ComputeQuotaMetric = ({
 
   return (
     <div className={cn('flex items-center justify-between', className)}>
-      <Link href={`/org/${slug}/usage#compute-services`} className="block w-full group">
+      <Link
+        to="/org/$slug/usage"
+        params={{ slug }}
+        hash="compute-services"
+        className="block w-full group"
+      >
         <div className="group flex items-center gap-1">
           <p className="text-sm text-foreground-light group-hover:text-foreground transition cursor-pointer">
             Compute

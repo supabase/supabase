@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import type { platformComponents } from 'api-types'
 import { FeatureFlagContext } from 'common'
 import { HttpResponse } from 'msw'
+import routerMock from 'next-router-mock'
 import { createDynamicRouteParser } from 'next-router-mock/dynamic-routes'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
@@ -30,8 +31,6 @@ vi.mock('@/lib/constants', async (importOriginal) => ({
 }))
 
 vi.unmock('common')
-const { default: routerMock } =
-  await vi.importMock<typeof import('next-router-mock')>('next/router')
 const removeRouteParser = routerMock.useParser(createDynamicRouteParser(['/project/[ref]/logs']))
 afterAll(removeRouteParser)
 const requestSchema = z.object({ sql: z.string() })
@@ -215,7 +214,7 @@ describe('LogUser', () => {
         }),
       ],
     })
-    expect(await screen.findByText('No signed-in user')).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'No signed-in user' })).toBeVisible()
     expect(screen.getByText(/used the anon role/)).toBeVisible()
   })
 
@@ -229,7 +228,7 @@ describe('LogUser', () => {
     const userActions = userEvent.setup()
     const { urlUpdates } = renderUser({ ...baseLog, auth_user: USER_ID }, { users: [user] })
     await userActions.click(await screen.findByText('User ID'))
-    await userActions.click(await screen.findByRole('menuitem', { name: 'Add filter' }))
+    await userActions.click(await screen.findByRole('menuitem', { name: 'Filter: equals' }))
     expect(urlUpdates.at(-1)).toContain(`user=${USER_ID}`)
   })
 
@@ -238,7 +237,7 @@ describe('LogUser', () => {
     renderUser({ ...baseLog, auth_user: USER_ID }, { users: [user] })
     await userActions.click(await screen.findByText('Providers'))
     expect(await screen.findByRole('menuitem', { name: /Copy/ })).toBeVisible()
-    expect(screen.queryByRole('menuitem', { name: 'Add filter' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /^Filter:/ })).not.toBeInTheDocument()
   })
   it('reports a failed request lookup instead of claiming the request was anonymous', async () => {
     const { queryClient } = renderUser(baseLog, { failTimeline: true })

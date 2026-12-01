@@ -50,11 +50,13 @@ describe('ComputeInstanceUsageSection', () => {
     expect(within(card!).queryByText(/GB-hrs/)).not.toBeInTheDocument()
   })
 
-  it('points at the Compute page in Observability for the detail behind the totals', async () => {
+  it('points at Observability for the detail behind the totals', async () => {
     customRender(<ComputeInstanceUsageSection instance={INSTANCE} />)
 
+    // The section index, not /observability/compute: that page does not exist yet, and the
+    // typed router will not accept a route that has not been created.
     const link = await screen.findByRole('link', { name: /View in Observability/ })
-    expect(link).toHaveAttribute('href', '/project/default/observability/compute')
+    expect(link).toHaveAttribute('href', '/project/default/observability')
   })
 
   it('states that figures are estimates while Compute is in alpha', async () => {

@@ -1,6 +1,5 @@
 import { LOCAL_STORAGE_KEYS } from 'common'
 import { ChevronDownIcon, ChevronUpIcon, ExternalLinkIcon } from 'lucide-react'
-import Link from 'next/link'
 import { PropsWithChildren } from 'react'
 import { Badge, Button, cn } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -37,9 +36,9 @@ export const AlphaNotice = ({
       actions={
         <div className={cn('flex items-center gap-x-2', !isCollapsedView && 'mt-2')}>
           <Button asChild icon={<ExternalLinkIcon strokeWidth={1.5} />}>
-            <Link target="_blank" rel="noopener noreferrer" href={feedbackUrl}>
+            <a target="_blank" rel="noopener noreferrer" href={feedbackUrl}>
               Share feedback
-            </Link>
+            </a>
           </Button>
           {isCollapsible && (
             <Button

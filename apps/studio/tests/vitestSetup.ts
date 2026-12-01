@@ -24,33 +24,14 @@ dayjs.extend(relativeTime)
 //   },
 // })
 
-// These must stay at module scope: Vitest hoists `vi.mock` above imports.
-vi.mock('next/router', () => require('next-router-mock'))
-vi.mock('next/navigation', async () => {
-  const actual = await vi.importActual('next/navigation')
+// This must stay at module scope: Vitest hoists `vi.mock` above imports.
+// Inside `renderRoute`, `useParams` reads from the memory router; elsewhere it uses the static mock.
+vi.mock('common', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('common')>()
+  const { routeAwareHook } = await import('./lib/route-aware-hooks')
   return {
     ...actual,
-    useRouter: () => {
-      return {
-        push: vi.fn(),
-        replace: vi.fn(),
-      }
-    },
-    usePathname: () => require('next-router-mock').useRouter().asPath.split(/[?#]/, 1)[0],
-    useSearchParams: () => ({
-      get: vi.fn(),
-    }),
-  }
-})
-
-vi.mock('next/compat/router', () => require('next-router-mock'))
-
-// Mock the useParams hook from common module globally
-vi.mock('common', async (importOriginal: any) => {
-  const actual = await importOriginal()
-  return {
-    ...(typeof actual === 'object' ? actual : {}),
-    useParams: () => ({ ref: 'default' }),
+    useParams: routeAwareHook(actual.useParams, () => ({ ref: 'default' })),
   }
 })
 

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS } from 'common'
 import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useState } from 'react'
 import {
   Button,
@@ -179,7 +179,11 @@ export const ComputePlanUsage = ({ projectRef, instances }: ComputePlanUsageProp
           <UsageTimeframeDropdown value={timeframe} onChange={setTimeframe} />
           {organization?.slug && (
             <Button asChild>
-              <Link href={`/org/${organization.slug}/usage#compute-services`}>
+              <Link
+                to="/org/$slug/usage"
+                params={{ slug: organization.slug }}
+                hash="compute-services"
+              >
                 Organization usage
               </Link>
             </Button>

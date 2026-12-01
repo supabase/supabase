@@ -1,15 +1,15 @@
+import { useNavigate } from '@tanstack/react-router'
 import { useFlag } from 'common'
 import { ChevronDownIcon, RefreshCwIcon } from 'lucide-react'
-import { useRouter } from 'next/router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
   Button,
-  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  SplitButtonGroup,
 } from 'ui'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
@@ -22,9 +22,11 @@ import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useIsProjectActive, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
+import { useTrack } from '@/lib/telemetry/track'
 
 export const RestartServerButton = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
+  const track = useTrack()
   const { data: project } = useSelectedProjectQuery()
   const isProjectActive = useIsProjectActive()
 
@@ -73,6 +75,10 @@ export const RestartServerButton = () => {
     if (!canRestartProject) {
       return toast.error('You do not have the required permissions to restart this project')
     }
+    track('project_lifecycle_action_submitted', {
+      action: 'restart_project',
+      source: 'settings_general',
+    })
     restartProject({ ref: projectRef })
   }
 
@@ -80,6 +86,10 @@ export const RestartServerButton = () => {
     if (!canRestartProject) {
       return toast.error('You do not have the required permissions to restart this project')
     }
+    track('project_lifecycle_action_submitted', {
+      action: 'restart_database',
+      source: 'settings_general',
+    })
     restartProjectServices({ ref: projectRef, region: projectRegion, services: ['postgresql'] })
   }
 
@@ -91,20 +101,17 @@ export const RestartServerButton = () => {
   const onRestartSuccess = () => {
     setProjectStatus({ ref: projectRef, status: PROJECT_STATUS.RESTARTING })
     toast.success('Restarting server...')
-    router.push(`/project/${projectRef}`)
+    navigate({ to: '/project/$ref', params: { ref: projectRef } })
     setServiceToRestart(undefined)
   }
 
   return (
     <>
       {projectSettingsRestartProject ? (
-        <div className="flex w-full @lg:w-auto">
+        <SplitButtonGroup className="w-full @lg:w-auto">
           <ButtonTooltip
             type="button"
-            className={cn(
-              'flex-1 px-3 hover:z-10 focus-visible:z-10 @lg:flex-none',
-              canRestartProject && canRestart ? 'rounded-r-none focus-visible:rounded-r-sm' : ''
-            )}
+            className="flex-1 px-3 @lg:flex-none"
             disabled={
               project === undefined || !canRestartProject || !canRestart || projectRestartDisabled
             }
@@ -130,7 +137,7 @@ export const RestartServerButton = () => {
                 <Button
                   type="button"
                   aria-label="Choose restart type"
-                  className="shrink-0 rounded-l-none px-[4px] py-[5px] -ml-px focus-visible:z-10 focus-visible:rounded-l-sm"
+                  className="shrink-0 px-1 py-1.25"
                   icon={<ChevronDownIcon />}
                   disabled={!canRestartProject}
                 />
@@ -154,7 +161,7 @@ export const RestartServerButton = () => {
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-        </div>
+        </SplitButtonGroup>
       ) : (
         <Button
           icon={<RefreshCwIcon />}
