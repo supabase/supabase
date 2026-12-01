@@ -140,8 +140,14 @@ export const ActivityStats = () => {
       .sort((a, b) => new Date(b.inserted_at).valueOf() - new Date(a.inserted_at).valueOf())[0]
   }, [backupsData])
 
-  const { data: githubConnections, isPending: isLoadingGithubConnections } =
-    useGitHubConnectionsQuery({ organizationId: organization?.id }, { enabled: !!organization?.id })
+  const {
+    data: githubConnections,
+    isPending: isLoadingGithubConnections,
+    isSuccess: isGithubConnectionsSuccess,
+  } = useGitHubConnectionsQuery(
+    { organizationId: organization?.id },
+    { enabled: !!organization?.id }
+  )
   const githubConnection = githubConnections?.find(
     (connection) => connection.project.ref === parentProjectRef
   )
@@ -188,7 +194,11 @@ export const ActivityStats = () => {
           href={integrationsPath}
           icon={<GithubIcon size={18} strokeWidth={1.5} className="text-foreground" />}
           label={<span>GitHub</span>}
-          trackingProperties={{ stat_type: 'github', stat_value: githubConnection ? 1 : 0 }}
+          trackingProperties={
+            isGithubConnectionsSuccess
+              ? { stat_type: 'github', stat_value: githubConnection ? 1 : 0 }
+              : undefined
+          }
           value={
             isLoadingGithubConnections ? (
               <Skeleton className="h-6 w-24" />
