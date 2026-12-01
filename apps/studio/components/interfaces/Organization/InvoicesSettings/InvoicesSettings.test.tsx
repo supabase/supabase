@@ -55,6 +55,10 @@ const createMockInvoice = (details: Partial<Invoice> = {}): Invoice => ({
   id: 'in_123',
   number: 'ABCD-0001',
   amount_due: 0,
+  amount_refunded_cents: 0,
+  credit_notes_applied_cents: 0,
+  payment_details: null,
+  total_cents: 0,
   invoice_pdf: 'https://example.com/invoice.pdf',
   payment_attempted: false,
   payment_is_processing: false,
@@ -123,7 +127,9 @@ describe('InvoicesSettings', () => {
 
     render(<InvoicesSettings />)
 
-    expect(screen.getByRole('button', { name: 'Download invoice' })).toBeAriaDisabled()
+    expect(
+      screen.getByRole('button', { name: 'Download invoice PDF for ABCD-0001' })
+    ).toBeAriaDisabled()
   })
 
   it('shows an error when the fetched invoice has no PDF', async () => {
@@ -137,10 +143,99 @@ describe('InvoicesSettings', () => {
     vi.mocked(getInvoice).mockResolvedValue(createMockInvoiceWithoutPdf())
 
     render(<InvoicesSettings />)
-    await userEvent.click(screen.getByRole('button', { name: 'Download invoice' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Download invoice PDF for ABCD-0001' })
+    )
 
     expect(toast.error).toHaveBeenCalledWith(
       'Invoice PDF is not available yet. Please try again later.'
     )
+  })
+
+  describe('amounts and payment method', () => {
+    const card = {
+      type: 'card' as const,
+      card: {
+        brand: 'visa',
+        country: 'US',
+        exp_month: 8,
+        exp_year: 2028,
+        fingerprint: null,
+        funding: 'credit',
+        last4: '4242',
+      },
+    }
+
+    const renderInvoice = (invoice: Invoice) => {
+      mockInvoicesCountQuery.mockReturnValue({ data: 1, isError: false })
+      mockInvoicesQuery.mockReturnValue({
+        data: [invoice],
+        error: null,
+        isPending: false,
+        isError: false,
+      })
+      render(<InvoicesSettings />)
+    }
+
+    it('shows the total and card without adjustments', () => {
+      renderInvoice(createMockInvoice({ subtotal: 2500, total_cents: 2500, payment_details: card }))
+
+      expect(screen.getByText('$25.00')).toBeInTheDocument()
+      expect(screen.getByText('Paid with Visa ending in 4242')).toBeInTheDocument()
+      expect(screen.getByText('Expires 08/28')).toBeInTheDocument()
+    })
+
+    it('shows prepaid credits only when the invoice is fully covered', () => {
+      renderInvoice(
+        createMockInvoice({
+          subtotal: 100000,
+          total_cents: 0,
+          prepaid_credits_applied_cents: 100000,
+        })
+      )
+
+      expect(screen.getByText('Paid with prepaid credits')).toBeInTheDocument()
+      expect(screen.getByText('$1,000.00')).toBeInTheDocument()
+      expect(screen.getByText('$0.00')).toBeInTheDocument()
+    })
+
+    it('strikes the subtotal when credits are applied with a card', () => {
+      renderInvoice(
+        createMockInvoice({
+          subtotal: 5000,
+          credit_notes_applied_cents: 1000,
+          total_cents: 4000,
+          payment_details: card,
+        })
+      )
+
+      expect(screen.getByText('$50.00')).toHaveClass('line-through')
+      expect(screen.getByText('$40.00').closest('[tabindex="0"]')).toBeInTheDocument()
+      expect(screen.getByText('Paid with Visa ending in 4242')).toBeInTheDocument()
+    })
+
+    it('lists each source with its amount for credits plus prepaid plus card', () => {
+      renderInvoice(
+        createMockInvoice({
+          subtotal: 10000,
+          credit_notes_applied_cents: 2000,
+          prepaid_credits_applied_cents: 3000,
+          total_cents: 5000,
+          payment_details: card,
+        })
+      )
+
+      expect(screen.getByText('Paid with Visa ending in 4242')).toBeInTheDocument()
+      expect(screen.getByText('Paid with prepaid credits')).toBeInTheDocument()
+      expect(screen.getByText('$50.00 charged')).toBeInTheDocument()
+      expect(screen.getByText('$30.00 applied')).toBeInTheDocument()
+    })
+
+    it('omits the payment sub-line when there is no payment method data', () => {
+      renderInvoice(createMockInvoice({ subtotal: 2500, total_cents: 2500 }))
+
+      expect(screen.queryByText(/Paid with/)).not.toBeInTheDocument()
+      expect(screen.getAllByRole('row')).toHaveLength(2)
+    })
   })
 })
