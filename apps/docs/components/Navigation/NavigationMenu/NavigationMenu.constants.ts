@@ -2037,6 +2037,10 @@ export const realtime: NavMenuConstant = {
           name: 'Postgres Changes',
           url: '/guides/realtime/postgres-changes' as `/${string}`,
         },
+        {
+          name: 'Postgres Changes filters',
+          url: '/guides/realtime/postgres-changes-filters' as `/${string}`,
+        },
         { name: 'Settings', url: '/guides/realtime/settings' },
       ],
     },
