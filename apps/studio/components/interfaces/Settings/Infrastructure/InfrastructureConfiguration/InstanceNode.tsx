@@ -251,10 +251,11 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
                 <TooltipTrigger asChild>
                   <button
                     type="button"
+                    tabIndex={0}
                     className="text-sm truncate cursor-pointer transition hover:text-foreground-light"
                     onClick={handleCopyId}
                   >
-                    Replica{id.length > 0 && ` (ID: ${formatDatabaseID(id)})`}
+                    Replica{id.length > 0 && <span> (ID: {formatDatabaseID(id)})</span>}
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">Click to copy full ID</TooltipContent>

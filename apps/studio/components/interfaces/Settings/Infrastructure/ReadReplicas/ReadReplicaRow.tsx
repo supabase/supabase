@@ -84,6 +84,7 @@ export const ReadReplicaRow = ({ replica, onUpdateReplica }: ReadReplicaRow) => 
               <TooltipTrigger asChild>
                 <button
                   type="button"
+                  tabIndex={0}
                   className="cursor-pointer transition hover:text-foreground-light"
                   onClick={handleCopyId}
                 >
