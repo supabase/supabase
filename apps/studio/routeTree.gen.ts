@@ -221,16 +221,6 @@ import { Route as ApiPlatformDatabaseRefPoolingRouteImport } from './routes/api/
 import { Route as ApiPlatformIntegrationsGithubAuthorizationRouteImport } from './routes/api/platform/integrations/github/authorization'
 import { Route as ApiPlatformIntegrationsGithubConnectionsRouteImport } from './routes/api/platform/integrations/github/connections'
 import { Route as ApiPlatformIntegrationsGithubRepositoriesRouteImport } from './routes/api/platform/integrations/github/repositories'
-import { Route as ApiPlatformPgMetaRefColumnPrivilegesRouteImport } from './routes/api/platform/pg-meta/$ref/column-privileges'
-import { Route as ApiPlatformPgMetaRefExtensionsRouteImport } from './routes/api/platform/pg-meta/$ref/extensions'
-import { Route as ApiPlatformPgMetaRefForeignTablesRouteImport } from './routes/api/platform/pg-meta/$ref/foreign-tables'
-import { Route as ApiPlatformPgMetaRefMaterializedViewsRouteImport } from './routes/api/platform/pg-meta/$ref/materialized-views'
-import { Route as ApiPlatformPgMetaRefPoliciesRouteImport } from './routes/api/platform/pg-meta/$ref/policies'
-import { Route as ApiPlatformPgMetaRefPublicationsRouteImport } from './routes/api/platform/pg-meta/$ref/publications'
-import { Route as ApiPlatformPgMetaRefTablesRouteImport } from './routes/api/platform/pg-meta/$ref/tables'
-import { Route as ApiPlatformPgMetaRefTriggersRouteImport } from './routes/api/platform/pg-meta/$ref/triggers'
-import { Route as ApiPlatformPgMetaRefTypesRouteImport } from './routes/api/platform/pg-meta/$ref/types'
-import { Route as ApiPlatformPgMetaRefViewsRouteImport } from './routes/api/platform/pg-meta/$ref/views'
 import { Route as ApiPlatformProjectsRefIndexRouteImport } from './routes/api/platform/projects/$ref/index'
 import { Route as ApiPlatformProjectsRefDatabasesRouteImport } from './routes/api/platform/projects/$ref/databases'
 import { Route as ApiPlatformProjectsRefInfraMonitoringRouteImport } from './routes/api/platform/projects/$ref/infra-monitoring'
@@ -1476,66 +1466,6 @@ const ApiPlatformIntegrationsGithubRepositoriesRoute =
     path: '/api/platform/integrations/github/repositories',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiPlatformPgMetaRefColumnPrivilegesRoute =
-  ApiPlatformPgMetaRefColumnPrivilegesRouteImport.update({
-    id: '/api/platform/pg-meta/$ref/column-privileges',
-    path: '/api/platform/pg-meta/$ref/column-privileges',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPlatformPgMetaRefExtensionsRoute =
-  ApiPlatformPgMetaRefExtensionsRouteImport.update({
-    id: '/api/platform/pg-meta/$ref/extensions',
-    path: '/api/platform/pg-meta/$ref/extensions',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPlatformPgMetaRefForeignTablesRoute =
-  ApiPlatformPgMetaRefForeignTablesRouteImport.update({
-    id: '/api/platform/pg-meta/$ref/foreign-tables',
-    path: '/api/platform/pg-meta/$ref/foreign-tables',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPlatformPgMetaRefMaterializedViewsRoute =
-  ApiPlatformPgMetaRefMaterializedViewsRouteImport.update({
-    id: '/api/platform/pg-meta/$ref/materialized-views',
-    path: '/api/platform/pg-meta/$ref/materialized-views',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPlatformPgMetaRefPoliciesRoute =
-  ApiPlatformPgMetaRefPoliciesRouteImport.update({
-    id: '/api/platform/pg-meta/$ref/policies',
-    path: '/api/platform/pg-meta/$ref/policies',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPlatformPgMetaRefPublicationsRoute =
-  ApiPlatformPgMetaRefPublicationsRouteImport.update({
-    id: '/api/platform/pg-meta/$ref/publications',
-    path: '/api/platform/pg-meta/$ref/publications',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPlatformPgMetaRefTablesRoute =
-  ApiPlatformPgMetaRefTablesRouteImport.update({
-    id: '/api/platform/pg-meta/$ref/tables',
-    path: '/api/platform/pg-meta/$ref/tables',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPlatformPgMetaRefTriggersRoute =
-  ApiPlatformPgMetaRefTriggersRouteImport.update({
-    id: '/api/platform/pg-meta/$ref/triggers',
-    path: '/api/platform/pg-meta/$ref/triggers',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPlatformPgMetaRefTypesRoute =
-  ApiPlatformPgMetaRefTypesRouteImport.update({
-    id: '/api/platform/pg-meta/$ref/types',
-    path: '/api/platform/pg-meta/$ref/types',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPlatformPgMetaRefViewsRoute =
-  ApiPlatformPgMetaRefViewsRouteImport.update({
-    id: '/api/platform/pg-meta/$ref/views',
-    path: '/api/platform/pg-meta/$ref/views',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiPlatformProjectsRefIndexRoute =
   ApiPlatformProjectsRefIndexRouteImport.update({
     id: '/api/platform/projects/$ref/',
@@ -2350,16 +2280,6 @@ export interface FileRoutesByFullPath {
   '/api/platform/integrations/github/authorization': typeof ApiPlatformIntegrationsGithubAuthorizationRoute
   '/api/platform/integrations/github/connections': typeof ApiPlatformIntegrationsGithubConnectionsRoute
   '/api/platform/integrations/github/repositories': typeof ApiPlatformIntegrationsGithubRepositoriesRoute
-  '/api/platform/pg-meta/$ref/column-privileges': typeof ApiPlatformPgMetaRefColumnPrivilegesRoute
-  '/api/platform/pg-meta/$ref/extensions': typeof ApiPlatformPgMetaRefExtensionsRoute
-  '/api/platform/pg-meta/$ref/foreign-tables': typeof ApiPlatformPgMetaRefForeignTablesRoute
-  '/api/platform/pg-meta/$ref/materialized-views': typeof ApiPlatformPgMetaRefMaterializedViewsRoute
-  '/api/platform/pg-meta/$ref/policies': typeof ApiPlatformPgMetaRefPoliciesRoute
-  '/api/platform/pg-meta/$ref/publications': typeof ApiPlatformPgMetaRefPublicationsRoute
-  '/api/platform/pg-meta/$ref/tables': typeof ApiPlatformPgMetaRefTablesRoute
-  '/api/platform/pg-meta/$ref/triggers': typeof ApiPlatformPgMetaRefTriggersRoute
-  '/api/platform/pg-meta/$ref/types': typeof ApiPlatformPgMetaRefTypesRoute
-  '/api/platform/pg-meta/$ref/views': typeof ApiPlatformPgMetaRefViewsRoute
   '/api/platform/projects/$ref/databases': typeof ApiPlatformProjectsRefDatabasesRoute
   '/api/platform/projects/$ref/infra-monitoring': typeof ApiPlatformProjectsRefInfraMonitoringRoute
   '/api/platform/projects/$ref/run-lints': typeof ApiPlatformProjectsRefRunLintsRoute
@@ -2657,16 +2577,6 @@ export interface FileRoutesByTo {
   '/api/platform/integrations/github/authorization': typeof ApiPlatformIntegrationsGithubAuthorizationRoute
   '/api/platform/integrations/github/connections': typeof ApiPlatformIntegrationsGithubConnectionsRoute
   '/api/platform/integrations/github/repositories': typeof ApiPlatformIntegrationsGithubRepositoriesRoute
-  '/api/platform/pg-meta/$ref/column-privileges': typeof ApiPlatformPgMetaRefColumnPrivilegesRoute
-  '/api/platform/pg-meta/$ref/extensions': typeof ApiPlatformPgMetaRefExtensionsRoute
-  '/api/platform/pg-meta/$ref/foreign-tables': typeof ApiPlatformPgMetaRefForeignTablesRoute
-  '/api/platform/pg-meta/$ref/materialized-views': typeof ApiPlatformPgMetaRefMaterializedViewsRoute
-  '/api/platform/pg-meta/$ref/policies': typeof ApiPlatformPgMetaRefPoliciesRoute
-  '/api/platform/pg-meta/$ref/publications': typeof ApiPlatformPgMetaRefPublicationsRoute
-  '/api/platform/pg-meta/$ref/tables': typeof ApiPlatformPgMetaRefTablesRoute
-  '/api/platform/pg-meta/$ref/triggers': typeof ApiPlatformPgMetaRefTriggersRoute
-  '/api/platform/pg-meta/$ref/types': typeof ApiPlatformPgMetaRefTypesRoute
-  '/api/platform/pg-meta/$ref/views': typeof ApiPlatformPgMetaRefViewsRoute
   '/api/platform/projects/$ref/databases': typeof ApiPlatformProjectsRefDatabasesRoute
   '/api/platform/projects/$ref/infra-monitoring': typeof ApiPlatformProjectsRefInfraMonitoringRoute
   '/api/platform/projects/$ref/run-lints': typeof ApiPlatformProjectsRefRunLintsRoute
@@ -2983,16 +2893,6 @@ export interface FileRoutesById {
   '/api/platform/integrations/github/authorization': typeof ApiPlatformIntegrationsGithubAuthorizationRoute
   '/api/platform/integrations/github/connections': typeof ApiPlatformIntegrationsGithubConnectionsRoute
   '/api/platform/integrations/github/repositories': typeof ApiPlatformIntegrationsGithubRepositoriesRoute
-  '/api/platform/pg-meta/$ref/column-privileges': typeof ApiPlatformPgMetaRefColumnPrivilegesRoute
-  '/api/platform/pg-meta/$ref/extensions': typeof ApiPlatformPgMetaRefExtensionsRoute
-  '/api/platform/pg-meta/$ref/foreign-tables': typeof ApiPlatformPgMetaRefForeignTablesRoute
-  '/api/platform/pg-meta/$ref/materialized-views': typeof ApiPlatformPgMetaRefMaterializedViewsRoute
-  '/api/platform/pg-meta/$ref/policies': typeof ApiPlatformPgMetaRefPoliciesRoute
-  '/api/platform/pg-meta/$ref/publications': typeof ApiPlatformPgMetaRefPublicationsRoute
-  '/api/platform/pg-meta/$ref/tables': typeof ApiPlatformPgMetaRefTablesRoute
-  '/api/platform/pg-meta/$ref/triggers': typeof ApiPlatformPgMetaRefTriggersRoute
-  '/api/platform/pg-meta/$ref/types': typeof ApiPlatformPgMetaRefTypesRoute
-  '/api/platform/pg-meta/$ref/views': typeof ApiPlatformPgMetaRefViewsRoute
   '/api/platform/projects/$ref/databases': typeof ApiPlatformProjectsRefDatabasesRoute
   '/api/platform/projects/$ref/infra-monitoring': typeof ApiPlatformProjectsRefInfraMonitoringRoute
   '/api/platform/projects/$ref/run-lints': typeof ApiPlatformProjectsRefRunLintsRoute
@@ -3308,16 +3208,6 @@ export interface FileRouteTypes {
     | '/api/platform/integrations/github/authorization'
     | '/api/platform/integrations/github/connections'
     | '/api/platform/integrations/github/repositories'
-    | '/api/platform/pg-meta/$ref/column-privileges'
-    | '/api/platform/pg-meta/$ref/extensions'
-    | '/api/platform/pg-meta/$ref/foreign-tables'
-    | '/api/platform/pg-meta/$ref/materialized-views'
-    | '/api/platform/pg-meta/$ref/policies'
-    | '/api/platform/pg-meta/$ref/publications'
-    | '/api/platform/pg-meta/$ref/tables'
-    | '/api/platform/pg-meta/$ref/triggers'
-    | '/api/platform/pg-meta/$ref/types'
-    | '/api/platform/pg-meta/$ref/views'
     | '/api/platform/projects/$ref/databases'
     | '/api/platform/projects/$ref/infra-monitoring'
     | '/api/platform/projects/$ref/run-lints'
@@ -3615,16 +3505,6 @@ export interface FileRouteTypes {
     | '/api/platform/integrations/github/authorization'
     | '/api/platform/integrations/github/connections'
     | '/api/platform/integrations/github/repositories'
-    | '/api/platform/pg-meta/$ref/column-privileges'
-    | '/api/platform/pg-meta/$ref/extensions'
-    | '/api/platform/pg-meta/$ref/foreign-tables'
-    | '/api/platform/pg-meta/$ref/materialized-views'
-    | '/api/platform/pg-meta/$ref/policies'
-    | '/api/platform/pg-meta/$ref/publications'
-    | '/api/platform/pg-meta/$ref/tables'
-    | '/api/platform/pg-meta/$ref/triggers'
-    | '/api/platform/pg-meta/$ref/types'
-    | '/api/platform/pg-meta/$ref/views'
     | '/api/platform/projects/$ref/databases'
     | '/api/platform/projects/$ref/infra-monitoring'
     | '/api/platform/projects/$ref/run-lints'
@@ -3940,16 +3820,6 @@ export interface FileRouteTypes {
     | '/api/platform/integrations/github/authorization'
     | '/api/platform/integrations/github/connections'
     | '/api/platform/integrations/github/repositories'
-    | '/api/platform/pg-meta/$ref/column-privileges'
-    | '/api/platform/pg-meta/$ref/extensions'
-    | '/api/platform/pg-meta/$ref/foreign-tables'
-    | '/api/platform/pg-meta/$ref/materialized-views'
-    | '/api/platform/pg-meta/$ref/policies'
-    | '/api/platform/pg-meta/$ref/publications'
-    | '/api/platform/pg-meta/$ref/tables'
-    | '/api/platform/pg-meta/$ref/triggers'
-    | '/api/platform/pg-meta/$ref/types'
-    | '/api/platform/pg-meta/$ref/views'
     | '/api/platform/projects/$ref/databases'
     | '/api/platform/projects/$ref/infra-monitoring'
     | '/api/platform/projects/$ref/run-lints'
@@ -4113,16 +3983,6 @@ export interface RootRouteChildren {
   ApiPlatformIntegrationsGithubAuthorizationRoute: typeof ApiPlatformIntegrationsGithubAuthorizationRoute
   ApiPlatformIntegrationsGithubConnectionsRoute: typeof ApiPlatformIntegrationsGithubConnectionsRoute
   ApiPlatformIntegrationsGithubRepositoriesRoute: typeof ApiPlatformIntegrationsGithubRepositoriesRoute
-  ApiPlatformPgMetaRefColumnPrivilegesRoute: typeof ApiPlatformPgMetaRefColumnPrivilegesRoute
-  ApiPlatformPgMetaRefExtensionsRoute: typeof ApiPlatformPgMetaRefExtensionsRoute
-  ApiPlatformPgMetaRefForeignTablesRoute: typeof ApiPlatformPgMetaRefForeignTablesRoute
-  ApiPlatformPgMetaRefMaterializedViewsRoute: typeof ApiPlatformPgMetaRefMaterializedViewsRoute
-  ApiPlatformPgMetaRefPoliciesRoute: typeof ApiPlatformPgMetaRefPoliciesRoute
-  ApiPlatformPgMetaRefPublicationsRoute: typeof ApiPlatformPgMetaRefPublicationsRoute
-  ApiPlatformPgMetaRefTablesRoute: typeof ApiPlatformPgMetaRefTablesRoute
-  ApiPlatformPgMetaRefTriggersRoute: typeof ApiPlatformPgMetaRefTriggersRoute
-  ApiPlatformPgMetaRefTypesRoute: typeof ApiPlatformPgMetaRefTypesRoute
-  ApiPlatformPgMetaRefViewsRoute: typeof ApiPlatformPgMetaRefViewsRoute
   ApiPlatformProjectsRefDatabasesRoute: typeof ApiPlatformProjectsRefDatabasesRoute
   ApiPlatformProjectsRefInfraMonitoringRoute: typeof ApiPlatformProjectsRefInfraMonitoringRoute
   ApiPlatformProjectsRefRunLintsRoute: typeof ApiPlatformProjectsRefRunLintsRoute
@@ -5661,76 +5521,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPlatformIntegrationsGithubRepositoriesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/platform/pg-meta/$ref/column-privileges': {
-      id: '/api/platform/pg-meta/$ref/column-privileges'
-      path: '/api/platform/pg-meta/$ref/column-privileges'
-      fullPath: '/api/platform/pg-meta/$ref/column-privileges'
-      preLoaderRoute: typeof ApiPlatformPgMetaRefColumnPrivilegesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/platform/pg-meta/$ref/extensions': {
-      id: '/api/platform/pg-meta/$ref/extensions'
-      path: '/api/platform/pg-meta/$ref/extensions'
-      fullPath: '/api/platform/pg-meta/$ref/extensions'
-      preLoaderRoute: typeof ApiPlatformPgMetaRefExtensionsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/platform/pg-meta/$ref/foreign-tables': {
-      id: '/api/platform/pg-meta/$ref/foreign-tables'
-      path: '/api/platform/pg-meta/$ref/foreign-tables'
-      fullPath: '/api/platform/pg-meta/$ref/foreign-tables'
-      preLoaderRoute: typeof ApiPlatformPgMetaRefForeignTablesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/platform/pg-meta/$ref/materialized-views': {
-      id: '/api/platform/pg-meta/$ref/materialized-views'
-      path: '/api/platform/pg-meta/$ref/materialized-views'
-      fullPath: '/api/platform/pg-meta/$ref/materialized-views'
-      preLoaderRoute: typeof ApiPlatformPgMetaRefMaterializedViewsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/platform/pg-meta/$ref/policies': {
-      id: '/api/platform/pg-meta/$ref/policies'
-      path: '/api/platform/pg-meta/$ref/policies'
-      fullPath: '/api/platform/pg-meta/$ref/policies'
-      preLoaderRoute: typeof ApiPlatformPgMetaRefPoliciesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/platform/pg-meta/$ref/publications': {
-      id: '/api/platform/pg-meta/$ref/publications'
-      path: '/api/platform/pg-meta/$ref/publications'
-      fullPath: '/api/platform/pg-meta/$ref/publications'
-      preLoaderRoute: typeof ApiPlatformPgMetaRefPublicationsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/platform/pg-meta/$ref/tables': {
-      id: '/api/platform/pg-meta/$ref/tables'
-      path: '/api/platform/pg-meta/$ref/tables'
-      fullPath: '/api/platform/pg-meta/$ref/tables'
-      preLoaderRoute: typeof ApiPlatformPgMetaRefTablesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/platform/pg-meta/$ref/triggers': {
-      id: '/api/platform/pg-meta/$ref/triggers'
-      path: '/api/platform/pg-meta/$ref/triggers'
-      fullPath: '/api/platform/pg-meta/$ref/triggers'
-      preLoaderRoute: typeof ApiPlatformPgMetaRefTriggersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/platform/pg-meta/$ref/types': {
-      id: '/api/platform/pg-meta/$ref/types'
-      path: '/api/platform/pg-meta/$ref/types'
-      fullPath: '/api/platform/pg-meta/$ref/types'
-      preLoaderRoute: typeof ApiPlatformPgMetaRefTypesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/platform/pg-meta/$ref/views': {
-      id: '/api/platform/pg-meta/$ref/views'
-      path: '/api/platform/pg-meta/$ref/views'
-      fullPath: '/api/platform/pg-meta/$ref/views'
-      preLoaderRoute: typeof ApiPlatformPgMetaRefViewsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/platform/projects/$ref/': {
       id: '/api/platform/projects/$ref/'
       path: '/api/platform/projects/$ref'
@@ -7258,19 +7048,6 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPlatformIntegrationsGithubConnectionsRoute,
   ApiPlatformIntegrationsGithubRepositoriesRoute:
     ApiPlatformIntegrationsGithubRepositoriesRoute,
-  ApiPlatformPgMetaRefColumnPrivilegesRoute:
-    ApiPlatformPgMetaRefColumnPrivilegesRoute,
-  ApiPlatformPgMetaRefExtensionsRoute: ApiPlatformPgMetaRefExtensionsRoute,
-  ApiPlatformPgMetaRefForeignTablesRoute:
-    ApiPlatformPgMetaRefForeignTablesRoute,
-  ApiPlatformPgMetaRefMaterializedViewsRoute:
-    ApiPlatformPgMetaRefMaterializedViewsRoute,
-  ApiPlatformPgMetaRefPoliciesRoute: ApiPlatformPgMetaRefPoliciesRoute,
-  ApiPlatformPgMetaRefPublicationsRoute: ApiPlatformPgMetaRefPublicationsRoute,
-  ApiPlatformPgMetaRefTablesRoute: ApiPlatformPgMetaRefTablesRoute,
-  ApiPlatformPgMetaRefTriggersRoute: ApiPlatformPgMetaRefTriggersRoute,
-  ApiPlatformPgMetaRefTypesRoute: ApiPlatformPgMetaRefTypesRoute,
-  ApiPlatformPgMetaRefViewsRoute: ApiPlatformPgMetaRefViewsRoute,
   ApiPlatformProjectsRefDatabasesRoute: ApiPlatformProjectsRefDatabasesRoute,
   ApiPlatformProjectsRefInfraMonitoringRoute:
     ApiPlatformProjectsRefInfraMonitoringRoute,
