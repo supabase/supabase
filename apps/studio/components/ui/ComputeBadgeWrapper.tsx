@@ -1,9 +1,10 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Button, cn, HoverCard, HoverCardContent, HoverCardTrigger, Separator } from 'ui'
 import { ComputeBadge } from 'ui-patterns/ComputeBadge'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { isEligibleForFreeMicroUpgrade } from '../interfaces/Support/FreeMicroUpgradeSuggestion.utils'
 import { getAvailableComputeOptions } from '@/components/interfaces/DiskManagement/DiskManagement.utils'
 import { getInfrastructurePath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
 import { ProjectDetail } from '@/data/projects/project-detail-query'
@@ -84,8 +85,10 @@ export const ComputeBadgeWrapper = ({
     { enabled: !!slug }
   )
 
-  const isEligibleForFreeUpgrade =
-    !!data && data.plan.id !== 'free' && data.plan.id !== 'platform' && computeSize === 'nano'
+  const isEligibleForFreeUpgrade = isEligibleForFreeMicroUpgrade({
+    planId: data?.plan.id,
+    computeSize,
+  })
 
   const track = useTrack()
 
@@ -166,13 +169,11 @@ export const ComputeBadgeWrapper = ({
             <div className="p-3 px-5 text-sm flex flex-col gap-2 bg-studio">
               <div className="flex flex-col gap-0">
                 <p className="text-foreground">
-                  {isEligibleForFreeUpgrade
-                    ? 'Free upgrade to Micro available'
-                    : 'Unlock more compute'}
+                  {isEligibleForFreeUpgrade ? 'Upgrade to Micro available' : 'Unlock more compute'}
                 </p>
                 <p className="text-foreground-light">
                   {isEligibleForFreeUpgrade
-                    ? 'Paid plans include a free upgrade to Micro compute.'
+                    ? 'Paid plans include an upgrade to Micro compute at no additional costs.'
                     : 'Scale your project up to 64 vCPUs and 256 GB RAM.'}
                 </p>
               </div>
@@ -189,7 +190,7 @@ export const ComputeBadgeWrapper = ({
                     })
                   }}
                 >
-                  <Link href={getInfrastructurePath(projectRef)}>Upgrade compute</Link>
+                  <Link to={getInfrastructurePath(projectRef)}>Upgrade compute</Link>
                 </Button>
               </div>
             </div>

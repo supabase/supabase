@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { CircleAlertIcon, DatabaseIcon, DownloadIcon, Loader2Icon, WindIcon } from 'lucide-react'
-import Link from 'next/link'
 import { toast } from 'sonner'
 import { Button, Card, CardContent, CardHeader, CardTitle, Skeleton } from 'ui'
 
@@ -72,7 +72,8 @@ export const DatabaseDiffPanel = ({
       <CardHeader className="flex shrink-0 flex-row items-center justify-between space-y-0 py-3">
         <CardTitle>
           <Link
-            href={`/project/${currentBranchRef}/database/schema`}
+            to="/project/$ref/database/schemas"
+            params={{ ref: currentBranchRef ?? '_' }}
             className="flex items-center gap-2"
           >
             <DatabaseIcon strokeWidth={1.5} size={16} className="text-foreground-muted" />
