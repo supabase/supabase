@@ -79,27 +79,25 @@ export const ReadReplicaRow = ({ replica, onUpdateReplica }: ReadReplicaRow) => 
         </TableCell>
 
         <TableCell>
-          <div>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  tabIndex={0}
-                  className="cursor-pointer transition hover:text-foreground-light"
-                  onClick={handleCopyId}
-                >
-                  Read Replica (ID: {formattedId})
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">Click to copy full ID</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <p className="text-foreground-lighter w-fit">{regionMeta?.displayName}</p>
-              </TooltipTrigger>
-              <TooltipContent side="right">{regionMeta?.code}</TooltipContent>
-            </Tooltip>
-          </div>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                tabIndex={0}
+                type="button"
+                className="text-left block cursor-pointer"
+                onClick={handleCopyId}
+              >
+                Read Replica (ID: {formattedId})
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Copy ID</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <p className="text-foreground-lighter w-fit">{regionMeta?.displayName}</p>
+            </TooltipTrigger>
+            <TooltipContent side="right">{regionMeta?.code}</TooltipContent>
+          </Tooltip>
         </TableCell>
 
         <TableCell>

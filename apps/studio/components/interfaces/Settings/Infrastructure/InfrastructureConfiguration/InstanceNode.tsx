@@ -77,7 +77,12 @@ export const LoadBalancerNode = ({ data }: NodeProps<Node<LoadBalancerData>>) =>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="text" icon={<MoreVerticalIcon />} className="px-1" />
+              <Button
+                aria-label="More options"
+                variant="text"
+                icon={<MoreVerticalIcon />}
+                className="px-1"
+              />
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-40" side="bottom" align="end">
               <DropdownMenuItem asChild className="gap-x-2">
@@ -130,13 +135,13 @@ export const PrimaryNode = ({ data }: NodeProps<Node<PrimaryNodeData>>) => {
                     <span
                       className="text-sm transition text-foreground-light hover:text-foreground"
                       onClick={async () =>
-                        await copyToClipboard(region.region, () => toast('Copied project region'))
+                        await copyToClipboard(region.region, () => toast('Copied region'))
                       }
                     >
                       {region.region}
                     </span>
                   </TooltipTrigger>
-                  <TooltipContent side="bottom">Click to copy</TooltipContent>
+                  <TooltipContent side="bottom">Copy region</TooltipContent>
                 </Tooltip>
                 {projectHomepageShowInstanceSize && (
                   <>
@@ -252,13 +257,13 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
                   <button
                     type="button"
                     tabIndex={0}
-                    className="text-sm truncate cursor-pointer transition hover:text-foreground-light"
+                    className="text-sm truncate cursor-pointer"
                     onClick={handleCopyId}
                   >
                     Replica{id.length > 0 && <span> (ID: {formatDatabaseID(id)})</span>}
                   </button>
                 </TooltipTrigger>
-                <TooltipContent side="bottom">Click to copy full ID</TooltipContent>
+                <TooltipContent side="bottom">Copy ID</TooltipContent>
               </Tooltip>
               {initStatus === ReplicaInitializationStatus.InProgress ||
               status === REPLICA_STATUS.COMING_UP ||
@@ -367,7 +372,12 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="text" icon={<MoreVerticalIcon />} className="px-1" />
+            <Button
+              aria-label="More options"
+              variant="text"
+              icon={<MoreVerticalIcon />}
+              className="px-1"
+            />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-40" side="bottom" align="end">
             <DropdownMenuItem
