@@ -394,6 +394,30 @@ export const JitDbAccessConfiguration = () => {
               className="mb-0 rounded-none border-0"
             />
           )}
+          {!parentProjectRef && enabled && !isJitDbAccessUnavailable && !isUpdatingJitDbAccess && (
+            <>
+              {isErrorJitMembers && (
+                <AlertError
+                  projectRef={ref}
+                  subject="Failed to load member access rules"
+                  error={jitMembersError as { message: string } | null}
+                  showInstructions={false}
+                  className="rounded-none border-x-0 border-t-0"
+                />
+              )}
+
+              <JitDbAccessRulesTable
+                users={users}
+                isLoading={isRulesLoading}
+                canUpdate={!!canUpdateJitDbAccess}
+                disableActions={disableRuleActions}
+                allProjectMembersHaveRules={availableMembersForAdd.length === 0}
+                onAddRule={openAddRuleSheet}
+                onEditRule={openEditRuleSheet}
+                onDeleteRule={openDeleteDialog}
+              />
+            </>
+          )}
         </Card>
 
         {parentProjectRef && (
@@ -475,30 +499,6 @@ export const JitDbAccessConfiguration = () => {
               )
             }
           />
-        )}
-
-        {!parentProjectRef && enabled && !isJitDbAccessUnavailable && !isUpdatingJitDbAccess && (
-          <>
-            {isErrorJitMembers && (
-              <AlertError
-                projectRef={ref}
-                subject="Failed to load member access rules"
-                error={jitMembersError as { message: string } | null}
-                showInstructions={false}
-              />
-            )}
-
-            <JitDbAccessRulesTable
-              users={users}
-              isLoading={isRulesLoading}
-              canUpdate={!!canUpdateJitDbAccess}
-              disableActions={disableRuleActions}
-              allProjectMembersHaveRules={availableMembersForAdd.length === 0}
-              onAddRule={openAddRuleSheet}
-              onEditRule={openEditRuleSheet}
-              onDeleteRule={openDeleteDialog}
-            />
-          </>
         )}
       </div>
 
