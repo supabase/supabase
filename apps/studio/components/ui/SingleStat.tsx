@@ -1,7 +1,7 @@
-import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { cn } from 'ui'
 
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useTrack } from '@/lib/telemetry/track'
 
 type SingleStatProps = {
@@ -51,9 +51,9 @@ export const SingleStat = ({
 
   if (href) {
     return (
-      <Link className="group block" href={href} onClick={trackActivityStat}>
+      <DynamicLink className="group block" href={href} onClick={trackActivityStat}>
         {content}
-      </Link>
+      </DynamicLink>
     )
   }
 
