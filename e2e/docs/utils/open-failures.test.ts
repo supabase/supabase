@@ -1,0 +1,217 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import {
+  attribute,
+  compareFailures,
+  deployedCommitsBetween,
+  failuresFromJobs,
+  failuresFromVitest,
+  formatAlert,
+  pickDeployedHead,
+  type HistoryCommit,
+  type OpenFailure,
+} from './open-failures.ts'
+
+const commit = (sha: string) => ({ sha, title: `commit ${sha}` })
+
+const open = (key: string, page?: string): OpenFailure => ({
+  key,
+  page,
+  firstSeen: '2026-12-01T05:17:00Z',
+  attribution: { kind: 'introduced', commit: commit('aaaaaaa') },
+})
+
+test('adds a second failure to a workflow that is already failing, and keeps the first', () => {
+  const first = open('/docs/guides/a: heading-order', '/docs/guides/a')
+  const result = compareFailures([first], {
+    failures: [
+      { key: '/docs/guides/a: heading-order', page: '/docs/guides/a' },
+      { key: '/docs/guides/b: duplicate-id', page: '/docs/guides/b' },
+    ],
+    unchecked: [],
+  })
+
+  assert.deepEqual(
+    result.added.map((failure) => failure.key),
+    ['/docs/guides/b: duplicate-id']
+  )
+  assert.deepEqual(result.stillOpen, [first])
+  assert.deepEqual(result.fixed, [])
+})
+
+test('drops a failure that no longer fails', () => {
+  const first = open('docs › Sync')
+  const result = compareFailures([first], { failures: [], unchecked: [] })
+
+  assert.deepEqual(result.fixed, [first])
+  assert.deepEqual(result.stillOpen, [])
+})
+
+test('keeps a failure open when its page timed out instead of passing', () => {
+  const first = open('/docs/guides/a: heading-order', '/docs/guides/a')
+  const result = compareFailures([first], { failures: [], unchecked: ['/docs/guides/a'] })
+
+  assert.deepEqual(result.stillOpen, [first])
+  assert.deepEqual(result.fixed, [])
+  assert.deepEqual(result.added, [])
+})
+
+test('names the one commit when the range has one', () => {
+  assert.deepEqual(attribute([commit('1111111')], null), {
+    kind: 'introduced',
+    commit: commit('1111111'),
+  })
+})
+
+test('lists every commit as unconfirmed when the range has several and nothing narrows it', () => {
+  const result = attribute([commit('1'), commit('2')], null)
+  assert.equal(result.kind, 'unconfirmed')
+  assert.equal(result.kind === 'unconfirmed' && result.total, 2)
+})
+
+test('names the one commit that touched the failing page', () => {
+  const range = [commit('1'), commit('2'), commit('3')]
+  assert.deepEqual(attribute(range, [commit('2')]), { kind: 'introduced', commit: commit('2') })
+})
+
+test('falls back to the whole range when no commit touched the failing page', () => {
+  const range = [commit('1'), commit('2')]
+  const result = attribute(range, [])
+  assert.equal(result.kind, 'unconfirmed')
+  assert.deepEqual(result.kind === 'unconfirmed' && result.commits, range)
+  assert.equal(result.kind === 'unconfirmed' && result.reason, 'no commit touched this page')
+})
+
+test('says there is no commit when the range is empty', () => {
+  assert.equal(attribute([], null).kind, 'none')
+})
+
+const built = (sha: string, createdAt: string): HistoryCommit => ({
+  ...commit(sha),
+  status: { state: 'SUCCESS', description: 'Deployment has completed', createdAt },
+})
+const skipped = (sha: string, createdAt: string): HistoryCommit => ({
+  ...commit(sha),
+  status: { state: 'SUCCESS', description: 'Skipped - Not affected', createdAt },
+})
+const pending = (sha: string): HistoryCommit => ({
+  ...commit(sha),
+  status: { state: 'PENDING', description: 'Vercel is deploying your app', createdAt: 'z' },
+})
+
+test('picks the newest build that finished before the run', () => {
+  const history = [
+    built('c', '2026-12-02T06:00:00Z'),
+    built('b', '2026-12-02T04:00:00Z'),
+    built('a', '2026-12-01T00:00:00Z'),
+  ]
+  assert.equal(pickDeployedHead(history, '2026-12-02T05:17:00Z'), 'b')
+})
+
+test('counts skipped builds after a finished build as deployed', () => {
+  const history = [skipped('c', '2026-12-02T03:00:00Z'), built('b', '2026-12-02T02:00:00Z')]
+  assert.equal(pickDeployedHead(history, '2026-12-02T05:17:00Z'), 'c')
+})
+
+test('stops at a build that had not finished, even if a later build was skipped', () => {
+  const history = [
+    skipped('c', '2026-12-02T03:00:00Z'),
+    pending('b'),
+    built('a', '2026-12-02T01:00:00Z'),
+  ]
+  assert.equal(pickDeployedHead(history, '2026-12-02T05:17:00Z'), 'a')
+})
+
+test('lists the built commits that reached production between two runs', () => {
+  const history = [
+    built('e', '2026-12-02T06:00:00Z'),
+    built('d', '2026-12-02T04:00:00Z'),
+    skipped('c', '2026-12-02T03:00:00Z'),
+    built('b', '2026-12-02T02:00:00Z'),
+    built('a', '2026-12-01T04:00:00Z'),
+  ]
+  const range = deployedCommitsBetween(history, '2026-12-01T05:17:00Z', '2026-12-02T05:17:00Z')
+  assert.deepEqual(
+    range?.map((item) => item.sha),
+    ['b', 'd']
+  )
+})
+
+test('returns null when the earlier deploy is outside the history', () => {
+  const history = [built('b', '2026-12-02T02:00:00Z')]
+  assert.equal(
+    deployedCommitsBetween(history, '2026-12-01T05:17:00Z', '2026-12-02T05:17:00Z'),
+    null
+  )
+})
+
+test('reads failed jobs and steps from the Actions API', () => {
+  const result = failuresFromJobs([
+    { name: 'build', conclusion: 'success', steps: [] },
+    {
+      name: 'sync',
+      conclusion: 'failure',
+      steps: [
+        { name: 'Checkout', conclusion: 'success' },
+        { name: 'Sync docs', conclusion: 'failure' },
+      ],
+    },
+    { name: 'setup', conclusion: 'failure', steps: [] },
+  ])
+  assert.deepEqual(
+    result.failures.map((failure) => failure.key),
+    ['sync › Sync docs', 'setup']
+  )
+})
+
+test('treats a timed-out smoke test as unchecked, not failed', () => {
+  const result = failuresFromVitest({
+    testResults: [
+      {
+        assertionResults: [
+          {
+            fullName: 'prod smoke test graphql',
+            status: 'failed',
+            failureMessages: ['expected 200'],
+          },
+          {
+            fullName: 'prod smoke test crawlers',
+            status: 'failed',
+            failureMessages: ['Test timed out in 5000ms.'],
+          },
+          { fullName: 'prod smoke test skills', status: 'passed' },
+        ],
+      },
+    ],
+  })
+  assert.deepEqual(result.failures, [{ key: 'prod smoke test graphql' }])
+  assert.deepEqual(result.unchecked, ['prod smoke test crawlers'])
+})
+
+test('lists new failures first and marks fixed ones', () => {
+  const kept = open('/docs/guides/a: heading-order')
+  const added = { ...open('/docs/guides/b: duplicate-id'), firstSeen: '2026-12-02T05:17:00Z' }
+  const fixed = open('/docs/guides/c: button-name')
+  const message = formatAlert(
+    {
+      workflowName: 'Docs Accessibility Scan',
+      runUrl: 'https://example.com/run',
+      runLabel: 'scheduled run',
+      repoUrl: 'https://github.com/supabase/supabase',
+    },
+    [kept, added],
+    new Set([added.key]),
+    [fixed]
+  )
+  const body = message.blocks
+    .filter((block) => block.type === 'section')
+    .map((block) => (block as { text: { text: string } }).text.text)
+    .join('\n')
+    .split('\n')
+
+  assert.equal(message.text, ':rotating_light: Docs Accessibility Scan: 2 open failures')
+  assert.match(body[0], /^:new: `\/docs\/guides\/b: duplicate-id`: introduced by/)
+  assert.match(body[1], /^• `\/docs\/guides\/a: heading-order`: .*first seen Dec 1$/)
+  assert.equal(body[2], ':white_check_mark: fixed: `/docs/guides/c: button-name`')
+})

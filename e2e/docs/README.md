@@ -175,8 +175,16 @@ reports WCAG 2.1 A/AA violations in the main article, and fails on the rules in
 `ENFORCED_RULES` in `utils/axe-helpers.ts`, which it checks across the whole page.
 The scans are slow, so Docs E2E runs skip them. Instead, the Docs Accessibility
 Scan workflow (`.github/workflows/docs-a11y-scan.yml`) scans every MDX guide on
-production daily at 05:17 UTC, and a failure posts to the docs alerts channel in
-Slack. To start it by hand, run `gh workflow run docs-a11y-scan.yml`.
+production daily at 05:17 UTC. To start it by hand, run
+`gh workflow run docs-a11y-scan.yml`.
+
+The scan keeps a list of open failures, one per page and axe rule, and posts it to
+the docs alerts channel in Slack whenever a failure is added or fixed. Each new
+failure names the deployed commit that touched the page. When no single commit
+did, the alert lists the possible commits as unconfirmed. A page that times out
+keeps its earlier result instead of counting as fixed or failed.
+`.github/workflows/docs-master-alert.yml` keeps the same kind of list for the
+other docs workflows that run on `master`.
 
 ```bash
 PLAYWRIGHT_BASE_URL=https://supabase.com pnpm e2e:docs:a11y
