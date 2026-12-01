@@ -149,7 +149,7 @@ The two special message types have a well defined binary format where the first 
 - **Topic**: Variable length string
 - **User Event**: Variable length string
 - **Metadata**: Variable length JSON string. Optional keys:
-  - `persist`: Makes the broadcast available for [replay](#phx_join). Use `true` for 72 hours, or `{"ttl": <seconds>}` with a value from 1 to 259200. The `ttl` sets how long replay returns the message, not when it's deleted. This option works only in binary frames on private channels. Anywhere else, the server delivers the broadcast without storing it and returns no error.
+  - `persist`: Makes the broadcast available for replay, which a client requests with `config.broadcast.replay` in [`phx_join`](#phx_join). Use `true` for 72 hours, or `{"ttl": <seconds>}` with a value from 1 to 259200 (72 hours). The `ttl` sets how long replay returns the message, not when it's deleted. This option works only in binary frames on private channels. Anywhere else, the server delivers the broadcast without storing it and returns no error.
 - **User Payload**: Variable length payload data
 
 #### User Broadcast
