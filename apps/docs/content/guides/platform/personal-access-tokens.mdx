@@ -62,6 +62,8 @@ Database commands that connect with your database password, such as `supabase db
 
 Each permission controls read or read-write access to one resource, for example **Database**, **Edge Functions**, or **Production branches**. The permissions and names below match those shown when you create a token. Permissions that unlock neither a public Management API endpoint nor an MCP tool are omitted. A few endpoints need more than one permission. The footnotes call these out.
 
+The scoped token creation API accepts `issues_read` as an alias for `advisors_read`. Either permission grants access to both Issues and Advisors endpoints. Token responses and endpoint permission requirements use `advisors_read`; the Dashboard shows this permission as **Advisors**.
+
 <$Partial path="access-control/scoped_pat_permissions.mdx" />
 
 ## MCP tools
