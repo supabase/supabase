@@ -2,7 +2,7 @@
 @import 'config/inline-code.css';
 @import 'config/typography.css';
 
-@source '../pages/**/*.{js,ts,jsx,tsx}';
+@source '../routes/**/*.{js,ts,jsx,tsx}';
 @source '../components/**/*.{js,ts,jsx,tsx}';
 @source './../../../packages/ui/src/**/*.{tsx,ts,js}';
 @source './../../../packages/ui-patterns/src/**/*.{tsx,ts,js}';
