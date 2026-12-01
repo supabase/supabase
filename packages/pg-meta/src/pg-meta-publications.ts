@@ -186,11 +186,20 @@ declare
   tables_mode text := ${literal(tablesMode)};
   new_table_schemas text[] := ${textArray(tableEntries.map((t) => t.schema))};
   new_table_names text[] := ${textArray(tableEntries.map((t) => t.name))};
+  new_table_oids oid[] := '{}';
 begin
   select * into old from pg_publication where oid = id;
   if old is null then
     raise exception 'Cannot find publication with id %', id;
   end if;
+
+  for i in 1 .. coalesce(cardinality(new_table_names), 0) loop
+    if new_table_schemas[i] is null then
+      new_table_oids := new_table_oids || to_regclass(format('%I', new_table_names[i]))::oid;
+    else
+      new_table_oids := new_table_oids || to_regclass(format('%I.%I', new_table_schemas[i], new_table_names[i]))::oid;
+    end if;
+  end loop;
 
   if tables_mode = 'keep' then
     null;
@@ -206,20 +215,31 @@ begin
       -- Need to recreate because going from list of tables <-> all tables with alter is not possible.
       execute format('drop publication %1$I; create publication %1$I;', old.pubname);
     else
+      -- Only drop the tables that are no longer in the list. Tables that stay are left
+      -- untouched so their row filter and column list are kept.
       for r in
         select n.nspname as schema_name, c.relname as table_name
         from pg_publication_rel pr
         join pg_class c on c.oid = pr.prrelid
         join pg_namespace n on n.oid = c.relnamespace
         where pr.prpubid = id
+          and pr.prrelid <> all(new_table_oids)
       loop
         execute format('alter publication %I drop table %I.%I', old.pubname, r.schema_name, r.table_name);
       end loop;
     end if;
 
-    -- At this point the publication must have no tables.
-
     for i in 1 .. coalesce(cardinality(new_table_names), 0) loop
+      -- Skip tables that are already published (oid lookup is null for a missing table,
+      -- so the add below still raises the usual error).
+      if exists (
+        select 1 from pg_publication_rel pr
+        join pg_publication p on p.oid = pr.prpubid
+        where p.pubname = old.pubname and pr.prrelid = new_table_oids[i]
+      ) then
+        continue;
+      end if;
+
       if new_table_schemas[i] is null then
         execute format('alter publication %I add table %I', old.pubname, new_table_names[i]);
       else
