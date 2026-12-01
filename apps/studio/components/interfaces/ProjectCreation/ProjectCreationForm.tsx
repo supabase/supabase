@@ -1,8 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { acceptUntrustedSql, joinSqlFragments, untrustedSql } from '@supabase/pg-meta'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useFeatureFlags, useFlag, useParams } from 'common'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, useFormState } from 'react-hook-form'
 import { type CloudProvider } from 'shared-data'
@@ -50,6 +49,7 @@ import {
   GitHubRepositoryField,
   useGitHubRepositoryOptions,
 } from '@/components/interfaces/Settings/Integrations/GithubIntegration/GitHubRepositoryField'
+import { InlineLink } from '@/components/ui/InlineLink'
 import Panel from '@/components/ui/Panel'
 import { useAvailableOrioleImageVersion } from '@/data/config/project-creation-postgres-versions-query'
 import { useOverdueInvoicesQuery } from '@/data/invoices/invoices-overdue-query'
@@ -116,7 +116,7 @@ export const ProjectCreationForm = ({
   onCreateSuccess,
 }: ProjectCreationFormProps) => {
   const track = useTrack()
-  const router = useRouter()
+  const navigate = useNavigate()
   const { profile } = useProfile()
   const { slug, projectName, externalId } = useParams()
   const trackFunnelError = useTrackFunnelError()
@@ -413,7 +413,7 @@ export const ProjectCreationForm = ({
         }
       )
       onCreateSuccess?.(res.ref)
-      if (surface === 'main') router.push(`/project/${res.ref}`)
+      if (surface === 'main') navigate({ to: '/project/$ref', params: { ref: res.ref } })
     },
     onError: (error) => {
       if (isVercelIntegrationFlow) {
@@ -684,9 +684,9 @@ export const ProjectCreationForm = ({
   useEffect(() => {
     // Handle no org: redirect to new org route
     if (isEmptyOrganizations && !isVercelIntegrationFlow) {
-      router.push(`/new`)
+      navigate({ to: '/new' })
     }
-  }, [isEmptyOrganizations, isVercelIntegrationFlow, router])
+  }, [isEmptyOrganizations, isVercelIntegrationFlow, navigate])
 
   useEffect(() => {
     // [Joshen] Cause slug depends on router which doesnt load immediately on render
@@ -753,12 +753,12 @@ export const ProjectCreationForm = ({
     // This is to make the database.new redirect work correctly. The database.new redirect should be set to supabase.com/dashboard/new/last-visited-org
     if (slug === 'last-visited-org') {
       if (lastVisitedOrganization) {
-        router.replace(`/new/${lastVisitedOrganization}`, undefined, { shallow: true })
+        navigate({ to: '/new/$slug', params: { slug: lastVisitedOrganization }, replace: true })
       } else {
-        router.replace(`/new/_`, undefined, { shallow: true })
+        navigate({ to: '/new/$slug', params: { slug: '_' }, replace: true })
       }
     }
-  }, [slug, lastVisitedOrganization, router])
+  }, [slug, lastVisitedOrganization, navigate])
 
   return (
     <Form {...form}>
@@ -884,7 +884,7 @@ export const ProjectCreationForm = ({
                         description={
                           <p>
                             You can have up to 2 free projects across all organizations.{' '}
-                            <Link className="underline text-foreground" href="/new">
+                            <Link className="underline text-foreground" to="/new">
                               Create a free organization
                             </Link>{' '}
                             to use them.
@@ -914,7 +914,13 @@ export const ProjectCreationForm = ({
 
                           <div>
                             <Button asChild>
-                              <Link href={`/org/${slug}/billing#invoices`}>View invoices</Link>
+                              <Link
+                                to="/org/$slug/billing"
+                                params={{ slug: slug ?? '_' }}
+                                hash="invoices"
+                              >
+                                View invoices
+                              </Link>
                             </Button>
                           </div>
                         </div>
@@ -953,13 +959,9 @@ export const ProjectCreationForm = ({
               Launching a project on compute size "{instanceLabel(instanceSize)}" increases your
               monthly costs by ${additionalMonthlySpend}, independent of how actively you use it. By
               clicking "I understand", you agree to the additional costs.{' '}
-              <Link
-                href={`${DOCS_URL}/guides/platform/manage-your-usage/compute`}
-                target="_blank"
-                className="underline"
-              >
+              <InlineLink href={`${DOCS_URL}/guides/platform/manage-your-usage/compute`}>
                 Compute Costs
-              </Link>{' '}
+              </InlineLink>{' '}
               are non-refundable.
             </p>
           </div>

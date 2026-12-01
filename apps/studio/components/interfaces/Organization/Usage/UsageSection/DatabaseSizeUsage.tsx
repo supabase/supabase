@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { Alert, AlertDescription, AlertTitle, Button, CriticalIcon } from 'ui'
 import { InfoTooltip } from 'ui-patterns/info-tooltip'
@@ -120,7 +120,9 @@ const DatabaseSizeUsage = ({
                       </span>
                       <Button asChild size={'tiny'}>
                         <Link
-                          href={`/project/${project.ref}/observability/database#database-size-report`}
+                          to="/project/$ref/observability/database"
+                          params={{ ref: project.ref }}
+                          hash="database-size-report"
                         >
                           Manage Database Size
                         </Link>

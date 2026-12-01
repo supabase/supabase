@@ -125,6 +125,7 @@ module.exports = defineConfig([
       'react/display-name': 'warn',
       'react/no-unstable-nested-components': 'warn',
       'react/jsx-key': 'error',
+      'import/no-anonymous-default-export': 'error',
       'no-restricted-imports': [
         'error',
         {
@@ -152,7 +153,7 @@ module.exports = defineConfig([
       'jsx-a11y/no-aria-hidden-on-focusable': 'error',
       'jsx-a11y/tabindex-no-positive': 'error',
       'jsx-a11y/anchor-is-valid': 'warn',
-      'jsx-a11y/heading-has-content': 'warn',
+      'jsx-a11y/heading-has-content': 'error',
       'jsx-a11y/no-distracting-elements': 'error',
       'valtio/state-snapshot-rule': 'warn',
       'valtio/avoid-this-in-proxy': 'error',

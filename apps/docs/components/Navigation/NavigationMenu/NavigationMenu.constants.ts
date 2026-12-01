@@ -224,6 +224,7 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
   [
     {
       label: 'Reference',
+      icon: 'reference',
       menuItems: [
         [
           {
@@ -1212,7 +1213,7 @@ export const database: NavMenuConstant = {
           url: '/guides/database/postgres/postgres-log-config' as `/${string}`,
         },
         {
-          name: 'Log slow and failing queries',
+          name: 'Find slow queries',
           url: '/guides/observability/log-slow-queries' as `/${string}`,
         },
       ],
@@ -2104,6 +2105,14 @@ export const storage: NavMenuConstant = {
           url: '/guides/storage/buckets/creating-buckets' as `/${string}`,
         },
         {
+          name: 'Object Versioning',
+          url: '/guides/storage/buckets/object-versioning' as `/${string}`,
+        },
+        {
+          name: 'Lifecycle Policies',
+          url: '/guides/storage/buckets/lifecycle-policies' as `/${string}`,
+        },
+        {
           name: 'Security',
           url: '/guides/storage/security',
           items: [
@@ -2136,6 +2145,10 @@ export const storage: NavMenuConstant = {
             {
               name: 'S3 Uploads',
               url: '/guides/storage/uploads/s3-uploads' as `/${string}`,
+            },
+            {
+              name: 'Upload FAQ',
+              url: '/guides/storage/uploads/faq' as `/${string}`,
             },
             { name: 'Limits', url: '/guides/storage/uploads/file-limits', enabled: billingEnabled },
           ],
@@ -2571,6 +2584,10 @@ export const local_development: NavMenuConstant = {
           url: '/guides/local-development/managing-config' as `/${string}`,
         },
         {
+          name: 'Managing remote config as code',
+          url: '/guides/local-development/config-as-code' as `/${string}`,
+        },
+        {
           name: 'Restoring downloaded backup',
           url: '/guides/local-development/restoring-downloaded-backup' as `/${string}`,
           enabled: localDevelopmentEnabled,
@@ -2589,6 +2606,11 @@ export const local_development: NavMenuConstant = {
         {
           name: 'CLI configuration',
           url: '/guides/local-development/cli/config',
+          enabled: localDevelopmentEnabled,
+        },
+        {
+          name: 'Config file formats',
+          url: '/guides/local-development/cli/config-formats',
           enabled: localDevelopmentEnabled,
         },
         { name: 'CLI commands', url: '/reference/cli' },
@@ -2760,9 +2782,39 @@ export const platform: NavMenuConstant = {
           ],
         },
         {
-          name: 'Transfer Project',
+          name: 'Project transfers',
           url: '/guides/platform/project-transfer' as `/${string}`,
           enabled: fullPlatformEnabled,
+          items: [
+            {
+              name: 'Transfer a project',
+              url: '/guides/platform/project-transfer' as `/${string}`,
+            },
+            {
+              name: 'Requirements',
+              url: '/guides/platform/project-transfer/requirements' as `/${string}`,
+            },
+            {
+              name: 'Changes after a transfer',
+              url: '/guides/platform/project-transfer/what-changes' as `/${string}`,
+            },
+            {
+              name: 'Transfer project ownership',
+              url: '/guides/platform/project-transfer/transfer-ownership' as `/${string}`,
+            },
+            {
+              name: 'Transfer a Vercel-managed project',
+              url: '/guides/platform/project-transfer/vercel-marketplace' as `/${string}`,
+            },
+            {
+              name: 'Pause a Pro or Team Plan project',
+              url: '/guides/platform/project-transfer/pause-project' as `/${string}`,
+            },
+            {
+              name: 'Troubleshooting',
+              url: '/guides/platform/project-transfer/troubleshooting' as `/${string}`,
+            },
+          ],
         },
         {
           name: 'Restore to a new project',
@@ -3089,7 +3141,7 @@ export const telemetry: NavMenuConstant = {
       name: 'Configure and export',
       items: [
         { name: 'Configure logging', url: '/guides/observability/configure-logging' },
-        { name: 'Log slow and failing queries', url: '/guides/observability/log-slow-queries' },
+        { name: 'Find slow queries', url: '/guides/observability/log-slow-queries' },
         { name: 'Log drains', url: '/guides/observability/log-drains' },
         { name: 'Client-side tracing', url: '/guides/observability/client-side-tracing' },
         { name: 'Sentry integration', url: '/guides/observability/sentry-monitoring' },
@@ -3557,6 +3609,17 @@ export const reference_swift_v1 = {
 }
 
 export const reference_swift_v2 = {
+  icon: 'reference-swift',
+  title: 'swift',
+  url: 'guides/reference/swift',
+  parent: '/reference',
+  pkg: {
+    name: 'supabase-swift',
+    repo: 'https://github.com/supabase/supabase-swift',
+  },
+}
+
+export const reference_swift_v3 = {
   icon: 'reference-swift',
   title: 'swift',
   url: 'guides/reference/swift',
