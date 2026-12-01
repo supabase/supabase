@@ -1,4 +1,4 @@
-import { useNavigate, useRouter } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import { CheckIcon, ChevronDownIcon } from 'lucide-react'
 import {
@@ -60,7 +60,6 @@ type QuerySourceMenuProps = {
 export const QuerySourceMenu = ({ id, runSource, canCreateLogsSnippet }: QuerySourceMenuProps) => {
   const { ref } = useParams()
   const navigate = useNavigate()
-  const router = useRouter()
   const track = useTrack()
   const snapV2 = useSqlEditorV2StateSnapshot()
   const sessionSnap = useSqlEditorSessionSnapshot()
