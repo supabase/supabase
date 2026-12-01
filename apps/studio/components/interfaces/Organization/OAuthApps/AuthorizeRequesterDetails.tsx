@@ -82,10 +82,16 @@ const PERMISSION_GROUPS: PermissionGroup[] = [
     label: 'Data & authentication',
     items: [
       {
-        label: 'Database',
+        label: 'Database management',
         description: PERMISSIONS_DESCRIPTIONS.DATABASE,
         read: OAuthScope.DATABASE_READ,
         write: OAuthScope.DATABASE_WRITE,
+      },
+      {
+        label: 'Direct database access',
+        description: 'connect directly to Postgres to access table data.',
+        read: OAuthScope.DATABASE_TOKEN_ACCESS_READ,
+        write: OAuthScope.DATABASE_TOKEN_ACCESS_WRITE,
       },
       {
         label: 'Secrets',

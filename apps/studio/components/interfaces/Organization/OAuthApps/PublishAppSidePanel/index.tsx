@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { OAuthScope } from '@supabase/shared-types/out/constants'
-import { useLocation } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import { EditIcon, UploadIcon } from 'lucide-react'
 import { ChangeEvent, useEffect, useRef, useState } from 'react'
@@ -42,7 +41,11 @@ import {
   hasAuthorizationChanges,
 } from './Authorization.utils'
 import { AuthorizationConfirmDialog } from './AuthorizationConfirmDialog'
-import { DirectDatabaseAccessPreview } from './DirectDatabaseAccessPreview'
+import {
+  DirectDatabaseAccess,
+  ScopedDirectDatabaseAccess,
+  hasDirectDatabaseAccess,
+} from './DirectDatabaseAccess'
 import {
   formSchema,
   FormSchema,
@@ -58,6 +61,7 @@ import {
 } from '@/data/oauth/oauth-app-create-mutation'
 import { useOAuthAppUpdateMutation } from '@/data/oauth/oauth-app-update-mutation'
 import type { OAuthApp } from '@/data/oauth/oauth-apps-query'
+import { useOrganizationQuery } from '@/data/organizations/organization-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { DOCS_URL } from '@/lib/constants'
 import { uuidv4 } from '@/lib/helpers'
@@ -139,16 +143,11 @@ export const PublishAppSidePanel = ({
   onCreateSuccess,
 }: PublishAppSidePanelProps) => {
   const { slug } = useParams()
-  const search = useLocation({ select: (location) => location.searchStr })
-  const databaseAccessPreview = import.meta.env.DEV
-    ? new URLSearchParams(search).get('preview_database_access')
-    : null
-  const isDatabaseAccessPreview =
-    databaseAccessPreview === 'approved' || databaseAccessPreview === 'member-bound'
   const uploadButtonRef = useRef<HTMLInputElement | null>(null)
   const areOAuthAppScopedGrantsEnabled = useFlag('enableScopedOAuthPublish')
 
   const { data: organization } = useSelectedOrganizationQuery()
+  const { data: organizationDetails } = useOrganizationQuery({ slug }, { enabled: visible })
 
   const [isSavingApp, setIsSavingApp] = useState(false)
   const { mutateAsync: createOAuthApp, isPending: isCreating } = useOAuthAppCreateMutation({
@@ -191,7 +190,7 @@ export const PublishAppSidePanel = ({
       setIconFile(undefined)
 
       if (selectedApp !== undefined) {
-        setScopes((selectedApp?.scopes ?? []) as OAuthScope[])
+        setScopes(selectedApp.scopes ?? [])
         setIconUrl(selectedApp.icon === null ? undefined : selectedApp.icon)
       } else {
         setScopes([])
@@ -240,6 +239,14 @@ export const PublishAppSidePanel = ({
       if (isFormValuesWithOAuthAppScopedGrants(values, areOAuthAppScopedGrantsEnabled)) {
         member_bound_grant = values.member_bound_grant
         project_scoping = values.project_scoping
+      }
+
+      if (
+        hasDirectDatabaseAccess(scopes) &&
+        (member_bound_grant ?? savedAuthorizationValues.member_bound_grant)
+      ) {
+        toast.error('Remove direct database access before using member authorization')
+        return
       }
 
       if (selectedApp === undefined) {
@@ -545,6 +552,7 @@ export const PublishAppSidePanel = ({
                 savedValues={selectedApp === undefined ? undefined : savedAuthorizationValues}
                 organizationName={organization?.name}
                 scopes={scopes}
+                hasDirectDatabaseAccess={hasDirectDatabaseAccess(scopes)}
               />
             </>
           )}
@@ -567,15 +575,26 @@ export const PublishAppSidePanel = ({
               setScopes={setScopes}
               databaseAccessPermission={
                 visible &&
-                isDatabaseAccessPreview && (
-                  <DirectDatabaseAccessPreview
-                    key={selectedApp?.id}
-                    isPreviewMemberBound={
-                      databaseAccessPreview === 'member-bound' ||
-                      selectedApp?.grant_kind === 'member_bound'
-                    }
+                (organizationDetails?.is_trusted_partner === true ||
+                  hasDirectDatabaseAccess(scopes)) &&
+                (isFormSchemaWithOAuthAppScopedGrants(
+                  form.control,
+                  areOAuthAppScopedGrantsEnabled
+                ) ? (
+                  <ScopedDirectDatabaseAccess
+                    control={form.control}
+                    isEligible={organizationDetails?.is_trusted_partner === true}
+                    scopes={scopes}
+                    setScopes={setScopes}
                   />
-                )
+                ) : (
+                  <DirectDatabaseAccess
+                    isMemberBound={savedAuthorizationValues.member_bound_grant}
+                    isEligible={organizationDetails?.is_trusted_partner === true}
+                    scopes={scopes}
+                    setScopes={setScopes}
+                  />
+                ))
               }
             />
           </div>

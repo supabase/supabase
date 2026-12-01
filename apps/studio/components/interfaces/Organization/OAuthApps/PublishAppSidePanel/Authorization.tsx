@@ -105,6 +105,7 @@ interface PermanentChoiceFieldProps {
   /** The value currently persisted on the app, or undefined for an app that has never been saved. */
   savedValue?: string
   onChange: (value: string) => void
+  stricterDisabledReason?: string
 }
 
 const PermanentChoiceField = ({
@@ -114,6 +115,7 @@ const PermanentChoiceField = ({
   value,
   savedValue,
   onChange,
+  stricterDisabledReason,
 }: PermanentChoiceFieldProps) => {
   const isLockedToStricter = savedValue === stricter.value
 
@@ -142,8 +144,15 @@ const PermanentChoiceField = ({
           badge={getLooserBadge()}
           isDisabled={isLockedToStricter}
         />
-        <PermanentChoiceItem option={stricter} badge={stricterBadge} />
+        <PermanentChoiceItem
+          option={stricter}
+          badge={stricterBadge}
+          isDisabled={stricterDisabledReason !== undefined}
+        />
       </RadioGroupStacked>
+      {stricterDisabledReason && (
+        <p className="mt-2 text-sm text-foreground-light">{stricterDisabledReason}</p>
+      )}
     </fieldset>
   )
 }
@@ -285,6 +294,7 @@ export interface AuthorizationSectionProps {
   organizationName?: string
   /** The scopes the app is asking for, mirrored into the consent preview. */
   scopes?: string[]
+  hasDirectDatabaseAccess?: boolean
 }
 
 export const AuthorizationSection = ({
@@ -292,6 +302,7 @@ export const AuthorizationSection = ({
   savedValues,
   organizationName,
   scopes = [],
+  hasDirectDatabaseAccess = false,
 }: AuthorizationSectionProps) => {
   const [appName, isMemberBoundGrant, isProjectScopingEnabled] = useWatch({
     control,
@@ -313,6 +324,11 @@ export const AuthorizationSection = ({
         render={({ field }) => (
           <PermanentChoiceField
             legend="Who approves access?"
+            stricterDisabledReason={
+              hasDirectDatabaseAccess
+                ? 'Remove direct database access before switching to member authorization.'
+                : undefined
+            }
             looser={APPROVER_OPTIONS.looser}
             stricter={APPROVER_OPTIONS.stricter}
             value={toChoiceValue(APPROVER_OPTIONS, field.value)}
