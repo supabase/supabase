@@ -165,7 +165,6 @@
 
 html,
 body,
-#__next,
 .main {
   @apply bg-dash-sidebar relative;
   @apply text-foreground;

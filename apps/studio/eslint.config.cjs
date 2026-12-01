@@ -92,6 +92,7 @@ const TOOL_MODULE_RESTRICTED_IMPORT_PATTERNS = [
 ]
 
 module.exports = defineConfig([
+  { ignores: ['.output', '.vercel'] },
   { files: ['**/*.ts', '**/*.tsx'] },
   supabaseConfig,
   {
