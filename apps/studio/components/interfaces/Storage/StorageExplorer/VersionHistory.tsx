@@ -87,7 +87,7 @@ const VersionRowBadge = ({
       <TooltipContent side="bottom" className="max-w-64">
         {versionFateDescription(fate)}
         {fate.type === 'expiry-due' && (
-          <span>It matches the lifecycle policy and can take up to 24 hours to delete.</span>
+          <span>It matches the lifecycle policy and can take up to 24 hours to delete</span>
         )}
       </TooltipContent>
     </Tooltip>
@@ -99,13 +99,13 @@ const versionFateDescription = (fate: VersionFate) => {
     case 'retained':
       return 'Not currently scheduled to expire'
     case 'expires-in':
-      return `Expires in ${fate.days} ${fate.days === 1 ? 'day' : 'days'}.`
+      return `Expires in ${fate.days} ${fate.days === 1 ? 'day' : 'days'}`
     case 'expires-on-next-upload':
-      return `Expires on next upload or in ${fate.daysRemaining} ${fate.daysRemaining === 1 ? 'day' : 'days'}.`
+      return `Expires on next upload or in ${fate.daysRemaining} ${fate.daysRemaining === 1 ? 'day' : 'days'}`
     case 'cap-expiry-pending':
-      return `This version is beyond the limit of ${fate.cap} kept ${fate.cap === 1 ? 'version' : 'versions'} and becomes eligible to expire in ${fate.daysRemaining} ${fate.daysRemaining === 1 ? 'day' : 'days'}.`
+      return `This version is beyond the limit of ${fate.cap} kept ${fate.cap === 1 ? 'version' : 'versions'} and becomes eligible to expire in ${fate.daysRemaining} ${fate.daysRemaining === 1 ? 'day' : 'days'}`
     case 'expiry-due':
-      return 'Queued to expire.'
+      return 'Queued to expire'
   }
 }
 

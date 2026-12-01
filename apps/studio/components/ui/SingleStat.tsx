@@ -1,7 +1,8 @@
-import Link from 'next/link'
+import type { HomeActivityStatClickedEvent } from 'common/telemetry-constants'
 import type { ReactNode } from 'react'
 import { cn } from 'ui'
 
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useTrack } from '@/lib/telemetry/track'
 
 type SingleStatProps = {
@@ -11,10 +12,7 @@ type SingleStatProps = {
   className?: string
   href?: string
   onClick?: () => void
-  trackingProperties?: {
-    stat_type: 'migrations' | 'backups' | 'branches'
-    stat_value: number
-  }
+  trackingProperties?: HomeActivityStatClickedEvent['properties']
 }
 
 export const SingleStat = ({
@@ -51,9 +49,9 @@ export const SingleStat = ({
 
   if (href) {
     return (
-      <Link className="group block" href={href} onClick={trackActivityStat}>
+      <DynamicLink className="group block" href={href} onClick={trackActivityStat}>
         {content}
-      </Link>
+      </DynamicLink>
     )
   }
 

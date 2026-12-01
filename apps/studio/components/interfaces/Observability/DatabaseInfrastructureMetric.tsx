@@ -1,5 +1,4 @@
 import type { UseQueryResult } from '@tanstack/react-query'
-import Link from 'next/link'
 import {
   MetricCard,
   MetricCardContent,
@@ -12,6 +11,7 @@ import {
   parseConnectionsData,
   parseInfrastructureMetrics,
 } from './DatabaseInfrastructureSection.utils'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import {
   type InfraMonitoringAttribute,
   type InfraMonitoringError,
@@ -106,7 +106,7 @@ export const DatabaseInfrastructureMetric = ({
   }
 
   return (
-    <Link href={href} className="block group">
+    <DynamicLink href={href} className="block group">
       <MetricCard isLoading={isLoading}>
         <MetricCardHeader linkTooltip="Go to database report">
           <MetricCardLabel tooltip={tooltip}>{label}</MetricCardLabel>
@@ -118,6 +118,6 @@ export const DatabaseInfrastructureMetric = ({
           {!error && <MetricCardValue>{value}</MetricCardValue>}
         </MetricCardContent>
       </MetricCard>
-    </Link>
+    </DynamicLink>
   )
 }

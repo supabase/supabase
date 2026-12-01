@@ -49,3 +49,27 @@ test('excludes a guide that the navigation disables from the full run', async ()
   assert.ok(pages.includes('/docs/guides/ai-tools/mcp'))
   assert.ok(!pages.includes('/docs/guides/ai-tools/agent-feedback'))
 })
+
+test('keeps every page in a large change', async () => {
+  const changedFiles = Array.from(
+    { length: 82 },
+    (_, i) => `apps/docs/content/guides/ai-tools/page-${String(i).padStart(2, '0')}.mdx`
+  )
+
+  const result = await resolveDocsScope({ changedFiles, repoRoot })
+
+  assert.equal(result.pages.length, 82)
+  assert.deepEqual(result.pages, [...result.pages].sort())
+})
+
+test('keeps the pages a guide list component change requires alongside the changed pages', async () => {
+  const result = await resolveDocsScope({
+    changedFiles: [GUIDE_LIST_COMPONENT, 'apps/docs/content/guides/ai-tools/mcp.mdx'],
+    repoRoot,
+  })
+
+  assert.deepEqual(
+    result.pages,
+    [...GUIDE_LIST_COMPONENT_PAGES, '/docs/guides/ai-tools/mcp'].sort()
+  )
+})
