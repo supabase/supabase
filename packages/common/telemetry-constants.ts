@@ -3307,11 +3307,12 @@ export interface HomeActivityStatClickedEvent {
     /**
      * The type of activity stat clicked
      */
-    stat_type: 'migrations' | 'backups' | 'branches'
+    stat_type: 'compute' | 'github' | 'migrations' | 'backups' | 'branches'
     /**
-     * The current value of the stat
+     * The current value of the stat: the number of migrations, backups or branches,
+     * or 1 if a GitHub repository is connected and 0 if not. Not sent for compute.
      */
-    stat_value: number
+    stat_value?: number
   }
   groups: TelemetryGroups
 }
@@ -3405,6 +3406,55 @@ export interface HomeCustomReportBlockRemovedEvent {
 }
 
 /**
+ * User copied a credential from the "Copy" popover next to the project URL on the project homepage.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}
+ */
+export interface HomeProjectCredentialCopiedEvent {
+  action: 'home_project_credential_copied'
+  properties: {
+    /**
+     * The kind of credential copied. The copied value itself is never sent.
+     */
+    credentialType: 'project_url' | 'publishable_key' | 'direct_connection_string' | 'cli_setup'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked the "Refresh" button of the custom report on the project homepage.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}
+ */
+export interface HomeCustomReportRefreshClickedEvent {
+  action: 'home_custom_report_refresh_clicked'
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked a notebook action in the Notebooks section on the project homepage:
+ * "New notebook", "Create your first notebook" in the empty state, or "Analyze" on a notebook.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}
+ */
+export interface HomeNotebookActionClickedEvent {
+  action: 'home_notebook_action_clicked'
+  properties: {
+    /**
+     * The action clicked: creating a new notebook, or analyzing an existing one
+     */
+    action: 'create' | 'analyze'
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * Connect section was shown to the user on the project homepage.
  *
  * @group Events
@@ -3434,7 +3484,11 @@ export interface HomeConnectActionClickedEvent {
   groups: TelemetryGroups
 }
 
-export type ConnectSheetSource = 'header_button' | 'connect_section' | 'keyboard_shortcut'
+export type ConnectSheetSource =
+  | 'header_button'
+  | 'connect_section'
+  | 'keyboard_shortcut'
+  | 'home_popover'
 
 /**
  * User opened the ConnectSheet panel.
@@ -5647,6 +5701,9 @@ export type TelemetryEvent =
   | HomeProjectUsageChartClickedEvent
   | HomeCustomReportBlockAddedEvent
   | HomeCustomReportBlockRemovedEvent
+  | HomeProjectCredentialCopiedEvent
+  | HomeCustomReportRefreshClickedEvent
+  | HomeNotebookActionClickedEvent
   | DocumentViewButtonClickedEvent
   | HipaaRequestButtonClickedEvent
   | TableCreatedEvent
