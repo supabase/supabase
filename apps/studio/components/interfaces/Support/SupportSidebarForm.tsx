@@ -124,36 +124,42 @@ export function SupportFormStatusButton() {
   const supportStatus = useSupportStatus()
   const isLoading = supportStatus.status === 'pending'
   const isIncident = supportStatus.status === 'success' && supportStatus.hasActiveIncidents
+  const statusLabel = getSupportStatusLabel(supportStatus)
   const statusPageUrl =
     supportStatus.status === 'success' ? supportStatus.pageUrl : DEFAULT_STATUS_PAGE_URL
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          asChild
-          size="tiny"
-          icon={
-            isLoading ? (
-              <Loader2Icon className="animate-spin" />
-            ) : (
-              <div
-                className={cn(
-                  'h-2 w-2 rounded-full',
-                  isIncident ? 'bg-warning' : 'bg-brand-default'
-                )}
-              />
-            )
-          }
-        >
-          <a href={statusPageUrl} target="_blank" rel="noreferrer noopener">
-            {getSupportStatusLabel(supportStatus)}
-          </a>
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent side="bottom" align="center">
-        Check the Supabase status page
-      </TooltipContent>
-    </Tooltip>
+    <>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            asChild
+            size="tiny"
+            icon={
+              isLoading ? (
+                <Loader2Icon className="animate-spin" />
+              ) : (
+                <div
+                  className={cn(
+                    'h-2 w-2 rounded-full',
+                    isIncident ? 'bg-warning' : 'bg-brand-default'
+                  )}
+                />
+              )
+            }
+          >
+            <a href={statusPageUrl} target="_blank" rel="noreferrer noopener">
+              {statusLabel}
+            </a>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" align="center">
+          Check the Supabase status page
+        </TooltipContent>
+      </Tooltip>
+      <span role="status" className="sr-only">
+        {isLoading ? '' : statusLabel}
+      </span>
+    </>
   )
 }

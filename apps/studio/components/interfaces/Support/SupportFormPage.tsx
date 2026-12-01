@@ -131,6 +131,7 @@ function SupportFormHeader() {
   const supportStatus = useSupportStatus()
   const isLoading = supportStatus.status === 'pending'
   const isIncident = supportStatus.status === 'success' && supportStatus.hasActiveIncidents
+  const statusLabel = getSupportStatusLabel(supportStatus)
   const statusPageUrl =
     supportStatus.status === 'success' ? supportStatus.pageUrl : DEFAULT_STATUS_PAGE_URL
 
@@ -169,7 +170,7 @@ function SupportFormHeader() {
               }
             >
               <a href={statusPageUrl} target="_blank" rel="noreferrer noopener">
-                {getSupportStatusLabel(supportStatus)}
+                {statusLabel}
               </a>
             </Button>
           </TooltipTrigger>
@@ -177,6 +178,9 @@ function SupportFormHeader() {
             Check the Supabase status page
           </TooltipContent>
         </Tooltip>
+        <span role="status" className="sr-only">
+          {isLoading ? '' : statusLabel}
+        </span>
       </div>
     </div>
   )
