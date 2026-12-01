@@ -18,7 +18,13 @@ export type RunRef = {
   startedAt: string
 }
 
-export type FailureState = { version: 1; lastRun: RunRef; open: OpenFailure[] }
+export type FailureState = {
+  version: 1
+  lastRun: RunRef
+  open: OpenFailure[]
+  // for pages or tests that went unchecked, the last run that did check them
+  lastChecked: Record<string, RunRef>
+}
 
 export type RunFailures = {
   failures: Failure[]
@@ -30,7 +36,90 @@ export type CommitStatus = { state: string; description: string | null; createdA
 
 export type HistoryCommit = Commit & { status: CommitStatus | null }
 
+export type ActionsJob = {
+  name: string
+  conclusion: string | null
+  steps?: { name: string; conclusion: string | null }[]
+}
+
+export type ActionsRun = {
+  run_number: number
+  conclusion: string | null
+  head_sha: string
+  head_commit?: { message: string } | null
+}
+
 const MAX_LISTED_COMMITS = 10
+const TIMEOUT_PATTERN = /timed out|aborted due to timeout|TimeoutError/i
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isString = (value: unknown): value is string => typeof value === 'string'
+
+function isRunRef(value: unknown): value is RunRef {
+  return (
+    isObject(value) &&
+    typeof value.id === 'number' &&
+    typeof value.attempt === 'number' &&
+    typeof value.runNumber === 'number' &&
+    isString(value.headSha) &&
+    isString(value.startedAt)
+  )
+}
+
+function isCommit(value: unknown): value is Commit {
+  return isObject(value) && isString(value.sha) && isString(value.title)
+}
+
+function isAttribution(value: unknown): value is Attribution {
+  if (!isObject(value)) return false
+  switch (value.kind) {
+    case 'introduced':
+      return isCommit(value.commit)
+    case 'unconfirmed':
+      return (
+        Array.isArray(value.commits) &&
+        value.commits.every(isCommit) &&
+        typeof value.total === 'number' &&
+        isString(value.reason)
+      )
+    case 'none':
+      return isString(value.reason)
+    case 'preexisting':
+      return true
+    default:
+      return false
+  }
+}
+
+function isFailure(value: unknown): value is Failure {
+  return (
+    isObject(value) && isString(value.key) && (value.page === undefined || isString(value.page))
+  )
+}
+
+// The saved list comes from an artifact, so anything that isn't the current shape counts as no list
+export function parseFailureState(value: unknown): FailureState | null {
+  if (!isObject(value) || value.version !== 1 || !isRunRef(value.lastRun)) return null
+  if (!Array.isArray(value.open) || !isObject(value.lastChecked)) return null
+  const openValid = value.open.every(
+    (failure) =>
+      isFailure(failure) &&
+      isString((failure as Record<string, unknown>).firstSeen) &&
+      isAttribution((failure as Record<string, unknown>).attribution)
+  )
+  if (!openValid || !Object.values(value.lastChecked).every(isRunRef)) return null
+  return value as FailureState
+}
+
+export function parseRunFailures(value: unknown): RunFailures | null {
+  if (!isObject(value) || !Array.isArray(value.failures) || !Array.isArray(value.unchecked)) {
+    return null
+  }
+  if (!value.failures.every(isFailure) || !value.unchecked.every(isString)) return null
+  return { failures: value.failures, unchecked: value.unchecked }
+}
 
 export function compareFailures(
   previous: OpenFailure[],
@@ -43,13 +132,36 @@ export function compareFailures(
   const stillOpen: OpenFailure[] = []
   const fixed: OpenFailure[] = []
   for (const failure of previous) {
-    const carried = unchecked.has(failure.page ?? failure.key)
+    const carried = unchecked.has(checkKey(failure))
     if (currentKeys.has(failure.key) || carried) stillOpen.push(failure)
     else fixed.push(failure)
   }
 
   const added = current.failures.filter((failure) => !previousKeys.has(failure.key))
   return { added, stillOpen, fixed }
+}
+
+// The name a run uses when it can't check a failure: the page for the scan, the test otherwise
+function checkKey(failure: Failure): string {
+  return failure.page ?? failure.key
+}
+
+export function nextLastChecked(
+  previous: Record<string, RunRef>,
+  unchecked: string[],
+  lastRun: RunRef | null
+): Record<string, RunRef> {
+  const next: Record<string, RunRef> = {}
+  for (const key of unchecked) {
+    const checkedBy = previous[key] ?? lastRun
+    if (checkedBy) next[key] = checkedBy
+  }
+  return next
+}
+
+// The last run that checked this failure and didn't find it
+export function baselineFor(failure: Failure, state: FailureState): RunRef {
+  return state.lastChecked[checkKey(failure)] ?? state.lastRun
 }
 
 export function attribute(range: Commit[], matching: Commit[] | null): Attribution {
@@ -72,6 +184,29 @@ function unconfirmed(commits: Commit[], reason: string): Attribution {
     total: commits.length,
     reason,
   }
+}
+
+function titleOf(message: string): string {
+  return message.split('\n')[0]
+}
+
+// The push runs after the baseline that could have introduced a failure: everything since the
+// last run that passed, including runs whose alert never ran because it was cancelled or dropped.
+export function pushCandidates(
+  runs: ActionsRun[],
+  baselineRunNumber: number,
+  current: ActionsRun
+): Commit[] {
+  const between = runs
+    .filter((run) => run.run_number > baselineRunNumber && run.run_number < current.run_number)
+    .sort((a, b) => a.run_number - b.run_number)
+  const lastPass = between.map((run) => run.conclusion).lastIndexOf('success')
+
+  const commits = new Map<string, Commit>()
+  for (const run of [...between.slice(lastPass + 1), current]) {
+    commits.set(run.head_sha, { sha: run.head_sha, title: titleOf(run.head_commit?.message ?? '') })
+  }
+  return [...commits.values()]
 }
 
 function isSkipped(status: CommitStatus | null): boolean {
@@ -120,12 +255,6 @@ export function deployedCommitsBetween(
     .map(({ sha, title }) => ({ sha, title }))
 }
 
-type ActionsJob = {
-  name: string
-  conclusion: string | null
-  steps?: { name: string; conclusion: string | null }[]
-}
-
 export function failuresFromJobs(jobs: ActionsJob[]): RunFailures {
   const failures: Failure[] = []
   for (const job of jobs) {
@@ -137,21 +266,30 @@ export function failuresFromJobs(jobs: ActionsJob[]): RunFailures {
   return { failures, unchecked: [] }
 }
 
-type VitestJson = {
-  testResults?: {
-    assertionResults?: { fullName: string; status: string; failureMessages?: string[] }[]
-  }[]
-}
+// Reads Vitest's JSON report. A test file that failed with no failing test, such as an import
+// error, counts as one failure for the file.
+export function failuresFromVitest(report: unknown): RunFailures | null {
+  if (!isObject(report) || !Array.isArray(report.testResults)) return null
 
-export function failuresFromVitest(report: VitestJson): RunFailures {
   const failures: Failure[] = []
   const unchecked: string[] = []
-  for (const file of report.testResults ?? []) {
-    for (const test of file.assertionResults ?? []) {
-      if (test.status !== 'failed') continue
-      const timedOut = (test.failureMessages ?? []).some((message) => /timed out/i.test(message))
-      if (timedOut) unchecked.push(test.fullName)
-      else failures.push({ key: test.fullName })
+  for (const file of report.testResults) {
+    if (!isObject(file)) return null
+    const tests = Array.isArray(file.assertionResults) ? file.assertionResults.filter(isObject) : []
+    const failed = tests.filter((test) => test.status === 'failed' && isString(test.fullName))
+
+    for (const test of failed) {
+      const messages = Array.isArray(test.failureMessages) ? test.failureMessages : []
+      const timedOut = messages.some(
+        (message) => isString(message) && TIMEOUT_PATTERN.test(message)
+      )
+      if (timedOut) unchecked.push(test.fullName as string)
+      else failures.push({ key: test.fullName as string })
+    }
+
+    if (file.status === 'failed' && failed.length === 0) {
+      const name = isString(file.name) ? file.name.replace(/^.*?(apps\/docs\/)/, '$1') : 'test file'
+      failures.push({ key: `${name}: failed to run` })
     }
   }
   return { failures, unchecked }
@@ -170,13 +308,18 @@ export type AlertContext = {
 
 const MAX_LINES = 40
 const MAX_SECTION_CHARS = 2900
+const MAX_HEADER_CHARS = 150
+const MAX_TITLE_CHARS = 72
 
 function escapeMrkdwn(text: string): string {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 }
 
 function commitLink(repoUrl: string, commit: Commit): string {
-  const title = commit.title.length > 72 ? `${commit.title.slice(0, 71)}…` : commit.title
+  const title =
+    commit.title.length > MAX_TITLE_CHARS
+      ? `${commit.title.slice(0, MAX_TITLE_CHARS - 1)}…`
+      : commit.title
   return `<${repoUrl}/commit/${commit.sha}|\`${shortSha(commit.sha)}\`> ${escapeMrkdwn(title)}`
 }
 
@@ -206,6 +349,22 @@ function formatDay(iso: string): string {
   })
 }
 
+function message(context: AlertContext, title: string, sections: string[]) {
+  return {
+    text: title,
+    blocks: [
+      { type: 'header', text: { type: 'plain_text', text: title.slice(0, MAX_HEADER_CHARS) } },
+      ...sections.map((text) => ({ type: 'section', text: { type: 'mrkdwn', text } })),
+      {
+        type: 'context',
+        elements: [
+          { type: 'mrkdwn', text: `<${context.runUrl}|View the run> (${context.runLabel})` },
+        ],
+      },
+    ],
+  }
+}
+
 export function formatAlert(
   context: AlertContext,
   open: OpenFailure[],
@@ -229,9 +388,7 @@ export function formatAlert(
   }
 
   const shown = lines.slice(0, MAX_LINES)
-  if (lines.length > shown.length) {
-    shown.push(`…and ${lines.length - shown.length} more. See the run for the full list.`)
-  }
+  if (lines.length > shown.length) shown.push(`…and ${lines.length - shown.length} more.`)
 
   const sections: string[] = []
   for (const line of shown) {
@@ -247,18 +404,11 @@ export function formatAlert(
     open.length === 0
       ? `:white_check_mark: ${context.workflowName}: no open failures`
       : `:rotating_light: ${context.workflowName}: ${open.length} open failure${open.length === 1 ? '' : 's'}`
+  return message(context, title, sections)
+}
 
-  return {
-    text: title,
-    blocks: [
-      { type: 'header', text: { type: 'plain_text', text: title.slice(0, 150) } },
-      ...sections.map((text) => ({ type: 'section', text: { type: 'mrkdwn', text } })),
-      {
-        type: 'context',
-        elements: [
-          { type: 'mrkdwn', text: `<${context.runUrl}|View the run> (${context.runLabel})` },
-        ],
-      },
-    ],
-  }
+export function formatCrashAlert(context: AlertContext) {
+  return message(context, `:rotating_light: ${context.workflowName} failed`, [
+    `*${escapeMrkdwn(context.workflowName)}* failed before it reported any results, so the list of open failures didn't change.`,
+  ])
 }

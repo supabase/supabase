@@ -7,11 +7,19 @@ import { fileURLToPath } from 'node:url'
 
 import {
   attribute,
+  baselineFor,
   compareFailures,
   deployedCommitsBetween,
   failuresFromJobs,
   failuresFromVitest,
   formatAlert,
+  formatCrashAlert,
+  nextLastChecked,
+  parseFailureState,
+  parseRunFailures,
+  pushCandidates,
+  type ActionsJob,
+  type ActionsRun,
   type Attribution,
   type Commit,
   type Failure,
@@ -25,28 +33,36 @@ import { pageSourceFiles } from '../utils/resolve-docs-scope.ts'
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 
-// Workflows that test production and write their failures to a results file
-const RESULTS_WORKFLOWS: Record<string, { file: string; narrowToPage: boolean }> = {
-  '.github/workflows/docs-a11y-scan.yml': { file: 'a11y-failures.json', narrowToPage: true },
-  '.github/workflows/docs-tests-smoke.yml': { file: 'smoke-results.json', narrowToPage: false },
+// Workflows that test production and upload their results as the `docs-failures-<attempt>`
+// artifact (see the upload steps in docs-a11y-scan.yml and docs-tests-smoke.yml)
+const RESULTS_WORKFLOWS: Record<
+  string,
+  { file: string; narrowToPage: boolean; parse: (report: unknown) => RunFailures | null }
+> = {
+  '.github/workflows/docs-a11y-scan.yml': {
+    file: 'a11y-failures.json',
+    narrowToPage: true,
+    parse: parseRunFailures,
+  },
+  '.github/workflows/docs-tests-smoke.yml': {
+    file: 'smoke-results.json',
+    narrowToPage: false,
+    parse: failuresFromVitest,
+  },
 }
 
 const VERCEL_STATUS_CONTEXT = 'Vercel – docs'
 const HISTORY_PADDING_MS = 3 * 24 * 60 * 60 * 1000
 
-type WorkflowRun = {
+type WorkflowRun = ActionsRun & {
   id: number
   run_attempt: number
-  run_number: number
   name: string
   path: string
   event: string
-  head_sha: string
-  conclusion: string | null
   run_started_at: string
   html_url: string
   workflow_id: number
-  head_commit?: { id: string; message: string } | null
 }
 
 const env = (name: string, fallback?: string): string => {
@@ -60,6 +76,7 @@ const token = env('GITHUB_TOKEN')
 const apiUrl = env('GITHUB_API_URL', 'https://api.github.com')
 const repoUrl = `${env('GITHUB_SERVER_URL', 'https://github.com')}/${repo}`
 
+// Response shapes follow GitHub's documented REST and GraphQL schemas
 async function github<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${apiUrl}${path}`, {
     ...init,
@@ -76,13 +93,13 @@ async function github<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T
 }
 
-function titleOf(message: string): string {
-  return message.split('\n')[0]
-}
-
-function readJson<T>(path: string | undefined): T | null {
+function readJson(path: string | undefined): unknown {
   if (!path || !existsSync(path)) return null
-  return JSON.parse(readFileSync(path, 'utf8')) as T
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'))
+  } catch {
+    return null
+  }
 }
 
 function toRunRef(run: WorkflowRun): RunRef {
@@ -102,18 +119,13 @@ function runLabel(event: string): string {
   return `${event} run`
 }
 
+// null when the run's results are missing or unreadable, so this run can't change the list
 async function currentFailures(run: WorkflowRun, resultsDir: string): Promise<RunFailures | null> {
   const results = RESULTS_WORKFLOWS[run.path]
-  if (results) {
-    const report = readJson<unknown>(join(resultsDir, results.file))
-    if (!report) return run.conclusion === 'success' ? { failures: [], unchecked: [] } : null
-    return run.path.endsWith('smoke.yml')
-      ? failuresFromVitest(report as Parameters<typeof failuresFromVitest>[0])
-      : (report as RunFailures)
-  }
+  if (results) return results.parse(readJson(join(resultsDir, results.file)))
 
   if (run.conclusion === 'success') return { failures: [], unchecked: [] }
-  const { jobs } = await github<{ jobs: Parameters<typeof failuresFromJobs>[0] }>(
+  const { jobs } = await github<{ jobs: ActionsJob[] }>(
     `/repos/${repo}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`
   )
   const fromJobs = failuresFromJobs(jobs)
@@ -131,7 +143,7 @@ async function baselineFromApi(run: WorkflowRun): Promise<FailureState | null> {
       (candidate.conclusion === 'success' || candidate.conclusion === 'failure')
   )
   if (previous?.conclusion !== 'success') return null
-  return { version: 1, lastRun: toRunRef(previous), open: [] }
+  return { version: 1, lastRun: toRunRef(previous), open: [], lastChecked: {} }
 }
 
 async function deployHistory(since: string): Promise<HistoryCommit[]> {
@@ -195,33 +207,11 @@ async function deployHistory(since: string): Promise<HistoryCommit[]> {
   return commits
 }
 
-async function commitsTouching(files: string[], head: string, since: string): Promise<Set<string>> {
-  const shas = new Set<string>()
-  for (const file of files) {
-    const commits = await github<{ sha: string }[]>(
-      `/repos/${repo}/commits?sha=${head}&path=${encodeURIComponent(file)}&since=${since}&per_page=100`
-    )
-    for (const commit of commits) shas.add(commit.sha)
-  }
-  return shas
-}
-
 async function pushRange(run: WorkflowRun, baseline: RunRef): Promise<Commit[]> {
   const { workflow_runs: runs } = await github<{ workflow_runs: WorkflowRun[] }>(
     `/repos/${repo}/actions/workflows/${run.workflow_id}/runs?branch=master&event=push&created=>=${baseline.startedAt.slice(0, 10)}&per_page=100`
   )
-  // runs the alert skipped because they were cancelled or skipped may hold the commit instead
-  const between = runs.filter(
-    (candidate) =>
-      candidate.run_number > baseline.runNumber &&
-      candidate.run_number < run.run_number &&
-      candidate.conclusion !== 'success' &&
-      candidate.conclusion !== 'failure'
-  )
-  return [...between.reverse(), run].map((candidate) => ({
-    sha: candidate.head_sha,
-    title: titleOf(candidate.head_commit?.message ?? ''),
-  }))
+  return pushCandidates(runs, baseline.runNumber, run)
 }
 
 async function compareRange(base: string, head: string): Promise<Commit[]> {
@@ -229,18 +219,19 @@ async function compareRange(base: string, head: string): Promise<Commit[]> {
   const { commits } = await github<{ commits: { sha: string; commit: { message: string } }[] }>(
     `/repos/${repo}/compare/${base}...${head}?per_page=250`
   )
-  return commits.map((commit) => ({ sha: commit.sha, title: titleOf(commit.commit.message) }))
+  return commits.map((commit) => ({ sha: commit.sha, title: commit.commit.message.split('\n')[0] }))
 }
 
 async function attributeNew(
   run: WorkflowRun,
-  baseline: RunRef,
+  state: FailureState,
   added: Failure[]
 ): Promise<Map<string, Attribution>> {
   const attributions = new Map<string, Attribution>()
   const results = RESULTS_WORKFLOWS[run.path]
 
   if (!results) {
+    const baseline = state.lastRun
     const range =
       run.event === 'push'
         ? await pushRange(run, baseline)
@@ -249,32 +240,39 @@ async function attributeNew(
     return attributions
   }
 
-  const since = new Date(Date.parse(baseline.startedAt) - HISTORY_PADDING_MS).toISOString()
+  const baselines = added.map((failure) => baselineFor(failure, state))
+  const earliest = Math.min(...baselines.map((baseline) => Date.parse(baseline.startedAt)))
+  const since = new Date(earliest - HISTORY_PADDING_MS).toISOString()
   const history = await deployHistory(since)
-  const range = deployedCommitsBetween(history, baseline.startedAt, run.run_started_at)
-  if (range === null) {
-    for (const failure of added) {
+
+  const touchedByFile = new Map<string, Set<string>>()
+  const commitsTouching = async (file: string): Promise<Set<string>> => {
+    const cached = touchedByFile.get(file)
+    if (cached) return cached
+    const commits = await github<{ sha: string }[]>(
+      `/repos/${repo}/commits?sha=${run.head_sha}&path=${encodeURIComponent(file)}&since=${since}&per_page=100`
+    )
+    const shas = new Set(commits.map((commit) => commit.sha))
+    touchedByFile.set(file, shas)
+    return shas
+  }
+
+  for (const [index, failure] of added.entries()) {
+    const range = deployedCommitsBetween(history, baselines[index].startedAt, run.run_started_at)
+    if (range === null) {
       attributions.set(failure.key, {
         kind: 'none',
         reason: `couldn't tell which commit production was running`,
       })
+      continue
     }
-    return attributions
-  }
-
-  const touchedByFile = new Map<string, Set<string>>()
-  for (const failure of added) {
     if (!results.narrowToPage || !failure.page || range.length === 0) {
       attributions.set(failure.key, attribute(range, null))
       continue
     }
-    const files = await pageSourceFiles(REPO_ROOT, failure.page)
     const touched = new Set<string>()
-    for (const file of files) {
-      if (!touchedByFile.has(file)) {
-        touchedByFile.set(file, await commitsTouching([file], run.head_sha, since))
-      }
-      for (const sha of touchedByFile.get(file)!) touched.add(sha)
+    for (const file of await pageSourceFiles(REPO_ROOT, failure.page)) {
+      for (const sha of await commitsTouching(file)) touched.add(sha)
     }
     const matching = range.filter((commit) => touched.has(commit.sha))
     attributions.set(failure.key, attribute(range, matching))
@@ -301,17 +299,17 @@ function isOlderRun(run: WorkflowRun, lastRun: RunRef): boolean {
 }
 
 async function main(): Promise<void> {
-  const run = (readJson<{ workflow_run: WorkflowRun }>(env('GITHUB_EVENT_PATH')) ?? undefined)
-    ?.workflow_run
+  const event = readJson(env('GITHUB_EVENT_PATH')) as { workflow_run?: WorkflowRun } | null
+  const run = event?.workflow_run
   if (!run) throw new Error('No workflow_run in the event payload.')
   if (run.conclusion !== 'success' && run.conclusion !== 'failure') return
 
   const stateOut = env('STATE_OUT')
-  const saved = readJson<FailureState>(process.env.STATE_IN)
-  if (saved && isOlderRun(run, saved.lastRun)) {
-    writeFileSync(stateOut, JSON.stringify(saved, null, 2))
-    return
+  const saved = parseFailureState(readJson(process.env.STATE_IN))
+  const keepSaved = () => {
+    if (saved) writeFileSync(stateOut, JSON.stringify(saved, null, 2))
   }
+  if (saved && isOlderRun(run, saved.lastRun)) return keepSaved()
 
   const context = {
     workflowName: run.name,
@@ -322,29 +320,25 @@ async function main(): Promise<void> {
 
   const current = await currentFailures(run, env('RESULTS_DIR'))
   if (current === null) {
-    // the run failed before it wrote results, so there's no list to compare
-    if (saved) writeFileSync(stateOut, JSON.stringify(saved, null, 2))
-    await postToSlack({
-      text: `:rotating_light: ${run.name} failed before it reported any results`,
-      blocks: [
-        {
-          type: 'section',
-          text: {
-            type: 'mrkdwn',
-            text: `:rotating_light: *${run.name}* failed before it reported any results. <${run.html_url}|View the run> (${context.runLabel})`,
-          },
-        },
-      ],
-    })
+    keepSaved()
+    if (run.conclusion === 'failure') await postToSlack(formatCrashAlert(context))
     return
   }
 
   const baseline = saved ?? (await baselineFromApi(run))
   const { added, stillOpen, fixed } = compareFailures(baseline?.open ?? [], current)
 
-  const attributions = baseline
-    ? await attributeNew(run, baseline.lastRun, added)
-    : new Map<string, Attribution>()
+  let attributions = new Map<string, Attribution>()
+  if (baseline && added.length > 0) {
+    try {
+      attributions = await attributeNew(run, baseline, added)
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : error)
+      for (const failure of added) {
+        attributions.set(failure.key, { kind: 'none', reason: `couldn't read the commit history` })
+      }
+    }
+  }
 
   const open: OpenFailure[] = [
     ...stillOpen,
@@ -355,7 +349,16 @@ async function main(): Promise<void> {
     })),
   ]
 
-  const state: FailureState = { version: 1, lastRun: toRunRef(run), open }
+  const state: FailureState = {
+    version: 1,
+    lastRun: toRunRef(run),
+    open,
+    lastChecked: nextLastChecked(
+      baseline?.lastChecked ?? {},
+      current.unchecked,
+      baseline?.lastRun ?? null
+    ),
+  }
   writeFileSync(stateOut, JSON.stringify(state, null, 2))
 
   if (added.length === 0 && fixed.length === 0) return

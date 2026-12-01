@@ -3,14 +3,22 @@ import test from 'node:test'
 
 import {
   attribute,
+  baselineFor,
   compareFailures,
   deployedCommitsBetween,
   failuresFromJobs,
   failuresFromVitest,
   formatAlert,
+  formatCrashAlert,
+  nextLastChecked,
+  parseFailureState,
+  parseRunFailures,
   pickDeployedHead,
+  pushCandidates,
+  type FailureState,
   type HistoryCommit,
   type OpenFailure,
+  type RunRef,
 } from './open-failures.ts'
 
 const commit = (sha: string) => ({ sha, title: `commit ${sha}` })
@@ -180,13 +188,39 @@ test('treats a timed-out smoke test as unchecked, not failed', () => {
             status: 'failed',
             failureMessages: ['Test timed out in 5000ms.'],
           },
-          { fullName: 'prod smoke test skills', status: 'passed' },
+          {
+            fullName: 'prod smoke test skills',
+            status: 'failed',
+            failureMessages: ['TimeoutError: The operation was aborted due to timeout'],
+          },
+          { fullName: 'prod smoke test search', status: 'passed' },
         ],
       },
     ],
   })
-  assert.deepEqual(result.failures, [{ key: 'prod smoke test graphql' }])
-  assert.deepEqual(result.unchecked, ['prod smoke test crawlers'])
+  assert.deepEqual(result?.failures, [{ key: 'prod smoke test graphql' }])
+  assert.deepEqual(result?.unchecked, ['prod smoke test crawlers', 'prod smoke test skills'])
+})
+
+test('counts a smoke test file that failed to run as a failure', () => {
+  const result = failuresFromVitest({
+    testResults: [
+      {
+        name: '/home/runner/work/supabase/supabase/apps/docs/app/api/crawlers/route.smoke.test.ts',
+        status: 'failed',
+        message: 'Failed to load url',
+        assertionResults: [],
+      },
+    ],
+  })
+  assert.deepEqual(result?.failures, [
+    { key: 'apps/docs/app/api/crawlers/route.smoke.test.ts: failed to run' },
+  ])
+})
+
+test('rejects a results file that is not a Vitest report', () => {
+  assert.equal(failuresFromVitest({ failures: [] }), null)
+  assert.equal(parseRunFailures({ failures: [{ page: 'no key' }], unchecked: [] }), null)
 })
 
 test('lists new failures first and marks fixed ones', () => {
@@ -214,4 +248,94 @@ test('lists new failures first and marks fixed ones', () => {
   assert.match(body[0], /^:new: `\/docs\/guides\/b: duplicate-id`: introduced by/)
   assert.match(body[1], /^• `\/docs\/guides\/a: heading-order`: .*first seen Dec 1$/)
   assert.equal(body[2], ':white_check_mark: fixed: `/docs/guides/c: button-name`')
+})
+
+const runRef = (runNumber: number, startedAt = '2026-12-01T05:17:00Z'): RunRef => ({
+  id: runNumber,
+  attempt: 1,
+  runNumber,
+  headSha: `sha${runNumber}`,
+  startedAt,
+})
+
+test('loads a saved list only when it has the current shape', () => {
+  const state: FailureState = {
+    version: 1,
+    lastRun: runRef(1),
+    open: [open('docs › Sync')],
+    lastChecked: {},
+  }
+  const saved = JSON.parse(JSON.stringify(state))
+  assert.deepEqual(parseFailureState(saved), saved)
+  assert.equal(parseFailureState({ ...state, version: 2 }), null)
+  assert.equal(parseFailureState({ ...state, lastRun: { runNumber: 'high' } }), null)
+  assert.equal(
+    parseFailureState({
+      ...state,
+      open: [{ key: 'x', firstSeen: 'y', attribution: { kind: 'blame' } }],
+    }),
+    null
+  )
+})
+
+test('measures a new failure from the last run that checked its page', () => {
+  const checked = runRef(1)
+  const timedOut = runRef(2)
+  const lastChecked = nextLastChecked({}, ['/docs/guides/a'], checked)
+  const afterSecondTimeout = nextLastChecked(lastChecked, ['/docs/guides/a'], timedOut)
+  const state: FailureState = {
+    version: 1,
+    lastRun: timedOut,
+    open: [],
+    lastChecked: afterSecondTimeout,
+  }
+
+  assert.equal(
+    baselineFor({ key: '/docs/guides/a: heading-order', page: '/docs/guides/a' }, state),
+    checked
+  )
+  assert.equal(
+    baselineFor({ key: '/docs/guides/b: heading-order', page: '/docs/guides/b' }, state),
+    timedOut
+  )
+  assert.deepEqual(nextLastChecked(afterSecondTimeout, [], timedOut), {})
+})
+
+const push = (run_number: number, conclusion: string | null) => ({
+  run_number,
+  conclusion,
+  head_sha: `sha${run_number}`,
+  head_commit: { message: `commit ${run_number}\n\nbody` },
+})
+
+test('names only the failing push when the runs before it passed', () => {
+  const result = pushCandidates([push(11, 'success'), push(12, 'failure')], 10, push(12, 'failure'))
+  assert.deepEqual(result, [{ sha: 'sha12', title: 'commit 12' }])
+})
+
+test('includes push runs whose alert never ran, back to the last run that passed', () => {
+  const runs = [
+    push(14, 'failure'),
+    push(13, 'cancelled'),
+    push(12, 'success'),
+    push(11, 'failure'),
+  ]
+  const result = pushCandidates(runs, 10, push(15, 'failure'))
+  assert.deepEqual(
+    result.map((commit) => commit.sha),
+    ['sha13', 'sha14', 'sha15']
+  )
+})
+
+test('escapes the workflow name in the crash alert', () => {
+  const message = formatCrashAlert({
+    workflowName: 'Docs <scan>',
+    runUrl: 'https://example.com/run',
+    runLabel: 'scheduled run',
+    repoUrl: 'https://github.com/supabase/supabase',
+  })
+  const section = message.blocks.find((block) => block.type === 'section') as {
+    text: { text: string }
+  }
+  assert.match(section.text.text, /^\*Docs &lt;scan&gt;\* failed before it reported any results/)
 })

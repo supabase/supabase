@@ -113,6 +113,11 @@ export function changedFileToPagePath(filePath: string): string | null {
   return null
 }
 
+export function pagePathToGuideFile(pagePath: string): string | null {
+  if (!pagePath.startsWith(DOCS_GUIDES_URL_PREFIX)) return null
+  return `${GUIDES_PREFIX}${pagePath.slice(DOCS_GUIDES_URL_PREFIX.length)}.mdx`
+}
+
 function partialRelPathFromChangedFile(filePath: string): string | null {
   const normalized = normalizeRepoPath(filePath)
   if (!normalized.startsWith(PARTIALS_PREFIX) || !normalized.endsWith('.mdx')) {
@@ -294,8 +299,8 @@ export async function resolveDocsScope(
 
 // The guide's MDX file and every partial it includes, directly or through other partials
 export async function pageSourceFiles(repoRoot: string, pagePath: string): Promise<string[]> {
-  if (!pagePath.startsWith(DOCS_GUIDES_URL_PREFIX)) return []
-  const mdx = `${GUIDES_PREFIX}${pagePath.slice(DOCS_GUIDES_URL_PREFIX.length)}.mdx`
+  const mdx = pagePathToGuideFile(pagePath)
+  if (!mdx) return []
   const files = new Set([mdx])
   const queue = [mdx]
 

@@ -182,7 +182,8 @@ The scan keeps a list of open failures, one per page and axe rule, and posts it 
 the docs alerts channel in Slack whenever a failure is added or fixed. Each new
 failure names the deployed commit that touched the page. When no single commit
 did, the alert lists the possible commits as unconfirmed. A page that times out
-keeps its earlier result instead of counting as fixed or failed.
+or doesn't finish rendering keeps its earlier result instead of counting as fixed
+or failed.
 `.github/workflows/docs-master-alert.yml` keeps the same kind of list for the
 other docs workflows that run on `master`.
 
