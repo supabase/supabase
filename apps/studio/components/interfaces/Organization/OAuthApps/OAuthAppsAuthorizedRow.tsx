@@ -1,8 +1,8 @@
 import { EyeIcon, MoreVerticalIcon, XIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import {
-  AlertDialog,
   Button,
+  AlertDialog,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -13,17 +13,15 @@ import {
   TableRow,
 } from 'ui'
 
-import type { PreviewGrant } from './OAuthAppsAuthorizedPreview'
 import { OAuthAppsGrantDetailsSheet } from './OAuthAppsGrantDetailsSheet'
 import { OAuthAppsRevokeDialogContent } from './OAuthAppsRevokeDialogContent'
 import { OAuthApproval, OAuthApprovalTarget } from '@/data/oauth-apps/oauth-apps-approvals-query'
-import { pluralize } from '@/lib/helpers'
+import { getOAuthDatabaseTokenAccess } from '@/data/oauth-apps/types'
 
 export interface OAuthAppsAuthorizedRowProps {
   approval: OAuthApproval
   className?: string
   canRevoke: boolean
-  previewGrants?: PreviewGrant[]
   onFocusFallback: () => void
 }
 
@@ -31,7 +29,6 @@ export const OAuthAppsAuthorizedRow = ({
   approval,
   className,
   canRevoke,
-  previewGrants,
   onFocusFallback,
 }: OAuthAppsAuthorizedRowProps) => {
   const [dialogContent, setDialogContent] = useState<'grants' | 'revoke' | null>(null)
@@ -39,22 +36,7 @@ export const OAuthAppsAuthorizedRow = ({
   const menuTriggerRef = useRef<HTMLButtonElement | null>(null)
   const returnFocusRef = useRef<HTMLButtonElement | null>(null)
 
-  const databaseGrant = previewGrants?.find((grant) => grant.databaseAccess)
-  const hasDatabaseAccess =
-    databaseGrant != null || previewGrants?.some((grant) => grant.scopes.includes('database:write'))
-  const projectCount = new Set(
-    previewGrants?.flatMap((grant) => grant.projects?.map((project) => project.ref) ?? [])
-  ).size
-  const permissionCount =
-    new Set(previewGrants?.flatMap((grant) => grant.scopes.map((scope) => scope.split(':')[0])))
-      .size + Number(databaseGrant != null)
-
-  let scope = getGrantTargetLabel(approval.attributes.target)
-  if (previewGrants) {
-    scope = previewGrants.some((grant) => grant.projects == null)
-      ? 'All projects'
-      : `${projectCount} ${pluralize(projectCount, 'project')}`
-  }
+  const databaseAccess = getOAuthDatabaseTokenAccess(approval.attributes.org_grant?.approved_scopes)
 
   const handleCloseAccess = (revoked: boolean) => {
     setDialogContent(null)
@@ -121,15 +103,14 @@ export const OAuthAppsAuthorizedRow = ({
           </button>
         </div>
       </TableCell>
-      <TableCell>{scope}</TableCell>
-      {previewGrants && (
-        <TableCell className="min-w-40 whitespace-normal">
-          <p>
-            {permissionCount} {pluralize(permissionCount, 'permission')}
+      <TableCell>
+        {getGrantTargetLabel(approval.attributes.target)}
+        {databaseAccess && (
+          <p className="text-sm text-warning">
+            {`Direct database access · ${databaseAccess === 'write' ? 'Read and write' : 'Read only'}`}
           </p>
-          {hasDatabaseAccess && <p className="text-sm text-warning">Database access</p>}
-        </TableCell>
-      )}
+        )}
+      </TableCell>
       <TableCell className="text-right">
         <AccessRoot
           open={dialogContent !== null}
@@ -163,7 +144,6 @@ export const OAuthAppsAuthorizedRow = ({
           {dialogContent === 'grants' && (
             <OAuthAppsGrantDetailsSheet
               approval={approval}
-              previewGrants={previewGrants}
               onRevoke={canRevoke ? handleOpenRevoke : undefined}
               onCloseAutoFocus={preventDefault}
             />
@@ -171,9 +151,6 @@ export const OAuthAppsAuthorizedRow = ({
           {dialogContent === 'revoke' && (
             <OAuthAppsRevokeDialogContent
               approval={approval}
-              databaseAccess={databaseGrant?.databaseAccess}
-              projects={databaseGrant?.projects}
-              isPreview={previewGrants != null}
               onClose={handleCloseAccess}
               onCloseAutoFocus={preventDefault}
             />

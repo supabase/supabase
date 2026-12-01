@@ -13,14 +13,13 @@ import {
 } from 'ui-patterns/PageSection'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
-import { authorizedAppsPreview } from './OAuthAppsAuthorizedPreview'
 import { OAuthAppsAuthorizedRow } from './OAuthAppsAuthorizedRow'
 import { AlertError } from '@/components/ui/AlertError'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { useOAuthApprovalsQuery } from '@/data/oauth-apps/oauth-apps-approvals-query'
 import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
 
-export const OAuthAppsAuthorizedList = ({ isPreview = false }: { isPreview?: boolean }) => {
+export const OAuthAppsAuthorizedList = () => {
   const { slug } = useParams()
   const headingRef = useRef<HTMLHeadingElement>(null)
   const handleFocusFallback = () => headingRef.current?.focus()
@@ -44,7 +43,7 @@ export const OAuthAppsAuthorizedList = ({ isPreview = false }: { isPreview?: boo
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
-  } = useOAuthApprovalsQuery({ slug }, { enabled: !isPreview })
+  } = useOAuthApprovalsQuery({ slug })
 
   const [sentinelRef, entry] = useIntersectionObserver({
     root: null,
@@ -59,13 +58,12 @@ export const OAuthAppsAuthorizedList = ({ isPreview = false }: { isPreview?: boo
   }, [hasNextPage, entry?.isIntersecting, fetchNextPage, isFetchingNextPage, isError])
 
   const statusText = useMemo(() => {
-    if (isPreview) return 'Authorized apps preview loaded'
     if (isFetchingNextPage) return 'Loading more authorized apps...'
     if (isPending || isLoadingPermissions) return 'Loading...'
     return 'Authorized apps loaded'
-  }, [isPreview, isPending, isLoadingPermissions, isFetchingNextPage])
+  }, [isPending, isLoadingPermissions, isFetchingNextPage])
 
-  const hasAuthorizedApps = isPreview || (isSuccess && Boolean(data.pages[0]?.data.length))
+  const hasAuthorizedApps = isSuccess && data.pages.length > 0 && data.pages[0].data.length > 0
 
   return (
     <PageSection id="authorized-apps">
@@ -84,22 +82,20 @@ export const OAuthAppsAuthorizedList = ({ isPreview = false }: { isPreview?: boo
         <p aria-live="polite" className="sr-only">
           {statusText}
         </p>
-        {!isPreview && (isPending || isLoadingPermissions) && !isFetchingNextPage && (
+        {(isPending || isLoadingPermissions) && !isFetchingNextPage && (
           <div className="space-y-2">
             <ShimmeringLoader />
             <ShimmeringLoader className="w-3/4" />
           </div>
         )}
 
-        {!isPreview && !isLoadingPermissions && !canReadOAuthApps && (
+        {!isLoadingPermissions && !canReadOAuthApps && (
           <NoPermission resourceText="view authorized apps" />
         )}
 
-        {!isPreview && isError && (
-          <AlertError subject="Failed to retrieve authorized apps" error={error} />
-        )}
+        {isError && <AlertError subject="Failed to retrieve authorized apps" error={error} />}
 
-        {(isPreview || (isSuccess && canReadOAuthApps)) && (
+        {isSuccess && canReadOAuthApps && (
           <Card>
             <Table>
               <TableHeader>
@@ -123,30 +119,15 @@ export const OAuthAppsAuthorizedList = ({ isPreview = false }: { isPreview?: boo
                     App
                   </TableHead>
                   <TableHead className={cn(!hasAuthorizedApps && 'text-foreground-muted')}>
-                    {isPreview ? 'Scope' : 'Access'}
+                    Access
                   </TableHead>
-                  {isPreview && <TableHead>Permissions</TableHead>}
                   <TableHead className="text-right">
                     <span className="sr-only">Actions</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {isPreview ? (
-                  authorizedAppsPreview.map(
-                    ({ approval, projects, scopes, databaseAccess, grants }) => (
-                      <OAuthAppsAuthorizedRow
-                        key={approval.id}
-                        approval={approval}
-                        previewGrants={
-                          grants ?? [{ id: approval.id, scopes, projects, databaseAccess }]
-                        }
-                        canRevoke
-                        onFocusFallback={handleFocusFallback}
-                      />
-                    )
-                  )
-                ) : !data?.pages[0]?.data.length ? (
+                {data.pages.length === 0 || data.pages[0].data.length === 0 ? (
                   <TableRow className="[&>td]:hover:bg-inherit">
                     <TableCell colSpan={4}>
                       <p className="text-sm text-foreground">No results found</p>

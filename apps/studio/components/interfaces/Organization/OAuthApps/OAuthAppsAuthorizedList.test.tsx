@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { mockAnimationsApi, mockIntersectionObserver } from 'jsdom-testing-mocks'
 import merge from 'lodash/merge'
-import { HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { toast } from 'sonner'
 import { PartialDeep } from 'type-fest'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
@@ -13,8 +13,9 @@ import {
   OAuthAppMemberGrant,
   OAuthAppMemberGrantsData,
 } from '@/data/oauth-apps/oauth-apps-member-grants-query'
+import { API_URL } from '@/lib/constants'
 import { customRender } from '@/tests/lib/custom-render'
-import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
+import { addAPIMock, type APIErrorBody, mswServer } from '@/tests/lib/msw'
 
 vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -112,70 +113,83 @@ const createMockMemberGrants = (
 })
 
 describe('OAuthAppsAuthorizedList', () => {
-  test('keeps member and organization access scoped to their individual grants', async () => {
-    customRender(<OAuthAppsAuthorizedList isPreview />)
-    await openRowMenu('Example Members')
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'View access' }))
-    const sheet = await screen.findByRole('dialog', { name: 'Access for Example Members' })
-    expect(sheet).toHaveTextContent('developer2@example.com')
-    await userEvent.click(within(sheet).getByRole('button', { name: /developer@example.com/ }))
-    const member = within(sheet).getByRole('region', { name: /developer@example.com/ })
-    expect(member).toHaveTextContent('northwind-cms')
-    expect(member).not.toHaveTextContent('northwind-storefront')
-    expect(member).not.toHaveTextContent('Run SQL as postgres')
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Close' }))
-    await openRowMenu('Example Mixed')
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'View access' }))
-    const mixed = await screen.findByRole('dialog', { name: 'Access for Example Mixed' })
-    expect(mixed).toHaveTextContent('example_mixed_user')
-    expect(within(mixed).getByRole('heading', { name: 'Organization access' })).toBeInTheDocument()
-    expect(mixed).toHaveTextContent('Run SQL as postgres and reset the database password')
-  })
+  test.each([
+    { access: 'read', label: 'Read only', projects: null },
+    {
+      access: 'write',
+      label: 'Read and write',
+      projects: [{ name: 'northwind-cms', ref: 'northwindcms1' }],
+    },
+  ])(
+    'shows $label direct database access for the approved projects',
+    async ({ access, label, projects }) => {
+      const approvedScopes = [`database_token_access:${access}`]
+      const approval = createMockApproval({ attributes: { target: 'organization' } })
+      const grant = createMockMemberGrant({
+        attributes: { kind: 'organization_bound', user: null },
+      })
+      // The grant responses already carry the scope values before the API types are regenerated.
+      mswServer.use(
+        http.get(`${API_URL}/platform/organizations/:slug/oauth/approvals`, () =>
+          HttpResponse.json({
+            ...createMockApprovals(),
+            data: [
+              {
+                ...approval,
+                attributes: {
+                  ...approval.attributes,
+                  org_grant: {
+                    approved_at: '',
+                    approved_scopes: approvedScopes,
+                    grant_id: grant.id,
+                  },
+                },
+              },
+            ],
+          })
+        ),
+        http.get(`${API_URL}/platform/organizations/:slug/oauth/approvals/:app_id/grants`, () =>
+          HttpResponse.json({
+            ...createMockMemberGrants(),
+            data: [
+              {
+                ...grant,
+                attributes: { ...grant.attributes, approved_scopes: approvedScopes, projects },
+              },
+            ],
+          })
+        )
+      )
+      customRender(<OAuthAppsAuthorizedList />)
 
-  test('previews database access and the effects of revoking without allowing a revoke', async () => {
-    customRender(<OAuthAppsAuthorizedList isPreview />)
+      expect(await rowFor('Vercel')).toHaveTextContent(`Direct database access · ${label}`)
+      await userEvent.click(screen.getByRole('button', { name: 'Vercel' }))
+      const sheet = await screen.findByRole('dialog', { name: 'Access for Vercel' })
+      expect(await within(sheet).findByRole('heading', { name: label })).toBeVisible()
+      expect(within(sheet).getByRole('button', { name: 'Direct database access' })).toBeVisible()
+      expect(sheet).toHaveTextContent('Read rows that your access rules normally hide')
+      expect(sheet).not.toHaveTextContent('Run SQL as postgres')
+      if (projects) {
+        expect(sheet).toHaveTextContent('northwind-cms')
+        expect(sheet).toHaveTextContent('Change data and database structure')
+      } else {
+        expect(sheet).toHaveTextContent('All current and future projects.')
+        expect(sheet).not.toHaveTextContent('Change data and database structure')
+      }
 
-    expect(screen.getByRole('columnheader', { name: 'Permissions' })).toBeInTheDocument()
-    const partner = await rowFor('Example Partner')
-    expect(partner).toHaveTextContent('Database access')
-    expect(partner).not.toHaveTextContent('preview-app-1')
-    expect(partner).not.toHaveTextContent('northwind-cms')
-    expect(await rowFor('Example Deploy')).toHaveTextContent('2 permissions')
-
-    await openRowMenu('Example Partner')
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'View access' }))
-    const grants = await screen.findByRole('dialog', { name: 'Access for Example Partner' })
-    expect(grants).toHaveTextContent('preview-app-1')
-    expect(grants).toHaveTextContent('example_partner_user')
-    expect(grants).toHaveTextContent('wloepwuugddbnlnsakjc')
-    expect(within(grants).getByRole('button', { name: 'Direct database access' })).toBeVisible()
-    expect(grants).toHaveTextContent('Run SQL as postgres and reset the database password')
-    expect(grants).toHaveTextContent('Read rows that your access rules normally hide')
-    await userEvent.click(within(grants).getByRole('button', { name: 'Close' }))
-
-    await openRowMenu('Example Deploy')
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'View access' }))
-    const deploy = await screen.findByRole('dialog', { name: 'Access for Example Deploy' })
-    expect(deploy).toHaveTextContent('northwind-cms')
-    expect(deploy).toHaveTextContent('Run SQL as postgres and reset the database password')
-    expect(deploy).not.toHaveTextContent('Direct database access')
-    await userEvent.click(within(deploy).getByRole('button', { name: 'Close' }))
-
-    await openRowMenu('Example Partner')
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Revoke access' }))
-
-    const dialog = await screen.findByRole('alertdialog')
-    expect(dialog).toHaveTextContent(
-      'Revoking access immediately blocks new connections using example_partner_user.'
-    )
-    expect(dialog).toHaveTextContent('Existing connections are queued to close.')
-    expect(dialog).toHaveTextContent(
-      'The role stays in each project’s database with login disabled.'
-    )
-    expect(dialog).toHaveTextContent('Objects the app created keep running.')
-    expect(dialog).toHaveTextContent('all its members')
-    expect(within(dialog).getByRole('button', { name: 'Revoke' })).toBeDisabled()
-  })
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Revoke access' }))
+      const dialog = await screen.findByRole('alertdialog', { name: 'Revoke access' })
+      expect(dialog).toHaveTextContent(
+        'Revoking access immediately blocks new database connections.'
+      )
+      expect(dialog).toHaveTextContent('Existing connections are queued to close.')
+      expect(dialog).toHaveTextContent(
+        'The app’s role stays in each affected database with login disabled.'
+      )
+      expect(dialog).toHaveTextContent('Objects the app created keep running.')
+      expect(within(dialog).getByRole('button', { name: 'Revoke' })).toBeEnabled()
+    }
+  )
 
   test('copies the app ID from the sheet without closing the access details', async () => {
     const user = userEvent.setup()
@@ -540,6 +554,7 @@ describe('OAuthAppsAuthorizedList', () => {
       'Vercel'
     )
     expect(screen.queryByText(/organization-wide grant will be revoked/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/blocks new database connections/)).not.toBeInTheDocument()
     expect(await screen.findByText(/members on its next request/)).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))
