@@ -152,7 +152,7 @@ describe('VersionHistory', () => {
     expect(await screen.findByText('Archived at')).toBeInTheDocument()
     expect(screen.getByText('Created at')).toBeInTheDocument()
     expect(screen.getByText('Lifecycle')).toBeInTheDocument()
-    expect(screen.getByText('Expires in 28 days.')).toBeInTheDocument()
+    expect(screen.getByText('Expires in 28 days')).toBeInTheDocument()
   })
 
   it('explains when a version is retained by the current lifecycle policy', async () => {
