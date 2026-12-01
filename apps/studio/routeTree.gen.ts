@@ -217,7 +217,6 @@ import { Route as ApiPlatformAuthRefInviteRouteImport } from './routes/api/platf
 import { Route as ApiPlatformAuthRefMagiclinkRouteImport } from './routes/api/platform/auth/$ref/magiclink'
 import { Route as ApiPlatformAuthRefOtpRouteImport } from './routes/api/platform/auth/$ref/otp'
 import { Route as ApiPlatformAuthRefRecoverRouteImport } from './routes/api/platform/auth/$ref/recover'
-import { Route as ApiPlatformDatabaseRefPoolingRouteImport } from './routes/api/platform/database/$ref/pooling'
 import { Route as ApiPlatformIntegrationsGithubAuthorizationRouteImport } from './routes/api/platform/integrations/github/authorization'
 import { Route as ApiPlatformIntegrationsGithubConnectionsRouteImport } from './routes/api/platform/integrations/github/connections'
 import { Route as ApiPlatformIntegrationsGithubRepositoriesRouteImport } from './routes/api/platform/integrations/github/repositories'
@@ -226,7 +225,6 @@ import { Route as ApiPlatformProjectsRefDatabasesRouteImport } from './routes/ap
 import { Route as ApiPlatformProjectsRefInfraMonitoringRouteImport } from './routes/api/platform/projects/$ref/infra-monitoring'
 import { Route as ApiPlatformProjectsRefRunLintsRouteImport } from './routes/api/platform/projects/$ref/run-lints'
 import { Route as ApiPlatformProjectsRefSettingsRouteImport } from './routes/api/platform/projects/$ref/settings'
-import { Route as ApiPlatformPropsOrgSlugRouteImport } from './routes/api/platform/props/org/$slug'
 import { Route as ApiV1ProjectsRefApiKeysRouteImport } from './routes/api/v1/projects/$ref/api-keys'
 import { Route as IntegrationsVercelSlugDeployButtonNewProjectRouteImport } from './routes/integrations/vercel/$slug/deploy-button/new-project'
 import { Route as IntegrationsVercelSlugMarketplaceChooseProjectRouteImport } from './routes/integrations/vercel/$slug/marketplace/choose-project'
@@ -283,8 +281,6 @@ import { Route as ApiPlatformProjectsRefConfigIndexRouteImport } from './routes/
 import { Route as ApiPlatformProjectsRefConfigPostgrestRouteImport } from './routes/api/platform/projects/$ref/config/postgrest'
 import { Route as ApiPlatformProjectsRefContentIndexRouteImport } from './routes/api/platform/projects/$ref/content/index'
 import { Route as ApiPlatformProjectsRefContentCountRouteImport } from './routes/api/platform/projects/$ref/content/count'
-import { Route as ApiPlatformPropsProjectRefIndexRouteImport } from './routes/api/platform/props/project/$ref/index'
-import { Route as ApiPlatformPropsProjectRefApiRouteImport } from './routes/api/platform/props/project/$ref/api'
 import { Route as ApiPlatformStorageRefBucketsIndexRouteImport } from './routes/api/platform/storage/$ref/buckets/index'
 import { Route as ApiPlatformStorageRefVectorBucketsIndexRouteImport } from './routes/api/platform/storage/$ref/vector-buckets/index'
 import { Route as ApiV1ProjectsRefApiKeysIdRouteImport } from './routes/api/v1/projects/$ref/api-keys/$id'
@@ -1442,12 +1438,6 @@ const ApiPlatformAuthRefRecoverRoute =
     path: '/api/platform/auth/$ref/recover',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiPlatformDatabaseRefPoolingRoute =
-  ApiPlatformDatabaseRefPoolingRouteImport.update({
-    id: '/api/platform/database/$ref/pooling',
-    path: '/api/platform/database/$ref/pooling',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiPlatformIntegrationsGithubAuthorizationRoute =
   ApiPlatformIntegrationsGithubAuthorizationRouteImport.update({
     id: '/api/platform/integrations/github/authorization',
@@ -1496,11 +1486,6 @@ const ApiPlatformProjectsRefSettingsRoute =
     path: '/api/platform/projects/$ref/settings',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiPlatformPropsOrgSlugRoute = ApiPlatformPropsOrgSlugRouteImport.update({
-  id: '/api/platform/props/org/$slug',
-  path: '/api/platform/props/org/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiV1ProjectsRefApiKeysRoute = ApiV1ProjectsRefApiKeysRouteImport.update({
   id: '/api/v1/projects/$ref/api-keys',
   path: '/api/v1/projects/$ref/api-keys',
@@ -1834,18 +1819,6 @@ const ApiPlatformProjectsRefContentCountRoute =
   ApiPlatformProjectsRefContentCountRouteImport.update({
     id: '/api/platform/projects/$ref/content/count',
     path: '/api/platform/projects/$ref/content/count',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPlatformPropsProjectRefIndexRoute =
-  ApiPlatformPropsProjectRefIndexRouteImport.update({
-    id: '/api/platform/props/project/$ref/',
-    path: '/api/platform/props/project/$ref/',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPlatformPropsProjectRefApiRoute =
-  ApiPlatformPropsProjectRefApiRouteImport.update({
-    id: '/api/platform/props/project/$ref/api',
-    path: '/api/platform/props/project/$ref/api',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPlatformStorageRefBucketsIndexRoute =
@@ -2276,7 +2249,6 @@ export interface FileRoutesByFullPath {
   '/api/platform/auth/$ref/magiclink': typeof ApiPlatformAuthRefMagiclinkRoute
   '/api/platform/auth/$ref/otp': typeof ApiPlatformAuthRefOtpRoute
   '/api/platform/auth/$ref/recover': typeof ApiPlatformAuthRefRecoverRoute
-  '/api/platform/database/$ref/pooling': typeof ApiPlatformDatabaseRefPoolingRoute
   '/api/platform/integrations/github/authorization': typeof ApiPlatformIntegrationsGithubAuthorizationRoute
   '/api/platform/integrations/github/connections': typeof ApiPlatformIntegrationsGithubConnectionsRoute
   '/api/platform/integrations/github/repositories': typeof ApiPlatformIntegrationsGithubRepositoriesRoute
@@ -2284,7 +2256,6 @@ export interface FileRoutesByFullPath {
   '/api/platform/projects/$ref/infra-monitoring': typeof ApiPlatformProjectsRefInfraMonitoringRoute
   '/api/platform/projects/$ref/run-lints': typeof ApiPlatformProjectsRefRunLintsRoute
   '/api/platform/projects/$ref/settings': typeof ApiPlatformProjectsRefSettingsRoute
-  '/api/platform/props/org/$slug': typeof ApiPlatformPropsOrgSlugRoute
   '/api/v1/projects/$ref/api-keys': typeof ApiV1ProjectsRefApiKeysRouteWithChildren
   '/integrations/vercel/$slug/deploy-button/new-project': typeof IntegrationsVercelSlugDeployButtonNewProjectRoute
   '/integrations/vercel/$slug/marketplace/choose-project': typeof IntegrationsVercelSlugMarketplaceChooseProjectRoute
@@ -2340,7 +2311,6 @@ export interface FileRoutesByFullPath {
   '/api/platform/projects/$ref/billing/addons': typeof ApiPlatformProjectsRefBillingAddonsRoute
   '/api/platform/projects/$ref/config/postgrest': typeof ApiPlatformProjectsRefConfigPostgrestRoute
   '/api/platform/projects/$ref/content/count': typeof ApiPlatformProjectsRefContentCountRoute
-  '/api/platform/props/project/$ref/api': typeof ApiPlatformPropsProjectRefApiRoute
   '/api/v1/projects/$ref/api-keys/$id': typeof ApiV1ProjectsRefApiKeysIdRoute
   '/api/v1/projects/$ref/database/migrations': typeof ApiV1ProjectsRefDatabaseMigrationsRoute
   '/api/v1/projects/$ref/types/typescript': typeof ApiV1ProjectsRefTypesTypescriptRoute
@@ -2352,7 +2322,6 @@ export interface FileRoutesByFullPath {
   '/api/platform/pg-meta/$ref/query/': typeof ApiPlatformPgMetaRefQueryIndexRoute
   '/api/platform/projects/$ref/config/': typeof ApiPlatformProjectsRefConfigIndexRoute
   '/api/platform/projects/$ref/content/': typeof ApiPlatformProjectsRefContentIndexRoute
-  '/api/platform/props/project/$ref/': typeof ApiPlatformPropsProjectRefIndexRoute
   '/api/platform/storage/$ref/buckets/': typeof ApiPlatformStorageRefBucketsIndexRoute
   '/api/platform/storage/$ref/vector-buckets/': typeof ApiPlatformStorageRefVectorBucketsIndexRoute
   '/api/v1/projects/$ref/functions/': typeof ApiV1ProjectsRefFunctionsIndexRoute
@@ -2573,7 +2542,6 @@ export interface FileRoutesByTo {
   '/api/platform/auth/$ref/magiclink': typeof ApiPlatformAuthRefMagiclinkRoute
   '/api/platform/auth/$ref/otp': typeof ApiPlatformAuthRefOtpRoute
   '/api/platform/auth/$ref/recover': typeof ApiPlatformAuthRefRecoverRoute
-  '/api/platform/database/$ref/pooling': typeof ApiPlatformDatabaseRefPoolingRoute
   '/api/platform/integrations/github/authorization': typeof ApiPlatformIntegrationsGithubAuthorizationRoute
   '/api/platform/integrations/github/connections': typeof ApiPlatformIntegrationsGithubConnectionsRoute
   '/api/platform/integrations/github/repositories': typeof ApiPlatformIntegrationsGithubRepositoriesRoute
@@ -2581,7 +2549,6 @@ export interface FileRoutesByTo {
   '/api/platform/projects/$ref/infra-monitoring': typeof ApiPlatformProjectsRefInfraMonitoringRoute
   '/api/platform/projects/$ref/run-lints': typeof ApiPlatformProjectsRefRunLintsRoute
   '/api/platform/projects/$ref/settings': typeof ApiPlatformProjectsRefSettingsRoute
-  '/api/platform/props/org/$slug': typeof ApiPlatformPropsOrgSlugRoute
   '/api/v1/projects/$ref/api-keys': typeof ApiV1ProjectsRefApiKeysRouteWithChildren
   '/integrations/vercel/$slug/deploy-button/new-project': typeof IntegrationsVercelSlugDeployButtonNewProjectRoute
   '/integrations/vercel/$slug/marketplace/choose-project': typeof IntegrationsVercelSlugMarketplaceChooseProjectRoute
@@ -2637,7 +2604,6 @@ export interface FileRoutesByTo {
   '/api/platform/projects/$ref/billing/addons': typeof ApiPlatformProjectsRefBillingAddonsRoute
   '/api/platform/projects/$ref/config/postgrest': typeof ApiPlatformProjectsRefConfigPostgrestRoute
   '/api/platform/projects/$ref/content/count': typeof ApiPlatformProjectsRefContentCountRoute
-  '/api/platform/props/project/$ref/api': typeof ApiPlatformPropsProjectRefApiRoute
   '/api/v1/projects/$ref/api-keys/$id': typeof ApiV1ProjectsRefApiKeysIdRoute
   '/api/v1/projects/$ref/database/migrations': typeof ApiV1ProjectsRefDatabaseMigrationsRoute
   '/api/v1/projects/$ref/types/typescript': typeof ApiV1ProjectsRefTypesTypescriptRoute
@@ -2649,7 +2615,6 @@ export interface FileRoutesByTo {
   '/api/platform/pg-meta/$ref/query': typeof ApiPlatformPgMetaRefQueryIndexRoute
   '/api/platform/projects/$ref/config': typeof ApiPlatformProjectsRefConfigIndexRoute
   '/api/platform/projects/$ref/content': typeof ApiPlatformProjectsRefContentIndexRoute
-  '/api/platform/props/project/$ref': typeof ApiPlatformPropsProjectRefIndexRoute
   '/api/platform/storage/$ref/buckets': typeof ApiPlatformStorageRefBucketsIndexRoute
   '/api/platform/storage/$ref/vector-buckets': typeof ApiPlatformStorageRefVectorBucketsIndexRoute
   '/api/v1/projects/$ref/functions': typeof ApiV1ProjectsRefFunctionsIndexRoute
@@ -2889,7 +2854,6 @@ export interface FileRoutesById {
   '/api/platform/auth/$ref/magiclink': typeof ApiPlatformAuthRefMagiclinkRoute
   '/api/platform/auth/$ref/otp': typeof ApiPlatformAuthRefOtpRoute
   '/api/platform/auth/$ref/recover': typeof ApiPlatformAuthRefRecoverRoute
-  '/api/platform/database/$ref/pooling': typeof ApiPlatformDatabaseRefPoolingRoute
   '/api/platform/integrations/github/authorization': typeof ApiPlatformIntegrationsGithubAuthorizationRoute
   '/api/platform/integrations/github/connections': typeof ApiPlatformIntegrationsGithubConnectionsRoute
   '/api/platform/integrations/github/repositories': typeof ApiPlatformIntegrationsGithubRepositoriesRoute
@@ -2897,7 +2861,6 @@ export interface FileRoutesById {
   '/api/platform/projects/$ref/infra-monitoring': typeof ApiPlatformProjectsRefInfraMonitoringRoute
   '/api/platform/projects/$ref/run-lints': typeof ApiPlatformProjectsRefRunLintsRoute
   '/api/platform/projects/$ref/settings': typeof ApiPlatformProjectsRefSettingsRoute
-  '/api/platform/props/org/$slug': typeof ApiPlatformPropsOrgSlugRoute
   '/api/v1/projects/$ref/api-keys': typeof ApiV1ProjectsRefApiKeysRouteWithChildren
   '/integrations/vercel/$slug/deploy-button/new-project': typeof IntegrationsVercelSlugDeployButtonNewProjectRoute
   '/integrations/vercel/$slug/marketplace/choose-project': typeof IntegrationsVercelSlugMarketplaceChooseProjectRoute
@@ -2953,7 +2916,6 @@ export interface FileRoutesById {
   '/api/platform/projects/$ref/billing/addons': typeof ApiPlatformProjectsRefBillingAddonsRoute
   '/api/platform/projects/$ref/config/postgrest': typeof ApiPlatformProjectsRefConfigPostgrestRoute
   '/api/platform/projects/$ref/content/count': typeof ApiPlatformProjectsRefContentCountRoute
-  '/api/platform/props/project/$ref/api': typeof ApiPlatformPropsProjectRefApiRoute
   '/api/v1/projects/$ref/api-keys/$id': typeof ApiV1ProjectsRefApiKeysIdRoute
   '/api/v1/projects/$ref/database/migrations': typeof ApiV1ProjectsRefDatabaseMigrationsRoute
   '/api/v1/projects/$ref/types/typescript': typeof ApiV1ProjectsRefTypesTypescriptRoute
@@ -2965,7 +2927,6 @@ export interface FileRoutesById {
   '/api/platform/pg-meta/$ref/query/': typeof ApiPlatformPgMetaRefQueryIndexRoute
   '/api/platform/projects/$ref/config/': typeof ApiPlatformProjectsRefConfigIndexRoute
   '/api/platform/projects/$ref/content/': typeof ApiPlatformProjectsRefContentIndexRoute
-  '/api/platform/props/project/$ref/': typeof ApiPlatformPropsProjectRefIndexRoute
   '/api/platform/storage/$ref/buckets/': typeof ApiPlatformStorageRefBucketsIndexRoute
   '/api/platform/storage/$ref/vector-buckets/': typeof ApiPlatformStorageRefVectorBucketsIndexRoute
   '/api/v1/projects/$ref/functions/': typeof ApiV1ProjectsRefFunctionsIndexRoute
@@ -3204,7 +3165,6 @@ export interface FileRouteTypes {
     | '/api/platform/auth/$ref/magiclink'
     | '/api/platform/auth/$ref/otp'
     | '/api/platform/auth/$ref/recover'
-    | '/api/platform/database/$ref/pooling'
     | '/api/platform/integrations/github/authorization'
     | '/api/platform/integrations/github/connections'
     | '/api/platform/integrations/github/repositories'
@@ -3212,7 +3172,6 @@ export interface FileRouteTypes {
     | '/api/platform/projects/$ref/infra-monitoring'
     | '/api/platform/projects/$ref/run-lints'
     | '/api/platform/projects/$ref/settings'
-    | '/api/platform/props/org/$slug'
     | '/api/v1/projects/$ref/api-keys'
     | '/integrations/vercel/$slug/deploy-button/new-project'
     | '/integrations/vercel/$slug/marketplace/choose-project'
@@ -3268,7 +3227,6 @@ export interface FileRouteTypes {
     | '/api/platform/projects/$ref/billing/addons'
     | '/api/platform/projects/$ref/config/postgrest'
     | '/api/platform/projects/$ref/content/count'
-    | '/api/platform/props/project/$ref/api'
     | '/api/v1/projects/$ref/api-keys/$id'
     | '/api/v1/projects/$ref/database/migrations'
     | '/api/v1/projects/$ref/types/typescript'
@@ -3280,7 +3238,6 @@ export interface FileRouteTypes {
     | '/api/platform/pg-meta/$ref/query/'
     | '/api/platform/projects/$ref/config/'
     | '/api/platform/projects/$ref/content/'
-    | '/api/platform/props/project/$ref/'
     | '/api/platform/storage/$ref/buckets/'
     | '/api/platform/storage/$ref/vector-buckets/'
     | '/api/v1/projects/$ref/functions/'
@@ -3501,7 +3458,6 @@ export interface FileRouteTypes {
     | '/api/platform/auth/$ref/magiclink'
     | '/api/platform/auth/$ref/otp'
     | '/api/platform/auth/$ref/recover'
-    | '/api/platform/database/$ref/pooling'
     | '/api/platform/integrations/github/authorization'
     | '/api/platform/integrations/github/connections'
     | '/api/platform/integrations/github/repositories'
@@ -3509,7 +3465,6 @@ export interface FileRouteTypes {
     | '/api/platform/projects/$ref/infra-monitoring'
     | '/api/platform/projects/$ref/run-lints'
     | '/api/platform/projects/$ref/settings'
-    | '/api/platform/props/org/$slug'
     | '/api/v1/projects/$ref/api-keys'
     | '/integrations/vercel/$slug/deploy-button/new-project'
     | '/integrations/vercel/$slug/marketplace/choose-project'
@@ -3565,7 +3520,6 @@ export interface FileRouteTypes {
     | '/api/platform/projects/$ref/billing/addons'
     | '/api/platform/projects/$ref/config/postgrest'
     | '/api/platform/projects/$ref/content/count'
-    | '/api/platform/props/project/$ref/api'
     | '/api/v1/projects/$ref/api-keys/$id'
     | '/api/v1/projects/$ref/database/migrations'
     | '/api/v1/projects/$ref/types/typescript'
@@ -3577,7 +3531,6 @@ export interface FileRouteTypes {
     | '/api/platform/pg-meta/$ref/query'
     | '/api/platform/projects/$ref/config'
     | '/api/platform/projects/$ref/content'
-    | '/api/platform/props/project/$ref'
     | '/api/platform/storage/$ref/buckets'
     | '/api/platform/storage/$ref/vector-buckets'
     | '/api/v1/projects/$ref/functions'
@@ -3816,7 +3769,6 @@ export interface FileRouteTypes {
     | '/api/platform/auth/$ref/magiclink'
     | '/api/platform/auth/$ref/otp'
     | '/api/platform/auth/$ref/recover'
-    | '/api/platform/database/$ref/pooling'
     | '/api/platform/integrations/github/authorization'
     | '/api/platform/integrations/github/connections'
     | '/api/platform/integrations/github/repositories'
@@ -3824,7 +3776,6 @@ export interface FileRouteTypes {
     | '/api/platform/projects/$ref/infra-monitoring'
     | '/api/platform/projects/$ref/run-lints'
     | '/api/platform/projects/$ref/settings'
-    | '/api/platform/props/org/$slug'
     | '/api/v1/projects/$ref/api-keys'
     | '/integrations/vercel/$slug/deploy-button/new-project'
     | '/integrations/vercel/$slug/marketplace/choose-project'
@@ -3880,7 +3831,6 @@ export interface FileRouteTypes {
     | '/api/platform/projects/$ref/billing/addons'
     | '/api/platform/projects/$ref/config/postgrest'
     | '/api/platform/projects/$ref/content/count'
-    | '/api/platform/props/project/$ref/api'
     | '/api/v1/projects/$ref/api-keys/$id'
     | '/api/v1/projects/$ref/database/migrations'
     | '/api/v1/projects/$ref/types/typescript'
@@ -3892,7 +3842,6 @@ export interface FileRouteTypes {
     | '/api/platform/pg-meta/$ref/query/'
     | '/api/platform/projects/$ref/config/'
     | '/api/platform/projects/$ref/content/'
-    | '/api/platform/props/project/$ref/'
     | '/api/platform/storage/$ref/buckets/'
     | '/api/platform/storage/$ref/vector-buckets/'
     | '/api/v1/projects/$ref/functions/'
@@ -3979,7 +3928,6 @@ export interface RootRouteChildren {
   ApiPlatformAuthRefMagiclinkRoute: typeof ApiPlatformAuthRefMagiclinkRoute
   ApiPlatformAuthRefOtpRoute: typeof ApiPlatformAuthRefOtpRoute
   ApiPlatformAuthRefRecoverRoute: typeof ApiPlatformAuthRefRecoverRoute
-  ApiPlatformDatabaseRefPoolingRoute: typeof ApiPlatformDatabaseRefPoolingRoute
   ApiPlatformIntegrationsGithubAuthorizationRoute: typeof ApiPlatformIntegrationsGithubAuthorizationRoute
   ApiPlatformIntegrationsGithubConnectionsRoute: typeof ApiPlatformIntegrationsGithubConnectionsRoute
   ApiPlatformIntegrationsGithubRepositoriesRoute: typeof ApiPlatformIntegrationsGithubRepositoriesRoute
@@ -3987,7 +3935,6 @@ export interface RootRouteChildren {
   ApiPlatformProjectsRefInfraMonitoringRoute: typeof ApiPlatformProjectsRefInfraMonitoringRoute
   ApiPlatformProjectsRefRunLintsRoute: typeof ApiPlatformProjectsRefRunLintsRoute
   ApiPlatformProjectsRefSettingsRoute: typeof ApiPlatformProjectsRefSettingsRoute
-  ApiPlatformPropsOrgSlugRoute: typeof ApiPlatformPropsOrgSlugRoute
   ApiV1ProjectsRefApiKeysRoute: typeof ApiV1ProjectsRefApiKeysRouteWithChildren
   ApiPlatformProjectsRefIndexRoute: typeof ApiPlatformProjectsRefIndexRoute
   ApiPlatformOrganizationsSlugBillingSubscriptionRoute: typeof ApiPlatformOrganizationsSlugBillingSubscriptionRoute
@@ -3998,14 +3945,12 @@ export interface RootRouteChildren {
   ApiPlatformProjectsRefBillingAddonsRoute: typeof ApiPlatformProjectsRefBillingAddonsRoute
   ApiPlatformProjectsRefConfigPostgrestRoute: typeof ApiPlatformProjectsRefConfigPostgrestRoute
   ApiPlatformProjectsRefContentCountRoute: typeof ApiPlatformProjectsRefContentCountRoute
-  ApiPlatformPropsProjectRefApiRoute: typeof ApiPlatformPropsProjectRefApiRoute
   ApiV1ProjectsRefDatabaseMigrationsRoute: typeof ApiV1ProjectsRefDatabaseMigrationsRoute
   ApiV1ProjectsRefTypesTypescriptRoute: typeof ApiV1ProjectsRefTypesTypescriptRoute
   ApiPlatformAuthRefUsersIndexRoute: typeof ApiPlatformAuthRefUsersIndexRoute
   ApiPlatformPgMetaRefQueryIndexRoute: typeof ApiPlatformPgMetaRefQueryIndexRoute
   ApiPlatformProjectsRefConfigIndexRoute: typeof ApiPlatformProjectsRefConfigIndexRoute
   ApiPlatformProjectsRefContentIndexRoute: typeof ApiPlatformProjectsRefContentIndexRoute
-  ApiPlatformPropsProjectRefIndexRoute: typeof ApiPlatformPropsProjectRefIndexRoute
   ApiPlatformStorageRefBucketsIndexRoute: typeof ApiPlatformStorageRefBucketsIndexRoute
   ApiPlatformStorageRefVectorBucketsIndexRoute: typeof ApiPlatformStorageRefVectorBucketsIndexRoute
   ApiV1ProjectsRefFunctionsIndexRoute: typeof ApiV1ProjectsRefFunctionsIndexRoute
@@ -5493,13 +5438,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPlatformAuthRefRecoverRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/platform/database/$ref/pooling': {
-      id: '/api/platform/database/$ref/pooling'
-      path: '/api/platform/database/$ref/pooling'
-      fullPath: '/api/platform/database/$ref/pooling'
-      preLoaderRoute: typeof ApiPlatformDatabaseRefPoolingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/platform/integrations/github/authorization': {
       id: '/api/platform/integrations/github/authorization'
       path: '/api/platform/integrations/github/authorization'
@@ -5554,13 +5492,6 @@ declare module '@tanstack/react-router' {
       path: '/api/platform/projects/$ref/settings'
       fullPath: '/api/platform/projects/$ref/settings'
       preLoaderRoute: typeof ApiPlatformProjectsRefSettingsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/platform/props/org/$slug': {
-      id: '/api/platform/props/org/$slug'
-      path: '/api/platform/props/org/$slug'
-      fullPath: '/api/platform/props/org/$slug'
-      preLoaderRoute: typeof ApiPlatformPropsOrgSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/projects/$ref/api-keys': {
@@ -5953,20 +5884,6 @@ declare module '@tanstack/react-router' {
       path: '/api/platform/projects/$ref/content/count'
       fullPath: '/api/platform/projects/$ref/content/count'
       preLoaderRoute: typeof ApiPlatformProjectsRefContentCountRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/platform/props/project/$ref/': {
-      id: '/api/platform/props/project/$ref/'
-      path: '/api/platform/props/project/$ref'
-      fullPath: '/api/platform/props/project/$ref/'
-      preLoaderRoute: typeof ApiPlatformPropsProjectRefIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/platform/props/project/$ref/api': {
-      id: '/api/platform/props/project/$ref/api'
-      path: '/api/platform/props/project/$ref/api'
-      fullPath: '/api/platform/props/project/$ref/api'
-      preLoaderRoute: typeof ApiPlatformPropsProjectRefApiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/platform/storage/$ref/buckets/': {
@@ -7041,7 +6958,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPlatformAuthRefMagiclinkRoute: ApiPlatformAuthRefMagiclinkRoute,
   ApiPlatformAuthRefOtpRoute: ApiPlatformAuthRefOtpRoute,
   ApiPlatformAuthRefRecoverRoute: ApiPlatformAuthRefRecoverRoute,
-  ApiPlatformDatabaseRefPoolingRoute: ApiPlatformDatabaseRefPoolingRoute,
   ApiPlatformIntegrationsGithubAuthorizationRoute:
     ApiPlatformIntegrationsGithubAuthorizationRoute,
   ApiPlatformIntegrationsGithubConnectionsRoute:
@@ -7053,7 +6969,6 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPlatformProjectsRefInfraMonitoringRoute,
   ApiPlatformProjectsRefRunLintsRoute: ApiPlatformProjectsRefRunLintsRoute,
   ApiPlatformProjectsRefSettingsRoute: ApiPlatformProjectsRefSettingsRoute,
-  ApiPlatformPropsOrgSlugRoute: ApiPlatformPropsOrgSlugRoute,
   ApiV1ProjectsRefApiKeysRoute: ApiV1ProjectsRefApiKeysRouteWithChildren,
   ApiPlatformProjectsRefIndexRoute: ApiPlatformProjectsRefIndexRoute,
   ApiPlatformOrganizationsSlugBillingSubscriptionRoute:
@@ -7070,7 +6985,6 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPlatformProjectsRefConfigPostgrestRoute,
   ApiPlatformProjectsRefContentCountRoute:
     ApiPlatformProjectsRefContentCountRoute,
-  ApiPlatformPropsProjectRefApiRoute: ApiPlatformPropsProjectRefApiRoute,
   ApiV1ProjectsRefDatabaseMigrationsRoute:
     ApiV1ProjectsRefDatabaseMigrationsRoute,
   ApiV1ProjectsRefTypesTypescriptRoute: ApiV1ProjectsRefTypesTypescriptRoute,
@@ -7080,7 +6994,6 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPlatformProjectsRefConfigIndexRoute,
   ApiPlatformProjectsRefContentIndexRoute:
     ApiPlatformProjectsRefContentIndexRoute,
-  ApiPlatformPropsProjectRefIndexRoute: ApiPlatformPropsProjectRefIndexRoute,
   ApiPlatformStorageRefBucketsIndexRoute:
     ApiPlatformStorageRefBucketsIndexRoute,
   ApiPlatformStorageRefVectorBucketsIndexRoute:
