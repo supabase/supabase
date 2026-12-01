@@ -26,12 +26,18 @@ const EDGE_PX = 8
 // Shifts only the rendered edges inward; hit-testing math is untouched.
 const EDGE_INSET_PX = 4
 const KEY_STEP = 0.1
+// Below this, a press outside the brush is a click rather than a selection, and recenters the
+// window the way it always has. Without it, a stray click would select a zero-width range that
+// `clampWindow` then widens to its minimum — an accidental zoom to 1% of the trace.
+const SELECT_THRESHOLD_PX = 4
 
 interface Drag {
-  mode: 'move' | 'start' | 'end'
+  /** `select` draws a new window from `originWindow[0]`, which holds the pressed instant. */
+  mode: 'move' | 'start' | 'end' | 'select'
   originX: number
   originWindow: TimeWindow
   width: number
+  dragged: boolean
 }
 
 export function Minimap({ className, ...props }: ComponentProps<'div'>) {
@@ -64,9 +70,10 @@ export function Minimap({ className, ...props }: ComponentProps<'div'>) {
     if (Math.min(startDistance, endDistance) <= edgeZone) {
       mode = startDistance <= endDistance ? 'start' : 'end'
     } else if (ms < window[0] || ms > window[1]) {
-      const half = (window[1] - window[0]) / 2
-      originWindow = clampWindow([ms - half, ms + half], index.bounds)
-      setWindow(originWindow[0], originWindow[1])
+      // Anchor the selection here, but leave the window alone until the pointer actually moves,
+      // so a click still recentres on release.
+      mode = 'select'
+      originWindow = [ms, ms]
     }
 
     drag.current = {
@@ -74,6 +81,7 @@ export function Minimap({ className, ...props }: ComponentProps<'div'>) {
       originX: event.clientX,
       originWindow,
       width: rect.width,
+      dragged: false,
     }
     event.currentTarget.setPointerCapture(event.pointerId)
   }
@@ -81,8 +89,23 @@ export function Minimap({ className, ...props }: ComponentProps<'div'>) {
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const state = drag.current
     if (!state) return
-    const deltaMs = ((event.clientX - state.originX) / state.width) * duration
+    const deltaX = event.clientX - state.originX
+    const deltaMs = (deltaX / state.width) * duration
     const [start, end] = state.originWindow
+
+    if (state.mode === 'select') {
+      if (!state.dragged && Math.abs(deltaX) < SELECT_THRESHOLD_PX) return
+      state.dragged = true
+      const anchor = start
+      const next = clampWindow(
+        [Math.min(anchor, anchor + deltaMs), Math.max(anchor, anchor + deltaMs)],
+        index.bounds
+      )
+      setWindow(next[0], next[1])
+      return
+    }
+
+    state.dragged = true
     if (state.mode === 'move') {
       setWindow(start + deltaMs, end + deltaMs)
       return
@@ -93,7 +116,16 @@ export function Minimap({ className, ...props }: ComponentProps<'div'>) {
   }
 
   const endDrag = () => {
+    const state = drag.current
     drag.current = null
+    // A press outside the brush that never became a selection recentres instead.
+    if (!state || state.mode !== 'select' || state.dragged) return
+    const half = (window[1] - window[0]) / 2
+    const next = clampWindow(
+      [state.originWindow[0] - half, state.originWindow[0] + half],
+      index.bounds
+    )
+    setWindow(next[0], next[1])
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -123,7 +155,7 @@ export function Minimap({ className, ...props }: ComponentProps<'div'>) {
       {...props}
     >
       <div
-        className="relative h-full touch-none select-none px-2"
+        className="relative h-full cursor-crosshair touch-none select-none px-2"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={endDrag}

@@ -85,7 +85,7 @@ Rows follow the tree pattern. Use the arrow keys to move between rows, Right and
 
 Drag anywhere across the timeline to pan the window, and use the wheel over it to zoom around the pointer. Panning starts only once the pointer has moved a few pixels, so a drag that ends on a row never selects it.
 
-`Trace.Minimap` compresses the whole trace into a full-width strip above the ruler, with one row per depth level, colored by span status. Pass it to the waterfall's `minimap` prop. The brush shows the visible window. Drag the brush to pan, drag either edge to resize it, or click outside the brush to recenter it. With the brush focused, the left and right arrow keys pan, and Shift with an arrow key moves the end edge.
+`Trace.Minimap` compresses the whole trace into a full-width strip above the ruler, with one row per depth level, colored by span status. Pass it to the waterfall's `minimap` prop. The brush shows the visible window. Drag the brush to pan and drag either edge to resize it. Outside the brush, drag to select a new window, or click to recenter the current one. With the brush focused, the left and right arrow keys pan, and Shift with an arrow key moves the end edge.
 
 Until the window is changed, it follows the trace as it grows. Once it is zoomed it stays fixed, and ruler labels still read as offsets from the trace start. Use `Trace.ResetZoom` to follow the trace again, or read and control the window yourself with `useView()`: `window`, `setWindow(start, end)` and `resetWindow()`.
 
