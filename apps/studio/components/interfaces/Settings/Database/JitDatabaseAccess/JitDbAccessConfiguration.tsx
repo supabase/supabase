@@ -5,24 +5,7 @@ import Link from 'next/link'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogBody,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  Button,
-  Card,
-  CardContent,
-  Switch,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from 'ui'
+import { Button, Card, CardContent, Switch, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { FormLayout } from 'ui-patterns/form/Layout/FormLayout'
 import {
@@ -42,6 +25,7 @@ import {
 import { JitDbAccessDeleteDialog } from './JitDbAccessDeleteDialog'
 import { JitDbAccessRuleSheet } from './JitDbAccessRuleSheet'
 import { JitDbAccessRulesTable } from './JitDbAccessRulesTable'
+import { JitDbAccessToggleDialog } from './JitDbAccessToggleDialog'
 import { SSLEnforcementConfirmDialog } from '@/components/interfaces/Settings/Database/SSLEnforcementConfirmDialog'
 import { getServiceVersionsPath } from '@/components/interfaces/Settings/General/ServiceVersions/ServiceVersions.utils'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
@@ -73,8 +57,8 @@ export const JitDbAccessConfiguration = () => {
   const [enabled, setEnabled] = useState(false)
   const [, setShowCreateRuleSheet] = useQueryState('jit_new', parseAsBoolean.withDefault(false))
   const [ruleIdToEdit, setRuleIdToEdit] = useQueryState('jit_edit', parseAsString)
-  const [showEnableJitDialog, setShowEnableJitDialog] = useState(false)
-  const [enableJitError, setEnableJitError] = useState<string | null>(null)
+  const [pendingJitEnabled, setPendingJitEnabled] = useState<boolean | null>(null)
+  const [toggleJitError, setToggleJitError] = useState<string | null>(null)
   const [selectedUserToDelete, setSelectedUserToDelete] = useState<JitUserRule | null>(null)
   const [deleteRuleError, setDeleteRuleError] = useState<string | null>(null)
 
@@ -213,10 +197,8 @@ export const JitDbAccessConfiguration = () => {
     ]
   }, [sheetMode, availableMembersForAdd, allMembers, editingUser])
 
-  const activeRuleCount = useMemo(
-    () => users.filter((user) => user.status.active > 0).length,
-    [users]
-  )
+  const activeUsers = users.filter((user) => user.status.active > 0)
+  const activeRuleCount = activeUsers.length
 
   const resetSheetState = () => {
     setShowCreateRuleSheet(false)
@@ -244,31 +226,18 @@ export const JitDbAccessConfiguration = () => {
 
   const handleJitToggleChange = (checked: boolean) => {
     if (isJitDbAccessUnavailable || !canUpdateJitDbAccess) return
-
-    if (checked && !enabled) {
-      if (activeRuleCount > 0) {
-        setEnableJitError(null)
-        return setShowEnableJitDialog(true)
-      }
-      return void submitJitToggle(true).catch((error) => {
-        toast.error(`Failed to update temporary access: ${getErrorMessage(error)}`)
-      })
-    }
-
-    if (!checked && enabled) {
-      void submitJitToggle(false).catch((error) => {
-        toast.error(`Failed to update temporary access: ${getErrorMessage(error)}`)
-      })
-    }
+    setToggleJitError(null)
+    setPendingJitEnabled(checked)
   }
 
-  const handleConfirmEnableJit = async () => {
-    setEnableJitError(null)
+  const handleConfirmJitToggle = async () => {
+    if (pendingJitEnabled === null) return
+    setToggleJitError(null)
 
     try {
-      await submitJitToggle(true)
+      await submitJitToggle(pendingJitEnabled)
     } catch (error) {
-      setEnableJitError(getErrorMessage(error))
+      setToggleJitError(getErrorMessage(error))
       throw error
     }
   }
@@ -305,7 +274,12 @@ export const JitDbAccessConfiguration = () => {
     }
   }
 
-  const switchDisabled = isLoadingConfiguration || isUpdatingJitDbAccess || !canUpdateJitDbAccess
+  const switchDisabled =
+    isLoadingConfiguration ||
+    isRulesLoading ||
+    isUpdatingJitDbAccess ||
+    isErrorJitMembers ||
+    !canUpdateJitDbAccess
   const switchTooltipText = !canUpdateJitDbAccess ? 'Additional permissions required' : undefined
 
   const showToggleFailedWarning =
@@ -461,6 +435,8 @@ export const JitDbAccessConfiguration = () => {
                           {/* [Joshen] Added div as tooltip is messing with data state property of toggle */}
                           <div>
                             <Switch
+                              aria-label="Allow temporary access"
+                              aria-busy={isLoadingConfiguration || isRulesLoading}
                               size="large"
                               checked={enabled}
                               onCheckedChange={handleJitToggleChange}
@@ -502,17 +478,16 @@ export const JitDbAccessConfiguration = () => {
               </Card>
             )}
 
+          {!parentProjectRef && !isJitDbAccessUnavailable && isErrorJitMembers && (
+            <AlertError
+              projectRef={ref}
+              subject="Failed to load temporary access rules"
+              error={jitMembersError}
+            />
+          )}
+
           {!parentProjectRef && enabled && !isJitDbAccessUnavailable && !isUpdatingJitDbAccess && (
             <>
-              {isErrorJitMembers && (
-                <AlertError
-                  projectRef={ref}
-                  subject="Failed to load temporary access rules"
-                  error={jitMembersError as { message: string } | null}
-                  showInstructions={false}
-                />
-              )}
-
               <JitDbAccessRulesTable
                 users={users}
                 isLoading={isRulesLoading}
@@ -545,41 +520,14 @@ export const JitDbAccessConfiguration = () => {
         onConfirm={handleConfirmDelete}
       />
 
-      <AlertDialog open={showEnableJitDialog} onOpenChange={setShowEnableJitDialog}>
-        <AlertDialogContent size="small">
-          <AlertDialogHeader>
-            <AlertDialogTitle>This will activate existing rules</AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div className="text-sm">
-                <p>
-                  Enabling temporary access will allow {activeRuleCount} pre-configured member
-                  {activeRuleCount === 1 ? '' : <span>s</span>}{' '}
-                  <span>to request temporary database access immediately.</span>
-                </p>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {enableJitError && (
-            <AlertDialogBody>
-              <Admonition
-                type="destructive"
-                title="Unable to enable temporary access"
-                description={enableJitError}
-              />
-            </AlertDialogBody>
-          )}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isUpdatingJitDbAccess}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              variant="warning"
-              loading={isUpdatingJitDbAccess}
-              onClick={handleConfirmEnableJit}
-            >
-              Enable temporary access
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <JitDbAccessToggleDialog
+        nextEnabled={pendingJitEnabled}
+        users={activeUsers}
+        isSubmitting={isUpdatingJitDbAccess}
+        error={toggleJitError}
+        onClose={() => setPendingJitEnabled(null)}
+        onConfirm={handleConfirmJitToggle}
+      />
     </>
   )
 }

@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import { ArrowUpRightIcon, EyeIcon, MoreVerticalIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import {
@@ -40,15 +39,25 @@ import {
   PageSectionTitle,
 } from 'ui-patterns/PageSection'
 
-import type { JitUserRule } from './JitDbAccess.types'
-import { JitDbAccessRulesTable } from './JitDbAccessRulesTable'
 import { OAuthAppAvatar } from '@/components/interfaces/Organization/OAuthApps/OAuthAppAvatar'
-import { authorizedAppsPreview } from '@/components/interfaces/Organization/OAuthApps/OAuthAppsAuthorizedPreview'
-import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import type { JitUserRule } from '@/components/interfaces/Settings/Database/JitDatabaseAccess/JitDbAccess.types'
 
-const integrations = authorizedAppsPreview.flatMap(({ approval, databaseAccess }) =>
-  databaseAccess ? [{ approval, accessLevel: databaseAccess.mode }] : []
-)
+const integrations = [
+  {
+    approval: {
+      id: 'example-partner',
+      attributes: { app: { name: 'Example Partner', icon: null } },
+    },
+    accessLevel: 'Read and write',
+  },
+  {
+    approval: {
+      id: 'example-analytics',
+      attributes: { app: { name: 'Example Analytics', icon: null } },
+    },
+    accessLevel: 'Read only',
+  },
+]
 const memberRule = {
   id: 'preview-rule',
   memberId: 'preview-member',
@@ -81,7 +90,7 @@ const largeMemberList = [
   }),
 ]
 
-export function JitDbAccessPartnerPreview({ showLargeList = false }: { showLargeList?: boolean }) {
+export function PartnerTokenAccessFixture({ showLargeList = false }: { showLargeList?: boolean }) {
   const memberRules = showLargeList ? largeMemberList : [memberRule]
   const activeMemberRules = memberRules.filter(({ status }) => status.active > 0)
   const memberCount = activeMemberRules.length
@@ -91,7 +100,7 @@ export function JitDbAccessPartnerPreview({ showLargeList = false }: { showLarge
     ...(appCount > 0 ? [`${appCount} ${appCount === 1 ? 'app' : 'apps'}`] : []),
   ])
 
-  const { data: organization } = useSelectedOrganizationQuery()
+  const organization = { slug: 'example' }
   const switchRef = useRef<HTMLButtonElement>(null)
   const [isEnabled, setIsEnabled] = useState(!showLargeList)
   const [pendingEnabled, setPendingEnabled] = useState<boolean | null>(null)
@@ -108,13 +117,7 @@ export function JitDbAccessPartnerPreview({ showLargeList = false }: { showLarge
         </div>
         {organization && (
           <Button asChild iconRight={<ArrowUpRightIcon size={14} aria-hidden="true" />}>
-            <Link
-              to="/org/$slug/apps"
-              params={{ slug: organization.slug }}
-              search={{ mock_scenario: 'trusted_partner_authorized_apps' }}
-            >
-              OAuth Apps
-            </Link>
+            <a href={`/org/${organization.slug}/apps`}>OAuth Apps</a>
           </Button>
         )}
       </CardContent>
@@ -154,17 +157,10 @@ export function JitDbAccessPartnerPreview({ showLargeList = false }: { showLarge
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" side="bottom" className="w-40">
                         <DropdownMenuItem asChild className="gap-x-2">
-                          <Link
-                            to="/org/$slug/apps"
-                            params={{ slug: organization.slug }}
-                            search={{
-                              mock_scenario: 'trusted_partner_authorized_apps',
-                              access_app: approval.id,
-                            }}
-                          >
+                          <a href={`/org/${organization.slug}/apps?access_app=${approval.id}`}>
                             <EyeIcon size={14} />
                             View access
-                          </Link>
+                          </a>
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -205,14 +201,14 @@ export function JitDbAccessPartnerPreview({ showLargeList = false }: { showLarge
           </CardContent>
         </Card>
         {isEnabled && (
-          <JitDbAccessRulesTable
-            isPreview
-            users={memberRules}
-            canUpdate={false}
-            onAddRule={() => {}}
-            onEditRule={() => {}}
-            onDeleteRule={() => {}}
-          />
+          <Card>
+            <CardContent>
+              <h3 className="settings-field-title">Member access</h3>
+              {memberRules.map((member) => (
+                <p key={member.id}>{member.email}</p>
+              ))}
+            </CardContent>
+          </Card>
         )}
         {integrationSection}
       </PageSectionContent>

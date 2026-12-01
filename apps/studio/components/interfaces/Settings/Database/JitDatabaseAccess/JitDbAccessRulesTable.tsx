@@ -33,7 +33,6 @@ import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useChe
 interface JitDbAccessRulesTableProps {
   users: JitUserRule[]
   isLoading?: boolean
-  isPreview?: boolean
   canUpdate: boolean
   disableActions?: boolean
   allProjectMembersHaveRules?: boolean
@@ -45,7 +44,6 @@ interface JitDbAccessRulesTableProps {
 export function JitDbAccessRulesTable({
   users,
   isLoading = false,
-  isPreview = false,
   canUpdate,
   disableActions = false,
   allProjectMembersHaveRules = false,
@@ -66,13 +64,11 @@ export function JitDbAccessRulesTable({
     FGA_PERMISSIONS.PROJECT.DATABASE_JIT_WRITE
   )
 
-  const { data: jitDbAccess, isPending: isLoadingUserJitDbAccess } = useJitDbAccessStatusQuery(
-    { projectRef },
-    { enabled: !isPreview }
-  )
-  const canShowRules = isPreview || canManageJitDbAccess
+  const { data: jitDbAccess, isPending: isLoadingUserJitDbAccess } = useJitDbAccessStatusQuery({
+    projectRef,
+  })
 
-  if (isLoading || (!isPreview && isLoadingUserJitDbAccess)) {
+  if (isLoading || isLoadingUserJitDbAccess) {
     return (
       <Card>
         <CardContent className="space-y-4 p-4">
@@ -99,7 +95,7 @@ export function JitDbAccessRulesTable({
               Manage member access, allowed roles, and expiry settings.
             </CardDescription>
           </div>
-          {canShowRules && (
+          {canManageJitDbAccess && (
             <ButtonTooltip
               icon={<PlusIcon />}
               onClick={onAddRule}
@@ -111,9 +107,9 @@ export function JitDbAccessRulesTable({
           )}
         </CardHeader>
 
-        {!isPreview && <JitDbAccessInfo />}
+        <JitDbAccessInfo />
 
-        {canShowRules && (
+        {canManageJitDbAccess && (
           <Table>
             <TableHeader>
               <TableRow>
@@ -233,7 +229,7 @@ export function JitDbAccessRulesTable({
         )}
       </CardContent>
 
-      {!canShowRules && jitDbAccess?.user_id !== undefined && (
+      {!canManageJitDbAccess && jitDbAccess?.user_id !== undefined && (
         <CardFooter>
           <p className="text-foreground-lighter text-sm">
             You need additional permissions to manage temporary database access
