@@ -1,9 +1,8 @@
-import { Link } from '@tanstack/react-router'
 import { Badge, Button, Menu } from 'ui'
 
 import { ProductMenuGroupItem } from './ProductMenu.types'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
-import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
 
 interface ProductMenuItemProps {
   item: ProductMenuGroupItem
@@ -90,15 +89,10 @@ export const ProductMenuItem = ({
       )
     }
 
-    const linkTarget = splitInternalUrl(url)
-    const link = isAbsoluteUrl(linkTarget.to) ? (
-      <a href={linkTarget.to} className="group block" target={target} onClick={onClick}>
+    const link = (
+      <DynamicLink href={url} className="group block" target={target} onClick={onClick}>
         {menuItem}
-      </a>
-    ) : (
-      <Link {...linkTarget} className="group block" target={target} onClick={onClick}>
-        {menuItem}
-      </Link>
+      </DynamicLink>
     )
 
     return shortcutId ? (

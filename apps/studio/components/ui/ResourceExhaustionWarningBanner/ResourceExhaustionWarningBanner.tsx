@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import {
   AlertTriangleIcon,
@@ -36,12 +35,12 @@ import {
   type TroubleshootItem,
 } from './ResourceExhaustionWarningBanner.utils'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useResourceWarningsQuery } from '@/data/usage/resource-warnings-query'
 import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useShowDiskIOBurstBalanceChart } from '@/hooks/misc/useShowDiskIOBurstBalanceChart'
-import { splitInternalUrl } from '@/lib/internal-url'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
@@ -77,10 +76,10 @@ const TroubleshootMenuItem = ({
   if (item.kind === 'metrics') {
     return (
       <DropdownMenuItem asChild onClick={() => onTroubleshootClick(item)}>
-        <Link {...splitInternalUrl(item.href)} className="flex items-center gap-x-2 cursor-pointer">
+        <DynamicLink href={item.href} className="flex items-center gap-x-2 cursor-pointer">
           <ChartLineIcon size={14} />
           {item.menuLabel}
-        </Link>
+        </DynamicLink>
       </DropdownMenuItem>
     )
   }
@@ -300,9 +299,9 @@ export const ResourceExhaustionWarningBanner = () => {
             icon={<ChartLineIcon size={14} />}
             onClick={() => handleTroubleshootClick(soleTroubleshootItem)}
           >
-            <Link {...splitInternalUrl(soleTroubleshootItem.href)}>
+            <DynamicLink href={soleTroubleshootItem.href}>
               {soleTroubleshootItem.buttonLabel}
-            </Link>
+            </DynamicLink>
           </Button>
         )}
         {soleTroubleshootItem?.kind === 'docs' && (
@@ -331,7 +330,7 @@ export const ResourceExhaustionWarningBanner = () => {
               })
             }
           >
-            <Link {...splitInternalUrl(correctionUrl)}>{buttonText ?? 'Check'}</Link>
+            <DynamicLink href={correctionUrl}>{buttonText ?? 'Check'}</DynamicLink>
           </Button>
         )}
       </div>

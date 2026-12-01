@@ -1,9 +1,8 @@
-import { Link } from '@tanstack/react-router'
 import { ChevronRightIcon, LoaderIcon } from 'lucide-react'
 import React, { cloneElement, PropsWithChildren } from 'react'
 import { cn } from 'ui'
 
-import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 interface CardButtonProps {
   title?: string | React.ReactNode
@@ -68,7 +67,6 @@ const CardButton = ({
 
   let Container: React.ElementType = 'div'
   let containerProps: ContainerProps = {}
-  let internalLinkTarget: ReturnType<typeof splitInternalUrl> | undefined
 
   const ContainerComponentOverride =
     containerElement && React.isValidElement(containerElement)
@@ -79,23 +77,10 @@ const CardButton = ({
     Container = ContainerComponentOverride ?? 'button'
     containerProps = props
   } else if (linkHref) {
-    if (ContainerComponentOverride) {
-      Container = ContainerComponentOverride
-      containerProps = {
-        href: linkHref,
-        ...props,
-      }
-    } else {
-      const target = splitInternalUrl(linkHref)
-      if (isAbsoluteUrl(target.to)) {
-        Container = 'a'
-        containerProps = {
-          href: target.to,
-          ...props,
-        }
-      } else {
-        internalLinkTarget = target
-      }
+    Container = ContainerComponentOverride ?? DynamicLink
+    containerProps = {
+      href: linkHref,
+      ...props,
     }
   } else if (url) {
     Container = ContainerComponentOverride ?? 'a'
@@ -187,20 +172,6 @@ const CardButton = ({
       )}
     </>
   )
-
-  if (internalLinkTarget) {
-    return (
-      <Link
-        {...(props as Omit<LinkContainerProps, 'href'>)}
-        to={internalLinkTarget.to}
-        search={internalLinkTarget.search}
-        hash={internalLinkTarget.hash}
-        className={cn(containerClasses, className)}
-      >
-        {contents}
-      </Link>
-    )
-  }
 
   return (
     <Container {...containerProps} className={cn(containerClasses, className)}>

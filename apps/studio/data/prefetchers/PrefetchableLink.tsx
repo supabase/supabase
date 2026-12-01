@@ -1,16 +1,12 @@
-import { Link } from '@tanstack/react-router'
-import { type ComponentProps, type ComponentPropsWithoutRef, forwardRef, useRef } from 'react'
+import { forwardRef, useRef } from 'react'
 
-import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
+import { DynamicLink, type DynamicLinkProps } from '@/components/ui/DynamicLink'
 
 export interface PrefetchableLinkProps extends Omit<
-  ComponentPropsWithoutRef<'a'>,
-  'href' | 'onMouseEnter' | 'onMouseLeave'
+  DynamicLinkProps,
+  'onMouseEnter' | 'onMouseLeave'
 > {
-  href: string
   prefetcher: () => void
-  replace?: boolean
-  preload?: ComponentProps<typeof Link>['preload']
 }
 
 const DELAY = 75
@@ -42,21 +38,10 @@ const PrefetchableLink = forwardRef<HTMLAnchorElement, PrefetchableLinkProps>(
       }
     }
 
-    const { to, search, hash } = splitInternalUrl(href)
-    if (isAbsoluteUrl(to)) {
-      return (
-        <a ref={ref} href={to} {...props} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
-          {children}
-        </a>
-      )
-    }
-
     return (
-      <Link
+      <DynamicLink
         ref={ref}
-        to={to}
-        search={search}
-        hash={hash}
+        href={href}
         replace={replace}
         preload={preload}
         {...props}
@@ -64,7 +49,7 @@ const PrefetchableLink = forwardRef<HTMLAnchorElement, PrefetchableLinkProps>(
         onMouseLeave={onMouseLeave}
       >
         {children}
-      </Link>
+      </DynamicLink>
     )
   }
 )

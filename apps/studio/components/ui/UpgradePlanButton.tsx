@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import { PropsWithChildren } from 'react'
 import { Button } from 'ui'
@@ -7,10 +6,10 @@ import { ButtonTooltip } from './ButtonTooltip'
 import { RequestUpgradeToBillingOwners } from './RequestUpgradeToBillingOwners'
 import { getInfrastructurePath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
-import { splitInternalUrl } from '@/lib/internal-url'
 
 export const PLAN_REQUEST_EMPTY_PLACEHOLDER =
   '<Specify which plan to upgrade to: Pro | Team | Enterprise>'
@@ -84,7 +83,7 @@ export const UpgradePlanButton = ({
         : 'Enable add-on'
       : `Upgrade to ${plan}`)
   const link = billingAll ? (
-    <Link {...splitInternalUrl(href)}>{linkChildren}</Link>
+    <DynamicLink href={href}>{linkChildren}</DynamicLink>
   ) : (
     <SupportLink queryParams={{ orgSlug: slug, category: 'Plan_upgrade', subject, message }}>
       {linkChildren}

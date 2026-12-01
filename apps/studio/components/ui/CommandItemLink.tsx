@@ -1,13 +1,11 @@
-import { Link } from '@tanstack/react-router'
-import type { ComponentProps, ComponentPropsWithoutRef, ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { cn, CommandItem } from 'ui'
 
-import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
+import { DynamicLink, type DynamicLinkProps } from '@/components/ui/DynamicLink'
 
 export interface CommandItemLinkProps extends Omit<ComponentProps<typeof CommandItem>, 'children'> {
   href: string
-  linkProps?: Omit<ComponentPropsWithoutRef<'a'>, 'children' | 'href'> &
-    Pick<ComponentProps<typeof Link>, 'replace' | 'preload'>
+  linkProps?: Omit<DynamicLinkProps, 'children' | 'href'>
   children: ReactNode
 }
 
@@ -32,21 +30,9 @@ export function CommandItemLink({
 
   if (disabled) return commandItem
 
-  const { to, search, hash } = splitInternalUrl(href)
-  const className = cn('block', linkProps?.className)
-
-  if (isAbsoluteUrl(to)) {
-    const { replace: _replace, preload: _preload, ...anchorProps } = linkProps ?? {}
-    return (
-      <a {...anchorProps} href={to} className={className}>
-        {commandItem}
-      </a>
-    )
-  }
-
   return (
-    <Link {...linkProps} to={to} search={search} hash={hash} className={className}>
+    <DynamicLink {...linkProps} href={href} className={cn('block', linkProps?.className)}>
       {commandItem}
-    </Link>
+    </DynamicLink>
   )
 }

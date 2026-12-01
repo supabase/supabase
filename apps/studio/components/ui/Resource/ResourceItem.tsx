@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import { ChevronRightIcon, MoreVerticalIcon } from 'lucide-react'
 import { forwardRef, HTMLAttributes, KeyboardEvent, ReactNode } from 'react'
 import {
@@ -11,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from 'ui'
 
-import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 export interface ResourceAction {
   label: string
@@ -106,22 +105,15 @@ export const ResourceItem = forwardRef<HTMLDivElement, ResourceItemProps>(
     )
 
     if (href) {
-      const linkClassName = cn(
-        'py-4 px-(--card-padding-x) border-b last:border-none',
-        rootClassName
-      )
-      const targetUrl = splitInternalUrl(href)
-      if (isAbsoluteUrl(targetUrl.to)) {
-        return (
-          <a href={targetUrl.to} target={target} rel={rel} className={linkClassName}>
-            {content}
-          </a>
-        )
-      }
       return (
-        <Link {...targetUrl} target={target} rel={rel} className={linkClassName}>
+        <DynamicLink
+          href={href}
+          target={target}
+          rel={rel}
+          className={cn('py-4 px-(--card-padding-x) border-b last:border-none', rootClassName)}
+        >
           {content}
-        </Link>
+        </DynamicLink>
       )
     }
 

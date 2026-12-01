@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import React, {
   isValidElement,
   lazy,
@@ -28,7 +27,7 @@ import { AssistantSnippetProps } from './AIAssistant.types'
 import { AssistantQueryCell } from './AssistantQueryCell'
 import { CollapsibleCodeBlock } from './CollapsibleCodeBlock'
 import { defaultUrlTransform, wrapPlaceholderUrls } from './Message.utils'
-import { splitInternalUrl } from '@/lib/internal-url'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 const Streamdown = lazy(() => import('streamdown').then((mod) => ({ default: mod.Streamdown })))
 
@@ -110,7 +109,7 @@ export const Hyperlink = memo(({ href, children }: { href?: string; children?: R
                   Head to link
                 </a>
               ) : (
-                <Link {...splitInternalUrl(safeUrl)}>Head to link</Link>
+                <DynamicLink href={safeUrl}>Head to link</DynamicLink>
               )}
             </Button>
           </DialogClose>

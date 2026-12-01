@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import { CodeIcon } from 'lucide-react'
 import type { DragEvent, ReactNode } from 'react'
 import { Button, cn } from 'ui'
@@ -6,7 +5,7 @@ import { Admonition } from 'ui-patterns/Admonition'
 import { CodeBlock, type CodeBlockLang } from 'ui-patterns/CodeBlock'
 
 import { ReportBlockContainer } from '@/components/interfaces/Reports/ReportBlock/ReportBlockContainer'
-import { splitInternalUrl } from '@/lib/internal-url'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 interface EdgeFunctionBlockProps {
   /** Title of the EdgeFunctionBlock */
@@ -165,9 +164,9 @@ export const EdgeFunctionBlock = ({
               <p className="text-foreground-light mb-2">
                 The{' '}
                 {deploymentDetailsUrl ? (
-                  <Link className="text-foreground" {...splitInternalUrl(deploymentDetailsUrl)}>
+                  <DynamicLink className="text-foreground" href={deploymentDetailsUrl}>
                     new function
-                  </Link>
+                  </DynamicLink>
                 ) : (
                   <span className="text-foreground">new function</span>
                 )}{' '}

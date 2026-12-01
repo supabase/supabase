@@ -1,9 +1,8 @@
-import { Link } from '@tanstack/react-router'
 import { ExternalLinkIcon, Maximize2Icon, Minimize2Icon } from 'lucide-react'
 import { forwardRef, ReactNode, useState } from 'react'
 import { Button } from 'ui'
 
-import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 interface InformationBoxProps {
   icon?: ReactNode
@@ -78,18 +77,9 @@ const InformationBox = forwardRef<HTMLDivElement, InformationBoxProps>(
               {url && (
                 <div>
                   <Button asChild icon={<ExternalLinkIcon />}>
-                    {(() => {
-                      const target = splitInternalUrl(url)
-                      return isAbsoluteUrl(target.to) ? (
-                        <a href={target.to} target="_blank" rel="noreferrer">
-                          {urlLabel}
-                        </a>
-                      ) : (
-                        <Link {...target} target="_blank" rel="noreferrer">
-                          {urlLabel}
-                        </Link>
-                      )
-                    })()}
+                    <DynamicLink href={url} target="_blank" rel="noreferrer">
+                      {urlLabel}
+                    </DynamicLink>
                   </Button>
                 </div>
               )}

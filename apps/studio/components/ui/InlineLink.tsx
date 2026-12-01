@@ -1,8 +1,7 @@
-import { Link } from '@tanstack/react-router'
 import { type MouseEvent, type PropsWithChildren } from 'react'
 import { cn } from 'ui'
 
-import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 interface InlineLinkProps {
   href: string
@@ -38,17 +37,9 @@ export const InlineLink = ({
       </a>
     )
   }
-  const { to, search, hash } = splitInternalUrl(href)
-  if (isAbsoluteUrl(to)) {
-    return (
-      <a title={title} className={className} href={to} {...props}>
-        {children}
-      </a>
-    )
-  }
   return (
-    <Link className={className} to={to} search={search} hash={hash} title={title} {...props}>
+    <DynamicLink className={className} href={href} title={title} {...props}>
       {children}
-    </Link>
+    </DynamicLink>
   )
 }
