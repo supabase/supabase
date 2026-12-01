@@ -334,42 +334,38 @@ export const JitDbAccessConfiguration = () => {
     <>
       <div id="jit-db-access-configuration" className="space-y-4">
         <Card>
-          <CardContent className="space-y-1">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <h3 id="token-access-title" className="text-sm text-foreground">
-                  Token access
-                </h3>
-              </div>
-              <div className="flex items-center gap-2">
-                {showTokenAccessSwitch && (
-                  <div className="flex w-fit shrink-0 items-center justify-end gap-2">
-                    {(isLoadingConfiguration || isUpdatingJitDbAccess) && (
-                      <Loader2Icon
-                        className="animate-spin text-foreground-muted/50"
-                        strokeWidth={2}
-                        size={16}
-                      />
-                    )}
-                    <Switch
-                      size="large"
-                      checked={enabled}
-                      onCheckedChange={handleJitToggleChange}
-                      disabled={switchDisabled}
-                      aria-labelledby="token-access-title"
-                      aria-describedby="token-access-description"
-                    />
-                  </div>
-                )}
-              </div>
+          <CardContent className="flex items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <h3 id="token-access-title" className="text-sm text-foreground">
+                Token access
+              </h3>
+              <p id="token-access-description" className="text-sm text-foreground-lighter">
+                Allow members and approved apps to connect using{' '}
+                <InlineLink href={`${DOCS_URL}/guides/platform/token-access`}>
+                  access tokens
+                </InlineLink>
+                .
+              </p>
             </div>
-            <p id="token-access-description" className="text-sm text-foreground-light">
-              Allow members and approved apps to connect using{' '}
-              <InlineLink href={`${DOCS_URL}/guides/platform/token-access`}>
-                access tokens
-              </InlineLink>
-              .
-            </p>
+            {showTokenAccessSwitch && (
+              <div className="flex w-fit shrink-0 items-center justify-end gap-2">
+                {(isLoadingConfiguration || isUpdatingJitDbAccess) && (
+                  <Loader2Icon
+                    className="animate-spin text-foreground-muted/50"
+                    strokeWidth={2}
+                    size={16}
+                  />
+                )}
+                <Switch
+                  size="large"
+                  checked={enabled}
+                  onCheckedChange={handleJitToggleChange}
+                  disabled={switchDisabled}
+                  aria-labelledby="token-access-title"
+                  aria-describedby="token-access-description"
+                />
+              </div>
+            )}
           </CardContent>
           {showTokenAccessSwitch && showToggleFailedWarning && (
             <Admonition

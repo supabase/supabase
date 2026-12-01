@@ -7,6 +7,7 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
+  CardTitle,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -86,8 +87,8 @@ export function JitDbAccessRulesTable({
       <CardContent className="p-0">
         <CardHeader className="flex flex-row items-center justify-between">
           <div className="flex flex-col gap-y-0.5 mb-0">
-            <h4 className="text-sm text-foreground">Members</h4>
-            <CardDescription>Set members’ database roles and access expiry.</CardDescription>
+            <CardTitle>Members</CardTitle>
+            <CardDescription>Members with token access to this database.</CardDescription>
           </div>
           {canManageJitDbAccess && (
             <ButtonTooltip
@@ -105,7 +106,7 @@ export function JitDbAccessRulesTable({
 
         {canManageJitDbAccess && (
           <Table>
-            <TableHeader>
+            <TableHeader className="[&>tr]:bg-background">
               <TableRow>
                 <TableHead>Member</TableHead>
                 <TableHead>Roles</TableHead>
