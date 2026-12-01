@@ -8,7 +8,7 @@ name: Docs E2E Tests
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
-    branches: ['master']
+    branches: ['master', 'release']
   workflow_dispatch:
     inputs:
       base_url:
