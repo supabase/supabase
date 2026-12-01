@@ -198,7 +198,7 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
                                       onClick={(e) => e.stopPropagation()}
                                       onPointerDown={(e) => e.stopPropagation()}
                                     >
-                                      <span>Free Upgrade</span>
+                                      <span>Upgrade Available</span>
                                     </div>
                                   </HoverCardTrigger>
                                   <HoverCardContent

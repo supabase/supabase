@@ -169,13 +169,11 @@ export const ComputeBadgeWrapper = ({
             <div className="p-3 px-5 text-sm flex flex-col gap-2 bg-studio">
               <div className="flex flex-col gap-0">
                 <p className="text-foreground">
-                  {isEligibleForFreeUpgrade
-                    ? 'Free upgrade to Micro available'
-                    : 'Unlock more compute'}
+                  {isEligibleForFreeUpgrade ? 'Upgrade to Micro available' : 'Unlock more compute'}
                 </p>
                 <p className="text-foreground-light">
                   {isEligibleForFreeUpgrade
-                    ? 'Paid plans include a free upgrade to Micro compute.'
+                    ? 'Paid plans include an upgrade to Micro compute at no additional costs.'
                     : 'Scale your project up to 64 vCPUs and 256 GB RAM.'}
                 </p>
               </div>

@@ -44,7 +44,8 @@ export const BannerFreeMicroUpgrade = () => {
         <div className="flex flex-col gap-y-1 mb-2">
           <p className="text-sm font-medium">Compute Upgrade available</p>
           <p className="text-xs text-foreground-lighter text-balance">
-            Your Pro plan includes a free upgrade to Micro — double the memory at no extra cost.
+            Your Pro plan includes an upgrade to Micro Compute at no additional costs — double the
+            memory at no extra cost.
           </p>
         </div>
         <div className="flex gap-2">
