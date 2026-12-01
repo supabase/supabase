@@ -230,8 +230,8 @@ export const EdgeFunctionOverview = () => {
                 rangeStart: startDate.toISOString(),
                 rangeEnd: endDate.toISOString(),
                 clickedTimestamp: timestamp,
-              }),
-            })
+              })
+            )
           }}
           updateAnnotation={invocationUpdateAnnotation}
         />
