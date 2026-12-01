@@ -21,6 +21,7 @@ import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { withAuth } from '@/hooks/misc/withAuth'
+import { onSearchInputEscape } from '@/lib/keyboard'
 import { buildStudioPageTitle } from '@/lib/page-title'
 import { useTrack } from '@/lib/telemetry/track'
 
@@ -103,6 +104,7 @@ function OrganizationsPage() {
                 className="w-full flex-1 md:w-64"
                 value={search}
                 onChange={(event) => handleSearchChange(event.target.value)}
+                onKeyDown={onSearchInputEscape(search, handleSearchChange)}
               />
 
               {organizationCreationEnabled && (

@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { platformComponents as components } from 'api-types'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { mockIntersectionObserver } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
@@ -80,6 +81,22 @@ describe('HomePageActions tracking', () => {
 
     track.mockClear()
     await user.click(screen.getByRole('button', { name: /Status/ }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(track).not.toHaveBeenCalled()
+  })
+
+  test('saving the same statuses in a different order tracks nothing', async () => {
+    window.localStorage.setItem(
+      LOCAL_STORAGE_KEYS.PROJECTS_FILTER,
+      JSON.stringify(['INACTIVE', 'ACTIVE_HEALTHY'])
+    )
+    const user = userEvent.setup()
+    renderActions()
+
+    await user.click(await screen.findByRole('button', { name: /Status/ }))
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Paused' })).toBeChecked())
+    expect(screen.getByRole('checkbox', { name: 'Active' })).toBeChecked()
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(track).not.toHaveBeenCalled()

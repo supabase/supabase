@@ -111,7 +111,7 @@ export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePag
   const handleSaveStatusFilter = (options: string[]) => {
     setFilterStatusStorage(options)
     const hasChanged =
-      options.length !== filterStatus.length || options.some((x, i) => x !== filterStatus[i])
+      options.length !== filterStatus.length || options.some((x) => !filterStatus.includes(x))
     if (!hasChanged) return
     track('org_projects_filter_applied', {
       filterType: 'status',
