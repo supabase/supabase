@@ -5,11 +5,16 @@ import { applyRevealToApiKey, getNonPlatformApiKeys } from '@/lib/api/self-hoste
 
 export const Route = createFileRoute('/api/v1/projects/$ref/api-keys')({
   server: {
-    handlers: createApiHandlers({
-      GET: ({ request }) => {
-        const reveal = new URL(request.url).searchParams.get('reveal') === 'true'
-        return Response.json(getNonPlatformApiKeys().map((key) => applyRevealToApiKey(key, reveal)))
+    handlers: createApiHandlers(
+      {
+        GET: ({ request }) => {
+          const reveal = new URL(request.url).searchParams.get('reveal') === 'true'
+          return Response.json(
+            getNonPlatformApiKeys().map((key) => applyRevealToApiKey(key, reveal))
+          )
+        },
       },
-    }),
+      { withAuth: true }
+    ),
   },
 })
