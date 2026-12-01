@@ -31,27 +31,19 @@ export const start: NavMenuConstant = {
   url: '/guides/getting-started',
   items: [
     { name: 'The Supabase way to build', url: '/guides/getting-started/the-supabase-way-to-build' },
+    { name: 'Architecture', url: '/guides/getting-started/architecture' },
+    { name: 'API keys', url: '/guides/getting-started/api-keys' },
     {
-      name: 'API keys',
-      items: [
-        { name: 'API keys', url: '/guides/getting-started/api-keys' },
-        {
-          name: 'Rotate a leaked API key',
-          url: '/guides/security/rotate-leaked-api-keys',
-        },
-      ],
-    },
-    {
-      name: 'Migrating from legacy API keys',
+      name: 'Migrate from legacy API keys',
       url: '/guides/getting-started/migrating-to-new-api-keys',
     },
-    { name: 'Architecture', url: '/guides/getting-started/architecture' },
     {
-      name: 'Framework Quickstarts',
+      name: 'Framework quickstarts',
       enabled: frameworkQuickstartsEnabled,
       items: [
         {
           name: 'JavaScript and TypeScript',
+          id: 'start-javascript-and-typescript',
           items: [
             { name: 'React', url: '/guides/getting-started/quickstarts/reactjs' },
             { name: 'Next.js', url: '/guides/getting-started/quickstarts/nextjs' },
@@ -92,7 +84,8 @@ export const start: NavMenuConstant = {
       ],
     },
     {
-      name: 'Web app demos',
+      name: 'Web app tutorials',
+      id: 'start-web-app-tutorials',
       enabled: webAppsEnabled,
       items: [
         { name: 'Next.js', url: '/guides/getting-started/tutorials/with-nextjs' },
