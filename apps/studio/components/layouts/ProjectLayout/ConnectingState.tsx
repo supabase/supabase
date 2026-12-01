@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ExternalLinkIcon, LoaderIcon, MonitorIcon, ServerIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { Badge, Button } from 'ui'
 
@@ -90,15 +90,15 @@ const ConnectingState = ({ project }: ConnectingStateProps) => {
 
               <div className="flex items-center justify-center space-x-2">
                 <Button asChild>
-                  <Link href={getInfrastructurePath(ref)}>Check database health</Link>
+                  <Link to={getInfrastructurePath(ref)}>Check database health</Link>
                 </Button>
                 <Button asChild icon={<ExternalLinkIcon strokeWidth={1.5} />}>
-                  <Link
+                  <a
                     href={`${DOCS_URL}/guides/troubleshooting?products=platform#unable-to-connect-to-your-supabase-project`}
                     className="translate-y-px"
                   >
                     Troubleshooting
-                  </Link>
+                  </a>
                 </Button>
               </div>
             </div>

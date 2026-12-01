@@ -1,6 +1,5 @@
 import { snakeCase } from 'lodash'
 import { ExternalLinkIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useState } from 'react'
 import {
   Button,
@@ -154,16 +153,16 @@ export const DownloadSnippetModal = ({ id, ...props }: DownloadSnippetModalProps
           <div className="flex items-center justify-start gap-x-2">
             {selectedSnippet.docLink && (
               <Button asChild icon={<ExternalLinkIcon />}>
-                <Link href={selectedSnippet.docLink.href} target="_blank" rel="noreferrer">
+                <a href={selectedSnippet.docLink.href} target="_blank" rel="noreferrer">
                   {selectedSnippet.docLink.label}
-                </Link>
+                </a>
               </Button>
             )}
 
             <Button asChild icon={<ExternalLinkIcon />}>
-              <Link href={CLI_DOCS_URL} target="_blank" rel="noreferrer">
+              <a href={CLI_DOCS_URL} target="_blank" rel="noreferrer">
                 About CLI
-              </Link>
+              </a>
             </Button>
           </div>
         </DialogSection>
