@@ -278,8 +278,6 @@ import { Route as ApiPlatformProjectsRefAnalyticsLogDrainsRouteImport } from './
 import { Route as ApiPlatformProjectsRefApiKeysTemporaryRouteImport } from './routes/api/platform/projects/$ref/api-keys/temporary'
 import { Route as ApiPlatformProjectsRefApiGraphqlRouteImport } from './routes/api/platform/projects/$ref/api/graphql'
 import { Route as ApiPlatformProjectsRefApiRestRouteImport } from './routes/api/platform/projects/$ref/api/rest'
-import { Route as ApiPlatformProjectsRefBillingAddonsRouteImport } from './routes/api/platform/projects/$ref/billing/addons'
-import { Route as ApiPlatformProjectsRefConfigIndexRouteImport } from './routes/api/platform/projects/$ref/config/index'
 import { Route as ApiPlatformProjectsRefConfigPostgrestRouteImport } from './routes/api/platform/projects/$ref/config/postgrest'
 import { Route as ApiPlatformProjectsRefContentIndexRouteImport } from './routes/api/platform/projects/$ref/content/index'
 import { Route as ApiPlatformProjectsRefContentCountRouteImport } from './routes/api/platform/projects/$ref/content/count'
@@ -1803,18 +1801,6 @@ const ApiPlatformProjectsRefApiRestRoute =
     path: '/api/platform/projects/$ref/api/rest',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiPlatformProjectsRefBillingAddonsRoute =
-  ApiPlatformProjectsRefBillingAddonsRouteImport.update({
-    id: '/api/platform/projects/$ref/billing/addons',
-    path: '/api/platform/projects/$ref/billing/addons',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPlatformProjectsRefConfigIndexRoute =
-  ApiPlatformProjectsRefConfigIndexRouteImport.update({
-    id: '/api/platform/projects/$ref/config/',
-    path: '/api/platform/projects/$ref/config/',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiPlatformProjectsRefConfigPostgrestRoute =
   ApiPlatformProjectsRefConfigPostgrestRouteImport.update({
     id: '/api/platform/projects/$ref/config/postgrest',
@@ -2322,7 +2308,6 @@ export interface FileRoutesByFullPath {
   '/api/platform/projects/$ref/api-keys/temporary': typeof ApiPlatformProjectsRefApiKeysTemporaryRoute
   '/api/platform/projects/$ref/api/graphql': typeof ApiPlatformProjectsRefApiGraphqlRoute
   '/api/platform/projects/$ref/api/rest': typeof ApiPlatformProjectsRefApiRestRoute
-  '/api/platform/projects/$ref/billing/addons': typeof ApiPlatformProjectsRefBillingAddonsRoute
   '/api/platform/projects/$ref/config/postgrest': typeof ApiPlatformProjectsRefConfigPostgrestRoute
   '/api/platform/projects/$ref/content/count': typeof ApiPlatformProjectsRefContentCountRoute
   '/api/v1/projects/$ref/api-keys/$id': typeof ApiV1ProjectsRefApiKeysIdRoute
@@ -2334,7 +2319,6 @@ export interface FileRoutesByFullPath {
   '/project/$ref/storage/vectors/buckets/$bucketId': typeof ProjectRefStorageVectorsBucketsBucketIdRoute
   '/api/platform/auth/$ref/users/': typeof ApiPlatformAuthRefUsersIndexRoute
   '/api/platform/pg-meta/$ref/query/': typeof ApiPlatformPgMetaRefQueryIndexRoute
-  '/api/platform/projects/$ref/config/': typeof ApiPlatformProjectsRefConfigIndexRoute
   '/api/platform/projects/$ref/content/': typeof ApiPlatformProjectsRefContentIndexRoute
   '/api/platform/storage/$ref/buckets/': typeof ApiPlatformStorageRefBucketsIndexRoute
   '/api/platform/storage/$ref/vector-buckets/': typeof ApiPlatformStorageRefVectorBucketsIndexRoute
@@ -2617,7 +2601,6 @@ export interface FileRoutesByTo {
   '/api/platform/projects/$ref/api-keys/temporary': typeof ApiPlatformProjectsRefApiKeysTemporaryRoute
   '/api/platform/projects/$ref/api/graphql': typeof ApiPlatformProjectsRefApiGraphqlRoute
   '/api/platform/projects/$ref/api/rest': typeof ApiPlatformProjectsRefApiRestRoute
-  '/api/platform/projects/$ref/billing/addons': typeof ApiPlatformProjectsRefBillingAddonsRoute
   '/api/platform/projects/$ref/config/postgrest': typeof ApiPlatformProjectsRefConfigPostgrestRoute
   '/api/platform/projects/$ref/content/count': typeof ApiPlatformProjectsRefContentCountRoute
   '/api/v1/projects/$ref/api-keys/$id': typeof ApiV1ProjectsRefApiKeysIdRoute
@@ -2629,7 +2612,6 @@ export interface FileRoutesByTo {
   '/project/$ref/storage/vectors/buckets/$bucketId': typeof ProjectRefStorageVectorsBucketsBucketIdRoute
   '/api/platform/auth/$ref/users': typeof ApiPlatformAuthRefUsersIndexRoute
   '/api/platform/pg-meta/$ref/query': typeof ApiPlatformPgMetaRefQueryIndexRoute
-  '/api/platform/projects/$ref/config': typeof ApiPlatformProjectsRefConfigIndexRoute
   '/api/platform/projects/$ref/content': typeof ApiPlatformProjectsRefContentIndexRoute
   '/api/platform/storage/$ref/buckets': typeof ApiPlatformStorageRefBucketsIndexRoute
   '/api/platform/storage/$ref/vector-buckets': typeof ApiPlatformStorageRefVectorBucketsIndexRoute
@@ -2931,7 +2913,6 @@ export interface FileRoutesById {
   '/api/platform/projects/$ref/api-keys/temporary': typeof ApiPlatformProjectsRefApiKeysTemporaryRoute
   '/api/platform/projects/$ref/api/graphql': typeof ApiPlatformProjectsRefApiGraphqlRoute
   '/api/platform/projects/$ref/api/rest': typeof ApiPlatformProjectsRefApiRestRoute
-  '/api/platform/projects/$ref/billing/addons': typeof ApiPlatformProjectsRefBillingAddonsRoute
   '/api/platform/projects/$ref/config/postgrest': typeof ApiPlatformProjectsRefConfigPostgrestRoute
   '/api/platform/projects/$ref/content/count': typeof ApiPlatformProjectsRefContentCountRoute
   '/api/v1/projects/$ref/api-keys/$id': typeof ApiV1ProjectsRefApiKeysIdRoute
@@ -2943,7 +2924,6 @@ export interface FileRoutesById {
   '/project/$ref/storage/vectors/buckets/$bucketId': typeof ProjectRefStorageVectorsBucketsBucketIdRoute
   '/api/platform/auth/$ref/users/': typeof ApiPlatformAuthRefUsersIndexRoute
   '/api/platform/pg-meta/$ref/query/': typeof ApiPlatformPgMetaRefQueryIndexRoute
-  '/api/platform/projects/$ref/config/': typeof ApiPlatformProjectsRefConfigIndexRoute
   '/api/platform/projects/$ref/content/': typeof ApiPlatformProjectsRefContentIndexRoute
   '/api/platform/storage/$ref/buckets/': typeof ApiPlatformStorageRefBucketsIndexRoute
   '/api/platform/storage/$ref/vector-buckets/': typeof ApiPlatformStorageRefVectorBucketsIndexRoute
@@ -3244,7 +3224,6 @@ export interface FileRouteTypes {
     | '/api/platform/projects/$ref/api-keys/temporary'
     | '/api/platform/projects/$ref/api/graphql'
     | '/api/platform/projects/$ref/api/rest'
-    | '/api/platform/projects/$ref/billing/addons'
     | '/api/platform/projects/$ref/config/postgrest'
     | '/api/platform/projects/$ref/content/count'
     | '/api/v1/projects/$ref/api-keys/$id'
@@ -3256,7 +3235,6 @@ export interface FileRouteTypes {
     | '/project/$ref/storage/vectors/buckets/$bucketId'
     | '/api/platform/auth/$ref/users/'
     | '/api/platform/pg-meta/$ref/query/'
-    | '/api/platform/projects/$ref/config/'
     | '/api/platform/projects/$ref/content/'
     | '/api/platform/storage/$ref/buckets/'
     | '/api/platform/storage/$ref/vector-buckets/'
@@ -3539,7 +3517,6 @@ export interface FileRouteTypes {
     | '/api/platform/projects/$ref/api-keys/temporary'
     | '/api/platform/projects/$ref/api/graphql'
     | '/api/platform/projects/$ref/api/rest'
-    | '/api/platform/projects/$ref/billing/addons'
     | '/api/platform/projects/$ref/config/postgrest'
     | '/api/platform/projects/$ref/content/count'
     | '/api/v1/projects/$ref/api-keys/$id'
@@ -3551,7 +3528,6 @@ export interface FileRouteTypes {
     | '/project/$ref/storage/vectors/buckets/$bucketId'
     | '/api/platform/auth/$ref/users'
     | '/api/platform/pg-meta/$ref/query'
-    | '/api/platform/projects/$ref/config'
     | '/api/platform/projects/$ref/content'
     | '/api/platform/storage/$ref/buckets'
     | '/api/platform/storage/$ref/vector-buckets'
@@ -3852,7 +3828,6 @@ export interface FileRouteTypes {
     | '/api/platform/projects/$ref/api-keys/temporary'
     | '/api/platform/projects/$ref/api/graphql'
     | '/api/platform/projects/$ref/api/rest'
-    | '/api/platform/projects/$ref/billing/addons'
     | '/api/platform/projects/$ref/config/postgrest'
     | '/api/platform/projects/$ref/content/count'
     | '/api/v1/projects/$ref/api-keys/$id'
@@ -3864,7 +3839,6 @@ export interface FileRouteTypes {
     | '/project/$ref/storage/vectors/buckets/$bucketId'
     | '/api/platform/auth/$ref/users/'
     | '/api/platform/pg-meta/$ref/query/'
-    | '/api/platform/projects/$ref/config/'
     | '/api/platform/projects/$ref/content/'
     | '/api/platform/storage/$ref/buckets/'
     | '/api/platform/storage/$ref/vector-buckets/'
@@ -3968,14 +3942,12 @@ export interface RootRouteChildren {
   ApiPlatformProjectsRefApiKeysTemporaryRoute: typeof ApiPlatformProjectsRefApiKeysTemporaryRoute
   ApiPlatformProjectsRefApiGraphqlRoute: typeof ApiPlatformProjectsRefApiGraphqlRoute
   ApiPlatformProjectsRefApiRestRoute: typeof ApiPlatformProjectsRefApiRestRoute
-  ApiPlatformProjectsRefBillingAddonsRoute: typeof ApiPlatformProjectsRefBillingAddonsRoute
   ApiPlatformProjectsRefConfigPostgrestRoute: typeof ApiPlatformProjectsRefConfigPostgrestRoute
   ApiPlatformProjectsRefContentCountRoute: typeof ApiPlatformProjectsRefContentCountRoute
   ApiV1ProjectsRefDatabaseMigrationsRoute: typeof ApiV1ProjectsRefDatabaseMigrationsRoute
   ApiV1ProjectsRefTypesTypescriptRoute: typeof ApiV1ProjectsRefTypesTypescriptRoute
   ApiPlatformAuthRefUsersIndexRoute: typeof ApiPlatformAuthRefUsersIndexRoute
   ApiPlatformPgMetaRefQueryIndexRoute: typeof ApiPlatformPgMetaRefQueryIndexRoute
-  ApiPlatformProjectsRefConfigIndexRoute: typeof ApiPlatformProjectsRefConfigIndexRoute
   ApiPlatformProjectsRefContentIndexRoute: typeof ApiPlatformProjectsRefContentIndexRoute
   ApiPlatformStorageRefBucketsIndexRoute: typeof ApiPlatformStorageRefBucketsIndexRoute
   ApiPlatformStorageRefVectorBucketsIndexRoute: typeof ApiPlatformStorageRefVectorBucketsIndexRoute
@@ -5891,20 +5863,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPlatformProjectsRefApiRestRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/platform/projects/$ref/billing/addons': {
-      id: '/api/platform/projects/$ref/billing/addons'
-      path: '/api/platform/projects/$ref/billing/addons'
-      fullPath: '/api/platform/projects/$ref/billing/addons'
-      preLoaderRoute: typeof ApiPlatformProjectsRefBillingAddonsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/platform/projects/$ref/config/': {
-      id: '/api/platform/projects/$ref/config/'
-      path: '/api/platform/projects/$ref/config'
-      fullPath: '/api/platform/projects/$ref/config/'
-      preLoaderRoute: typeof ApiPlatformProjectsRefConfigIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/platform/projects/$ref/config/postgrest': {
       id: '/api/platform/projects/$ref/config/postgrest'
       path: '/api/platform/projects/$ref/config/postgrest'
@@ -7021,8 +6979,6 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPlatformProjectsRefApiKeysTemporaryRoute,
   ApiPlatformProjectsRefApiGraphqlRoute: ApiPlatformProjectsRefApiGraphqlRoute,
   ApiPlatformProjectsRefApiRestRoute: ApiPlatformProjectsRefApiRestRoute,
-  ApiPlatformProjectsRefBillingAddonsRoute:
-    ApiPlatformProjectsRefBillingAddonsRoute,
   ApiPlatformProjectsRefConfigPostgrestRoute:
     ApiPlatformProjectsRefConfigPostgrestRoute,
   ApiPlatformProjectsRefContentCountRoute:
@@ -7032,8 +6988,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1ProjectsRefTypesTypescriptRoute: ApiV1ProjectsRefTypesTypescriptRoute,
   ApiPlatformAuthRefUsersIndexRoute: ApiPlatformAuthRefUsersIndexRoute,
   ApiPlatformPgMetaRefQueryIndexRoute: ApiPlatformPgMetaRefQueryIndexRoute,
-  ApiPlatformProjectsRefConfigIndexRoute:
-    ApiPlatformProjectsRefConfigIndexRoute,
   ApiPlatformProjectsRefContentIndexRoute:
     ApiPlatformProjectsRefContentIndexRoute,
   ApiPlatformStorageRefBucketsIndexRoute:
