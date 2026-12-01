@@ -428,6 +428,23 @@ user-event                // User Event
 }
 ```
 
+If the client joined the channel with `config.broadcast.ack` set to `true`, the server replies only after it stores the message. The reply includes the ID of the stored message. This is the same `id` that the server sends in `meta` when it replays the message:
+
+```json
+[
+  "10",
+  "1",
+  "realtime:chat-room",
+  "phx_reply",
+  {
+    "status": "ok",
+    "response": { "id": "006554ce-d22d-469c-877a-88bef47214a3" }
+  }
+]
+```
+
+If the server doesn't store the message, it replies with an error code. See [Broadcast errors](#broadcast-errors).
+
 #### presence
 
 Used to send presence metadata after joining a channel. The payload contains the presence information to be tracked by the server.
@@ -987,7 +1004,7 @@ When `ack` is `true`, a broadcast sent with `persist` can fail with one of the f
 
 The server delivers a broadcast before it stores it. If you resend a message after any code except `persistence_invalid_ttl`, subscribers receive it twice.
 
-To allow persistence, create an `insert` policy on `realtime.messages` where `realtime.messages.extension` is `persistence`. See [Realtime Authorization](/docs/guides/realtime/authorization) for how these policies work.
+To store a message, the sender needs two `insert` policies on `realtime.messages`. The first policy, where `realtime.messages.extension` is `broadcast`, allows the sender to send the broadcast. The second policy, where `realtime.messages.extension` is `persistence`, allows the server to store the message. If the `broadcast` policy is missing, the push fails with `unauthorized` and the server doesn't check the `persistence` policy. See [Allow users to store messages](/docs/guides/realtime/broadcast#allow-users-to-store-messages) for an example.
 
 ### Presence errors
 
