@@ -23,7 +23,6 @@ import type {
 } from './Connect.types'
 import { ConnectSheetStep } from './ConnectSheetStep'
 import {
-  getSnippetCopyProperties,
   resolveContentPath,
   shouldFetchDataApiConfig,
   shouldShowDataApiDisabledWarning,
@@ -33,6 +32,7 @@ import {
 } from './ConnectStepsSection.utils'
 import { CopyPromptButton } from './CopyPromptAdmonition'
 import { buildConnectionStringPooler, getConnectionStrings } from './DatabaseSettings.utils'
+import { useTrackConnectCopy } from './useTrackConnectCopy'
 import { getAddons } from '@/components/interfaces/Billing/Subscription/Subscription.utils'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { InlineLink } from '@/components/ui/InlineLink'
@@ -47,7 +47,6 @@ import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useIsAwsCloudProvider, useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 import { pluckObjectFields } from '@/lib/helpers'
-import { useTrack } from '@/lib/telemetry/track'
 
 interface ConnectStepsSectionProps {
   steps: ResolvedStep[]
@@ -217,14 +216,10 @@ function StepContent({
   const filePath = useMemo(() => resolveContentPath(contentId, state), [contentId, state])
   const ContentComponent = getStepContentComponent(filePath)
 
-  const track = useTrack()
-  const snippetCopyProperties = getSnippetCopyProperties(state)
-  const trackSnippetCopy = snippetCopyProperties
-    ? () => track('connection_string_copied', snippetCopyProperties)
-    : undefined
+  const trackCopy = useTrackConnectCopy(state)
 
   return (
-    <CopyCallbackContext.Provider value={trackSnippetCopy}>
+    <CopyCallbackContext.Provider value={() => trackCopy()}>
       <Suspense fallback={stepContentFallback}>
         <ContentComponent
           state={state}

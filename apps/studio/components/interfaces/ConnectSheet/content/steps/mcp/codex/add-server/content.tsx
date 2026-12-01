@@ -2,10 +2,10 @@ import { CodeBlock } from 'ui-patterns/CodeBlock'
 
 import type { StepContentProps } from '@/components/interfaces/ConnectSheet/Connect.types'
 import { useMcpUrl } from '@/components/interfaces/ConnectSheet/useMcpUrl'
-import { useTrack } from '@/lib/telemetry/track'
+import { useTrackConnectCopy } from '@/components/interfaces/ConnectSheet/useTrackConnectCopy'
 
 function CodexAddServerContent({ state, projectKeys }: StepContentProps) {
-  const track = useTrack()
+  const trackCopy = useTrackConnectCopy(state)
   const mcpUrl = useMcpUrl(state, projectKeys)
   const command = `codex mcp add supabase --url ${mcpUrl}`
 
@@ -15,14 +15,7 @@ function CodexAddServerContent({ state, projectKeys }: StepContentProps) {
       value={command}
       hideLineNumbers
       language="bash"
-      onCopyCallback={() =>
-        track('connection_string_copied', {
-          connectionTab: 'MCP',
-          selectedItem: 'Codex',
-          connectionType: 'Command Line',
-          source: 'studio',
-        })
-      }
+      onCopyCallback={() => trackCopy('Command Line')}
     />
   )
 }

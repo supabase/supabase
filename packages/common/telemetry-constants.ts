@@ -4195,6 +4195,7 @@ export type AiAssistantSource =
   | 'advisor_signal_detail'
   | 'database_connections'
   | 'edge_function_errors'
+  | 'connect_sheet'
 
 /**
  * User copied an AI prompt to clipboard instead of using the built-in assistant.

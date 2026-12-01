@@ -1,16 +1,40 @@
 import type { ConnectionStringCopiedEvent } from 'common/telemetry-constants'
+import { MCP_CLIENT_DATA } from 'ui-patterns/McpUrlBuilder/clients.data'
 
 import { FRAMEWORKS, MOBILES, ORMS } from './Connect.constants'
 import type { ConnectMode, ConnectState } from './Connect.types'
 
 type FieldValue = ConnectState[string]
 
-export function getSnippetCopyProperties(
-  state: ConnectState
+export type ConnectCopyType = 'Install command' | 'Command Line'
+
+/**
+ * Properties for a `connection_string_copied` event fired from the Connect sheet.
+ * Without a `copyType` the copy is a framework or ORM file snippet.
+ */
+export function getConnectCopyProperties(
+  state: ConnectState,
+  copyType?: ConnectCopyType
 ): ConnectionStringCopiedEvent['properties'] | undefined {
   if (state.mode === 'orm') {
     const orm = ORMS.find((item) => item.key === state.orm)
-    return { connectionTab: 'ORMs', selectedItem: orm?.label, source: 'studio' }
+    return {
+      connectionTab: 'ORMs',
+      selectedItem: orm?.label,
+      ...(copyType && { connectionType: copyType }),
+      source: 'studio',
+    }
+  }
+
+  if (state.mode === 'mcp') {
+    if (!copyType) return undefined
+    const client = MCP_CLIENT_DATA.find((item) => item.key === state.mcpClient)
+    return {
+      connectionTab: 'MCP',
+      selectedItem: client?.label,
+      connectionType: copyType,
+      source: 'studio',
+    }
   }
 
   if (state.mode !== 'framework') return undefined
@@ -20,7 +44,7 @@ export function getSnippetCopyProperties(
   return {
     connectionTab: mobile ? 'Mobile Frameworks' : 'App Frameworks',
     selectedItem: framework?.label,
-    connectionType: 'Framework snippet',
+    connectionType: copyType ?? 'Framework snippet',
     lang: String(state.library ?? 'unknown'),
     source: 'studio',
   }
