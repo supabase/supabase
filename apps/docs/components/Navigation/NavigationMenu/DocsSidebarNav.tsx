@@ -329,7 +329,8 @@ export const DocsSidebarNavTop = ({ className }: DocsSidebarNavTopProps) => {
 }
 
 export const DocsSidebarNav = ({ children }: PropsWithChildren) => {
-  const { pathname, level, activeItem, levelChangeRef } = useDocsSidebarNav()
+  const { pathname, stack, level, activeItem, levelChangeRef } = useDocsSidebarNav()
+  const levelPaddingClassName = stack.length < 2 ? 'lg:pt-2' : undefined
   const navItems = useNavItems()
   const isNavReady = useIaNavReady()
   const isPageTree = level.kind === 'product' && level.item === activeItem
@@ -353,7 +354,8 @@ export const DocsSidebarNav = ({ children }: PropsWithChildren) => {
         <div
           ref={levelChangeRef}
           className={cn(
-            'docs-sidebar-level hidden lg:flex lg:flex-col lg:pt-2',
+            'docs-sidebar-level hidden lg:flex lg:flex-col',
+            levelPaddingClassName,
             !isNavReady && IA_NAV_PENDING_CLASS
           )}
         >
@@ -364,7 +366,8 @@ export const DocsSidebarNav = ({ children }: PropsWithChildren) => {
       <div
         ref={isPageTree ? levelChangeRef : undefined}
         className={cn(
-          'docs-sidebar-level lg:pt-2',
+          'docs-sidebar-level',
+          levelPaddingClassName,
           !isPageTree && 'lg:hidden',
           !isNavReady && IA_NAV_PENDING_CLASS
         )}
