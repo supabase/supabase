@@ -1,23 +1,21 @@
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { Route } from '@/routes/api/platform/projects/$ref/analytics/endpoints/$name'
 import { mswServer } from '@/tests/lib/msw'
 import { callRoute } from '@/tests/lib/server-route'
-
-vi.mock('@/lib/constants/api', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/constants/api')>()),
-  PROJECT_ANALYTICS_URL: 'http://logflare:4000/api/',
-}))
 
 const ENDPOINT_URL = 'http://localhost/api/platform/projects/default/analytics/endpoints/logs.all'
 const params = { ref: 'default', name: 'logs.all' }
 
 describe('/api/platform/projects/$ref/analytics/endpoints/$name', () => {
+  let Route: typeof import('@/routes/api/platform/projects/$ref/analytics/endpoints/$name').Route
   let forwardedQuery: Record<string, string>
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    vi.resetModules()
+    vi.stubEnv('LOGFLARE_URL', 'http://logflare:4000')
     vi.stubEnv('LOGFLARE_PRIVATE_ACCESS_TOKEN', 'test-token')
+    ;({ Route } = await import('@/routes/api/platform/projects/$ref/analytics/endpoints/$name'))
     mswServer.use(
       http.get('http://logflare:4000/api/endpoints/query/logs.all', ({ request }) => {
         forwardedQuery = Object.fromEntries(new URL(request.url).searchParams)
