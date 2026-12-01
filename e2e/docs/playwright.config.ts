@@ -1,12 +1,10 @@
 import { defineConfig } from '@playwright/test'
 
+import { parsePagePaths } from '../shared/paths.ts'
+
 const IS_CI = !!process.env.CI
 
-// One worker is enough for a typical change. Past 20 pages the link check gets three,
-// the same as the Studio suite.
-const PAGE_COUNT = (process.env.DOCS_E2E_PAGE_PATHS ?? '')
-  .split(/[\n,]/)
-  .filter((path) => path.trim()).length
+const PAGE_COUNT = parsePagePaths(process.env.DOCS_E2E_PAGE_PATHS).length
 
 export default defineConfig({
   testDir: './features',

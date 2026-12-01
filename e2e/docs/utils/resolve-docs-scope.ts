@@ -267,7 +267,7 @@ export async function resolveDocsScope(
   }
 
   const sorted = [...new Set([...requiredPages, ...pages])]
-    .filter((page) => requiredPages.has(page) || !NAV_DISABLED_PAGES.has(page))
+    .filter((page) => !NAV_DISABLED_PAGES.has(page))
     .sort()
 
   return {

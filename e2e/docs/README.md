@@ -120,13 +120,8 @@ PLAYWRIGHT_BASE_URL=https://supabase.com pnpm e2e:docs:all
 
 This ignores `DOCS_E2E_PAGE_PATHS` and tests every page listed by
 `pnpm -C e2e/docs resolve-docs-scope` across the whole `guides`
-tree — several hundred pages as of this writing. Expect a long run: the suite
-runs one worker by default, so pass `--workers` to parallelize it, for
-example:
-
-```bash
-PLAYWRIGHT_BASE_URL=https://supabase.com pnpm e2e:docs:all -- --workers=4
-```
+tree — several hundred pages as of this writing. Expect a long run. A list that
+long runs on three workers, and `--workers` overrides that.
 
 Run this against a deployed site, not the local dev server — see
 [Local docs server](#local-docs-server) for why local runs are unreliable for
@@ -171,8 +166,8 @@ staged and unstaged working-tree changes.
 ## Accessibility scans
 
 The `@a11y`-tagged test scans each in-scope page for WCAG 2.1 A/AA violations using
-`@axe-core/playwright`, limited to the main article. The scans are slow, so the
-pull request workflow skips them.
+`@axe-core/playwright`, limited to the main article. The scans are slow, so CI
+skips them unless a manual run sets `run_a11y`.
 
 ```bash
 PLAYWRIGHT_BASE_URL=https://supabase.com pnpm e2e:docs:a11y
@@ -222,4 +217,5 @@ owned docs content, partials, or `e2e/docs`.
 
 Draft pull requests stay skipped until you mark them ready for review. Manual
 `workflow_dispatch` runs require a `page_paths` input and accept an optional
-`base_url`, which defaults to production.
+`base_url`, which defaults to production. To include the accessibility scans in a
+manual run, set the `run_a11y` input, which is off by default.
