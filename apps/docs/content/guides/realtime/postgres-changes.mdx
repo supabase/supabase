@@ -222,7 +222,7 @@ If changes still don't arrive, see [Postgres Changes troubleshooting](/kb/troubl
 
 ### Let signed-in users read their own rows
 
-Realtime sends a change only to a subscriber whose role can read the row. Signed-in users subscribe as the `authenticated` role, so the quick start's `anon` policy sends them nothing. Give `authenticated` a policy that matches only each user's rows:
+Realtime sends an `INSERT` or `UPDATE` only to a subscriber whose role can read the row. `DELETE` events are the exception, because Realtime can't apply RLS to them. See [Receive old records](#receiving-old-records). Signed-in users subscribe as the `authenticated` role, so the quick start's `anon` policy sends them nothing. Give `authenticated` a policy that matches only each user's rows:
 
 ```sql
 -- Store the owner of each row
@@ -236,6 +236,24 @@ on todos
 for select
 to authenticated
 using ((select auth.uid()) = user_id);
+```
+
+The `user_id` default fills in the signed-in user's ID only for rows inserted in an authenticated request. A row inserted in the SQL Editor, including the quick start's sample row, has no owner, so no signed-in user receives it. To test, assign an owner to an existing row or insert one with an owner. Replace `USER_ID` with a user's ID from the [Users page](/dashboard/project/_/auth/users):
+
+```sql
+update todos
+set user_id = 'USER_ID'
+where user_id is null;
+
+insert into todos (task, user_id)
+values ('Change!', 'USER_ID');
+```
+
+The quick start's anonymous access still applies after you add this policy, so anyone can read every row without signing in. To make the table private, remove it:
+
+```sql
+drop policy "Allow anonymous access" on todos;
+revoke select on public.todos from anon;
 ```
 
 A policy with `using (true)` sends every row to every signed-in user.
@@ -1315,9 +1333,10 @@ Realtime doesn't apply RLS policies to `DELETE` events, because Postgres can't c
 
 ## Private schemas
 
-Postgres Changes works out of the box for tables in the `public` schema. You can listen to tables in your private schemas by granting table `SELECT` permissions to the database role found in your access token. You can run a query similar to the following:
+Postgres Changes works out of the box for tables in the `public` schema. You can listen to tables in your private schemas by granting the database role found in your access token `USAGE` on the schema and `SELECT` on the table. Without `USAGE`, Realtime can't resolve the table when it checks RLS as that role. You can run queries similar to the following:
 
 ```sql
+grant usage on schema "non_private_schema" to authenticated;
 grant select on "non_private_schema"."some_table" to authenticated;
 ```
 
