@@ -20,6 +20,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from 'ui'
@@ -430,6 +431,11 @@ const PreviewBranchActions = ({
 
           {!branch.deletion_scheduled_at && (
             <>
+              {isPersistentBranch && (
+                <DropdownMenuLabel className="text-foreground-lighter">
+                  Persistent branches cannot be reset
+                </DropdownMenuLabel>
+              )}
               <DropdownMenuItemTooltip
                 className="gap-x-2"
                 disabled={!canPushBranches || isRetriggering}
@@ -453,26 +459,28 @@ const PreviewBranchActions = ({
                 <RedoIcon size={14} />{' '}
                 {branch.git_branch ? <span>Resync branch</span> : <span>Rebase branch</span>}
               </DropdownMenuItemTooltip>
-              <DropdownMenuItemTooltip
-                className="gap-x-2"
-                disabled={!canResetBranches || isResetting || !isBranchActiveHealthy}
-                onSelect={(e) => {
-                  e.stopPropagation()
-                  setShowConfirmResetModal(true)
-                }}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setShowConfirmResetModal(true)
-                }}
-                tooltip={{
-                  content: {
-                    side: 'left',
-                    text: getResetDisabledReason(),
-                  },
-                }}
-              >
-                <RefreshCwIcon size={14} /> Reset branch
-              </DropdownMenuItemTooltip>
+              {!isPersistentBranch && (
+                <DropdownMenuItemTooltip
+                  className="gap-x-2"
+                  disabled={!canResetBranches || isResetting || !isBranchActiveHealthy}
+                  onSelect={(e) => {
+                    e.stopPropagation()
+                    setShowConfirmResetModal(true)
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setShowConfirmResetModal(true)
+                  }}
+                  tooltip={{
+                    content: {
+                      side: 'left',
+                      text: getResetDisabledReason(),
+                    },
+                  }}
+                >
+                  <RefreshCwIcon size={14} /> Reset branch
+                </DropdownMenuItemTooltip>
+              )}
               <DropdownMenuItemTooltip
                 className="gap-x-2"
                 disabled={
