@@ -195,7 +195,7 @@ Snapshot of `definition.schema.json` (JSON Schema draft 2020-12).
 
 - Source: <https://github.com/supabase/supabase/blob/jeremias/reference-beta/apps/docs/content/reference-beta/definition.schema.json> (a temporary location)
 - Fetched: 2026-11-30
-- SHA-256 of the upstream file: `9522b5f11d793f0ed9c908ff7af8d4529fbcc9d57013d6f8a4e8a92a37295a6c`
+- SHA-256 of the upstream file: `e9d1f4cb56e12a0d16c5b1bf0690f7f3858bae3c9e23e56038fbee2e1f984b02`
 
 This snapshot goes stale. Before starting, refetch it and compare:
 

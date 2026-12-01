@@ -332,7 +332,11 @@ describe('schema', () => {
   it('keeps the published JSON Schema files in sync', async () => {
     for (const [file, expected] of Object.entries(renderSchemas())) {
       const actual = await readFile(join(REFERENCE_BETA_DIRECTORY, file), 'utf-8')
-      expect(actual, `${file} is stale: run \`pnpm run reference-beta:schema\``).toBe(expected)
+      // the formatter reflows the committed files, so compare their content, not their bytes
+      expect(
+        JSON.parse(actual),
+        `${file} is stale: run \`pnpm run reference-beta:schema\` and \`pnpm format\``
+      ).toEqual(JSON.parse(expected))
     }
   })
 })
