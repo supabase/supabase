@@ -1149,10 +1149,10 @@ Persistence works only on private channels and needs the Supabase JavaScript cli
 
 ### Allow users to store messages
 
-A sender needs two RLS policies for `insert` on `realtime.messages`:
+A sender needs `insert` access on `realtime.messages` for two extensions:
 
-- `broadcast` lets the sender send to the private channel. See [Authorization](/docs/guides/realtime/authorization).
-- `persistence` lets Realtime store what the sender sends.
+- `broadcast` lets a user send messages to the private channel. See [Authorization](/docs/guides/realtime/authorization).
+- `persistence` lets Realtime store those messages.
 
 The policy checks `realtime.messages.extension` to tell them apart. One policy can cover both. Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
 
@@ -1167,7 +1167,9 @@ with check (
 );
 ```
 
-Without the `persistence` policy, Realtime still delivers the message but doesn't store it.
+Realtime stores a message only when a policy allows the `persistence` extension. When the policies allow only `broadcast`, Realtime delivers the message without storing it.
+
+This policy applies to the `authenticated` role, so the sender must be a signed-in user. To send over WebSocket, the sender also joins the channel, and joining a private channel needs a `select` policy on `realtime.messages`. See [Authorization](/docs/guides/realtime/authorization). Sending over REST doesn't join the channel, so it needs only the `insert` policy.
 
 ### Store a message over WebSocket
 
