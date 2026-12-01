@@ -3,9 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { consentState } from 'common'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { TABLE_SEARCH_TRACK_DEBOUNCE_MS, TableEditorMenu } from './TableEditorMenu'
+import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { TableEditorStateContextProvider } from '@/state/table-editor'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
@@ -79,10 +81,20 @@ describe('TableEditorMenu telemetry', () => {
     vi.useRealTimers()
   })
 
-  const renderMenu = () =>
+  const ExternalSchemaSwitcher = ({ schema }: { schema: string }) => {
+    const { setSelectedSchema } = useQuerySchemaState()
+    return (
+      <button type="button" tabIndex={0} onClick={() => setSelectedSchema(schema)}>
+        Switch schema externally
+      </button>
+    )
+  }
+
+  const renderMenu = (extra?: ReactNode) =>
     customRender(
       <TableEditorStateContextProvider>
         <TableEditorMenu />
+        {extra}
       </TableEditorStateContextProvider>,
       { nuqs: { searchParams: { schema: 'public' }, hasMemory: true } }
     )
@@ -128,7 +140,7 @@ describe('TableEditorMenu telemetry', () => {
   it('debounces table search and cancels pending events when cleared or switching schemas', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    renderMenu()
+    renderMenu(<ExternalSchemaSwitcher schema="custom_app" />)
 
     const searchInput = await screen.findByPlaceholderText('Search tables...')
 
@@ -161,7 +173,7 @@ describe('TableEditorMenu telemetry', () => {
 
     expect(telemetryRequests).toHaveLength(1)
 
-    // Switching schemas while a search debounce is pending cancels the search event
+    // Switching schemas via the selector while a search debounce is pending cancels the search event
     fireEvent.change(searchInput, { target: { value: 'invoices' } })
     await user.click(await screen.findByTestId('schema-selector'))
     await user.click(await screen.findByRole('option', { name: 'auth' }))
@@ -177,5 +189,15 @@ describe('TableEditorMenu telemetry', () => {
       action: 'table_editor_schema_selector_updated',
       custom_properties: { schemaType: 'protected' },
     })
+
+    // Switching schemas externally (e.g. clicking a table tab in another schema) also cancels the search event
+    fireEvent.change(searchInput, { target: { value: 'payments' } })
+    await user.click(screen.getByRole('button', { name: 'Switch schema externally' }))
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(TABLE_SEARCH_TRACK_DEBOUNCE_MS)
+    })
+
+    expect(telemetryRequests).toHaveLength(2)
   })
 })

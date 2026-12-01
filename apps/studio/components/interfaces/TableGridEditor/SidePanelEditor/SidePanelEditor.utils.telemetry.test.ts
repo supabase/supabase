@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ForeignKey } from './ForeignKeySelector/ForeignKeySelector.types'
 import type { ColumnField } from './SidePanelEditor.types'
-import { updateColumn, updateTable } from './SidePanelEditor.utils'
+import { createColumn, updateColumn, updateTable } from './SidePanelEditor.utils'
 import type { ForeignKeyConstraint } from '@/data/database/foreign-key-constraints-query'
 import type { RetrieveTableResult } from '@/data/tables/table-retrieve-query'
 import type { SafePostgresColumn } from '@/lib/postgres-types'
@@ -62,9 +62,30 @@ const arrayColumn: SafePostgresColumn = {
   identity_generation: null,
 }
 
-const existingFk = { id: 99 } as ForeignKeyConstraint
+const orgIdColumn: SafePostgresColumn = {
+  ...idColumn,
+  id: '10.3',
+  name: 'org_id',
+  is_identity: false,
+  identity_generation: null,
+}
 
-const removedForeignKey: ForeignKey = {
+const existingOrgFk: ForeignKeyConstraint = {
+  id: 99,
+  constraint_name: 'fk_users_org_id',
+  source_id: 10,
+  source_schema: 'public',
+  source_table: 'users',
+  source_columns: ['org_id'],
+  target_id: 20,
+  target_schema: 'public',
+  target_table: 'organizations',
+  target_columns: ['id'],
+  deletion_action: FOREIGN_KEY_CASCADE_ACTION.NO_ACTION,
+  update_action: FOREIGN_KEY_CASCADE_ACTION.NO_ACTION,
+}
+
+const activeOrgFk: ForeignKey = {
   id: 99,
   name: 'fk_users_org_id',
   schema: 'public',
@@ -72,6 +93,10 @@ const removedForeignKey: ForeignKey = {
   columns: [{ source: 'org_id', target: 'id' }],
   deletionAction: FOREIGN_KEY_CASCADE_ACTION.NO_ACTION,
   updateAction: FOREIGN_KEY_CASCADE_ACTION.NO_ACTION,
+}
+
+const removedOrgFk: ForeignKey = {
+  ...activeOrgFk,
   toRemove: true,
 }
 
@@ -139,6 +164,56 @@ describe('SidePanelEditor.utils telemetry', () => {
     mockTrack.mockClear()
   })
 
+  describe('createColumn', () => {
+    it('scopes hasForeignKey to the column being created', async () => {
+      mockPgMeta()
+
+      await createColumn({
+        projectRef,
+        connectionString,
+        payload: {
+          schema: 'public',
+          table: 'users',
+          name: 'email',
+          type: { name: 'text', isArray: false },
+          isPrimaryKey: false,
+        },
+        selectedTable: baseTable,
+        foreignKeyRelations: [activeOrgFk],
+        skipSuccessMessage: true,
+        track: mockTrack,
+      })
+
+      expect(mockTrack).toHaveBeenLastCalledWith(
+        'table_column_created',
+        { hasForeignKey: false, isArray: false },
+        { project: projectRef }
+      )
+
+      await createColumn({
+        projectRef,
+        connectionString,
+        payload: {
+          schema: 'public',
+          table: 'users',
+          name: 'org_id',
+          type: { name: 'int8', isArray: false },
+          isPrimaryKey: false,
+        },
+        selectedTable: baseTable,
+        foreignKeyRelations: [activeOrgFk],
+        skipSuccessMessage: true,
+        track: mockTrack,
+      })
+
+      expect(mockTrack).toHaveBeenLastCalledWith(
+        'table_column_created',
+        { hasForeignKey: true, isArray: false },
+        { project: projectRef }
+      )
+    })
+  })
+
   describe('updateColumn', () => {
     it('falls back to originalColumn for isArray when payload omits type', async () => {
       mockPgMeta()
@@ -160,23 +235,80 @@ describe('SidePanelEditor.utils telemetry', () => {
       )
     })
 
-    it('treats FKs marked toRemove as absent and falls back to existingForeignKeyRelations when relations array is empty', async () => {
+    it('scopes hasForeignKey to the edited column across removals, renames, and fallback relations', async () => {
       mockPgMeta()
 
+      // Removing the column's FK reports hasForeignKey: false even though existingForeignKeyRelations still contains it
       await updateColumn({
         projectRef,
         connectionString,
-        originalColumn: arrayColumn,
-        payload: { type: { name: 'text', isArray: false } },
+        originalColumn: orgIdColumn,
+        payload: { comment: 'no longer linked' },
         selectedTable: baseTable,
-        foreignKeyRelations: [removedForeignKey],
-        existingForeignKeyRelations: [existingFk],
+        foreignKeyRelations: [removedOrgFk],
+        existingForeignKeyRelations: [existingOrgFk],
         track: mockTrack,
       })
 
       expect(mockTrack).toHaveBeenLastCalledWith(
         'table_column_updated',
         { hasForeignKey: false, isArray: false },
+        { project: projectRef }
+      )
+
+      // An active FK on another column does not count for the column being edited
+      await updateColumn({
+        projectRef,
+        connectionString,
+        originalColumn: idColumn,
+        payload: { comment: 'updated' },
+        selectedTable: baseTable,
+        foreignKeyRelations: [activeOrgFk],
+        existingForeignKeyRelations: [existingOrgFk],
+        track: mockTrack,
+      })
+
+      expect(mockTrack).toHaveBeenLastCalledWith(
+        'table_column_updated',
+        { hasForeignKey: false, isArray: false },
+        { project: projectRef }
+      )
+
+      // Renaming the column matches the updated source name in foreignKeyRelations
+      await updateColumn({
+        projectRef,
+        connectionString,
+        originalColumn: orgIdColumn,
+        payload: { name: 'organization_id' },
+        selectedTable: baseTable,
+        foreignKeyRelations: [
+          { ...activeOrgFk, columns: [{ source: 'organization_id', target: 'id' }] },
+        ],
+        existingForeignKeyRelations: [existingOrgFk],
+        track: mockTrack,
+      })
+
+      expect(mockTrack).toHaveBeenLastCalledWith(
+        'table_column_updated',
+        { hasForeignKey: true, isArray: false },
+        { project: projectRef }
+      )
+
+      // Falling back to existingForeignKeyRelations scopes to originalColumn.name
+      await updateColumn({
+        projectRef,
+        connectionString,
+        originalColumn: orgIdColumn,
+        payload: { comment: 'updated' },
+        selectedTable: baseTable,
+        foreignKeyRelations: [],
+        existingForeignKeyRelations: [existingOrgFk],
+        track: mockTrack,
+      })
+
+      expect(mockTrack).toHaveBeenLastCalledWith(
+        'table_column_updated',
+        { hasForeignKey: true, isArray: false },
         { project: projectRef }
       )
 
@@ -187,44 +319,98 @@ describe('SidePanelEditor.utils telemetry', () => {
         payload: { comment: 'updated' },
         selectedTable: baseTable,
         foreignKeyRelations: [],
-        existingForeignKeyRelations: [existingFk],
+        existingForeignKeyRelations: [existingOrgFk],
         track: mockTrack,
       })
 
       expect(mockTrack).toHaveBeenLastCalledWith(
         'table_column_updated',
-        { hasForeignKey: true, isArray: false },
+        { hasForeignKey: false, isArray: false },
+        { project: projectRef }
+      )
+    })
+
+    it('skips tracking on no-op saves and tracks FK-only updates', async () => {
+      mockPgMeta()
+
+      await updateColumn({
+        projectRef,
+        connectionString,
+        originalColumn: orgIdColumn,
+        payload: {},
+        selectedTable: baseTable,
+        foreignKeyRelations: [activeOrgFk],
+        existingForeignKeyRelations: [existingOrgFk],
+        track: mockTrack,
+      })
+
+      expect(mockTrack).not.toHaveBeenCalled()
+
+      await updateColumn({
+        projectRef,
+        connectionString,
+        originalColumn: orgIdColumn,
+        payload: {},
+        selectedTable: baseTable,
+        foreignKeyRelations: [removedOrgFk],
+        existingForeignKeyRelations: [existingOrgFk],
+        track: mockTrack,
+      })
+
+      expect(mockTrack).toHaveBeenCalledTimes(1)
+      expect(mockTrack).toHaveBeenCalledWith(
+        'table_column_updated',
+        { hasForeignKey: false, isArray: false },
         { project: projectRef }
       )
     })
   })
 
   describe('updateTable', () => {
-    it('tracks table_updated with columnCountChanged without double-firing table_column_* events', async () => {
+    it('reports persisted changes and columnCountChanged without firing table_column_* events', async () => {
       mockPgMeta()
 
-      await updateTable({ ...updateTableArgs, payload: { name: 'accounts' }, columns: [idField] })
+      const noOpResult = await updateTable({
+        ...updateTableArgs,
+        payload: {},
+        columns: [idField],
+      })
 
-      expect(mockTrack).toHaveBeenCalledTimes(1)
-      expect(mockTrack).toHaveBeenCalledWith(
-        'table_updated',
-        { columnCountChanged: false },
-        { project: projectRef }
-      )
+      expect(noOpResult).toMatchObject({
+        hasChanges: false,
+        hasError: false,
+        columnCountChanged: false,
+      })
+      expect(mockTrack).not.toHaveBeenCalled()
 
-      mockTrack.mockClear()
+      const renameResult = await updateTable({
+        ...updateTableArgs,
+        payload: { name: 'accounts' },
+        columns: [idField],
+      })
 
-      await updateTable({ ...updateTableArgs, payload: {}, columns: [idField, newEmailField] })
+      expect(renameResult).toMatchObject({
+        hasChanges: true,
+        hasError: false,
+        columnCountChanged: false,
+      })
+      expect(mockTrack).not.toHaveBeenCalled()
 
-      expect(mockTrack).toHaveBeenCalledTimes(1)
-      expect(mockTrack).toHaveBeenCalledWith(
-        'table_updated',
-        { columnCountChanged: true },
-        { project: projectRef }
-      )
+      const addColumnResult = await updateTable({
+        ...updateTableArgs,
+        payload: {},
+        columns: [idField, newEmailField],
+      })
+
+      expect(addColumnResult).toMatchObject({
+        hasChanges: true,
+        hasError: false,
+        columnCountChanged: true,
+      })
+      expect(mockTrack).not.toHaveBeenCalled()
     })
 
-    it('does not track table_updated when adding a column fails', async () => {
+    it('reports hasError when adding a column fails', async () => {
       mockPgMeta({ failAddColumn: true })
 
       const { hasError } = await updateTable({

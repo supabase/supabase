@@ -488,8 +488,14 @@ export const SidePanelEditor = ({
     }))
   }
 
-  const updateTableRealtime = async (table: RetrieveTableResult, enabled: boolean) => {
-    if (!project) return console.error('Project is required')
+  const updateTableRealtime = async (
+    table: RetrieveTableResult,
+    enabled: boolean
+  ): Promise<{ didChange: boolean; hasError: boolean }> => {
+    if (!project) {
+      console.error('Project is required')
+      return { didChange: false, hasError: true }
+    }
     const realtimePublication = publications?.find((pub) => pub.name === 'supabase_realtime')
 
     try {
@@ -510,7 +516,7 @@ export const SidePanelEditor = ({
           schema_name: table.schema,
           table_name: table.name,
         })
-        return
+        return { didChange: enabled, hasError: false }
       }
       if (realtimePublication.tables === null) {
         // UI doesn't have support for toggling realtime for ALL tables
@@ -544,7 +550,7 @@ export const SidePanelEditor = ({
           schema_name: table.schema,
           table_name: table.name,
         })
-        return
+        return { didChange: true, hasError: false }
       }
       const isAlreadyEnabled = realtimePublication.tables.some((x) => x.id == table.id)
       const realtimeTables =
@@ -559,7 +565,7 @@ export const SidePanelEditor = ({
                 .map((t) => `${t.schema}.${t.name}`)
                 .concat([`${table.schema}.${table.name}`])
             : null
-      if (realtimeTables === null) return
+      if (realtimeTables === null) return { didChange: false, hasError: false }
       await updatePublication({
         id: realtimePublication.id,
         projectRef: project.ref,
@@ -572,16 +578,21 @@ export const SidePanelEditor = ({
         schema_name: table.schema,
         table_name: table.name,
       })
+      return { didChange: true, hasError: false }
     } catch (error: any) {
       toast.error(`Failed to update realtime for ${table.name}: ${error.message}`)
+      return { didChange: false, hasError: true }
     }
   }
 
   const updateTableApiAccess = async (
     table: RetrieveTableResult,
     privileges: DeepReadonly<ApiPrivilegesByRole>
-  ) => {
-    if (!project) return console.error('Project is required')
+  ): Promise<{ hasError: boolean }> => {
+    if (!project) {
+      console.error('Project is required')
+      return { hasError: true }
+    }
 
     try {
       await updateApiPrivileges({
@@ -590,10 +601,12 @@ export const SidePanelEditor = ({
         relationId: table.id,
         privileges,
       })
+      return { hasError: false }
     } catch (error) {
       const message = error instanceof Error ? error.message : undefined
       const toastDetail = message ? `: ${message}` : ''
       toast.error(`Failed to update API access privileges for ${table.name}${toastDetail}`)
+      return { hasError: true }
     }
   }
 
@@ -782,7 +795,7 @@ export const SidePanelEditor = ({
       } else if (action === 'update' && targetTable) {
         toastId = toast.loading(`Updating table: ${targetTable.name}...`)
 
-        const { table, hasError } = await updateTable({
+        const { table, hasError, hasChanges, columnCountChanged } = await updateTable({
           projectRef: project?.ref!,
           connectionString: project?.connectionString,
           toastId,
@@ -798,14 +811,26 @@ export const SidePanelEditor = ({
         if (table === undefined) {
           return toast.error('Failed to update table')
         }
+        let realtimeResult = { didChange: false, hasError: false }
+        let apiAccessResult = { hasError: false }
         if (isTableLike(table)) {
-          await updateTableRealtime(table, isRealtimeEnabled)
+          realtimeResult = await updateTableRealtime(table, isRealtimeEnabled)
           const privilegesToSet = apiAccessToggleHandler.data?.schemaExposed
             ? apiAccessToggleHandler.data.privileges
             : undefined
           if (privilegesToSet) {
-            await updateTableApiAccess(table, privilegesToSet)
+            apiAccessResult = await updateTableApiAccess(table, privilegesToSet)
           }
+        }
+
+        const didUpdateTable = hasChanges || realtimeResult.didChange
+        const didFail = hasError || realtimeResult.hasError || apiAccessResult.hasError
+        if (didUpdateTable && !didFail) {
+          track(
+            'table_updated',
+            { columnCountChanged },
+            project?.ref ? { project: project.ref } : undefined
+          )
         }
 
         if (hasError) {

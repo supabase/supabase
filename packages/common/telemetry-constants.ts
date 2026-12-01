@@ -3486,12 +3486,13 @@ export interface TableColumnCreatedEvent {
 }
 
 /**
- * User updated an existing column from the column side panel. Fires after the column and its
- * foreign keys are saved. Column changes made while editing a table in the table side panel
- * count toward `table_updated` instead.
+ * User updated an existing column from the column side panel. Fires once at least one column,
+ * primary key, or foreign key change succeeds; no-op saves with nothing changed are skipped.
+ * Column changes made while editing a table in the table side panel count toward `table_updated`
+ * instead.
  *
  * @group Events
- * @source Column side panel (ColumnEditor) save, once the save succeeds
+ * @source Column side panel (ColumnEditor) save, once a persisted change succeeds
  * @page /project/{ref}/editor/{id}, /project/{ref}/database/tables, /project/{ref}/database/schemas
  */
 export interface TableColumnUpdatedEvent {
@@ -3506,11 +3507,12 @@ export interface TableColumnUpdatedEvent {
 }
 
 /**
- * User saved changes to an existing table from the table side panel. Not sent when any column
- * change in the same save fails.
+ * User saved changes to an existing table from the table side panel. Fires once the table,
+ * column, primary key, foreign key, Realtime, and Data API updates succeed and at least one
+ * change was persisted; no-op saves and saves where any step fails are skipped.
  *
  * @group Events
- * @source Table side panel (TableEditor) save for an existing table, once the save succeeds
+ * @source Table side panel (TableEditor) save for an existing table, once a persisted change succeeds
  * @page /project/{ref}/editor/{id}, /project/{ref}/database/tables, /project/{ref}/database/schemas
  */
 export interface TableUpdatedEvent {

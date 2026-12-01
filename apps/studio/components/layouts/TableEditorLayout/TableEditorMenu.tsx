@@ -156,6 +156,14 @@ export const TableEditorMenu = () => {
     }
   }, [])
 
+  const previousSchemaRef = useRef(selectedSchema)
+  useEffect(() => {
+    if (previousSchemaRef.current !== selectedSchema) {
+      previousSchemaRef.current = selectedSchema
+      cancelPendingSearchTrack()
+    }
+  }, [selectedSchema, cancelPendingSearchTrack])
+
   useEffect(() => cancelPendingSearchTrack, [cancelPendingSearchTrack])
 
   const handleSelectSchema = (name: string) => {
