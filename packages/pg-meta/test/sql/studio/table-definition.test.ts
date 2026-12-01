@@ -65,3 +65,44 @@ test('getTableDefinitionSql: quotes the parent schema for an inherited table', a
     await db.cleanup()
   }
 })
+
+test('getTableDefinitionSql: keeps domain types instead of their base type', async () => {
+  const db = await createTestDatabase()
+  try {
+    await db.executeQuery(`
+      create domain public.email as text check (value ~ '@');
+      create domain public.short_code as varchar(10);
+      create schema "Dom""ains";
+      create domain "Dom""ains"."Mixed" as numeric(10,2);
+      create table public.domain_test (
+        id bigint primary key,
+        mail public.email not null,
+        code public.short_code,
+        amount "Dom""ains"."Mixed",
+        plain varchar(5)
+      );
+    `)
+
+    const [{ id }] = await db.executeQuery<{ id: number }[]>(
+      `select 'public.domain_test'::regclass::oid::int8 as id;`
+    )
+
+    const sql = getTableDefinitionSql({ id })
+    const [{ definition }] = await db.executeQuery<{ definition: string }[]>(sql)
+
+    expect(definition).toContain('mail public.email NOT NULL')
+    // the base type's length/precision must not be appended to the domain
+    expect(definition).toContain('code public.short_code NULL')
+    expect(definition).toContain('amount "Dom""ains"."Mixed" NULL')
+    expect(definition).toContain('plain character varying(5) NULL')
+
+    // the generated DDL must itself be valid, executable SQL, and keep the domain's CHECK
+    await db.executeQuery(`drop table public.domain_test;`)
+    await db.executeQuery(definition)
+    await expect(
+      db.executeQuery(`insert into public.domain_test (id, mail) values (1, 'not-an-email');`)
+    ).rejects.toThrow()
+  } finally {
+    await db.cleanup()
+  }
+})
