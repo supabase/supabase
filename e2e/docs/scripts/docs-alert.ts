@@ -53,6 +53,10 @@ const RESULTS_WORKFLOWS: Record<
 
 const VERCEL_STATUS_CONTEXT = 'Vercel – docs'
 const HISTORY_PADDING_MS = 3 * 24 * 60 * 60 * 1000
+const NEVER_CHECKED: Attribution = {
+  kind: 'none',
+  reason: 'no earlier run checked this since tracking started',
+}
 
 type WorkflowRun = ActionsRun & {
   id: number
@@ -241,7 +245,12 @@ async function attributeNew(
   }
 
   const baselines = added.map((failure) => baselineFor(failure, state))
-  const earliest = Math.min(...baselines.map((baseline) => Date.parse(baseline.startedAt)))
+  const known = baselines.filter((baseline) => baseline !== null)
+  if (known.length === 0) {
+    for (const failure of added) attributions.set(failure.key, NEVER_CHECKED)
+    return attributions
+  }
+  const earliest = Math.min(...known.map((baseline) => Date.parse(baseline.startedAt)))
   const since = new Date(earliest - HISTORY_PADDING_MS).toISOString()
   const history = await deployHistory(since)
 
@@ -258,7 +267,12 @@ async function attributeNew(
   }
 
   for (const [index, failure] of added.entries()) {
-    const range = deployedCommitsBetween(history, baselines[index].startedAt, run.run_started_at)
+    const baseline = baselines[index]
+    if (baseline === null) {
+      attributions.set(failure.key, NEVER_CHECKED)
+      continue
+    }
+    const range = deployedCommitsBetween(history, baseline.startedAt, run.run_started_at)
     if (range === null) {
       attributions.set(failure.key, {
         kind: 'none',

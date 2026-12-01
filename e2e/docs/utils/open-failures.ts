@@ -22,8 +22,8 @@ export type FailureState = {
   version: 1
   lastRun: RunRef
   open: OpenFailure[]
-  // for pages or tests that went unchecked, the last run that did check them
-  lastChecked: Record<string, RunRef>
+  // for pages or tests that went unchecked, the last run that did check them, or null if none did
+  lastChecked: Record<string, RunRef | null>
 }
 
 export type RunFailures = {
@@ -109,7 +109,10 @@ export function parseFailureState(value: unknown): FailureState | null {
       isString((failure as Record<string, unknown>).firstSeen) &&
       isAttribution((failure as Record<string, unknown>).attribution)
   )
-  if (!openValid || !Object.values(value.lastChecked).every(isRunRef)) return null
+  const checkedValid = Object.values(value.lastChecked).every(
+    (run) => run === null || isRunRef(run)
+  )
+  if (!openValid || !checkedValid) return null
   return value as FailureState
 }
 
@@ -147,21 +150,19 @@ function checkKey(failure: Failure): string {
 }
 
 export function nextLastChecked(
-  previous: Record<string, RunRef>,
+  previous: Record<string, RunRef | null>,
   unchecked: string[],
   lastRun: RunRef | null
-): Record<string, RunRef> {
-  const next: Record<string, RunRef> = {}
-  for (const key of unchecked) {
-    const checkedBy = previous[key] ?? lastRun
-    if (checkedBy) next[key] = checkedBy
-  }
+): Record<string, RunRef | null> {
+  const next: Record<string, RunRef | null> = {}
+  for (const key of unchecked) next[key] = key in previous ? previous[key] : lastRun
   return next
 }
 
-// The last run that checked this failure and didn't find it
-export function baselineFor(failure: Failure, state: FailureState): RunRef {
-  return state.lastChecked[checkKey(failure)] ?? state.lastRun
+// The last run that checked this failure and didn't find it, or null when no run has checked it
+export function baselineFor(failure: Failure, state: FailureState): RunRef | null {
+  const key = checkKey(failure)
+  return key in state.lastChecked ? state.lastChecked[key] : state.lastRun
 }
 
 export function attribute(range: Commit[], matching: Commit[] | null): Attribution {

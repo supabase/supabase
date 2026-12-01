@@ -339,3 +339,17 @@ test('escapes the workflow name in the crash alert', () => {
   }
   assert.match(section.text.text, /^\*Docs &lt;scan&gt;\* failed before it reported any results/)
 })
+
+test('keeps a page that no run has checked without a baseline', () => {
+  const firstRun = runRef(1)
+  const afterFirst = nextLastChecked({}, ['/docs/guides/a'], null)
+  const afterSecond = nextLastChecked(afterFirst, ['/docs/guides/a'], firstRun)
+  const state: FailureState = { version: 1, lastRun: runRef(2), open: [], lastChecked: afterSecond }
+
+  assert.deepEqual(afterSecond, { '/docs/guides/a': null })
+  assert.equal(
+    baselineFor({ key: '/docs/guides/a: heading-order', page: '/docs/guides/a' }, state),
+    null
+  )
+  assert.ok(parseFailureState(state))
+})
