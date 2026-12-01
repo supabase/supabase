@@ -23,7 +23,6 @@ export const HOSTED_SUPPORTED_API_URLS = [
   '/status-page',
   '/api/integrations/stripe-sync',
   '/content/graphql',
-  '/parse-query',
   '/scoped-access-token-permissions',
 ]
 

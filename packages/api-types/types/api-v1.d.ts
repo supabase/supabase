@@ -4122,7 +4122,7 @@ export interface components {
         code: 'entitlement_required'
         /** @description Entitlement feature key that failed the check */
         feature: string
-        /** @description Billing page URL for the organization, present when the org is resolvable */
+        /** @description Dashboard URL where the feature can be unlocked: the organization billing page, or the project add-ons page when a per-project add-on is missing. Present when the organization or project is resolvable */
         upgrade_url?: string
       }
       /** @description Human-readable explanation of the plan gate */
@@ -5210,9 +5210,26 @@ export interface components {
      *       "clone": "RUNNING",
      *       "configure": "RUNNING",
      *       "migrate": "RUNNING",
-     *       "deploy": "CREATED"
+     *       "deploy": "CREATED",
+     *       "api_errors": [
+     *         {
+     *           "step": "configure",
+     *           "method": "PUT",
+     *           "path": "/v1/projects/abcdefghijklmnopqrst/config/auth",
+     *           "status_code": 503
+     *         }
+     *       ]
      *     } */
     UpdateRunStatusBody: {
+      /** @description Management API errors of the run so far. For each step whose status is in the request, these replace its stored errors, or clear them if none are listed. Errors of a step without a status in the request are ignored. */
+      api_errors?: {
+        method: string
+        path: string
+        /** @description HTTP status code of the response, or 0 if the request timed out */
+        status_code: number
+        /** @enum {string} */
+        step: 'clone' | 'pull' | 'health' | 'configure' | 'migrate' | 'seed' | 'deploy'
+      }[]
       /** @enum {string} */
       clone?: 'CREATED' | 'DEAD' | 'EXITED' | 'PAUSED' | 'REMOVING' | 'RESTARTING' | 'RUNNING'
       /** @enum {string} */
@@ -11163,6 +11180,15 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description The project does not have the PITR add-on, or the request cannot be fulfilled */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanGateErrorBody']
+        }
       }
       /** @description Unauthorized */
       401: {

@@ -3,6 +3,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  Link,
   Outlet,
   RouterProvider,
   useParams,
@@ -12,7 +13,6 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useMemo } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import Link from '@/compat/next/link'
 import { useSyncFiltersToUrl } from '@/components/grid/hooks/useFilterLifeCycle'
 import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
 import { parseSearch, stringifySearch } from '@/lib/router-search-params'
@@ -54,9 +54,25 @@ function TablePage() {
     <TableEditorTableStateContext.Provider value={state}>
       <FilterSync key={id} />
       <output data-testid="table">{id}</output>
-      <Link href="/project/default/editor/17607?schema=public&extra=kept#selection">Table B</Link>
-      <Link href="/project/default/editor/17489?schema=public&extra=kept#selection">Table A</Link>
-      <Link href="/project/default/storage">Storage</Link>
+      <Link
+        to="/project/$ref/editor/$id"
+        params={{ ref: 'default', id: '17607' }}
+        search={{ schema: 'public', extra: 'kept' }}
+        hash="selection"
+      >
+        Table B
+      </Link>
+      <Link
+        to="/project/$ref/editor/$id"
+        params={{ ref: 'default', id: '17489' }}
+        search={{ schema: 'public', extra: 'kept' }}
+        hash="selection"
+      >
+        Table A
+      </Link>
+      <Link to="/project/$ref/storage" params={{ ref: 'default' }}>
+        Storage
+      </Link>
       <button
         tabIndex={0}
         onClick={() => state.setFilters([{ column: 'id', operator: '=', value: '1' }])}

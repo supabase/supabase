@@ -11,8 +11,6 @@ export const FEDERATED_SECTIONS = [
   'deployment/ci',
 ] as const
 
-export const MAX_SCOPED_PAGES = 20
-
 const GUIDES_PREFIX = 'apps/docs/content/guides/'
 const PARTIALS_PREFIX = 'apps/docs/content/_partials/'
 const DOCS_GUIDES_URL_PREFIX = '/docs/guides/'
@@ -72,7 +70,6 @@ async function assertFederatedSectionsInSync(repoRoot: string): Promise<void> {
 export type ResolveDocsScopeOptions = {
   changedFiles: string[]
   repoRoot: string
-  maxPages?: number
 }
 
 export type ResolveDocsScopeResult = {
@@ -237,7 +234,6 @@ export async function resolveDocsScope(
 ): Promise<ResolveDocsScopeResult> {
   await assertFederatedSectionsInSync(options.repoRoot)
 
-  const maxPages = options.maxPages ?? MAX_SCOPED_PAGES
   const pages = new Set<string>()
   const requiredPages = new Set<string>()
   const changedPartials: string[] = []
@@ -270,13 +266,9 @@ export async function resolveDocsScope(
     }
   }
 
-  const selectedRequiredPages = [...requiredPages].sort().slice(0, maxPages)
-  const remainingSlots = Math.max(0, maxPages - selectedRequiredPages.length)
-  const selectedPages = [...pages]
-    .filter((page) => !requiredPages.has(page) && !NAV_DISABLED_PAGES.has(page))
+  const sorted = [...new Set([...requiredPages, ...pages])]
+    .filter((page) => !NAV_DISABLED_PAGES.has(page))
     .sort()
-    .slice(0, remainingSlots)
-  const sorted = [...selectedRequiredPages, ...selectedPages].sort()
 
   return {
     pages: sorted,

@@ -441,6 +441,16 @@ describe('NewScopedTokenSheet', () => {
       scrollIntoView.mockRestore()
     }
   })
+
+  test('clears the organization picked on Project scope when switching to Organization scope', async () => {
+    await openSheet()
+    await enterName()
+    await selectOption('Organization', 'Acme Production')
+    await selectOrganizationScope()
+    await clickReview()
+    expect(await screen.findByText('Please select an organization to continue.'))
+  })
+
   test('creates the token when scope is Organization', async () => {
     await openSheet()
     await enterName()
