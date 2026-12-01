@@ -32,42 +32,28 @@ jobs:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_DOCS_WEBHOOK_URL }}
           WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
           WORKFLOW_URL: ${{ github.event.workflow_run.html_url }}
-          COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
-          COMMIT_MESSAGE: ${{ github.event.workflow_run.head_commit.message }}
-          COMMIT_AUTHOR: ${{ github.event.workflow_run.head_commit.author.name }}
-          REPO_URL: https://github.com/${{ github.repository }}
           TRIGGER: ${{ github.event.workflow_run.event }}
         run: |
-          SHORT_SHA="${COMMIT_SHA:0:7}"
-          FIRST_LINE=$(echo "$COMMIT_MESSAGE" | head -1)
-
-          # only a push run tests the head commit, so scheduled and manual runs don't name it
           PAYLOAD=$(jq -n \
             --arg workflow_name "$WORKFLOW_NAME" \
             --arg workflow_url "$WORKFLOW_URL" \
-            --arg commit_sha "$COMMIT_SHA" \
-            --arg short_sha "$SHORT_SHA" \
-            --arg commit_msg "$FIRST_LINE" \
-            --arg author "$COMMIT_AUTHOR" \
-            --arg repo_url "$REPO_URL" \
             --arg trigger "$TRIGGER" \
-            '($trigger == "push") as $push
-            | (if $trigger == "schedule" then "scheduled run" elif $trigger == "workflow_dispatch" then "manual run" else "\($trigger) run" end) as $run
+            '(if $trigger == "push" then "push to master" elif $trigger == "schedule" then "scheduled run" elif $trigger == "workflow_dispatch" then "manual run" else "\($trigger) run" end) as $run
             | {
-              text: (if $push then ":rotating_light: \($workflow_name) failed on master" else ":rotating_light: \($workflow_name) failed on a \($run)" end),
+              text: ":rotating_light: \($workflow_name) failed on a \($run)",
               blocks: [
                 {
                   type: "header",
                   text: {
                     type: "plain_text",
-                    text: (if $push then ":rotating_light: master is broken" else ":rotating_light: \($run) failed" end)
+                    text: ":rotating_light: \($workflow_name) failed"
                   }
                 },
                 {
                   type: "section",
                   text: {
                     type: "mrkdwn",
-                    text: ("*Workflow:* <\($workflow_url)|\($workflow_name)>" + (if $push then "\n*Commit:* <\($repo_url)/commit/\($commit_sha)|\($short_sha)> \($commit_msg)\n*Author:* \($author)" else "" end))
+                    text: "*Workflow:* <\($workflow_url)|\($workflow_name)> (\($run))"
                   }
                 }
               ]
