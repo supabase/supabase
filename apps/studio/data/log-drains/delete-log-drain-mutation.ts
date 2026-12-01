@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
+import { subscriptionKeys } from '../subscriptions/keys'
 import { logDrainsKeys } from './keys'
 import { del, handleError } from '@/data/fetchers'
 import type { StudioError } from '@/lib/errors/studio-errors'
@@ -37,8 +38,10 @@ export const useDeleteLogDrainMutation = ({
     mutationFn: (vars) => deleteLogDrain(vars),
     async onSuccess(data, variables, context) {
       const { projectRef } = variables
-
-      await queryClient.invalidateQueries({ queryKey: logDrainsKeys.list(projectRef) })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: logDrainsKeys.list(projectRef) }),
+        queryClient.invalidateQueries({ queryKey: subscriptionKeys.addons(projectRef) }),
+      ])
 
       await onSuccess?.(data, variables, context)
     },
