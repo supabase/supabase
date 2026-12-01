@@ -346,6 +346,11 @@ describe('UnifiedLogs', () => {
       expect(sql).toContain("log_attributes['function_id'] IN ('fn-123')")
       expect(sql).toContain("source = 'function_logs'")
     }
+
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: 'Last 60 minutes' }))
+    await user.click(await screen.findByText('Last 3 hours'))
+    expect(await screen.findByRole('button', { name: 'Last 3 hours' })).toBeVisible()
   })
 
   it('removes unavailable builtins from function URLs while preserving attributes and resource scope', async () => {

@@ -427,7 +427,6 @@ const LOG_TYPE_QUERIES: Record<string, () => SafeLogSqlFragment> = {
 
 /**
  * Combine the requested log sources to create the unified logs CTE.
- * Defaults to postgres + postgrest on first load to reduce query cost.
  */
 export const getUnifiedLogsCTE = (
   logTypes: string[] = [...DEFAULT_LOG_TYPES]

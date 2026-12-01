@@ -407,8 +407,8 @@ const buildBaseWhere = (
     } else if (grouped.pipeline_id) {
       parts.push(safeSql`source = 'etl_replication_logs'`)
     } else if (!search.scope && !userFilterValue(search)) {
-      // Skip the default (postgres|edge) source restriction while the user filter is
-      // active — the user clause governs which sources are eligible (auth + postgres),
+      // Skip the default source restriction while the user filter is
+      // active — the user clause governs which sources are eligible (auth + API gateway),
       // and the default would otherwise exclude auth_logs, the primary attributable source.
       parts.push(logTypeWhereCondition([...DEFAULT_LOG_TYPES]))
     }

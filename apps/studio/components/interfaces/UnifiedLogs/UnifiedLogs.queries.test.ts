@@ -42,11 +42,12 @@ const withUser = (user: string, ...entries: string[]) =>
 
 describe('UnifiedLogs.queries (OTEL flat)', () => {
   describe('getUnifiedLogsQuery', () => {
-    it('defaults to postgres + edge log types when none specified', () => {
+    it('includes Edge Function invocations alongside Postgres and API Gateway by default', () => {
       const sql = getUnifiedLogsQuery(baseSearch)
       const where = sql.split(/\bWHERE\b/)[1] ?? ''
       expect(where).toContain(`source = 'postgres_logs'`)
       expect(where).toContain(`source = 'edge_logs'`)
+      expect(where).toContain(`source = 'function_edge_logs'`)
       expect(where).not.toContain(`source = 'postgrest_logs'`)
     })
 
@@ -418,7 +419,7 @@ describe('UnifiedLogs.queries (OTEL flat)', () => {
   })
 
   describe('user filter', () => {
-    it('restricts to auth_logs/edge_logs and skips the default postgres+edge restriction', () => {
+    it('restricts to auth_logs/edge_logs and skips the default source restriction', () => {
       const sql = getUnifiedLogsQuery(withUser('user-123'))
       const where = sql.split(/\bWHERE\b/)[1] ?? ''
       expect(where).toContain(
@@ -427,9 +428,7 @@ describe('UnifiedLogs.queries (OTEL flat)', () => {
       expect(where).toContain(
         `(source = 'edge_logs' AND log_attributes['request.sb.jwt.authorization.payload.subject'] = 'user-123')`
       )
-      // The unfiltered default (edge_logs OR postgres_logs) would incorrectly exclude
-      // auth_logs, the primary attributable source, so it must not appear here.
-      expect(where).not.toContain(`(source = 'edge_logs') OR (source = 'postgres_logs')`)
+      expect(where).not.toContain(`source = 'function_edge_logs'`)
     })
 
     it('does not restrict sources when the user filter is inactive', () => {
@@ -501,13 +500,12 @@ describe('UnifiedLogs.queries.bq', () => {
   })
 
   // Keys failing the quotedIdent regex (`[A-Za-z_][A-Za-z0-9_]*`) drop the predicate entirely.
-  it.each([
-    ['foo; DROP TABLE x:eq:y', ['DROP TABLE', 'foo;']],
-    ['level OR id IS NOT NULL:eq:anything', ['IS NOT NULL', 'level OR']],
-  ])('rejects the non-identifier key in %s', (filter, forbidden) => {
-    const sql = getUnifiedLogsQueryBQ(withFilters(filter))
-    for (const fragment of forbidden) expect(sql).not.toContain(fragment)
-  })
+  it.each(['foo; DROP TABLE x:eq:y', 'level OR id IS NOT NULL:eq:anything'])(
+    'drops the invalid filter key in %s',
+    (filter) => {
+      expect(getUnifiedLogsQueryBQ(withFilters(filter))).toBe(getUnifiedLogsQueryBQ(baseSearch))
+    }
+  )
 
   it('escapes injection attempts in filter values via analyticsLiteral', () => {
     const sql = getUnifiedLogsQueryBQ(withFilters("method:eq:GET' OR '1'='1"))
@@ -678,6 +676,7 @@ describe('resource-scoped logs', () => {
       const sql = getUnifiedLogsQueryBQ(baseSearch)
       expect(sql).toContain('from postgres_logs')
       expect(sql).toContain('from edge_logs')
+      expect(sql).toContain('from function_edge_logs')
       expect(sql).not.toContain('function_id')
     })
   })

@@ -94,6 +94,7 @@ import { LEVELS } from '@/components/ui/DataTable/DataTable.constants'
 import { Option } from '@/components/ui/DataTable/DataTable.types'
 import { arrSome, inDateRange } from '@/components/ui/DataTable/DataTable.utils'
 import { DataTableFilterControlsDrawer } from '@/components/ui/DataTable/DataTableFilters/DataTableFilterControlsDrawer'
+import { DataTableFilterTimerange } from '@/components/ui/DataTable/DataTableFilters/DataTableFilterTimerange'
 import { DataTableSideBarLayout } from '@/components/ui/DataTable/DataTableSideBarLayout'
 import { DataTableViewOptions } from '@/components/ui/DataTable/DataTableViewOptions'
 import { FilterSideBar } from '@/components/ui/DataTable/FilterSideBar'
@@ -938,6 +939,15 @@ export const UnifiedLogs = ({
                             </DrawerContent>
                           </Drawer>
                         )}
+                      </div>
+                    )}
+                    {!hasFilterSideBar && isOfferedFilter('date', offeredFilters) && (
+                      <div>
+                        <DataTableFilterTimerange
+                          label="Time range"
+                          value="date"
+                          type="timerange"
+                        />
                       </div>
                     )}
                     <RefreshButton
