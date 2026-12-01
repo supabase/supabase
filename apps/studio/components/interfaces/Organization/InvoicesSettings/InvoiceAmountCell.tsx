@@ -1,6 +1,6 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
-import type { InvoiceAmounts, InvoiceExtras } from './InvoicesSettings.utils'
+import type { InvoiceAmounts } from './InvoicesSettings.utils'
 import { formatCurrency } from '@/lib/helpers'
 
 const formatCents = (cents: number) => formatCurrency(cents / 100)
@@ -33,12 +33,10 @@ const BreakdownLine = ({
 
 interface InvoiceAmountCellProps {
   amounts: InvoiceAmounts
-  extras?: InvoiceExtras
 }
 
-export const InvoiceAmountCell = ({ amounts, extras = {} }: InvoiceAmountCellProps) => {
-  const { subtotalCents, taxCents, creditsAppliedCents, prepaidCreditsAppliedCents, totalCents } =
-    amounts
+export const InvoiceAmountCell = ({ amounts }: InvoiceAmountCellProps) => {
+  const { subtotalCents, taxCents, prepaidCreditsAppliedCents, totalCents } = amounts
 
   if (!amounts.hasAdjustments) {
     return <p className="tabular-nums text-right">{formatCents(totalCents)}</p>
@@ -71,17 +69,6 @@ export const InvoiceAmountCell = ({ amounts, extras = {} }: InvoiceAmountCellPro
               />
             )}
             {taxCents > 0 && <BreakdownLine label="Tax" value={`+${formatCents(taxCents)}`} />}
-            {creditsAppliedCents > 0 && (
-              <BreakdownLine
-                label="Credits applied"
-                value={`−${formatCents(creditsAppliedCents)}`}
-                helper={
-                  extras.creditsReason
-                    ? `${extras.creditsReason}. Reduces what you owe; not charged.`
-                    : 'Reduces what you owe; not charged.'
-                }
-              />
-            )}
             <div role="separator" className="border-t border-default" />
             <BreakdownLine emphasized label="Invoice total" value={formatCents(totalCents)} />
           </div>

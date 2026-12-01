@@ -16,31 +16,20 @@ export type InvoicePaymentPart = {
 export type InvoiceAmounts = {
   subtotalCents: number
   taxCents: number
-  creditsAppliedCents: number
   prepaidCreditsAppliedCents: number
   totalCents: number
   hasAdjustments: boolean
 }
 
 /**
- * Backend gap: the `credits_applied` reason is not on the invoice response yet, so it is an
- * optional extra that callers can supply once exposed.
- */
-export type InvoiceExtras = {
-  creditsReason?: string
-}
-
-/**
- * Prepaid credits reduce the invoice before tax (`total_cents`), while regular credits are applied
- * after tax, so `amount_due = total_cents + tax - credits`. Tax is derived from that identity
- * because the invoice response has no tax field.
+ * Prepaid credits reduce the invoice before tax (`total_cents`). Tax is derived as the difference
+ * between `amount_due` and `total_cents`, because the invoice response has no tax field.
  */
 export const getInvoiceAmounts = (invoice: Invoice): InvoiceAmounts => {
-  const creditsAppliedCents = invoice.credit_notes_applied_cents ?? 0
   const prepaidCreditsAppliedCents = invoice.prepaid_credits_applied_cents ?? 0
   const totalCents = invoice.amount_due
 
-  const taxCents = Math.max(0, Math.round(totalCents - invoice.total_cents + creditsAppliedCents))
+  const taxCents = Math.max(0, Math.round(totalCents - invoice.total_cents))
   // Prepaid-covered invoices can arrive with a zero or negative subtotal even though credits were
   // drawn, so keep the breakdown reconciled: subtotal - prepaid = pre-tax total.
   const subtotalCents = Math.max(invoice.subtotal, invoice.total_cents + prepaidCreditsAppliedCents)
@@ -48,10 +37,9 @@ export const getInvoiceAmounts = (invoice: Invoice): InvoiceAmounts => {
   return {
     subtotalCents,
     taxCents,
-    creditsAppliedCents,
     prepaidCreditsAppliedCents,
     totalCents,
-    hasAdjustments: creditsAppliedCents > 0 || prepaidCreditsAppliedCents > 0,
+    hasAdjustments: prepaidCreditsAppliedCents > 0,
   }
 }
 

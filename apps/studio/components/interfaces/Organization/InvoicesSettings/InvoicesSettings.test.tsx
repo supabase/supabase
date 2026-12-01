@@ -206,29 +206,12 @@ describe('InvoicesSettings', () => {
       expect(screen.getByText('$0.00')).toBeInTheDocument()
     })
 
-    it('strikes the subtotal when credits are applied with a card', () => {
-      renderInvoice(
-        createMockInvoice({
-          subtotal: 5000,
-          credit_notes_applied_cents: 1000,
-          amount_due: 4000,
-          total_cents: 5000,
-          payment_details: card,
-        })
-      )
-
-      expect(screen.getByText('$50.00')).toHaveClass('line-through')
-      expect(screen.getByText('$40.00').closest('[tabindex="0"]')).toBeInTheDocument()
-      expect(screen.getByText('Paid with Visa ending in 4242')).toBeInTheDocument()
-    })
-
-    it('lists each source with its amount for credits plus prepaid plus card', () => {
+    it('lists each source with its amount for prepaid plus card', () => {
       renderInvoice(
         createMockInvoice({
           subtotal: 10000,
-          credit_notes_applied_cents: 2000,
           prepaid_credits_applied_cents: 3000,
-          amount_due: 5000,
+          amount_due: 7000,
           total_cents: 7000,
           payment_details: card,
         })
@@ -236,7 +219,7 @@ describe('InvoicesSettings', () => {
 
       expect(screen.getByText('Paid with Visa ending in 4242')).toBeInTheDocument()
       expect(screen.getByText('Paid with prepaid credits')).toBeInTheDocument()
-      expect(screen.getByText('$50.00 charged')).toBeInTheDocument()
+      expect(screen.getByText('$70.00 charged')).toBeInTheDocument()
       expect(screen.getByText('$30.00 applied')).toBeInTheDocument()
     })
 
@@ -248,15 +231,15 @@ describe('InvoicesSettings', () => {
     })
   })
 
-  it('shows tax and post-tax credits in the amount breakdown', async () => {
+  it('shows prepaid credits and tax in the amount breakdown', async () => {
     mockInvoicesCountQuery.mockReturnValue({ data: 1, isError: false })
     mockInvoicesQuery.mockReturnValue({
       data: [
         createMockInvoice({
           subtotal: 50000,
-          credit_notes_applied_cents: 10000,
-          amount_due: 44500,
-          total_cents: 50000,
+          prepaid_credits_applied_cents: 10000,
+          amount_due: 43600,
+          total_cents: 40000,
           payment_details: null,
         }),
       ],
@@ -270,10 +253,10 @@ describe('InvoicesSettings', () => {
     await userEvent.tab()
     await userEvent.tab()
 
-    const trigger = screen.getByText('$445.00').closest('[tabindex="0"]') as HTMLElement
+    const trigger = screen.getByText('$436.00').closest('[tabindex="0"]') as HTMLElement
     trigger.focus()
 
-    expect((await screen.findAllByText('+$45.00')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('+$36.00')).length).toBeGreaterThan(0)
     expect((await screen.findAllByText('−$100.00')).length).toBeGreaterThan(0)
   })
 })
