@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
-import { MoreVerticalIcon, RotateCcwIcon, Trash2Icon } from 'lucide-react'
+import { CopyIcon, MoreVerticalIcon, RotateCcwIcon, Trash2Icon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -12,6 +12,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
   Tooltip,
   TooltipContent,
@@ -22,6 +25,7 @@ import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { BroomSparklesIcon } from '../BroomSparklesIcon'
+import { URL_EXPIRY_DURATION } from '../Storage.constants'
 import type { BucketVersioningState, ExpirationMode } from '../StorageVersioning.constants'
 import { computeVersionFate, type VersionFate } from './VersionHistory.utils'
 import { VersionHistoryPolicyRow } from './VersionHistoryPolicyRow'
@@ -143,6 +147,8 @@ interface VersionActionsMenuProps {
   fate?: VersionFate
   isRestoring: boolean
   onRestore: () => void
+  onCopyUrl: (versionId: string, expiresIn: number) => void
+  onCustomExpiry: (versionId: string) => void
   onDelete: () => void
 }
 
@@ -151,6 +157,8 @@ const VersionActionsMenu = ({
   fate,
   isRestoring,
   onRestore,
+  onCopyUrl,
+  onCustomExpiry,
   onDelete,
 }: VersionActionsMenuProps) => {
   const label = shortVersion(version.versionId)
@@ -178,6 +186,32 @@ const VersionActionsMenu = ({
               <RotateCcwIcon size={14} />
               Restore as current
             </DropdownMenuItem>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger className="gap-x-2">
+                <CopyIcon size={14} />
+                Get URL
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuItem
+                  onClick={() => onCopyUrl(version.versionId, URL_EXPIRY_DURATION.WEEK)}
+                >
+                  Expire in 1 week
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => onCopyUrl(version.versionId, URL_EXPIRY_DURATION.MONTH)}
+                >
+                  Expire in 1 month
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => onCopyUrl(version.versionId, URL_EXPIRY_DURATION.YEAR)}
+                >
+                  Expire in 1 year
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onCustomExpiry(version.versionId)}>
+                  Custom expiry
+                </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
             <DropdownMenuSeparator />
           </>
         )}
@@ -211,6 +245,8 @@ interface VersionHistoryProps {
   onPreview?: (version: ObjectVersion) => void
   clearPreview: () => void
   onEditBucket: () => void
+  onCopyVersionUrl: (versionId: string, expiresIn: number) => void
+  onCustomVersionExpiry: (versionId: string) => void
 }
 
 export const VersionHistory = ({
@@ -227,6 +263,8 @@ export const VersionHistory = ({
   onPreview,
   clearPreview,
   onEditBucket,
+  onCopyVersionUrl,
+  onCustomVersionExpiry,
 }: VersionHistoryProps) => {
   const {
     data: versions,
@@ -398,6 +436,8 @@ export const VersionHistory = ({
                   fate={fateByVersionId.get(version.versionId)}
                   isRestoring={isRestoring}
                   onRestore={() => handleRestore(version)}
+                  onCopyUrl={(versionId, expiresIn) => onCopyVersionUrl(versionId, expiresIn)}
+                  onCustomExpiry={onCustomVersionExpiry}
                   onDelete={() => setVersionToDelete(version)}
                 />
               </li>
