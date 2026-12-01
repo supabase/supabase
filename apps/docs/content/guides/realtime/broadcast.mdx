@@ -1184,7 +1184,7 @@ Pass `persist` to `send()`:
 - `persist: true` keeps the message available for replay for the maximum `ttl`.
 - `persist: { ttl }` keeps the message available for replay for `ttl` seconds, from 1 to 259200 (72 hours).
 
-Set `ack: true` to learn whether Realtime stored the message. Without `ack`, Realtime stores it in the background and doesn't report failures.
+When the channel sets `broadcast: { ack: true }`, `send()` waits until Realtime writes the message and resolves to `'ok'` or to an error code. When `ack` is `false`, `send()` resolves to `'ok'` sooner, without waiting for the write, and Realtime stores the message in the background. See [Acknowledge messages](#acknowledge-messages).
 
 {/* prettier-ignore */}
 ```js
@@ -1209,7 +1209,7 @@ channel.subscribe(async (status) => {
     payload: { text: 'Hello' },
     persist: true,
   })
-  console.log(result) // 'ok' when delivered and stored
+  console.log(result) // 'ok', or an error code
 
   // Keep available for replay for one hour
   await channel.send({
@@ -1221,7 +1221,7 @@ channel.subscribe(async (status) => {
 })
 ```
 
-With `ack: true`, `send()` resolves to `'ok'` when Realtime delivered and stored the message. Otherwise it resolves to an error code, such as `persistence_unauthorized` when the sender doesn't pass a `persistence` policy. For every code, see [Broadcast errors](/docs/guides/realtime/protocol#broadcast-errors).
+For example, `send()` resolves to `persistence_unauthorized` when no policy allows the `persistence` extension for the sender. For every code, see [Broadcast errors](/docs/guides/realtime/protocol#broadcast-errors).
 
 `send()` also resolves to `'error'` and sends nothing when the channel is public, or before the channel is subscribed.
 
