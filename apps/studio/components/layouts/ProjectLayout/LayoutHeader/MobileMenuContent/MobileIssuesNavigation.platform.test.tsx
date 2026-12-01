@@ -20,8 +20,6 @@ import { createTestRouter, customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
-vi.mock('next/link', async () => await import('@/compat/next/link'))
-
 mockAnimationsApi()
 
 const lint: Lint = {

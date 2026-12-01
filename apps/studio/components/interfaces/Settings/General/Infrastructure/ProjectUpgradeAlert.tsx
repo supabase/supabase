@@ -2,7 +2,6 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import { AlertCircleIcon, AlertTriangleIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -187,13 +186,13 @@ export const ProjectUpgradeAlert = () => {
 
                           <div>
                             <Button size="tiny" asChild>
-                              <Link
+                              <a
                                 href={`${DOCS_URL}/guides/platform/migrating-and-upgrading-projects#caveats`}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noreferrer noopener"
                               >
                                 View docs
-                              </Link>
+                              </a>
                             </Button>
                           </div>
                         </AlertDescription>
@@ -229,13 +228,13 @@ export const ProjectUpgradeAlert = () => {
                           </div>
                           <div>
                             <Button size="tiny" asChild>
-                              <Link
+                              <a
                                 href={`${DOCS_URL}/guides/platform/migrating-and-upgrading-projects#caveats`}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noreferrer noopener"
                               >
                                 View docs
-                              </Link>
+                              </a>
                             </Button>
                           </div>
                         </AlertDescription>

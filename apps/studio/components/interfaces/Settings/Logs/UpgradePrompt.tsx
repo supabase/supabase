@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import {
   Button,
   Card,
@@ -88,7 +88,9 @@ const UpgradePrompt: React.FC<Props> = ({
           <Button onClick={() => setShowUpgradePrompt(false)}>Close</Button>
           <Button variant="primary" asChild size="tiny">
             <Link
-              href={`/org/${organization?.slug}/billing?panel=subscriptionPlan&source=${source}`}
+              to="/org/$slug/billing"
+              params={{ slug: organization?.slug ?? '_' }}
+              search={{ panel: 'subscriptionPlan', source }}
             >
               Upgrade
             </Link>

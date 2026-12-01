@@ -1,10 +1,11 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ArrowUpRightIcon, BookOpenIcon, LayoutGridIcon, PlusSquareIcon } from 'lucide-react'
-import Link from 'next/link'
 import { cn } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { useInstalledIntegrations } from '@/components/interfaces/Integrations/Landing/useInstalledIntegrations'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { DOCS_URL } from '@/lib/constants'
 
@@ -21,7 +22,7 @@ interface SidebarLinkProps {
 }
 
 const SidebarLink = ({ href, active, icon, label, count, className }: SidebarLinkProps) => (
-  <Link
+  <DynamicLink
     href={href}
     className={cn(
       'flex items-center justify-between rounded px-3 py-1 text-sm',
@@ -37,7 +38,7 @@ const SidebarLink = ({ href, active, icon, label, count, className }: SidebarLin
     {count !== undefined && (
       <span className="font-mono text-xs text-foreground-lighter">{count}</span>
     )}
-  </Link>
+  </DynamicLink>
 )
 
 const HELP_LINKS: Array<{ icon: React.ReactNode; label: string; href: string }> = [
@@ -88,7 +89,8 @@ export const MarketplaceProductMenu = () => {
             return (
               <Link
                 key={integration.id}
-                href={`${baseHref}/${integration.id}/overview`}
+                to="/project/$ref/integrations/$id/$pageId"
+                params={{ ref: ref ?? '_', id: integration.id, pageId: 'overview' }}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
                   'flex items-center gap-2 rounded px-3 py-1 text-sm',
