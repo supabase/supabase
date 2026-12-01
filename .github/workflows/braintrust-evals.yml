@@ -92,5 +92,5 @@ jobs:
         with:
           api_key: ${{ secrets.BRAINTRUST_API_KEY }}
           runtime: node
-          package_manager: pnpm
+          package_manager: npm # npx uses the CLI installed in apps/studio by pnpm.
           root: apps/studio
