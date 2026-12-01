@@ -110,9 +110,13 @@
       "dependsOn": ["build:markdown"],
       "outputs": ["public/docs.tar.gz"],
     },
+    // Reads last-modified dates from the `last_changed` table, which the nightly
+    // last-changed workflow updates outside this repo's inputs. Not cached, so a cache
+    // hit can't restore a sitemap with stale dates.
     "build:sitemap": {
       "dependsOn": ["build:federated-content", "codegen:references"],
-      "inputs": ["$TURBO_DEFAULT$", { "mode": "jit", "globs": ["content/guides/**"] }],
+      "cache": false,
+      "passThroughEnv": ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SECRET_KEY"],
       "outputs": ["public/sitemap.xml"],
     },
     "redirects:generate": {

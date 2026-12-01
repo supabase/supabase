@@ -269,7 +269,6 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
             icon: 'reference-kotlin',
             href: '/reference/kotlin' as `/${string}`,
             level: 'reference_kotlin',
-            community: true,
             enabled: sdkKotlinEnabled,
           },
         ],
@@ -829,6 +828,14 @@ export const auth: NavMenuConstant = {
           name: 'Anonymous Sign-Ins',
           url: '/guides/auth/auth-anonymous',
           enabled: allAuthProvidersEnabled,
+          items: [
+            { name: 'Overview', url: '/guides/auth/auth-anonymous' },
+            { name: 'Convert an anonymous user', url: '/guides/auth/auth-anonymous/convert' },
+            {
+              name: 'Restrict anonymous user access',
+              url: '/guides/auth/auth-anonymous/access-control',
+            },
+          ],
         },
         {
           name: 'Web3 (Ethereum or Solana)',
@@ -2029,6 +2036,10 @@ export const realtime: NavMenuConstant = {
         {
           name: 'Postgres Changes',
           url: '/guides/realtime/postgres-changes' as `/${string}`,
+        },
+        {
+          name: 'Postgres Changes filters',
+          url: '/guides/realtime/postgres-changes-filters' as `/${string}`,
         },
         { name: 'Settings', url: '/guides/realtime/settings' },
       ],
