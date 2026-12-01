@@ -38,7 +38,7 @@ it('copies the full replica ID when clicking the ID', async () => {
   const user = userEvent.setup()
   renderRow()
 
-  await user.click(screen.getByRole('button', { name: 'xyz12' }))
+  await user.click(screen.getByRole('button', { name: /Read Replica \(ID: xyz12\)/ }))
 
   await waitFor(async () => expect(await navigator.clipboard.readText()).toBe(REPLICA_ID))
 })

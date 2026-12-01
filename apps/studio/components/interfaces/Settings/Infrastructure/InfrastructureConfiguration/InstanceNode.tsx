@@ -247,28 +247,18 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
           </div>
           <div className="flex flex-col gap-y-0.5">
             <div className="flex items-center gap-x-2">
-              <p className="text-sm truncate">
-                Replica{' '}
-                {id.length > 0 && (
-                  <span>
-                    (ID:{' '}
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          type="button"
-                    tabIndex={0}
-                          className="transition hover:text-foreground-light"
-                          onClick={handleCopyId}
-                        >
-                          {formatDatabaseID(id)}
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent side="bottom">Click to copy full ID</TooltipContent>
-                    </Tooltip>
-                    )
-                  </span>
-                )}
-              </p>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    className="text-sm truncate cursor-pointer transition hover:text-foreground-light"
+                    onClick={handleCopyId}
+                  >
+                    Replica{id.length > 0 && ` (ID: ${formatDatabaseID(id)})`}
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Click to copy full ID</TooltipContent>
+              </Tooltip>
               {initStatus === ReplicaInitializationStatus.InProgress ||
               status === REPLICA_STATUS.COMING_UP ||
               status === REPLICA_STATUS.UNKNOWN ||
