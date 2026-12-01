@@ -1,5 +1,6 @@
 import Breadcrumbs from '~/components/Breadcrumbs'
 import { GuidesSidebar } from '~/components/GuidesSidebar'
+import { LayoutSwitchButton } from '~/features/DocsLayout/LayoutSwitchButton'
 import { GuideTocMenu, TocAnchorsProvider } from '~/features/docs/GuidesMdx.client'
 import { MDXRemoteBase } from '~/features/docs/MdxBase'
 import type { WithRequired } from '~/features/helpers.types'
@@ -166,7 +167,7 @@ const GuideTemplate = ({
             )}
             {children}
 
-            <footer className="mt-16 not-prose layout-v2:lg:hidden">
+            <footer className="mt-16 not-prose flex flex-col items-start gap-6 layout-v2:lg:hidden">
               <a
                 href={editHref}
                 className={cn(
@@ -182,6 +183,7 @@ const GuideTemplate = ({
                 <IconGitHubSolid size={14} aria-hidden />
                 Edit this page
               </a>
+              <LayoutSwitchButton className="self-start md:hidden layout-v2:md:inline-flex" />
             </footer>
           </article>
         </div>
