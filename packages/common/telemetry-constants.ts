@@ -1009,8 +1009,8 @@ export interface SqlEditorSnippetShareSubmittedEvent {
  * @page /project/{ref}/sql
  * @page /project/{ref}/sql/{id}
  */
-export interface SqlEditorSnippetMovedEvent {
-  action: 'sql_editor_snippet_moved'
+export interface SqlEditorSnippetFolderUpdatedEvent {
+  action: 'sql_editor_snippet_folder_updated'
   properties: {
     /** Number of snippets moved */
     snippetCount: number
@@ -5479,7 +5479,7 @@ export type TelemetryEvent =
   | SqlEditorSnippetSortUpdatedEvent
   | SqlEditorSnippetActionClickedEvent
   | SqlEditorSnippetShareSubmittedEvent
-  | SqlEditorSnippetMovedEvent
+  | SqlEditorSnippetFolderUpdatedEvent
   | EditorTabClosedEvent
   | SqlEditorAutosaveDisableClickedEvent
   | SqlEditorResultDownloadCsvClickedEvent

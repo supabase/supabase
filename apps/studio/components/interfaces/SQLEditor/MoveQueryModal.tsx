@@ -134,6 +134,12 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
         folderId = id
       }
 
+      // Computed before the moves run, so it reflects each snippet's original folder
+      const destinationFolderId = selectedId === 'root' ? null : folderId
+      const movedSnippetCount = snippets.filter(
+        (snippet) => (snippet.folder_id ?? null) !== destinationFolderId
+      ).length
+
       await Promise.all(
         snippets.map(async (snippet) => {
           let snippetContent = (snippet as SnippetWithContent)?.content
@@ -186,11 +192,13 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
         })
       )
 
-      track(
-        'sql_editor_snippet_moved',
-        { snippetCount: snippets.length, toNewFolder: selectedId === 'new-folder' },
-        { project: ref }
-      )
+      if (movedSnippetCount > 0) {
+        track(
+          'sql_editor_snippet_folder_updated',
+          { snippetCount: movedSnippetCount, toNewFolder: selectedId === 'new-folder' },
+          { project: ref }
+        )
+      }
 
       toast.success(
         `Successfully moved ${snippets.length === 1 ? `"${snippets[0].name}"` : `${snippets.length} snippets`} to ${selectedId === 'root' ? 'the root of the editor' : selectedFolder}`

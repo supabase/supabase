@@ -160,7 +160,7 @@ export const EditorTabs = ({
       const tabsToClose = editorTabIds.filter((id) => id !== tabId)
 
       closeWithConfirmation(tabsToClose, () => {
-        trackTabClosed('others')
+        if (tabsToClose.length > 0) trackTabClosed('others')
         tabs.closeTabs(tabsToClose)
         onClearDashboardHistory()
 
@@ -177,7 +177,7 @@ export const EditorTabs = ({
       const tabsToClose = openedTabs.slice(tabIdx + 1)
 
       closeWithConfirmation(tabsToClose, () => {
-        trackTabClosed('right')
+        if (tabsToClose.length > 0) trackTabClosed('right')
         tabs.closeTabs(tabsToClose)
 
         const isActiveTabClosed = tabIdx < activeTabIdx
