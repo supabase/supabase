@@ -84,7 +84,7 @@ const GuidesRightRail = ({ video, videoTitle, hideToc, editHref }: GuidesRightRa
           <GuideToc toc={toc} activeUrl={toc[activeIndex]?.url} />
         )}
       </div>
-      <LayoutSwitchButton className="mx-4 mb-3 shrink-0" />
+      <LayoutSwitchButton className="mx-3 mb-3 shrink-0 pl-2.5" />
       <footer className="shrink-0 border-t py-2 pl-6 pr-4">
         <ul className="flex flex-col">
           {showFeedback ? (
@@ -117,7 +117,8 @@ const GuidesRightRail = ({ video, videoTitle, hideToc, editHref }: GuidesRightRa
               >
                 <IconGitHubSolid
                   aria-hidden
-                  className="size-4 text-foreground-lighter group-hover:text-foreground group-focus-visible:text-foreground"
+                  size={16}
+                  className="text-foreground-lighter group-hover:text-foreground group-focus-visible:text-foreground"
                 />
                 Edit this page
               </a>
