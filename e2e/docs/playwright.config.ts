@@ -1,6 +1,10 @@
 import { defineConfig } from '@playwright/test'
 
+import { parsePagePaths } from '../shared/paths.ts'
+
 const IS_CI = !!process.env.CI
+
+const PAGE_COUNT = parsePagePaths(process.env.DOCS_E2E_PAGE_PATHS).length
 
 export default defineConfig({
   testDir: './features',
@@ -8,12 +12,11 @@ export default defineConfig({
   timeout: 60_000,
   forbidOnly: IS_CI,
   retries: IS_CI ? 2 : 0,
-  maxFailures: 3,
   expect: {
     timeout: 15_000,
   },
   fullyParallel: false,
-  workers: 1,
+  workers: PAGE_COUNT > 20 ? 3 : 1,
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3001',
     browserName: 'chromium',

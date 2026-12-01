@@ -21,6 +21,7 @@ import {
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 import { z } from 'zod'
 
+import { ResumeProjectCost } from './ResumeProjectCost'
 import { PostgresVersionSelector } from '@/components/interfaces/ProjectCreation/PostgresVersionSelector'
 import { extractPostgresVersionDetails } from '@/components/interfaces/ProjectCreation/ProjectCreation.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -35,6 +36,7 @@ import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useChe
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
+import { useTrack } from '@/lib/telemetry/track'
 
 const FormSchema = z.object({
   postgresVersionSelection: z.string(),
@@ -45,6 +47,8 @@ type ResumeProjectButtonProps = Pick<
   'className' | 'size' | 'variant'
 > & {
   label?: string
+  /** Where the button is rendered, sent with the resume telemetry event */
+  source: 'settings_general' | 'project_layout_paused'
 }
 
 export const ResumeProjectButton = ({
@@ -52,8 +56,10 @@ export const ResumeProjectButton = ({
   label = 'Resume project',
   size,
   variant = 'default',
+  source,
 }: ResumeProjectButtonProps) => {
   const router = useRouter()
+  const track = useTrack()
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
@@ -139,6 +145,8 @@ export const ResumeProjectButton = ({
       return toast.error('Unable to restore: project is required')
     }
 
+    track('project_lifecycle_action_submitted', { action: 'resume', source })
+
     if (!newProjectInternalOnlyConfiguration) {
       return restoreProject({ ref: project.ref })
     }
@@ -201,11 +209,13 @@ export const ResumeProjectButton = ({
         cancelLabel="Cancel"
       >
         <div className={cn(newProjectInternalOnlyConfiguration && 'flex flex-col gap-y-4')}>
-          <p className="text-sm">
-            {isFreePlan
-              ? 'Your project’s data will be restored to when it was initially paused.'
-              : 'Your project’s data will be restored and billing will resume based on compute size and hours active.'}
-          </p>
+          {isFreePlan ? (
+            <p className="text-sm">
+              Your project’s data will be restored to when it was initially paused.
+            </p>
+          ) : (
+            <ResumeProjectCost />
+          )}
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onConfirmRestore)}>
               {newProjectInternalOnlyConfiguration && (
