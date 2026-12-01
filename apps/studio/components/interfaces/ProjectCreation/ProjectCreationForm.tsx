@@ -49,6 +49,7 @@ import {
   GitHubRepositoryField,
   useGitHubRepositoryOptions,
 } from '@/components/interfaces/Settings/Integrations/GithubIntegration/GitHubRepositoryField'
+import { InlineLink } from '@/components/ui/InlineLink'
 import Panel from '@/components/ui/Panel'
 import { useAvailableOrioleImageVersion } from '@/data/config/project-creation-postgres-versions-query'
 import { useOverdueInvoicesQuery } from '@/data/invoices/invoices-overdue-query'
@@ -958,14 +959,9 @@ export const ProjectCreationForm = ({
               Launching a project on compute size "{instanceLabel(instanceSize)}" increases your
               monthly costs by ${additionalMonthlySpend}, independent of how actively you use it. By
               clicking "I understand", you agree to the additional costs.{' '}
-              <a
-                href={`${DOCS_URL}/guides/platform/manage-your-usage/compute`}
-                target="_blank"
-                rel="noreferrer"
-                className="underline"
-              >
+              <InlineLink href={`${DOCS_URL}/guides/platform/manage-your-usage/compute`}>
                 Compute Costs
-              </a>{' '}
+              </InlineLink>{' '}
               are non-refundable.
             </p>
           </div>

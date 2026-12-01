@@ -73,7 +73,7 @@ export const CostControl = () => {
               <a
                 href={`${DOCS_URL}/guides/platform/cost-control#spend-cap`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noreferrer noopener"
                 className="flex items-center space-x-2 opacity-50 hover:opacity-100 transition"
               >
                 <span className="text-sm">Spend cap</span>

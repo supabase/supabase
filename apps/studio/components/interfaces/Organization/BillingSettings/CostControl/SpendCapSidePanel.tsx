@@ -150,7 +150,7 @@ export const SpendCapSidePanel = () => {
             <a
               href={`${DOCS_URL}/guides/platform/cost-control#spend-cap`}
               target="_blank"
-              rel="noreferrer"
+              rel="noreferrer noopener"
             >
               About spend cap
             </a>

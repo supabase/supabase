@@ -59,7 +59,11 @@ export const AuthProvidersForm = () => {
                       hour.
                     </p>
                     <Button asChild className="w-min" icon={<ExternalLinkIcon />}>
-                      <a href={`${DOCS_URL}/guides/security/production-checklist#auth`}>
+                      <a
+                        href={`${DOCS_URL}/guides/security/production-checklist#auth`}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                      >
                         View security recommendations
                       </a>
                     </Button>

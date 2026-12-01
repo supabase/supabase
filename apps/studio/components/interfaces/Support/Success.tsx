@@ -62,7 +62,7 @@ export const Success = ({
       <div className="flex flex-wrap items-center justify-center gap-3">
         {finishAction}
         <Button asChild icon={<IconDiscord size={16} fill="var(--background-default)" />}>
-          <a href="https://discord.supabase.com/" target="_blank" rel="noreferrer">
+          <a href="https://discord.supabase.com/" target="_blank" rel="noreferrer noopener">
             Join Discord
           </a>
         </Button>

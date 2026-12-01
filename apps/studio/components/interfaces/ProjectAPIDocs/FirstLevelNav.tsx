@@ -132,7 +132,7 @@ export const FirstLevelNav = (): ReactNode => {
           <a
             href={`${DOCS_URL}/guides/graphql`}
             target="_blank"
-            rel="noreferrer"
+            rel="noreferrer noopener"
             className="justify-start!"
           >
             GraphQL guide
@@ -142,7 +142,12 @@ export const FirstLevelNav = (): ReactNode => {
 
       <div className="px-2 py-4">
         <Button block asChild variant="text" size="small" icon={<BookIcon />}>
-          <a href={`${DOCS_URL}`} target="_blank" rel="noreferrer" className="justify-start!">
+          <a
+            href={`${DOCS_URL}`}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="justify-start!"
+          >
             Documentation
           </a>
         </Button>
@@ -150,7 +155,7 @@ export const FirstLevelNav = (): ReactNode => {
           <a
             href={`${DOCS_URL}/guides/api`}
             target="_blank"
-            rel="noreferrer"
+            rel="noreferrer noopener"
             className="justify-start!"
           >
             REST guide

@@ -20,6 +20,7 @@ import { InitiateCancellationFlowButton } from './CancellationFlow'
 import { PlanUpdateSidePanel } from './PlanUpdateSidePanel'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { AlertError } from '@/components/ui/AlertError'
+import { InlineLinkClassName } from '@/components/ui/InlineLink'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
@@ -84,7 +85,7 @@ const Subscription = () => {
                 <a
                   href={COMPARE_PLANS_URL}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noreferrer noopener"
                   className="flex items-center space-x-2 opacity-50 transition hover:opacity-100"
                 >
                   <span className="text-sm">Compare plans</span>
@@ -94,7 +95,7 @@ const Subscription = () => {
                   <a
                     href={AWS_MARKETPLACE_URL}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noreferrer noopener"
                     className="flex items-center space-x-2 opacity-50 transition hover:opacity-100"
                   >
                     <span className="text-sm">AWS Marketplace</span>
@@ -184,7 +185,11 @@ const Subscription = () => {
                     >
                       <div className="[&>p]:leading-normal! prose text-sm">
                         Projects may become unresponsive when this organization exceeds its{' '}
-                        <Link to="/org/$slug/usage" params={{ slug: slug ?? '_' }}>
+                        <Link
+                          to="/org/$slug/usage"
+                          params={{ slug: slug ?? '_' }}
+                          className={InlineLinkClassName}
+                        >
                           included usage quota
                         </Link>
                         . To scale seamlessly,{' '}

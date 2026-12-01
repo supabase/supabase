@@ -100,7 +100,7 @@ const LibrarySuggestions = ({ library }: LibrarySuggestionsProps) => {
               </div>
               <div>
                 <Button asChild icon={<ExternalLinkIcon size={14} strokeWidth={1.5} />}>
-                  <a href={lib.url} target="_blank" rel="noreferrer">
+                  <a href={lib.url} target="_blank" rel="noreferrer noopener">
                     View GitHub issues
                   </a>
                 </Button>
@@ -120,7 +120,11 @@ const LibrarySuggestions = ({ library }: LibrarySuggestionsProps) => {
           </div>
           <div>
             <Button asChild icon={<ExternalLinkIcon size={14} strokeWidth={1.5} />}>
-              <a href="https://github.com/supabase/supabase" target="_blank" rel="noreferrer">
+              <a
+                href="https://github.com/supabase/supabase"
+                target="_blank"
+                rel="noreferrer noopener"
+              >
                 View GitHub issues
               </a>
             </Button>

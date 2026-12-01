@@ -146,7 +146,7 @@ function SupportFormHeader() {
           <a
             href={`${DOCS_URL}/guides/troubleshooting?products=platform`}
             target="_blank"
-            rel="noreferrer"
+            rel="noreferrer noopener"
           >
             Troubleshooting
           </a>
@@ -168,7 +168,7 @@ function SupportFormHeader() {
                 )
               }
             >
-              <a href={statusPageUrl} target="_blank" rel="noreferrer">
+              <a href={statusPageUrl} target="_blank" rel="noreferrer noopener">
                 {getSupportStatusLabel(supportStatus)}
               </a>
             </Button>

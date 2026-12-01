@@ -146,7 +146,7 @@ export function SupportFormStatusButton() {
             )
           }
         >
-          <a href={statusPageUrl} target="_blank" rel="noreferrer">
+          <a href={statusPageUrl} target="_blank" rel="noreferrer noopener">
             {getSupportStatusLabel(supportStatus)}
           </a>
         </Button>

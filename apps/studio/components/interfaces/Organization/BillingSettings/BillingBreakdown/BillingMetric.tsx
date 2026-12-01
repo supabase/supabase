@@ -200,14 +200,7 @@ export const BillingMetric = ({
               <p className="text-foreground-light">
                 {metric.tip}{' '}
                 {metric.docLink && (
-                  <a
-                    href={metric.docLink.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="transition text-primary hover:text-primary-hover underline"
-                  >
-                    {metric.docLink.title}
-                  </a>
+                  <InlineLink href={metric.docLink.url}>{metric.docLink.title}</InlineLink>
                 )}
               </p>
             )}

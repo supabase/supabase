@@ -19,7 +19,7 @@ export const IPV4SuggestionAlert = () => {
           <Button asChild icon={<ExternalLinkIcon strokeWidth={1.5} />}>
             <a
               target="_blank"
-              rel="noreferrer"
+              rel="noreferrer noopener"
               href="https://github.com/orgs/supabase/discussions/17817"
             >
               PGBouncer and IPv4 Deprecation #17817

@@ -44,7 +44,7 @@ export const SectionContent = ({
                     </p>
                     {links.map((link) => (
                       <div key={link.url}>
-                        <a href={link.url} target="_blank" rel="noreferrer">
+                        <a href={link.url} target="_blank" rel="noreferrer noopener">
                           <div className="inline-flex items-center space-x-2 text-foreground-light hover:text-foreground transition">
                             <p className="text-sm">{link.name}</p>
                             <ExternalLinkIcon size={16} strokeWidth={1.5} />

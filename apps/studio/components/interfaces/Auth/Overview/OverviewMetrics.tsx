@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import dayjs from 'dayjs'
 import { BarChart2Icon, ChevronRightIcon, ExternalLinkIcon, TelescopeIcon } from 'lucide-react'
@@ -217,14 +217,21 @@ export const OverviewMetrics = ({ metrics, isLoading, error }: OverviewMetricsPr
           <PageSectionSummary>
             <div className="flex items-center justify-between">
               <PageSectionTitle>Usage</PageSectionTitle>
-              <DynamicLink
-                href={`/project/${ref}/reports/auth?its=${startDate}&ite=${endDate}&isHelper=true&helperText=Last+24+hours`}
+              <Link
+                to="/project/$ref/observability/auth"
+                params={{ ref: ref ?? '_' }}
+                search={{
+                  its: startDate,
+                  ite: endDate,
+                  isHelper: 'true',
+                  helperText: 'Last 24 hours',
+                }}
                 className="text-foreground underline underline-offset-2 decoration-foreground-muted hover:decoration-foreground transition-all text-sm inline-flex items-center gap-x-1.5"
               >
                 <TelescopeIcon size={14} className="text-foreground-lighter" />
                 <span>Go to observability</span>
                 <ChevronRightIcon size={14} className="text-foreground-lighter" />
-              </DynamicLink>
+              </Link>
             </div>
           </PageSectionSummary>
         </PageSectionMeta>

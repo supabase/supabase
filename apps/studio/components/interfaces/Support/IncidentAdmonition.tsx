@@ -34,7 +34,7 @@ export function IncidentAdmonition({
             description={description}
             actions={
               <Button asChild icon={<ExternalLinkIcon strokeWidth={1.5} />}>
-                <a href={statusPageUrl} target="_blank" rel="noreferrer">
+                <a href={statusPageUrl} target="_blank" rel="noreferrer noopener">
                   Status page
                 </a>
               </Button>

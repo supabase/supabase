@@ -24,7 +24,7 @@ export const MigrationAdmonition = () => {
             <a
               href={`${DOCS_URL}/guides/platform/personal-access-tokens`}
               target="_blank"
-              rel="noreferrer"
+              rel="noreferrer noopener"
             >
               Learn more
             </a>

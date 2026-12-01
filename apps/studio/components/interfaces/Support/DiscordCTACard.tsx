@@ -62,7 +62,7 @@ export const DiscordCTACard = ({ organizationSlug }: DiscordCTACardProps) => {
                 <a
                   href="https://discord.supabase.com"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noreferrer noopener"
                   aria-label="Ask on Discord"
                 >
                   <Button

@@ -277,7 +277,11 @@ export const BasicAuthSettingsForm = () => {
                             to ensure that access to your data is restricted where required.
                           </p>
                           <Button asChild className="w-min" icon={<ExternalLinkIcon />}>
-                            <a href={`${DOCS_URL}/guides/auth/auth-anonymous#access-control`}>
+                            <a
+                              href={`${DOCS_URL}/guides/auth/auth-anonymous#access-control`}
+                              target="_blank"
+                              rel="noreferrer noopener"
+                            >
                               View access control docs
                             </a>
                           </Button>

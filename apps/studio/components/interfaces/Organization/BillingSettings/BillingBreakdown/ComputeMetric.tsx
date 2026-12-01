@@ -80,7 +80,7 @@ export const ComputeMetric = ({
                 <a
                   href={`${DOCS_URL}/guides/platform/manage-your-usage/branching`}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noreferrer noopener"
                   className="transition text-primary hover:text-primary-hover underline"
                 >
                   Read more
@@ -94,7 +94,7 @@ export const ComputeMetric = ({
                 <a
                   href={`${DOCS_URL}/guides/platform/manage-your-usage/compute`}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noreferrer noopener"
                   className="transition text-primary hover:text-primary-hover underline"
                 >
                   Read more

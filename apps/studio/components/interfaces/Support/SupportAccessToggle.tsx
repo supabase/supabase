@@ -14,6 +14,7 @@ import {
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import type { SupportFormValues } from './SupportForm.schema'
+import { InlineLink } from '@/components/ui/InlineLink'
 
 interface SupportAccessToggleProps {
   form: UseFormReturn<SupportFormValues>
@@ -67,14 +68,7 @@ export function SupportAccessToggle({ form, align = 'left', className }: Support
                     <p>
                       We are committed to maintaining strict data privacy and security standards in
                       all support activities.{' '}
-                      <a
-                        href="https://supabase.com/privacy"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-foreground-light underline hover:text-foreground transition"
-                      >
-                        Privacy Policy
-                      </a>
+                      <InlineLink href="https://supabase.com/privacy">Privacy Policy</InlineLink>
                     </p>
                   </CollapsibleContent>
                 </Collapsible>

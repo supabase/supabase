@@ -38,7 +38,7 @@ export const ExampleProject = ({
     <a
       href={url}
       target="_blank"
-      rel="noreferrer"
+      rel="noreferrer noopener"
       aria-label={title}
       onClick={() => track('example_project_card_clicked', { cardTitle: title })}
     >

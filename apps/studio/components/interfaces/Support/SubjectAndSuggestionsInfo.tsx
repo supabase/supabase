@@ -59,7 +59,7 @@ function GitHubDiscussionSuggestion({ subject }: GitHubDiscussionSuggestionProps
         key="gh-discussions"
         href={`https://github.com/orgs/supabase/discussions?discussions_q=${subject}`}
         target="_blank"
-        rel="noreferrer"
+        rel="noreferrer noopener"
         className="flex items-center gap-x-1 underline hover:text-foreground transition"
       >
         GitHub discussions
