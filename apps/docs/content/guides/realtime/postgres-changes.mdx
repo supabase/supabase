@@ -238,7 +238,7 @@ to authenticated
 using ((select auth.uid()) = user_id);
 ```
 
-The `user_id` default fills in the signed-in user's ID only for rows inserted in an authenticated request. A row inserted in the SQL Editor, including the quick start's sample row, has no owner, so no signed-in user receives it. To test, assign an owner to one existing row, here the row with `id` 1, or insert one with an owner. Replace `USER_ID` with a user's ID from the [Users page](/dashboard/project/_/auth/users):
+The `user_id` default fills in the signed-in user's ID only for rows inserted in an authenticated request. A row inserted in the SQL Editor, including the quick start's sample row, has no owner, so no signed-in user receives it. To test, assign an owner to one existing row, or insert one with an owner. Replace `1` with the ID of your test row and `USER_ID` with a user's ID from the [Users page](/dashboard/project/_/auth/users):
 
 ```sql
 update todos
