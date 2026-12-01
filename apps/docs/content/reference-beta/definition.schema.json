@@ -84,11 +84,7 @@
       "description": "How much it can be relied on. `stable`: safe to depend on; this is the default and shows no label. `beta`: usable, but may change before it is stable. `experimental`: may change or be removed without notice. Any other value than `stable` is shown as a label.",
       "default": "stable",
       "type": "string",
-      "enum": [
-        "stable",
-        "beta",
-        "experimental"
-      ]
+      "enum": ["stable", "beta", "experimental"]
     },
     "deprecated": {
       "description": "Whether it is deprecated and will be removed. Shown as a label. Put the notice and the replacement in the description, or in the Markdown body of a definition file.",
@@ -166,10 +162,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "method",
-        "path"
-      ],
+      "required": ["method", "path"],
       "additionalProperties": false
     },
     "inherits_flags": {
@@ -227,9 +220,7 @@
             "description": "Schema of the response body, fully inlined: no references to other schemas."
           }
         },
-        "required": [
-          "status"
-        ],
+        "required": ["status"],
         "additionalProperties": false
       }
     },
@@ -272,11 +263,7 @@
             "description": "How much it can be relied on. `stable`: safe to depend on; this is the default and shows no label. `beta`: usable, but may change before it is stable. `experimental`: may change or be removed without notice. Any other value than `stable` is shown as a label.",
             "default": "stable",
             "type": "string",
-            "enum": [
-              "stable",
-              "beta",
-              "experimental"
-            ]
+            "enum": ["stable", "beta", "experimental"]
           },
           "deprecated": {
             "description": "Whether it is deprecated and will be removed. Shown as a label. Put the notice and the replacement in the description, or in the Markdown body of a definition file.",
@@ -338,20 +325,12 @@
             "$ref": "#/$defs/Examples"
           }
         },
-        "required": [
-          "title",
-          "summary"
-        ],
+        "required": ["title", "summary"],
         "additionalProperties": false
       }
     }
   },
-  "required": [
-    "id",
-    "kind",
-    "title",
-    "summary"
-  ],
+  "required": ["id", "kind", "title", "summary"],
   "additionalProperties": false,
   "$defs": {
     "TypeParams": {
@@ -378,9 +357,7 @@
                 "type": "string"
               }
             },
-            "required": [
-              "name"
-            ],
+            "required": ["name"],
             "additionalProperties": false
           }
         ]
@@ -419,11 +396,7 @@
         "passing": {
           "description": "How the caller matches a value to a parameter, for languages that give a choice. `positional`: by position only (Python positional-only, Dart positional). `named`: by name only (Python keyword-only, Dart named). `positional_or_named`: either (the usual case in Python, and Kotlin). Combine with `variadic` for `*args` (`positional`) and `**kwargs` (`named`). Libraries only.",
           "type": "string",
-          "enum": [
-            "positional",
-            "named",
-            "positional_or_named"
-          ]
+          "enum": ["positional", "named", "positional_or_named"]
         },
         "label": {
           "description": "Name the caller writes at the call site when it differs from the parameter name, e.g. a Swift argument label. Use `_` when the call site has none. Libraries only.",
@@ -539,9 +512,7 @@
           }
         }
       },
-      "required": [
-        "name"
-      ],
+      "required": ["name"],
       "additionalProperties": false
     },
     "Returns": {
@@ -564,9 +535,7 @@
           }
         }
       },
-      "required": [
-        "type"
-      ],
+      "required": ["type"],
       "additionalProperties": false
     },
     "Throws": {
@@ -576,14 +545,10 @@
       "items": {
         "anyOf": [
           {
-            "required": [
-              "type"
-            ]
+            "required": ["type"]
           },
           {
-            "required": [
-              "description"
-            ]
+            "required": ["description"]
           }
         ],
         "type": "object",
@@ -633,11 +598,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "id",
-          "title",
-          "code"
-        ],
+        "required": ["id", "title", "code"],
         "additionalProperties": false
       }
     }
