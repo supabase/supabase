@@ -823,6 +823,14 @@ export const auth: NavMenuConstant = {
           name: 'Anonymous Sign-Ins',
           url: '/guides/auth/auth-anonymous',
           enabled: allAuthProvidersEnabled,
+          items: [
+            { name: 'Overview', url: '/guides/auth/auth-anonymous' },
+            { name: 'Convert an anonymous user', url: '/guides/auth/auth-anonymous/convert' },
+            {
+              name: 'Restrict anonymous user access',
+              url: '/guides/auth/auth-anonymous/access-control',
+            },
+          ],
         },
         {
           name: 'Web3 (Ethereum or Solana)',
