@@ -511,7 +511,7 @@ Broadcast payloads can be binary (`ArrayBuffer` or `ArrayBufferView`, e.g. `Uint
 
 <Admonition type="note">
 
-All the messages sent using Broadcast from the Database are stored in `realtime.messages` table and will be deleted after 3 days.
+All the messages sent using Broadcast from the Database are stored in the `realtime.messages` table for 72 hours. See [How long messages are kept](#how-long-messages-are-kept).
 
 </Admonition>
 
@@ -1035,7 +1035,7 @@ You can also send a Broadcast message by making an HTTP request to Realtime serv
 
 Broadcast Changes allows you to trigger messages from your database. To achieve it, Realtime directly reads your Write-Ahead Log (WAL) file using a publication against the `realtime.messages` table. Whenever a new insert occurs, a message is sent to connected users.
 
-It uses partitioned tables per day, which allows performant deletion of your previous messages by dropping the physical tables of this partitioned table. Tables older than 3 days are deleted.
+It uses partitioned tables per day, which allows performant deletion of your previous messages by dropping the physical tables of this partitioned table. Partitions older than 72 hours are dropped. See [How long messages are kept](#how-long-messages-are-kept).
 
 A client connecting over WebSocket creates those daily partitions. `realtime.send` does not. With no partition for today, the insert fails and Postgres logs a `WarnSendingBroadcastMessage` warning, so connect a client before you broadcast from the database. See [Realtime: `WarnSendingBroadcastMessage`](/kb/troubleshooting/realtime-warn-sending-broadcast-message) if you hit that warning.
 
@@ -1273,11 +1273,11 @@ The endpoint returns `422` when the channel is public or `ttl` is out of range. 
 
 ### How long messages are kept
 
-`ttl` sets how long replay returns a message. After `ttl` seconds, replay filters the message out, but the row stays in `realtime.messages`.
+Realtime keeps messages for 72 hours. It stores them in daily partitions and drops a whole partition at once, so a row can stay a little longer before Realtime deletes it. This applies to every row in `realtime.messages`, including messages from [Broadcast from the Database](#broadcast-from-the-database).
 
-Realtime stores messages in daily partitions and drops a partition once it's older than 72 hours. Because a whole day is dropped at once, a row stays for 72 hours to 4 days after it was sent. Until then, a direct `select` on the table still returns it, even after its `ttl` passes. Don't use `ttl` to delete data.
+`ttl` sets how long replay returns a message, not how long Realtime keeps it. The `expires_at` column holds the UTC time when replay stops returning the message. After that, the row stays until Realtime drops its partition, and a direct `select` on the table still returns it.
 
-The `expires_at` column holds the UTC time when replay stops returning a stored message. Broadcast from the Database doesn't support `ttl`, so its messages have no `expires_at`. Replay returns them until Realtime drops their partition, 72 hours to 4 days after they were sent.
+Broadcast from the Database doesn't support `ttl`, so its messages have no `expires_at`. Replay returns them until Realtime drops their partition.
 
 ## Broadcast replay
 
@@ -1292,7 +1292,7 @@ You can configure replay with the following options:
 
 <Admonition type="note">
 
-Messages are stored in daily partitions, and partitions older than 72 hours are dropped. Because whole days are removed at once, a message stays available for at least 72 hours and at most 4 days, depending on the time of day it was sent. Setting `since` further back than the retained window does not recover deleted messages. See [Realtime Limits](/docs/guides/realtime/limits) for details.
+Replay returns only messages that Realtime still stores and whose `ttl` hasn't passed. Setting `since` further back doesn't recover them. See [How long messages are kept](#how-long-messages-are-kept) and [Realtime Limits](/docs/guides/realtime/limits).
 
 </Admonition>
 
