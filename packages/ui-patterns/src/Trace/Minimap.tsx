@@ -17,9 +17,14 @@ import {
 
 const HEIGHT = 47
 const MIN_LANE = 2
-const BAR_PX = 4
-const GAP_PX = 0.5
+const MAX_LANE = 7
+const MIN_GAP = 0.5
+const MAX_GAP = 1.5
 const EDGE_PX = 8
+// A pointer landing exactly on the container's own boundary pixel misses the element
+// entirely, making a flush-to-the-edge brush effectively ungrabbable at full zoom.
+// Shifts only the rendered edges inward; hit-testing math is untouched.
+const EDGE_INSET_PX = 4
 const KEY_STEP = 0.1
 
 interface Drag {
@@ -40,8 +45,8 @@ export function Minimap({ className, ...props }: ComponentProps<'div'>) {
     () => computeMinimapRects(index, MINIMAP_COLUMNS, Math.floor(HEIGHT / MIN_LANE)),
     [index]
   )
-  const lanePitch = Math.min(BAR_PX + GAP_PX, Math.max(MIN_LANE, HEIGHT / Math.max(1, laneCount)))
-  const laneGap = Math.min(GAP_PX, lanePitch * 0.25)
+  const lanePitch = Math.min(MAX_LANE, Math.max(MIN_LANE, HEIGHT / Math.max(1, laneCount)))
+  const laneGap = Math.min(MAX_GAP, Math.max(MIN_GAP, lanePitch * 0.2))
   const offsetY = Math.max(0, (HEIGHT - laneCount * lanePitch) / 2)
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -64,7 +69,12 @@ export function Minimap({ className, ...props }: ComponentProps<'div'>) {
       setWindow(originWindow[0], originWindow[1])
     }
 
-    drag.current = { mode, originX: event.clientX, originWindow, width: rect.width }
+    drag.current = {
+      mode,
+      originX: event.clientX,
+      originWindow,
+      width: rect.width,
+    }
     event.currentTarget.setPointerCapture(event.pointerId)
   }
 
@@ -100,66 +110,72 @@ export function Minimap({ className, ...props }: ComponentProps<'div'>) {
 
   const left = duration > 0 ? ((window[0] - boundsStart) / duration) * 100 : 0
   const right = duration > 0 ? ((boundsEnd - window[1]) / duration) * 100 : 0
+  const leftEdge = `calc(${left}% + ${EDGE_INSET_PX}px)`
+  const rightEdge = `calc(${right}% + ${EDGE_INSET_PX}px)`
 
   return (
     <div
       data-trace-minimap
       className={cn(
-        'relative h-12 shrink-0 touch-none select-none overflow-hidden border-b border-default bg-surface-100',
+        'relative h-12 shrink-0 overflow-hidden border-b border-default bg-surface-200',
         className
       )}
       {...props}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={endDrag}
-      onPointerCancel={endDrag}
     >
-      <svg
-        aria-hidden
-        className="absolute inset-0 size-full"
-        viewBox={`0 0 ${MINIMAP_COLUMNS} ${HEIGHT}`}
-        preserveAspectRatio="none"
+      <div
+        className="relative h-full touch-none select-none px-2"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
       >
-        {rects.map(({ lane, x, width, status }) => (
-          <rect
-            key={`${lane}-${x}`}
-            x={x}
-            y={offsetY + lane * lanePitch + laneGap / 2}
-            width={width}
-            height={lanePitch - laneGap}
-            className={cn('fill-current opacity-70', STATUS_TEXT[status])}
-          />
-        ))}
-      </svg>
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-0 bg-background/60"
-        style={{ width: `${left}%` }}
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-y-0 right-0 bg-background/60"
-        style={{ width: `${right}%` }}
-      />
-      <div
-        role="slider"
-        tabIndex={0}
-        aria-label="Visible time window"
-        aria-orientation="horizontal"
-        aria-valuemin={0}
-        aria-valuemax={duration}
-        aria-valuenow={window[0] - boundsStart}
-        aria-valuetext={`${formatDuration(window[0] - boundsStart)} to ${formatDuration(window[1] - boundsStart)}`}
-        data-trace-brush
-        className="absolute inset-y-0 cursor-grab bg-brand/5 outline-none ring-2 ring-inset ring-brand focus-visible:ring-foreground active:cursor-grabbing active:bg-brand/10"
-        style={{ left: `${left}%`, right: `${right}%` }}
-        onKeyDown={handleKeyDown}
-      >
-        <div aria-hidden className="absolute inset-y-0 -left-1 w-2 cursor-ew-resize">
-          <span className="absolute inset-y-[25%] left-[3px] w-0.5 bg-foreground" />
-        </div>
-        <div aria-hidden className="absolute inset-y-0 -right-1 w-2 cursor-ew-resize">
-          <span className="absolute inset-y-[25%] right-[3px] w-0.5 bg-foreground" />
+        <svg
+          aria-hidden
+          className="absolute left-1 top-0 h-full w-[calc(100%-8px)]"
+          viewBox={`0 0 ${MINIMAP_COLUMNS} ${HEIGHT}`}
+          preserveAspectRatio="none"
+        >
+          {rects.map(({ lane, x, width, status }) => (
+            <rect
+              key={`${lane}-${x}`}
+              x={x}
+              y={offsetY + lane * lanePitch + laneGap / 2}
+              width={width}
+              height={lanePitch - laneGap}
+              className={cn('fill-current opacity-70', STATUS_TEXT[status])}
+            />
+          ))}
+        </svg>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 left-0 bg-surface-100/60"
+          style={{ width: leftEdge }}
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 right-0 bg-surface-100/60"
+          style={{ width: rightEdge }}
+        />
+        <div
+          role="slider"
+          tabIndex={0}
+          aria-label="Visible time window"
+          aria-orientation="horizontal"
+          aria-valuemin={0}
+          aria-valuemax={duration}
+          aria-valuenow={window[0] - boundsStart}
+          aria-valuetext={`${formatDuration(window[0] - boundsStart)} to ${formatDuration(window[1] - boundsStart)}`}
+          data-trace-brush
+          className="absolute top-1 bottom-1 cursor-grab rounded-xs bg-foreground/5 outline-none ring-1 ring-inset ring-foreground-muted focus-visible:ring-foreground active:cursor-grabbing active:bg-foreground/10"
+          style={{ left: leftEdge, right: rightEdge }}
+          onKeyDown={handleKeyDown}
+        >
+          <div aria-hidden className="absolute inset-y-0 -left-1 w-2 cursor-ew-resize">
+            <span className="absolute inset-y-[25%] left-[3px] w-0.5 bg-foreground" />
+          </div>
+          <div aria-hidden className="absolute inset-y-0 -right-1 w-2 cursor-ew-resize">
+            <span className="absolute inset-y-[25%] right-[3px] w-0.5 bg-foreground" />
+          </div>
         </div>
       </div>
     </div>
