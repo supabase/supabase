@@ -1,7 +1,7 @@
 import { JwtSecretUpdateStatus } from '@supabase/shared-types/out/events'
+import { Link } from '@tanstack/react-router'
 import { IS_PLATFORM, useFlag, useParams } from 'common'
 import { AlertCircleIcon, Loader2Icon } from 'lucide-react'
-import Link from 'next/link'
 import { useMemo, useRef } from 'react'
 import { toast } from 'sonner'
 import { Input } from 'ui-patterns/DataInputs/Input'
@@ -162,7 +162,8 @@ export const DisplayApiSettings = ({
                       <span>
                         Prefer using{' '}
                         <Link
-                          href={`/project/${projectRef}/settings/api-keys/new`}
+                          to="/project/$ref/settings/api-keys"
+                          params={{ ref: projectRef ?? '_' }}
                           className="text-link underline"
                         >
                           Secret API keys
@@ -179,7 +180,8 @@ export const DisplayApiSettings = ({
                       <span>
                         Prefer using{' '}
                         <Link
-                          href={`/project/${projectRef}/settings/api-keys/new`}
+                          to="/project/$ref/settings/api-keys"
+                          params={{ ref: projectRef ?? '_' }}
                           className="text-link underline"
                         >
                           Publishable API keys
