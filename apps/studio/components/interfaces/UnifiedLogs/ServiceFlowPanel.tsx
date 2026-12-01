@@ -1,4 +1,3 @@
-import { useFlag } from 'common'
 import { useRef, useState } from 'react'
 import {
   ResizableHandle,
@@ -25,6 +24,7 @@ import { getLogDataForMetadataVisibility } from './ServiceFlowPanel.utils'
 import { ColumnSchema } from './UnifiedLogs.schema'
 import { QuerySearchParamsType } from './UnifiedLogs.types'
 import { getEventMessageDisplay, getRawLogData } from './UnifiedLogs.utils'
+import { useIsTracesEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { JsonCodeBlock } from '@/components/ui/JsonCodeBlock'
 import { ShortcutBadge } from '@/components/ui/ShortcutBadge'
 import { useUnifiedLogsBackend } from '@/data/logs/unified-logs-infinite-query'
@@ -51,7 +51,7 @@ export function ServiceFlowPanel({
 
   const [openedLog, setOpenedLog] = useState<{ fromId: string; log: ColumnSchema } | null>(null)
   const isRequestTimelineEnabled = useUnifiedLogsBackend(searchParameters)
-  const enableTracesWaterfall = useFlag('enableTracesWaterfall')
+  const isTracesEnabled = useIsTracesEnabled()
   const hasMultiple = selectedRows.length > 1
   const selectedRow = selectedRows[0]
   const activeLog =
@@ -60,7 +60,7 @@ export function ServiceFlowPanel({
   const showTimeline = isRequestTimelineEnabled && !isProcessLog
   // Always present when the Timeline is: a request with no trace shows an empty state rather
   // than a tab that appears and disappears as the trace resolves.
-  const showTrace = showTimeline && enableTracesWaterfall
+  const showTrace = showTimeline && isTracesEnabled
   const showUser = !isProcessLog
 
   const tabs = [
