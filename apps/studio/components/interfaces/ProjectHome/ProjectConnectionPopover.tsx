@@ -12,6 +12,7 @@ import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useEffect, useMemo, useState } from 'react'
 import {
   Button,
+  buttonVariants,
   cn,
   copyToClipboard,
   DropdownMenu,
@@ -259,16 +260,18 @@ export const ProjectConnectionPopover = ({ projectRef }: ProjectConnectionPopove
             })}
             <DropdownMenuSeparator />
             <div className="p-1">
-              <Button
-                size="tiny"
-                className="w-full"
-                onClick={() => {
+              <DropdownMenuItem
+                className={cn(
+                  buttonVariants({ variant: 'default', size: 'tiny', block: true }),
+                  'focus:bg-accent'
+                )}
+                onSelect={() => {
                   setOpen(false)
                   setShowConnect(true)
                 }}
               >
                 Get Connected
-              </Button>
+              </DropdownMenuItem>
             </div>
           </DropdownMenuContent>
         </DropdownMenu>
