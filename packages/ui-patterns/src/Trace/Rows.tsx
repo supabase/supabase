@@ -8,7 +8,7 @@ import { Button, cn, ScrollBar, ScrollRoot, ScrollViewport } from 'ui'
 
 import { useTrace, useView } from './Trace'
 import type { SpanContextValue } from './types'
-import { effectiveEndMs, flattenTree, formatDuration, STATUS_TEXT } from './utils'
+import { effectiveEndMs, flattenTree, formatDuration, STATUS_LABEL, STATUS_TEXT } from './utils'
 
 const ROW_HEIGHT = 28
 const OVERSCAN = 8
@@ -230,16 +230,16 @@ export function Cell({ className, style, ...props }: ComponentProps<'div'>) {
         {row.span.name}
       </span>
       {row.span.endMs === null && (
-        <>
-          <Loader2
-            aria-hidden
-            data-trace-spinner
-            className="size-3 shrink-0 text-foreground-muted motion-safe:animate-spin"
-          />
-          <span className="sr-only">Running</span>
-        </>
+        <Loader2
+          aria-hidden
+          data-trace-spinner
+          className="size-3 shrink-0 text-foreground-muted motion-safe:animate-spin"
+        />
       )}
-      {row.span.status === 'error' && <span className="sr-only">Error</span>}
+      {/* The dot carries status by color alone, so every row states it in text too. */}
+      <span className="sr-only">
+        {row.span.endMs === null ? 'Running' : STATUS_LABEL[row.span.status]}
+      </span>
     </div>
   )
 }

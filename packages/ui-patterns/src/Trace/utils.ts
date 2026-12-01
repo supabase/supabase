@@ -222,6 +222,13 @@ export const STATUS_TEXT: Record<SpanStatus, string> = {
   unset: 'text-foreground-muted',
 }
 
+/** Text equivalent of `STATUS_TEXT`, which carries status by color alone. */
+export const STATUS_LABEL: Record<SpanStatus, string> = {
+  ok: 'Done',
+  error: 'Failed',
+  unset: 'Unknown',
+}
+
 export const MAX_COLLAPSED_MARKS = 200
 
 export function effectiveEndMs(span: Pick<Span, 'startMs' | 'endMs'>, nowMs: number): number {

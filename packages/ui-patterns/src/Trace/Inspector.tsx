@@ -18,18 +18,18 @@ import {
 
 import { useTrace, useView } from './Trace'
 import type { SpanStatus } from './types'
-import { effectiveEndMs, formatAttributeValue, formatDuration, STATUS_TEXT } from './utils'
+import {
+  effectiveEndMs,
+  formatAttributeValue,
+  formatDuration,
+  STATUS_LABEL,
+  STATUS_TEXT,
+} from './utils'
 
 const STATUS_BADGE: Record<SpanStatus, BadgeProps['variant']> = {
   ok: 'success',
   error: 'destructive',
   unset: 'default',
-}
-
-const STATUS_LABEL: Record<SpanStatus, string> = {
-  ok: 'Done',
-  error: 'Failed',
-  unset: 'Unknown',
 }
 
 function Row({ label, value }: { label: string; value: ReactNode }) {
