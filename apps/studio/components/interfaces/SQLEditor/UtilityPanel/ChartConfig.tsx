@@ -175,7 +175,6 @@ export const ChartConfig = ({
               size="tiny"
               onClick={onFlip}
               disabled={!canFlip}
-              data-attr="sql-editor-chart-config"
               icon={<ArrowUpDownIcon size="15" className="text-foreground-lighter" />}
               tooltip={{
                 content: {
@@ -227,9 +226,7 @@ export const ChartConfig = ({
               track('sql_editor_chart_config_updated', { setting: 'x_axis' })
             }}
           >
-            <SelectTrigger data-attr="sql-editor-chart-config">
-              {config.xKey || 'Select X Axis'}
-            </SelectTrigger>
+            <SelectTrigger>{config.xKey || 'Select X Axis'}</SelectTrigger>
             <SelectContent>
               <SelectGroup>
                 {resultKeys.map((key) => (
@@ -251,9 +248,7 @@ export const ChartConfig = ({
               track('sql_editor_chart_config_updated', { setting: 'y_axis' })
             }}
           >
-            <SelectTrigger data-attr="sql-editor-chart-config">
-              {config.yKey || 'Select Y Axis'}
-            </SelectTrigger>
+            <SelectTrigger>{config.yKey || 'Select Y Axis'}</SelectTrigger>
             <SelectContent>
               <SelectGroup>
                 {yAxisKeys.map((key) => (
@@ -271,7 +266,6 @@ export const ChartConfig = ({
               id="cumulative"
               name="cumulative"
               checked={config.cumulative}
-              data-attr="sql-editor-chart-config"
               onClick={() => {
                 onConfigChange({ ...config, cumulative: !config.cumulative })
                 track('sql_editor_chart_config_updated', { setting: 'cumulative' })
@@ -285,7 +279,6 @@ export const ChartConfig = ({
               id="showLabels"
               name="showLabels"
               checked={config.showLabels}
-              data-attr="sql-editor-chart-config"
               onClick={() => {
                 onConfigChange({ ...config, showLabels: !config.showLabels })
                 track('sql_editor_chart_config_updated', { setting: 'show_labels' })
@@ -299,7 +292,6 @@ export const ChartConfig = ({
               id="showGrid"
               name="showGrid"
               checked={config.showGrid}
-              data-attr="sql-editor-chart-config"
               onClick={() => {
                 onConfigChange({ ...config, showGrid: !config.showGrid })
                 track('sql_editor_chart_config_updated', { setting: 'show_grid' })

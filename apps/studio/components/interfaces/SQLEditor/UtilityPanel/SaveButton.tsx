@@ -29,7 +29,6 @@ export const SqlSaveButton = ({ id, className }: SqlSaveButtonProps) => {
       disabled={!isDirty}
       size="tiny"
       data-testid="sql-save-button"
-      data-attr="sql-editor-save-button"
       iconRight={
         saving ? (
           <Loader2Icon className="animate-spin" size={10} strokeWidth={1.5} />

@@ -128,10 +128,10 @@ export const UtilityPanel = ({
     >
       <TabsList className="flex justify-between gap-2 px-4 overflow-x-auto min-h-[42px]">
         <div className="flex items-center gap-4">
-          <TabsTrigger className="py-3 text-xs" value="results" data-attr="sql-editor-result-tab">
+          <TabsTrigger className="py-3 text-xs" value="results">
             <span className="translate-y-px">Results</span>
           </TabsTrigger>
-          <TabsTrigger className="py-3 text-xs" value="chart" data-attr="sql-editor-result-tab">
+          <TabsTrigger className="py-3 text-xs" value="chart">
             <span className="translate-y-px">Chart</span>
           </TabsTrigger>
         </div>

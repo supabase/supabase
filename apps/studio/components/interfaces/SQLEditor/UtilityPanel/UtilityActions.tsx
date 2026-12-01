@@ -172,7 +172,6 @@ export const UtilityActions = ({
             className={CHECKBOX_ITEM_CHECK_ON_RIGHT}
             checked={intellisenseEnabled}
             onCheckedChange={toggleIntellisense}
-            data-attr="sql-editor-setting-toggle"
           >
             <KeyboardIcon size={14} className="text-foreground-light" />
             Intellisense enabled
@@ -182,7 +181,6 @@ export const UtilityActions = ({
               className={CHECKBOX_ITEM_CHECK_ON_RIGHT}
               checked={confirmUnsavedChanges}
               onCheckedChange={toggleConfirmUnsavedChanges}
-              data-attr="sql-editor-setting-toggle"
             >
               <TriangleAlertIcon size={14} className="text-foreground-light" />
               Confirm on discard
@@ -191,11 +189,7 @@ export const UtilityActions = ({
           {IS_PLATFORM && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="gap-x-2"
-                onClick={() => updateFavorite(!isFavorite)}
-                data-attr="sql-editor-favorite-button"
-              >
+              <DropdownMenuItem className="gap-x-2" onClick={() => updateFavorite(!isFavorite)}>
                 <HeartIcon
                   size={14}
                   strokeWidth={2}
@@ -216,7 +210,6 @@ export const UtilityActions = ({
             className="justify-between"
             onClick={prettifyFromToolbar}
             disabled={isLogs}
-            data-attr="sql-editor-prettify-button"
             tooltip={{
               content: {
                 side: 'left',
@@ -253,7 +246,6 @@ export const UtilityActions = ({
               className={CHECKBOX_ITEM_CHECK_ON_RIGHT}
               checked={intellisenseEnabled}
               onCheckedChange={toggleIntellisense}
-              data-attr="sql-editor-setting-toggle"
             >
               <KeyboardIcon size={14} className="text-foreground-light" />
               Intellisense enabled
@@ -263,7 +255,6 @@ export const UtilityActions = ({
                 className={CHECKBOX_ITEM_CHECK_ON_RIGHT}
                 checked={confirmUnsavedChanges}
                 onCheckedChange={toggleConfirmUnsavedChanges}
-                data-attr="sql-editor-setting-toggle"
               >
                 <TriangleAlertIcon size={14} className="text-foreground-light" />
                 Confirm on discard
@@ -281,7 +272,6 @@ export const UtilityActions = ({
                   size="tiny"
                   onClick={() => updateFavorite(false)}
                   className="px-1"
-                  data-attr="sql-editor-favorite-button"
                   icon={<HeartIcon className="fill-primary-bright stroke-none" />}
                   aria-label="Remove from favorites"
                 />
@@ -291,7 +281,6 @@ export const UtilityActions = ({
                   size="tiny"
                   onClick={() => updateFavorite(true)}
                   className="px-1"
-                  data-attr="sql-editor-favorite-button"
                   icon={<HeartIcon className="fill-none stroke-foreground-light" />}
                   aria-label="Add to favorites"
                 />
@@ -308,7 +297,6 @@ export const UtilityActions = ({
           onClick={prettifyFromToolbar}
           disabled={isLogs}
           className="px-1"
-          data-attr="sql-editor-prettify-button"
           icon={<AlignLeftIcon strokeWidth={2} className="text-foreground-light" />}
           aria-label="Prettify SQL"
           tooltip={{
@@ -355,10 +343,7 @@ export const UtilityActions = ({
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button
-                  iconRight={<ChevronDownIcon size={14} className="text-foreground-light" />}
-                  data-attr="sql-editor-row-limit"
-                >
+                <Button iconRight={<ChevronDownIcon size={14} className="text-foreground-light" />}>
                   <span className="text-foreground-light">Limit</span>{' '}
                   {ROWS_PER_PAGE_OPTIONS.find((opt) => opt.value === sessionSnap.limit)?.label}
                 </Button>
@@ -391,7 +376,6 @@ export const UtilityActions = ({
                 : undefined
             }
             className={isManualSaveEnabled ? 'rounded-l-none' : undefined}
-            data-attr="sql-editor-run-button"
             onClick={executeQuery}
           />
         </div>

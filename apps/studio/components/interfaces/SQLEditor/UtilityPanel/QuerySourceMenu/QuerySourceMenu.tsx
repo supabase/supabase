@@ -119,7 +119,6 @@ export const QuerySourceMenu = ({ id, runSource, canCreateLogsSnippet }: QuerySo
             aria-label={`Query source: ${QUERY_SOURCE_LABELS[currentSource]}`}
             icon={<QuerySourceIcon source={currentSource} className="text-foreground-light" />}
             iconRight={<ChevronDownIcon size={14} className="text-foreground-light" />}
-            data-attr="sql-editor-query-source"
           >
             {QUERY_SOURCE_LABELS[currentSource]}
           </Button>
