@@ -1308,8 +1308,8 @@ functions:
 
           // OR
 
-          var channel = supabase.Realtime.Channel("realtime", "public", "*");
-          channel.Unsubscribe();
+          var realtimeChannel = supabase.Realtime.Channel("realtime", "public", "*");
+          realtimeChannel.Unsubscribe();
           ```
 
   - id: get-channels
