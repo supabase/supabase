@@ -127,13 +127,13 @@ export const NewScopedTokenForm = forwardRef<
 
   const handleResourceAccessChange = (mode: ResourceAccessMode) => {
     form.setValue('resourceAccess', mode, { shouldValidate: true })
+    form.setValue('organizationSlugs', [])
     form.setValue('projectRefs', [])
     form.setValue('permissions', sanitizeSelection(form.getValues('permissions'), mode))
   }
 
   const handleSelectLegacyMode = () => {
     handleResourceAccessChange('account')
-    form.setValue('organizationSlugs', [])
     form.clearErrors(['organizationSlugs', 'projectRefs'])
   }
 

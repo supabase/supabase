@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { EyeIcon, EyeOffIcon, KeyRoundIcon, Loader2Icon } from 'lucide-react'
-import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -105,7 +105,9 @@ const FlightSqlContent = ({ projectRef }: { projectRef: string }) => (
     <FieldRow label="Password">
       <div className="flex justify-end">
         <Button asChild variant="default" size="tiny" icon={<KeyRoundIcon size={14} />}>
-          <Link href={`/project/${projectRef}/settings/database`}>Reset database password</Link>
+          <Link to="/project/$ref/database/settings" params={{ ref: projectRef ?? '_' }}>
+            Reset database password
+          </Link>
         </Button>
       </div>
     </FieldRow>

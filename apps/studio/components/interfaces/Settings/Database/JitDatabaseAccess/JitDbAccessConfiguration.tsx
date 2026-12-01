@@ -1,7 +1,6 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import { Loader2Icon } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -48,6 +47,7 @@ import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DocsButton } from '@/components/ui/DocsButton'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { FeaturePreviewBadge } from '@/components/ui/FeaturePreviewBadge'
 import { InlineLink, InlineLinkClassName } from '@/components/ui/InlineLink'
 import { useDatabaseRolesQuery } from '@/data/database-roles/database-roles-query'
@@ -399,7 +399,7 @@ export const JitDbAccessConfiguration = () => {
               actions={
                 unavailableReason === 'postgres_upgrade_required' && ref ? (
                   <Button asChild>
-                    <Link href={getServiceVersionsPath(ref)}>Upgrade Postgres</Link>
+                    <DynamicLink href={getServiceVersionsPath(ref)}>Upgrade Postgres</DynamicLink>
                   </Button>
                 ) : unavailableReason === 'ssl_enforcement_required' && ref ? (
                   <SSLEnforcementConfirmDialog

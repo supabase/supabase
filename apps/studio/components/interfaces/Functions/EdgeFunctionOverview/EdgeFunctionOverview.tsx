@@ -33,6 +33,7 @@ import {
 import { useEdgeFunctionQuery } from '@/data/edge-functions/edge-function-query'
 import { useFillTimeseriesSorted } from '@/hooks/analytics/useFillTimeseriesSorted'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { navigateToUrl } from '@/lib/navigation'
 
 export const EdgeFunctionOverview = () => {
   const navigate = useNavigate()
@@ -170,7 +171,7 @@ export const EdgeFunctionOverview = () => {
       combinedStatsResults.refetch()
     },
     onOpenLogs: () => {
-      if (openLogsUrl) void navigate({ href: openLogsUrl })
+      if (openLogsUrl) void navigateToUrl(navigate, openLogsUrl)
     },
   })
 
@@ -181,7 +182,8 @@ export const EdgeFunctionOverview = () => {
   useEffect(() => {
     if (!IS_PLATFORM && projectRef && functionSlug) {
       void navigate({
-        href: `/project/${projectRef}/functions/${functionSlug}/details`,
+        to: '/project/$ref/functions/$functionSlug/details',
+        params: { ref: projectRef, functionSlug },
         replace: true,
       })
     }
@@ -219,16 +221,17 @@ export const EdgeFunctionOverview = () => {
           onChartClick={(timestamp) => {
             if (!projectRef || !functionSlug) return
 
-            void navigate({
-              href: getInvocationChartNavigationUrl({
+            void navigateToUrl(
+              navigate,
+              getInvocationChartNavigationUrl({
                 projectRef,
                 functionSlug,
                 isUnifiedLogsEnabled,
                 rangeStart: startDate.toISOString(),
                 rangeEnd: endDate.toISOString(),
                 clickedTimestamp: timestamp,
-              }),
-            })
+              })
+            )
           }}
           updateAnnotation={invocationUpdateAnnotation}
         />
