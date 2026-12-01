@@ -1,5 +1,5 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { useParams } from 'common'
 import { Loader2Icon } from 'lucide-react'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useMemo, useState } from 'react'
@@ -36,8 +36,6 @@ import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DynamicLink } from '@/components/ui/DynamicLink'
-import { DocsButton } from '@/components/ui/DocsButton'
-import { FeaturePreviewBadge } from '@/components/ui/FeaturePreviewBadge'
 import { InlineLink, InlineLinkClassName } from '@/components/ui/InlineLink'
 import { useDatabaseRolesQuery } from '@/data/database-roles/database-roles-query'
 import { useJitDbAccessMembersQuery } from '@/data/jit-db-access/jit-db-access-members-query'
@@ -342,10 +340,8 @@ export const JitDbAccessConfiguration = () => {
                 <h3 id="token-access-title" className="text-sm text-foreground">
                   Token access
                 </h3>
-                <FeaturePreviewBadge featureKey={LOCAL_STORAGE_KEYS.UI_PREVIEW_JIT_DB_ACCESS} />
               </div>
               <div className="flex items-center gap-2">
-                <DocsButton href={`${DOCS_URL}/guides/platform/token-access`} />
                 {showTokenAccessSwitch && (
                   <div className="flex w-fit shrink-0 items-center justify-end gap-2">
                     {(isLoadingConfiguration || isUpdatingJitDbAccess) && (
@@ -368,7 +364,11 @@ export const JitDbAccessConfiguration = () => {
               </div>
             </div>
             <p id="token-access-description" className="text-sm text-foreground-light">
-              Allow members and approved apps to connect to this database using access tokens.
+              Allow members and approved apps to connect using{' '}
+              <InlineLink href={`${DOCS_URL}/guides/platform/token-access`}>
+                access tokens
+              </InlineLink>
+              .
             </p>
           </CardContent>
           {showTokenAccessSwitch && showToggleFailedWarning && (

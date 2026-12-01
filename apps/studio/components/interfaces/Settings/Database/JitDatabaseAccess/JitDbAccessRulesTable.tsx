@@ -87,9 +87,7 @@ export function JitDbAccessRulesTable({
         <CardHeader className="flex flex-row items-center justify-between">
           <div className="flex flex-col gap-y-0.5 mb-0">
             <h4 className="text-sm text-foreground">Members</h4>
-            <CardDescription>
-              Manage which database roles members can use and when their access expires.
-            </CardDescription>
+            <CardDescription>Set members’ database roles and access expiry.</CardDescription>
           </div>
           {canManageJitDbAccess && (
             <ButtonTooltip
