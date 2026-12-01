@@ -48,10 +48,7 @@ export const OAuthAppRow = ({ app, onSelectEdit, onSelectDelete }: OAuthAppRowPr
         </p>
       </TableCell>
       <TableCell>
-        <OAuthAppId id={app.id} />
-      </TableCell>
-      <TableCell>
-        <OAuthAppId id={app.client_id ?? ''} />
+        <OAuthAppId id={app.client_id ?? ''} shorten={false} />
       </TableCell>
       <TableCell>
         <TimestampInfo

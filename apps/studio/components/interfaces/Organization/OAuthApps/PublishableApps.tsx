@@ -206,9 +206,6 @@ export const PublishableApps = () => {
                     Name
                   </TableHead>
                   <TableHead className={cn(!hasPublishedApps && 'text-foreground-muted')}>
-                    App ID
-                  </TableHead>
-                  <TableHead className={cn(!hasPublishedApps && 'text-foreground-muted')}>
                     Client ID
                   </TableHead>
                   <TableHead className={cn(!hasPublishedApps && 'text-foreground-muted')}>
@@ -246,7 +243,7 @@ export const PublishableApps = () => {
                   ))
                 ) : (
                   <TableRow className="[&>td]:hover:bg-inherit">
-                    <TableCell colSpan={6}>
+                    <TableCell colSpan={5}>
                       <p className="text-sm text-foreground">No results found</p>
                       <p className="text-sm text-foreground-lighter">
                         You do not have any published applications yet
