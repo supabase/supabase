@@ -64,21 +64,8 @@ const FETCH_TYPE_BYPASS_EXCEPTIONS = [
   'data/__templates/resource-update-mutation.ts',
   'data/log-drains/delete-log-drain-mutation.ts',
   // untyped `fetchGet` / `fetchPost`
+  'lib/api/self-hosted/auth-senders.ts',
   'lib/api/self-hosted/generate-types.ts',
-  'routes/api/platform/auth/$ref/invite.ts',
-  'routes/api/platform/auth/$ref/magiclink.ts',
-  'routes/api/platform/auth/$ref/otp.ts',
-  'routes/api/platform/auth/$ref/recover.ts',
-  'routes/api/platform/pg-meta/$ref/column-privileges.ts',
-  'routes/api/platform/pg-meta/$ref/extensions.ts',
-  'routes/api/platform/pg-meta/$ref/foreign-tables.ts',
-  'routes/api/platform/pg-meta/$ref/materialized-views.ts',
-  'routes/api/platform/pg-meta/$ref/policies.ts',
-  'routes/api/platform/pg-meta/$ref/publications.ts',
-  'routes/api/platform/pg-meta/$ref/tables.ts',
-  'routes/api/platform/pg-meta/$ref/triggers.ts',
-  'routes/api/platform/pg-meta/$ref/types.ts',
-  'routes/api/platform/pg-meta/$ref/views.ts',
 ]
 
 const APPROVAL_GATE_MESSAGE =
@@ -125,6 +112,7 @@ module.exports = defineConfig([
       'react/display-name': 'warn',
       'react/no-unstable-nested-components': 'warn',
       'react/jsx-key': 'error',
+      'import/no-anonymous-default-export': 'error',
       'no-restricted-imports': [
         'error',
         {
@@ -152,7 +140,7 @@ module.exports = defineConfig([
       'jsx-a11y/no-aria-hidden-on-focusable': 'error',
       'jsx-a11y/tabindex-no-positive': 'error',
       'jsx-a11y/anchor-is-valid': 'warn',
-      'jsx-a11y/heading-has-content': 'warn',
+      'jsx-a11y/heading-has-content': 'error',
       'jsx-a11y/no-distracting-elements': 'error',
       'valtio/state-snapshot-rule': 'warn',
       'valtio/avoid-this-in-proxy': 'error',

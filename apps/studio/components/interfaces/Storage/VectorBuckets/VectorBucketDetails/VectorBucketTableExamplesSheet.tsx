@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { SqlEditor } from 'icons'
 import { ChevronDownIcon, ListPlusIcon } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import {
@@ -293,7 +293,9 @@ const result = await index.putVectors({
                 <Link
                   target="_blank"
                   rel="noreferrer"
-                  href={`/project/${projectRef}/sql/new?content=${encodeURIComponent(sqlCode)}`}
+                  to="/project/$ref/sql/$id"
+                  params={{ ref: projectRef ?? '_', id: 'new' }}
+                  search={{ content: sqlCode }}
                 >
                   Query in SQL Editor
                 </Link>
