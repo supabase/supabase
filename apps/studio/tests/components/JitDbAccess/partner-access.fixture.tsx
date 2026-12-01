@@ -12,6 +12,7 @@ import {
   Button,
   Card,
   CardContent,
+  CardTitle,
   DialogSectionSeparator,
   DropdownMenu,
   DropdownMenuContent,
@@ -110,7 +111,7 @@ export function PartnerTokenAccessFixture({ showLargeList = false }: { showLarge
     <Card>
       <CardContent className="flex items-center justify-between gap-2">
         <div className="space-y-1">
-          <h3 className="settings-field-title">App access</h3>
+          <CardTitle>App access</CardTitle>
           <p className="text-sm text-foreground-lighter">
             Apps that use access tokens to connect to this database.
           </p>
@@ -202,7 +203,7 @@ export function PartnerTokenAccessFixture({ showLargeList = false }: { showLarge
         {isEnabled && (
           <Card>
             <CardContent>
-              <h3 className="settings-field-title">Member access</h3>
+              <CardTitle>Member access</CardTitle>
               {memberRules.map((member) => (
                 <p key={member.id}>{member.email}</p>
               ))}

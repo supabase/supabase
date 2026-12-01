@@ -1,20 +1,13 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { useParams } from 'common'
 import { Loader2Icon } from 'lucide-react'
 import Link from 'next/link'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { Button, Card, CardContent, Switch, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
+import { Button, Card, CardContent, Switch } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
-import { FormLayout } from 'ui-patterns/form/Layout/FormLayout'
-import {
-  PageSection,
-  PageSectionContent,
-  PageSectionMeta,
-  PageSectionSummary,
-  PageSectionTitle,
-} from 'ui-patterns/PageSection'
+import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
 
 import type { JitUserRule, SheetMode } from './JitDbAccess.types'
 import {
@@ -31,8 +24,6 @@ import { getServiceVersionsPath } from '@/components/interfaces/Settings/General
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
-import { DocsButton } from '@/components/ui/DocsButton'
-import { FeaturePreviewBadge } from '@/components/ui/FeaturePreviewBadge'
 import { InlineLink, InlineLinkClassName } from '@/components/ui/InlineLink'
 import { useDatabaseRolesQuery } from '@/data/database-roles/database-roles-query'
 import { useJitDbAccessMembersQuery } from '@/data/jit-db-access/jit-db-access-members-query'
@@ -280,7 +271,11 @@ export const JitDbAccessConfiguration = () => {
     isUpdatingJitDbAccess ||
     isErrorJitMembers ||
     !canUpdateJitDbAccess
-  const switchTooltipText = !canUpdateJitDbAccess ? 'Additional permissions required' : undefined
+  const showTokenAccessSwitch =
+    !parentProjectRef &&
+    !isErrorJitDbAccessConfiguration &&
+    !isJitDbAccessUnavailable &&
+    canUpdateJitDbAccess
 
   const showToggleFailedWarning =
     isSuccessConfiguration &&
@@ -316,19 +311,91 @@ export const JitDbAccessConfiguration = () => {
   return (
     <>
       <PageSection id="jit-db-access-configuration">
-        <PageSectionMeta>
-          <PageSectionSummary>
-            <PageSectionTitle>
-              <span className="flex items-center gap-x-4">
-                Temporary access
-                <FeaturePreviewBadge featureKey={LOCAL_STORAGE_KEYS.UI_PREVIEW_JIT_DB_ACCESS} />
-              </span>
-            </PageSectionTitle>
-          </PageSectionSummary>
-          <DocsButton href={`${DOCS_URL}/guides/platform/temporary-access`} />
-        </PageSectionMeta>
-
         <PageSectionContent className="space-y-4">
+          <Card>
+            <CardContent className="flex items-center justify-between gap-2">
+              <div className="space-y-0.5">
+                <h2 id="token-access-title" className="text-sm text-foreground">
+                  Token access
+                </h2>
+                <p id="token-access-description" className="text-sm text-foreground-lighter">
+                  Allow members and approved apps to connect using{' '}
+                  <InlineLink href={`${DOCS_URL}/guides/platform/temporary-access`}>
+                    access tokens
+                  </InlineLink>
+                  .
+                </p>
+              </div>
+              {showTokenAccessSwitch && (
+                <div className="flex w-fit shrink-0 items-center justify-end gap-2">
+                  {(isLoadingConfiguration || isUpdatingJitDbAccess) && (
+                    <Loader2Icon
+                      className="animate-spin text-foreground-muted/50"
+                      strokeWidth={2}
+                      size={16}
+                    />
+                  )}
+                  <Switch
+                    aria-labelledby="token-access-title"
+                    aria-describedby="token-access-description"
+                    aria-busy={isLoadingConfiguration || isRulesLoading}
+                    size="large"
+                    checked={enabled}
+                    onCheckedChange={handleJitToggleChange}
+                    disabled={switchDisabled}
+                  />
+                </div>
+              )}
+            </CardContent>
+            {showTokenAccessSwitch && showToggleFailedWarning && (
+              <Admonition
+                type="warning"
+                layout="horizontal"
+                title="Temporary access update didn’t apply"
+                description={
+                  <>
+                    The change didn’t apply. Try enabling or disabling temporary access again, or{' '}
+                    <SupportLink
+                      queryParams={{
+                        category: SupportCategories.DASHBOARD_BUG,
+                        subject: 'Temporary access was not updated successfully',
+                      }}
+                      className={InlineLinkClassName}
+                    >
+                      contact support
+                    </SupportLink>{' '}
+                    if the issue persists.
+                  </>
+                }
+                className="mb-0 rounded-none border-0"
+              />
+            )}
+            {!parentProjectRef && !isJitDbAccessUnavailable && isErrorJitMembers && (
+              <AlertError
+                projectRef={ref}
+                subject="Failed to load temporary access rules"
+                error={jitMembersError}
+                className="rounded-none border-x-0 border-t-0"
+              />
+            )}
+
+            {!parentProjectRef &&
+              enabled &&
+              !isJitDbAccessUnavailable &&
+              !isUpdatingJitDbAccess && (
+                <JitDbAccessRulesTable
+                  users={users}
+                  isLoading={isRulesLoading}
+                  canUpdate={!!canUpdateJitDbAccess}
+                  disableActions={disableRuleActions}
+                  allProjectMembersHaveRules={availableMembersForAdd.length === 0}
+                  onAddRule={openAddRuleSheet}
+                  onEditRule={openEditRuleSheet}
+                  onDeleteRule={openDeleteDialog}
+                />
+              )}
+          </Card>
+
           {parentProjectRef && (
             <Admonition
               type="note"
@@ -408,96 +475,6 @@ export const JitDbAccessConfiguration = () => {
                 )
               }
             />
-          )}
-
-          {!parentProjectRef &&
-            !isErrorJitDbAccessConfiguration &&
-            !isJitDbAccessUnavailable &&
-            canUpdateJitDbAccess && (
-              <Card>
-                <CardContent className="space-y-4">
-                  <FormLayout
-                    layout="flex-row-reverse"
-                    label="Allow temporary access"
-                    description="Let project members request temporary database access."
-                  >
-                    <div className="flex w-fit shrink-0 items-center justify-end gap-2">
-                      {(isLoadingConfiguration || isUpdatingJitDbAccess) && (
-                        <Loader2Icon
-                          className="animate-spin text-foreground-muted/50"
-                          strokeWidth={2}
-                          size={16}
-                        />
-                      )}
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          {/* [Joshen] Added div as tooltip is messing with data state property of toggle */}
-                          <div>
-                            <Switch
-                              aria-label="Allow temporary access"
-                              aria-busy={isLoadingConfiguration || isRulesLoading}
-                              size="large"
-                              checked={enabled}
-                              onCheckedChange={handleJitToggleChange}
-                              disabled={switchDisabled}
-                            />
-                          </div>
-                        </TooltipTrigger>
-                        {switchTooltipText && (
-                          <TooltipContent side="bottom">{switchTooltipText}</TooltipContent>
-                        )}
-                      </Tooltip>
-                    </div>
-                  </FormLayout>
-                </CardContent>
-                {showToggleFailedWarning && (
-                  <Admonition
-                    type="warning"
-                    layout="horizontal"
-                    title="Temporary access update didn’t apply"
-                    description={
-                      <>
-                        The change didn’t apply. Try enabling or disabling temporary access again,
-                        or{' '}
-                        <SupportLink
-                          queryParams={{
-                            category: SupportCategories.DASHBOARD_BUG,
-                            subject: 'Temporary access was not updated successfully',
-                          }}
-                          className={InlineLinkClassName}
-                        >
-                          contact support
-                        </SupportLink>{' '}
-                        if the issue persists.
-                      </>
-                    }
-                    className="mb-0 rounded-none border-0"
-                  />
-                )}
-              </Card>
-            )}
-
-          {!parentProjectRef && !isJitDbAccessUnavailable && isErrorJitMembers && (
-            <AlertError
-              projectRef={ref}
-              subject="Failed to load temporary access rules"
-              error={jitMembersError}
-            />
-          )}
-
-          {!parentProjectRef && enabled && !isJitDbAccessUnavailable && !isUpdatingJitDbAccess && (
-            <>
-              <JitDbAccessRulesTable
-                users={users}
-                isLoading={isRulesLoading}
-                canUpdate={!!canUpdateJitDbAccess}
-                disableActions={disableRuleActions}
-                allProjectMembersHaveRules={availableMembersForAdd.length === 0}
-                onAddRule={openAddRuleSheet}
-                onEditRule={openEditRuleSheet}
-                onDeleteRule={openDeleteDialog}
-              />
-            </>
           )}
         </PageSectionContent>
       </PageSection>

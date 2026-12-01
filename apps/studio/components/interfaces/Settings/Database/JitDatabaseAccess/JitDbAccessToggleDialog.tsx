@@ -44,19 +44,25 @@ export function JitDbAccessToggleDialog({
 }: JitDbAccessToggleDialogProps) {
   const isEnabling = nextEnabled === true
   const memberCount = users.length
-  const members = `${memberCount} configured ${memberCount === 1 ? 'member' : 'members'}`
+  const members = `${memberCount} ${memberCount === 1 ? 'member' : 'members'}`
+  const enableDescription =
+    memberCount > 0
+      ? `This lets ${members} open new database connections using their existing rules.`
+      : 'Allow database connections using access tokens. No members currently have active access rules.'
+  const disableDescription =
+    memberCount > 0
+      ? `This blocks new database connections using access tokens for ${members} with active access rules. Existing connections stay open.`
+      : 'Block new database connections using access tokens. Existing connections stay open.'
 
   return (
     <AlertDialog open={nextEnabled !== null} onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent size="small">
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {isEnabling ? 'Enable temporary access' : 'Disable temporary access'}
+            {isEnabling ? 'Enable token access' : 'Disable token access'}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {isEnabling
-              ? `This lets ${members} request new database connections using their existing rules.`
-              : `This blocks new database connections through temporary access for ${members}. Existing connections stay open.`}
+            {isEnabling ? enableDescription : disableDescription}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {isEnabling && memberCount > 0 && (

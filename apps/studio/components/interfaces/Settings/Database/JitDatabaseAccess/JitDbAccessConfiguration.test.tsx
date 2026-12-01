@@ -20,7 +20,8 @@ mockAnimationsApi()
 function mockAccess({
   state = 'enabled',
   memberCount = 1,
-}: { state?: 'enabled' | 'disabled'; memberCount?: number } = {}) {
+  roleExpiresAt,
+}: { state?: 'enabled' | 'disabled'; memberCount?: number; roleExpiresAt?: number } = {}) {
   let currentState = state
   const update = vi.fn<(request: Request) => Promise<Response>>(async (request) => {
     const body = await request.json()
@@ -48,7 +49,7 @@ function mockAccess({
           primary_email: `member-${index}@example.com`,
           invite_id: null,
           expires_at: null,
-          user_roles: [{ role: 'supabase_read_only_user' }],
+          user_roles: [{ role: 'supabase_read_only_user', expires_at: roleExpiresAt }],
         })),
       }),
   })
@@ -111,13 +112,41 @@ async function renderConfiguration() {
 }
 
 describe('Temporary access confirmations', () => {
+  test.each([
+    {
+      state: 'disabled',
+      description:
+        'Allow database connections using access tokens. No members currently have active access rules.',
+    },
+    {
+      state: 'enabled',
+      description:
+        'Block new database connections using access tokens. Existing connections stay open.',
+    },
+  ] as const)(
+    'explains the change when token access is $state and all rules have expired',
+    async ({ state, description }) => {
+      mockAccess({ state, roleExpiresAt: 1 })
+      const toggle = await renderConfiguration()
+      if (state === 'enabled') await waitFor(() => expect(toggle).toBeChecked())
+
+      fireEvent.click(toggle)
+
+      const dialog = await screen.findByRole('alertdialog')
+      expect(within(dialog).getByText(description)).toBeInTheDocument()
+      expect(
+        within(dialog).queryByRole('button', { name: 'Who will regain access?' })
+      ).not.toBeInTheDocument()
+    }
+  )
+
   test('cancels disabling without changing access and confirms through the real mutation', async () => {
     const update = mockAccess()
     const toggle = await renderConfiguration()
     await waitFor(() => expect(toggle).toBeChecked())
     fireEvent.click(toggle)
     const dialog = await screen.findByRole('alertdialog')
-    expect(dialog).toHaveTextContent('1 configured member')
+    expect(dialog).toHaveTextContent('1 member with active access rules')
     expect(dialog).toHaveTextContent('Existing connections stay open.')
     expect(update).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
@@ -137,7 +166,7 @@ describe('Temporary access confirmations', () => {
     const toggle = await renderConfiguration()
     fireEvent.click(toggle)
     const dialog = await screen.findByRole('alertdialog')
-    expect(dialog).toHaveTextContent('100 configured members')
+    expect(dialog).toHaveTextContent('100 members open new database connections')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Who will regain access?' }))
     expect(within(dialog).getByText('member-99@example.com')).toBeInTheDocument()
     expect(update).not.toHaveBeenCalled()
@@ -156,7 +185,7 @@ describe('Temporary access confirmations', () => {
         HttpResponse.json<APIErrorBody>({ message: 'Member list unavailable' }, { status: 500 }),
     })
     customRender(<JitDbAccessConfiguration />, { profileContext: createMockProfileContext() })
-    const toggle = await screen.findByRole('switch', { name: 'Allow temporary access' })
+    const toggle = await screen.findByRole('switch', { name: 'Token access' })
     await waitFor(() => expect(toggle).toHaveAttribute('aria-busy', 'false'))
     expect(screen.getByText('Failed to load temporary access rules')).toBeInTheDocument()
     expect(toggle).not.toBeChecked()
@@ -196,7 +225,7 @@ describe('Temporary access confirmations', () => {
     await waitFor(() =>
       expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeDisabled()
     )
-    expect(dialog).toHaveTextContent('Disable temporary access')
+    expect(dialog).toHaveTextContent('Disable token access')
     await act(async () => failRequest?.())
     expect(await within(dialog).findByText('Access update failed')).toBeInTheDocument()
     expect(toggle).toBeChecked()

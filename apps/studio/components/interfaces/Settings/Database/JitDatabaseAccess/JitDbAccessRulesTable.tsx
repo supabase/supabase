@@ -3,7 +3,6 @@ import { MoreVerticalIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react
 import {
   Badge,
   Button,
-  Card,
   CardContent,
   CardDescription,
   CardFooter,
@@ -70,30 +69,26 @@ export function JitDbAccessRulesTable({
 
   if (isLoading || isLoadingUserJitDbAccess) {
     return (
-      <Card>
-        <CardContent className="space-y-4 p-4">
-          <div className="flex items-center justify-between">
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-4 w-64" />
-            </div>
-            <Skeleton className="h-9 w-24" />
+      <CardContent className="space-y-4 p-4">
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-4 w-64" />
           </div>
-          <Skeleton className="h-32 w-full" />
-        </CardContent>
-      </Card>
+          <Skeleton className="h-9 w-24" />
+        </div>
+        <Skeleton className="h-32 w-full" />
+      </CardContent>
     )
   }
 
   return (
-    <Card>
+    <>
       <CardContent className="p-0">
         <CardHeader className="flex flex-row items-center justify-between">
           <div className="flex flex-col gap-y-0.5 mb-0">
-            <CardTitle className="settings-field-title">Temporary access rules</CardTitle>
-            <CardDescription className="text-foreground-lighter">
-              Manage member access, allowed roles, and expiry settings.
-            </CardDescription>
+            <CardTitle>Members</CardTitle>
+            <CardDescription>Members with token access to this database.</CardDescription>
           </div>
           {canManageJitDbAccess && (
             <ButtonTooltip
@@ -102,7 +97,7 @@ export function JitDbAccessRulesTable({
               disabled={addDisabled}
               tooltip={{ content: { side: 'bottom', text: addRuleTooltip } }}
             >
-              Add rule
+              Add member
             </ButtonTooltip>
           )}
         </CardHeader>
@@ -111,7 +106,7 @@ export function JitDbAccessRulesTable({
 
         {canManageJitDbAccess && (
           <Table>
-            <TableHeader>
+            <TableHeader className="[&>tr]:bg-background">
               <TableRow>
                 <TableHead>Member</TableHead>
                 <TableHead>Roles</TableHead>
@@ -236,6 +231,6 @@ export function JitDbAccessRulesTable({
           </p>
         </CardFooter>
       )}
-    </Card>
+    </>
   )
 }
