@@ -26,9 +26,12 @@ export function useWaterfallScale(): TimeScale {
   return value
 }
 
+// Holds the pointer's lane coordinate, not a time: a time captured here would be re-projected by
+// whichever scale is current at render, so panning or a growing live window would slide the
+// scrubber away from the cursor that placed it.
 const HoverContext = createContext<number | null>(null)
 
-function useHoverMs(): number | null {
+function useHoverX(): number | null {
   return use(HoverContext)
 }
 
@@ -47,7 +50,7 @@ export function Waterfall({
   const [width, setWidth] = useState(0)
   const [height, setHeight] = useState(0)
   const [treeWidth, setTreeWidth] = useState(initialTreeWidth)
-  const [hoverMs, setHoverMs] = useState<number | null>(null)
+  const [hoverX, setHoverX] = useState<number | null>(null)
   const panRef = useRef<{ originX: number; originWindow: TimeWindow; dragging: boolean } | null>(
     null
   )
@@ -117,7 +120,7 @@ export function Waterfall({
   const handlePointerMove = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {
       const laneX = laneXOf(event.clientX)
-      setHoverMs(laneX !== null && laneX >= 0 && laneX <= scale.width ? scale.toMs(laneX) : null)
+      setHoverX(laneX !== null && laneX >= 0 && laneX <= scale.width ? laneX : null)
 
       const pan = panRef.current
       if (!pan || event.buttons !== 1) return
@@ -131,14 +134,14 @@ export function Waterfall({
       const deltaMs = scale.width > 0 ? (-deltaX / scale.width) * originDuration : 0
       setWindow(pan.originWindow[0] + deltaMs, pan.originWindow[1] + deltaMs)
     },
-    [laneXOf, scale.width, scale.toMs, setWindow]
+    [laneXOf, scale.width, setWindow]
   )
 
   const handlePointerUp = useCallback((event: PointerEvent<HTMLDivElement>) => {
     if (panRef.current?.dragging) event.currentTarget.releasePointerCapture(event.pointerId)
   }, [])
 
-  const clearHover = useCallback(() => setHoverMs(null), [])
+  const clearHover = useCallback(() => setHoverX(null), [])
 
   const handleClickCapture = useCallback((event: MouseEvent<HTMLDivElement>) => {
     if (!panRef.current?.dragging) return
@@ -190,7 +193,7 @@ export function Waterfall({
 
   return (
     <WaterfallContext.Provider value={scale}>
-      <HoverContext.Provider value={hoverMs}>
+      <HoverContext.Provider value={hoverX}>
         <div
           data-trace-waterfall
           className={cn(
@@ -409,10 +412,12 @@ export function Cursor({ className, ...props }: ComponentProps<'div'>) {
 export function Scrubber({ className, ...props }: ComponentProps<'div'>) {
   const scale = useWaterfallScale()
   const { bounds } = useTrace()
-  const hoverMs = useHoverMs()
-  if (hoverMs === null) return null
-  const fraction = scale.toFraction(hoverMs)
+  const hoverX = useHoverX()
+  if (hoverX === null || scale.width <= 0) return null
+  // The stored coordinate can fall outside the lane after a tree or container resize.
+  const fraction = hoverX / scale.width
   if (fraction < 0 || fraction > 1) return null
+  const hoverMs = scale.toMs(hoverX)
 
   return (
     <div data-trace-scrubber-anchor className="relative z-10 h-0 shrink-0">
