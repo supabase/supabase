@@ -986,7 +986,7 @@ export function LogDrainDestinationSheetForm({
                 <a
                   href={`${DOCS_URL}/guides/platform/manage-your-usage/log-drains`}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noreferrer noopener"
                   className="text-foreground underline underline-offset-2 decoration-foreground-muted hover:decoration-foreground transition-all"
                 >
                   here

@@ -317,7 +317,7 @@ export const EmptyIntegrationConnection = forwardRef<
         >
           {href && !disabled ? (
             <Button icon={icon} asChild>
-              <DynamicLink href={href} target="_blank" rel="noreferrer">
+              <DynamicLink href={href} target="_blank" rel="noreferrer noopener">
                 {label}
               </DynamicLink>
             </Button>

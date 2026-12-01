@@ -192,7 +192,11 @@ const DiskSizeConfigurationModal = ({
                             )}. You can resize your database again in approximately ${formattedTimeTillNextAvailableResize}`}
                       </div>
                       <Button asChild iconRight={<ExternalLinkIcon size={14} />}>
-                        <a href={`${DOCS_URL}/guides/platform/database-size#disk-management`}>
+                        <a
+                          href={`${DOCS_URL}/guides/platform/database-size#disk-management`}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                        >
                           Read more about disk management
                         </a>
                       </Button>

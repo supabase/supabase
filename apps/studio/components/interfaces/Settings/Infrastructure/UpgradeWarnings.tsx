@@ -262,7 +262,7 @@ export const ValidationWarningsAdmonition = ({
       description={getWarningDescription(warning)}
     >
       <Button asChild className="mt-2">
-        <a href={getWarningLink(warning)} target="_blank" rel="noreferrer">
+        <a href={getWarningLink(warning)} target="_blank" rel="noreferrer noopener">
           Read upgrade notes
         </a>
       </Button>

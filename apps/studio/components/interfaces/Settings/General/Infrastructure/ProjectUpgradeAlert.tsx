@@ -189,7 +189,7 @@ export const ProjectUpgradeAlert = () => {
                               <a
                                 href={`${DOCS_URL}/guides/platform/migrating-and-upgrading-projects#caveats`}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noreferrer noopener"
                               >
                                 View docs
                               </a>
@@ -231,7 +231,7 @@ export const ProjectUpgradeAlert = () => {
                               <a
                                 href={`${DOCS_URL}/guides/platform/migrating-and-upgrading-projects#caveats`}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noreferrer noopener"
                               >
                                 View docs
                               </a>

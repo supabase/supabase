@@ -269,7 +269,7 @@ export const LogsQueryPanel = ({
                       <a
                         href={`${DOCS_URL}/guides/platform/logs#unnesting-arrays`}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noreferrer noopener"
                         className="text-primary"
                       >
                         unnesting joins

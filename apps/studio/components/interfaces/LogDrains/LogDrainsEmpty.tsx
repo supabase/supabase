@@ -61,7 +61,7 @@ export const LogDrainsEmpty = () => {
                 </div>
                 <p className="text-foreground-light text-sm mb-4 flex-1">{item.description}</p>
                 <Button className="w-full" asChild>
-                  <a href={item.link} target="_blank" rel="noreferrer">
+                  <a href={item.link} target="_blank" rel="noreferrer noopener">
                     {item.label}
                   </a>
                 </Button>

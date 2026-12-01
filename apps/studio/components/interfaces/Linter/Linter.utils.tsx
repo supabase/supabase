@@ -534,7 +534,7 @@ export const LintCTA = ({
 
   return (
     <Button asChild>
-      <DynamicLink href={link} rel="noreferrer" className="no-underline">
+      <DynamicLink href={link} rel="noreferrer noopener" className="no-underline">
         {linkText}
       </DynamicLink>
     </Button>

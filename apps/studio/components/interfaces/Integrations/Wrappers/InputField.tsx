@@ -36,7 +36,7 @@ export const InputField = <
             <div className="flex items-center space-x-2">
               <p>{option.label}</p>
               {option.urlHelper !== undefined && (
-                <a href={option.urlHelper} target="_blank" rel="noreferrer">
+                <a href={option.urlHelper} target="_blank" rel="noreferrer noopener">
                   <span className="sr-only">Documentation</span>
                   <HelpCircleIcon
                     strokeWidth={2}

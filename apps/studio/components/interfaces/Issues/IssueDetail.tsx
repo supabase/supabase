@@ -62,7 +62,7 @@ const IssueMeta = ({ issue }: { issue: Issue }) => {
       <a
         href={issue.docsUrl}
         target="_blank"
-        rel="noreferrer"
+        rel="noreferrer noopener"
         className="flex items-center gap-1.5 hover:text-foreground"
       >
         View docs

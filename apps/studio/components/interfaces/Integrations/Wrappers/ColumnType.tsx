@@ -271,7 +271,7 @@ export const ColumnType = ({
                   </p>
                   <div className="flex items-center space-x-2 mt-3">
                     <Button asChild icon={<ExternalLinkIcon />}>
-                      <a href={recommendation.reference} target="_blank" rel="noreferrer">
+                      <a href={recommendation.reference} target="_blank" rel="noreferrer noopener">
                         Read more
                       </a>
                     </Button>

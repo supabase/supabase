@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Alert, AlertDescription, AlertTitle, Button } from 'ui'
 
 import ConfirmDisableReadOnlyModeModal from './DatabaseSettings/ConfirmDisableReadOnlyModal'
+import { InlineLinkClassName } from '@/components/ui/InlineLink'
 import { useResourceWarningsQuery } from '@/data/usage/resource-warnings-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { DOCS_URL } from '@/lib/constants'
@@ -46,7 +47,7 @@ export const DatabaseReadOnlyAlert = () => {
                       panel: 'subscriptionPlan',
                       source: 'databaseReadOnlyAlertUpgradePlan',
                     }}
-                    className="text underline"
+                    className={InlineLinkClassName}
                   >
                     Upgrade to the Pro Plan
                   </Link>{' '}
@@ -61,7 +62,7 @@ export const DatabaseReadOnlyAlert = () => {
                       panel: 'subscriptionPlan',
                       source: 'databaseReadOnlyAlertSpendCap',
                     }}
-                    className="text-foreground underline"
+                    className={InlineLinkClassName}
                   >
                     Disable your Spend Cap
                   </Link>{' '}

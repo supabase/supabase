@@ -139,7 +139,7 @@ const VercelIntegrationConnectionForm = ({
                   purpose is synchronizing preview deployments environment variables with our{' '}
                   <a
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noreferrer noopener"
                     href={`${DOCS_URL}/guides/platform/branching`}
                     className="underline"
                   >
