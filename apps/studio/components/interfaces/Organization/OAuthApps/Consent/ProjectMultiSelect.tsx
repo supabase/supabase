@@ -133,7 +133,7 @@ export const ProjectMultiSelect = ({
                     >
                       {project.name}
                       {unavailableRefs.includes(project.ref) && (
-                        <span className="text-foreground-lighter"> - Unavailable</span>
+                        <span className="text-foreground-lighter"> - permission issues</span>
                       )}
                     </MultiSelectorItem>
                   )
