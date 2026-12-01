@@ -46,7 +46,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     <Collapsible defaultOpen>
       <CollapsibleTrigger className="group flex w-full items-center justify-between gap-2">
         <span className="text-xs font-medium text-foreground-light">{title}</span>
-        <ChevronRight className="size-3 text-foreground-muted transition-transform group-data-[state=open]:rotate-90" />
+        <ChevronRight className="size-3 text-foreground-muted transition-transform group-data-[state=open]:rotate-90 motion-reduce:transition-none" />
       </CollapsibleTrigger>
       <CollapsibleContent className="flex flex-col pt-2">{children}</CollapsibleContent>
     </Collapsible>
