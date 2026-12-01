@@ -30,7 +30,7 @@ describe('ScopeGroupCard', () => {
   })
 
   test('groups direct database read-write access with the requested database management permission', () => {
-    customRender(<ScopeGroupCard scopes={SCOPE_GROUPS} databaseAccess="write" />)
+    customRender(<ScopeGroupCard scopes={[...SCOPE_GROUPS, 'database_token_access:write']} />)
 
     const databaseManagement = screen.getByRole('button', { name: 'Database management' })
     const directDatabaseAccess = screen.getByRole('button', { name: 'Direct database access' })

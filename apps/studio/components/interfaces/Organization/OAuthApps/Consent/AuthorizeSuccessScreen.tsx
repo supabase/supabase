@@ -8,10 +8,7 @@ export type AuthorizeSuccessGrant = {
   email: string
   organization_slug: string
   project_refs: string[] | null
-  projects: Pick<
-    components['schemas']['OrganizationProjectsResponse_Output']['projects'][number],
-    'ref' | 'name'
-  >[]
+  projects: components['schemas']['OrganizationProjectsResponse_Output']['projects']
   scopes?: string[]
 }
 

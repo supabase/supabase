@@ -11,26 +11,20 @@ import {
   MultiSelectorTrigger,
 } from 'ui-patterns/multi-select'
 
-import type { OAuthAppsAuthorizeRequest } from '@/data/oauth-apps/types'
+import type { OAuthDatabaseAccessReadiness } from '@/data/oauth-apps/oauth-apps-database-access-readiness-query'
 
 export const MAX_SELECTED_PROJECTS = 10
 
 export interface ProjectMultiSelectProps {
-  projects: Pick<
-    components['schemas']['OrganizationProjectsResponse_Output']['projects'][number],
-    'ref' | 'name'
-  >[]
+  projects: components['schemas']['OrganizationProjectsResponse_Output']['projects']
   selectedProjectRefs: string[]
-  selectedProjects: Pick<
-    components['schemas']['OrganizationProjectsResponse_Output']['projects'][number],
-    'ref' | 'name'
-  >[]
+  selectedProjects: components['schemas']['OrganizationProjectsResponse_Output']['projects']
   onChange: (selectedProjects: string[]) => void
   maxSelected?: number
   error?: string
   flaggedRefs?: string[]
   unavailableRefs?: string[]
-  readinessIssues?: NonNullable<OAuthAppsAuthorizeRequest['databaseAccess']>['projectReadiness']
+  readinessIssues?: Partial<Record<string, OAuthDatabaseAccessReadiness>>
   allProjectsSelected?: boolean
   onAllProjectsChange?: (selected: boolean) => void
   onSearchChange: (query: string) => void

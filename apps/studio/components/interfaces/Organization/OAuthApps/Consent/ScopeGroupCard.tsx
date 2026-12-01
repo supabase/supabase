@@ -5,16 +5,10 @@ import { ScopeGroupCardItem } from './ScopeGroupCardItem'
 
 export interface ScopeGroupCardProps {
   scopes: string[]
-  databaseAccess?: 'read' | 'write'
 }
 
-export const ScopeGroupCard = ({ scopes, databaseAccess }: ScopeGroupCardProps) => {
-  const scopeGroups = useMemo(() => {
-    const groups = groupScopesByLevel(scopes)
-    if (databaseAccess)
-      groups[databaseAccess === 'write' ? 'read-write' : 'read'].push('table_data')
-    return groups
-  }, [scopes, databaseAccess])
+export const ScopeGroupCard = ({ scopes }: ScopeGroupCardProps) => {
+  const scopeGroups = useMemo(() => groupScopesByLevel(scopes), [scopes])
 
   return (
     <div className="divide-y rounded-md border bg-surface-75 px-4">

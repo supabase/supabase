@@ -1,31 +1,22 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { mockIntersectionObserver } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
 import { describe, expect, test, vi } from 'vitest'
 
-import { OAuthAppsAuthorizeScreen, OAuthAppsAuthorizeScreenProps } from './OAuthAppsAuthorizeScreen'
-import { OAUTH_APPS_MOCK_SCENARIOS } from '@/data/oauth-apps/mocks'
+import { OAuthAppsAuthorizeScreen } from './OAuthAppsAuthorizeScreen'
 import { OAuthAppsAuthorizeApproveData } from '@/data/oauth-apps/oauth-apps-authorize-approve-mutation'
 import { OAuthAppsAuthorizeRequestData } from '@/data/oauth-apps/oauth-apps-authorize-request-query'
 import { OAuthAppsPreflightValidationData } from '@/data/oauth-apps/oauth-apps-preflight-validation-query'
-import {
-  getOrganizationProjects,
-  OrgProject,
-  OrgProjectsResponse,
-} from '@/data/projects/org-projects-infinite-query'
+import { OrgProject, OrgProjectsResponse } from '@/data/projects/org-projects-infinite-query'
 import { ProjectDetail } from '@/data/projects/project-detail-query'
+import { mockConsent } from '@/tests/components/OAuthApps/consent-fixtures'
 import { createMockOrganization } from '@/tests/helpers'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
-import { renderRoute } from '@/tests/lib/route-render'
 import { Organization } from '@/types'
 
 type RenderScreenOptions = {
-  checkPreviewDatabaseAccess?: OAuthAppsAuthorizeScreenProps['checkPreviewDatabaseAccess']
-  loadPreviewOrganizationProjectsPage?: OAuthAppsAuthorizeScreenProps['loadPreviewOrganizationProjectsPage']
-  isPreview?: boolean
   authId?: string
   request?: OAuthAppsAuthorizeRequestData
   organizationSlug?: string
@@ -35,17 +26,11 @@ type RenderScreenOptions = {
 function renderScreen({
   organizationSlug,
   projectRef,
-  isPreview,
-  checkPreviewDatabaseAccess,
-  loadPreviewOrganizationProjectsPage,
   authId = 'authId',
 }: RenderScreenOptions = {}) {
   return customRender(
     <OAuthAppsAuthorizeScreen
       authId={authId}
-      isPreview={isPreview}
-      checkPreviewDatabaseAccess={checkPreviewDatabaseAccess}
-      loadPreviewOrganizationProjectsPage={loadPreviewOrganizationProjectsPage}
       organizationSlug={organizationSlug}
       projectRef={projectRef}
     />,
@@ -939,9 +924,8 @@ describe('OAuthAppsAuthorizeScreen', () => {
   })
 
   test('resolves the organization that owns the project_ref when none is given', async () => {
+    mockConsent()
     renderScreen({
-      isPreview: true,
-      authId: OAUTH_APPS_MOCK_SCENARIOS.vercelManyProjects,
       projectRef: 'northwindcms1',
     })
 
@@ -950,236 +934,16 @@ describe('OAuthAppsAuthorizeScreen', () => {
   })
 
   test('the existing grant wins over the project_ref param', async () => {
+    mockConsent({ existingProjectRefs: ['northwindstorefront1'] })
     renderScreen({
-      isPreview: true,
-      authId: OAUTH_APPS_MOCK_SCENARIOS.vercelReconsent,
-      organizationSlug: 'tailspin-toys',
-      projectRef: 'tailspinwarehouse1',
-    })
-
-    expect(await screen.findByText('tailspin-shop')).toBeInTheDocument()
-    expect(screen.getByRole('combobox')).not.toHaveTextContent('tailspin-warehouse')
-  })
-
-  test('blocks a Postgres upgrade but allows consent with an SSL notice', async () => {
-    const route = createFileRoute('/authorize')({
-      component: () => (
-        <OAuthAppsAuthorizeScreen
-          isPreview
-          authId={OAUTH_APPS_MOCK_SCENARIOS.trustedPartnerBlocked}
-          projectRef="northwindcms1"
-        />
-      ),
-    })
-    await renderRoute(route, { routeId: '/authorize', url: '/authorize' })
-
-    expect(await screen.findByText('Needs Postgres 17 or later.')).toBeInTheDocument()
-    expect(screen.getByRole('combobox')).toHaveTextContent('Database setup notice: northwind-cms')
-    const remove = await screen.findByRole('button', { name: 'Remove northwind-cms' })
-    const authorize = screen.getByRole('button', { name: 'Authorize Example Partner' })
-    expect(authorize).toHaveAttribute('aria-disabled', 'true')
-    fireEvent.focus(authorize)
-    expect(await screen.findByRole('tooltip')).toHaveTextContent(
-      'Fix or remove the projects listed above.'
-    )
-    fireEvent.click(remove)
-    await selectProject(/fabrikam-api/)
-
-    expect(
-      await screen.findByRole('list', { name: 'Projects that will require SSL' })
-    ).toHaveTextContent('fabrikam-api')
-    expect(authorize).toBeEnabled()
-  })
-
-  test('keeps authorization blocked until the selected project check finishes', async () => {
-    let finishCheck: (() => void) | undefined
-    const pendingCheck = new Promise<{ issues: []; enables_ssl: boolean }>((resolve) => {
-      finishCheck = () => resolve({ issues: [], enables_ssl: false })
-    })
-    renderScreen({
-      isPreview: true,
-      authId: OAUTH_APPS_MOCK_SCENARIOS.trustedPartnerRead,
+      organizationSlug: 'northwind-traders',
       projectRef: 'northwindcms1',
-      checkPreviewDatabaseAccess: () => pendingCheck,
     })
 
-    expect(await screen.findByText('Checking database access...')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Authorize Example Partner' })).toBeDisabled()
-    await act(async () => finishCheck?.())
-    await enabledAuthorizeButton(/Authorize Example Partner/)
-  })
-
-  test('keeps authorization blocked after a failed check and allows retry', async () => {
-    let hasFailed = false
-    renderScreen({
-      isPreview: true,
-      authId: OAUTH_APPS_MOCK_SCENARIOS.trustedPartnerRead,
-      projectRef: 'northwindcms1',
-      checkPreviewDatabaseAccess: async () => {
-        if (!hasFailed) {
-          hasFailed = true
-          throw new Error('Database access check failed')
-        }
-        return { issues: [], enables_ssl: true }
-      },
-    })
-
-    expect(await screen.findByText('Failed to check database access')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Authorize Example Partner' })).toBeDisabled()
-    fireEvent.click(screen.getByRole('button', { name: 'Retry checks' }))
-    await enabledAuthorizeButton(/Authorize Example Partner/)
-    expect(screen.queryByText('Failed to check database access')).not.toBeInTheDocument()
-    expect(screen.getByRole('list', { name: 'Projects that will require SSL' })).toHaveTextContent(
+    expect(await screen.findByText('northwind-storefront')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Projects' })).not.toHaveTextContent(
       'northwind-cms'
     )
-  })
-
-  test('waits for every organization project page and every check before authorizing', async () => {
-    const firstPage = Array.from({ length: 96 }, (_, index) =>
-      createMockOrganizationProject({ ref: `ready-${index}`, name: `Ready ${index}` })
-    )
-    let hasRequestedLastPage = false
-    let hasStartedLastCheck = false
-    let finishLastCheck: (() => void) | undefined
-    const lastCheck = new Promise<{ issues: []; enables_ssl: boolean }>((resolve) => {
-      finishLastCheck = () => resolve({ issues: [], enables_ssl: false })
-    })
-    let finishLastPage: (() => void) | undefined
-    const lastPage = new Promise<void>((resolve) => {
-      finishLastPage = resolve
-    })
-    addAPIMock({
-      method: 'get',
-      path: '/platform/organizations/:slug/projects',
-      response: async ({ request }) => {
-        const offset = Number(new URL(request.url).searchParams.get('offset'))
-        if (offset === 96) {
-          hasRequestedLastPage = true
-          await lastPage
-        }
-        return HttpResponse.json<OrgProjectsResponse>({
-          projects:
-            offset === 0
-              ? firstPage
-              : [createMockOrganizationProject({ ref: 'last-ready', name: 'Last ready project' })],
-          pagination: { count: 97, limit: 96, offset },
-        })
-      },
-    })
-    renderScreen({
-      isPreview: true,
-      authId: OAUTH_APPS_MOCK_SCENARIOS.trustedPartnerOrgWideBlocked,
-      loadPreviewOrganizationProjectsPage: getOrganizationProjects,
-      checkPreviewDatabaseAccess: async (_, ref) => {
-        if (ref === 'last-ready') {
-          hasStartedLastCheck = true
-          return lastCheck
-        }
-        return { issues: [], enables_ssl: false }
-      },
-    })
-
-    await waitFor(() => expect(hasRequestedLastPage).toBe(true))
-    expect(screen.getByText('Checking database access...')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Authorize Example Partner' })).toBeDisabled()
-    await act(async () => finishLastPage?.())
-    await waitFor(() => expect(hasStartedLastCheck).toBe(true))
-    expect(screen.getByRole('button', { name: 'Authorize Example Partner' })).toBeDisabled()
-    await act(async () => finishLastCheck?.())
-    await enabledAuthorizeButton(/Authorize Example Partner/)
-    expect(screen.queryByText('Checking database access...')).not.toBeInTheDocument()
-  })
-
-  test('retries a failed later project page and shows its blockers and SSL notices', async () => {
-    const firstPage = Array.from({ length: 96 }, (_, index) =>
-      createMockOrganizationProject({ ref: `ready-${index}`, name: `Ready ${index}` })
-    )
-    let hasFailed = false
-    addAPIMock({
-      method: 'get',
-      path: '/platform/organizations/:slug/projects',
-      response: ({ request }) => {
-        const url = new URL(request.url)
-        const offset = Number(url.searchParams.get('offset'))
-        if (offset === 96 && !hasFailed) {
-          hasFailed = true
-          return HttpResponse.json({ message: 'Project page unavailable' }, { status: 500 })
-        }
-        return HttpResponse.json<OrgProjectsResponse>({
-          projects:
-            offset === 0
-              ? firstPage
-              : [
-                  createMockOrganizationProject({
-                    ref: 'later-blocker',
-                    name: 'Later blocked project',
-                  }),
-                  createMockOrganizationProject({ ref: 'later-ssl', name: 'Later SSL project' }),
-                ],
-          pagination: { count: 98, limit: 96, offset },
-        })
-      },
-    })
-    renderScreen({
-      isPreview: true,
-      authId: OAUTH_APPS_MOCK_SCENARIOS.trustedPartnerOrgWideBlocked,
-      loadPreviewOrganizationProjectsPage: getOrganizationProjects,
-      checkPreviewDatabaseAccess: async (_, ref) => ({
-        issues: ref === 'later-blocker' ? ['postgres_upgrade_required'] : [],
-        enables_ssl: ref === 'later-ssl',
-      }),
-    })
-
-    expect(await screen.findByText('Failed to check database access')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Authorize Example Partner' })).toBeDisabled()
-    fireEvent.click(screen.getByRole('button', { name: 'Retry checks' }))
-    expect(await screen.findByText('Needs Postgres 17 or later.')).toBeInTheDocument()
-    expect(screen.getByText('Later blocked project')).toBeInTheDocument()
-    expect(screen.getByRole('list', { name: 'Projects that will require SSL' })).toHaveTextContent(
-      'Later SSL project'
-    )
-    expect(screen.getByRole('button', { name: 'Authorize Example Partner' })).toHaveAttribute(
-      'aria-disabled',
-      'true'
-    )
-  })
-
-  test('shows organization-wide project issues without letting the member deselect projects', async () => {
-    renderScreen({
-      isPreview: true,
-      authId: OAUTH_APPS_MOCK_SCENARIOS.trustedPartnerOrgWideBlocked,
-    })
-
-    expect(await screen.findAllByText('Needs Postgres 17 or later.')).toHaveLength(2)
-    expect(screen.getByText('Database is currently unavailable.')).toBeInTheDocument()
-    expect(
-      screen.getByText('Direct database access is not supported on this project’s platform.')
-    ).toBeInTheDocument()
-    expect(screen.getByRole('list', { name: 'Projects that will require SSL' })).toHaveTextContent(
-      'northwind-cms'
-    )
-    expect(screen.getByRole('list', { name: 'Projects that will require SSL' })).toHaveTextContent(
-      'northwind-warehouse'
-    )
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Remove / })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Authorize Example Partner' })).toHaveAttribute(
-      'aria-disabled',
-      'true'
-    )
-  })
-
-  test('shows the change in direct database access for a returning partner', async () => {
-    renderScreen({ isPreview: true, authId: OAUTH_APPS_MOCK_SCENARIOS.trustedPartnerReconsent })
-
-    expect(await screen.findByRole('list', { name: 'Read and write' })).toHaveTextContent(
-      'Direct database accessAdded'
-    )
-    expect(screen.getByRole('list', { name: 'Read only' })).toHaveTextContent(
-      'Direct database accessRemoved'
-    )
-    expect(screen.getByRole('list', { name: 'Read only' })).toHaveTextContent('ProjectsUnchanged')
-    expect(screen.queryByRole('radio', { name: 'All current and future projects' })).toBeNull()
   })
 
   test('reconsent groups added, removed, and unchanged permissions by access level', async () => {

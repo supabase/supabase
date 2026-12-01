@@ -3,6 +3,13 @@ import { capitalize } from 'lodash'
 import { OAuthScope, OAuthScopeValidationResult } from '@/data/oauth-apps/types'
 import { OrgProject } from '@/data/projects/org-projects-infinite-query'
 
+const DATABASE_TOKEN_ACCESS = 'database_token_access'
+
+export function getDatabaseTokenAccess(scopes: readonly string[] | undefined) {
+  if (scopes?.includes(`${DATABASE_TOKEN_ACCESS}:write`)) return 'write'
+  if (scopes?.includes(`${DATABASE_TOKEN_ACCESS}:read`)) return 'read'
+}
+
 export function groupScopesByLevel(scopes: string[]) {
   const read = new Set<string>()
   const write = new Set<string>()
@@ -10,7 +17,7 @@ export function groupScopesByLevel(scopes: string[]) {
 
   for (const scope of scopes) {
     const [permission, level] = scope.split(':')
-    if (level === 'read') {
+    if (level === 'read' || (permission === DATABASE_TOKEN_ACCESS && level === 'write')) {
       read.add(permission)
     }
     if (level === 'write') {
@@ -35,7 +42,7 @@ export function groupScopesByLevel(scopes: string[]) {
 
 export function formatPermissionName(name: string) {
   if (name === 'database') return 'Database management'
-  if (name === 'table_data') return 'Direct database access'
+  if (name === DATABASE_TOKEN_ACCESS) return 'Direct database access'
   return name
     .split('_')
     .map((part) => capitalize(part))
@@ -62,19 +69,17 @@ type DiffScopeGroup = {
   removed: DiffScopePermission[]
 }
 
-type ScopePermission = OAuthScope extends `${infer Permission}:${string}` ? Permission : never
+type ScopePermission =
+  | (OAuthScope extends `${infer Permission}:${string}` ? Permission : never)
+  | typeof DATABASE_TOKEN_ACCESS
 type ScopeLevel = OAuthScope extends `${string}:${infer Level}` ? Level : never
 
 export const getDiffBetweenScopes = ({
   scopes,
   previousScopes,
-  databaseAccess,
-  previousDatabaseAccess,
 }: {
   scopes: string[]
   previousScopes: string[]
-  databaseAccess?: 'read' | 'write'
-  previousDatabaseAccess?: 'read' | 'write'
 }) => {
   const unchanged: ScopeGroup = { 'read-write': [], write: [], read: [] }
   const changed: DiffScopeGroup = { 'read-write': [], write: [], read: [], removed: [] }
@@ -82,13 +87,7 @@ export const getDiffBetweenScopes = ({
   const permissionsWithLevel = getPermissionsWithLevel(scopes)
   const previousPermissionsWithLevel = getPermissionsWithLevel(previousScopes)
 
-  if (databaseAccess)
-    permissionsWithLevel.table_data = databaseAccess === 'write' ? 'read-write' : 'read'
-  if (previousDatabaseAccess)
-    previousPermissionsWithLevel.table_data =
-      previousDatabaseAccess === 'write' ? 'read-write' : 'read'
-
-  const permissionsKeys = Object.keys(permissionsWithLevel) as (ScopePermission | 'table_data')[]
+  const permissionsKeys = Object.keys(permissionsWithLevel) as ScopePermission[]
   for (const permission of permissionsKeys) {
     // New permission
     if (!previousPermissionsWithLevel[permission]) {
@@ -110,10 +109,7 @@ export const getDiffBetweenScopes = ({
   }
 
   // Now detect removed permissions
-  const previousPermissionsKeys = Object.keys(previousPermissionsWithLevel) as (
-    | ScopePermission
-    | 'table_data'
-  )[]
+  const previousPermissionsKeys = Object.keys(previousPermissionsWithLevel) as ScopePermission[]
   for (const permission of previousPermissionsKeys) {
     if (permissionsWithLevel[permission] == null) {
       changed.removed.push({
@@ -127,10 +123,15 @@ export const getDiffBetweenScopes = ({
 }
 
 export const getPermissionsWithLevel = (scopes: string[]) => {
-  const scopesWithLevel: Partial<Record<ScopePermission | 'table_data', ScopeGroupLevel>> = {}
+  const scopesWithLevel: Partial<Record<ScopePermission, ScopeGroupLevel>> = {}
 
   for (const scope of scopes) {
     const [permission, level] = extractPermissionAndLevelFromScope(scope)
+
+    if (permission === DATABASE_TOKEN_ACCESS && level === 'write') {
+      scopesWithLevel[permission] = 'read-write'
+      continue
+    }
 
     if (!scopesWithLevel[permission]) {
       scopesWithLevel[permission] = level

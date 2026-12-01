@@ -2,7 +2,7 @@ import { XIcon } from 'lucide-react'
 import { Admonition } from 'ui-patterns/Admonition'
 
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
-import type { OAuthDatabaseAccessIssue } from '@/data/oauth-apps/types'
+import type { OAuthDatabaseAccessIssue } from '@/data/oauth-apps/oauth-apps-database-access-readiness-query'
 
 const issueMessages: Record<OAuthDatabaseAccessIssue, string> = {
   postgres_upgrade_required: 'Needs Postgres 17 or later.',

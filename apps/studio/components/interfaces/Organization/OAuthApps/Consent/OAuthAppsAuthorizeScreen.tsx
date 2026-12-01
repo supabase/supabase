@@ -9,7 +9,11 @@ import { AuthorizeSuccessScreen } from './AuthorizeSuccessScreen'
 import { AuthorizingAsCard } from './AuthorizingAsCard'
 import { DatabaseAccessProjectIssues } from './DatabaseAccessProjectIssues'
 import { NoProjectsNotice } from './NoProjectsNotice'
-import { getFailedProjects, getPreselectedProjectRefs } from './OAuthAppsAuthorizeScreen.utils'
+import {
+  getDatabaseTokenAccess,
+  getFailedProjects,
+  getPreselectedProjectRefs,
+} from './OAuthAppsAuthorizeScreen.utils'
 import { OrganizationSelect } from './OrganizationSelect'
 import { MAX_SELECTED_PROJECTS, ProjectMultiSelect } from './ProjectMultiSelect'
 import { ScopeGroupCard } from './ScopeGroupCard'
@@ -25,32 +29,19 @@ import {
 } from '@/components/layouts/InterstitialLayout'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
-import { oauthAppsKeys } from '@/data/oauth-apps/keys'
-import {
-  getMockOAuthAppsAuthorizeApproveResult,
-  getMockOAuthAppsAuthorizeIdentity,
-  getMockOAuthAppsAuthorizeOrganizationProjects,
-  getMockOAuthAppsAuthorizeRequest,
-  getMockOAuthAppsPreflightValidation,
-  getMockOAuthDatabaseAccessReadiness,
-  getMockOAuthOrganizationProjectsPage,
-} from '@/data/oauth-apps/mocks'
 import {
   OAuthAppsAuthorizeApproveData,
   useOAuthAppsAuthorizeApproveMutation,
 } from '@/data/oauth-apps/oauth-apps-authorize-approve-mutation'
 import { useOAuthAppsAuthorizeDenyMutation } from '@/data/oauth-apps/oauth-apps-authorize-deny-mutation'
 import { getOAuthAppsAuthorizeRequestQueryOptions } from '@/data/oauth-apps/oauth-apps-authorize-request-query'
+import { oauthDatabaseAccessProjectsQueryOptions } from '@/data/oauth-apps/oauth-apps-database-access-projects-query'
 import {
-  oauthDatabaseAccessProjectsQueryOptions,
-  type OAuthDatabaseAccessProjectsPageLoader,
-} from '@/data/oauth-apps/oauth-apps-database-access-projects-query'
+  oauthDatabaseAccessReadinessQueryOptions,
+  type OAuthDatabaseAccessReadiness,
+} from '@/data/oauth-apps/oauth-apps-database-access-readiness-query'
 import { useOAuthAppsPreflightValidationQuery } from '@/data/oauth-apps/oauth-apps-preflight-validation-query'
-import {
-  isOAuthRoleValidationError,
-  OAuthDatabaseAccessReadiness,
-  OAuthScopeValidationResult,
-} from '@/data/oauth-apps/types'
+import { isOAuthRoleValidationError, OAuthScopeValidationResult } from '@/data/oauth-apps/types'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { useSignOut } from '@/lib/auth'
 import { IS_PLATFORM } from '@/lib/constants'
@@ -58,55 +49,25 @@ import { useProfile } from '@/lib/profile'
 
 export interface OAuthAppsAuthorizeScreenProps {
   authId?: string
-  isPreview?: boolean
-  checkPreviewDatabaseAccess?: typeof getMockOAuthDatabaseAccessReadiness
-  loadPreviewOrganizationProjectsPage?: OAuthDatabaseAccessProjectsPageLoader
   organizationSlug?: string
   projectRef?: string
 }
 
 export const OAuthAppsAuthorizeScreen = ({
   authId,
-  isPreview = false,
-  checkPreviewDatabaseAccess = getMockOAuthDatabaseAccessReadiness,
-  loadPreviewOrganizationProjectsPage = getMockOAuthOrganizationProjectsPage,
   organizationSlug: initialOrganizationSlug,
   projectRef,
 }: OAuthAppsAuthorizeScreenProps) => {
   const signOut = useSignOut()
   const [organizationSlug, setOrganizationSlug] = useState(initialOrganizationSlug)
-  const previewRequest = isPreview && authId ? getMockOAuthAppsAuthorizeRequest(authId) : undefined
-  const previewIdentity =
-    isPreview && authId ? getMockOAuthAppsAuthorizeIdentity(authId) : undefined
-  const previewOrg =
-    previewIdentity?.organizations.find((org) =>
-      organizationSlug
-        ? org.slug === organizationSlug
-        : projectRef &&
-          previewRequest?.project_scoping_mode &&
-          getMockOAuthAppsAuthorizeOrganizationProjects(org.slug).some(
-            ({ ref }) => ref === projectRef
-          )
-    ) ?? previewIdentity?.organizations[0]
-  const previewProjects = useMemo(
-    () => (previewOrg ? getMockOAuthAppsAuthorizeOrganizationProjects(previewOrg.slug) : []),
-    [previewOrg]
-  )
-
   const {
-    data: liveRequest,
+    data: request,
     error: requestError,
-    isPending: isPendingLiveRequest,
+    isPending: isPendingRequest,
     isError: isErrorRequest,
-  } = useQuery(
-    getOAuthAppsAuthorizeRequestQueryOptions({
-      id: isPreview ? undefined : authId,
-    })
-  )
+  } = useQuery(getOAuthAppsAuthorizeRequestQueryOptions({ id: authId }))
 
-  const request = previewRequest ?? liveRequest
-  const isPendingRequest = !isPreview && isPendingLiveRequest
-  const databaseAccess = previewRequest?.databaseAccess
+  const databaseAccess = getDatabaseTokenAccess(request?.scopes)
   const grantKind = request?.grant_kind
   const isProjectScopingModeEnabled = request?.project_scoping_mode === true
 
@@ -130,7 +91,7 @@ export const OAuthAppsAuthorizeScreen = ({
   }, [request])
 
   const {
-    data: liveMemberOrg,
+    data: memberOrg,
     error: memberOrgError,
     isPending: isPendingMemberOrg,
     isError: isErrorMemberOrg,
@@ -138,11 +99,9 @@ export const OAuthAppsAuthorizeScreen = ({
     // for already-approved apps that the user navigates back to after a redirect error, the approved_organization_slug takes precedence
     organizationSlug,
     projectRef,
-    request: liveRequest,
-    enabled: !isPreview,
+    request,
   })
-  const memberOrg = previewOrg ?? liveMemberOrg
-  const email = previewIdentity?.email ?? profile?.primary_email
+  const email = profile?.primary_email
   const [search, setSearch] = useState('')
 
   const handleOrganizationChange = (slug: string) => {
@@ -166,18 +125,14 @@ export const OAuthAppsAuthorizeScreen = ({
       search,
     },
     {
-      enabled: !isPreview && !isPendingRequest && memberOrg != null,
+      enabled: !isPendingRequest && memberOrg != null,
     }
   )
 
-  const liveProjects = useMemo(
+  const projects = useMemo(
     () => projectsData?.pages.flatMap((page) => page.projects),
     [projectsData]
   )
-
-  const projects = isPreview
-    ? previewProjects.filter(({ name }) => name.includes(search))
-    : liveProjects
 
   const handleLoadMoreProjects = () => {
     if (
@@ -191,8 +146,8 @@ export const OAuthAppsAuthorizeScreen = ({
   }
 
   const {
-    data: livePreflight,
-    isPending: isPendingLivePreflight,
+    data: preflightData,
+    isPending: isPendingPreflight,
     isError: isErrorPreflight,
     error: preflightError,
   } = useOAuthAppsPreflightValidationQuery(
@@ -201,19 +156,9 @@ export const OAuthAppsAuthorizeScreen = ({
       slug: memberOrg?.slug,
     },
     {
-      enabled: !isPreview && !isPendingRequest && !isPendingMemberOrg && memberOrg != null,
+      enabled: !isPendingRequest && !isPendingMemberOrg && memberOrg != null,
     }
   )
-
-  const previewPreflight = useMemo(
-    () =>
-      previewRequest && previewOrg
-        ? getMockOAuthAppsPreflightValidation(previewOrg.slug, previewRequest.app_id)
-        : undefined,
-    [previewRequest, previewOrg]
-  )
-  const preflightData = previewPreflight ?? livePreflight
-  const isPendingPreflight = !isPreview && isPendingLivePreflight
 
   useEffect(() => {
     if (preflightData?.validation_failure) {
@@ -258,7 +203,7 @@ export const OAuthAppsAuthorizeScreen = ({
       refs: initialRefs,
     },
     {
-      enabled: !isPreview && memberOrg != null && initialRefs.length > 0,
+      enabled: memberOrg != null && initialRefs.length > 0,
     }
   )
 
@@ -268,7 +213,7 @@ export const OAuthAppsAuthorizeScreen = ({
     const grant = preflightData.existing_grant
     const hasAllProjectsGrant =
       grant !== null && (grant?.project_refs == null || grant?.project_refs?.length === 0)
-    if (!hasAllProjectsGrant && !isPreview && initialRefs.length > 0 && !initialProjectsData) return
+    if (!hasAllProjectsGrant && initialRefs.length > 0 && !initialProjectsData) return
 
     if (hasAllProjectsGrant && isProjectScopingModeEnabled && !databaseAccess) {
       setAllProjectsSelected(true)
@@ -295,9 +240,7 @@ export const OAuthAppsAuthorizeScreen = ({
 
     const refs = getPreselectedProjectRefs({
       projectRefs,
-      liveProjects: isPreview
-        ? previewProjects
-        : (initialProjectsData?.pages.flatMap((page) => page.projects) ?? []),
+      liveProjects: initialProjectsData?.pages.flatMap((page) => page.projects) ?? [],
     })
     if (refs.length > 0) setSelectedProjectRefs(refs.slice(0, MAX_SELECTED_PROJECTS))
   }, [
@@ -308,8 +251,6 @@ export const OAuthAppsAuthorizeScreen = ({
     projectRef,
     databaseAccess,
     initialRefs.length,
-    isPreview,
-    previewProjects,
     request,
   ])
 
@@ -319,20 +260,16 @@ export const OAuthAppsAuthorizeScreen = ({
       refs: selectedProjectRefs,
     },
     {
-      enabled: !isPreview && memberOrg != null && selectedProjectRefs.length > 0,
+      enabled: memberOrg != null && selectedProjectRefs.length > 0,
     }
   )
-  const liveSelectedProjects = useMemo(
+  const selectedProjects = useMemo(
     () =>
       selectedProjectsData?.pages
         .flatMap((page) => page.projects)
         .filter((project) => selectedProjectRefs.includes(project.ref)),
     [selectedProjectsData, selectedProjectRefs]
   )
-
-  const selectedProjects = isPreview
-    ? previewProjects.filter(({ ref }) => selectedProjectRefs.includes(ref))
-    : liveSelectedProjects
 
   const approveMutation = useOAuthAppsAuthorizeApproveMutation({
     onSuccess: (data) => {
@@ -362,10 +299,7 @@ export const OAuthAppsAuthorizeScreen = ({
 
   // If there are no projects because of a search, we must not block users from changing their search query
   const isBlockedOnProjects =
-    isProjectScopingModeEnabled &&
-    (isPreview || !isPendingProjects) &&
-    !hasProjects &&
-    search.length === 0
+    isProjectScopingModeEnabled && !isPendingProjects && !hasProjects && search.length === 0
   const canProceed = !isBlockedOnProjects
 
   const grantedProjects = selectedProjects ?? []
@@ -373,32 +307,29 @@ export const OAuthAppsAuthorizeScreen = ({
   const usesSelectedProjects = isProjectScopingModeEnabled && !allProjectsSelected
   const needsOrganizationProjects = Boolean(databaseAccess && !usesSelectedProjects)
   const organizationProjectsQuery = useQuery({
-    ...oauthDatabaseAccessProjectsQueryOptions({
-      slug: memberOrg?.slug,
-      preview:
-        isPreview && authId ? { authId, loadPage: loadPreviewOrganizationProjectsPage } : undefined,
-    }),
-    enabled: needsOrganizationProjects && memberOrg != null && (isPreview || IS_PLATFORM),
+    ...oauthDatabaseAccessProjectsQueryOptions({ slug: memberOrg?.slug }),
+    enabled: needsOrganizationProjects && memberOrg != null && IS_PLATFORM,
   })
   const projectsInGrant = usesSelectedProjects
-    ? (selectedProjects ?? [])
+    ? selectedProjectRefs.map((ref) => ({
+        ref,
+        name:
+          selectedProjects?.find((project) => project.ref === ref)?.name ??
+          projects?.find((project) => project.ref === ref)?.name ??
+          ref,
+      }))
     : (organizationProjectsQuery.data ?? [])
-  const readinessRefs = usesSelectedProjects
-    ? selectedProjectRefs
-    : projectsInGrant.map(({ ref }) => ref)
   const readinessQueries = useQueries({
     queries:
-      isPreview && databaseAccess && authId
-        ? readinessRefs.map((ref) => ({
-            queryKey: oauthAppsKeys.previewDatabaseAccess(memberOrg?.slug, authId, ref),
-            queryFn: () => checkPreviewDatabaseAccess(authId, ref),
-            retry: false,
-          }))
+      databaseAccess && !approveRedirect
+        ? projectsInGrant.map(({ ref }) =>
+            oauthDatabaseAccessReadinessQueryOptions({ slug: memberOrg?.slug, id: authId, ref })
+          )
         : [],
   })
   const readinessIssues: Partial<Record<string, OAuthDatabaseAccessReadiness>> = Object.fromEntries(
     readinessQueries.flatMap((query, index) =>
-      query.data ? [[readinessRefs[index], query.data]] : []
+      query.data ? [[projectsInGrant[index].ref, query.data]] : []
     )
   )
   const isLoadingOrganizationProjects =
@@ -421,7 +352,7 @@ export const OAuthAppsAuthorizeScreen = ({
     return issues?.length ? [{ ref, name, issues }] : []
   })
   const sslProjects = projectsInGrant.filter(({ ref }) => readinessIssues[ref]?.enables_ssl)
-  const hasBlockedProjects = readinessRefs.some((ref) => readinessIssues[ref]?.issues.length)
+  const hasBlockedProjects = blockedProjects.length > 0
 
   const unavailableRefs = getFailedProjects(roleFailure).map((project) => project.ref)
   const flaggedRefs = unavailableRefs.filter((ref) => selectedProjectRefs.includes(ref))
@@ -462,7 +393,7 @@ export const OAuthAppsAuthorizeScreen = ({
   }
   if (!request) return <ApiAuthorizationLoadingScreen />
 
-  if (!isPreview && (isErrorIdentity || (!isPendingIdentity && profile == null))) {
+  if (isErrorIdentity || (!isPendingIdentity && profile == null)) {
     return (
       <InterstitialLayout
         logo={<DestinationLogo name={request.name} />}
@@ -490,7 +421,7 @@ export const OAuthAppsAuthorizeScreen = ({
     )
   }
 
-  if (!isPreview && isErrorMemberOrg) {
+  if (isErrorMemberOrg) {
     return (
       <InterstitialLayout
         logo={<DestinationLogo name={request.name} />}
@@ -529,7 +460,7 @@ export const OAuthAppsAuthorizeScreen = ({
     isPendingPreflight ||
     !memberOrg ||
     !email ||
-    (!isPreview && isPendingInitialProjects && initialRefs.length > 0)
+    (isPendingInitialProjects && initialRefs.length > 0)
   ) {
     return <ApiAuthorizationLoadingScreen />
   }
@@ -545,7 +476,7 @@ export const OAuthAppsAuthorizeScreen = ({
         <AuthorizeSuccessScreen
           appName={request.name}
           grant={{
-            email: email,
+            email,
             organization_slug: memberOrg.slug,
             project_refs: usesSelectedProjects ? selectedProjectRefs : null,
             projects: grantedProjects,
@@ -594,30 +525,10 @@ export const OAuthAppsAuthorizeScreen = ({
     const approveBody = usesSelectedProjects
       ? { project_refs: selectedProjectRefs, partial }
       : { partial }
-    if (isPreview) {
-      try {
-        setApproveRedirect(
-          getMockOAuthAppsAuthorizeApproveResult(authId, {
-            slug: memberOrg.slug,
-            projectRefs: approveBody.project_refs,
-          })
-        )
-        setRoleFailure(null)
-      } catch (error) {
-        if (isOAuthRoleValidationError(error)) setRoleFailure(error.validation)
-        else throw error
-      }
-      return
-    }
     approveMutation.mutate({ auth_id: authId, slug: memberOrg.slug, body: approveBody })
   }
 
-  const redirectUri = request.redirect_uri
   const handleDeny = () => {
-    if (isPreview) {
-      window.location.href = redirectUri
-      return
-    }
     denyMutation.mutate({ auth_id: authId, slug: memberOrg.slug })
   }
 
@@ -697,18 +608,11 @@ export const OAuthAppsAuthorizeScreen = ({
         ) : null}
 
         <fieldset disabled={isSubmitting} className="contents">
-          <AuthorizingAsCard
-            email={email}
-            onSignOut={handleSignOut}
-            request={request}
-            organizationName={isPreview ? memberOrg.name : undefined}
+          <AuthorizingAsCard email={email} onSignOut={handleSignOut} request={request} />
+          <OrganizationSelect
+            organization={memberOrg}
+            onOrganizationChange={handleOrganizationChange}
           />
-          {!isPreview && liveMemberOrg && (
-            <OrganizationSelect
-              organization={liveMemberOrg}
-              onOrganizationChange={handleOrganizationChange}
-            />
-          )}
           {isBlockedOnProjects && (
             <NoProjectsNotice appName={request.name} organizationName={memberOrg.name} />
           )}
@@ -720,28 +624,24 @@ export const OAuthAppsAuthorizeScreen = ({
               blockedProjects.length > 0 ||
               (!cannotGrantRequestedAccess && sslProjects.length > 0)) && (
               <div className="flex flex-col gap-2">
-                {canProceed && isProjectScopingModeEnabled && (
-                  <div className="flex flex-col gap-2">
-                    <ProjectMultiSelect
-                      onChange={setSelectedProjectRefs}
-                      maxSelected={MAX_SELECTED_PROJECTS}
-                      error={
-                        hasNoSelection
-                          ? 'Must select at least one project to authorize.'
-                          : undefined
-                      }
-                      flaggedRefs={flaggedRefs}
-                      unavailableRefs={getFailedProjects(roleFailure).map((project) => project.ref)}
-                      readinessIssues={readinessIssues}
-                      allProjectsSelected={allProjectsSelected}
-                      onAllProjectsChange={databaseAccess ? undefined : setAllProjectsSelected}
-                      onSearchChange={setSearch}
-                      projects={projects ?? []}
-                      selectedProjects={selectedProjects ?? []}
-                      selectedProjectRefs={selectedProjectRefs}
-                      onLoadMore={handleLoadMoreProjects}
-                    />
-                  </div>
+                {isProjectScopingModeEnabled && (
+                  <ProjectMultiSelect
+                    onChange={setSelectedProjectRefs}
+                    maxSelected={MAX_SELECTED_PROJECTS}
+                    error={
+                      hasNoSelection ? 'Must select at least one project to authorize.' : undefined
+                    }
+                    flaggedRefs={flaggedRefs}
+                    unavailableRefs={unavailableRefs}
+                    readinessIssues={readinessIssues}
+                    allProjectsSelected={allProjectsSelected}
+                    onAllProjectsChange={databaseAccess ? undefined : setAllProjectsSelected}
+                    onSearchChange={setSearch}
+                    projects={projects ?? []}
+                    selectedProjects={selectedProjects ?? []}
+                    selectedProjectRefs={selectedProjectRefs}
+                    onLoadMore={handleLoadMoreProjects}
+                  />
                 )}
 
                 {isCheckingReadiness && (
@@ -761,7 +661,7 @@ export const OAuthAppsAuthorizeScreen = ({
                   />
                 )}
 
-                {canProceed && blockedProjects.length > 0 && (
+                {blockedProjects.length > 0 && (
                   <DatabaseAccessProjectIssues
                     projects={blockedProjects}
                     onRemove={
@@ -775,7 +675,7 @@ export const OAuthAppsAuthorizeScreen = ({
                   />
                 )}
 
-                {canProceed && !cannotGrantRequestedAccess && sslProjects.length > 0 && (
+                {!cannotGrantRequestedAccess && sslProjects.length > 0 && (
                   <Admonition
                     type="note"
                     title="SSL enforcement will be enabled"
@@ -813,16 +713,11 @@ export const OAuthAppsAuthorizeScreen = ({
                   <ScopeGroupCardWithDiff
                     scopes={request.scopes ?? []}
                     previousScopes={preflightData.existing_grant.approved_scopes}
-                    databaseAccess={databaseAccess?.mode}
-                    previousDatabaseAccess={previewPreflight?.existing_grant?.databaseAccessMode}
                   />
-                ) : request.scopes != null || databaseAccess ? (
-                  <ScopeGroupCard
-                    scopes={request.scopes ?? []}
-                    databaseAccess={databaseAccess?.mode}
-                  />
+                ) : request.scopes != null ? (
+                  <ScopeGroupCard scopes={request.scopes} />
                 ) : null}
-                {(databaseAccess || request.scopes?.includes('database:write')) && (
+                {databaseAccess && (
                   <Admonition
                     type="warning"
                     title="Database permissions"
@@ -830,10 +725,8 @@ export const OAuthAppsAuthorizeScreen = ({
                       <div className="space-y-1">
                         <p>These permissions allow this app to:</p>
                         <ul className="list-disc space-y-1 pl-4">
-                          {databaseAccess && (
-                            <li>Read rows that your access rules normally hide</li>
-                          )}
-                          {databaseAccess?.mode === 'write' && (
+                          <li>Read rows that your access rules normally hide</li>
+                          {databaseAccess === 'write' && (
                             <li>Change data and database structure</li>
                           )}
                           {request.scopes?.includes('database:write') && (

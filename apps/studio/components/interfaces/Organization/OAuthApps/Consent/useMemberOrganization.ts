@@ -5,19 +5,17 @@ import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
 import { Organization } from '@/types'
 
-export interface OAuthAppsAuthorizeScreenProps {
-  enabled?: boolean
+interface MemberOrganizationOptions {
   request?: OAuthAppsAuthorizeRequestData
   organizationSlug?: string
   projectRef?: string
 }
 
 export const useMemberOrganization = ({
-  enabled = true,
   organizationSlug,
   projectRef,
   request,
-}: OAuthAppsAuthorizeScreenProps):
+}: MemberOrganizationOptions):
   | { isPending: false; isError: true; error: Error; data: null }
   | { isPending: true; isError: false; error: null; data: null }
   | {
@@ -26,18 +24,14 @@ export const useMemberOrganization = ({
       error: null
       data: Organization
     } => {
-  const organizationsQuery = useOrganizationsQuery({ enabled })
+  const organizationsQuery = useOrganizationsQuery()
   const projectQuery = useProjectDetailQuery(
     {
       ref: projectRef ?? undefined,
       skipWake: true,
     },
     {
-      enabled:
-        enabled &&
-        request?.project_scoping_mode === true &&
-        !organizationSlug &&
-        projectRef != null,
+      enabled: request?.project_scoping_mode === true && !organizationSlug && projectRef != null,
     }
   )
 

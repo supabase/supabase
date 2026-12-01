@@ -11,8 +11,6 @@ import { ScopePermissionLabel } from './ScopeGroupCardItem'
 export interface ScopeGroupCardProps {
   scopes: string[]
   previousScopes: string[]
-  databaseAccess?: 'read' | 'write'
-  previousDatabaseAccess?: 'read' | 'write'
 }
 
 const scopeLabels: Record<ScopeGroupLevel, string> = {

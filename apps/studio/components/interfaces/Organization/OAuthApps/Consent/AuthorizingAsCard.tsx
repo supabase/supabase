@@ -10,16 +10,10 @@ export const MEMBER_BOUND_GRANT_NOTICE =
 export interface AuthorizingAsCardProps {
   email: string
   request: Pick<OAuthAppsAuthorizeRequestData, 'project_scoping_mode' | 'grant_kind'>
-  organizationName?: string
   onSignOut: () => void
 }
 
-export const AuthorizingAsCard = ({
-  email,
-  request,
-  organizationName,
-  onSignOut,
-}: AuthorizingAsCardProps) => {
+export const AuthorizingAsCard = ({ email, request, onSignOut }: AuthorizingAsCardProps) => {
   return (
     <section className="flex flex-col gap-2">
       <div className="divide-y rounded-md border bg-surface-75 px-4">
@@ -39,12 +33,6 @@ export const AuthorizingAsCard = ({
             />
           </span>
         </div>
-        {organizationName && (
-          <div className="flex items-center justify-between gap-4 py-2.5 text-xs">
-            <span className="shrink-0 text-foreground-light">Organization</span>
-            <span className="min-w-0 truncate text-right text-foreground">{organizationName}</span>
-          </div>
-        )}
         {!request.project_scoping_mode && (
           <div className="flex items-center justify-between gap-4 py-2.5 text-xs">
             <span className="shrink-0 text-foreground-light">Projects</span>

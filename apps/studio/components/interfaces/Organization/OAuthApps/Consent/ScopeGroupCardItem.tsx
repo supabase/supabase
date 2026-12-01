@@ -30,7 +30,7 @@ export const ScopeGroupCardItem = ({
 const permissionDescriptions: Partial<Record<string, string>> = {
   database: 'Access database settings. Write access also allows the app to run SQL.',
   environment: 'Access project branches.',
-  table_data: 'Connect directly to Postgres as the app’s database role.',
+  database_token_access: 'Connect directly to Postgres as the app’s database role.',
 }
 
 export function ScopePermissionLabel({ permission }: { permission: string }) {
@@ -41,9 +41,7 @@ export function ScopePermissionLabel({ permission }: { permission: string }) {
   return (
     <Tooltip>
       <TooltipTrigger className={TOOLTIP_UNDERLINE_CLASS_NAME}>{label}</TooltipTrigger>
-      <TooltipContent side="top" className="max-w-60">
-        {description}
-      </TooltipContent>
+      <TooltipContent className="max-w-60">{description}</TooltipContent>
     </Tooltip>
   )
 }
