@@ -100,15 +100,19 @@ function formatValue(value: unknown): string {
   return inlineCode(typeof value === 'string' && value !== '' ? value : JSON.stringify(value))
 }
 
+function isRealBound(value: number | undefined): value is number {
+  return value !== undefined && Math.abs(value) < Number.MAX_SAFE_INTEGER
+}
+
 function bounds(schema: JsonSchema): Array<string> {
   const notes: Array<string> = []
-  if (schema.minimum !== undefined && schema.minimum > Number.MIN_SAFE_INTEGER) {
+  if (isRealBound(schema.minimum)) {
     notes.push(`${schema.exclusiveMinimum === true ? 'greater than' : 'minimum'} ${schema.minimum}`)
   }
   if (typeof schema.exclusiveMinimum === 'number') {
     notes.push(`greater than ${schema.exclusiveMinimum}`)
   }
-  if (schema.maximum !== undefined && schema.maximum < Number.MAX_SAFE_INTEGER) {
+  if (isRealBound(schema.maximum)) {
     notes.push(`${schema.exclusiveMaximum === true ? 'less than' : 'maximum'} ${schema.maximum}`)
   }
   if (typeof schema.exclusiveMaximum === 'number') {
@@ -155,12 +159,10 @@ function indentContinuation(text: string, indent: string): string {
     .join('\n')
 }
 
-function renderChildren(schema: JsonSchema, depth: number): Array<string> {
+function renderChildren(rawSchema: JsonSchema, depth: number): Array<string> {
+  const schema = withSingleOption(rawSchema)
   const options = combinator(schema)
   if (options) {
-    if (options.options.length === 1) {
-      return renderChildren(options.options[0], depth)
-    }
     return [
       `${INDENT.repeat(depth)}- ${options.label}:`,
       ...options.options.flatMap((option, index) => [
@@ -203,7 +205,11 @@ function notesFor(rawSchema: JsonSchema, continuationIndent: string): string {
   const description = schema.description?.trim()
     ? indentContinuation(schema.description, continuationIndent)
     : ''
-  const separator = description.includes('\n') ? `\n\n${continuationIndent}` : ' '
+  const separator = description.includes('\n')
+    ? `\n\n${continuationIndent}`
+    : /[.!?:]$/.test(description)
+      ? ' '
+      : '. '
   const text = [description, notes.join(' ')].filter(Boolean).join(separator)
   return text ? `: ${text}` : ''
 }

@@ -76,7 +76,12 @@ describe('renderRequestBodyMarkdown', () => {
                 variant: {
                   anyOf: [
                     { type: 'string', enum: ['a', 'b'] },
-                    { type: 'object', properties: { size: { type: 'integer', minimum: 1 } } },
+                    {
+                      type: 'object',
+                      properties: {
+                        size: { type: 'integer', minimum: 1, description: 'Size in GB' },
+                      },
+                    },
                   ],
                 },
               },
@@ -93,7 +98,7 @@ describe('renderRequestBodyMarkdown', () => {
         - Any of the following:
           - Option 1 (string): Accepted values: \`a\`, \`b\`.
           - Option 2 (object)
-            - \`size\` (integer, optional): Constraints: minimum 1."
+            - \`size\` (integer, optional): Size in GB. Constraints: minimum 1."
     `)
   })
 
