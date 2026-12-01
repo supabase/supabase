@@ -42,6 +42,7 @@ import { useContentUpsertMutation } from '@/data/content/content-upsert-mutation
 import { useSQLSnippetFolderCreateMutation } from '@/data/content/sql-folder-create-mutation'
 import { Snippet } from '@/data/content/sql-folders-query'
 import type { SnippetWithContent } from '@/data/content/sql-folders-query'
+import { useTrack } from '@/lib/telemetry/track'
 import { useSnippetFolders, useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
 import { createTabId, useTabsStateSnapshot } from '@/state/tabs'
 
@@ -64,6 +65,7 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
   const snapV2 = useSqlEditorV2StateSnapshot()
   const tabsSnap = useTabsStateSnapshot()
   const router = useRouter()
+  const track = useTrack()
 
   const [open, setOpen] = useState(false)
   const [selectedId, setSelectedId] = useState<string>()
@@ -132,6 +134,12 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
         folderId = id
       }
 
+      // Computed before the moves run, so it reflects each snippet's original folder
+      const destinationFolderId = selectedId === 'root' ? null : folderId
+      const movedSnippetCount = snippets.filter(
+        (snippet) => (snippet.folder_id ?? null) !== destinationFolderId
+      ).length
+
       await Promise.all(
         snippets.map(async (snippet) => {
           let snippetContent = (snippet as SnippetWithContent)?.content
@@ -183,6 +191,14 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
           }
         })
       )
+
+      if (movedSnippetCount > 0) {
+        track(
+          'sql_editor_snippet_folder_updated',
+          { snippetCount: movedSnippetCount, toNewFolder: selectedId === 'new-folder' },
+          { project: ref }
+        )
+      }
 
       toast.success(
         `Successfully moved ${snippets.length === 1 ? `"${snippets[0].name}"` : `${snippets.length} snippets`} to ${selectedId === 'root' ? 'the root of the editor' : selectedFolder}`
