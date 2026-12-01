@@ -3663,6 +3663,17 @@ export const reference_kotlin_v3 = {
   },
 }
 
+export const reference_kotlin_v4 = {
+  icon: 'reference-kotlin',
+  title: 'kotlin',
+  url: 'guides/reference/kotlin',
+  parent: '/reference',
+  pkg: {
+    name: 'supabase-kt',
+    repo: 'https://github.com/supabase/supabase-kt',
+  },
+}
+
 export const reference_cli = {
   icon: 'reference-cli',
   title: 'Supabase CLI',

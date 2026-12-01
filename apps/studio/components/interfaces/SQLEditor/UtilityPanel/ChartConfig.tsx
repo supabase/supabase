@@ -1,7 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import dayjs from 'dayjs'
 import { ArrowUpDownIcon, XIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useMemo } from 'react'
 import {
   Badge,
@@ -207,7 +207,9 @@ export const ChartConfig = ({
               SQL snippets can now be added and saved to your custom reports. Try it out now!
             </p>
             <Button asChild size="tiny" className="mt-1">
-              <Link href={`/project/${ref}/reports`}>Head to Reports</Link>
+              <Link to="/project/$ref/observability" params={{ ref: ref ?? '_' }}>
+                Head to Reports
+              </Link>
             </Button>
           </Admonition>
         )}

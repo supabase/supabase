@@ -1,7 +1,7 @@
 <!--
 Blocked by another PR or an unshipped feature? Keep this PR as a draft, and replace this comment with:
 
-> [!WARNING]
+> [!IMPORTANT]
 > This PR relies on #000 being merged first.
 -->
 
@@ -41,14 +41,14 @@ Optionally add any other context or screenshots.
 ## Review category (docs PRs only)
 
 <!--
-If this PR changes docs and you're on the Supabase team, select one category. It sets the review deadline, counted in business days from when the PR is marked ready for review.
+If this PR changes docs and you're on the Supabase team, select one category.
 PRs from forks are always reviewed as Low, so you can skip this section.
 -->
 
-- [ ] Critical: needs a review as soon as possible (1 business day)
-- [ ] Urgent: the feature ships soon, or it's blocking something else (3 business days)
-- [ ] Moderate: good to have soon, not urgent (5 business days)
-- [ ] Low: get to it when you can (10 business days)
+- [ ] Critical: needs a review as soon as possible
+- [ ] Urgent: the feature ships soon, or it's blocking something else
+- [ ] Moderate: good to have soon, not urgent
+- [ ] Low: get to it when you can
 
 ## Review instructions
 

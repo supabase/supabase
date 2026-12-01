@@ -1,7 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { PauseCircleIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Button, Card, CardContent, CardFooter } from 'ui'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
@@ -148,7 +148,9 @@ export const ProjectPausedState = ({ product }: ProjectPausedStateProps) => {
               <UpgradePlanButton source="projectPausedStateRestore" />
             ) : (
               <Button asChild>
-                <Link href={`/project/${ref}/settings/general`}>View project settings</Link>
+                <Link to="/project/$ref/settings/general" params={{ ref: ref ?? '_' }}>
+                  View project settings
+                </Link>
               </Button>
             )}
           </CardFooter>

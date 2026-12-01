@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { BookIcon, BookOpenIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Fragment, type ReactNode } from 'react'
 import SVG from 'react-inlinesvg'
 import { Button, cn } from 'ui'
@@ -120,37 +120,46 @@ export const FirstLevelNav = (): ReactNode => {
           }
           onClick={() => snap.setShowProjectApiDocs(false)}
         >
-          <Link className="justify-start!" href={`/project/${ref}/integrations/graphiql`}>
+          <Link
+            className="justify-start!"
+            to="/project/$ref/integrations/$id"
+            params={{ ref: ref ?? '_', id: 'graphiql' }}
+          >
             GraphiQL
           </Link>
         </Button>
         <Button block asChild variant="text" size="small" icon={<BookOpenIcon />}>
-          <Link
+          <a
             href={`${DOCS_URL}/guides/graphql`}
             target="_blank"
-            rel="noreferrer"
+            rel="noreferrer noopener"
             className="justify-start!"
           >
             GraphQL guide
-          </Link>
+          </a>
         </Button>
       </div>
 
       <div className="px-2 py-4">
         <Button block asChild variant="text" size="small" icon={<BookIcon />}>
-          <Link href={`${DOCS_URL}`} target="_blank" rel="noreferrer" className="justify-start!">
+          <a
+            href={`${DOCS_URL}`}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="justify-start!"
+          >
             Documentation
-          </Link>
+          </a>
         </Button>
         <Button block asChild variant="text" size="small" icon={<BookOpenIcon />}>
-          <Link
+          <a
             href={`${DOCS_URL}/guides/api`}
             target="_blank"
-            rel="noreferrer"
+            rel="noreferrer noopener"
             className="justify-start!"
           >
             REST guide
-          </Link>
+          </a>
         </Button>
       </div>
     </>
