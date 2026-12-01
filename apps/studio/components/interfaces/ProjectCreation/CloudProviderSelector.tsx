@@ -33,6 +33,8 @@ export const CloudProviderSelector = ({ form }: CloudProviderSelectorProps) => {
     <FormField
       control={form.control}
       name="cloudProvider"
+      // Whether OrioleDB is allowed depends on the cloud provider, so re-validate it on change
+      rules={{ deps: ['useOrioleDb'] }}
       render={({ field }) => (
         <FormItemLayout
           label="Cloud provider"
