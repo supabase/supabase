@@ -190,7 +190,7 @@ export function Waterfall({
           style={
             {
               '--trace-tree-width': `${clampedTreeWidth}px`,
-              '--trace-ruler-height': '28px',
+              '--trace-ruler-height': '24px',
               '--trace-waterfall-height': `${height}px`,
               ...style,
             } as CSSProperties
