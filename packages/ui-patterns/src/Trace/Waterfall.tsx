@@ -67,7 +67,11 @@ export function Waterfall({
   }, [element])
 
   const maxTreeWidth = width > 0 ? Math.max(minTreeWidth, width - MIN_LANE_WIDTH) : treeWidth
-  const clampedTreeWidth = Math.min(Math.max(treeWidth, minTreeWidth), maxTreeWidth)
+  const clampTreeWidth = useCallback(
+    (value: number) => Math.min(Math.max(value, minTreeWidth), maxTreeWidth),
+    [minTreeWidth, maxTreeWidth]
+  )
+  const clampedTreeWidth = clampTreeWidth(treeWidth)
 
   const [start, end] = window
   const origin = bounds[0]
@@ -79,12 +83,18 @@ export function Waterfall({
   const resizeTo = useCallback(
     (clientX: number) => {
       if (!element) return
-      setTreeWidth(clientX - element.getBoundingClientRect().left)
+      setTreeWidth(clampTreeWidth(clientX - element.getBoundingClientRect().left))
     },
-    [element]
+    [element, clampTreeWidth]
   )
 
-  const nudge = useCallback((delta: number) => setTreeWidth((current) => current + delta), [])
+  // Clamps before applying the delta as well as after: a stored width can fall outside the range
+  // when the container shrinks, and stepping from the raw value would move nothing on screen
+  // until it climbed back into range.
+  const nudge = useCallback(
+    (delta: number) => setTreeWidth((current) => clampTreeWidth(clampTreeWidth(current) + delta)),
+    [clampTreeWidth]
+  )
 
   const laneXOf = useCallback(
     (clientX: number) =>
