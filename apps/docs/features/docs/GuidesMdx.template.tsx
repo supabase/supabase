@@ -183,7 +183,7 @@ const GuideTemplate = ({
                 <IconGitHubSolid size={14} aria-hidden />
                 Edit this page
               </a>
-              <LayoutSwitchButton className="self-start md:hidden layout-v2:md:inline-flex" />
+              <LayoutSwitchButton className="md:hidden md:self-start layout-v2:md:inline-flex" />
             </footer>
           </article>
         </div>
