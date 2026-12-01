@@ -92,7 +92,9 @@ const TOOL_MODULE_RESTRICTED_IMPORT_PATTERNS = [
 ]
 
 module.exports = defineConfig([
-  { ignores: ['.output', '.vercel'] },
+  // Keep `.next` and `next-env.d.ts` ignored so dev checkouts with stale pre-migration Next output
+  // don't trip local lint runs.
+  { ignores: ['.next', 'next-env.d.ts', '.output', '.vercel'] },
   { files: ['**/*.ts', '**/*.tsx'] },
   supabaseConfig,
   {
