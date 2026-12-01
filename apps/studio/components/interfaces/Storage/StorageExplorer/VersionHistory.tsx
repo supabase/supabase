@@ -128,13 +128,13 @@ const VersionDetails = ({ version, fate }: { version: ObjectVersion; fate?: Vers
     <div className="space-y-1 px-2 py-1.5">
       <VersionDetailsRow label="Version ID">
         <span className="flex items-center justify-end gap-x-1">
-          <span className="break-all">{version.versionId}</span>
+          <span>{shortVersion(version.versionId)}</span>
           <CopyButton
             text={version.versionId}
             iconOnly
             variant="text"
             size="tiny"
-            className="shrink-0"
+            className="h-4 w-4 shrink-0 p-0"
             aria-label="Copy version ID"
           />
         </span>
