@@ -193,10 +193,6 @@ export interface CopilotMcpConfig extends McpClientBaseConfig {
   }
 }
 
-/**
- * Configuration format for Kimi Code CLI MCP client.
- * Kimi keys the server transport with `transport` (not `type`).
- */
 export interface KimchiMcpConfig extends McpClientBaseConfig {
   mcpServers: {
     supabase: {
@@ -206,6 +202,10 @@ export interface KimchiMcpConfig extends McpClientBaseConfig {
   }
 }
 
+/**
+ * Configuration format for Kimi Code CLI MCP client.
+ * Kimi keys the server transport with `transport` (not `type`).
+ */
 export interface KimiMcpConfig extends McpClientBaseConfig {
   mcpServers: {
     supabase: {
