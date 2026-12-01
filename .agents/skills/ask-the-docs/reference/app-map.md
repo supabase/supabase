@@ -4,11 +4,13 @@ What lives where, and what depends on what. **Verify against the live tree
 before acting** — paths drift. Cross-references the per-topic deep dives in
 this folder.
 
+Verified at: 3089aa3f67 (2026-11-25).
+
 ## High-level architecture
 
-`apps/docs` is a **Next.js 15 App Router** site served at **`/docs`**
+`apps/docs` is a **Next.js App Router** site served at **`/docs`**
 (`basePath` in `next.config.mjs`). It combines hand-written MDX guides,
-machine-generated reference docs, troubleshooting content, federated content
+machine-generated reference docs, federated content
 from external repos, and shared monorepo packages (`ui`, `common`,
 `ui-patterns`, etc.).
 
@@ -22,7 +24,6 @@ flowchart TB
 
   subgraph content ["Content sources"]
     mdx["content/guides/*.mdx"]
-    trouble["content/troubleshooting/*.mdx"]
     spec["spec/*.yml, *.json"]
     generated["features/docs/generated/**"]
     refmdx["docs/ref/*.mdx"]
@@ -36,7 +37,6 @@ flowchart TB
   end
 
   guides --> mdx
-  guides --> trouble
   guides --> fed
   reference --> spec
   reference --> generated
@@ -53,7 +53,7 @@ flowchart TB
 | -------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `app/`                                 | Next.js App Router — thin route files that delegate to feature modules                 | Slug-based catch-alls per section, e.g. `guides/auth/[[...slug]]/page.tsx`                   |
 | `apps/docs/content/guides/`            | Source MDX for `/docs/guides/...` pages                                                | One file per page; `_partials/` for shared blocks                                            |
-| `apps/docs/content/_partials/`         | Reusable MDX snippets included via `<$Partial path="..." />`                           | Recursion supported                                                                          |                            |
+| `apps/docs/content/_partials/`         | Reusable MDX snippets included via `<$Partial path="..." />`                           | Recursion supported                                                                          |
 | `apps/docs/components/`                | React components used inside MDX                                                       | One folder per component or component family                                                 |
 | `apps/docs/data/`                      | Typed data modules consumed by components                                              | `.data.ts` suffix; lookup helpers live in `.utils.ts`, not here                              |
 | `apps/docs/lib/`                       | Pure library code shared across pipelines                                              | Schemas (zod), helpers (`.utils.ts`), tests                                                  |
@@ -66,7 +66,8 @@ flowchart TB
 | `apps/docs/internals/markdown-schema/` | Per-component handlers: JSX → markdown string                                          | File name matches the component name                                                         |
 | `apps/docs/public/markdown/guides/`    | Generated `.md` output; served via `/docs/guides/<path>.md` or `Accept: text/markdown` | Built by `generate-guides-markdown.ts`; see [`llm-agent-surface.md`](./llm-agent-surface.md) |
 | `apps/docs/public/markdown/reference/` | Generated reference `.md` files                                                        | Built by `generate-reference-markdown.ts`                                                    |
-| `apps/docs/middleware.ts`              | Content negotiation for guides; bot rewrite for reference deep links                   | Uses `packages/common/markdown-negotiation.ts`                                               |
+| `apps/docs/proxy.ts`                   | Content negotiation for guides; bot rewrite for reference deep links                   | Uses `packages/common/markdown-negotiation.ts`                                               |
+| `apps/docs/style-guide/`               | Docs content style guide: voice, elements, page structure, word list, templates        | Source of truth for content style; see `apps/docs/style-guide/README.md`                     |
 | `apps/docs/app/api/guides-md/`         | Serves pre-generated guide markdown to agents                                          | Rewritten from `/docs/guides/<path>.md`                                                      |
 | `apps/docs/examples/`                  | Copied from repo root `examples/` at build time                                        | `codegen:examples`                                                                           |
 | `apps/docs/scripts/`                   | Build-time scripts (sitemap, markdown export, embeddings)                              |                                                                                              |
@@ -78,12 +79,12 @@ Published guide sections: `ai`, `api`, `auth`, `cron`, `database`, `deployment`,
 
 ## Content types
 
-| Type                   | Location                                              | Notes                                                                                                                                                                                                                                                                    |
-| ---------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Guides / tutorials** | `content/guides/`                                     | Hand-written MDX; goal-oriented                                                                                                                                                                                                                                          |
-| **Troubleshooting**    | `content/troubleshooting/`                            | Partly synced from GitHub issues                                                                                                                                                                                                                                         |
-| **Reference**          | Generated from `spec/` → `features/docs/generated/**` | Spec-driven (OpenAPI, SDKSpec, ConfigSpec, CLISpec). Reference pages do **not** use the standard MDX path — see [`docs-app-direction.md`](./docs-app-direction.md) for why. Management API OpenAPI path: [`management-api-reference.md`](./management-api-reference.md). |
-| **Federated**          | External repos at build time                          | Pulled via GitHub App. See [`federated-docs.md`](./federated-docs.md)                                                                                                                                                                                                    |
+| Type                   | Location                                                                       | Notes                                                                                                                                                                                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Guides / tutorials** | `content/guides/`                                                              | Hand-written MDX; goal-oriented                                                                                                                                                                                                                                          |
+| **Troubleshooting**    | Not in `apps/docs`: `/kb`, fetched into `apps/kb/src/content/troubleshooting/` | See `apps/kb/README.md`                                                                                                                                                                                                                                                  |
+| **Reference**          | Generated from `spec/` → `features/docs/generated/**`                          | Spec-driven (OpenAPI, SDKSpec, ConfigSpec, CLISpec). Reference pages do **not** use the standard MDX path — see [`docs-app-direction.md`](./docs-app-direction.md) for why. Management API OpenAPI path: [`management-api-reference.md`](./management-api-reference.md). |
+| **Federated**          | External repos at build time                                                   | Pulled via GitHub App. See [`federated-docs.md`](./federated-docs.md)                                                                                                                                                                                                    |
 
 ## Routing model
 
@@ -168,6 +169,17 @@ downloads, `llms.txt`), see [`llm-agent-surface.md`](./llm-agent-surface.md).
 Each `SCHEMA` entry receives `{ props, children, node }` and returns the
 markdown string to substitute.
 
+## Layout v2
+
+The `layout-v2:` Tailwind variant styles the new docs layout.
+`styles/globals.css` defines it as `[data-ia-nav='option-1']` on an ancestor.
+The `option-1` variant of the PostHog flag `docs-ia-mvp-v1` turns it on
+(`features/IaNav/constants.ts`, `features/DocsLayout/useDocsLayoutV2.ts`).
+A `?docs-ia-mvp-v1=option-1` query parameter forces it. The shell lives in
+`layouts/` (`MainSkeleton.tsx`, `RightRail.tsx`, `HeadingSlot.tsx`) and
+`components/Navigation/`. The nav tree lives in `features/IaNav/`. See
+[`feature-flags.md`](./feature-flags.md).
+
 ## `<Heading>` and the prose typography contract
 
 - `<Heading>` from `MdxBase.shared.tsx` is the canonical heading component
@@ -214,13 +226,6 @@ Wraps the app with:
 - `DevToolbar` from `dev-tools`
 - `DocsCommandProvider` / `DocsCommandMenu`
 - `SiteLayout` from `layouts/`
-
-
-- `features/docs/Troubleshooting.utils.common.mjs` — `.mjs`, shared between
-  the Next.js build and other scripts that read troubleshooting entries
-  (e.g. search embeddings generation).
-- Topics enum in `TroubleshootingSchema` (the `topics` field) is the source
-  of truth for product tag values.
 
 ## Known integrations
 

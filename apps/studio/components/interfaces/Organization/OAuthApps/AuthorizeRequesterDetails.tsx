@@ -89,7 +89,7 @@ const PERMISSION_GROUPS: PermissionGroup[] = [
       },
       {
         label: 'Direct database access',
-        description: 'connect directly to Postgres to access table data.',
+        description: 'connect directly to Postgres as the app’s database role.',
         read: OAuthScope.DATABASE_TOKEN_ACCESS_READ,
         write: OAuthScope.DATABASE_TOKEN_ACCESS_WRITE,
       },

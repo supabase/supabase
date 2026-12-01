@@ -10,9 +10,11 @@ import {
 import DefaultNavigationMenu, {
   type MenuId,
 } from '~/components/Navigation/NavigationMenu/NavigationMenu'
+import { isReferencePath } from '~/components/Navigation/NavigationMenu/DocsSidebarNav.utils'
 import {
   getMenuGroupLabel,
-  getMenuId,
+  getListedMenuId,
+  getMenuGroupLabelByPath,
   useCloseMenuOnRouteChange,
 } from '~/components/Navigation/NavigationMenu/NavigationMenu.utils'
 import { DesktopTopNavBar, MobileTopNavBar } from '~/components/Navigation/NavigationMenu/TopNavBar'
@@ -116,7 +118,7 @@ const NavContainer = memo(function NavContainer({
           // firefox makes a scroll container a tab stop, but the links inside already scroll it
           tabIndex={-1}
           className={cn(
-            'docs-sidebar-scroll relative scroll-pt-8',
+            'docs-sidebar-scroll relative scroll-pt-8 scroll-pb-24',
             'overscroll-contain',
             'lg:backdrop-blur-sm lg:backdrop-filter bg-background'
           )}
@@ -307,7 +309,8 @@ function SidebarSkeleton({
 }: SkeletonProps) {
   const isLayoutV2 = useDocsLayoutV2()
   const pathname = useDocsPathname()
-  const menuId = _menuId ?? getMenuId(pathname)
+  const navItems = useNavItems()
+  const menuId = _menuId ?? getListedMenuId({ pathname, navItems })
   // the v2 docs home keeps the sidebar, so only the legacy layout hides it
   const isSideNavHidden = hideSideNav && !isLayoutV2
 
@@ -316,16 +319,23 @@ function SidebarSkeleton({
   const [scrolledTitle, setScrolledTitle] = useState<string | null>(null)
   const [pickedGroupLabel, setPickedGroupLabel] = useState<string>()
   const [rightRailTarget, setRightRailTarget] = useState<HTMLElement | null>(null)
-  const { GLOBAL_MENU_ITEMS } = useNavItems()
+  const { GLOBAL_MENU_ITEMS } = navItems
   // getMenuId falls back to the getting started group, but a page without a sidebar is in no group
-  const currentGroupLabel = hideSideNav ? undefined : getMenuGroupLabel(menuId, GLOBAL_MENU_ITEMS)
+  const treeGroupLabel = hideSideNav ? undefined : getMenuGroupLabel(menuId, GLOBAL_MENU_ITEMS)
+  // the reference index has no menu id, so its group comes from its path and not from the fallback tree
+  const currentGroupLabel =
+    !_menuId && isReferencePath(pathname)
+      ? getMenuGroupLabelByPath({ menu: GLOBAL_MENU_ITEMS, pathname })
+      : treeGroupLabel
   // a page without a sidebar opens the drawer on the first group, so the drawer is never empty
   const defaultGroupLabel = hideSideNav
     ? GLOBAL_MENU_ITEMS.find(([section]) => section.enabled !== false)?.[0].label
     : currentGroupLabel
   const selectedGroupLabel = pickedGroupLabel ?? defaultGroupLabel
-  // a page outside every group keeps its own nav, whichever group is picked
-  const isSideNavShown = !currentGroupLabel || selectedGroupLabel === currentGroupLabel
+  // a page outside every group keeps its own nav. a fallback tree from another group stays hidden
+  const isSideNavShown =
+    !currentGroupLabel ||
+    (selectedGroupLabel === currentGroupLabel && currentGroupLabel === treeGroupLabel)
 
   const handleMenuToggle = () => {
     // the menu opens on the current group again

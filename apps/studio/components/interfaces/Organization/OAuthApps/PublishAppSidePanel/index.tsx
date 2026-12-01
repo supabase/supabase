@@ -33,6 +33,7 @@ import {
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import { AuthorizeRequesterDetails } from '../AuthorizeRequesterDetails'
+import { OAuthAppId } from '../OAuthAppId'
 import { OAuthSecrets } from '../OAuthSecrets/OAuthSecrets'
 import { AuthorizationSection } from './Authorization'
 import {
@@ -394,17 +395,31 @@ export const PublishAppSidePanel = ({
                   control={form.control}
                   name="name"
                   render={({ field }) => (
-                    <FormItemLayout
-                      layout="vertical"
-                      label="Application name"
-                      description={selectedApp?.id && `ID: ${selectedApp.id}`}
-                    >
+                    <FormItemLayout layout="vertical" label="Application name">
                       <FormControl className="col-span-6">
                         <Input {...field} />
                       </FormControl>
                     </FormItemLayout>
                   )}
                 />
+                {selectedApp && (
+                  <div className="space-y-4">
+                    <div className="space-y-1">
+                      <p className="text-sm text-foreground">Client ID</p>
+                      <p className="text-xs text-foreground-lighter">
+                        Used to identify your app when it makes OAuth requests to Supabase.
+                      </p>
+                      <OAuthAppId id={selectedApp.client_id ?? ''} shorten={false} />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm text-foreground">App ID</p>
+                      <p className="text-xs text-foreground-lighter">
+                        Used to manage your app on Supabase, such as updating or deleting it.
+                      </p>
+                      <OAuthAppId id={selectedApp.id} shorten={false} />
+                    </div>
+                  </div>
+                )}
                 <FormField
                   control={form.control}
                   name="website"

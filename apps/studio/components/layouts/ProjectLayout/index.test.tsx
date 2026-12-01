@@ -8,19 +8,24 @@ import { ProjectLayout } from './index'
 import type { MobileMenuContentProps } from './LayoutHeader/MobileMenuContent'
 import { STUDIO_PAGE_TITLE_SEPARATOR } from '@/lib/page-title'
 
-const { mockRouter, mockSetSelectedDatabaseId, mockSetMobileMenuOpen, mockViewport } = vi.hoisted(
-  () => ({
-    mockRouter: {
-      pathname: '/project/[ref]/observability/query-performance',
-      asPath: '/project/default/observability/query-performance',
-      push: vi.fn(),
-      replace: vi.fn(),
-    },
-    mockSetSelectedDatabaseId: vi.fn(),
-    mockSetMobileMenuOpen: vi.fn(),
-    mockViewport: { isMobile: false },
-  })
-)
+const {
+  mockRouter,
+  mockSetSelectedDatabaseId,
+  mockSetMobileMenuOpen,
+  mockViewport,
+  mockMainScrollContainer,
+} = vi.hoisted(() => ({
+  mockRouter: {
+    pathname: '/project/[ref]/observability/query-performance',
+    asPath: '/project/default/observability/query-performance',
+    push: vi.fn(),
+    replace: vi.fn(),
+  },
+  mockSetSelectedDatabaseId: vi.fn(),
+  mockSetMobileMenuOpen: vi.fn(),
+  mockViewport: { isMobile: false },
+  mockMainScrollContainer: { current: null as { scrollTo: ReturnType<typeof vi.fn> } | null },
+}))
 
 const {
   mockAddBanner,
@@ -52,27 +57,6 @@ const {
 vi.mock('next/router', () => ({
   useRouter: () => mockRouter,
 }))
-
-vi.mock('next/head', async () => {
-  const React = await import('react')
-
-  const Head = ({ children }: { children?: ReactNode }) => {
-    React.useEffect(() => {
-      const titleElement = React.Children.toArray(children).find(
-        (child) => React.isValidElement(child) && child.type === 'title'
-      )
-
-      if (!React.isValidElement<{ children: ReactNode }>(titleElement)) return
-
-      const titleText = React.Children.toArray(titleElement.props.children).join('')
-      document.title = titleText
-    }, [children])
-
-    return null
-  }
-
-  return { default: Head }
-})
 
 vi.mock('common', () => ({
   useParams: () => ({ ref: 'default' }),
@@ -130,7 +114,7 @@ vi.mock('../editors/EditorsLayout.hooks', () => ({
 }))
 
 vi.mock('../MainScrollContainerContext', () => ({
-  useMainScrollContainer: () => null,
+  useMainScrollContainer: () => mockMainScrollContainer.current,
   useSetMainScrollContainer: () => () => {},
 }))
 
@@ -301,6 +285,7 @@ const renderLayout = () =>
 describe('ProjectLayout title', () => {
   beforeEach(() => {
     mockViewport.isMobile = false
+    mockMainScrollContainer.current = null
     mockRouter.pathname = '/project/[ref]/observability/query-performance'
     mockRouter.asPath = '/project/default/observability/query-performance'
     document.title = ''
@@ -449,6 +434,43 @@ describe('ProjectLayout title', () => {
     renderLayout()
 
     expect(screen.queryByText('Project paused')).not.toBeInTheDocument()
+  })
+
+  describe('main scroll reset', () => {
+    const scrollTo = vi.fn()
+
+    beforeEach(() => {
+      scrollTo.mockClear()
+      mockMainScrollContainer.current = { scrollTo }
+    })
+
+    afterEach(() => {
+      window.history.replaceState(null, '', window.location.pathname)
+      document.getElementById('sms-mfa')?.remove()
+    })
+
+    it('scrolls to the top on navigation', () => {
+      renderLayout()
+
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0 })
+    })
+
+    it('leaves the position to HashScrollController when the hash target is on the page', () => {
+      window.history.replaceState(null, '', '#sms-mfa')
+      document.body.append(Object.assign(document.createElement('section'), { id: 'sms-mfa' }))
+
+      renderLayout()
+
+      expect(scrollTo).not.toHaveBeenCalled()
+    })
+
+    it('still scrolls to the top when nothing on the page matches the hash', () => {
+      window.history.replaceState(null, '', '#sms-mfa')
+
+      renderLayout()
+
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0 })
+    })
   })
 })
 
