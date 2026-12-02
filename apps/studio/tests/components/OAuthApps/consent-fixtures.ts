@@ -16,6 +16,7 @@ type ReadinessCheck = (
 
 type ConsentFixtureOptions = {
   access?: 'read' | 'write'
+  request?: Partial<AuthorizationResponse>
   partner?: boolean
   allProjects?: boolean
   returningPartner?: boolean
@@ -42,6 +43,7 @@ export function mockReadiness(check: ReadinessCheck) {
 
 export function mockConsent({
   access = 'write',
+  request,
   partner = false,
   allProjects = false,
   returningPartner = false,
@@ -63,6 +65,7 @@ export function mockConsent({
         grant_kind: partner ? 'organization_bound' : 'member_bound',
         project_scoping_mode: !allProjects,
         scopes: partner ? ['projects:read', `database_token_access:${access}`] : ['projects:read'],
+        ...request,
       })
     )
   )

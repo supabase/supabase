@@ -4,6 +4,7 @@ import { HttpResponse } from 'msw'
 import { describe, expect, test } from 'vitest'
 
 import { OAuthAppsAuthorizeScreen } from './OAuthAppsAuthorizeScreen'
+import type { OAuthAppsAuthorizeApproveData } from '@/data/oauth-apps/oauth-apps-authorize-approve-mutation'
 import type { OrgProject, OrgProjectsResponse } from '@/data/projects/org-projects-infinite-query'
 import { mockConsent, mockReadiness } from '@/tests/components/OAuthApps/consent-fixtures'
 import { customRender } from '@/tests/lib/custom-render'
@@ -43,6 +44,77 @@ const createMockOrganizationProject = (project: Partial<OrgProject>): OrgProject
 })
 
 describe('Trusted Partner consent readiness', () => {
+  test.each([
+    { state: 'missing', approvedProjectRefs: undefined },
+    { state: 'empty', approvedProjectRefs: [] },
+  ])(
+    'keeps restored scoped consent project-specific when approved refs are $state',
+    async ({ approvedProjectRefs }) => {
+      mockConsent({
+        partner: true,
+        request: {
+          approved_organization_slug: 'northwind-traders',
+          approved_project_refs: approvedProjectRefs,
+        },
+      })
+      renderScreen()
+
+      await screen.findByText('Permissions requested')
+      expect(screen.getByRole('combobox', { name: 'Projects' })).toBeVisible()
+      expect(screen.getByRole('button', { name: 'Authorize Example Partner' })).toBeDisabled()
+      expect(
+        screen.queryByRole('radio', { name: 'All current and future projects' })
+      ).not.toBeInTheDocument()
+    }
+  )
+
+  test('keeps the granted project on the success screen while selected project details are pending', async () => {
+    mockConsent({ partner: true })
+    let hasRequestedMetadata = false
+    let finishMetadata: (() => void) | undefined
+    const pendingMetadata = new Promise<void>((resolve) => {
+      finishMetadata = resolve
+    })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/organizations/:slug/projects',
+      response: async ({ request }) => {
+        if (new URL(request.url).searchParams.has('refs')) {
+          hasRequestedMetadata = true
+          await pendingMetadata
+        }
+        return HttpResponse.json<OrgProjectsResponse>({
+          projects: [
+            createMockOrganizationProject({
+              ref: 'northwindstorefront1',
+              name: 'northwind-storefront',
+            }),
+            createMockOrganizationProject({ ref: 'northwindcms1', name: 'northwind-cms' }),
+          ],
+          pagination: { count: 2, offset: 0, limit: 96 },
+        })
+      },
+    })
+    addAPIMock({
+      method: 'post',
+      path: '/platform/organizations/:slug/oauth/authorizations/:id',
+      response: () =>
+        HttpResponse.json<OAuthAppsAuthorizeApproveData>({ url: 'https://example.com/callback' }),
+    })
+    renderScreen()
+
+    try {
+      await selectProject('northwind-storefront')
+      await waitFor(() => expect(hasRequestedMetadata).toBe(true))
+      fireEvent.click(await enabledAuthorizeButton())
+      expect(await screen.findByText('Example Partner is connected')).toBeInTheDocument()
+      expect(screen.getByText('northwind-storefront')).toBeInTheDocument()
+      expect(screen.queryByText('northwind-cms')).not.toBeInTheDocument()
+    } finally {
+      await act(async () => finishMetadata?.())
+    }
+  })
+
   test('shows read-only direct access without write or management disclosures', async () => {
     mockConsent({ partner: true, access: 'read' })
     renderScreen({ projectRef: 'northwindcms1' })

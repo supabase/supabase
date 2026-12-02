@@ -222,8 +222,9 @@ export const OAuthAppsAuthorizeScreen = ({
 
     // for already-approved apps that the user navigates back to after a redirect error, if there's an approved_organization_slug and no project refs
     if (
-      (request.approved_organization_slug && request.approved_project_refs == null) ||
-      request.approved_project_refs?.length === 0
+      !databaseAccess &&
+      ((request.approved_organization_slug && request.approved_project_refs == null) ||
+        request.approved_project_refs?.length === 0)
     ) {
       setAllProjectsSelected(true)
       return
@@ -302,7 +303,15 @@ export const OAuthAppsAuthorizeScreen = ({
     isProjectScopingModeEnabled && !isPendingProjects && !hasProjects && search.length === 0
   const canProceed = !isBlockedOnProjects
 
-  const grantedProjects = selectedProjects ?? []
+  const grantedProjects = selectedProjectRefs.map((ref) => {
+    const project =
+      selectedProjects?.find((project) => project.ref === ref) ??
+      projects?.find((project) => project.ref === ref) ??
+      initialProjectsData?.pages
+        .flatMap((page) => page.projects)
+        .find((project) => project.ref === ref)
+    return { ref, name: project?.name ?? ref }
+  })
 
   const usesSelectedProjects = isProjectScopingModeEnabled && !allProjectsSelected
   const needsOrganizationProjects = Boolean(databaseAccess && !usesSelectedProjects)
