@@ -2843,6 +2843,89 @@ export interface OrganizationMfaEnforcementUpdatedEvent {
   groups: Omit<TelemetryGroups, 'project'>
 }
 
+type OrgProjectsViewMode = 'grid' | 'table'
+
+/**
+ * Triggered when a search, status filter or sort is applied to the projects list. Search fires once
+ * the input settles (debounced), never for an empty search.
+ *
+ * Not sent from the project picker (/project): its filters don't apply without an organization.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/org/{slug}
+ */
+export interface OrgProjectsFilterAppliedEvent {
+  action: 'org_projects_filter_applied'
+  properties:
+    | {
+        filterType: 'search'
+        /** Number of projects matching the search. The search text is never sent. */
+        projectCount: number
+      }
+    | {
+        filterType: 'status'
+        /** The statuses saved in the filter. Empty when the filter was cleared. */
+        statuses: Array<'active' | 'paused'>
+      }
+    | {
+        filterType: 'sort'
+        sort: 'name_asc' | 'name_desc' | 'created_asc' | 'created_desc'
+      }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered when the projects list is switched between grid and table view.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/org/{slug}, /dashboard/project
+ */
+export interface OrgProjectsViewModeUpdatedEvent {
+  action: 'org_projects_view_mode_updated'
+  properties: {
+    /** The view the list was switched to. */
+    viewMode: OrgProjectsViewMode
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered when an action is chosen from a project's menu in the projects list: the card menu in
+ * grid view, the row menu or the inline project reference button in table view.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/org/{slug}, /dashboard/project
+ */
+export interface OrgProjectCardActionClickedEvent {
+  action: 'org_project_card_action_clicked'
+  properties: {
+    action: 'copy_id' | 'settings'
+    /** The view the list was in when the action was chosen. */
+    viewMode: OrgProjectsViewMode
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered when a search is entered on the organizations list. Fires once the input settles
+ * (debounced), never for an empty search.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/organizations
+ */
+export interface OrgListSearchSubmittedEvent {
+  action: 'org_list_search_submitted'
+  properties: {
+    /** Number of organizations matching the search. The search text is never sent. */
+    orgCount: number
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
 /**
  * Triggered when a new foreign data wrapper is created in a project.
  *
@@ -5442,7 +5525,7 @@ export interface AccountRecoveryReminderExposedEvent {
 /**
  * @group Events
  * @source User starts a recovery task
- * @page /organizations, /org/*, /project/*, /new
+ * @page /organizations, /org/*, /project/*, /new, /new/*
  */
 export interface AccountRecoveryActionClickedEvent {
   action: 'account_recovery_action_clicked'
@@ -5453,7 +5536,7 @@ export interface AccountRecoveryActionClickedEvent {
 /**
  * @group Events
  * @source User saves recovery codes or verifies another authenticator
- * @page /organizations, /org/*, /project/*, /new
+ * @page /organizations, /org/*, /project/*, /new, /new/*
  */
 export interface AccountRecoveryTaskCompletedEvent {
   action: 'account_recovery_task_completed'
@@ -5464,7 +5547,7 @@ export interface AccountRecoveryTaskCompletedEvent {
 /**
  * @group Events
  * @source User skips or continues from the recovery interstitial
- * @page /organizations, /org/*, /project/*, /new
+ * @page /organizations, /org/*, /project/*, /new, /new/*
  */
 export interface AccountRecoveryReminderClosedEvent {
   action: 'account_recovery_reminder_closed'
@@ -5872,6 +5955,10 @@ export type TelemetryEvent =
   | AiAssistantInSupportFormClickedEvent
   | SupportAssistantFollowUpCardClickedEvent
   | OrganizationMfaEnforcementUpdatedEvent
+  | OrgProjectsFilterAppliedEvent
+  | OrgProjectsViewModeUpdatedEvent
+  | OrgProjectCardActionClickedEvent
+  | OrgListSearchSubmittedEvent
   | ForeignDataWrapperCreatedEvent
   | StorageBucketCreatedEvent
   | StorageBucketVersioningEnabledEvent
