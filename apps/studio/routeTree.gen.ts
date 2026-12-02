@@ -95,7 +95,6 @@ import { Route as AppOrgSlugIndexRouteImport } from './routes/_app/org/$slug/ind
 import { Route as AppOrgSlugAppsRouteImport } from './routes/_app/org/$slug/apps'
 import { Route as AppOrgSlugAuditRouteImport } from './routes/_app/org/$slug/audit'
 import { Route as AppOrgSlugAuditLogDrainsRouteImport } from './routes/_app/org/$slug/audit-log-drains'
-import { Route as AppOrgSlugBillingRouteImport } from './routes/_app/org/$slug/billing'
 import { Route as AppOrgSlugDocumentsRouteImport } from './routes/_app/org/$slug/documents'
 import { Route as AppOrgSlugGeneralRouteImport } from './routes/_app/org/$slug/general'
 import { Route as AppOrgSlugIntegrationsRouteImport } from './routes/_app/org/$slug/integrations'
@@ -211,6 +210,7 @@ import { Route as ProjectRefSqlExamplesRouteImport } from './routes/project/$ref
 import { Route as ProjectRefSqlTemplatesRouteImport } from './routes/project/$ref/sql/templates'
 import { Route as ProjectRefStorageS3RouteImport } from './routes/project/$ref/storage/s3'
 import { Route as ProjectRefStorageSigningKeysRouteImport } from './routes/project/$ref/storage/signing-keys'
+import { Route as AppOrgSlugBillingIndexRouteImport } from './routes/_app/org/$slug/billing/index'
 import { Route as AppOrgSlugPrivateAppsIndexRouteImport } from './routes/_app/org/$slug/private-apps/index'
 import { Route as AppOrgSlugWebhooksIndexRouteImport } from './routes/_app/org/$slug/webhooks/index'
 import { Route as AppOrgSlugWebhooksEndpointIdRouteImport } from './routes/_app/org/$slug/webhooks/$endpointId'
@@ -271,6 +271,7 @@ import { Route as ProjectRefStorageFilesIndexRouteImport } from './routes/projec
 import { Route as ProjectRefStorageFilesPoliciesRouteImport } from './routes/project/$ref/storage/files/policies'
 import { Route as ProjectRefStorageFilesSettingsRouteImport } from './routes/project/$ref/storage/files/settings'
 import { Route as ProjectRefStorageVectorsIndexRouteImport } from './routes/project/$ref/storage/vectors/index'
+import { Route as AppOrgSlugBillingInvoicesInvoiceIdRouteImport } from './routes/_app/org/$slug/billing/invoices/$invoiceId'
 import { Route as ApiPlatformAuthRefUsersIndexRouteImport } from './routes/api/platform/auth/$ref/users/index'
 import { Route as ApiPlatformOrganizationsSlugBillingSubscriptionRouteImport } from './routes/api/platform/organizations/$slug/billing/subscription'
 import { Route as ApiPlatformPgMetaRefQueryIndexRouteImport } from './routes/api/platform/pg-meta/$ref/query/index'
@@ -756,11 +757,6 @@ const AppOrgSlugAuditLogDrainsRoute =
     path: '/$slug/audit-log-drains',
     getParentRoute: () => AppOrgRoute,
   } as any)
-const AppOrgSlugBillingRoute = AppOrgSlugBillingRouteImport.update({
-  id: '/$slug/billing',
-  path: '/$slug/billing',
-  getParentRoute: () => AppOrgRoute,
-} as any)
 const AppOrgSlugDocumentsRoute = AppOrgSlugDocumentsRouteImport.update({
   id: '/$slug/documents',
   path: '/$slug/documents',
@@ -1401,6 +1397,11 @@ const ProjectRefStorageSigningKeysRoute =
     path: '/signing-keys',
     getParentRoute: () => ProjectRefStorageRoute,
   } as any)
+const AppOrgSlugBillingIndexRoute = AppOrgSlugBillingIndexRouteImport.update({
+  id: '/$slug/billing/',
+  path: '/$slug/billing/',
+  getParentRoute: () => AppOrgRoute,
+} as any)
 const AppOrgSlugPrivateAppsIndexRoute =
   AppOrgSlugPrivateAppsIndexRouteImport.update({
     id: '/$slug/private-apps/',
@@ -1757,6 +1758,12 @@ const ProjectRefStorageVectorsIndexRoute =
     id: '/vectors/',
     path: '/vectors/',
     getParentRoute: () => ProjectRefStorageRoute,
+  } as any)
+const AppOrgSlugBillingInvoicesInvoiceIdRoute =
+  AppOrgSlugBillingInvoicesInvoiceIdRouteImport.update({
+    id: '/$slug/billing/invoices/$invoiceId',
+    path: '/$slug/billing/invoices/$invoiceId',
+    getParentRoute: () => AppOrgRoute,
   } as any)
 const ApiPlatformAuthRefUsersIndexRoute =
   ApiPlatformAuthRefUsersIndexRouteImport.update({
@@ -2118,7 +2125,6 @@ export interface FileRoutesByFullPath {
   '/org/$slug/apps': typeof AppOrgSlugAppsRoute
   '/org/$slug/audit': typeof AppOrgSlugAuditRoute
   '/org/$slug/audit-log-drains': typeof AppOrgSlugAuditLogDrainsRoute
-  '/org/$slug/billing': typeof AppOrgSlugBillingRoute
   '/org/$slug/documents': typeof AppOrgSlugDocumentsRoute
   '/org/$slug/general': typeof AppOrgSlugGeneralRoute
   '/org/$slug/integrations': typeof AppOrgSlugIntegrationsRoute
@@ -2278,6 +2284,7 @@ export interface FileRoutesByFullPath {
   '/project/$ref/settings/webhooks/$endpointId': typeof ProjectRefSettingsWebhooksEndpointIdRoute
   '/project/$ref/storage/files/policies': typeof ProjectRefStorageFilesPoliciesRoute
   '/project/$ref/storage/files/settings': typeof ProjectRefStorageFilesSettingsRoute
+  '/org/$slug/billing/': typeof AppOrgSlugBillingIndexRoute
   '/org/$slug/private-apps/': typeof AppOrgSlugPrivateAppsIndexRoute
   '/org/$slug/webhooks/': typeof AppOrgSlugWebhooksIndexRoute
   '/api/platform/projects/$ref/': typeof ApiPlatformProjectsRefIndexRoute
@@ -2296,6 +2303,7 @@ export interface FileRoutesByFullPath {
   '/project/$ref/storage/analytics/': typeof ProjectRefStorageAnalyticsIndexRoute
   '/project/$ref/storage/files/': typeof ProjectRefStorageFilesIndexRoute
   '/project/$ref/storage/vectors/': typeof ProjectRefStorageVectorsIndexRoute
+  '/org/$slug/billing/invoices/$invoiceId': typeof AppOrgSlugBillingInvoicesInvoiceIdRoute
   '/api/platform/organizations/$slug/billing/subscription': typeof ApiPlatformOrganizationsSlugBillingSubscriptionRoute
   '/api/platform/projects/$ref/analytics/log-drains': typeof ApiPlatformProjectsRefAnalyticsLogDrainsRouteWithChildren
   '/api/platform/projects/$ref/api-keys/temporary': typeof ApiPlatformProjectsRefApiKeysTemporaryRoute
@@ -2414,7 +2422,6 @@ export interface FileRoutesByTo {
   '/org/$slug/apps': typeof AppOrgSlugAppsRoute
   '/org/$slug/audit': typeof AppOrgSlugAuditRoute
   '/org/$slug/audit-log-drains': typeof AppOrgSlugAuditLogDrainsRoute
-  '/org/$slug/billing': typeof AppOrgSlugBillingRoute
   '/org/$slug/documents': typeof AppOrgSlugDocumentsRoute
   '/org/$slug/general': typeof AppOrgSlugGeneralRoute
   '/org/$slug/integrations': typeof AppOrgSlugIntegrationsRoute
@@ -2570,6 +2577,7 @@ export interface FileRoutesByTo {
   '/project/$ref/settings/webhooks/$endpointId': typeof ProjectRefSettingsWebhooksEndpointIdRoute
   '/project/$ref/storage/files/policies': typeof ProjectRefStorageFilesPoliciesRoute
   '/project/$ref/storage/files/settings': typeof ProjectRefStorageFilesSettingsRoute
+  '/org/$slug/billing': typeof AppOrgSlugBillingIndexRoute
   '/org/$slug/private-apps': typeof AppOrgSlugPrivateAppsIndexRoute
   '/org/$slug/webhooks': typeof AppOrgSlugWebhooksIndexRoute
   '/api/platform/projects/$ref': typeof ApiPlatformProjectsRefIndexRoute
@@ -2588,6 +2596,7 @@ export interface FileRoutesByTo {
   '/project/$ref/storage/analytics': typeof ProjectRefStorageAnalyticsIndexRoute
   '/project/$ref/storage/files': typeof ProjectRefStorageFilesIndexRoute
   '/project/$ref/storage/vectors': typeof ProjectRefStorageVectorsIndexRoute
+  '/org/$slug/billing/invoices/$invoiceId': typeof AppOrgSlugBillingInvoicesInvoiceIdRoute
   '/api/platform/organizations/$slug/billing/subscription': typeof ApiPlatformOrganizationsSlugBillingSubscriptionRoute
   '/api/platform/projects/$ref/analytics/log-drains': typeof ApiPlatformProjectsRefAnalyticsLogDrainsRouteWithChildren
   '/api/platform/projects/$ref/api-keys/temporary': typeof ApiPlatformProjectsRefApiKeysTemporaryRoute
@@ -2721,7 +2730,6 @@ export interface FileRoutesById {
   '/_app/org/$slug/apps': typeof AppOrgSlugAppsRoute
   '/_app/org/$slug/audit': typeof AppOrgSlugAuditRoute
   '/_app/org/$slug/audit-log-drains': typeof AppOrgSlugAuditLogDrainsRoute
-  '/_app/org/$slug/billing': typeof AppOrgSlugBillingRoute
   '/_app/org/$slug/documents': typeof AppOrgSlugDocumentsRoute
   '/_app/org/$slug/general': typeof AppOrgSlugGeneralRoute
   '/_app/org/$slug/integrations': typeof AppOrgSlugIntegrationsRoute
@@ -2881,6 +2889,7 @@ export interface FileRoutesById {
   '/project/$ref/settings/webhooks/$endpointId': typeof ProjectRefSettingsWebhooksEndpointIdRoute
   '/project/$ref/storage/files/policies': typeof ProjectRefStorageFilesPoliciesRoute
   '/project/$ref/storage/files/settings': typeof ProjectRefStorageFilesSettingsRoute
+  '/_app/org/$slug/billing/': typeof AppOrgSlugBillingIndexRoute
   '/_app/org/$slug/private-apps/': typeof AppOrgSlugPrivateAppsIndexRoute
   '/_app/org/$slug/webhooks/': typeof AppOrgSlugWebhooksIndexRoute
   '/api/platform/projects/$ref/': typeof ApiPlatformProjectsRefIndexRoute
@@ -2899,6 +2908,7 @@ export interface FileRoutesById {
   '/project/$ref/storage/analytics/': typeof ProjectRefStorageAnalyticsIndexRoute
   '/project/$ref/storage/files/': typeof ProjectRefStorageFilesIndexRoute
   '/project/$ref/storage/vectors/': typeof ProjectRefStorageVectorsIndexRoute
+  '/_app/org/$slug/billing/invoices/$invoiceId': typeof AppOrgSlugBillingInvoicesInvoiceIdRoute
   '/api/platform/organizations/$slug/billing/subscription': typeof ApiPlatformOrganizationsSlugBillingSubscriptionRoute
   '/api/platform/projects/$ref/analytics/log-drains': typeof ApiPlatformProjectsRefAnalyticsLogDrainsRouteWithChildren
   '/api/platform/projects/$ref/api-keys/temporary': typeof ApiPlatformProjectsRefApiKeysTemporaryRoute
@@ -3031,7 +3041,6 @@ export interface FileRouteTypes {
     | '/org/$slug/apps'
     | '/org/$slug/audit'
     | '/org/$slug/audit-log-drains'
-    | '/org/$slug/billing'
     | '/org/$slug/documents'
     | '/org/$slug/general'
     | '/org/$slug/integrations'
@@ -3191,6 +3200,7 @@ export interface FileRouteTypes {
     | '/project/$ref/settings/webhooks/$endpointId'
     | '/project/$ref/storage/files/policies'
     | '/project/$ref/storage/files/settings'
+    | '/org/$slug/billing/'
     | '/org/$slug/private-apps/'
     | '/org/$slug/webhooks/'
     | '/api/platform/projects/$ref/'
@@ -3209,6 +3219,7 @@ export interface FileRouteTypes {
     | '/project/$ref/storage/analytics/'
     | '/project/$ref/storage/files/'
     | '/project/$ref/storage/vectors/'
+    | '/org/$slug/billing/invoices/$invoiceId'
     | '/api/platform/organizations/$slug/billing/subscription'
     | '/api/platform/projects/$ref/analytics/log-drains'
     | '/api/platform/projects/$ref/api-keys/temporary'
@@ -3327,7 +3338,6 @@ export interface FileRouteTypes {
     | '/org/$slug/apps'
     | '/org/$slug/audit'
     | '/org/$slug/audit-log-drains'
-    | '/org/$slug/billing'
     | '/org/$slug/documents'
     | '/org/$slug/general'
     | '/org/$slug/integrations'
@@ -3483,6 +3493,7 @@ export interface FileRouteTypes {
     | '/project/$ref/settings/webhooks/$endpointId'
     | '/project/$ref/storage/files/policies'
     | '/project/$ref/storage/files/settings'
+    | '/org/$slug/billing'
     | '/org/$slug/private-apps'
     | '/org/$slug/webhooks'
     | '/api/platform/projects/$ref'
@@ -3501,6 +3512,7 @@ export interface FileRouteTypes {
     | '/project/$ref/storage/analytics'
     | '/project/$ref/storage/files'
     | '/project/$ref/storage/vectors'
+    | '/org/$slug/billing/invoices/$invoiceId'
     | '/api/platform/organizations/$slug/billing/subscription'
     | '/api/platform/projects/$ref/analytics/log-drains'
     | '/api/platform/projects/$ref/api-keys/temporary'
@@ -3633,7 +3645,6 @@ export interface FileRouteTypes {
     | '/_app/org/$slug/apps'
     | '/_app/org/$slug/audit'
     | '/_app/org/$slug/audit-log-drains'
-    | '/_app/org/$slug/billing'
     | '/_app/org/$slug/documents'
     | '/_app/org/$slug/general'
     | '/_app/org/$slug/integrations'
@@ -3793,6 +3804,7 @@ export interface FileRouteTypes {
     | '/project/$ref/settings/webhooks/$endpointId'
     | '/project/$ref/storage/files/policies'
     | '/project/$ref/storage/files/settings'
+    | '/_app/org/$slug/billing/'
     | '/_app/org/$slug/private-apps/'
     | '/_app/org/$slug/webhooks/'
     | '/api/platform/projects/$ref/'
@@ -3811,6 +3823,7 @@ export interface FileRouteTypes {
     | '/project/$ref/storage/analytics/'
     | '/project/$ref/storage/files/'
     | '/project/$ref/storage/vectors/'
+    | '/_app/org/$slug/billing/invoices/$invoiceId'
     | '/api/platform/organizations/$slug/billing/subscription'
     | '/api/platform/projects/$ref/analytics/log-drains'
     | '/api/platform/projects/$ref/api-keys/temporary'
@@ -4566,13 +4579,6 @@ declare module '@tanstack/react-router' {
       path: '/$slug/audit-log-drains'
       fullPath: '/org/$slug/audit-log-drains'
       preLoaderRoute: typeof AppOrgSlugAuditLogDrainsRouteImport
-      parentRoute: typeof AppOrgRoute
-    }
-    '/_app/org/$slug/billing': {
-      id: '/_app/org/$slug/billing'
-      path: '/$slug/billing'
-      fullPath: '/org/$slug/billing'
-      preLoaderRoute: typeof AppOrgSlugBillingRouteImport
       parentRoute: typeof AppOrgRoute
     }
     '/_app/org/$slug/documents': {
@@ -5380,6 +5386,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectRefStorageSigningKeysRouteImport
       parentRoute: typeof ProjectRefStorageRoute
     }
+    '/_app/org/$slug/billing/': {
+      id: '/_app/org/$slug/billing/'
+      path: '/$slug/billing'
+      fullPath: '/org/$slug/billing/'
+      preLoaderRoute: typeof AppOrgSlugBillingIndexRouteImport
+      parentRoute: typeof AppOrgRoute
+    }
     '/_app/org/$slug/private-apps/': {
       id: '/_app/org/$slug/private-apps/'
       path: '/$slug/private-apps'
@@ -5800,6 +5813,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectRefStorageVectorsIndexRouteImport
       parentRoute: typeof ProjectRefStorageRoute
     }
+    '/_app/org/$slug/billing/invoices/$invoiceId': {
+      id: '/_app/org/$slug/billing/invoices/$invoiceId'
+      path: '/$slug/billing/invoices/$invoiceId'
+      fullPath: '/org/$slug/billing/invoices/$invoiceId'
+      preLoaderRoute: typeof AppOrgSlugBillingInvoicesInvoiceIdRouteImport
+      parentRoute: typeof AppOrgRoute
+    }
     '/api/platform/auth/$ref/users/': {
       id: '/api/platform/auth/$ref/users/'
       path: '/api/platform/auth/$ref/users'
@@ -6152,7 +6172,6 @@ interface AppOrgRouteChildren {
   AppOrgSlugAppsRoute: typeof AppOrgSlugAppsRoute
   AppOrgSlugAuditRoute: typeof AppOrgSlugAuditRoute
   AppOrgSlugAuditLogDrainsRoute: typeof AppOrgSlugAuditLogDrainsRoute
-  AppOrgSlugBillingRoute: typeof AppOrgSlugBillingRoute
   AppOrgSlugDocumentsRoute: typeof AppOrgSlugDocumentsRoute
   AppOrgSlugGeneralRoute: typeof AppOrgSlugGeneralRoute
   AppOrgSlugIntegrationsRoute: typeof AppOrgSlugIntegrationsRoute
@@ -6162,8 +6181,10 @@ interface AppOrgRouteChildren {
   AppOrgSlugUsageRoute: typeof AppOrgSlugUsageRoute
   AppOrgSlugIndexRoute: typeof AppOrgSlugIndexRoute
   AppOrgSlugWebhooksEndpointIdRoute: typeof AppOrgSlugWebhooksEndpointIdRoute
+  AppOrgSlugBillingIndexRoute: typeof AppOrgSlugBillingIndexRoute
   AppOrgSlugPrivateAppsIndexRoute: typeof AppOrgSlugPrivateAppsIndexRoute
   AppOrgSlugWebhooksIndexRoute: typeof AppOrgSlugWebhooksIndexRoute
+  AppOrgSlugBillingInvoicesInvoiceIdRoute: typeof AppOrgSlugBillingInvoicesInvoiceIdRoute
 }
 
 const AppOrgRouteChildren: AppOrgRouteChildren = {
@@ -6171,7 +6192,6 @@ const AppOrgRouteChildren: AppOrgRouteChildren = {
   AppOrgSlugAppsRoute: AppOrgSlugAppsRoute,
   AppOrgSlugAuditRoute: AppOrgSlugAuditRoute,
   AppOrgSlugAuditLogDrainsRoute: AppOrgSlugAuditLogDrainsRoute,
-  AppOrgSlugBillingRoute: AppOrgSlugBillingRoute,
   AppOrgSlugDocumentsRoute: AppOrgSlugDocumentsRoute,
   AppOrgSlugGeneralRoute: AppOrgSlugGeneralRoute,
   AppOrgSlugIntegrationsRoute: AppOrgSlugIntegrationsRoute,
@@ -6181,8 +6201,11 @@ const AppOrgRouteChildren: AppOrgRouteChildren = {
   AppOrgSlugUsageRoute: AppOrgSlugUsageRoute,
   AppOrgSlugIndexRoute: AppOrgSlugIndexRoute,
   AppOrgSlugWebhooksEndpointIdRoute: AppOrgSlugWebhooksEndpointIdRoute,
+  AppOrgSlugBillingIndexRoute: AppOrgSlugBillingIndexRoute,
   AppOrgSlugPrivateAppsIndexRoute: AppOrgSlugPrivateAppsIndexRoute,
   AppOrgSlugWebhooksIndexRoute: AppOrgSlugWebhooksIndexRoute,
+  AppOrgSlugBillingInvoicesInvoiceIdRoute:
+    AppOrgSlugBillingInvoicesInvoiceIdRoute,
 }
 
 const AppOrgRouteWithChildren =

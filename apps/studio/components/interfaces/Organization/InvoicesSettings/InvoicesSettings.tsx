@@ -1,3 +1,4 @@
+import { Link, useNavigate } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import {
   ChevronLeftIcon,
@@ -6,7 +7,7 @@ import {
   ReceiptIcon,
   ScrollTextIcon,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import { useInView } from 'react-intersection-observer'
 import { toast } from 'sonner'
 import {
@@ -35,6 +36,7 @@ import { useInvoicesCountQuery } from '@/data/invoices/invoices-count-query'
 import { useInvoicesQuery } from '@/data/invoices/invoices-query'
 import { isPartnerBillingOrganization } from '@/data/organizations/managed-by-utils'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { useUsageInsightsRevamped } from '@/hooks/misc/useUsageInsightsRevamped'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { formatCurrency } from '@/lib/helpers'
 import { Organization } from '@/types/base'
@@ -57,6 +59,8 @@ const getPartnerManagedResourceCta = (selectedOrganization: Organization) => {
 }
 export const InvoicesSettings = () => {
   const [page, setPage] = useState(1)
+  const navigate = useNavigate()
+  const { isEnabled: canOpenInvoiceDetails } = useUsageInsightsRevamped()
 
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const slug = selectedOrganization?.slug
@@ -116,6 +120,13 @@ export const InvoicesSettings = () => {
     } catch (error: any) {
       toast.error(`Failed to fetch receipt: ${error.message}`)
     }
+  }
+
+  const handleRowClick = (event: MouseEvent<HTMLTableRowElement>, invoiceId: string) => {
+    if (!canOpenInvoiceDetails || !slug) return
+    // Let buttons and links inside the row handle their own clicks
+    if (event.target instanceof Element && event.target.closest('a, button')) return
+    navigate({ to: '/org/$slug/billing/invoices/$invoiceId', params: { slug, invoiceId } })
   }
 
   if (selectedOrganization && isPartnerBilledOrganization) {
@@ -185,7 +196,11 @@ export const InvoicesSettings = () => {
                 const hasInvoicePdf = Boolean(x.invoice_pdf)
 
                 return (
-                  <TableRow key={x.id}>
+                  <TableRow
+                    key={x.id}
+                    className={cn(canOpenInvoiceDetails && 'cursor-pointer')}
+                    onClick={(event) => handleRowClick(event, x.id)}
+                  >
                     <TableCell className="w-2">
                       <FileTextIcon
                         aria-hidden="true"
@@ -200,7 +215,17 @@ export const InvoicesSettings = () => {
                       <p>{formatCurrency(x.amount_due / 100)}</p>
                     </TableCell>
                     <TableCell>
-                      <p className="font-mono text-foreground-light">{x.number}</p>
+                      {canOpenInvoiceDetails && slug ? (
+                        <Link
+                          to="/org/$slug/billing/invoices/$invoiceId"
+                          params={{ slug, invoiceId: x.id }}
+                          className="font-mono text-foreground-light underline decoration-foreground-muted underline-offset-2 hover:text-foreground hover:decoration-foreground"
+                        >
+                          {x.number}
+                        </Link>
+                      ) : (
+                        <p className="font-mono text-foreground-light">{x.number}</p>
+                      )}
                     </TableCell>
                     <TableCell>
                       <InvoiceStatusBadge
@@ -247,6 +272,22 @@ export const InvoicesSettings = () => {
                             onClick={() => fetchReceipt(x.id)}
                             tooltip={{ content: { side: 'bottom', text: 'Download receipt' } }}
                           />
+                        )}
+
+                        {canOpenInvoiceDetails && slug && (
+                          <ButtonTooltip
+                            asChild
+                            variant="text"
+                            className="w-7"
+                            icon={<ChevronRightIcon size={16} strokeWidth={1.5} />}
+                            tooltip={{ content: { side: 'bottom', text: 'View invoice details' } }}
+                          >
+                            <Link
+                              to="/org/$slug/billing/invoices/$invoiceId"
+                              params={{ slug, invoiceId: x.id }}
+                              aria-label={`View invoice ${x.number}`}
+                            />
+                          </ButtonTooltip>
                         )}
                       </div>
                     </TableCell>
