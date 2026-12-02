@@ -1,35 +1,34 @@
 <details>
 <summary>What you can do with the Metrics API</summary>
 
-Scrape your project's metrics through the Management API with a scoped access token. A token with only **Logs** read access can read your project's logs and metrics, and nothing else. You can give it to an observability vendor and keep your Secret API key private.
+<header> Metrics via Management API </header>
 
-<Tabs scrollable size="small" type="underlined" defaultActiveId="access-token" queryGroup="metrics-auth">
-<TabPanel id="access-token" label="Scoped access token">
+Every Supabase project exposes a metrics feed via Management API at `https://api.supabase.com/v1/projects/YOUR_PROJECT_REF/analytics/endpoints/metrics`. Replace `YOUR_PROJECT_REF` with the identifier from your project URL or from the dashboard sidebar.
 
-The Management API endpoint for your project is `https://api.supabase.com/v1/projects/YOUR_PROJECT_REF/analytics/endpoints/metrics`. Replace `YOUR_PROJECT_REF` with the identifier from your project URL or from the Supabase Dashboard sidebar.
-
-1. At [**Account Settings > Access Tokens**](/dashboard/account/tokens), click **Generate new token** and create a scoped access token for your project. Set **Logs** to **Read only**.
-2. Configure your collector to scrape once per minute and to send the token as a bearer token. The endpoint emits the full set of metrics on each request. It accepts up to 10 requests per minute for each user and project, and all of a user's tokens for the same project share this limit.
+1.. Configure your collector to scrape once per minute. The endpoint emits the full set of metrics on each request.
+2. Authenticate with a scoped access token. Create a token for the Metrics API at [**Account Settings > Access Tokens**](/dashboard/account/tokens), click **Generate new token** and create a scoped access token for your project. Set **Logs** to **Read only**.
+- `Authorization: Bearer YOUR_ACCESS_TOKEN`
 
 To test locally, run `curl` with your token:
 
 ```bash
 curl "https://api.supabase.com/v1/projects/YOUR_PROJECT_REF/analytics/endpoints/metrics" \
 --header "Authorization: Bearer YOUR_ACCESS_TOKEN"
-```
 
 For the parameters and responses, see [Scrape a project's metrics](/docs/reference/api/v1-scrape-project-metrics) in the Management API reference.
+```
+<header> Direct Metrics API </header>
 
-</TabPanel>
-<TabPanel id="secret-api-key" label="Secret API key">
+Every Supabase project also exposes a direct metrics feed at `https://YOUR_PROJECT_REF.supabase.co/customer/v1/privileged/metrics`. This direct metrics feed is less safe, because you need to authenciate with your highly privileged Secret API key.
+We reccomend you use the metric feed via Management API above instead. 
 
-Every Supabase project also exposes a metrics feed at `https://<project-ref>.supabase.co/customer/v1/privileged/metrics`. A Secret API key bypasses Row Level Security and gives full access to your project's data. When you can, use a scoped access token.
+To use the direct metrics feed
 
-1. Copy your project reference and confirm the base URL using the helper below.
+1. Copy your project reference and confirm the base URL using the helper below. Replace `YOUR_PROJECT_REF` with the identifier from your project URL or from the dashboard sidebar.
 
 <ProjectConfigVariables variable="url" />
 
-2. Configure your collector to scrape once per minute. The endpoint emits the full set of metrics on each request.
+2. Configure your collector to scrape once per minute. The endpoint already emits the full set of metrics on each request.
 3. Authenticate with HTTP Basic Auth:
 
 - **Username**: `service_role`
@@ -42,17 +41,18 @@ curl <project-url>/customer/v1/privileged/metrics \
 --user 'service_role:sb_secret_...'
 ```
 
-To fetch project API keys from automation, exchange an account access token for them with the [Get project API keys](/docs/reference/api/v1-get-project-api-keys) endpoint of the Management API:
+You can provision long-lived automation tokens in two ways:
+
+- Create an account access token once at [**Account Settings > Access Tokens**](/dashboard/account/tokens) and reuse it wherever you configure observability tooling.
+- **Optional**: programmatically exchange an access token for project API keys via the [Management API](/docs/reference/api/v1-get-project-api-keys).
 
 ```bash
+# (Optional) Exchange an account access token for project API keys
 export SUPABASE_ACCESS_TOKEN="your-access-token"
 export PROJECT_REF="your-project-ref"
 
 curl -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
 "https://api.supabase.com/v1/projects/$PROJECT_REF/api-keys?reveal=true"
 ```
-
-</TabPanel>
-</Tabs>
 
 </details>
