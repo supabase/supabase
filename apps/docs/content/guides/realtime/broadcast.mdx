@@ -1141,13 +1141,20 @@ const changes = supabase
   .subscribe()
 ```
 
-## Broadcast persistence
+## Replay
 
-Realtime delivers a Broadcast message to connected clients and then drops it. Set `persist` on a message to also store it in `realtime.messages`. Clients that join later can then get it with [Broadcast replay](#broadcast-replay).
+Realtime delivers a Broadcast message to connected clients and then drops it. Replay lets a client that joins a private channel later get messages sent earlier. It has two parts:
 
-Persistence works only on private channels and needs the Supabase JavaScript client 2.119.0 or later, which uses [protocol version 2.0.0](/docs/guides/realtime/protocol#200) over WebSocket by default. For other client libraries, see the [SDK Capability Matrix](https://supabase.github.io/sdk/#area-realtime) on GitHub.
+- Realtime stores the message in `realtime.messages`. It always stores messages from [Broadcast from the Database](#broadcast-from-the-database). It stores messages sent from a client or over REST when the sender sets `persist`.
+- A client that joins the channel gets the stored messages with the `replay` option.
 
-### Allow users to store messages
+Replay works only on private channels. With [anonymous sign-ins](/docs/guides/auth/auth-anonymous), users can join private channels without signing up.
+
+### Store messages
+
+From JavaScript, `persist` needs the Supabase JavaScript client 2.119.0 or later, which uses [protocol version 2.0.0](/docs/guides/realtime/protocol#200) over WebSocket by default. For other client libraries, see the [SDK Capability Matrix](https://supabase.github.io/sdk/#area-realtime) on GitHub.
+
+#### Allow users to store messages
 
 A sender needs `insert` access on `realtime.messages` for two extensions:
 
@@ -1169,22 +1176,16 @@ with check (
 
 Realtime stores a message only when a policy allows the `persistence` extension. When the policies allow only `broadcast`, Realtime delivers the message without storing it.
 
-This policy applies to the `authenticated` role, so the sender must be a signed-in user. To send over WebSocket, the sender also joins the channel, and joining a private channel needs a `select` policy on `realtime.messages`. See [Authorization](/docs/guides/realtime/authorization). Sending over REST doesn't join the channel, so it needs only the `insert` policy.
+This policy applies to the `authenticated` role. Users who signed in anonymously also have this role. To keep them out, check the `is_anonymous` claim. See [Access control](/docs/guides/auth/auth-anonymous#access-control) in Anonymous Sign-Ins. A policy `to anon` allows clients that use only the `anon` API key, without signing in. To send over WebSocket, the sender also joins the channel, and joining a private channel needs a `select` policy on `realtime.messages`. See [Authorization](/docs/guides/realtime/authorization). Sending over REST doesn't join the channel, so it needs only the `insert` policy.
 
-### Store a message over WebSocket
-
-<Admonition type="note">
-
-Persistence is available in the Supabase JavaScript client version 2.119.0 and later. For other client libraries, see the [SDK Capability Matrix](https://supabase.github.io/sdk/#area-realtime).
-
-</Admonition>
+#### Store a message over WebSocket
 
 Pass `persist` to `send()`:
 
 - `persist: true` keeps the message available for replay for the maximum `ttl`.
 - `persist: { ttl }` keeps the message available for replay for `ttl` seconds, from 1 to 259200 (72 hours).
 
-When the channel sets `broadcast: { ack: true }`, `send()` waits until Realtime writes the message and resolves to `'ok'` or to an error code. When `ack` is `false`, `send()` resolves to `'ok'` sooner, without waiting for the write, and Realtime stores the message in the background. See [Acknowledge messages](#acknowledge-messages).
+When the channel sets `broadcast: { ack: true }`, `send()` waits until Realtime writes the message and resolves to `'ok'` or to an error code. When `ack` is `false`, `send()` resolves to `'ok'` sooner, without waiting for the write, and Realtime stores the message in the background. Messages that Realtime fails to store show in the [project logs](/docs/guides/observability/logs) as `PersistenceLimitReached` or `UnableToPersistMessage`. See [Acknowledge messages](#acknowledge-messages).
 
 {/* prettier-ignore */}
 ```js
@@ -1221,11 +1222,17 @@ channel.subscribe(async (status) => {
 })
 ```
 
-For example, `send()` resolves to `persistence_unauthorized` when no policy allows the `persistence` extension for the sender. For every code, see [Broadcast errors](/docs/guides/realtime/protocol#broadcast-errors).
+Realtime delivers the message before it stores it, so failing to store it doesn't undo the delivery. The exception is `persistence_invalid_ttl`: Realtime rejects the message and delivers nothing. The codes you're most likely to get are:
 
-`send()` also resolves to `'error'` and sends nothing when the channel is public, or before the channel is subscribed.
+- `persistence_unauthorized`: no policy allows the `persistence` extension for the sender.
+- `persistence_rate_limit`: the connection stored more messages per second than Realtime allows.
+- `persistence_timeout`: Realtime didn't confirm the write in time. It can still store the message, so sending it again can store it twice.
 
-### Store a message over REST
+For every code, see [Broadcast errors](/docs/guides/realtime/protocol#broadcast-errors).
+
+`send()` also resolves to `'error'` and sends nothing when the channel is public, when the client uses protocol 1.0.0, or before the channel is subscribed.
+
+#### Store a message over REST
 
 Send to the [single message endpoint](#broadcast-using-the-rest-api) with `private=true`. Add `persist=true`, or `persist[ttl]` with a number of seconds. The values mean the same as over WebSocket.
 
@@ -1269,7 +1276,7 @@ Send to the [single message endpoint](#broadcast-using-the-rest-api) with `priva
 
 Realtime stores a message sent over REST in the background. The response doesn't say whether Realtime stored it. To find out, send over WebSocket with `ack: true`.
 
-The endpoint returns `422` when the channel is public or `ttl` is out of range. The batch endpoint `POST /realtime/v1/api/broadcast` ignores `persist`.
+The endpoint returns `422` when the channel is public or `ttl` isn't an integer from 1 to 259200. The batch endpoint `POST /realtime/v1/api/broadcast` ignores `persist`.
 
 ### How long messages are kept
 
@@ -1281,14 +1288,14 @@ Broadcast from the Database doesn't support `ttl`, so its messages have no `expi
 
 ## Broadcast replay
 
-### How it works [#broadcast-replay-how-it-works]
+### Get earlier messages
 
-Broadcast Replay lets **private** channels get messages sent earlier. Replay returns messages from [Broadcast from the Database](#broadcast-from-the-database) and messages sent with [`persist`](#broadcast-persistence).
+Pass the `replay` option when the client joins the channel. Replay returns messages from Broadcast from the Database and messages sent with `persist`.
 
 You can configure replay with the following options:
 
 - **`since`** (Required): The epoch timestamp in milliseconds (for example, `1697472000000`), specifying the earliest point from which messages should be retrieved.
-- **`limit`** (Optional): The number of messages to return. This must be a positive integer, with a maximum value of 25.
+- **`limit`** (Optional): The number of messages to return. This must be a positive integer, with a maximum value of 100. Replay returns the most recent messages, oldest first.
 
 <Admonition type="note">
 
@@ -1461,14 +1468,16 @@ Replay returns only messages that Realtime still stores and whose `ttl` hasn't p
   </$Show>
 </Tabs>
 
-#### When to use Broadcast replay
+### When to use Replay
 
-A few common use cases for Broadcast Replay include:
+Use Replay to:
 
-- Displaying the most recent messages from a chat room
-- Loading the last events that happened during a sports event
-- Ensuring users always see the latest events after a page reload or network interruption
-- Highlighting the most recent sections that changed in a web page
+- Catch up after a disconnect. A phone goes offline, a browser tab sleeps, or a network drops. When the client joins again, it replays what it missed. The JavaScript client sends the same `since` when it rejoins, so it also gets messages it already has. Skip them by `meta.id`. If more than `limit` messages were sent, the client gets only the most recent ones.
+- Give late joiners context. A user who joins a chat room, a live event feed, or a dashboard gets the most recent messages first.
+- Show what is new right now. Store news items, scores, or status updates with a short `ttl`. Replay stops returning each one after its `ttl` passes.
+- Replay a session. Store each step of a chat, a game, or an AI agent run. A new viewer replays the most recent steps, in the order each sender sent them. A step that Realtime fails to store leaves a gap, so send with `ack: true` to find out.
+- Moderate messages after you send them. Delete a row in `realtime.messages` to remove a message, or update its `payload` to edit it. Clients that join later replay the corrected history.
+- Analyze recent traffic with SQL. Join `realtime.messages` on `topic` against your own tables, for example to count messages per room in the last hour. The table also holds messages whose `ttl` passed, until Realtime drops their partition.
 
 ## Related resources
 
