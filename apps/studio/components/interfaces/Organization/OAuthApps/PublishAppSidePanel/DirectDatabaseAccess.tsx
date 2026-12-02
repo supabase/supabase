@@ -7,10 +7,6 @@ const accessLevels: AccessLevel[] = ['No access', 'Read only', 'Read and write']
 
 export const DIRECT_DATABASE_ACCESS_ID = 'direct-database-access'
 
-export const hasDirectDatabaseAccess = (scopes: readonly string[]) =>
-  scopes.includes(OAuthScope.DATABASE_TOKEN_ACCESS_READ) ||
-  scopes.includes(OAuthScope.DATABASE_TOKEN_ACCESS_WRITE)
-
 interface DirectDatabaseAccessProps {
   isMemberBound: boolean
   isEligible: boolean
