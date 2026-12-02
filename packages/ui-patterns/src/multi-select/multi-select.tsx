@@ -255,7 +255,7 @@ function MultiSelector({
           {...props}
         >
           {children}
-          <div role="status" aria-live="polite" className="sr-only">
+          <div aria-live="polite" aria-atomic="true" className="sr-only">
             {announcement}
           </div>
         </Command>
