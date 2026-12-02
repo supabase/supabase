@@ -27,7 +27,7 @@ describe('ComputeInstanceUsageSection', () => {
 
     expect(await screen.findByText('Running hours')).toBeInTheDocument()
     expect(await screen.findAllByText('vCPU-hours')).not.toHaveLength(0)
-    expect(await screen.findByText('Active CPU')).toBeInTheDocument()
+    expect(await screen.findByText('Avg vCPU')).toBeInTheDocument()
     expect(await screen.findByText('GB-hours')).toBeInTheDocument()
     expect(await screen.findByText('Requests')).toBeInTheDocument()
   })
@@ -35,9 +35,18 @@ describe('ComputeInstanceUsageSection', () => {
   it('splits usage into CPU and memory, with no instance-count chart', async () => {
     customRender(<ComputeInstanceUsageSection instance={INSTANCE} />)
 
-    await screen.findByText('Active CPU')
+    await screen.findByText('Avg vCPU')
     // The instance count is in the header and the list; a chart of it said nothing more.
     expect(screen.queryByText('Instances')).not.toBeInTheDocument()
+  })
+
+  it('reads average vCPU against the size of this compute', async () => {
+    customRender(<ComputeInstanceUsageSection instance={INSTANCE} />)
+
+    // Instances idle at a quarter of their size and burst under load, so the average sits
+    // between the two rather than at the size.
+    expect(await screen.findByText(/^\d\.\d\d of \d+$/)).toBeInTheDocument()
+    expect(screen.queryByText('Active CPU')).not.toBeInTheDocument()
   })
 
   it('keeps the unit on the metric label rather than repeating it in the figure', async () => {

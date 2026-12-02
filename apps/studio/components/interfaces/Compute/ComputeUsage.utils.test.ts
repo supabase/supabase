@@ -12,27 +12,26 @@ import {
   formatPercentage,
   formatVcpuHours,
   formatVcpuQuota,
+  getAverageVcpu,
   getComputeCapacity,
-  getCpuUtilization,
-  toGbHours,
-  toVcpuHours,
+  getIdleShare,
+  getProvisionedMemoryGb,
   type ComputeUsagePoint,
 } from './ComputeUsage.utils'
 
-const point = (
-  reservedVcpuHours: number,
-  timestamp = '2026-10-01T00:00:00.000Z'
-): ComputeUsagePoint => ({
+const point = (vcpuHours: number, timestamp = '2026-10-01T00:00:00.000Z'): ComputeUsagePoint => ({
   timestamp,
-  runningHours: reservedVcpuHours,
-  reservedVcpuHours,
-  usedVcpuHours: reservedVcpuHours / 4,
-  gbHours: reservedVcpuHours * 2,
+  runningHours: vcpuHours,
+  activeHours: vcpuHours / 2,
+  waitingHours: vcpuHours / 4,
+  idleHours: vcpuHours / 4,
+  vcpuHours,
+  gbHours: vcpuHours * 2,
   instances: 1,
   requests: 0,
 })
 
-const selectVcpu = (usage: ComputeUsagePoint) => usage.reservedVcpuHours
+const selectVcpu = (usage: ComputeUsagePoint) => usage.vcpuHours
 
 describe('size parsing', () => {
   it('reads the memory and vCPU the size reserves', () => {
@@ -50,20 +49,15 @@ describe('size parsing', () => {
   })
 })
 
-describe('resource-hours', () => {
-  it('multiplies running hours by the vCPU the size reserves', () => {
-    expect(toVcpuHours(10, '2gb-1vcpu')).toBe(10)
-    expect(toVcpuHours(10, '4gb-2vcpu')).toBe(20)
+describe('getProvisionedMemoryGb', () => {
+  it('follows vCPU at 2 GB per vCPU above the floor', () => {
+    expect(getProvisionedMemoryGb(1)).toBe(2)
+    expect(getProvisionedMemoryGb(0.25)).toBe(0.5)
   })
 
-  it('multiplies running hours by the memory the size reserves', () => {
-    expect(toGbHours(10, '2gb-1vcpu')).toBe(20)
-    expect(toGbHours(10, '4gb-2vcpu')).toBe(40)
-  })
-
-  it('contributes nothing for an unparseable size rather than inventing a figure', () => {
-    expect(toVcpuHours(10, 'something-new')).toBe(0)
-    expect(toGbHours(10, 'something-new')).toBe(0)
+  it('holds a 0.5 GB minimum, so small sizes run at 1:4 and 1:8 rather than 1:2', () => {
+    expect(getProvisionedMemoryGb(0.125)).toBe(0.5)
+    expect(getProvisionedMemoryGb(0.0625)).toBe(0.5)
   })
 })
 
@@ -136,7 +130,7 @@ describe('buildComputeBurndown', () => {
 })
 
 describe('aggregateUsageBySize', () => {
-  it('groups running hours by size and derives the resource-hours each reserves', () => {
+  it('groups running hours by size', () => {
     const result = aggregateUsageBySize([
       { size: '2gb-1vcpu', runningHours: 10 },
       { size: '4gb-2vcpu', runningHours: 10 },
@@ -144,8 +138,8 @@ describe('aggregateUsageBySize', () => {
     ])
 
     expect(result).toEqual([
-      { size: '2gb-1vcpu', runningHours: 15, reservedVcpuHours: 15, gbHours: 30 },
-      { size: '4gb-2vcpu', runningHours: 10, reservedVcpuHours: 20, gbHours: 40 },
+      { size: '2gb-1vcpu', runningHours: 15 },
+      { size: '4gb-2vcpu', runningHours: 10 },
     ])
   })
 
@@ -162,17 +156,24 @@ describe('aggregateUsageBySize', () => {
   })
 })
 
-describe('getCpuUtilization', () => {
-  it('reports the share of reserved vCPU that did work', () => {
-    expect(getCpuUtilization(25, 100)).toBeCloseTo(0.25, 10)
+describe('getAverageVcpu', () => {
+  it('weights vCPU by running time, matching the burst example', () => {
+    // 50 hrs idle at 0.25 vCPU and 50 hrs busy at 1 vCPU: 62.5 vCPU-hrs over 100 hrs.
+    expect(getAverageVcpu(50 * 0.25 + 50 * 1, 100)).toBeCloseTo(0.625, 10)
   })
 
-  it('returns null when nothing was reserved', () => {
-    expect(getCpuUtilization(0, 0)).toBeNull()
+  it('returns null when nothing ran, rather than a misleading zero', () => {
+    expect(getAverageVcpu(0, 0)).toBeNull()
+  })
+})
+
+describe('getIdleShare', () => {
+  it('reports idle hours as a share of running hours', () => {
+    expect(getIdleShare(5, 20)).toBeCloseTo(0.25, 10)
   })
 
-  it('caps at 1 when used exceeds reserved', () => {
-    expect(getCpuUtilization(120, 100)).toBe(1)
+  it('returns null when nothing ran', () => {
+    expect(getIdleShare(0, 0)).toBeNull()
   })
 })
 

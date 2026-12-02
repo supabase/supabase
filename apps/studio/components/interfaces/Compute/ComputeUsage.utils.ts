@@ -1,16 +1,21 @@
-import { parseComputeSize } from './Compute.utils'
-
 /**
- * runningHours      — hours instances are alive, busy or idle, but not suspended
- * reservedVcpuHours — runningHours x the vCPU the size reserves
- * usedVcpuHours     — CPU time actually consumed, the basis for active-CPU billing
- * gbHours           — runningHours x the memory the size reserves
+ * runningHours — wall-clock hours instances were up. This is what billing is based on: an idle
+ *                instance bills exactly like a busy one, because the VM is still running.
+ * activeHours  — of those, hours spent computing
+ * waitingHours — idle but waiting on something else (a database, an LLM, a warehouse load)
+ * idleHours    — idle and waiting on nothing; the time a user could reclaim by stopping it
+ * vcpuHours    — vCPU actually provisioned, summed over time. Instances burst between a floor
+ *                and their size, so this sits below "runningHours x size" whenever they idle.
+ * gbHours      — memory actually provisioned, summed over time. Not a fixed multiple of
+ *                vcpuHours: at the floor, memory has a minimum of its own.
  */
 export interface ComputeUsagePoint {
   timestamp: string
   runningHours: number
-  reservedVcpuHours: number
-  usedVcpuHours: number
+  activeHours: number
+  waitingHours: number
+  idleHours: number
+  vcpuHours: number
   gbHours: number
   /** Mean number of instances live during the bucket. */
   instances: number
@@ -20,8 +25,6 @@ export interface ComputeUsagePoint {
 export interface ComputeUsageBySize {
   size: string
   runningHours: number
-  reservedVcpuHours: number
-  gbHours: number
 }
 
 export interface ComputeUsageByProject {
@@ -30,8 +33,10 @@ export interface ComputeUsageByProject {
   deployments: number
   instances: number
   runningHours: number
-  reservedVcpuHours: number
-  usedVcpuHours: number
+  activeHours: number
+  waitingHours: number
+  idleHours: number
+  vcpuHours: number
   gbHours: number
   requests: number
 }
@@ -39,13 +44,39 @@ export interface ComputeUsageByProject {
 export const sumBy = <T>(items: T[], select: (item: T) => number): number =>
   items.reduce((total, item) => total + select(item), 0)
 
-/** vCPU-hours reserved by an instance of this size over the given alive hours. */
-export const toVcpuHours = (runningHours: number, size: string): number =>
-  runningHours * (parseComputeSize(size)?.vcpu ?? 0)
+/* ------------------------------------------------------------------ *
+ * Consumption model                                                   *
+ * ------------------------------------------------------------------ */
 
-/** GB-hours reserved by an instance of this size over the given alive hours. */
-export const toGbHours = (runningHours: number, size: string): number =>
-  runningHours * (parseComputeSize(size)?.memoryGb ?? 0)
+/**
+ * How AWS microVMs provision a worker, as described by Pricing & Billing: the size a customer
+ * picks is the ceiling, the VM idles at a quarter of it, and bursts up when it has work. These
+ * are assumptions for the prototype, not measurements, and hold only if Compute ships on AWS
+ * microVMs rather than self-hosted infrastructure.
+ */
+export const COMPUTE_BURST_FLOOR_RATIO = 0.25
+
+/**
+ * Memory follows vCPU at 2 GB per vCPU down to a minimum of 0.5 GB. Below 0.25 vCPU that
+ * minimum takes over — 0.125 vCPU still has 0.5 GB (1:4), 0.0625 vCPU too (1:8) — which is why
+ * GB-hours can grow faster than vCPU-hours and is never derived from it.
+ */
+export const COMPUTE_MEMORY_FLOOR_GB = 0.5
+const GB_PER_VCPU_ABOVE_FLOOR = 2
+
+export const getProvisionedMemoryGb = (vcpu: number) =>
+  Math.max(COMPUTE_MEMORY_FLOOR_GB, vcpu * GB_PER_VCPU_ABOVE_FLOOR)
+
+/**
+ * Time-weighted vCPU while running: what an instance actually averaged, between its floor and
+ * its size. `null` when nothing ran, rather than a misleading zero.
+ */
+export const getAverageVcpu = (vcpuHours: number, runningHours: number) =>
+  runningHours > 0 ? vcpuHours / runningHours : null
+
+/** Share of running time spent idle and waiting on nothing. */
+export const getIdleShare = (idleHours: number, runningHours: number) =>
+  runningHours > 0 ? idleHours / runningHours : null
 
 /* ------------------------------------------------------------------ *
  * Burn-down                                                           *
@@ -110,11 +141,6 @@ export const buildComputeBurndown = (
   }
 }
 
-export const getCpuUtilization = (usedVcpuHours: number, reservedVcpuHours: number) => {
-  if (reservedVcpuHours <= 0) return null
-  return Math.min(1, usedVcpuHours / reservedVcpuHours)
-}
-
 /* ------------------------------------------------------------------ *
  * Aggregation                                                         *
  * ------------------------------------------------------------------ */
@@ -122,28 +148,13 @@ export const getCpuUtilization = (usedVcpuHours: number, reservedVcpuHours: numb
 export const aggregateUsageBySize = (
   rows: { size: string; runningHours: number }[]
 ): ComputeUsageBySize[] => {
-  const bySize = new Map<string, ComputeUsageBySize>()
-
+  const bySize = new Map<string, number>()
   for (const row of rows) {
-    const existing = bySize.get(row.size) ?? {
-      size: row.size,
-      runningHours: 0,
-      reservedVcpuHours: 0,
-      gbHours: 0,
-    }
-    existing.runningHours += row.runningHours
-    existing.reservedVcpuHours += toVcpuHours(row.runningHours, row.size)
-    existing.gbHours += toGbHours(row.runningHours, row.size)
-    bySize.set(row.size, existing)
+    bySize.set(row.size, (bySize.get(row.size) ?? 0) + row.runningHours)
   }
 
-  return [...bySize.values()]
-    .map((entry) => ({
-      size: entry.size,
-      runningHours: Number(entry.runningHours.toFixed(2)),
-      reservedVcpuHours: Number(entry.reservedVcpuHours.toFixed(2)),
-      gbHours: Number(entry.gbHours.toFixed(2)),
-    }))
+  return [...bySize.entries()]
+    .map(([size, runningHours]) => ({ size, runningHours: Number(runningHours.toFixed(2)) }))
     .sort((a, b) => b.runningHours - a.runningHours)
 }
 
@@ -154,10 +165,11 @@ export const aggregateUsageBySize = (
 /**
  * Compute reads in vCPU-hours everywhere, including below an hour, so the precision has to
  * carry small values rather than rounding them to nothing: 0.04 is a real figure against an
- * 8.33 allowance, and "0.0" is not.
+ * 8.33 allowance, and "0.0" is not. One decimal holds up to 100 so a 16.7 GB-hrs allowance
+ * does not round to 17 and read as met when it is already exceeded.
  */
 export const formatDecimal = (value: number) => {
-  const maximumFractionDigits = value < 1 ? 2 : value < 10 ? 1 : 0
+  const maximumFractionDigits = value < 1 ? 2 : value < 100 ? 1 : 0
   return value.toLocaleString(undefined, { maximumFractionDigits })
 }
 

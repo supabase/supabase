@@ -20,10 +20,10 @@ export type ComputeInstanceSize = (typeof COMPUTE_INSTANCE_SIZES)[number]
  * consumed. At the 1 vCPU base size the two are numerically identical, so the RFC's "500"
  * carries over untouched.
  *
- * GB-hours are not a second quota: every size, the burst ceiling and the AWS baseline
- * reservation all sit at a fixed 2 GB per vCPU, so memory cannot diverge from CPU. If a size
- * with a different ratio ever ships, this becomes a normalised unit — consume
- * `max(vcpu / 1, gb / 2)` per minute — rather than gaining a second field.
+ * Memory gets its own quota. It does not track vCPU at a fixed ratio — an idling instance
+ * keeps a 0.5 GB minimum however far its vCPU drops — so GB-hours can run ahead of vCPU-hours,
+ * and billing prices the two at separate rates. Whether the included amount ends up per
+ * metric or as one flat figure across both is undecided; this models per metric.
  *
  * `null` means no fixed limit.
  */
@@ -34,6 +34,8 @@ export interface ComputeLimits {
    * beats a unit that changes under the reader.
    */
   vcpuHours: number | null
+  /** Included GB-hours per billing cycle, across all instances. */
+  gbHours: number | null
   /**
    * Instances that may run at once, per project. Scoped to the project because that is where
    * the API enforces it — compute_instance_limit_exceeded is a per-project 403 — and because
@@ -67,6 +69,14 @@ const BASE_SIZE: ComputeInstanceSize = '2gb-1vcpu'
 const RFC_INCLUDED_VCPU_MINUTES = 500
 export const COMPUTE_INCLUDED_VCPU_HOURS = RFC_INCLUDED_VCPU_MINUTES / 60
 
+/**
+ * Not in the RFC. Assumed as the memory the base size holds over the same 500 minutes — 2 GB
+ * for 8h20m — so that a plan's two allowances describe the same amount of base-size running.
+ * Replace once pricing settles the memory allowance.
+ */
+const BASE_SIZE_MEMORY_GB = 2
+export const COMPUTE_INCLUDED_GB_HOURS = COMPUTE_INCLUDED_VCPU_HOURS * BASE_SIZE_MEMORY_GB
+
 /** RFC: paid plans burst from the base size up to 4 vCPU / 8 GB. */
 const PAID_BURST_CEILING = { vcpu: 4, memoryGb: 8 }
 
@@ -79,6 +89,7 @@ const FREE_MAX_INVOCATION_MINUTES = 10
 // TODO: confirm the live instance cap with the instances-infra team. API fixtures use 100.
 export const COMPUTE_ALPHA_LIMITS: ComputeLimits = {
   vcpuHours: null,
+  gbHours: null,
   concurrentInstances: 2,
   canRunPrivateInstances: true,
   sizes: COMPUTE_INSTANCE_SIZES,
@@ -95,6 +106,7 @@ export const COMPUTE_ALPHA_LIMITS: ComputeLimits = {
 export const COMPUTE_PLAN_LIMITS: Record<OrgPlan['id'], ComputeLimits> = {
   free: {
     vcpuHours: COMPUTE_INCLUDED_VCPU_HOURS,
+    gbHours: COMPUTE_INCLUDED_GB_HOURS,
     concurrentInstances: 1,
     // A private instance never suspends, so one would drain the included quota in hours.
     canRunPrivateInstances: false,
@@ -104,6 +116,7 @@ export const COMPUTE_PLAN_LIMITS: Record<OrgPlan['id'], ComputeLimits> = {
   },
   pro: {
     vcpuHours: COMPUTE_INCLUDED_VCPU_HOURS,
+    gbHours: COMPUTE_INCLUDED_GB_HOURS,
     concurrentInstances: 10,
     canRunPrivateInstances: true,
     sizes: COMPUTE_INSTANCE_SIZES,
@@ -112,6 +125,7 @@ export const COMPUTE_PLAN_LIMITS: Record<OrgPlan['id'], ComputeLimits> = {
   },
   team: {
     vcpuHours: COMPUTE_INCLUDED_VCPU_HOURS,
+    gbHours: COMPUTE_INCLUDED_GB_HOURS,
     concurrentInstances: 50,
     canRunPrivateInstances: true,
     sizes: COMPUTE_INSTANCE_SIZES,
@@ -120,6 +134,7 @@ export const COMPUTE_PLAN_LIMITS: Record<OrgPlan['id'], ComputeLimits> = {
   },
   platform: {
     vcpuHours: COMPUTE_INCLUDED_VCPU_HOURS,
+    gbHours: COMPUTE_INCLUDED_GB_HOURS,
     concurrentInstances: 50,
     canRunPrivateInstances: true,
     sizes: COMPUTE_INSTANCE_SIZES,
@@ -128,6 +143,7 @@ export const COMPUTE_PLAN_LIMITS: Record<OrgPlan['id'], ComputeLimits> = {
   },
   enterprise: {
     vcpuHours: COMPUTE_INCLUDED_VCPU_HOURS,
+    gbHours: COMPUTE_INCLUDED_GB_HOURS,
     concurrentInstances: null,
     canRunPrivateInstances: true,
     sizes: COMPUTE_INSTANCE_SIZES,

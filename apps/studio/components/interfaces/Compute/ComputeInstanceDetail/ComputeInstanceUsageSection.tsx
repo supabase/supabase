@@ -25,24 +25,16 @@ import {
 } from 'ui-patterns/PageSection'
 
 import type { ComputeInstance } from '../Compute.types'
-import {
-  formatComputeRequests,
-  formatPercentage,
-  getCpuUtilization,
-  sumBy,
-} from '../ComputeUsage.utils'
+import { parseComputeSize } from '../Compute.utils'
+import { formatComputeRequests, getAverageVcpu, sumBy } from '../ComputeUsage.utils'
 import { computeInstanceUsageQueryOptions } from '@/data/compute/compute-usage-query'
 
 const USAGE_WINDOW_DAYS = 30
 const DATE_TIME_FORMAT = 'MMM D, YYYY'
 
-/**
- * Reserved sits behind used so the gap between the two lines reads as idle: vCPU that was
- * held and billed without doing work. A stacked bar hid that in the total.
- */
+/** What was actually provisioned per day — the figure the quota counts. */
 const CPU_CHART_CONFIG = {
-  reservedVcpuHours: { label: 'Reserved', color: 'var(--foreground-muted)' },
-  usedVcpuHours: { label: 'Active CPU', color: 'var(--primary-bright)' },
+  vcpuHours: { label: 'vCPU-hours', color: 'var(--primary-bright)' },
 } satisfies ChartConfig
 
 const MEMORY_CHART_CONFIG = {
@@ -73,36 +65,42 @@ export const ComputeInstanceUsageSection = ({ instance }: ComputeInstanceUsageSe
   const points = data?.points ?? []
 
   const totalRunningHours = sumBy(points, (point) => point.runningHours)
-  const totalReservedVcpuHours = sumBy(points, (point) => point.reservedVcpuHours)
-  const totalUsedVcpuHours = sumBy(points, (point) => point.usedVcpuHours)
+  const totalVcpuHours = sumBy(points, (point) => point.vcpuHours)
   const totalGbHours = sumBy(points, (point) => point.gbHours)
   const totalRequests = sumBy(points, (point) => point.requests)
-  const cpuUtilization = getCpuUtilization(totalUsedVcpuHours, totalReservedVcpuHours)
+  const averageVcpu = getAverageVcpu(totalVcpuHours, totalRunningHours)
+  const sizeVcpu = parseComputeSize(instance.size)?.vcpu ?? null
 
   const chartData = points.map((point) => ({
     timestamp: point.timestamp,
-    reservedVcpuHours: Number(point.reservedVcpuHours.toFixed(2)),
-    usedVcpuHours: Number(point.usedVcpuHours.toFixed(2)),
+    vcpuHours: Number(point.vcpuHours.toFixed(2)),
     gbHours: Number(point.gbHours.toFixed(2)),
   }))
+
+  // One deployment has one size, so the average reads against it: "0.63 of 1".
+  const formatAverageVcpu = () => {
+    if (averageVcpu === null) return '—'
+    if (sizeVcpu === null) return averageVcpu.toFixed(2)
+    return `${averageVcpu.toFixed(2)} of ${sizeVcpu}`
+  }
 
   // Units live on the metric label and the axis, not repeated in the figure.
   const cpuMetrics = (
     <div className="flex flex-wrap gap-x-8 gap-y-4">
       <ChartMetric
         label="vCPU-hours"
-        value={metricValue(totalReservedVcpuHours)}
-        tooltip="Running hours multiplied by the vCPU each instance size reserves. This is what the quota counts."
+        value={metricValue(totalVcpuHours)}
+        tooltip="vCPU actually provisioned, summed over time. Instances idle at a quarter of their size and burst up under load, so this sits below runtime times size. This is what the quota counts."
       />
       <ChartMetric
-        label="Active CPU"
-        value={cpuUtilization === null ? '—' : formatPercentage(cpuUtilization)}
-        tooltip="Share of reserved vCPU that did work. The rest was idle, e.g. waiting on I/O."
+        label="Avg vCPU"
+        value={formatAverageVcpu()}
+        tooltip="vCPU averaged while running, against this compute's size. Well below the size means instances spent most of their running time idle — which still bills."
       />
       <ChartMetric
         label="Running hours"
         value={metricValue(totalRunningHours)}
-        tooltip="Hours this compute's instances were running, busy or idle, rather than suspended."
+        tooltip="Hours this compute's instances were running, busy or idle, rather than suspended. An idle hour bills the same as a busy one."
       />
     </div>
   )
@@ -112,7 +110,7 @@ export const ComputeInstanceUsageSection = ({ instance }: ComputeInstanceUsageSe
       <ChartMetric
         label="GB-hours"
         value={metricValue(totalGbHours)}
-        tooltip="Running hours multiplied by the memory each instance size reserves. Fixed at 2 GB per vCPU, so it tracks CPU rather than moving on its own."
+        tooltip="Memory actually provisioned, summed over time. It does not track vCPU at a fixed ratio — an idle instance keeps a 0.5 GB minimum — so it has its own quota and rate."
       />
       <ChartMetric
         label="Requests"
@@ -160,8 +158,7 @@ export const ComputeInstanceUsageSection = ({ instance }: ComputeInstanceUsageSe
           <UsageChartCard
             metrics={cpuMetrics}
             data={chartData}
-            dataKey="reservedVcpuHours"
-            dataKeys={['reservedVcpuHours', 'usedVcpuHours']}
+            dataKey="vcpuHours"
             config={CPU_CHART_CONFIG}
             isLoading={isPending}
             isError={isError}
@@ -186,7 +183,6 @@ interface UsageChartCardProps {
   metrics: ReactNode
   data: { timestamp: string }[]
   dataKey: string
-  dataKeys?: string[]
   config: ChartConfig
   isLoading: boolean
   isError: boolean
@@ -197,7 +193,6 @@ const UsageChartCard = ({
   metrics,
   data,
   dataKey,
-  dataKeys,
   config,
   isLoading,
   isError,
@@ -222,7 +217,6 @@ const UsageChartCard = ({
           <ChartLine
             data={data}
             dataKey={dataKey}
-            dataKeys={dataKeys}
             DateTimeFormat={DATE_TIME_FORMAT}
             isFullHeight
             showYAxis

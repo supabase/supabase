@@ -4,6 +4,7 @@ import {
   canPlanDeployAccess,
   canPlanDeploySize,
   COMPUTE_ALPHA_LIMITS,
+  COMPUTE_INCLUDED_GB_HOURS,
   COMPUTE_INCLUDED_VCPU_HOURS,
   COMPUTE_PLAN_LIMITS,
   getComputeLimits,
@@ -33,6 +34,16 @@ describe('getComputeLimits', () => {
 
   it('does not meter usage during the private alpha', () => {
     expect(COMPUTE_ALPHA_LIMITS.vcpuHours).toBeNull()
+    expect(COMPUTE_ALPHA_LIMITS.gbHours).toBeNull()
+  })
+
+  it('gives memory an allowance of its own on every plan', () => {
+    // Memory is billed on what was provisioned, not derived from vCPU, so it needs its own
+    // quota. The figure assumes the 1 vCPU / 2 GB base size and is a placeholder.
+    for (const plan of ALL_PLANS) {
+      expect(COMPUTE_PLAN_LIMITS[plan].gbHours).toBe(COMPUTE_INCLUDED_GB_HOURS)
+    }
+    expect(COMPUTE_INCLUDED_GB_HOURS).toBeCloseTo((500 / 60) * 2, 10)
   })
 })
 

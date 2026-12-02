@@ -4,7 +4,7 @@ import { cn } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { USAGE_APPROACHING_THRESHOLD } from './BillingBreakdown.constants'
-import { formatVcpuQuota, sumBy } from '@/components/interfaces/Compute/ComputeUsage.utils'
+import { formatDecimal, sumBy } from '@/components/interfaces/Compute/ComputeUsage.utils'
 import { useComputeLimits } from '@/components/interfaces/Compute/useComputeLimits'
 import { useComputeOrgUsage } from '@/data/compute/use-compute-org-usage'
 import type { OrgSubscription } from '@/data/subscriptions/types'
@@ -33,8 +33,6 @@ export const ComputeQuotaMetric = ({
   })
 
   const { limits } = useComputeLimits(subscription?.plan)
-  // The quota is vCPU-hours, measured against reserved vCPU so instance size counts.
-  const quotaHours = limits.vcpuHours
 
   if (isPending) {
     return (
@@ -44,25 +42,35 @@ export const ComputeQuotaMetric = ({
     )
   }
 
-  const vcpuHours = sumBy(data?.points ?? [], (point) => point.reservedVcpuHours)
+  const points = data?.points ?? []
   const instances = data?.instances ?? 0
 
-  const hasLimit = quotaHours !== null && quotaHours > 0
-  const usageRatio = hasLimit ? vcpuHours / quotaHours : 0
+  // vCPU and memory each have their own allowance. One row has room for one meter, so it
+  // shows whichever is further along — that is the one that bills or stops first.
+  const dimensions = [
+    { unit: 'vCPU-hrs', used: sumBy(points, (point) => point.vcpuHours), quota: limits.vcpuHours },
+    { unit: 'GB-hrs', used: sumBy(points, (point) => point.gbHours), quota: limits.gbHours },
+  ]
+  const ratioOf = (dimension: (typeof dimensions)[number]) =>
+    dimension.quota !== null && dimension.quota > 0 ? dimension.used / dimension.quota : 0
+  const lead = [...dimensions].sort((a, b) => ratioOf(b) - ratioOf(a))[0]
+
+  const hasLimit = lead.quota !== null && lead.quota > 0
+  const usageRatio = ratioOf(lead)
   const isApproachingLimit = hasLimit && usageRatio >= USAGE_APPROACHING_THRESHOLD
   const isExceededLimit = relativeToSubscription && hasLimit && usageRatio >= 1
 
-  const usageLabel = formatVcpuQuota(
-    vcpuHours,
-    hasLimit && relativeToSubscription ? quotaHours : null
-  )
+  const usageLabel =
+    hasLimit && relativeToSubscription
+      ? `${formatDecimal(lead.used)}/${formatDecimal(lead.quota ?? 0)} ${lead.unit}`
+      : `${formatDecimal(lead.used)} ${lead.unit}`
 
-  const percentageLabel =
-    !hasLimit || vcpuHours === 0
-      ? ''
-      : usageRatio < 0.01
-        ? '(<1%)'
-        : `(${(+(usageRatio * 100).toFixed(0)).toLocaleString()}%)`
+  const formatPercentageLabel = () => {
+    if (!hasLimit || lead.used === 0) return ''
+    if (usageRatio < 0.01) return '(<1%)'
+    return `(${(+(usageRatio * 100).toFixed(0)).toLocaleString()}%)`
+  }
+  const percentageLabel = formatPercentageLabel()
 
   // Concurrency is capped per project, so an org-wide total has no denominator to show here.
   const computesLabel = `${instances.toLocaleString()} ${instances === 1 ? 'instance' : 'instances'} across the organization`

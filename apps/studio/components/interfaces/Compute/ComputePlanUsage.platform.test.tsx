@@ -95,7 +95,7 @@ describe('ComputePlanUsage', () => {
     // one, so the family that explains it travels with it.
     for (const label of [
       'vCPU-hours',
-      'Active CPU',
+      'Avg vCPU',
       'Running hours',
       'GB-hours',
       'Requests',
@@ -117,6 +117,16 @@ describe('ComputePlanUsage', () => {
     // organization's, and two projects could each sit under it while the organization is over.
     expect(compute.queryByText(/\//)).not.toBeInTheDocument()
     expect(await compute.findByText(/^\d+% of the organization quota$/)).toBeInTheDocument()
+  })
+
+  it('scales GB-hours against its own quota, since memory is not derived from vCPU', async () => {
+    mockOrganizationOnPlan('pro', 'Pro')
+    customRender(<ComputePlanUsage projectRef="default" instances={[instance()]} />, {
+      profileContext: COMPUTE_PROFILE_CONTEXT,
+    })
+
+    const memory = await metric('GB-hours')
+    expect(await memory.findByText(/^\d+% of the organization quota$/)).toBeInTheDocument()
   })
 
   it('carries no unit in the figures, since every label names one', async () => {
@@ -267,8 +277,9 @@ describe('ComputePlanUsage in private alpha', () => {
       profileContext: COMPUTE_PROFILE_CONTEXT,
     })
 
+    // vCPU-hours and GB-hours each carry the footnote: both are metered once plans apply.
     await waitFor(() => {
-      expect(screen.getAllByText('Not metered during private alpha')).toHaveLength(1)
+      expect(screen.getAllByText('Not metered during private alpha')).toHaveLength(2)
     })
   })
 

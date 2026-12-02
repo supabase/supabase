@@ -22,7 +22,7 @@ import {
   formatDecimal,
   formatPercentage,
   getComputeCapacity,
-  getCpuUtilization,
+  getAverageVcpu,
   type ComputeCapacity,
 } from './ComputeUsage.utils'
 import { useComputeLimits } from './useComputeLimits'
@@ -101,50 +101,52 @@ export const ComputePlanUsage = ({ projectRef, instances }: ComputePlanUsageProp
     (total, instance) => total + instance.declaredInstances,
     0
   )
-  const cpuUtilization = getCpuUtilization(usage?.usedVcpuHours ?? 0, usage?.reservedVcpuHours ?? 0)
   const capacity = getComputeCapacity(declaredInstances, limits.concurrentInstances)
-  const reservedVcpuHours = usage?.reservedVcpuHours ?? 0
+  const vcpuHours = usage?.vcpuHours ?? 0
+  const gbHours = usage?.gbHours ?? 0
+  const averageVcpu = getAverageVcpu(vcpuHours, usage?.runningHours ?? 0)
 
   const computeCount = `${instances.length.toLocaleString()} ${instances.length === 1 ? 'compute' : 'computes'}`
+
+  // A share of each quota rather than a pair against it. "13.2/8.3" claims the project has an
+  // 8.3 allowance, which it does not — the quota is the organization's, and two projects could
+  // each sit under it while the organization is over. A percentage states the same scale as a
+  // ratio, and naming the denominator in the same line keeps it from reading as this project's
+  // own limit.
+  const shareOfQuota = (used: number, included: number | null) =>
+    included === null
+      ? noLimitLabel
+      : `${formatPercentage(used / included)} of the organization quota`
 
   const metrics: UsageMetric[] = [
     {
       label: 'vCPU-hours',
       isLoading: isPending,
-      value: formatDecimal(reservedVcpuHours),
-      // A share of the quota rather than a pair against it. "13.2/8.3" claims the project has
-      // an 8.3 allowance, which it does not — the quota is the organization's, and two
-      // projects could each sit under it while the organization is over. A percentage states
-      // the same scale as a ratio, and naming the denominator in the same line keeps it from
-      // being read as this project's own limit.
-      footnote:
-        limits.vcpuHours === null
-          ? noLimitLabel
-          : `${formatPercentage(reservedVcpuHours / limits.vcpuHours)} of the organization quota`,
+      value: formatDecimal(vcpuHours),
+      footnote: shareOfQuota(vcpuHours, limits.vcpuHours),
       description:
-        limits.vcpuHours === null
-          ? `Running hours multiplied by the vCPU each instance size reserves. ${noLimitLabel}.`
-          : `Running hours multiplied by the vCPU each instance size reserves, so a larger instance consumes the quota faster than a smaller one running just as long. The ${formatDecimal(limits.vcpuHours)} vCPU-hrs is the organization's allowance, which every project in it draws from — see the organization usage page for the burn-down across all of them.`,
+        "vCPU actually provisioned, summed over time. Instances idle at a quarter of their size and burst up under load, so this is runtime times the vCPU they averaged, not times their size. Counted against the organization's quota, which every project draws from.",
     },
     {
-      label: 'Active CPU',
+      label: 'Avg vCPU',
       isLoading: isPending,
-      value: cpuUtilization === null ? '—' : formatPercentage(cpuUtilization),
+      value: averageVcpu === null ? '—' : averageVcpu.toFixed(2),
       description:
-        'Share of reserved vCPU that did work. The rest was reserved and idle, e.g. waiting on I/O.',
+        'vCPU averaged while running, between the idle floor and the size. Low against the size means instances spent most of their running time idle — which still bills.',
     },
     {
       label: 'Running hours',
       isLoading: isPending,
       value: formatDecimal(usage?.runningHours ?? 0),
-      description: `Hours instances were running, busy or idle, rather than suspended. Across ${computeCount}.`,
+      description: `Hours instances were running, busy or idle, rather than suspended. Billing follows this: an idle hour costs the same as a busy one. Across ${computeCount}.`,
     },
     {
       label: 'GB-hours',
       isLoading: isPending,
-      value: formatDecimal(usage?.gbHours ?? 0),
+      value: formatDecimal(gbHours),
+      footnote: shareOfQuota(gbHours, limits.gbHours),
       description:
-        'Memory reserved over time. Pinned at 2 GB per vCPU on every size, so it tracks vCPU-hours exactly — it is here because overage prices it as its own dimension, not because it can move on its own.',
+        'Memory actually provisioned, summed over time. It does not track vCPU at a fixed ratio — an idle instance keeps a 0.5 GB minimum — so it has its own quota and its own rate.',
     },
     {
       label: 'Requests',

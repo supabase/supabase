@@ -2,11 +2,16 @@ import { queryOptions } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 
 import { computeKeys } from './keys'
+import { parseComputeSize } from '@/components/interfaces/Compute/Compute.utils'
 import type {
   ComputeUsageByProject,
   ComputeUsagePoint,
 } from '@/components/interfaces/Compute/ComputeUsage.utils'
-import { sumBy, toGbHours, toVcpuHours } from '@/components/interfaces/Compute/ComputeUsage.utils'
+import {
+  COMPUTE_BURST_FLOOR_RATIO,
+  getProvisionedMemoryGb,
+  sumBy,
+} from '@/components/interfaces/Compute/ComputeUsage.utils'
 import { IS_PLATFORM } from '@/lib/constants'
 
 /**
@@ -62,8 +67,17 @@ interface GenerateUsageParams {
   requestsPerRunningHour: number
 }
 
-const MIN_CPU_UTILIZATION = 0.1
-const MAX_CPU_UTILIZATION = 0.6
+/**
+ * How a running instance's time divides, per instance and before daily jitter. Active and
+ * waiting are drawn from these ranges; whatever is left is truly idle.
+ */
+const ACTIVE_SHARE_RANGE = [0.15, 0.5] as const
+const WAITING_SHARE_RANGE = [0.1, 0.35] as const
+
+const round2 = (value: number) => Number(value.toFixed(2))
+
+const between = (random: () => number, [min, max]: readonly [number, number]) =>
+  min + random() * (max - min)
 
 const generateUsagePoints = ({
   seed,
@@ -74,8 +88,15 @@ const generateUsagePoints = ({
   requestsPerRunningHour,
 }: GenerateUsageParams): ComputeUsagePoint[] => {
   const random = createRandom(hashSeed(seed))
-  const baseUtilization =
-    MIN_CPU_UTILIZATION + random() * (MAX_CPU_UTILIZATION - MIN_CPU_UTILIZATION)
+  const baseActive = between(random, ACTIVE_SHARE_RANGE)
+  const baseWaiting = between(random, WAITING_SHARE_RANGE)
+
+  // The size is the ceiling an instance bursts to; it idles at a fraction of it.
+  const ceilingVcpu = parseComputeSize(size)?.vcpu ?? 0
+  const floorVcpu = ceilingVcpu * COMPUTE_BURST_FLOOR_RATIO
+  const ceilingGb = getProvisionedMemoryGb(ceilingVcpu)
+  const floorGb = getProvisionedMemoryGb(floorVcpu)
+
   const start = dayjs()
     .utc()
     .subtract(days - 1, 'day')
@@ -85,34 +106,43 @@ const generateUsagePoints = ({
     const day = start.add(index, 'day')
     const variation = 0.75 + random() * 0.5
     const dailyDuty = Math.min(1, dutyCycle * variation * dayOfWeekWeight(day))
-    const runningHours = Number((24 * dailyDuty * instances).toFixed(2))
-    const liveInstances = Number((instances * Math.min(1, dailyDuty * 1.4)).toFixed(2))
-    const reservedVcpuHours = toVcpuHours(runningHours, size)
-    const utilization = Math.min(
-      MAX_CPU_UTILIZATION,
-      Math.max(MIN_CPU_UTILIZATION, baseUtilization * (0.8 + random() * 0.4))
-    )
+    const runningHours = 24 * dailyDuty * instances
+    const liveInstances = instances * Math.min(1, dailyDuty * 1.4)
+
+    const activeShare = Math.min(0.9, baseActive * (0.8 + random() * 0.4))
+    const waitingShare = Math.min(1 - activeShare, baseWaiting * (0.8 + random() * 0.4))
+    const activeHours = runningHours * activeShare
+    const waitingHours = runningHours * waitingShare
+    const idleHours = runningHours - activeHours - waitingHours
+
+    // Billing follows what was provisioned, not what was busy: waiting and idle both sit at
+    // the floor, and both bill.
+    const floorHours = waitingHours + idleHours
+    const vcpuHours = activeHours * ceilingVcpu + floorHours * floorVcpu
+    const gbHours = activeHours * ceilingGb + floorHours * floorGb
 
     return {
       timestamp: day.toISOString(),
-      runningHours,
-      reservedVcpuHours: Number(reservedVcpuHours.toFixed(2)),
-      usedVcpuHours: Number((reservedVcpuHours * utilization).toFixed(2)),
-      gbHours: Number(toGbHours(runningHours, size).toFixed(2)),
-      instances: liveInstances,
+      runningHours: round2(runningHours),
+      activeHours: round2(activeHours),
+      waitingHours: round2(waitingHours),
+      idleHours: round2(idleHours),
+      vcpuHours: round2(vcpuHours),
+      gbHours: round2(gbHours),
+      instances: round2(liveInstances),
       requests: Math.round(runningHours * requestsPerRunningHour * (0.7 + random() * 0.6)),
     }
   })
 }
 
-const round2 = (value: number) => Number(value.toFixed(2))
-
 type ComputeUsageTotals = Omit<ComputeUsagePoint, 'timestamp' | 'instances'>
 
 const sumUsage = (points: ComputeUsagePoint[]): ComputeUsageTotals => ({
   runningHours: round2(sumBy(points, (point) => point.runningHours)),
-  reservedVcpuHours: round2(sumBy(points, (point) => point.reservedVcpuHours)),
-  usedVcpuHours: round2(sumBy(points, (point) => point.usedVcpuHours)),
+  activeHours: round2(sumBy(points, (point) => point.activeHours)),
+  waitingHours: round2(sumBy(points, (point) => point.waitingHours)),
+  idleHours: round2(sumBy(points, (point) => point.idleHours)),
+  vcpuHours: round2(sumBy(points, (point) => point.vcpuHours)),
   gbHours: round2(sumBy(points, (point) => point.gbHours)),
   requests: sumBy(points, (point) => point.requests),
 })
@@ -317,7 +347,7 @@ export const computeOrgUsageQueryOptions = ({
 
       const byProject = projectRows
         .map((row) => row.usage)
-        .sort((a, b) => b.reservedVcpuHours - a.reservedVcpuHours)
+        .sort((a, b) => b.vcpuHours - a.vcpuHours)
 
       return {
         points,
