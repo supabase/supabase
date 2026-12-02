@@ -1,5 +1,5 @@
 import { useParams } from 'common'
-import { MoreVerticalIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { EllipsisVerticalIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import {
   Badge,
   Button,
@@ -182,9 +182,10 @@ export function JitDbAccessRulesTable({
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button
-                              icon={<MoreVerticalIcon />}
+                              icon={<EllipsisVerticalIcon />}
                               aria-label="More actions"
-                              className="px-1"
+                              size="tiny"
+                              className="w-7 hit-area-2"
                               disabled={!canUpdate || disableActions}
                             />
                           </DropdownMenuTrigger>

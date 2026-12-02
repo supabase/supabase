@@ -60,10 +60,11 @@ export const JitDbAccessConfiguration = () => {
       !isLoadingAppPermissions &&
       Boolean(organization?.slug && ref),
   })
-  const apps = appsQuery.data ?? []
+  const apps = IS_PLATFORM ? (appsQuery.data ?? []) : []
   const isCheckingApps =
-    isLoadingAppPermissions || (canReadApps && (appsQuery.isPending || appsQuery.isFetching))
-  const cannotVerifyApps = !canReadApps || isCheckingApps || appsQuery.isError
+    IS_PLATFORM &&
+    (isLoadingAppPermissions || (canReadApps && (appsQuery.isPending || appsQuery.isFetching)))
+  const cannotVerifyApps = IS_PLATFORM && (!canReadApps || isCheckingApps || appsQuery.isError)
 
   const [enabled, setEnabled] = useState(false)
   const [, setShowCreateRuleSheet] = useQueryState('jit_new', parseAsBoolean.withDefault(false))
@@ -412,16 +413,19 @@ export const JitDbAccessConfiguration = () => {
               onDeleteRule={openDeleteDialog}
             />
           )}
-          {!parentProjectRef && !isJitDbAccessUnavailable && (enabled || cannotVerifyApps) && (
-            <JitDbAccessApps
-              apps={apps}
-              organizationSlug={organization?.slug}
-              isPending={isCheckingApps && !appsQuery.isError}
-              canRead={canReadApps}
-              error={appsQuery.error}
-              onRetry={() => void appsQuery.refetch()}
-            />
-          )}
+          {IS_PLATFORM &&
+            !parentProjectRef &&
+            !isJitDbAccessUnavailable &&
+            (enabled || cannotVerifyApps) && (
+              <JitDbAccessApps
+                apps={apps}
+                organizationSlug={organization?.slug}
+                isPending={isCheckingApps && !appsQuery.isError}
+                canRead={canReadApps}
+                error={appsQuery.error}
+                onRetry={() => void appsQuery.refetch()}
+              />
+            )}
         </Card>
 
         {parentProjectRef && (
