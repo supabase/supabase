@@ -8,20 +8,24 @@ import {
   formatCliNotice,
 } from './computeCliMessages'
 
+const INCLUDED = { vcpuHours: 500 / 60, gbHours: (500 / 60) * 2 }
+
 const QUOTA = {
-  includedVcpuHours: 500 / 60,
+  included: INCLUDED,
   planName: 'Pro Plan',
   organizationSlug: 'northwind',
   isSpendCapEnabled: false,
 }
 
+const usage = (vcpuHours: number, gbHours: number) => ({ usage: { vcpuHours, gbHours } })
+
 describe('buildQuotaNotice', () => {
-  it('says nothing below the threshold', () => {
-    expect(buildQuotaNotice({ ...QUOTA, usedVcpuHours: 2 })).toBeNull()
+  it('says nothing while both allowances are below the threshold', () => {
+    expect(buildQuotaNotice({ ...QUOTA, ...usage(2, 4) })).toBeNull()
   })
 
-  it('warns without failing the command once past the threshold', () => {
-    const result = buildQuotaNotice({ ...QUOTA, usedVcpuHours: 7.2 })
+  it('warns without failing the command once either allowance passes the threshold', () => {
+    const result = buildQuotaNotice({ ...QUOTA, ...usage(7.2, 8) })
 
     expect(result).not.toBeNull()
     expect(result?.severity).toBe('warning')
@@ -30,27 +34,47 @@ describe('buildQuotaNotice', () => {
     expect(formatCliNotice(result!)).toContain('1.1 vCPU-hrs left')
   })
 
+  it('leads with memory when memory is the one running out', () => {
+    const text = formatCliNotice(buildQuotaNotice({ ...QUOTA, ...usage(3, 15) })!)
+
+    expect(text).toContain('1.7 GB-hrs left')
+  })
+
+  it('shows both meters, so it is clear which one is running out', () => {
+    const text = formatCliNotice(buildQuotaNotice({ ...QUOTA, ...usage(7.2, 8) })!)
+
+    expect(text).toContain('7.2/8.3 vCPU-hrs')
+    expect(text).toContain('8/16.7 GB-hrs')
+  })
+
   it('reports overage as a warning when the spend cap is off', () => {
-    const result = buildQuotaNotice({ ...QUOTA, usedVcpuHours: 9.1 })
+    const result = buildQuotaNotice({ ...QUOTA, ...usage(9.1, 12) })
 
     expect(result?.severity).toBe('warning')
     expect(result?.exitCode).toBe(0)
     expect(formatCliNotice(result!)).toContain('Instances keep running')
   })
 
-  it('costs the overage rather than only naming the rate', () => {
-    const text = formatCliNotice(buildQuotaNotice({ ...QUOTA, usedVcpuHours: 9.1 })!)
+  it('costs only the dimension that is over, from its own allowance', () => {
+    const text = formatCliNotice(buildQuotaNotice({ ...QUOTA, ...usage(9.1, 12) })!)
 
-    // 0.77 vCPU-hrs past an 8.33 allowance, billed on vCPU and the memory pinned to it.
-    expect(text).toMatch(/0\.8 vCPU-hrs over quota, about \$\d+\.\d\d so far/)
+    expect(text).toMatch(/0\.77 vCPU-hrs over, about \$\d+\.\d\d so far/)
+    expect(text).not.toContain('GB-hrs over')
     expect(text).toContain('Rates are experimental')
     expect(text).toContain('https://supabase.com/pricing')
+  })
+
+  it('bills memory overage even when vCPU is within its allowance', () => {
+    const text = formatCliNotice(buildQuotaNotice({ ...QUOTA, ...usage(5, 20) })!)
+
+    expect(text).toMatch(/3\.3 GB-hrs over/)
+    expect(text).not.toContain('vCPU-hrs over')
   })
 
   it('fails the command when the spend cap makes the quota a hard stop', () => {
     const result = buildQuotaNotice({
       ...QUOTA,
-      usedVcpuHours: 500 / 60,
+      ...usage(5, 20),
       isSpendCapEnabled: true,
     })
 
@@ -138,35 +162,47 @@ describe('buildPlanGateNotice', () => {
 })
 
 describe('buildUsageReport', () => {
-  const report = buildUsageReport({
+  const base = {
     organizationName: 'Northwind',
     planName: 'Pro Plan',
-    usedVcpuHours: 7.2,
-    includedVcpuHours: 500 / 60,
+    included: INCLUDED,
     cycleEndsOn: '1 December',
-    projectedExhaustionOn: '22 November',
     concurrentInstances: 10,
+  }
+
+  const report = buildUsageReport({
+    ...base,
+    usage: { vcpuHours: 7.2, gbHours: 13.1 },
+    projectedExhaustionOn: '22 November',
     projects: [
-      { name: 'checkout-api', vcpuHours: 4.47, runningInstances: 4 },
-      { name: 'staging', vcpuHours: 0.33, runningInstances: 1 },
+      { name: 'checkout-api', vcpuHours: 4.47, runningHours: 7.1, runningInstances: 4 },
+      { name: 'staging', vcpuHours: 0.33, runningHours: 1.3, runningInstances: 1 },
     ],
   })
 
-  it('leads with the quota and the projection', () => {
-    expect(report.join('\n')).toContain('7.2/8.3 vCPU-hrs')
-    expect(report.join('\n')).toContain('projected to reach the quota on 22 November')
+  it('leads with both allowances and the projection', () => {
+    const text = report.join('\n')
+
+    expect(text).toContain('7.2/8.3 vCPU-hrs')
+    expect(text).toContain('13.1/16.7 GB-hrs')
+    expect(text).toContain('projected to reach the quota on 22 November')
+  })
+
+  it('reports average vCPU per project rather than a share of time active', () => {
+    const text = report.join('\n')
+
+    expect(text).toContain('AVG VCPU')
+    expect(text).not.toContain('ACTIVE')
+    // 4.47 vCPU-hrs over 7.1 running hours.
+    expect(text).toContain('0.63')
   })
 
   it('drops the projection line when usage is not on track to exhaust', () => {
     const steady = buildUsageReport({
-      organizationName: 'Northwind',
-      planName: 'Pro Plan',
-      usedVcpuHours: 2,
-      includedVcpuHours: 500 / 60,
-      cycleEndsOn: '1 December',
+      ...base,
+      usage: { vcpuHours: 2, gbHours: 4 },
       projectedExhaustionOn: null,
-      concurrentInstances: 10,
-      projects: [{ name: 'checkout-api', vcpuHours: 2, runningInstances: 2 }],
+      projects: [{ name: 'checkout-api', vcpuHours: 2, runningHours: 4, runningInstances: 2 }],
     })
 
     expect(steady.join('\n')).not.toContain('projected')

@@ -1,10 +1,15 @@
 import { estimateComputeOverage } from './Compute.pricing'
 import {
   COMPUTE_CAPACITY_WARNING_SLOTS,
-  formatVcpuHours,
-  formatVcpuQuota,
+  formatDecimal,
+  getAverageVcpu,
   getComputeCapacity,
 } from './ComputeUsage.utils'
+import {
+  formatUsageMultiple,
+  getHourlyUsageStatus,
+  type HourlyUsageMetric,
+} from '@/components/interfaces/Organization/Usage/HourlyUsageSummary.utils'
 import { CLI_NAME } from '@/lib/constants/compute'
 
 /**
@@ -57,14 +62,20 @@ export const formatCliNotice = (value: ComputeCliNotice): string => value.lines.
  * The org-wide quota                                                  *
  * ------------------------------------------------------------------ */
 
+/** Both dimensions bill on what was actually provisioned, so both carry their own allowance. */
+export interface ComputeQuotaAmounts {
+  vcpuHours: number
+  gbHours: number
+}
+
 export interface ComputeQuotaCliInput {
-  usedVcpuHours: number
-  includedVcpuHours: number
+  usage: ComputeQuotaAmounts
+  included: ComputeQuotaAmounts
   planName: string
   organizationSlug: string
   /** When on, the quota is a hard stop rather than the start of overage billing. */
   isSpendCapEnabled: boolean
-  /** Below this fraction the command says nothing. */
+  /** Below this fraction of every allowance the command says nothing. */
   warningThreshold?: number
 }
 
@@ -75,54 +86,98 @@ const PRICING_URL = 'https://supabase.com/pricing'
 /** Cents matter at these amounts, and a terminal has no currency formatter to inherit. */
 const formatCliCurrency = (amount: number) => `$${amount.toFixed(2)}`
 
+interface CliQuotaMetric extends HourlyUsageMetric {
+  label: string
+  included: number
+}
+
+const toQuotaMetrics = (
+  usage: ComputeQuotaAmounts,
+  included: ComputeQuotaAmounts
+): CliQuotaMetric[] => [
+  { label: 'vCPU', unit: 'vCPU-hrs', used: usage.vcpuHours, included: included.vcpuHours },
+  { label: 'Memory', unit: 'GB-hrs', used: usage.gbHours, included: included.gbHours },
+]
+
+const LABEL_WIDTH = 8
+
+/** One line per metric, so a reader sees which of the two is the one running out. */
+const meterLines = (metrics: CliQuotaMetric[]) =>
+  metrics.map((metric) => {
+    const pair = `${formatDecimal(metric.used)}/${formatDecimal(metric.included)} ${metric.unit}`
+    const multiple =
+      metric.used > metric.included ? `  ${formatUsageMultiple(metric.used, metric.included)}` : ''
+    return `  ${metric.label.padEnd(LABEL_WIDTH)}${pair}${multiple}`
+  })
+
+const joinAnd = (parts: string[]) => parts.join(' and ')
+
 /**
  * Attached to writes — `push`, `new` — and to nothing else. Returns `null` below the
  * threshold, which is the common case and should stay silent.
  */
 export const buildQuotaNotice = ({
-  usedVcpuHours,
-  includedVcpuHours,
+  usage,
+  included,
   planName,
   organizationSlug,
   isSpendCapEnabled,
   warningThreshold = 0.8,
 }: ComputeQuotaCliInput): ComputeCliNotice | null => {
-  const remaining = includedVcpuHours - usedVcpuHours
+  const metrics = toQuotaMetrics(usage, included)
+  const status = getHourlyUsageStatus(metrics, warningThreshold)
 
-  if (remaining <= 0 && isSpendCapEnabled) {
-    return notice('error', `Compute quota used in full for this organization.`, [
-      `  The spend cap is on, so instances stop at ${formatVcpuHours(includedVcpuHours)} rather`,
-      `  than billing the overage. Nothing will deploy until the quota resets.`,
+  if (status === 'within') return null
+
+  if (status === 'over' && isSpendCapEnabled) {
+    return notice('error', 'Compute quota used in full for this organization.', [
+      ...meterLines(metrics),
+      '',
+      `  The spend cap is on, so instances stop at the included amount rather than billing`,
+      `  overage. Nothing will deploy until the quota resets.`,
       '',
       `  Turn off the spend cap or change plan:`,
       `    ${billingUrl(organizationSlug)}`,
     ])
   }
 
-  if (remaining <= 0) {
-    // Naming the rate without applying it leaves the one number they want unanswered, which
-    // is the same gap the usage page had. Both surfaces now cost the overage.
-    const overage = estimateComputeOverage(usedVcpuHours, includedVcpuHours)
+  if (status === 'over') {
+    // Each dimension is costed from its own allowance: memory can be over while vCPU is not.
+    const overage = estimateComputeOverage(usage, included)
+    const overParts = [
+      ...(overage !== null && overage.vcpu.hours > 0
+        ? [`${formatDecimal(overage.vcpu.hours)} vCPU-hrs`]
+        : []),
+      ...(overage !== null && overage.memory.hours > 0
+        ? [`${formatDecimal(overage.memory.hours)} GB-hrs`]
+        : []),
+    ]
 
-    return notice('warning', 'Compute past the included quota is billing overage.', [
-      `  ${formatVcpuQuota(usedVcpuHours, includedVcpuHours)} used on the ${planName}.`,
+    return notice('warning', 'Compute past the included amount is billing overage.', [
+      ...meterLines(metrics),
+      '',
       ...(overage === null
         ? []
-        : [
-            `  ${overage.vcpuHours.toFixed(1)} vCPU-hrs over quota, about ${formatCliCurrency(overage.total)} so far.`,
-          ]),
+        : [`  ${joinAnd(overParts)} over, about ${formatCliCurrency(overage.total)} so far.`]),
       `  Instances keep running. Rates are experimental: ${PRICING_URL}`,
       '',
       `    ${usageUrl(organizationSlug)}`,
     ])
   }
 
-  if (usedVcpuHours / includedVcpuHours < warningThreshold) return null
+  // Lead with whichever allowance is closer to running out.
+  const closest = [...metrics].sort((a, b) => b.used / b.included - a.used / a.included)[0]
+  const remaining = closest.included - closest.used
 
-  return notice('warning', `${formatVcpuHours(remaining)} left in this billing cycle.`, [
-    `  ${formatVcpuQuota(usedVcpuHours, includedVcpuHours)} used on the ${planName}.`,
-    `  Run \`supabase ${CLI_NAME} usage\` for the breakdown by project.`,
-  ])
+  return notice(
+    'warning',
+    `${formatDecimal(remaining)} ${closest.unit} left in this billing cycle.`,
+    [
+      ...meterLines(metrics),
+      '',
+      `  On the ${planName}. Run \`supabase ${CLI_NAME} usage\` for the breakdown by project.`,
+    ]
+  )
 }
 
 /* ------------------------------------------------------------------ *
@@ -236,12 +291,12 @@ export const buildPlanGateNotice = ({
 export interface ComputeUsageReportInput {
   organizationName: string
   planName: string
-  usedVcpuHours: number
-  includedVcpuHours: number
+  usage: ComputeQuotaAmounts
+  included: ComputeQuotaAmounts
   cycleEndsOn: string
-  /** Formatted date the current rate reaches the quota, or `null` when it does not. */
+  /** Formatted date the current rate reaches either allowance, or `null` when it does not. */
   projectedExhaustionOn: string | null
-  projects: { name: string; vcpuHours: number; runningInstances: number }[]
+  projects: { name: string; vcpuHours: number; runningHours: number; runningInstances: number }[]
   concurrentInstances: number | null
 }
 
@@ -251,21 +306,21 @@ const bar = (ratio: number, width = 24) => {
 }
 
 /**
- * Deliberately the same three facts the dashboard leads with — quota, burn-down, projects —
- * so that someone moving between the two is reading one model rather than two. The
- * projection line is the part a terminal can give that a monthly email cannot.
+ * Deliberately the same facts the dashboard leads with — both allowances, the burn-down,
+ * projects — so that someone moving between the two is reading one model rather than two.
+ * The projection line is the part a terminal can give that a monthly email cannot.
  */
 export const buildUsageReport = ({
   organizationName,
   planName,
-  usedVcpuHours,
-  includedVcpuHours,
+  usage,
+  included,
   cycleEndsOn,
   projectedExhaustionOn,
   projects,
   concurrentInstances,
 }: ComputeUsageReportInput): string[] => {
-  const ratio = usedVcpuHours / includedVcpuHours
+  const metrics = toQuotaMetrics(usage, included)
   const nameWidth = Math.max(...projects.map((project) => project.name.length), 7)
   const instanceCount = (running: number) =>
     concurrentInstances === null ? `${running}` : `${running} / ${concurrentInstances}`
@@ -273,19 +328,24 @@ export const buildUsageReport = ({
   return [
     `${organizationName} · ${planName} · cycle ends ${cycleEndsOn}`,
     '',
-    `  Compute   ${bar(ratio)}  ${formatVcpuQuota(usedVcpuHours, includedVcpuHours)}`,
+    ...metrics.map((metric) => {
+      const pair = `${formatDecimal(metric.used)}/${formatDecimal(metric.included)} ${metric.unit}`
+      return `  ${metric.label.padEnd(LABEL_WIDTH)}${bar(metric.used / metric.included)}  ${pair}`
+    }),
     ...(projectedExhaustionOn === null
       ? []
-      : [`              projected to reach the quota on ${projectedExhaustionOn}`]),
+      : [`  ${' '.repeat(LABEL_WIDTH)}projected to reach the quota on ${projectedExhaustionOn}`]),
     '',
-    `  ${'PROJECT'.padEnd(nameWidth)}   VCPU-HRS   SHARE   INSTANCES`,
+    `  ${'PROJECT'.padEnd(nameWidth)}   VCPU-HRS   AVG VCPU   SHARE   INSTANCES`,
     ...projects.map((project) => {
-      const share = `${Math.round((project.vcpuHours / usedVcpuHours) * 100)}%`
+      const share = `${Math.round((project.vcpuHours / usage.vcpuHours) * 100)}%`
+      const averageVcpu = getAverageVcpu(project.vcpuHours, project.runningHours)
       return [
         `  ${project.name.padEnd(nameWidth)}`,
-        `${project.vcpuHours.toFixed(2).padStart(10)}`,
-        `${share.padStart(7)}`,
-        `${instanceCount(project.runningInstances).padStart(10)}`,
+        `${project.vcpuHours.toFixed(2).padStart(11)}`,
+        `${(averageVcpu === null ? '—' : averageVcpu.toFixed(2)).padStart(11)}`,
+        `${share.padStart(8)}`,
+        `${instanceCount(project.runningInstances).padStart(12)}`,
       ].join('')
     }),
   ]

@@ -7,6 +7,7 @@ interface ComputeAvailableProps {
   organizationSlug: string
   planName: string
   includedVcpuHours: number
+  includedGbHours: number
   concurrentInstances: number
 }
 
@@ -23,6 +24,7 @@ const ComputeAvailable = ({
   organizationSlug,
   planName,
   includedVcpuHours,
+  includedGbHours,
   concurrentInstances,
 }: ComputeAvailableProps) => (
   <EmailLayout
@@ -45,9 +47,15 @@ const ComputeAvailable = ({
       <table width="100%" cellPadding={0} cellSpacing={0} role="presentation">
         <tbody>
           <tr>
-            <td style={{ padding: '6px 0', fontSize: '14px' }}>Compute</td>
+            <td style={{ padding: '6px 0', fontSize: '14px' }}>vCPU</td>
             <td align="right" style={{ padding: '6px 0', fontSize: '14px' }}>
               {formatHours(includedVcpuHours)} a month
+            </td>
+          </tr>
+          <tr>
+            <td style={{ padding: '6px 0', fontSize: '14px' }}>Memory</td>
+            <td align="right" style={{ padding: '6px 0', fontSize: '14px' }}>
+              {formatHours(includedGbHours, 'GB-hrs')} a month
             </td>
           </tr>
           <tr>
@@ -62,8 +70,10 @@ const ComputeAvailable = ({
       <Hr />
 
       <Text small muted>
-        A vCPU-hour is one hour of one vCPU. An instance at the base size uses one an hour; a larger
-        one uses more. Suspended instances use none.
+        A vCPU-hour is one hour of one vCPU, and a GB-hour one hour of 1 GB of memory. A running
+        instance is billed every hour, busy or idle, for what it actually uses: idle, it drops to a
+        quarter of its size; under load, it scales up to its full size. Suspended instances use
+        none.
       </Text>
 
       <Button href={dashboardUrl(`/org/${organizationSlug}/usage#compute-services`)}>
@@ -83,6 +93,7 @@ export const computeAvailable: EmailTemplate<ComputeAvailableProps> = {
     organizationSlug: '[orgSlug]',
     planName: '[planName]',
     includedVcpuHours: 500 / 60,
+    includedGbHours: (500 / 60) * 2,
     concurrentInstances: 10,
   },
 }
