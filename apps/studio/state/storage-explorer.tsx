@@ -1598,14 +1598,14 @@ export function createStorageExplorerState({
           (numberOfFilesUploadedSuccess === 0 && numberOfFilesUploadedFail === 0)
         ) {
           toast.dismiss(toastId)
-        } else if (numberOfFilesUploadedFail === numberOfFilesToUpload) {
+        } else if (numberOfFilesUploadedSuccess === 0) {
           if (numberOfFilesToUpload === 1) {
             // [Joshen] We'd already be showing a toast when the upload files, so this is to prevent a
             // duplicate error toast if its only one file that's getting uploaded
             toast.dismiss(toastId)
           } else {
             toast.error(
-              `Failed to upload ${numberOfFilesToUpload} file${numberOfFilesToUpload > 1 ? 's' : ''}!`,
+              `Failed to upload ${numberOfFilesUploadedFail} file${numberOfFilesUploadedFail > 1 ? 's' : ''}!`,
               { id: toastId, closeButton: true, duration: SONNER_DEFAULT_DURATION }
             )
           }
