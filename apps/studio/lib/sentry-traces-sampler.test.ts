@@ -45,9 +45,10 @@ describe('isPerfRoute', () => {
 
 describe('studioTracesSampler', () => {
   // Mirrors Sentry's own `inheritOrSampleWith`: an upstream decision wins over the fallback rate.
-  const sample = (name: string, parentSampled?: boolean) =>
+  const sample = (name: string, parentSampled?: boolean, op?: string) =>
     studioTracesSampler({
       name,
+      attributes: op ? { 'sentry.op': op } : undefined,
       parentSampled,
       inheritOrSampleWith: (fallback) =>
         parentSampled === undefined ? fallback : Number(parentSampled),
@@ -68,5 +69,22 @@ describe('studioTracesSampler', () => {
   it('honors an upstream sampling decision on any route', () => {
     expect(sample('/project/$ref/editor', false)).toBe(0)
     expect(sample('/project/$ref/storage', true)).toBe(1)
+  })
+
+  it('ignores the frozen shell trace on pageload', () => {
+    // `_shell.html` bakes an unsampled `sentry-trace` into every visitor's document
+    expect(sample('/dashboard/project/abc123/editor/456', false, 'pageload')).toBe(
+      PERF_ROUTE_TRACES_SAMPLE_RATE
+    )
+    expect(sample('/dashboard/project/abc123/storage', false, 'pageload')).toBe(
+      DEFAULT_TRACES_SAMPLE_RATE
+    )
+    expect(sample('/dashboard/project/abc123/editor/456', true, 'pageload')).toBe(
+      PERF_ROUTE_TRACES_SAMPLE_RATE
+    )
+  })
+
+  it('still honors an upstream decision on navigation', () => {
+    expect(sample('/project/$ref/editor/$id', false, 'navigation')).toBe(0)
   })
 })

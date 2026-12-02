@@ -23,14 +23,20 @@ export function isPerfRoute(transactionName: string): boolean {
 
 /**
  * Samples perf-relevant routes at `PERF_ROUTE_TRACES_SAMPLE_RATE` and everything else at
- * `DEFAULT_TRACES_SAMPLE_RATE`. A sampling decision made upstream (for example a propagated
- * `sentry-trace` header) is honored, and the chosen rate is recorded on the trace.
+ * `DEFAULT_TRACES_SAMPLE_RATE`.
+ *
+ * A sampling decision made upstream (for example a propagated `sentry-trace` header) is honored,
+ * except on pageload. A pageload continues the trace from the `sentry-trace` and `baggage` meta tags
+ * of the HTML document, and Studio serves one prerendered `_shell.html` to every visitor. Its trace
+ * is frozen at build time, so inheriting from it would give every pageload the same fixed decision
+ * (usually unsampled) regardless of route. Pageloads are sampled fresh instead.
  */
 export const studioTracesSampler: NonNullable<BrowserOptions['tracesSampler']> = ({
   name,
+  attributes,
   inheritOrSampleWith,
 }) => {
-  return inheritOrSampleWith(
-    isPerfRoute(name) ? PERF_ROUTE_TRACES_SAMPLE_RATE : DEFAULT_TRACES_SAMPLE_RATE
-  )
+  const rate = isPerfRoute(name) ? PERF_ROUTE_TRACES_SAMPLE_RATE : DEFAULT_TRACES_SAMPLE_RATE
+  if (attributes?.['sentry.op'] === 'pageload') return rate
+  return inheritOrSampleWith(rate)
 }
