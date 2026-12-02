@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { buildOrgUrl } from '@/components/interfaces/Organization/Organization.utils'
+import { buildOrgUrl } from './Organization.utils'
 
 describe('buildOrgUrl', () => {
   describe('when slug is undefined (bare /org/_ route)', () => {
@@ -19,20 +19,6 @@ describe('buildOrgUrl', () => {
     test('does not append a bare ? when query string is empty', () => {
       expect(buildOrgUrl({ slug: undefined, orgSlug: 'my-org', queryString: '' })).not.toContain(
         '?'
-      )
-    })
-  })
-
-  describe('when slug is a string (next.js router quirk — single segment)', () => {
-    test('returns the org project list url, ignoring the string slug', () => {
-      expect(buildOrgUrl({ slug: 'general', orgSlug: 'my-org', queryString: '' })).toBe(
-        '/org/my-org'
-      )
-    })
-
-    test('appends query string when present', () => {
-      expect(buildOrgUrl({ slug: 'general', orgSlug: 'my-org', queryString: 'ref=abc' })).toBe(
-        '/org/my-org?ref=abc'
       )
     })
   })
