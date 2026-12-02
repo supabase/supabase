@@ -1,8 +1,9 @@
 import { OAuthScope } from '@supabase/shared-types/out/constants'
-import type { Dispatch, ReactNode, SetStateAction } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
 
 import { PERMISSIONS_DESCRIPTIONS } from '../OAuthApps.constants'
 import { AccessLevelDropdown, type AccessLevel } from './AccessLevelDropdown'
+import { DirectDatabaseAccess, hasDirectDatabaseAccess } from './DirectDatabaseAccess'
 
 const accessLevels: AccessLevel[] = ['No access', 'Read only', 'Write', 'Read and write']
 
@@ -57,15 +58,20 @@ const Scope = ({
 
 export const ScopesPanel = ({
   scopes,
+  isDirectDatabaseAccessEligible,
+  isMemberBound,
   setScopes,
-  databaseAccessPermission,
 }: {
-  databaseAccessPermission?: ReactNode
+  isDirectDatabaseAccessEligible: boolean
+  isMemberBound: boolean
   scopes: OAuthScope[]
   setScopes: Dispatch<SetStateAction<OAuthScope[]>>
 }) => {
+  const canShowDirectDatabaseAccess =
+    isDirectDatabaseAccessEligible || hasDirectDatabaseAccess(scopes)
+
   return (
-    <div className="divide-y divide-default rounded-md border border-default">
+    <div className="divide-y rounded-md border border-default">
       <Scope
         title="Analytics"
         description={PERMISSIONS_DESCRIPTIONS.ANALYTICS}
@@ -98,7 +104,14 @@ export const ScopesPanel = ({
         scopes={scopes}
         setScopes={setScopes}
       />
-      {databaseAccessPermission}
+      {canShowDirectDatabaseAccess && (
+        <DirectDatabaseAccess
+          isMemberBound={isMemberBound}
+          isEligible={isDirectDatabaseAccessEligible}
+          scopes={scopes}
+          setScopes={setScopes}
+        />
+      )}
       <Scope
         title="Domains"
         description={PERMISSIONS_DESCRIPTIONS.DOMAINS}

@@ -42,11 +42,7 @@ import {
   hasAuthorizationChanges,
 } from './Authorization.utils'
 import { AuthorizationConfirmDialog } from './AuthorizationConfirmDialog'
-import {
-  DirectDatabaseAccess,
-  ScopedDirectDatabaseAccess,
-  hasDirectDatabaseAccess,
-} from './DirectDatabaseAccess'
+import { hasDirectDatabaseAccess } from './DirectDatabaseAccess'
 import {
   formSchema,
   FormSchema,
@@ -311,11 +307,7 @@ export const PublishAppSidePanel = ({
     setValuesPendingConfirmation(undefined)
   }
 
-  const form = useForm<
-    typeof areOAuthAppScopedGrantsEnabled extends true
-      ? FormSchemaWithOAuthAppScopedGrants
-      : FormSchema
-  >({
+  const form = useForm<FormSchemaWithOAuthAppScopedGrants>({
     // @ts-expect-error known issue in TS https://github.com/microsoft/TypeScript/issues/50754
     defaultValues: getFormDefaultValues(selectedApp, areOAuthAppScopedGrantsEnabled),
     resolver: zodResolver(
@@ -336,6 +328,8 @@ export const PublishAppSidePanel = ({
 
   const name = useWatch({ name: 'name', control: form.control })
   const website = useWatch({ name: 'website', control: form.control })
+  const watchedMemberBound = useWatch({ control: form.control, name: 'member_bound_grant' })
+  const isMemberBound = watchedMemberBound ?? savedAuthorizationValues.member_bound_grant
 
   const {
     fields: callbackUrlsFields,
@@ -588,29 +582,8 @@ export const PublishAppSidePanel = ({
             <ScopesPanel
               scopes={scopes}
               setScopes={setScopes}
-              databaseAccessPermission={
-                visible &&
-                (organizationDetails?.is_trusted_partner === true ||
-                  hasDirectDatabaseAccess(scopes)) &&
-                (isFormSchemaWithOAuthAppScopedGrants(
-                  form.control,
-                  areOAuthAppScopedGrantsEnabled
-                ) ? (
-                  <ScopedDirectDatabaseAccess
-                    control={form.control}
-                    isEligible={organizationDetails?.is_trusted_partner === true}
-                    scopes={scopes}
-                    setScopes={setScopes}
-                  />
-                ) : (
-                  <DirectDatabaseAccess
-                    isMemberBound={savedAuthorizationValues.member_bound_grant}
-                    isEligible={organizationDetails?.is_trusted_partner === true}
-                    scopes={scopes}
-                    setScopes={setScopes}
-                  />
-                ))
-              }
+              isDirectDatabaseAccessEligible={organizationDetails?.is_trusted_partner === true}
+              isMemberBound={isMemberBound}
             />
           </div>
 

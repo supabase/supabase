@@ -1,9 +1,7 @@
 import { OAuthScope } from '@supabase/shared-types/out/constants'
 import type { Dispatch, SetStateAction } from 'react'
-import { useWatch, type Control } from 'react-hook-form'
 
 import { AccessLevelDropdown, type AccessLevel } from './AccessLevelDropdown'
-import type { FormSchemaWithOAuthAppScopedGrants } from './PublishAppSidePanel.utils'
 
 const accessLevels: AccessLevel[] = ['No access', 'Read only', 'Read and write']
 
@@ -16,16 +14,6 @@ interface DirectDatabaseAccessProps {
   isEligible: boolean
   scopes: OAuthScope[]
   setScopes: Dispatch<SetStateAction<OAuthScope[]>>
-}
-
-export function ScopedDirectDatabaseAccess({
-  control,
-  ...props
-}: Omit<DirectDatabaseAccessProps, 'isMemberBound'> & {
-  control: Control<FormSchemaWithOAuthAppScopedGrants>
-}) {
-  const isMemberBound = useWatch({ name: 'member_bound_grant', control })
-  return <DirectDatabaseAccess {...props} isMemberBound={isMemberBound} />
 }
 
 export function DirectDatabaseAccess({

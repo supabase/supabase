@@ -12,6 +12,7 @@ export type OrganizationVariables = { slug?: string }
 export type OrganizationDetail = components['schemas']['OrganizationSlugResponse_Output']
 export type OrganizationPlanID = OrganizationDetail['plan']['id']
 
+// [Joshen] Temporary patch, to be removed once API changes are deployed and prop lives in OrganizationSlugResponse_Output
 const trustedPartnerEligibilitySchema = z.object({
   is_trusted_partner: z.boolean().optional().default(false),
 })
