@@ -121,10 +121,8 @@ export function getCSP() {
     STAPE_URL,
     ...(isDevOrStaging ? [POSTHOG_URL] : []),
   ]
-  // The TanStack build renders remote images as plain <img> tags (no image
-  // optimizer proxy), so every remote image origin must be listed here
-  // explicitly — unlike the Next.js build, where the optimizer serves them
-  // from same-origin /_next/image URLs covered by 'self'.
+  // Remote images are rendered as plain <img> tags (no image optimizer proxy),
+  // so every remote image origin must be listed here explicitly.
   const IMG_SRC_URLS = [
     SUPABASE_URL,
     SUPABASE_COM_URL,
