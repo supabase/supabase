@@ -1072,7 +1072,7 @@ describe('OAuthAppsAuthorizeScreen', () => {
     expect(screen.queryByRole('button', { name: /Authorize Vercel/ })).not.toBeInTheDocument()
     expect(screen.queryByText('Deselect projects')).not.toBeInTheDocument()
     // The rejected projects are marked in the dropdown
-    expect(screen.getAllByText('- Unavailable')).toHaveLength(READ_ONLY_PROJECTS.length)
+    expect(screen.getAllByText('- Permission issues')).toHaveLength(READ_ONLY_PROJECTS.length)
     await screen.findByRole('button', { name: 'Deselect 2 projects' })
   })
 

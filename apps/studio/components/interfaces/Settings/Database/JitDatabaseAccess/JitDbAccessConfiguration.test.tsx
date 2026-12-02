@@ -187,7 +187,7 @@ describe('Temporary access confirmations', () => {
     customRender(<JitDbAccessConfiguration />, { profileContext: createMockProfileContext() })
     const toggle = await screen.findByRole('switch', { name: 'Token access' })
     await waitFor(() => expect(toggle).toHaveAttribute('aria-busy', 'false'))
-    expect(screen.getByText('Failed to load temporary access rules')).toBeInTheDocument()
+    expect(screen.getByText('Failed to load member access rules')).toBeInTheDocument()
     expect(toggle).not.toBeChecked()
     expect(toggle).toBeDisabled()
     fireEvent.click(toggle)

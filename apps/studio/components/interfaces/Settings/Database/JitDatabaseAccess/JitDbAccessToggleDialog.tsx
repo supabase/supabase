@@ -102,7 +102,7 @@ export function JitDbAccessToggleDialog({
           <AlertDialogBody>
             <Admonition
               type="destructive"
-              title={`Unable to ${isEnabling ? 'enable' : 'disable'} temporary access`}
+              title={`Unable to ${isEnabling ? 'enable' : 'disable'} database token access`}
               description={error}
             />
           </AlertDialogBody>
