@@ -39,7 +39,7 @@ Upgrading an existing deployment uses `pg_upgrade` to migrate data in place. The
 4. Runs `pg_upgrade` inside a temporary Postgres 15 container
 5. Runs additional tasks inside a temporary Postgres 17 container (re-enables extensions, applies patches, runs `VACUUM ANALYZE`)
 6. Swaps data directories (the original is kept as a backup)
-7. Starts self-hosted Supabase with Postgres 17
+7. Removes `docker-compose.pg15.yml` from `COMPOSE_FILE` in `.env` and starts self-hosted Supabase with Postgres 17
 8. Applies post-upgrade migrations and reconciles extension versions to the target image
 
 ### Create a backup

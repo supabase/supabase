@@ -177,6 +177,10 @@ fi
 
 # --- Run upgrade -----------------------------------------------------------
 
+# Pin Postgres 15 in COMPOSE_FILE, as a deployment that stays on it does, so
+# the check after the upgrade covers the next `sh run.sh start`.
+sh run.sh config add pg15 >/dev/null
+
 echo ""
 echo "Running upgrade script..."
 echo ""
@@ -345,6 +349,13 @@ if [ -n "$anon_key" ]; then
         "http://localhost:8000/auth/v1/health" 2>/dev/null) || auth_status="000"
     check "Auth service health" "200" "$auth_status"
 fi
+
+# The next `sh run.sh start` must not bring the Postgres 15 image back
+case ":$(grep '^COMPOSE_FILE=' .env | head -n 1 | cut -d '=' -f 2- | tr -d "\r\"'"):" in
+    *:docker-compose.pg15.yml:*) compose_pg15="present" ;;
+    *) compose_pg15="absent" ;;
+esac
+check "docker-compose.pg15.yml removed from COMPOSE_FILE" "absent" "$compose_pg15"
 
 echo ""
 echo "  Services: $pass passed, $fail failed"

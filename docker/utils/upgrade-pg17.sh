@@ -24,11 +24,12 @@
 #   DO NOT DELETE it until you have verified the upgrade was successful.
 #
 # Rollback (if the upgrade fails or you want to revert):
-#   1. docker compose -f docker-compose.yml -f docker-compose.pg17.yml down
+#   1. docker compose down
 #   2. rm -rf ./volumes/db/data
 #   3. mv ./volumes/db/data.bak.pg15 ./volumes/db/data
-#   4. docker compose -f docker-compose.yml -f docker-compose.pg15.yml run --rm db chown -R postgres:postgres /etc/postgresql-custom/
-#   5. docker compose -f docker-compose.yml -f docker-compose.pg15.yml up -d
+#   4. sh run.sh config add pg15
+#   5. docker compose run --rm db chown -R postgres:postgres /etc/postgresql-custom/
+#   6. sh run.sh start
 #
 
 # Ensure we're running under bash (not sh/zsh/dash).
@@ -187,11 +188,12 @@ preflight() {
         warn "Backup directory already exists: $BACKUP_DIR"
         warn "This is likely from a previous upgrade attempt."
         warn "If you haven't verified that previous upgrade, roll back first:"
-        warn "  1. docker compose -f docker-compose.yml -f docker-compose.pg17.yml down"
+        warn "  1. docker compose down"
         warn "  2. rm -rf $DATA_DIR"
         warn "  3. mv $BACKUP_DIR $DATA_DIR"
-        warn "  4. docker compose -f docker-compose.yml -f docker-compose.pg15.yml run --rm db chown -R postgres:postgres /etc/postgresql-custom/"
-        warn "  5. docker compose -f docker-compose.yml -f docker-compose.pg15.yml up -d"
+        warn "  4. sh run.sh config add pg15"
+        warn "  5. docker compose run --rm db chown -R postgres:postgres /etc/postgresql-custom/"
+        warn "  6. sh run.sh start"
         echo ""
         warn "Continuing will DELETE the existing backup permanently."
         confirm "Delete $BACKUP_DIR and start a fresh upgrade?"
@@ -606,7 +608,11 @@ start_pg17() {
         chown -R postgres:postgres /vol/
     '
 
-    docker compose -f docker-compose.yml -f docker-compose.pg17.yml up -d
+    # Postgres 17 is the default in docker-compose.yml. Take docker-compose.pg15.yml
+    # out of COMPOSE_FILE in .env, so the next `sh run.sh start` doesn't start the
+    # Postgres 15 image on the upgraded data, and keep the other override files.
+    sh run.sh config remove pg15 >/dev/null
+    docker compose up -d
 
     echo "  Waiting for Postgres 17 to be ready..."
     local retries=60
@@ -767,8 +773,9 @@ verify() {
     echo ""
     info "Upgrade complete!"
     echo ""
-    echo "  To use Postgres 17 going forward, always include the override:"
-    echo "    docker compose -f docker-compose.yml -f docker-compose.pg17.yml up -d"
+    echo "  Postgres 17 is the default in docker-compose.yml, and docker-compose.pg15.yml"
+    echo "  is no longer in COMPOSE_FILE in .env. Start Supabase as usual:"
+    echo "    sh run.sh start"
     echo ""
     echo "  Postgres 15 backup:  $BACKUP_DIR"
     echo "  pgsodium key backup: ./volumes/db/pgsodium_root.key.bak.pg15"
@@ -776,11 +783,12 @@ verify() {
     echo "    rm -rf $BACKUP_DIR ./volumes/db/pg17_upgrade_bin_*.tar.gz"
     echo ""
     echo "  Rollback (if needed):"
-    echo "    1. docker compose -f docker-compose.yml -f docker-compose.pg17.yml down"
+    echo "    1. docker compose down"
     echo "    2. rm -rf $DATA_DIR"
     echo "    3. mv $BACKUP_DIR $DATA_DIR"
-    echo "    4. docker compose -f docker-compose.yml -f docker-compose.pg15.yml run --rm db chown -R postgres:postgres /etc/postgresql-custom/"
-    echo "    5. docker compose -f docker-compose.yml -f docker-compose.pg15.yml up -d"
+    echo "    4. sh run.sh config add pg15"
+    echo "    5. docker compose run --rm db chown -R postgres:postgres /etc/postgresql-custom/"
+    echo "    6. sh run.sh start"
     echo ""
 }
 
