@@ -22,12 +22,13 @@ Otherwise, use the [Grafana Cloud integration](/docs/guides/observability/metric
 
 ## 1. Deploy Prometheus
 
-Install [Prometheus](https://prometheus.io/docs/prometheus/latest/installation/) using your preferred method (Docker, Helm, binaries). Then add a Supabase-specific job to `prometheus.yml`:
+Install [Prometheus](https://prometheus.io/docs/prometheus/latest/installation/) using your preferred method (Docker, Helm, binaries). Then add a Supabase-specific job to `prometheus.yml`. Replace `YOUR_PROJECT_REF` with your project ref, and `YOUR_ACCESS_TOKEN` with a scoped access token. To create the token, see [Scrape through the Management API](/docs/guides/observability/metrics#scrape-through-the-management-api).
 
 ```yaml
 scrape_configs:
   - job_name: 'supabase'
     scrape_interval: 60s
+    scrape_timeout: 15s
     metrics_path: /v1/projects/YOUR_PROJECT_REF/analytics/endpoints/metrics
     scheme: https
     authorization:
@@ -40,13 +41,11 @@ scrape_configs:
           project: 'YOUR_PROJECT_REF'
 ```
 
-To create the token, see [Scoped access token](/docs/guides/observability/metrics?metrics-auth=access-token) in the Metrics API guide. To scrape with a Secret API key instead, see [Secret API key](/docs/guides/observability/metrics?metrics-auth=secret-api-key).
-
 <Admonition type="note">
 
 - Keep the scrape interval at 60 seconds to match Supabase’s refresh cadence.
 - If you run Prometheus behind a proxy, make sure it can establish outbound HTTPS connections to `api.supabase.com`.
-- Store secrets (access tokens) with your secret manager or inject them via environment variables.
+- Store the access token in a secret manager, or in a file that Prometheus reads through `authorization.credentials_file`.
 
 </Admonition>
 
@@ -82,4 +81,4 @@ You now have over 200 production-ready panels covering CPU, IO, WAL, replication
 
 - **Multiple projects:** add one scrape job per project ref so you can separate metrics and labels cleanly.
 - **Right-sizing guidance:** pair the dashboards with Supabase’s [Query Performance report](/dashboard/project/_/observability/query-performance) and [Advisors](/dashboard/project/_/observability/database) to decide when to optimize vs upgrade.
-- **Security:** rotate Secret API keys on a regular cadence and update the Prometheus config accordingly.
+- **Security:** rotate the access token on a regular schedule and update the Prometheus configuration.

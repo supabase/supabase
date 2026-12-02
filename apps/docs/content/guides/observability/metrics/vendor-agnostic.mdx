@@ -16,16 +16,12 @@ The Supabase Metrics API is intentionally vendor-agnostic. Any collector that ca
 
 ## 1. Define the scrape job
 
-No matter which collector you use, scrape the Metrics API once per minute.
-
-<Tabs scrollable size="small" type="underlined" defaultActiveId="access-token" queryGroup="metrics-auth">
-<TabPanel id="access-token" label="Scoped access token">
-
-Send your scoped access token as a bearer token:
+Add a scrape job that sends your scoped access token as a bearer token:
 
 ```yaml
 - job_name: supabase
   scrape_interval: 60s
+  scrape_timeout: 15s
   metrics_path: /v1/projects/YOUR_PROJECT_REF/analytics/endpoints/metrics
   scheme: https
   authorization:
@@ -38,30 +34,7 @@ Send your scoped access token as a bearer token:
         project: 'YOUR_PROJECT_REF'
 ```
 
-The project reference is part of the path, so add one job for each project.
-
-</TabPanel>
-<TabPanel id="secret-api-key" label="Secret API key">
-
-Authenticate with HTTP Basic Auth, using the username `service_role` and your Secret API key as the password:
-
-```yaml
-- job_name: supabase
-  scrape_interval: 60s
-  metrics_path: /customer/v1/privileged/metrics
-  scheme: https
-  basic_auth:
-    username: service_role
-    password: 'YOUR_SECRET_API_KEY'
-  static_configs:
-    - targets:
-        - 'YOUR_PROJECT_REF.supabase.co:443'
-      labels:
-        project: 'YOUR_PROJECT_REF'
-```
-
-</TabPanel>
-</Tabs>
+The project ref is part of the path, so add one job for each project.
 
 ### Collector-specific notes
 
@@ -72,8 +45,8 @@ Authenticate with HTTP Basic Auth, using the username `service_role` and your Se
 ## 2. Secure the credentials
 
 - Store the access token in a secret manager, such as AWS Secrets Manager, GCP Secret Manager, or Vault.
-- Give each observability vendor its own scoped access token with **Logs** set to **Read only**, so you can revoke one without affecting the others. Your tokens for the same project share one rate limit.
-- To rotate a token, create a new one at [**Account Settings > Access Tokens**](/dashboard/account/tokens), update your collector, then delete the old token.
+- Give each observability vendor its own scoped access token with **Logs** set to **Read only**, so you can revoke one without affecting the others.
+- To rotate a token, create a new one at **Account Settings > Access Tokens**, update your collector, then delete the old token.
 
 ## 3. Downstream dashboards
 
