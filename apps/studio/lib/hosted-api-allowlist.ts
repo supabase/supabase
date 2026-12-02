@@ -1,19 +1,15 @@
 // [Joshen] Allowlist of API endpoints supported in hosted (platform) mode.
-// Every other /api/* route must 404 in platform mode. Shared by the Next
-// middleware (proxy.ts) and the TanStack request middleware (start.ts) so
-// the list can't drift between the two frameworks while both run in parallel.
+// Every other /api/* route must 404 in platform mode (enforced by the request
+// middleware in start.ts).
 export const HOSTED_SUPPORTED_API_URLS = [
   '/ai/sql/generate-v4',
-  '/ai/sql/policy',
   '/ai/feedback/rate',
   '/ai/code/complete',
   '/ai/sql/cron-v2',
   '/ai/sql/title-v2',
   '/ai/sql/filter-v1',
-  '/ai/onboarding/design',
   '/ai/feedback/classify',
   '/ai/docs',
-  '/ai/sql/parse-client-code',
   '/get-ip-address',
   '/get-utc-time',
   '/get-deployment-commit',
@@ -21,13 +17,9 @@ export const HOSTED_SUPPORTED_API_URLS = [
   '/edge-functions/test',
   '/edge-functions/body',
   '/generate-attachment-url',
-  '/incident-status',
-  '/incident-banner',
   '/status-page',
-  '/status-override',
   '/api/integrations/stripe-sync',
   '/content/graphql',
-  '/parse-query',
   '/scoped-access-token-permissions',
 ]
 

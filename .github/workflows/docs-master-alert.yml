@@ -1,0 +1,64 @@
+name: Alert on master breakage
+
+on:
+  workflow_run:
+    workflows:
+      - 'Docs E2E Tests'
+      - '[Docs] Update last-changed dates'
+      - 'Update JS Client Libraries Docs'
+      - 'Update Mgmt Api Docs'
+      - 'Docs Navigation Checks'
+      - 'Docs removed anchors'
+      - 'docs_sync'
+      - 'Docs Production Smoke Tests'
+      - 'Docs Accessibility Scan'
+      - 'Ingest Docs Content for Search V2'
+      - 'Docs Tests'
+    branches: [master]
+    types:
+      - completed
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  notify:
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Slack alert
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_DOCS_WEBHOOK_URL }}
+          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+          WORKFLOW_URL: ${{ github.event.workflow_run.html_url }}
+          TRIGGER: ${{ github.event.workflow_run.event }}
+        run: |
+          PAYLOAD=$(jq -n \
+            --arg workflow_name "$WORKFLOW_NAME" \
+            --arg workflow_url "$WORKFLOW_URL" \
+            --arg trigger "$TRIGGER" \
+            '(if $trigger == "push" then "push to master" elif $trigger == "schedule" then "scheduled run" elif $trigger == "workflow_dispatch" then "manual run" else "\($trigger) run" end) as $run
+            | {
+              text: ":rotating_light: \($workflow_name) failed on a \($run)",
+              blocks: [
+                {
+                  type: "header",
+                  text: {
+                    type: "plain_text",
+                    text: ":rotating_light: \($workflow_name) failed"
+                  }
+                },
+                {
+                  type: "section",
+                  text: {
+                    type: "mrkdwn",
+                    text: "*Workflow:* <\($workflow_url)|\($workflow_name)> (\($run))"
+                  }
+                }
+              ]
+            }')
+
+          curl -f -X POST "$SLACK_WEBHOOK_URL" \
+            -H 'Content-Type: application/json' \
+            -d "$PAYLOAD"

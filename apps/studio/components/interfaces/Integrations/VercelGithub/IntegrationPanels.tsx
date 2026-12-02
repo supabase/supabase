@@ -1,12 +1,11 @@
 import dayjs from 'dayjs'
-import { ArrowRight, ExternalLink, Github } from 'lucide-react'
-import Image from 'next/legacy/image'
-import Link from 'next/link'
+import { ArrowRightIcon, ExternalLinkIcon } from 'lucide-react'
 import { forwardRef, HTMLAttributes, ReactNode, RefAttributes } from 'react'
-import { Badge, Button, cn } from 'ui'
+import { Badge, Button, cn, GithubIcon } from 'ui'
 
 import { Markdown } from '@/components/interfaces/Markdown'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import type {
   Integration,
   IntegrationProjectConnection,
@@ -29,7 +28,7 @@ type HandleIconType = Integration['integration']['name'] | 'Supabase'
 const HandleIcon = ({ type, className }: { type: HandleIconType; className?: string }) => {
   switch (type) {
     case 'GitHub':
-      return <Github strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} />
+      return <GithubIcon strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} />
       break
     // case 'Netlify':
     //   return <Square strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} />
@@ -60,14 +59,7 @@ const HandleIcon = ({ type, className }: { type: HandleIconType; className?: str
 const Avatar = ({ src }: { src: string | undefined }) => {
   return (
     <div className="relative border shadow-lg w-8 h-8 rounded-full overflow-hidden">
-      <Image
-        src={src || ''}
-        width={30}
-        height={30}
-        layout="fill"
-        alt="avatar"
-        className="relative"
-      />
+      <img src={src || ''} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full" />
     </div>
   )
 }
@@ -118,17 +110,17 @@ export const IntegrationInstallation = forwardRef<HTMLLIElement, IntegrationInst
           </div>
         </div>
 
-        <Button asChild disabled={disabled} iconRight={<ExternalLink />}>
+        <Button asChild disabled={disabled} iconRight={<ExternalLinkIcon />}>
           {disabled ? (
             <p>Manage</p>
           ) : (
-            <Link
+            <a
               href={getIntegrationConfigurationUrl(integration)}
               target="_blank"
               rel="noopener noreferrer"
             >
               Manage
-            </Link>
+            </a>
           )}
         </Button>
       </li>
@@ -190,7 +182,7 @@ export const IntegrationConnection = forwardRef<HTMLLIElement, IntegrationConnec
                 </span>
               </div>
 
-              <ArrowRight
+              <ArrowRightIcon
                 size={14}
                 className="shrink-0 text-foreground-lighter"
                 strokeWidth={1.5}
@@ -259,7 +251,7 @@ export const IntegrationConnectionOption = forwardRef<HTMLLIElement, Integration
           <div className="flex gap-2 items-center">
             <HandleIcon type={'Supabase'} />
             <span className="text-sm">{project?.name}</span>
-            <ArrowRight size={14} className="text-foreground-lighter" strokeWidth={1.5} />
+            <ArrowRightIcon size={14} className="text-foreground-lighter" strokeWidth={1.5} />
             <HandleIcon type={type} />
             <span className="text-sm">{connection.metadata.name}</span>
           </div>
@@ -325,9 +317,9 @@ export const EmptyIntegrationConnection = forwardRef<
         >
           {href && !disabled ? (
             <Button icon={icon} asChild>
-              <Link href={href} target="_blank" rel="noreferrer">
+              <DynamicLink href={href} target="_blank" rel="noreferrer noopener">
                 {label}
-              </Link>
+              </DynamicLink>
             </Button>
           ) : (
             <ButtonTooltip

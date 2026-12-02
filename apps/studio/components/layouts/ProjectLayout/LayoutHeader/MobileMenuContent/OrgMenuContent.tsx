@@ -1,8 +1,16 @@
 'use client'
 
+import { useLocation } from '@tanstack/react-router'
 import { useIsMFAEnabled, useParams } from 'common'
-import { Blocks, Boxes, ChartArea, ChevronLeft, Receipt, Settings, Users } from 'lucide-react'
-import { useRouter } from 'next/router'
+import {
+  BlocksIcon,
+  BoxesIcon,
+  ChartAreaIcon,
+  ChevronLeftIcon,
+  ReceiptIcon,
+  SettingsIcon,
+  UsersIcon,
+} from 'lucide-react'
 import React, { useMemo } from 'react'
 import { Button, cn, SidebarGroup, SidebarMenu } from 'ui'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
@@ -19,7 +27,6 @@ import { orgItemHasSubmenu, useOrgMenuNavigation } from './useOrgMenuNavigation'
 import { ICON_SIZE, ICON_STROKE_WIDTH } from '@/components/interfaces/Sidebar'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
-import { getPathnameWithoutQuery } from '@/lib/pathname.utils'
 import { useTrack } from '@/lib/telemetry/track'
 
 export interface OrgMenuContentProps {
@@ -27,16 +34,15 @@ export interface OrgMenuContentProps {
 }
 
 export function OrgMenuContent({ onCloseSheet }: OrgMenuContentProps) {
-  const router = useRouter()
-  const { slug } = useParams()
-  const organizationSlug: string = slug ?? (router.query.orgSlug as string) ?? ''
+  const pathname = useLocation({ select: (location) => location.pathname })
+  const { slug, orgSlug } = useParams()
+  const organizationSlug: string = slug ?? orgSlug ?? ''
   const { data: org } = useSelectedOrganizationQuery()
   const isUserMFAEnabled = useIsMFAEnabled()
   const disableAccessMfa = org?.organization_requires_mfa && !isUserMFAEnabled
 
   const showBilling = useIsFeatureEnabled('billing:all')
 
-  const pathname = getPathnameWithoutQuery(router.asPath, router.pathname)
   const activeRoute = getOrgActiveRoute(pathname)
   const initialSectionKey = getOrgSectionKeyFromPathname(activeRoute)
 
@@ -64,25 +70,25 @@ export function OrgMenuContent({ onCloseSheet }: OrgMenuContentProps) {
         label: 'Projects',
         href: `/org/${organizationSlug}`,
         key: 'projects',
-        icon: <Boxes size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+        icon: <BoxesIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
       },
       {
         label: 'Team',
         href: `/org/${organizationSlug}/team`,
         key: 'team',
-        icon: <Users size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+        icon: <UsersIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
       },
       {
         label: 'Integrations',
         href: `/org/${organizationSlug}/integrations`,
         key: 'integrations',
-        icon: <Blocks size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+        icon: <BlocksIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
       },
       {
         label: 'Usage',
         href: `/org/${organizationSlug}/usage`,
         key: 'usage',
-        icon: <ChartArea size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+        icon: <ChartAreaIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
       },
       ...(showBilling
         ? [
@@ -90,7 +96,7 @@ export function OrgMenuContent({ onCloseSheet }: OrgMenuContentProps) {
               label: 'Billing',
               href: `/org/${organizationSlug}/billing`,
               key: 'billing',
-              icon: <Receipt size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+              icon: <ReceiptIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
             },
           ]
         : []),
@@ -98,7 +104,7 @@ export function OrgMenuContent({ onCloseSheet }: OrgMenuContentProps) {
         label: 'Organization settings',
         href: `/org/${organizationSlug}/general`,
         key: 'settings',
-        icon: <Settings size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+        icon: <SettingsIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
       },
     ],
     [organizationSlug, showBilling]
@@ -123,7 +129,7 @@ export function OrgMenuContent({ onCloseSheet }: OrgMenuContentProps) {
           <Button
             variant="text"
             className="p-1! justify-start"
-            icon={<ChevronLeft size={20} />}
+            icon={<ChevronLeftIcon size={20} />}
             onClick={handleBackToTop}
             aria-label="Back to menu"
             block

@@ -1,5 +1,5 @@
-import { ListTree, Plus } from 'lucide-react'
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
+import { ListTreeIcon, PlusIcon } from 'lucide-react'
 import {
   Button,
   cn,
@@ -46,16 +46,17 @@ export function BranchDropdownCommandContent({
   if (embedded) {
     return (
       <Command className={cn(className, 'flex flex-col flex-1 min-h-0 overflow-hidden')}>
-        <div className="grid grid-cols-2 gap-2 shrink-0 p-2 border-b">
+        <div className="flex items-center gap-2 shrink-0 border-b p-2">
           <Button
-            variant="text"
+            variant="outline"
             size="small"
             asChild
             block
-            icon={<ListTree size={14} strokeWidth={1.5} />}
+            icon={<ListTreeIcon size={14} strokeWidth={1.5} />}
           >
             <Link
-              href={`/project/${projectRef}/branches`}
+              to="/project/$ref/branches"
+              params={{ ref: projectRef ?? '_' }}
               className="text-xs text-foreground-light hover:text-foreground"
               onClick={onClose}
             >
@@ -71,7 +72,7 @@ export function BranchDropdownCommandContent({
               onClose()
               onCreateBranch()
             }}
-            icon={<Plus size={14} strokeWidth={1.5} />}
+            icon={<PlusIcon size={14} strokeWidth={1.5} />}
           >
             Create branch
           </Button>
@@ -126,7 +127,7 @@ export function BranchDropdownCommandContent({
             }}
           >
             <div className="w-full flex items-center gap-2">
-              <Plus size={14} strokeWidth={1.5} />
+              <PlusIcon size={14} strokeWidth={1.5} />
               <p>Create branch</p>
             </div>
           </CommandItem>
@@ -138,7 +139,7 @@ export function BranchDropdownCommandContent({
               onClose()
             }}
           >
-            <ListTree size={14} strokeWidth={1.5} />
+            <ListTreeIcon size={14} strokeWidth={1.5} />
             <p>Manage branches</p>
           </CommandItemLink>
         </CommandGroup>

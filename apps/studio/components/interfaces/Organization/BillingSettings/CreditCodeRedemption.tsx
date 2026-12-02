@@ -1,9 +1,7 @@
 import HCaptcha from '@hcaptcha/react-hcaptcha'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { PermissionAction } from '@supabase/shared-types/out/constants'
-import { Calendar, Info, PartyPopper } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
+import { Link, useLocation } from '@tanstack/react-router'
+import { CalendarIcon, InfoIcon, PartyPopperIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import {
@@ -33,7 +31,7 @@ import { UpgradePlanButton } from '@/components/ui/UpgradePlanButton'
 import { useOrganizationCreditCodeRedemptionMutation } from '@/data/organizations/organization-credit-code-redemption-mutation'
 import { useOrganizationQuery } from '@/data/organizations/organization-query'
 import { useOrgBalanceQuery } from '@/data/subscriptions/org-balance-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useLatest } from '@/hooks/misc/useLatest'
 
 const FORM_ID = 'credit-code-redemption'
@@ -53,7 +51,13 @@ export const CreditCodeRedemption = ({
   modalVisible?: boolean
   onClose?: () => void
 }) => {
-  const router = useRouter()
+  const pathname = useLocation({ select: (location) => location.pathname })
+  const codeFromParams = useLocation({
+    select: (location) => {
+      const queryCode = (location.search as Record<string, string | string[] | undefined>).code
+      return Array.isArray(queryCode) ? queryCode[0] : queryCode
+    },
+  })
   const [codeRedemptionModalVisible, setCodeRedemptionModalVisible] = useState(
     modalVisible || false
   )
@@ -65,10 +69,8 @@ export const CreditCodeRedemption = ({
   )
   const combinedCreditBalanceCents = orgBalance?.total_balance_cents
 
-  const { can: canRedeemCode, isSuccess: isPermissionsLoaded } = useAsyncCheckPermissions(
-    PermissionAction.BILLING_WRITE,
-    'stripe.subscriptions',
-    undefined,
+  const { can: canRedeemCode, isSuccess: isPermissionsLoaded } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.ORGANIZATION.BILLING_WRITE,
     { organizationSlug: slug }
   )
 
@@ -134,15 +136,10 @@ export const CreditCodeRedemption = ({
   }
 
   useEffect(() => {
-    if (!router.isReady) return
-
-    const queryCode = router.query.code
-    const codeFromParams = Array.isArray(queryCode) ? queryCode[0] : queryCode
-
     if (typeof codeFromParams === 'string' && codeFromParams.trim().length > 2) {
       form.setValue('code', codeFromParams)
     }
-  }, [router.isReady, router.query.code, form])
+  }, [codeFromParams, form])
 
   useEffect(() => {
     if (codeRedemptionModalVisible) {
@@ -211,14 +208,16 @@ export const CreditCodeRedemption = ({
 
         {/* screen reader */}
         <div role="status" aria-live="polite" className="sr-only">
-          {!!codeRedemptionResult && `$${codeRedemptionResult.amount_cents / 100} credits applied.`}
-          {redemptionNotice && ` ${redemptionNotice}`}
+          {!!codeRedemptionResult && (
+            <span>{`$${codeRedemptionResult.amount_cents / 100} credits applied.`}</span>
+          )}
+          {redemptionNotice && <span>{` ${redemptionNotice}`}</span>}
         </div>
 
         {!!codeRedemptionResult ? (
           <div className="p-8">
             <div className="text-center flex items-center justify-center">
-              <PartyPopper strokeWidth={1} className="h-14 w-14" />
+              <PartyPopperIcon strokeWidth={1} className="h-14 w-14" />
             </div>
 
             <div className="text-center">
@@ -235,7 +234,7 @@ export const CreditCodeRedemption = ({
 
             {codeRedemptionResult.credits_expire_at && (
               <div className="mt-2 flex items-center justify-center gap-2 text-sm text-muted-foreground bg-muted/50 py-3 px-8 rounded-lg">
-                <Calendar className="h-4 w-4" />
+                <CalendarIcon className="h-4 w-4" />
                 <span>
                   Your credits expire on{' '}
                   <TimestampInfo
@@ -250,12 +249,12 @@ export const CreditCodeRedemption = ({
 
             {!!redemptionNotice && (
               <div className="mt-2 flex items-center justify-center gap-2 text-sm text-muted-foreground bg-muted/50 py-3 px-8 rounded-lg">
-                <Info className="h-4 w-4 shrink-0" />
+                <InfoIcon className="h-4 w-4 shrink-0" />
                 <span>{redemptionNotice}</span>
               </div>
             )}
 
-            {(!router.pathname.includes('/org/') || org?.plan.id === 'free') && (
+            {(!pathname.includes('/org/') || org?.plan.id === 'free') && (
               <div className="mt-4 flex flex-col gap-y-4">
                 <Separator />
                 <div className="flex justify-center items-center gap-x-2">
@@ -265,9 +264,11 @@ export const CreditCodeRedemption = ({
                     </UpgradePlanButton>
                   )}
 
-                  {!router.pathname.includes('/org/') && (
+                  {!pathname.includes('/org/') && (
                     <Button asChild>
-                      <Link href={`/org/${org?.slug}`}>Go to organization</Link>
+                      <Link to="/org/$slug" params={{ slug: org?.slug ?? '_' }}>
+                        Go to organization
+                      </Link>
                     </Button>
                   )}
                 </div>
