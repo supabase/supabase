@@ -3,6 +3,10 @@
  *
  * Kept free of DOM and React so the behaviour can be unit tested, and so the
  * animation loop in `Snow.tsx` stays a thin shell over these functions.
+ *
+ * Snow settles on "ledges": the bottom of the viewport plus the top edge of
+ * any element the page opted in. A ledge owns its accumulated depth, so
+ * scrolling moves a drift with its element instead of resetting it.
  */
 
 export type Flake = {
@@ -17,11 +21,25 @@ export type Flake = {
   opacity: number
 }
 
-/** Width of one column of the accumulated drift, in CSS pixels. */
-export const DRIFT_COLUMN_WIDTH = 6
+export type Ledge = {
+  /** Viewport x of the ledge's left edge. */
+  left: number
+  /** Viewport y of the surface snow rests on. */
+  top: number
+  width: number
+  /** Accumulated depth per column, left to right. */
+  drift: Float32Array
+  maxDepth: number
+}
+
+/** Width of one column of accumulated drift, in CSS pixels. */
+export const DRIFT_COLUMN_WIDTH = 10
 
 /** How deep the drift along the bottom of the viewport is allowed to get. */
-export const MAX_DRIFT_HEIGHT = 26
+export const GROUND_MAX_DRIFT = 22
+
+/** Shallower on element edges, where a deep drift would bury the UI. */
+export const LEDGE_MAX_DRIFT = 7
 
 /**
  * How long new flakes keep spawning. After this the remaining flakes finish
@@ -34,11 +52,25 @@ const MIN_FLAKES = 24
 const MAX_FLAKES = 90
 const FLAKES_PER_PIXEL_OF_WIDTH = 1 / 16
 
-/** Depth one landed flake adds to its own column. */
-const SETTLE_AMOUNT = 0.55
+/**
+ * Depth one landed flake adds to its own column.
+ *
+ * Far more than a flake's own size: a drift built one flake-width at a time
+ * would take minutes to become visible across a wide card, which is longer
+ * than anyone looks at the page.
+ */
+const SETTLE_AMOUNT = 1.8
 
 /** Depth it adds to each neighbouring column, so drifts slope instead of spiking. */
-const SETTLE_SPREAD_AMOUNT = 0.18
+const SETTLE_SPREAD_AMOUNT = 0.9
+
+/**
+ * Every ledge starts under a thin dusting, so snow is resting on the UI from
+ * the first frame rather than a minute in. Falling flakes deepen it from there.
+ * A sine rather than noise keeps it cheap and deterministic.
+ */
+const BASE_DEPTH = 1.5
+const BASE_VARIATION = 0.7
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
@@ -50,9 +82,9 @@ export function getFlakeCount(viewportWidth: number): number {
   return Math.round(clamp(viewportWidth * FLAKES_PER_PIXEL_OF_WIDTH, MIN_FLAKES, MAX_FLAKES))
 }
 
-/** Number of drift columns needed to span a viewport width. */
-export function getDriftColumnCount(viewportWidth: number): number {
-  return Math.max(1, Math.ceil(viewportWidth / DRIFT_COLUMN_WIDTH))
+/** Number of drift columns needed to span a width. */
+export function getDriftColumnCount(width: number): number {
+  return Math.max(1, Math.ceil(width / DRIFT_COLUMN_WIDTH))
 }
 
 /**
@@ -69,7 +101,7 @@ export function createFlake(
     x: random() * viewportWidth,
     y: isInitial ? random() * viewportHeight : -(random() * 40) - 8,
     radius: random() * 1.7 + 0.8,
-    speed: random() * 22 + 14,
+    speed: random() * 40 + 35,
     sway: random() * 10 + 3,
     phase: random() * Math.PI * 2,
     opacity: random() * 0.35 + 0.35,
@@ -86,36 +118,97 @@ export function getFlakeX(flake: Flake): number {
   return flake.x + Math.sin(flake.phase) * flake.sway
 }
 
-/** Drift depth, in pixels, at a horizontal position. */
-export function getDriftHeight(drift: Float32Array, x: number): number {
-  if (drift.length === 0) return 0
-  const index = clamp(Math.floor(x / DRIFT_COLUMN_WIDTH), 0, drift.length - 1)
-  return drift[index]
+export function createLedge(
+  left: number,
+  top: number,
+  width: number,
+  maxDepth: number = LEDGE_MAX_DRIFT
+): Ledge {
+  const drift = new Float32Array(getDriftColumnCount(width))
+  for (let column = 0; column < drift.length; column++) {
+    drift[column] = Math.min(maxDepth, BASE_DEPTH + Math.sin(column * 0.6) * BASE_VARIATION)
+  }
+
+  return { left, top, width, drift, maxDepth }
 }
 
-function addDrift(drift: Float32Array, index: number, amount: number): void {
-  if (index < 0 || index >= drift.length) return
-  drift[index] = Math.min(MAX_DRIFT_HEIGHT, drift[index] + amount)
+/**
+ * Moves a ledge without touching its drift, so snow already resting on an
+ * element stays put while the page scrolls.
+ */
+export function moveLedge(ledge: Ledge, left: number, top: number): void {
+  ledge.left = left
+  ledge.top = top
+}
+
+export function isWithinLedge(ledge: Ledge, x: number): boolean {
+  return x >= ledge.left && x <= ledge.left + ledge.width
+}
+
+/** Accumulated depth, in pixels, at a viewport x. */
+export function getLedgeDepth(ledge: Ledge, x: number): number {
+  if (ledge.drift.length === 0) return 0
+  const column = clamp(Math.floor((x - ledge.left) / DRIFT_COLUMN_WIDTH), 0, ledge.drift.length - 1)
+  return ledge.drift[column]
+}
+
+/** Viewport y that a flake lands on at this x, i.e. the top of the drift. */
+export function getLedgeSurface(ledge: Ledge, x: number): number {
+  return ledge.top - getLedgeDepth(ledge, x)
+}
+
+function addDepth(ledge: Ledge, column: number, amount: number): void {
+  if (column < 0 || column >= ledge.drift.length) return
+  ledge.drift[column] = Math.min(ledge.maxDepth, ledge.drift[column] + amount)
 }
 
 /**
  * Records a landed flake, spreading a little depth into the neighbouring
  * columns so the drift reads as a slope rather than a comb.
  */
-export function settleFlake(drift: Float32Array, x: number): void {
-  if (drift.length === 0) return
-  const index = clamp(Math.floor(x / DRIFT_COLUMN_WIDTH), 0, drift.length - 1)
+export function settleOnLedge(ledge: Ledge, x: number): void {
+  if (ledge.drift.length === 0) return
+  const column = clamp(Math.floor((x - ledge.left) / DRIFT_COLUMN_WIDTH), 0, ledge.drift.length - 1)
 
-  addDrift(drift, index, SETTLE_AMOUNT)
-  addDrift(drift, index - 1, SETTLE_SPREAD_AMOUNT)
-  addDrift(drift, index + 1, SETTLE_SPREAD_AMOUNT)
+  addDepth(ledge, column, SETTLE_AMOUNT)
+  addDepth(ledge, column - 1, SETTLE_SPREAD_AMOUNT)
+  addDepth(ledge, column + 1, SETTLE_SPREAD_AMOUNT)
 }
 
-/** Whether a flake has reached the drift (or the bottom of the viewport). */
-export function hasLanded(flake: Flake, viewportHeight: number, driftHeight: number): boolean {
-  return flake.y + flake.radius >= viewportHeight - driftHeight
+/**
+ * The ledge a flake crossed during this step, or undefined if it is still
+ * falling through open space.
+ *
+ * Tests the crossing rather than the overlap, so a flake cannot fall through a
+ * thin ledge between two frames. `ledges` must be ordered topmost first, so a
+ * flake lands on the first surface it meets.
+ */
+export function findLandingLedge(
+  ledges: readonly Ledge[],
+  x: number,
+  previousBottom: number,
+  bottom: number
+): Ledge | undefined {
+  for (const ledge of ledges) {
+    if (!isWithinLedge(ledge, x)) continue
+
+    const surface = getLedgeSurface(ledge, x)
+    if (previousBottom <= surface && bottom >= surface) return ledge
+  }
+
+  return undefined
 }
 
-export function hasAnyDrift(drift: Float32Array): boolean {
-  return drift.some((depth) => depth > 0)
+export function hasAnyDrift(ledge: Ledge): boolean {
+  return ledge.drift.some((depth) => depth > 0)
+}
+
+/** Deepest point of a ledge's drift, used by the tests and for debugging. */
+export function getMaxDepth(ledge: Ledge): number {
+  return ledge.drift.reduce((deepest, depth) => Math.max(deepest, depth), 0)
+}
+
+/** Topmost first, which is the order `findLandingLedge` expects. */
+export function sortLedgesByHeight(ledges: Ledge[]): Ledge[] {
+  return ledges.sort((a, b) => a.top - b.top)
 }

@@ -111,10 +111,13 @@ export const usePipelineCreationPreview = () => {
 }
 
 /**
- * Whether seasonal snow should render: inside the season, not killed remotely,
- * and not switched off by this user in Feature previews.
+ * Whether the seasonal decorations should render: inside the season, and not
+ * switched off by this user in Feature previews.
+ *
+ * Covers the snow, the hat on the avatar and the lights on the top nav, so
+ * one toggle turns the whole lot off.
  */
-export const useIsHolidaySnowEnabled = () => {
+export const useIsHolidayDecorationsEnabled = () => {
   const { flags } = useFeaturePreviewContext()
   const isHolidaySeason = useIsHolidaySeason()
   return isHolidaySeason && flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_HOLIDAY_SNOW] === true

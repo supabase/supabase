@@ -149,7 +149,7 @@ export const useFeaturePreviews = (): FeaturePreview[] => {
       },
       {
         key: LOCAL_STORAGE_KEYS.UI_PREVIEW_HOLIDAY_SNOW,
-        name: 'Seasonal snow',
+        name: 'Holiday decorations',
         discussionsUrl: undefined,
         isNew: true,
         isPlatformOnly: false,

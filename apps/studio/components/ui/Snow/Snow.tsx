@@ -1,20 +1,24 @@
 import { useReducedMotion } from 'common'
+import { useTheme } from 'next-themes'
 import { useEffect, useRef } from 'react'
 import { cn } from 'ui'
 
 import {
   advanceFlake,
   createFlake,
+  createLedge,
   DRIFT_COLUMN_WIDTH,
-  getDriftColumnCount,
-  getDriftHeight,
+  findLandingLedge,
   getFlakeCount,
   getFlakeX,
+  GROUND_MAX_DRIFT,
   hasAnyDrift,
-  hasLanded,
-  settleFlake,
+  moveLedge,
+  settleOnLedge,
   SNOW_SPAWN_DURATION_MS,
+  sortLedgesByHeight,
   type Flake,
+  type Ledge,
 } from './Snow.utils'
 
 /** Retina is plenty; a 3x phone would triple the fill cost for no visible gain. */
@@ -23,24 +27,48 @@ const MAX_DEVICE_PIXEL_RATIO = 2
 /** Cap on the simulated step, so returning to a background tab does not teleport flakes. */
 const MAX_FRAME_SECONDS = 1 / 20
 
+/** Measuring more element edges than this per frame is not worth the layout cost. */
+const MAX_LEDGES = 12
+
+/** Elements that opt in to collecting snow on their top edge. */
+const DEFAULT_LEDGE_SELECTOR = '[data-snow-ledge]'
+
+/**
+ * Pure white is invisible against a light dashboard, so light mode falls back
+ * to the blue-grey that snow actually reads as in daylight.
+ */
+const SNOW_PALETTES = {
+  dark: { flake: '#FFFFFF', drift: '#EEF5FA', driftAlpha: 0.85 },
+  light: { flake: '#7D9BB2', drift: '#BFD3E0', driftAlpha: 0.95 },
+} as const
+
 interface SnowProps {
   className?: string
+  /** Overrides which elements collect snow on their top edge. */
+  ledgeSelector?: string
 }
 
 /**
- * Seasonal snowfall that settles into a drift along the bottom of the viewport.
+ * Seasonal snowfall that settles on the UI.
+ *
+ * Flakes collect on the bottom of the viewport and on the top edge of any
+ * element matching `ledgeSelector`. Each ledge owns its drift, so scrolling
+ * carries a drift along with its element rather than resetting it.
  *
  * Deliberately modest about what it costs: one canvas rather than a DOM node
  * per flake, device pixel ratio capped, particle count scaled to the viewport,
- * paused while the tab is hidden, and it stops spawning after
- * `SNOW_SPAWN_DURATION_MS` so an open dashboard is not animating all day. The
- * final frame stays painted, which leaves the drift behind once the loop ends.
+ * at most `MAX_LEDGES` elements measured, rects re-read once per frame and
+ * only after a scroll, paused while the tab is hidden, and spawning stops
+ * after `SNOW_SPAWN_DURATION_MS` so an open dashboard is not animating all day.
+ * The final frame stays painted, which leaves the drifts behind.
  *
  * Renders nothing under `prefers-reduced-motion`.
  */
-export const Snow = ({ className }: SnowProps) => {
+export const Snow = ({ className, ledgeSelector = DEFAULT_LEDGE_SELECTOR }: SnowProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const isReducedMotion = useReducedMotion()
+  const { resolvedTheme } = useTheme()
+  const isDarkMode = resolvedTheme?.includes('dark') ?? false
 
   useEffect(() => {
     if (isReducedMotion) return
@@ -51,20 +79,68 @@ export const Snow = ({ className }: SnowProps) => {
     const ctx = canvas.getContext('2d')
     if (ctx === null) return
 
+    const palette = isDarkMode ? SNOW_PALETTES.dark : SNOW_PALETTES.light
     const devicePixelRatio = Math.min(window.devicePixelRatio || 1, MAX_DEVICE_PIXEL_RATIO)
     const startedAt = performance.now()
 
     let width = 0
     let height = 0
     let flakes: Flake[] = []
-    let drift = new Float32Array(0)
+    let ground: Ledge = createLedge(0, 0, 0, GROUND_MAX_DRIFT)
+    let tracked: { element: Element; ledge: Ledge }[] = []
+    let ledges: Ledge[] = []
+    let hasScrolled = false
     let frameId: number | null = null
     let lastFrameAt = startedAt
 
+    const measureLedges = () => {
+      const elements = Array.from(document.querySelectorAll(ledgeSelector)).slice(0, MAX_LEDGES)
+
+      tracked = elements.flatMap((element) => {
+        const rect = element.getBoundingClientRect()
+        if (rect.width < DRIFT_COLUMN_WIDTH) return []
+        return [{ element, ledge: createLedge(rect.left, rect.top, rect.width) }]
+      })
+
+      ledges = sortLedgesByHeight([ground, ...tracked.map((entry) => entry.ledge)])
+    }
+
+    const refreshLedgePositions = () => {
+      let hasResized = false
+
+      for (const { element, ledge } of tracked) {
+        const rect = element.getBoundingClientRect()
+        if (Math.abs(rect.width - ledge.width) > 2) {
+          hasResized = true
+          break
+        }
+        moveLedge(ledge, rect.left, rect.top)
+      }
+
+      // A width change means the drift columns no longer line up; start over.
+      if (hasResized) measureLedges()
+      else sortLedgesByHeight(ledges)
+    }
+
+    const drawLedge = (ledge: Ledge) => {
+      if (!hasAnyDrift(ledge)) return
+      if (ledge.top < 0 || ledge.top > height + GROUND_MAX_DRIFT) return
+
+      ctx.beginPath()
+      ctx.moveTo(ledge.left, ledge.top)
+      for (let column = 0; column < ledge.drift.length; column++) {
+        ctx.lineTo(ledge.left + column * DRIFT_COLUMN_WIDTH, ledge.top - ledge.drift[column])
+      }
+      ctx.lineTo(ledge.left + ledge.width, ledge.top - ledge.drift[ledge.drift.length - 1])
+      ctx.lineTo(ledge.left + ledge.width, ledge.top)
+      ctx.closePath()
+      ctx.fill()
+    }
+
     const draw = () => {
       ctx.clearRect(0, 0, width, height)
-      ctx.fillStyle = '#ffffff'
 
+      ctx.fillStyle = palette.flake
       for (const flake of flakes) {
         ctx.globalAlpha = flake.opacity
         ctx.beginPath()
@@ -72,18 +148,9 @@ export const Snow = ({ className }: SnowProps) => {
         ctx.fill()
       }
 
-      if (hasAnyDrift(drift)) {
-        ctx.globalAlpha = 0.85
-        ctx.beginPath()
-        ctx.moveTo(0, height)
-        for (let column = 0; column < drift.length; column++) {
-          ctx.lineTo(column * DRIFT_COLUMN_WIDTH, height - drift[column])
-        }
-        ctx.lineTo(width, height - drift[drift.length - 1])
-        ctx.lineTo(width, height)
-        ctx.closePath()
-        ctx.fill()
-      }
+      ctx.globalAlpha = palette.driftAlpha
+      ctx.fillStyle = palette.drift
+      for (const ledge of ledges) drawLedge(ledge)
 
       ctx.globalAlpha = 1
     }
@@ -92,17 +159,29 @@ export const Snow = ({ className }: SnowProps) => {
       const deltaSeconds = Math.min((now - lastFrameAt) / 1000, MAX_FRAME_SECONDS)
       lastFrameAt = now
 
+      if (hasScrolled) {
+        hasScrolled = false
+        refreshLedgePositions()
+      }
+
       const isStillSpawning = now - startedAt < SNOW_SPAWN_DURATION_MS
       let remaining = 0
 
       for (const flake of flakes) {
+        const previousBottom = flake.y + flake.radius
         advanceFlake(flake, deltaSeconds)
-        const x = getFlakeX(flake)
 
-        if (hasLanded(flake, height, getDriftHeight(drift, x))) {
-          settleFlake(drift, x)
+        const x = getFlakeX(flake)
+        const landing = findLandingLedge(ledges, x, previousBottom, flake.y + flake.radius)
+
+        if (landing !== undefined) {
+          settleOnLedge(landing, x)
           // Past the spawn window, landed flakes are not replaced, so the
           // loop drains and stops on its own.
+          if (!isStillSpawning) continue
+          Object.assign(flake, createFlake(width, height, Math.random))
+        } else if (flake.y - flake.radius > height) {
+          // Fell past everything, e.g. a ledge moved out from under it.
           if (!isStillSpawning) continue
           Object.assign(flake, createFlake(width, height, Math.random))
         }
@@ -114,7 +193,7 @@ export const Snow = ({ className }: SnowProps) => {
 
       draw()
 
-      // Leaving the last frame painted is what keeps the drift on screen.
+      // Leaving the last frame painted is what keeps the drifts on screen.
       frameId = flakes.length > 0 ? requestAnimationFrame(step) : null
     }
 
@@ -138,7 +217,9 @@ export const Snow = ({ className }: SnowProps) => {
       canvas.height = Math.floor(height * devicePixelRatio)
       ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0)
 
-      drift = new Float32Array(getDriftColumnCount(width))
+      ground = createLedge(0, height, width, GROUND_MAX_DRIFT)
+      measureLedges()
+
       flakes = Array.from({ length: getFlakeCount(width) }, () =>
         createFlake(width, height, Math.random, true)
       )
@@ -150,6 +231,10 @@ export const Snow = ({ className }: SnowProps) => {
       start()
     }
 
+    const handleScroll = () => {
+      hasScrolled = true
+    }
+
     const handleVisibilityChange = () => {
       if (document.hidden) stop()
       else start()
@@ -159,14 +244,16 @@ export const Snow = ({ className }: SnowProps) => {
     start()
 
     window.addEventListener('resize', handleResize)
+    window.addEventListener('scroll', handleScroll, { passive: true, capture: true })
     document.addEventListener('visibilitychange', handleVisibilityChange)
 
     return () => {
       stop()
       window.removeEventListener('resize', handleResize)
+      window.removeEventListener('scroll', handleScroll, { capture: true })
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
-  }, [isReducedMotion])
+  }, [isReducedMotion, isDarkMode, ledgeSelector])
 
   if (isReducedMotion) return null
 

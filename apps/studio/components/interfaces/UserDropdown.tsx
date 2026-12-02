@@ -18,9 +18,13 @@ import {
 } from 'ui'
 
 import { ButtonTooltip } from '../ui/ButtonTooltip'
-import { useFeaturePreviewModal } from './App/FeaturePreview/FeaturePreviewContext'
+import {
+  useFeaturePreviewModal,
+  useIsHolidayDecorationsEnabled,
+} from './App/FeaturePreview/FeaturePreviewContext'
 import { DevToolbarMenuGroup } from './DevToolbarMenuGroup'
 import { TimezoneDropdown } from './UserDropdown/TimezoneDropdown'
+import { SantaHat } from '@/components/ui/Holiday/SantaHat'
 import { ProfileImage } from '@/components/ui/ProfileImage'
 import { UpgradePlanButton } from '@/components/ui/UpgradePlanButton'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
@@ -46,6 +50,7 @@ export function UserDropdown({
   const { username, avatarUrl, primaryEmail, isLoading } = useProfileNameAndPicture()
 
   const { toggleFeaturePreviewModal } = useFeaturePreviewModal()
+  const hasHolidayDecorations = useIsHolidayDecorationsEnabled()
   const track = useTrack()
   const { isAvailable: isDevToolbarAvailable } = useDevToolbar()
   const shouldShowSectionSeparator = IS_PLATFORM || isDevToolbarAvailable
@@ -66,20 +71,26 @@ export function UserDropdown({
         if (open) track('header_user_dropdown_opened')
       }}
     >
-      <DropdownMenuTrigger asChild className={cn('border shrink-0 px-3', triggerClassName)}>
-        <ButtonTooltip
-          className="[&>span]:flex px-0 py-0 rounded-full overflow-hidden h-8 w-8"
-          tooltip={{ content: { text: 'Account settings' } }}
-        >
-          {isLoading ? (
-            <div className="w-full h-full flex items-center justify-center">
-              <Loader2Icon className="animate-spin text-foreground-lighter" size={16} />
-            </div>
-          ) : (
-            <ProfileImage alt={username} src={avatarUrl} className="w-8 h-8 rounded-md" />
-          )}
-        </ButtonTooltip>
-      </DropdownMenuTrigger>
+      {/* The trigger clips its own overflow, so the hat hangs off this wrapper instead. */}
+      <div className={cn('relative shrink-0', triggerClassName)}>
+        <DropdownMenuTrigger asChild className="border shrink-0 px-3">
+          <ButtonTooltip
+            className="[&>span]:flex px-0 py-0 rounded-full overflow-hidden h-8 w-8"
+            tooltip={{ content: { text: 'Account settings' } }}
+          >
+            {isLoading ? (
+              <div className="w-full h-full flex items-center justify-center">
+                <Loader2Icon className="animate-spin text-foreground-lighter" size={16} />
+              </div>
+            ) : (
+              <ProfileImage alt={username} src={avatarUrl} className="w-8 h-8 rounded-md" />
+            )}
+          </ButtonTooltip>
+        </DropdownMenuTrigger>
+        {hasHolidayDecorations && !isLoading && (
+          <SantaHat className="absolute -left-1 -top-3 size-5 -rotate-12" />
+        )}
+      </div>
 
       <DropdownMenuContent side="bottom" align="end" className={contentClassName}>
         {IS_PLATFORM && (

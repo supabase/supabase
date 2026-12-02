@@ -3,15 +3,22 @@ import { describe, expect, it } from 'vitest'
 import {
   advanceFlake,
   createFlake,
+  createLedge,
   DRIFT_COLUMN_WIDTH,
+  findLandingLedge,
   getDriftColumnCount,
-  getDriftHeight,
   getFlakeCount,
   getFlakeX,
+  getLedgeDepth,
+  getLedgeSurface,
+  GROUND_MAX_DRIFT,
+  getMaxDepth,
   hasAnyDrift,
-  hasLanded,
-  MAX_DRIFT_HEIGHT,
-  settleFlake,
+  isWithinLedge,
+  LEDGE_MAX_DRIFT,
+  moveLedge,
+  settleOnLedge,
+  sortLedgesByHeight,
 } from './Snow.utils'
 
 /** Deterministic stand-in for Math.random. */
@@ -34,9 +41,8 @@ describe('getFlakeCount', () => {
 })
 
 describe('getDriftColumnCount', () => {
-  it('spans the full viewport width', () => {
-    const columns = getDriftColumnCount(100)
-    expect(columns * DRIFT_COLUMN_WIDTH).toBeGreaterThanOrEqual(100)
+  it('spans the full width', () => {
+    expect(getDriftColumnCount(100) * DRIFT_COLUMN_WIDTH).toBeGreaterThanOrEqual(100)
   })
 
   it('never returns zero columns', () => {
@@ -46,8 +52,7 @@ describe('getDriftColumnCount', () => {
 
 describe('createFlake', () => {
   it('spawns above the viewport by default', () => {
-    const flake = createFlake(1000, 800, constantRandom(0.5))
-    expect(flake.y).toBeLessThan(0)
+    expect(createFlake(1000, 800, constantRandom(0.5)).y).toBeLessThan(0)
   })
 
   it('spreads initial flakes through the viewport', () => {
@@ -79,65 +84,153 @@ describe('advanceFlake', () => {
   })
 })
 
-describe('settleFlake', () => {
+describe('isWithinLedge', () => {
+  it('covers the ledge from its left to its right edge', () => {
+    const ledge = createLedge(100, 200, 60)
+    expect(isWithinLedge(ledge, 99)).toBe(false)
+    expect(isWithinLedge(ledge, 100)).toBe(true)
+    expect(isWithinLedge(ledge, 160)).toBe(true)
+    expect(isWithinLedge(ledge, 161)).toBe(false)
+  })
+})
+
+describe('settleOnLedge', () => {
   it('builds depth in the landing column', () => {
-    const drift = new Float32Array(10)
-    settleFlake(drift, DRIFT_COLUMN_WIDTH * 5)
-    expect(drift[5]).toBeGreaterThan(0)
+    const ledge = createLedge(0, 300, 120)
+    const before = ledge.drift[5]
+    settleOnLedge(ledge, DRIFT_COLUMN_WIDTH * 5)
+    expect(ledge.drift[5]).toBeGreaterThan(before)
   })
 
   it('spreads into neighbours so drifts slope', () => {
-    const drift = new Float32Array(10)
-    settleFlake(drift, DRIFT_COLUMN_WIDTH * 5)
-    expect(drift[4]).toBeGreaterThan(0)
-    expect(drift[6]).toBeGreaterThan(0)
-    expect(drift[4]).toBeLessThan(drift[5])
+    const ledge = createLedge(0, 300, 120)
+    const before = [ledge.drift[4], ledge.drift[5], ledge.drift[6]]
+    settleOnLedge(ledge, DRIFT_COLUMN_WIDTH * 5)
+
+    expect(ledge.drift[4] - before[0]).toBeGreaterThan(0)
+    expect(ledge.drift[6] - before[2]).toBeGreaterThan(0)
+    expect(ledge.drift[4] - before[0]).toBeLessThan(ledge.drift[5] - before[1])
   })
 
-  it('caps depth so the drift cannot swallow the viewport', () => {
-    const drift = new Float32Array(3)
-    for (let i = 0; i < 5000; i++) settleFlake(drift, DRIFT_COLUMN_WIDTH)
-    expect(drift[1]).toBe(MAX_DRIFT_HEIGHT)
+  it('measures columns from the ledge left edge, not the viewport', () => {
+    const ledge = createLedge(500, 300, 120)
+    const before = [ledge.drift[0], ledge.drift[3]]
+    settleOnLedge(ledge, 500 + DRIFT_COLUMN_WIDTH * 3)
+
+    expect(ledge.drift[3]).toBeGreaterThan(before[1])
+    expect(ledge.drift[0]).toBe(before[0])
+  })
+
+  it('caps element drifts shallower than the ground', () => {
+    const ledge = createLedge(0, 300, 120)
+    const ground = createLedge(0, 800, 120, GROUND_MAX_DRIFT)
+
+    for (let i = 0; i < 5000; i++) {
+      settleOnLedge(ledge, DRIFT_COLUMN_WIDTH)
+      settleOnLedge(ground, DRIFT_COLUMN_WIDTH)
+    }
+
+    expect(ledge.drift[1]).toBe(LEDGE_MAX_DRIFT)
+    expect(ground.drift[1]).toBe(GROUND_MAX_DRIFT)
+    expect(LEDGE_MAX_DRIFT).toBeLessThan(GROUND_MAX_DRIFT)
   })
 
   it('clamps out-of-range positions into the array', () => {
-    const drift = new Float32Array(4)
-    settleFlake(drift, -500)
-    settleFlake(drift, 99999)
-    expect(drift[0]).toBeGreaterThan(0)
-    expect(drift[3]).toBeGreaterThan(0)
-  })
+    const ledge = createLedge(0, 300, 40)
+    const before = [ledge.drift[0], ledge.drift[ledge.drift.length - 1]]
 
-  it('is a no-op on an empty drift', () => {
-    const drift = new Float32Array(0)
-    expect(() => settleFlake(drift, 10)).not.toThrow()
-    expect(getDriftHeight(drift, 10)).toBe(0)
+    settleOnLedge(ledge, -500)
+    settleOnLedge(ledge, 99999)
+
+    expect(ledge.drift[0]).toBeGreaterThan(before[0])
+    expect(ledge.drift[ledge.drift.length - 1]).toBeGreaterThan(before[1])
   })
 })
 
-describe('hasAnyDrift', () => {
-  it('is false before anything lands', () => {
-    expect(hasAnyDrift(new Float32Array(5))).toBe(false)
+describe('getLedgeSurface', () => {
+  it('sits just above the ledge top, on the starting dusting', () => {
+    const ledge = createLedge(0, 300, 60)
+    expect(getLedgeSurface(ledge, 10)).toBeLessThan(300)
+    expect(getLedgeSurface(ledge, 10)).toBeGreaterThan(300 - LEDGE_MAX_DRIFT)
   })
 
-  it('is true once a flake has landed', () => {
-    const drift = new Float32Array(5)
-    settleFlake(drift, DRIFT_COLUMN_WIDTH * 2)
-    expect(hasAnyDrift(drift)).toBe(true)
+  it('rises as drift accumulates', () => {
+    const ledge = createLedge(0, 300, 60)
+    const before = getLedgeSurface(ledge, 10)
+    settleOnLedge(ledge, 10)
+    expect(getLedgeSurface(ledge, 10)).toBeLessThan(before)
   })
 })
 
-describe('hasLanded', () => {
-  it('lands a flake at the bottom of the viewport', () => {
-    const flake = createFlake(1000, 800, constantRandom(0.5))
-    flake.y = 800
-    expect(hasLanded(flake, 800, 0)).toBe(true)
+describe('moveLedge', () => {
+  it('keeps the drift when the element scrolls', () => {
+    const ledge = createLedge(0, 300, 60)
+    settleOnLedge(ledge, 12)
+    const depth = getLedgeDepth(ledge, 12)
+
+    moveLedge(ledge, 0, 120)
+
+    expect(getLedgeDepth(ledge, 12)).toBe(depth)
+    expect(getLedgeSurface(ledge, 12)).toBe(120 - depth)
+  })
+})
+
+describe('findLandingLedge', () => {
+  const card = createLedge(100, 300, 120)
+  const ground = createLedge(0, 800, 1000, GROUND_MAX_DRIFT)
+  const ledges = sortLedgesByHeight([ground, card])
+
+  it('lands on a ledge the flake crossed this step', () => {
+    expect(findLandingLedge(ledges, 150, 298, 302)).toBe(card)
   })
 
-  it('lands earlier where the drift is already deep', () => {
-    const flake = createFlake(1000, 800, constantRandom(0.5))
-    flake.y = 790
-    expect(hasLanded(flake, 800, 0)).toBe(false)
-    expect(hasLanded(flake, 800, 20)).toBe(true)
+  it('ignores a ledge the flake is beside rather than above', () => {
+    expect(findLandingLedge(ledges, 50, 298, 302)).toBeUndefined()
+  })
+
+  it('returns nothing while the flake is still in open space', () => {
+    expect(findLandingLedge(ledges, 150, 100, 140)).toBeUndefined()
+  })
+
+  it('catches a fast flake that would otherwise skip a thin ledge', () => {
+    expect(findLandingLedge(ledges, 150, 250, 400)).toBe(card)
+  })
+
+  it('falls through to the ground when no element is above it', () => {
+    expect(findLandingLedge(ledges, 50, 780, 820)).toBe(ground)
+  })
+
+  it('prefers the higher ledge when two overlap', () => {
+    const high = createLedge(0, 200, 400)
+    const low = createLedge(0, 400, 400)
+    const ordered = sortLedgesByHeight([low, high])
+
+    expect(findLandingLedge(ordered, 100, 150, 450)).toBe(high)
+  })
+})
+
+describe('the starting dusting', () => {
+  it('gives every ledge a shallow drift straight away', () => {
+    const ledge = createLedge(0, 300, 60)
+    expect(hasAnyDrift(ledge)).toBe(true)
+    expect(getMaxDepth(ledge)).toBeGreaterThan(0)
+    expect(getMaxDepth(ledge)).toBeLessThan(LEDGE_MAX_DRIFT)
+  })
+
+  it('varies across columns, so the dusting is not a flat bar', () => {
+    const ledge = createLedge(0, 300, 400)
+    expect(new Set(Array.from(ledge.drift)).size).toBeGreaterThan(1)
+  })
+
+  it('never starts deeper than the ledge allows', () => {
+    const shallow = createLedge(0, 300, 60, 0.5)
+    expect(getMaxDepth(shallow)).toBeLessThanOrEqual(0.5)
+  })
+
+  it('deepens where flakes land', () => {
+    const ledge = createLedge(0, 300, 60)
+    const before = getLedgeDepth(ledge, DRIFT_COLUMN_WIDTH * 2)
+    settleOnLedge(ledge, DRIFT_COLUMN_WIDTH * 2)
+    expect(getLedgeDepth(ledge, DRIFT_COLUMN_WIDTH * 2)).toBeGreaterThan(before)
   })
 })

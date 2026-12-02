@@ -28,7 +28,7 @@ import { ProjectUsageSection } from './ProjectUsageSection'
 import { ProjectUsageSectionDeltas } from './ProjectUsageSectionDeltas'
 import {
   useIsExplorerEnabled,
-  useIsHolidaySnowEnabled,
+  useIsHolidayDecorationsEnabled,
 } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { TopSection } from '@/components/interfaces/ProjectHome/TopSection'
 import { ProjectNeedsSecuring } from '@/components/layouts/ProjectNeedsSecuring/ProjectNeedsSecuring'
@@ -55,7 +55,7 @@ export const ProjectHome = () => {
   const showHomepageUsageDeltas = useFlag('newHomepageUsageDeltas')
   const isIssuesInboxEnabled = useFlag('issuesInbox')
   const isExplorerEnabled = useIsExplorerEnabled()
-  const isSnowEnabled = useIsHolidaySnowEnabled()
+  const isSnowEnabled = useIsHolidayDecorationsEnabled()
 
   const isMatureProject = dayjs(project?.inserted_at).isBefore(dayjs().subtract(10, 'day'))
 
@@ -142,6 +142,7 @@ export const ProjectHome = () => {
                       return (
                         <div
                           key={id}
+                          data-snow-ledge
                           className={cn(isComingUp && 'opacity-60 pointer-events-none')}
                         >
                           <SortableSection gripClassName={SORT_GRIP_CLASS} id={id}>
@@ -152,15 +153,18 @@ export const ProjectHome = () => {
                     }
                     if (id === 'connect' && showConnectSection) {
                       return (
-                        <SortableSection gripClassName={SORT_GRIP_CLASS} key={id} id={id}>
-                          <ConnectSection />
-                        </SortableSection>
+                        <div key={id} data-snow-ledge>
+                          <SortableSection gripClassName={SORT_GRIP_CLASS} id={id}>
+                            <ConnectSection />
+                          </SortableSection>
+                        </div>
                       )
                     }
                     if (id === 'issues') {
                       return (
                         <div
                           key={id}
+                          data-snow-ledge
                           className={cn(isComingUp && 'opacity-60 pointer-events-none')}
                         >
                           <SortableSection gripClassName={SORT_GRIP_CLASS} id={id}>
@@ -174,6 +178,7 @@ export const ProjectHome = () => {
                       return (
                         <div
                           key={id}
+                          data-snow-ledge
                           className={cn(isComingUp && 'opacity-60 pointer-events-none')}
                         >
                           <SortableSection gripClassName={SORT_GRIP_CLASS} id={id}>

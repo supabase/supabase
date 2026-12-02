@@ -14,6 +14,7 @@ import { HomeIcon } from './HomeIcon'
 import { LayoutHeaderDivider } from './LayoutHeaderDivider'
 import { LocalVersionPopover } from './LocalVersionPopover'
 import { MergeRequestButton } from './MergeRequestButton'
+import { useIsHolidayDecorationsEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { ConnectButton } from '@/components/interfaces/ConnectButton/ConnectButton'
 import { ConnectSheet } from '@/components/interfaces/ConnectSheet/ConnectSheet'
 import { LocalDropdown } from '@/components/interfaces/LocalDropdown'
@@ -26,6 +27,7 @@ import { OrganizationDropdown } from '@/components/layouts/AppLayout/Organizatio
 import { ProjectDropdown } from '@/components/layouts/AppLayout/ProjectDropdown'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { HelpButton } from '@/components/ui/HelpPanel/HelpButton'
+import { FairyLights } from '@/components/ui/Holiday/FairyLights'
 import { getResourcesExceededLimitsOrg } from '@/components/ui/OveragesBanner/OveragesBanner.utils'
 import { useOrgUsageQuery } from '@/data/usage/org-usage-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -78,12 +80,15 @@ export const LayoutHeader = ({
 
   const connectButtonVariant = isNewProject ? 'primary' : 'default'
 
+  const hasHolidayDecorations = useIsHolidayDecorationsEnabled()
+
   // show org selection if we are on a project page or on a explicit org route
   const showOrgSelection = slug || (selectedOrganization && projectRef)
 
   return (
     <>
-      <header className="hidden md:flex h-11 md:h-12 items-center shrink-0 border-b">
+      <header className="relative hidden md:flex h-11 md:h-12 items-center shrink-0 border-b">
+        {hasHolidayDecorations && <FairyLights />}
         {backToDashboardURL && isAccountPage && (
           <div className="flex items-center justify-center border-r flex-0 md:hidden h-full aspect-square">
             <DynamicLink
