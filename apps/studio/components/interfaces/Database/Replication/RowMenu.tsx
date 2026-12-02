@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import {
   ArrowUpCircleIcon,
@@ -9,7 +10,6 @@ import {
   RotateCcwIcon,
   TrashIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsInteger, useQueryState } from 'nuqs'
 import { toast } from 'sonner'
 import {
@@ -187,7 +187,10 @@ export const RowMenu = ({
 
         <DropdownMenuContent side="bottom" align="end" className="w-44">
           <DropdownMenuItem className="gap-x-2" asChild disabled={!pipeline}>
-            <Link href={`/project/${projectRef}/database/pipelines/${pipeline?.id}`}>
+            <Link
+              to="/project/$ref/database/pipelines/$pipelineId"
+              params={{ ref: projectRef ?? '_', pipelineId: String(pipeline?.id ?? '') }}
+            >
               <EyeIcon size={14} />
               <p>View details</p>
             </Link>

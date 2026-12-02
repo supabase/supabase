@@ -61,6 +61,19 @@ const rewrites = [
     source: '/migrate/instantdb/:path*',
     destination: 'https://instantdb-to-supabase.vercel.app/migrate/instantdb/:path*',
   },
+  // Builder Day: the event site runs as its own Next.js app with basePath '/builderday'
+  ...zoneRewrites('/builderday', 'https://builderday.vercel.app/builderday'),
+  // Launch Week 16: the card app runs as its own app with base '/launch-week/'
+  // www removes the trailing slash and the app adds it, so the root targets '/launch-week/'
+  {
+    source: '/launch-week',
+    destination: 'https://launch-week-16.vercel.app/launch-week/',
+  },
+  // past launch weeks stay on www and keep the www security headers
+  {
+    source: '/launch-week/:path((?!(?:6|7|8|12|13|14|15|x|ticket|tickets)(?:/|$)).+)',
+    destination: 'https://launch-week-16.vercel.app/launch-week/:path',
+  },
 
   {
     source: '/new-docs',

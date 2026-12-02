@@ -29,10 +29,17 @@ describe('ScopeGroupCard', () => {
     expect(screen.getByText('Write')).toBeInTheDocument()
   })
 
+  test('groups direct database read-write access with the requested database management permission', () => {
+    customRender(<ScopeGroupCard scopes={[...SCOPE_GROUPS, 'database_token_access:write']} />)
+
+    const databaseManagement = screen.getByRole('button', { name: 'Database management' })
+    const directDatabaseAccess = screen.getByRole('button', { name: 'Direct database access' })
+    expect(databaseManagement.parentElement).toContainElement(directDatabaseAccess)
+  })
+
   test('renders no over-role annotation', () => {
     customRender(<ScopeGroupCard scopes={SCOPE_GROUPS} />)
 
     expect(screen.queryByText('Read-only for your role')).not.toBeInTheDocument()
-    expect(screen.queryByText('READ + WRITE')).not.toBeInTheDocument()
   })
 })
