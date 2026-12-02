@@ -35,7 +35,9 @@ async function getOAuthProjectDatabaseAccess(
   if (!slug || !projectRef) throw new Error('Organization slug and project reference are required')
   const apps: { id: string; name: string; icon: string | null; access: 'read' | 'write' }[] = []
 
-  for (const approval of await fetchAllPages((cursor) => getOAuthApprovals({ slug, cursor }, signal))) {
+  for (const approval of await fetchAllPages((cursor) =>
+    getOAuthApprovals({ slug, cursor }, signal)
+  )) {
     const orgGrant = approval.attributes.org_grant
     const access = getOAuthDatabaseTokenAccess(orgGrant?.approved_scopes)
     if (!orgGrant || !access) continue
@@ -55,7 +57,9 @@ async function getOAuthProjectDatabaseAccess(
     }
 
     if (!hasMatchedGrant) {
-      throw new Error('Could not verify an app’s project access. Retry to check the current grants.')
+      throw new Error(
+        'Could not verify an app’s project access. Retry to check the current grants.'
+      )
     }
   }
 
