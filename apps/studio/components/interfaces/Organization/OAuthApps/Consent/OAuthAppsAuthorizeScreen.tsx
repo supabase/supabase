@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { Button } from 'ui'
+import { Button, Checkbox } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
@@ -60,12 +60,13 @@ export const OAuthAppsAuthorizeScreen = ({
   )
 
   const grantKind = request?.grant_kind
-  const isProjectScopingModeEnabled = request?.project_scoping_mode
+  const isProjectScopingModeEnabled = request?.project_scoping_mode === true
 
   const [selectedProjectRefs, setSelectedProjectRefs] = useState<string[]>([])
   const [allProjectsSelected, setAllProjectsSelected] = useState(false)
   const [approveRedirect, setApproveRedirect] = useState<OAuthAppsAuthorizeApproveData | null>(null)
   const [roleFailure, setRoleFailure] = useState<OAuthScopeValidationResult | null>(null)
+  const [hasApprovedPartialGrant, setHasApprovedPartialGrant] = useState(false)
 
   const {
     profile,
@@ -290,17 +291,23 @@ export const OAuthAppsAuthorizeScreen = ({
     selectedProjectRefs.includes(project.ref)
   )
 
-  const flaggedRefs = getFailedProjects(roleFailure)
-    .map((project) => project.ref)
-    .filter((ref) => selectedProjectRefs.includes(ref))
-  const hasRoleFailure = flaggedRefs.length > 0
-  const primaryActionLabel = hasRoleFailure
-    ? `Deselect ${flaggedRefs.length} ${flaggedRefs.length === 1 ? 'project' : 'projects'}`
-    : `Authorize ${request?.name}`
-  const primaryActionVariant = hasRoleFailure || isSubmitting ? 'default' : 'primary'
+  const unavailableRefs = getFailedProjects(roleFailure).map((project) => project.ref)
+  const flaggedRefs = unavailableRefs.filter((ref) => selectedProjectRefs.includes(ref))
+
+  const hasRoleFailure =
+    roleFailure != null && ['projects', 'all_projects'].includes(roleFailure.scope_target)
+  const hasFlaggedRefs = flaggedRefs.length > 0
+  const primaryActionLabel =
+    hasRoleFailure && !request?.allow_partial_grants && hasFlaggedRefs
+      ? `Deselect ${flaggedRefs.length} ${flaggedRefs.length === 1 ? 'project' : 'projects'}`
+      : `Authorize ${request?.name}`
+  const primaryActionVariant =
+    (hasRoleFailure && !request?.allow_partial_grants && hasFlaggedRefs) || isSubmitting
+      ? 'default'
+      : 'primary'
 
   const usesSelectedProjects = isProjectScopingModeEnabled && !allProjectsSelected
-  const hasNoSelection = usesSelectedProjects && selectedProjectRefs.length === 0
+  const hasNoSelection = usesSelectedProjects === true && selectedProjectRefs.length === 0
 
   if (!authId) {
     return <ApiAuthorizationInvalidScreen missingParameters={['auth_id']} />
@@ -428,20 +435,38 @@ export const OAuthAppsAuthorizeScreen = ({
 
   const needsOrganizationRole =
     !usesSelectedProjects &&
-    (preflightData?.validation_failure != null || roleFailure?.scope_target === 'all_projects')
+    !request.allow_partial_grants &&
+    roleFailure?.scope_target === 'all_projects'
+
   const preflightRoleError =
     isOAuthRoleValidationError(preflightError) &&
     (!usesSelectedProjects || preflightError.validation.scope_target !== 'projects')
       ? preflightError
       : null
-  const cannotGrantRequestedAccess = needsOrganizationRole || preflightRoleError != null
+  const cannotGrantRequestedAccess =
+    needsOrganizationRole || (preflightRoleError != null && !hasApprovedPartialGrant)
   const cannotSubmit =
-    hasNoSelection || isBlockedOnProjects || cannotGrantRequestedAccess || hasRoleFailure
+    hasNoSelection ||
+    isBlockedOnProjects ||
+    cannotGrantRequestedAccess ||
+    (hasRoleFailure && request.allow_partial_grants && !hasApprovedPartialGrant)
 
   const handleApprove = () => {
-    if (hasNoSelection || isBlockedOnProjects || cannotGrantRequestedAccess || hasRoleFailure)
+    if (
+      hasNoSelection ||
+      isBlockedOnProjects ||
+      cannotGrantRequestedAccess ||
+      (hasRoleFailure && request.allow_partial_grants && !hasApprovedPartialGrant)
+    )
       return
-    const approveBody = usesSelectedProjects ? { project_refs: selectedProjectRefs } : {}
+    const approveBody = usesSelectedProjects
+      ? {
+          project_refs: selectedProjectRefs,
+          partial: request.allow_partial_grants && hasApprovedPartialGrant ? true : undefined,
+        }
+      : {
+          partial: request.allow_partial_grants && hasApprovedPartialGrant ? true : undefined,
+        }
     approveMutation.mutate({ auth_id: authId, slug: memberOrg.slug, body: approveBody })
   }
 
@@ -479,22 +504,50 @@ export const OAuthAppsAuthorizeScreen = ({
       }
     >
       <div className="flex flex-col gap-6 px-6 pb-6">
-        {hasRoleFailure && (
-          <Admonition
-            type="warning"
-            title={
-              flaggedRefs.length === 1
-                ? "Couldn't authorize 1 project"
-                : `Couldn't authorize ${flaggedRefs.length} projects`
-            }
-            description={
-              <span>
-                {request.name} needs write access but your role is read-only on the projects
-                highlighted. Deselect them to continue.
-              </span>
-            }
-          />
-        )}
+        {roleFailure && ['projects', 'all_projects'].includes(roleFailure.scope_target) ? (
+          request.allow_partial_grants ? (
+            <Admonition
+              type="warning"
+              title="Some features might not work"
+              description={
+                <div className="flex flex-col gap-2">
+                  <div>
+                    Your role can't grant everything {request.name} asked for. It will get the
+                    access you have, tools that need more will be unavailable.
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="allow_partial_grants"
+                      checked={hasApprovedPartialGrant}
+                      onCheckedChange={(value) => setHasApprovedPartialGrant(value === true)}
+                    />
+                    <label
+                      htmlFor="allow_partial_grants"
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    >
+                      I understand
+                    </label>
+                  </div>
+                </div>
+              }
+            />
+          ) : flaggedRefs.length ? (
+            <Admonition
+              type="warning"
+              title={
+                flaggedRefs.length === 1
+                  ? "Couldn't authorize 1 project"
+                  : `Couldn't authorize ${flaggedRefs.length} projects`
+              }
+              description={
+                <span>
+                  {request.name} needs write access but your role is read-only on the projects
+                  highlighted. Deselect them to continue.
+                </span>
+              }
+            />
+          ) : null
+        ) : null}
 
         <fieldset disabled={isSubmitting} className="contents">
           <AuthorizingAsCard
@@ -518,7 +571,7 @@ export const OAuthAppsAuthorizeScreen = ({
                   hasNoSelection ? 'Must select at least one project to authorize.' : undefined
                 }
                 flaggedRefs={flaggedRefs}
-                unavailableRefs={getFailedProjects(roleFailure).map((project) => project.ref)}
+                unavailableRefs={unavailableRefs}
                 allProjectsSelected={allProjectsSelected}
                 onAllProjectsChange={setAllProjectsSelected}
                 onSearchChange={setSearch}
@@ -574,7 +627,11 @@ export const OAuthAppsAuthorizeScreen = ({
             loading={isSubmitting || isPendingPreflight}
             disabled={cannotSubmit}
             aria-label={primaryActionLabel}
-            onClick={hasRoleFailure ? handleDeselectFlagged : handleApprove}
+            onClick={
+              hasRoleFailure && !request.allow_partial_grants && hasFlaggedRefs
+                ? handleDeselectFlagged
+                : handleApprove
+            }
           >
             {isSubmitting ? 'Authorizing...' : primaryActionLabel}
           </Button>

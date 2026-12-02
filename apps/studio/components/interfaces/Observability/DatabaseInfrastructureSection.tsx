@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
-import Link from 'next/link'
 import { useMemo } from 'react'
 import {
   MetricCard,
@@ -122,7 +122,9 @@ export const DatabaseInfrastructureSection = ({
       {/* First row: Metrics */}
       <div className="grid grid-cols-3 gap-2">
         <Link
-          href={`/project/${projectRef}/observability/query-performance?totalTimeFilter=${encodeURIComponent(JSON.stringify({ operator: '>', value: 1000 }))}`}
+          to="/project/$ref/observability/query-performance"
+          params={{ ref: projectRef ?? '_' }}
+          search={{ totalTimeFilter: JSON.stringify({ operator: '>', value: 1000 }) }}
           className="block group"
         >
           <MetricCard isLoading={slowQueriesLoading}>
