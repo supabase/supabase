@@ -130,6 +130,39 @@ describe('Temporary access confirmations', () => {
     )
   })
 
+  test('shows loading rather than a permission warning while app permissions resolve', async () => {
+    mockAccess()
+    let finish: (() => void) | undefined
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    mswServer.use(
+      http.get(`${API_URL}/platform/profile/permissions`, async () => {
+        await pending
+        return HttpResponse.json([
+          {
+            organization_slug: 'test-org',
+            actions: ['%'],
+            resources: ['%'],
+            condition: null,
+            restrictive: false,
+            project_refs: [],
+          },
+        ])
+      })
+    )
+    customRender(<JitDbAccessConfiguration />, {
+      profileContext: createMockProfileContext(),
+      authContext: createMockAuthContext(),
+    })
+    expect(await screen.findByText('Loading authorized apps...')).toBeInTheDocument()
+    expect(
+      screen.queryByText(/You need additional permissions to view authorized apps/)
+    ).not.toBeInTheDocument()
+    await act(async () => finish?.())
+    expect(await screen.findByRole('table', { name: 'Apps' })).toBeInTheDocument()
+  })
+
   test('explains why token access cannot change when app permissions are unavailable', async () => {
     mockAccess({ state: 'disabled' })
     mswServer.use(http.get(`${API_URL}/platform/profile/permissions`, () => HttpResponse.json([])))
@@ -213,11 +246,11 @@ describe('Temporary access confirmations', () => {
         authContext: createMockAuthContext(),
       })
       expect(await screen.findByText('Loading authorized apps...')).toBeInTheDocument()
-      expect(screen.getByRole('switch')).toBeDisabled()
+      expect(await screen.findByRole('switch')).toBeDisabled()
       expect(screen.queryByText('No apps authorized')).not.toBeInTheDocument()
       await act(async () => finish?.())
       expect(await screen.findByText('Failed to load authorized apps')).toBeInTheDocument()
-      expect(screen.getByRole('switch')).toBeDisabled()
+      expect(await screen.findByRole('switch')).toBeDisabled()
       if (failure === 'mismatched scopes') {
         expect(screen.getByText(/App access changed while loading/)).toBeInTheDocument()
       }

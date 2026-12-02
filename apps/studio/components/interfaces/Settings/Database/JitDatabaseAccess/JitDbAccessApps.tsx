@@ -40,7 +40,7 @@ export function JitDbAccessApps({
   canRead: boolean
   onRetry: () => void
 }) {
-  if (canRead && isPending) {
+  if (isPending) {
     return (
       <CardContent role="status" className="space-y-4 p-4">
         <span className="sr-only">Loading authorized apps...</span>
