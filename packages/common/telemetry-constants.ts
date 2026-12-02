@@ -5442,7 +5442,7 @@ export interface AccountRecoveryReminderExposedEvent {
 /**
  * @group Events
  * @source User starts a recovery task
- * @page /organizations, /org/*, /project/*, /new
+ * @page /organizations, /org/*, /project/*, /new, /new/*
  */
 export interface AccountRecoveryActionClickedEvent {
   action: 'account_recovery_action_clicked'
@@ -5453,7 +5453,7 @@ export interface AccountRecoveryActionClickedEvent {
 /**
  * @group Events
  * @source User saves recovery codes or verifies another authenticator
- * @page /organizations, /org/*, /project/*, /new
+ * @page /organizations, /org/*, /project/*, /new, /new/*
  */
 export interface AccountRecoveryTaskCompletedEvent {
   action: 'account_recovery_task_completed'
@@ -5464,7 +5464,7 @@ export interface AccountRecoveryTaskCompletedEvent {
 /**
  * @group Events
  * @source User skips or continues from the recovery interstitial
- * @page /organizations, /org/*, /project/*, /new
+ * @page /organizations, /org/*, /project/*, /new, /new/*
  */
 export interface AccountRecoveryReminderClosedEvent {
   action: 'account_recovery_reminder_closed'
