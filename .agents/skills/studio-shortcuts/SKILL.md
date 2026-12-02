@@ -28,7 +28,7 @@ When Studio UI changes introduce or materially alter repeated user actions, cons
 - Surface visible actions with `ShortcutTooltip` or `ShortcutBadge`.
 - Prefer scoped, mnemonic sequential chords over global modifier chords.
 - Set `showInSettings: false` on contextual shortcuts (scoped to a specific page state, sheet, or panel).
-- When a shortcut group should appear in the reference sheet (`Shift+?`), add the group key to `SHORTCUT_REFERENCE_GROUP_ORDER` in `apps/studio/state/shortcuts/referenceGroups.ts` and a human label to `GROUP_LABELS` in `ShortcutsReferenceSheet.tsx`.
+- Active shortcuts appear in the reference sheet (`Shift+?`) automatically; set group ordering via `SHORTCUT_REFERENCE_GROUP_ORDER` (and labels for `SHORTCUT_REFERENCE_GROUPS` via `SHORTCUT_REFERENCE_GROUP_LABELS`) in `apps/studio/state/shortcuts/referenceGroups.ts`, or add prefix-group labels to `GROUP_LABELS` in `apps/studio/components/ui/GlobalShortcuts/ShortcutsReferenceSheet.tsx`.
 - For sheet-scoped shortcuts (active only while a `<Sheet>` is open), mount `useShortcut` inside the sheet component gated by the `open` prop (`{ enabled: open }`) — `apps/studio/components/interfaces/Platform/Webhooks/PlatformWebhooksDeliveryDetailsSheet.tsx` is the canonical example. A shortcut that _opens_ a sheet from anywhere is global instead, gated by whatever makes the action valid (e.g. `useConnectSheetShortcut` checks project health).
 
 ## Search inputs
@@ -51,7 +51,7 @@ Behavior:
 - **Escape while the input is empty** → blurs the input
 - Stops propagation on Escape so the keystroke does not accidentally close a parent dialog or sheet
 
-When pairing with `useShortcut(LIST_PAGE_FOCUS_SEARCH, ...)` to focus a search input via keyboard, always also add `onSearchInputEscape` on the same input — focus and escape-to-blur are always a pair.
+When pairing with `useShortcut(SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH, ...)` to focus a search input via keyboard, always also add `onSearchInputEscape` on the same input — focus and escape-to-blur are always a pair.
 
 ## Key files
 

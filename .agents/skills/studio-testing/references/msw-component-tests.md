@@ -28,8 +28,9 @@ import { MyComponent } from './MyComponent'
 import { createMockOrganizationResponse } from '@/tests/helpers'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
+import { createMockProfileContext } from '@/tests/lib/profile-helpers'
 
-type OrganizationResponse = components['schemas']['OrganizationResponse']
+type OrganizationResponse = components['schemas']['OrganizationResponse_Output']
 
 mockAnimationsApi()
 
@@ -44,7 +45,7 @@ describe('MyComponent', () => {
         ]),
     })
 
-    customRender(<MyComponent />)
+    customRender(<MyComponent />, { profileContext: createMockProfileContext() })
 
     expect(await screen.findByText('Acme')).toBeInTheDocument()
   })
@@ -70,19 +71,26 @@ path: '/platform/organizations/{slug}/projects'
 path: '/platform/organizations/:slug/projects'
 ```
 
-### 2. Use `HttpResponse.json`, not `new HttpResponse`
+### 2. Match response body semantics (`204`, `201`, and JSON `GET`s)
 
-For success responses, always return `HttpResponse.json` — even for 201/204
-no-content endpoints. A raw `new HttpResponse(null, { status: 201 })` omits
-`content-type` and can hang `openapi-fetch`, silently preventing `onSuccess`
-callbacks from running:
+- **204 No Content:** Always return a bodyless `new HttpResponse(null, { status: 204 })`
+  — never `HttpResponse.json({}, { status: 204 })` (204 responses must not carry
+  a body or `Content-Type: application/json`).
+- **201 Created:** Use `HttpResponse.json<MyResponse>(body, { status: 201 })`
+  when the OpenAPI schema defines a response body; for empty-body 201 endpoints
+  (`content?: never`), return `new HttpResponse(null, { status: 201 })` (or
+  `HttpResponse.json({}, { status: 201 })` — `normalizeEmptyBodyResponse` in
+  `apps/studio/data/fetchers.ts` handles empty non-GET responses).
+- **JSON `GET` endpoints:** Always return a real JSON body via
+  `HttpResponse.json<T>(data)` — an empty `application/json` `GET` throws
+  `MalformedResponseError`.
 
 ```ts
-// ❌ Mutation onSuccess may silently never fire
-response: () => new HttpResponse(null, { status: 201 })
+// ✅ 204 No Content
+response: () => new HttpResponse(null, { status: 204 })
 
-// ✅ Pass an explicit OpenAPI body type (see gotcha #8)
-response: () => HttpResponse.json<MyResponse>({}, { status: 201 })
+// ✅ 201 with an OpenAPI JSON body (pass explicit generic — see gotcha #8)
+response: () => HttpResponse.json<MyResponse>(createdItem, { status: 201 })
 ```
 
 ### 3. Submit buttons in Sheets and Modals need `fireEvent.click`
@@ -119,11 +127,12 @@ customRender(<MyComponent />, { profileContext: createMockProfileContext() })
   Start file route or when you need a different `ref` or dynamic route params
   read via `useParams()` from `'common'` (`renderRoute` provides
   `RenderedRouteContext` so the global `useParams` mock delegates to the real
-  hook):
+  hook). `routeId` must match the exact string passed to `createFileRoute(...)`
+  (including the trailing `/` for index routes):
   ```tsx
   import { renderRoute } from '@/tests/lib/route-render'
 
-  await renderRoute(Route, { routeId: '/project/$ref/editor', url: '/project/my-proj/editor' })
+  await renderRoute(Route, { routeId: '/project/$ref/editor/', url: '/project/my-proj/editor' })
   ```
 - Pass `initialUrl` (or `router`) to `customRender` when a component reads
   TanStack Router hooks or `useFramework()` location/navigation directly (note:
@@ -144,8 +153,9 @@ extract the independently testable pure logic or cover the full journey in E2E.
 
 ### 7. Read query strings inside the resolver, not in `path`
 
-`addAPIMock` strips `?foo=bar` before registering the MSW v2 handler. Read query
-params from `request.url` inside the resolver:
+`addAPIMock` strips query params only at the TypeScript type level; MSW v2
+ignores query strings in URL path patterns and logs a warning. Omit `?foo=bar`
+from `path` and read query params from `request.url` inside the resolver:
 
 ```ts
 addAPIMock({
@@ -177,7 +187,11 @@ so query mappers still run.
 ### 9. Mock FGA permissions and project grant context
 
 Components using `useGrant` or `useAsyncCheckPermissionsV2` fetch
-`/platform/profile/permissions/v2` (no global default):
+`/platform/profile/permissions/v2` (no global default). Because FGA permission
+queries are gated on `IS_PLATFORM` and authenticated state, name the file
+`*.platform.test.tsx` and pass `authContext: createMockAuthContext()`
+(`@/tests/lib/auth-helpers`) and `profileContext: createMockProfileContext()` to
+`customRender`:
 
 ```ts
 import { mockPermissions, mockPermissionsError } from '@/tests/lib/msw-permissions'
@@ -211,7 +225,7 @@ addAPIMock({
   path: '/v1/projects/:ref/secrets',
   response: async ({ request, params }) => {
     requests.push({ ref: params.ref as string | undefined, body: await request.json() })
-    return HttpResponse.json<CreateSecretsResponse>({}, { status: 201 })
+    return new HttpResponse(null, { status: 201 })
   },
 })
 ```
@@ -242,7 +256,7 @@ children, and shared queries real.
 
 | What                                                | Where                                                                                                                                   |
 | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Query-only example (loading, error, success)        | `apps/studio/components/interfaces/Organization/OrgNotFound.test.tsx`                                                                   |
+| Query-only example (empty, success, error)          | `apps/studio/components/interfaces/Organization/OrgNotFound.test.tsx`                                                                   |
 | Mutation example (form + payload assertion)         | `apps/studio/components/interfaces/Functions/EdgeFunctionSecrets/EditSecretSheet.test.tsx`                                              |
 | SQL-via-pg-meta example (branching on `query` body) | `apps/studio/components/interfaces/Integrations/Vault/Secrets/__tests__/EditSecretModal.test.tsx`                                       |
 | `addAPIMock`, `customRender`, `renderRoute`         | `apps/studio/tests/lib/msw.ts`, `apps/studio/tests/lib/custom-render.tsx`, `apps/studio/tests/lib/route-render.tsx`                     |

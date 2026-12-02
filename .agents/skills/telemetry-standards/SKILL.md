@@ -120,8 +120,8 @@ Telemetry only runs for visitors who accepted analytics. Consent does not make i
 
 **The page URL goes out with every event.** Pageviews and custom events carry the current URL and the referrer automatically, so URL state is telemetry:
 
-- Do not put tokens, user input or row values in the query string or hash of a route
-- If a feature needs URL state like that, redact it in `packages/common/telemetry-utils.ts` in the same PR and add a test
+- Do not put tokens, user input or row values in the URL path, query string, or hash of a route
+- `redactUrlKeywords()` in `packages/common/telemetry-utils.ts` already strips all URL hashes and redacts all query parameter values outside `READABLE_URL_PARAMS` — never add sensitive query keys to `READABLE_URL_PARAMS`, and add redaction + a test in `packages/common/telemetry-utils.ts` in the same PR if a route puts sensitive data in a URL path segment
 
 ## Consent and Transport
 
@@ -165,9 +165,9 @@ Where the `track()` call goes:
 - **Conditionally rendered elements.** A `track()` call on an element that renders only for some items (a link rendered only when the item has an `href`, for example) never fires for the others, and they read as zero. Track the same action on whatever the other items render in its place (a button instead of the link, for example). Don't move the call to a wider element such as the row: that counts clicks that were not on the link.
 - **Components rendered in several places.** A property value that names where the action happened (`source: 'project_home'`, for example) must be true at every place the component renders. Before hardcoding a page name, find every render site: a layout can render the component on pages you did not open. When it renders on more than one page, take the value from a prop each render site passes, or name the value after the component.
 - **Debounced or delayed sends.** `useTrack` reads the project, org and pathname when the event is sent, not when the user acted. An event sent from a debounce or timer that outlives a navigation is attributed to the destination page. Send on the action where possible. When the send has to wait, the third argument can pin the project or org, but the page cannot be overridden.
-- **Events sent just before leaving the page.** A request started right before a full-page navigation (an external link, an OAuth redirect) can be cancelled. Add the event's action to `KEEPALIVE_ACTIONS` in `packages/common/telemetry-event.ts`. Never turn keepalive on for every event: the browser's in-flight keepalive budget is small and shared, so other events would be dropped.
+- **Events sent just before leaving the page.** A request started right before a full-page navigation (an external link, an OAuth redirect) can be canceled. Add the event's action to `KEEPALIVE_ACTIONS` in `packages/common/telemetry-event.ts`. Never turn keepalive on for every event: the browser's in-flight keepalive budget is small and shared, so other events would be dropped.
 - **Actions that change nothing.** An event named for a result (`closed`, `removed`, `updated`) fires only when the handler changed something. Bulk and menu actions can run on nothing: Close Others with one tab open, a move into the folder the items are already in, a sort set to its current value. Guard the `track()` call on the items that will change, not on the click. A count property reports the items that changed, not the items selected.
-- **Unresolved async queries.** Don't compute event properties from React Query data that hasn't loaded yet (e.g. `githubConnection ? 1 : 0`) — clicks before the query resolves misreport truthy states as `0`/`false`. Guard or omit the property until the query has settled.
+- **Unresolved or failed async queries.** Don't compute event properties from React Query data that hasn't succeeded yet (e.g. `githubConnection ? 1 : 0`) — clicks while pending or after an error misreport unknown states as `0`/`false`. Require `isSuccess` (not merely settled / `!isPending`, since an errored query has settled while `data` is still `undefined`) or omit the property when data is unavailable.
 - **Duplicated handlers & analytical purpose.** Audit literal `track()` properties after copying a mutation handler (e.g. classic vs scoped tokens). Add telemetry only when it answers a concrete product or rollout question — skip routine preference toggles unless you plan to measure them.
 
 ## Feature Flag Measurement
@@ -220,7 +220,7 @@ export interface MyFeatureClickedEvent {
 Add the new interface to the `TelemetryEvent` union type so `useTrack` picks it up.
 `@group Events` and `@source` are required on every event; add `@page` when the event fires from a specific page. All three must be accurate.
 
-An event fired from an organization-level page (`/org/[slug]/...`) gets its own event name and `groups: Omit<TelemetryGroups, 'project'>` (see `organization_mfa_enforcement_updated`). Don't reuse a project-scoped event there: no project is selected, so `useTrack` sends it without the project group and the type does not catch it.
+An event fired from an organization-level page (`/org/{slug}/...`) gets its own event name and `groups: Omit<TelemetryGroups, 'project'>` (see `organization_mfa_enforcement_updated`). Don't reuse a project-scoped event there: no project is selected, so `useTrack` sends it without the project group and the type does not catch it.
 
 ## Review Rules
 
@@ -263,8 +263,8 @@ track('feature_preview_enabled', {
 track('index_advisor_banner_dismiss_button_clicked')
 
 // Experiment exposure (fires on render — valid exception)
-track('home_new_experiment_exposed', {
-  variant: 'treatment',
+track('free_tier_general_region_experiment_exposed', {
+  variant: 'test',
 })
 ```
 
@@ -276,4 +276,4 @@ To add tracking for a user action:
 2. **Choose properties**: [Property Standards](#property-standards) and both Privacy sections. Search `packages/common/telemetry-constants.ts` for similar events and match their property names and casing
 3. **Define the event**: [Event Definitions](#event-definitions)
 4. **Call `track()`**: [Required Pattern](#required-pattern), plus [Feature Flag Measurement](#feature-flag-measurement) when a flag gates the behavior
-5. **Verify**: in the browser network tab, the action sends one `telemetry/event` request with the expected properties, and the same action with nothing to change (nothing to close, the same value picked again, a cancelled confirmation) sends no result event. A `clicked` or `submitted` event for the click itself still fires
+5. **Verify**: in the browser network tab, the action sends one `telemetry/event` request with the expected properties, and the same action with nothing to change (nothing to close, the same value picked again, a canceled confirmation) sends no result event. A `clicked` or `submitted` event for the click itself still fires

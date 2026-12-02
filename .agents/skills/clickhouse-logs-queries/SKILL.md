@@ -33,21 +33,21 @@ translation table.
 Each row has a small set of real columns. Everything specific to a service lives
 in `log_attributes`.
 
-| Column           | Type                  | Notes                                                 |
-| ---------------- | --------------------- | ----------------------------------------------------- |
-| `id`             | `String`              | Unique log identifier.                                |
-| `timestamp`      | `DateTime64` (UTC)    | When the log was produced. Order/compare it directly. |
-| `event_message`  | `String`              | The raw log line.                                     |
-| `severity_text`  | `String`              | Log level, when the source sets one.                  |
-| `source`         | `String`              | The service the log came from. Always filter on this. |
-| `log_attributes` | `Map(String, String)` | Structured per-source fields, keyed by a dotted path. |
+| Column           | Type                  | Notes                                                                |
+| ---------------- | --------------------- | -------------------------------------------------------------------- |
+| `id`             | `String`              | Unique log identifier.                                               |
+| `timestamp`      | `DateTime64` (UTC)    | When the log was produced. Order/compare it directly.                |
+| `event_message`  | `String`              | The raw log line.                                                    |
+| `severity_text`  | `String`              | Log level, when the source sets one.                                 |
+| `source`         | `String`              | The service the log came from. Filter on this to scope to a service. |
+| `log_attributes` | `Map(String, String)` | Structured per-source fields, keyed by a dotted path.                |
 
 `timestamp` is formatted like `2026-06-22T09:34:06.215000` (ISO 8601, microsecond
 precision, no trailing `Z`). In the Logs Explorer the selected time range is
 applied for you, so you rarely need to write a `timestamp` filter by hand.
 
 A minimal, well-formed query. Lead with a comment naming the query, filter by
-`source`, and always `limit`:
+`source`, always `limit`, and omit trailing semicolons:
 
 ```sql
 -- recent edge requests
@@ -55,7 +55,7 @@ select timestamp, event_message
 from logs
 where source = 'edge_logs'
 order by timestamp desc
-limit 100;
+limit 100
 ```
 
 ## Sources
@@ -125,7 +125,7 @@ from logs
 where source = 'postgres_logs'
 group by key
 order by n desc
-limit 100;
+limit 100
 ```
 
 `arrayJoin(mapKeys(...))` flattens the map keys into one row per key so you can
@@ -154,9 +154,9 @@ rejects `count(*)` and `select *` — use `count()` and list the columns you nee
 These keep queries correct and cheap. Log tables are large; an unbounded scan
 reads far more data than you need.
 
-- **Start every query with an identifying comment** (e.g. `-- errors since last deploy`). It labels the query in logs and review, and makes each of several queries in a file easy to tell apart.
-- **Always include a `LIMIT`.** Even for aggregates while you iterate.
-- **Always query `from logs where source = '...'`.** There is no per-service table (no `edge_logs`, `postgres_logs`, etc. table) — there is one `logs` table, and `source` scopes it to a service. Filtering by `source` is required, not just an optimization.
+- **Start saved or production queries with an identifying comment** (e.g. `-- errors since last deploy`). It labels the query in logs and review, and makes multiple queries in a file easy to tell apart.
+- **Always include a `LIMIT`** and omit trailing semicolons (Studio's ClickHouse surface expects no trailing `;`).
+- **Scope to a service with `from logs where source = '...'`.** There is no per-service table (no `edge_logs`, `postgres_logs`, etc. table) — there is one `logs` table, and `source` scopes it to a service (omit `source` only for cross-service or single-ID lookups).
 - **Keep the time range tight.** A smaller window returns results faster.
 - **Filter on the real columns** (`source`, `timestamp`) before reaching into
   `log_attributes`.
@@ -219,5 +219,6 @@ per-service table for `from logs where source = ...`, remove every
 `cross join unnest(...)`, rewrite unnest-alias columns as `log_attributes['...']`
 lookups, swap the functions above) are spelled out with a full before/after in
 [references/bigquery-migration.md](references/bigquery-migration.md). The Logs
-Explorer also has a built-in **Rewrite to ClickHouse** action that does this with
-AI; point users to it for one-off conversions in the dashboard.
+Explorer also has a built-in **Rewrite query to ClickHouse SQL** toolbar button
+(and **Rewrite with Assistant** banner action) that does this with AI; point
+users to it for one-off conversions in the dashboard.

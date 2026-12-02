@@ -24,6 +24,7 @@ Two intentionally **disjoint** branded type systems enforce this at compile time
 ### Branded types & provenance rules
 
 - `SafeSqlFragment`: safe to execute (hardcoded via `safeSql`, sanitized via `ident`/`literal`/`keyword`, or user-authored via `SafeSqlInput` / `acceptUntrustedSql`). `executeSql` rejects plain `string` and `UntrustedSqlFragment` at compile time.
+- `WriteSqlFragment` (`asWriteSql`): subtype of `SafeSqlFragment` propagated through `safeSql` and `joinSqlFragments`; `executeSql` requires a write grant (or `Unguarded`) to run it.
 - `UntrustedSqlFragment`: externally influenceable SQL (URL params, LLM output, saved snippets), marked with `untrustedSql(raw)`.
 - `DisplayableSqlFragment`: union `SafeSqlFragment | UntrustedSqlFragment` — safe to display in the UI, not to execute.
 - **Never cast `as SafeSqlFragment`** — even redundantly on a `safeSql` template literal (which already returns `SafeSqlFragment`). Assertions bypass provenance tracking; the sole narrow exception is promoting catalog definitions directly inside a data fetcher (below).
@@ -82,10 +83,11 @@ function SafeExpressionField() {
 - **User snippets are ALWAYS UNSAFE**: snippets are auto-persisted and externally influenceable (e.g. prefilled from URL params). Their `unchecked_sql` field is typed `UntrustedSqlFragment` — never cast it and never auto-run it.
 
 ```ts
-// ✅ GOOD (e.g. apps/studio/data/database-functions/database-functions-query.ts):
+// ✅ GOOD (see apps/studio/data/database-functions/database-functions-query.ts):
 // promote catalog SQL directly at the fetch boundary
-function markFunctionDefinitionSafe(fn: FunctionDefinition): SafeFunctionDefinition {
-  return { ...fn, definition: fn.definition as SafeSqlFragment }
+export async function getDatabaseFunctions(...) {
+  const { result } = await executeSql(...)
+  return result as SavedDatabaseFunction[]
 }
 
 // 🛑 BAD: promoting in a shared utils.ts or component hides where the string came from
@@ -98,20 +100,35 @@ Arbitrary SQL that cannot be sanitized with `ident`/`literal`/`keyword` (such as
 ```tsx
 import { acceptUntrustedSql } from '@supabase/pg-meta'
 
-function SnippetRunner({ snippet }: { snippet: Snippet }) {
+import { unguarded } from '@/data/fetchers'
+import { useExecuteSqlMutation } from '@/data/sql/execute-sql-mutation'
+import type { SqlSnippets, UserContent } from '@/types/userContent'
+
+function SnippetRunner({
+  projectRef,
+  snippet,
+}: {
+  projectRef: string
+  snippet: UserContent<SqlSnippets.Content>
+}) {
   const { mutate: execute } = useExecuteSqlMutation()
 
   // ✅ GOOD: promoted inside a click handler after the user sees and chooses to run the SQL
   const handleRun = () => {
-    execute({ sql: acceptUntrustedSql(snippet.content.unchecked_sql) })
+    execute({
+      projectRef,
+      sql: acceptUntrustedSql(snippet.content.unchecked_sql),
+      sqlOrigin: 'user',
+      grant: unguarded.migrating,
+    })
   }
 
   return <button onClick={handleRun}>Run</button>
 }
 
 // 🛑 BAD: auto-running in useQuery/useEffect or casting bypasses user confirmation
-// useQuery({ queryKey: [...], queryFn: () => executeSql({ sql: acceptUntrustedSql(sql) }) })
-// useEffect(() => { execute({ sql: snippet.content.unchecked_sql as SafeSqlFragment }) }, [snippet])
+// useQuery({ queryKey: [...], queryFn: () => executeSql({ projectRef, sql: acceptUntrustedSql(sql), sqlOrigin: 'user', grant }) })
+// useEffect(() => { execute({ projectRef, sql: snippet.content.unchecked_sql as SafeSqlFragment, sqlOrigin: 'user', grant }) }, [snippet])
 ```
 
 ---
@@ -121,7 +138,7 @@ function SnippetRunner({ snippet }: { snippet: Snippet }) {
 The same provenance model applies to analytics queries targeting `/platform/projects/{ref}/analytics/endpoints/logs.all{,.otel}`.
 
 - **Disjoint brand**: `SafeLogSqlFragment` (`apps/studio/data/logs/safe-analytics-sql.ts`) is separate from pg-meta's `SafeSqlFragment` because escape semantics differ (`E'…'`, `::jsonb`, and double-quoted identifiers are unsafe in BigQuery/ClickHouse, and vice versa). Crossing brands fails at compile time. Never cast `as SafeLogSqlFragment`.
-- **Wire boundary**: `executeAnalyticsSql` (`apps/studio/data/logs/execute-analytics-sql.ts`) accepts only `SafeLogSqlFragment`. An ESLint `no-restricted-syntax` rule in `apps/studio/eslint.config.cjs` blocks direct `post()`/`get()` calls to `logs.all` and `logs.all.otel` from any other file.
+- **Wire boundary**: `executeAnalyticsSql` (`apps/studio/data/logs/execute-analytics-sql.ts`) accepts only `SafeLogSqlFragment`. An ESLint `no-restricted-syntax` rule in `apps/studio/eslint.config.cjs` catches direct `post()`/`get()` calls with string-literal `logs.all` / `logs.all.otel` URLs outside `execute-analytics-sql.ts` (indirect calls via `logsAllEndpointUrl(...)` are not caught by lint, so always route through `executeAnalyticsSql`).
 
 ### Helpers (`apps/studio/data/logs/safe-analytics-sql.ts`)
 
@@ -149,6 +166,6 @@ await executeAnalyticsSql({ projectRef, endpoint, sql, iso_timestamp_start, iso_
 
 ### Untrusted editor SQL (`acceptUntrustedLogsSql`)
 
-Mark user-authored editor text with `untrustedLogSql(text)` (`UntrustedLogSqlFragment`: displayable and storable, never executable). Promote to `SafeLogSqlFragment` with `acceptUntrustedLogsSql(fragment)` **only** from an explicit run gesture (Run click, Cmd+Enter) or an approval-gated AI notebook tool call — never from render, `useEffect`, or any automatic path. (The notebook persist path promotes cells solely to satisfy writable storage typing, not as execution approval or precedent for promoting elsewhere.)
+Mark user-authored editor text with `untrustedLogSql(text)` (`UntrustedLogSqlFragment`: displayable and storable, never executable). Promote to `SafeLogSqlFragment` with `acceptUntrustedLogsSql(fragment)` **only** from an explicit run gesture (Run click, Cmd+Enter) or an approval-gated AI notebook tool call — never from render, `useEffect`, or any automatic path. (In `apps/studio/lib/ai/tools/*.server.ts`, ESLint `no-restricted-imports` blocks direct imports of `acceptUntrustedSql`/`acceptUntrustedLogsSql` — receive the promotion gate via `approvalGatedToolFromContract`. The notebook persist path promotes cells solely to satisfy writable storage typing, not as execution approval or precedent for promoting elsewhere.)
 
 For ClickHouse query syntax, endpoint/flag selection, and OTEL builders, see [clickhouse-logs-queries](../clickhouse-logs-queries/references/codebase-integration.md).

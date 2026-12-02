@@ -32,19 +32,19 @@ Before writing custom markup or styles, search `'ui'`, `'ui-patterns'`, `apps/st
 | Empty table search-result row         | `TableRowNoResults` (`components/ui/TableRowNoResults`)                                                                |
 | Expandable rows or sections           | `Collapsible` (`'ui'`), never hand-rolled toggle `<div>`s                                                              |
 | Dotted tooltip trigger text           | `TOOLTIP_UNDERLINE_CLASS_NAME` (`components/ui/tooltip-styles`)                                                        |
-| Technical identifier in copy          | `<code className="text-code-inline">`                                                                                  |
+| Technical identifier in copy          | Plain `<code>` (auto-styled by `packages/config/inline-code.css`; opt out with `data-code-style="plain"`)              |
 
 ## Layout
 
 Docs: `apps/design-system/content/docs/ui-patterns/layout.mdx`
 
-Build pages with `PageContainer`, `PageHeader`, and `PageSection` (`PageLayout` is `@deprecated`).
+Build pages with `PageContainer`, `PageBreadcrumbs`, `PageHeader`, `PageNav`, and `PageSection` (`PageLayout` has been removed).
 
-| Content type      | `size`      |
-| ----------------- | ----------- |
-| Settings / config | `"default"` |
-| Lists / tables    | `"large"`   |
-| Full-screen views | `"full"`    |
+| Content type                                        | `size`                     |
+| --------------------------------------------------- | -------------------------- |
+| Settings, forms, and focused configuration          | `"small"` (or `"default"`) |
+| Lists, tables, and detail pages                     | `"default"`                |
+| Dense horizontal content (logs, editors, wide grid) | `"full"`                   |
 
 - If filters/search exist on a list page, align table actions with the filters (don't use `PageHeaderAside`/`PageSectionAside` for those actions).
 - If no filters exist, place actions in `PageHeaderAside` or `PageSectionAside`.
@@ -132,7 +132,7 @@ Every interactive control must work across **pointer, keyboard, and screen reade
 - **Icon-only buttons with `<Tooltip>`**: pair `aria-label` + `<Tooltip>` + `aria-describedby={undefined}` with the exact comment `// Tooltip repeats the label; screen readers would read it twice`. Use contextual row labels (``aria-label={`${item.name} actions`}``) instead of generic `"More options"`, and keep `aria-label` synced with dynamic toggle state.
 - **`<Switch>`**: give a static descriptive `aria-label` (e.g. `"Cron job active status"`), never a dynamic verb toggling `"Enable X"` / `"Disable X"` — screen readers already announce on/off state.
 - **Tooltips & disabled controls**: default `<TooltipContent side="bottom">`. `<TooltipTrigger asChild>` must wrap a focusable interactive element (never a `<span>`, `<div>`, or icon). Omit tooltips on enabled buttons with descriptive labels; use `ButtonTooltip` (sets `focusableWhenDisabled`) or `DropdownMenuItemTooltip` for disabled controls needing explanation.
-- **Focus & dialog parity**: pair `group-hover:opacity-100` controls with `group-focus-visible:opacity-100`; restore focus to the trigger button (or `DropdownMenuTrigger`) when closing state-controlled dialogs; include `DialogTitle`/`SheetTitle` and `DialogDescription` when descriptive copy exists (never pass `aria-describedby={undefined}` on `DialogContent` to silence warnings).
+- **Focus & dialog parity**: pair `group-hover:opacity-100` controls inside non-focusable `group` rows with `group-focus-within:opacity-100` and/or `focus-visible:opacity-100` (plus `data-[state=open]:opacity-100` for menu/popover triggers; `group-focus-visible:opacity-100` only works when the `group` ancestor itself is focusable, such as a `<button>` or `<Link>`); restore focus to the trigger button (or `DropdownMenuTrigger`) when closing state-controlled dialogs; include `DialogTitle`/`SheetTitle` and `DialogDescription` when descriptive copy exists (never pass `aria-describedby={undefined}` on `DialogContent` to silence warnings).
 - **Screen-reader & i18n markup**: omit redundant `sr-only` when visible text or `aria-label` already conveys it; keep `sr-only` inside a `relative` ancestor (so `position: absolute` doesn't break scroll containers) and never inside `hidden`. Add `translate="no"` on monetary/cost values.
 
 ## Copy

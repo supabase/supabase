@@ -50,7 +50,7 @@ import { HttpResponse } from 'msw'
 
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 
-type OrganizationResponse = components['schemas']['OrganizationResponse']
+type OrganizationResponse = components['schemas']['OrganizationResponse_Output']
 
 addAPIMock({
   method: 'get',

@@ -11,8 +11,8 @@ description: React Query conventions for data fetching in Supabase Studio. Use w
 
 Follow the patterns in `apps/studio/data/`. Reference examples:
 
-- Query options: `apps/studio/data/table-editor/table-editor-query.ts`
-- Mutation hook: `apps/studio/data/edge-functions/edge-functions-update-mutation.ts`
+- Query options: `apps/studio/data/storage/bucket-lifecycle-query.ts` (plain) and `apps/studio/data/jwt-signing-keys/jwt-signing-keys-query.ts` (`grantedQueryOptions`)
+- Mutation hook: `apps/studio/data/storage/versioning/archived-object-restore-mutation.ts`
 - Keys: `apps/studio/data/edge-functions/keys.ts`
 
 ## Folder Boundaries
@@ -52,8 +52,8 @@ Use `queryOptions` from `@tanstack/react-query` so one definition works for both
 - **Parent `isPending` trap**: when gating on a negated value derived from another async query (e.g. `enabled: !isHighAvailability`), also gate on `!isParentPending` (`enabled: !isPending && !isHighAvailability`) so it does not fire while the parent query is unsettled.
 - Default optional opt-in enable flags to `false` (safe-by-default), never `true`.
 - Match query params (such as `limit`) across sibling consumers so they share one cache entry.
-- **Polling & retries**: use a conservative `refetchInterval` (e.g. `5_000`ms, never `1_000`ms), back off on all `error.code >= 400`, and retry transient error classes (`error.code === 429 || error.code >= 500`) rather than individual status codes.
-- Don't add extra params to `xQueryOptions` — callers override by spreading `{ ...xQueryOptions(vars), enabled: true }` (except grant-gated queries below).
+- **Custom polling & retries**: `apps/studio/data/query-client.ts` already skips 4xx (except 429) and retries 429/5xx globally. When writing custom `refetchInterval` or `retry` overrides, use a conservative interval (e.g. `5_000`ms, never `1_000`ms), back off on all `error.code >= 400`, and retry transient error classes (`error.code === 429 || error.code >= 500`) rather than individual status codes.
+- **Caller overrides & `enabled`**: spread non-`enabled` options (`{ ...xQueryOptions(vars), select, refetchInterval }`) freely. Never override `enabled` directly (e.g. `{ ...xQueryOptions(vars), enabled: isOpen }`) — that clobbers the factory's `IS_PLATFORM` / required-variable gate. Instead, preserve the factory gate (`const opts = xQueryOptions(vars); useQuery({ ...opts, enabled: opts.enabled !== false && isOpen })`) or accept an optional 2nd `{ enabled = true }` arg in the factory and AND it with the factory's gates (except grant-gated queries below, which always take caller options as the 2nd arg).
 
 ```ts
 import { queryOptions } from '@tanstack/react-query'
@@ -79,7 +79,7 @@ async function getX({ projectRef }: XVariables, signal?: AbortSignal) {
 export type XData = Awaited<ReturnType<typeof getX>>
 
 export const xQueryOptions = ({ projectRef }: XVariables) =>
-  queryOptions({
+  queryOptions<XData, XError>({
     queryKey: xKeys.list(projectRef),
     queryFn: ({ signal }) => getX({ projectRef }, signal),
     enabled: IS_PLATFORM && typeof projectRef !== 'undefined',
@@ -117,9 +117,11 @@ useQuery(xQueryOptions({ projectRef, grant: xGrant.grant }, { select, enabled: o
 // Component
 const { data, isPending, isError } = useQuery(xQueryOptions({ projectRef: project?.ref }))
 
-// Imperative (callbacks / outside React)
+// Imperative (callbacks / outside React) — fetchQuery ignores `enabled`, so guard required vars first
 const queryClient = useQueryClient()
-const data = await queryClient.fetchQuery(xQueryOptions({ id, projectRef: project?.ref }))
+if (project?.ref) {
+  const data = await queryClient.fetchQuery(xQueryOptions({ projectRef: project.ref }))
+}
 ```
 
 - Use React Query v5 flags (`isPending` for initial load, `isFetching` for background refetches) and render states in order: pending → error → success.
@@ -130,13 +132,13 @@ const data = await queryClient.fetchQuery(xQueryOptions({ id, projectRef: projec
 
 ## Mutation Hook
 
-- Export a `Variables` type (`projectRef`, identifiers, `payload`), implement a private `updateX(vars)` function with variable validation and `handleError`, and wrap in `useXMutation()` accepting `Omit<UseMutationOptions<...>, 'mutationFn'>`.
+- Export a `Variables` type (`projectRef`, identifiers, `payload`), implement a private `updateX(vars)` function with variable validation and `handleError`, and wrap in `useXMutation()` accepting `Omit<UseMutationOptions<...>, 'mutationFn'>` (forwarding all 4 TanStack v5 callback args; existing hooks using `UseCustomMutationOptions` from `@/types` use a 3-arg callback contract).
 - Don't destructure `onSuccess` unless adding custom `onSuccess` logic — otherwise caller `onSuccess` callbacks are silently swallowed (let `...options` forward it).
 - In `onSuccess`, `await Promise.all([...])` to invalidate every view staled by the mutation via key factories, without wiping freshly prefetched keys or unrelated user/resource scopes.
 - **Single-layer error toasts**: default to `toast.error(...)` only when `onError === undefined`; if callers handle errors inline or imperatively via `mutateAsync` + `catch`, pass a custom `onError` (or omit the default toast when all callers handle errors themselves) to avoid duplicate toasts.
 
 ```ts
-import { useMutation, UseMutationOptions, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient, type UseMutationOptions } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 import { xKeys } from './keys'
@@ -149,20 +151,20 @@ export const useXUpdateMutation = ({
   ...options
 }: Omit<UseMutationOptions<XData, XError, XUpdateVariables>, 'mutationFn'> = {}) => {
   const queryClient = useQueryClient()
-  return useMutation({
+  return useMutation<XData, XError, XUpdateVariables>({
     mutationFn: updateX,
-    async onSuccess(data, variables, context) {
+    async onSuccess(data, variables, context, mutationContext) {
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: xKeys.detail(variables.projectRef, variables.slug),
         }),
         queryClient.invalidateQueries({ queryKey: xKeys.list(variables.projectRef) }),
       ])
-      await onSuccess?.(data, variables, context)
+      await onSuccess?.(data, variables, context, mutationContext)
     },
-    async onError(error, variables, context) {
+    async onError(error, variables, context, mutationContext) {
       if (onError === undefined) toast.error(`Failed to update: ${error.message}`)
-      else onError(error, variables, context)
+      else onError(error, variables, context, mutationContext)
     },
     ...options,
   })

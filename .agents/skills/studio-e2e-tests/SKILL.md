@@ -13,17 +13,20 @@ journeys or platform vs self-hosted differences that unit/MSW tests cannot prove
 
 ## Running Tests
 
-Always run from `e2e/studio`:
+Always run from `e2e/studio` (omit `--` so pnpm 12 forwards flags directly to
+Playwright):
 
 ```bash
-cd e2e/studio && pnpm run e2e                                  # full suite (auto-starts local containers, 3 workers)
-cd e2e/studio && pnpm run e2e -- features/cron-jobs.spec.ts    # single file
-cd e2e/studio && pnpm run e2e -- --grep "test name pattern"    # grep filter
-cd e2e/studio && pnpm run e2e -- --ui                          # interactive UI mode
+cd e2e/studio && pnpm run e2e                               # full suite (auto-starts local containers, 3 workers)
+cd e2e/studio && pnpm run e2e features/cron-jobs.spec.ts    # single file
+cd e2e/studio && pnpm run e2e --grep "test name pattern"    # grep filter
+cd e2e/studio && pnpm run e2e:ui                            # interactive UI mode
 ```
 
-Self-hosted mode (`IS_PLATFORM=false`) auto-starts local Supabase containers via
-Playwright's web server config — no manual setup needed.
+Self-hosted mode (`IS_PLATFORM=false`, `CI` unset) auto-starts local Supabase
+containers via Playwright's web server config once browsers are installed
+(`cd e2e/studio && pnpm exec playwright install`), provided nothing is already
+listening on port `8082`.
 
 ## Fixtures & File Setup
 
@@ -70,24 +73,21 @@ a waiter after `.click()` or `.goto()` is the primary cause of E2E flakes:
 
 ```ts
 import { toUrl } from '../utils/to-url.js'
-import {
-  createApiResponseWaiter,
-  waitForApiResponse,
-  waitForGridDataToLoad,
-  waitForTableToLoad,
-} from '../utils/wait-for-response.js'
+import { waitForApiResponse, waitForTableToLoad } from '../utils/wait-for-response.js'
 import { waitForApiResponseWithTimeout } from '../utils/wait-for-response-with-timeout.js'
 
-// ✅ Waiter registered before action
+// ✅ Single waiter registered before action
 const createPromise = waitForApiResponse(page, 'pg-meta', ref, 'query?key=table-create')
 await page.getByRole('button', { name: 'Save' }).click()
 await createPromise
 
-// ✅ Multiple requests from one action
+// ✅ Multiple requests from one action — register BOTH waiters before clicking
+const savePromise = waitForApiResponse(page, 'pg-meta', ref, 'query?key=table-create')
 const tablesPromise = waitForApiResponseWithTimeout(page, (r) =>
   r.url().includes('tables?include_columns=true')
 )
-await Promise.all([createPromise, tablesPromise])
+await page.getByRole('button', { name: 'Save' }).click()
+await Promise.all([savePromise, tablesPromise])
 
 // ✅ Navigation
 const loadPromise = waitForTableToLoad(page, ref)
@@ -122,13 +122,17 @@ await loadPromise
 ## Cleanup
 
 Prefer `withSetupCleanup` with `await using` so cleanup always runs on both pass
-and failure:
+and failure **once `setup` resolves** (keep `setup` atomic or handle
+partial-setup cleanup inside `setup` — if `setup` throws mid-way, the disposable
+is never registered):
 
 ```ts
+import { createBucket, deleteBucket } from '../utils/storage/index.js'
+
 await using _ = await withSetupCleanup(
-  () => createBucketViaApi(ref, bucketName),
+  () => createBucket(bucketName),
   async () => {
-    await deleteBucketViaApi(ref, bucketName)
+    await deleteBucket(bucketName)
   }
 )
 ```
@@ -145,9 +149,12 @@ CI starts from a **blank database** (fresh containers, extensions like `pg_cron`
 disabled by default), whereas `pnpm dev:studio-local` may hold leftover tables
 or enabled extensions from previous runs.
 
-1. Reproduce CI failures with a cold-start run:
-   `cd e2e/studio && pnpm run e2e -- features/<file>.spec.ts` (resets the DB
-   just like CI).
+1. Reproduce CI failures with a true cold-start run: `playwright.config.ts` sets
+   `reuseExistingServer: true`, so **stop any Studio server already listening on
+   port `8082` first** (and keep `IS_PLATFORM=false` and `CI` unset) before
+   running `cd e2e/studio && pnpm run e2e features/<file>.spec.ts` so Playwright
+   runs `e2e:setup:selfhosted` and resets the DB — or run `pnpm e2e:setup:cli`
+   from the repo root to wipe and restart the local stack explicitly.
 2. Inspect `e2e/studio/test-results/` error context, traces
    (`pnpm exec playwright show-trace <trace.zip>`), or HTML reports
    (`pnpm exec playwright show-report`).

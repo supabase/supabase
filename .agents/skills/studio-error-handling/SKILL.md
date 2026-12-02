@@ -16,7 +16,7 @@ Full architecture, SQLSTATE predicates, and mapping walkthrough: `apps/studio/co
 handleError() → throws tagged StudioError → React Query catches → ErrorMatcher / AlertError renders UI
 ```
 
-- **Tagged errors**: `handleError` (`data/fetchers.ts`) throws Effect `Data.TaggedError` instances (`_tag`, `fault: user | platform | third_party | studio`, `reason`, `classifiedBy: rule | default`, `retryable`, `service`, plus legacy `message`, `code`, `requestId`, …). Check with `isStudioError(e)` from `lib/errors/studio-errors`, never `instanceof`; `StudioError` is a union type only.
+- **Tagged errors**: `handleError` (`@/data/fetchers`) throws Effect `Data.TaggedError` instances (`_tag`, `fault: user | platform | third_party | studio`, `reason`, `classifiedBy: rule | default`, `retryable`, `service`, plus legacy `message`, `code`, `requestId`, …). Check with `isStudioError(e)` from `@/lib/errors/studio-errors`, never `instanceof`; `StudioError` is a union type only.
 - **API vs non-API classifiers** (`data/error-classification.ts`): `classifyResponseError({ message, code })` is for HTTP API responses only (`ERROR_PATTERNS` win, else 5xx `PlatformError`, 4xx `UnclassifiedApiError`, no status `UnexpectedError` — never pass a made-up status). `classifyError(e)` handles everything else (tagged passes through, `AbortError` → `RequestAborted`, browser fetch failure → `NetworkUnreachable`, else `UnexpectedError`). Successful JSON `GET`s still empty after recovery reject from the fetch layer as `MalformedResponseError` (`normalizeEmptyBodyResponse`) without hitting `handleError`.
 - **SQL errors**: `executeSql` runs pg-meta errors through `classifySqlResponseError`: user/AI SQL becomes `UserSqlError` (never sent to Sentry); Studio SQL becomes `StudioSqlError` (redacted message, static `queryName` required; marked `fault: 'user'`, `reason: 'user_input'` when `isUserFaultSqlState` accepts the SQLSTATE via composable `isUserFaultForValues` / `isUserFaultForSql` in `data/error-classification.ts`).
 - **Privacy & Sentry sampling**: the class decides privacy (`UserSqlError` never sent, `StudioSqlError` redacted), while `ERROR_ROUTING` (`lib/errors/error-routing.ts`) maps every tag + fault to `{ sentrySampleRate }` (`SAMPLE_NEVER` / `SAMPLE_USER_FAULT` / `SAMPLE_OTHER` / `SAMPLE_OWNED` / `SAMPLE_ALWAYS`, looked up via `getErrorRouting`). `reportStudioError` tags `sample_rate` (enforced in `beforeSend`) and sets `errorEventId`.
@@ -24,24 +24,24 @@ handleError() → throws tagged StudioError → React Query catches → ErrorMat
 
 ## Key files
 
-| File                                  | Purpose                                                                          |
-| ------------------------------------- | -------------------------------------------------------------------------------- |
-| `data/error-patterns.ts`              | `{ pattern, ErrorClass }` rules — regex lives here, never in UI components       |
-| `lib/errors/studio-errors.ts`         | Tagged error classes, `StudioError` union type, `isStudioError`                  |
-| `data/error-classification.ts`        | `classifyResponseError`, `classifyError`, `classifySqlResponseError`, predicates |
-| `lib/errors/error-routing.ts`         | `ERROR_ROUTING` table per tag and fault, `getErrorRouting`                       |
-| `ErrorMatcher.tsx`                    | Looks up error class in `error-mappings.tsx` and renders troubleshooting UI      |
-| `error-mappings.tsx`                  | `Map<ErrorClass, { id, Troubleshooting: ComponentType }>`                        |
-| `errorMappings/ConnectionTimeout.tsx` | Reference troubleshooting component                                              |
-| `TroubleshootingSections.tsx`         | Reusable accordion section components                                            |
-| `TroubleshootingAccordion.tsx`        | Accordion wrapper with telemetry                                                 |
+| File                                                                                  | Purpose                                                                                          |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `apps/studio/data/error-patterns.ts`                                                  | `ERROR_PATTERN_MAP` (`Map<ErrorConstructor, RegExp>`) — regex lives here, never in UI components |
+| `apps/studio/lib/errors/studio-errors.ts`                                             | Tagged error classes, `StudioError` union type, `isStudioError`                                  |
+| `apps/studio/data/error-classification.ts`                                            | `classifyResponseError`, `classifyError`, `classifySqlResponseError`, predicates                 |
+| `apps/studio/lib/errors/error-routing.ts`                                             | `ERROR_ROUTING` table per tag and fault, `getErrorRouting`                                       |
+| `apps/studio/components/interfaces/ErrorHandling/ErrorMatcher.tsx`                    | Looks up error class in `error-mappings.tsx` and renders troubleshooting UI                      |
+| `apps/studio/components/interfaces/ErrorHandling/error-mappings.tsx`                  | `Map<ErrorConstructor, ErrorMapping>` (`{ id, Troubleshooting }`)                                |
+| `apps/studio/components/interfaces/ErrorHandling/errorMappings/ConnectionTimeout.tsx` | Reference troubleshooting component (including AI Assistant debug button wiring)                 |
+| `apps/studio/components/interfaces/ErrorHandling/TroubleshootingSections.tsx`         | Reusable accordion section components                                                            |
+| `apps/studio/components/interfaces/ErrorHandling/TroubleshootingAccordion.tsx`        | Accordion wrapper with telemetry                                                                 |
 
 ## Which component
 
 | Situation                                                                    | Use                                                                                                                      |
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Query failed and page/section cannot render its data (default across Studio) | `AlertError` from `components/ui/AlertError`                                                                             |
-| Error may be a classified class with troubleshooting steps (e.g. timeout)    | `ErrorMatcher` from `components/interfaces/ErrorHandling/ErrorMatcher` — pass `fallback` for unclassified errors         |
+| Query failed and page/section cannot render its data (default across Studio) | `AlertError` from `@/components/ui/AlertError`                                                                           |
+| Error may be a classified class with troubleshooting steps (e.g. timeout)    | `ErrorMatcher` from `@/components/interfaces/ErrorHandling/ErrorMatcher` — pass `fallback` for unclassified errors       |
 | Mutation failed                                                              | The mutation hook's default `onError` toast (`toast.error` from `sonner`) — don't render an alert (see `studio-queries`) |
 
 ### `AlertError` (default)
@@ -73,5 +73,5 @@ Reach for `ErrorMatcher` when adding dedicated troubleshooting steps for a class
 
 - Do not pass `error.message` to `ErrorMatcher`, put regex in `error-mappings.tsx`, or use `Object.assign` to stamp `_tag` (add a tagged class + pattern in `data/error-patterns.ts`).
 - Do not pass a raw support URL (use `supportFormParams={{ projectRef }}`), put page titles inside error mappings, or add callback props (`onDebugWithAI`, `onRestartProject`) to troubleshooting components (use hooks inside them).
-- Do not assume caught `unknown` rejections are `Error` instances (external/WASM libraries can reject with non-Errors) — use `getErrorMessage` from `lib/get-error-message`.
+- Do not assume caught `unknown` rejections are `Error` instances (external/WASM libraries can reject with non-Errors) — use `getErrorMessage` from `@/lib/get-error-message`.
 - Handle an error's user-facing side effect (toast or inline alert) in a **single layer** — do not toast and also rethrow to a caller that surfaces errors (or leave an unhandled rejection).

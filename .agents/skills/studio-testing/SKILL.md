@@ -169,14 +169,17 @@ For Playwright journeys, read [studio-e2e-tests](../studio-e2e-tests/SKILL.md).
 
 ## 6. Verify & References
 
-Run relevant existing and new tests with retries disabled (`pnpm --filter studio test -- <path>`),
-even when no new test was added for a code change, and run typecheck/formatting
-separately (Vitest does not prove TypeScript correctness).
+Run relevant existing and new tests with retries disabled
+(`pnpm --filter studio test --retry=0 <path>`, or
+`pnpm --filter studio exec vitest run --retry=0 <path>` to skip coverage — omit
+`--` so pnpm 12 forwards flags to Vitest), even when no new test was added for a
+code change, and run typecheck/formatting separately (Vitest does not prove
+TypeScript correctness).
 
 | What                           | Where                                                                                                                                                    |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | MSW template & gotchas         | [references/msw-component-tests.md](references/msw-component-tests.md)                                                                                   |
-| Pure logic exemplars           | `apps/studio/components/interfaces/EdgeFunctions/EdgeFunctions.eszip.test.ts`, `apps/studio/tests/components/Grid/Grid.utils.test.ts`                    |
+| Pure logic exemplars           | `apps/studio/components/interfaces/EdgeFunctions/EdgeFunctions.eszip.test.ts`, `apps/studio/tests/components/Billing/TaxID.utils.test.ts`                |
 | MSW & partial-failure tests    | `apps/studio/components/interfaces/APIKeys/CreateNewAPIKeysButton.platform.test.tsx`, `apps/studio/components/interfaces/Reports/MetricOptions.test.tsx` |
 | Fake timers (polling/debounce) | `apps/studio/components/layouts/ProjectLayout/RestoringState.test.tsx`, `apps/studio/hooks/misc/__tests__/useTableEditorFiltersSort.navigation.test.tsx` |
 | Scoped listbox queries         | `apps/studio/tests/routes/new/$slug.test.tsx`, `apps/studio/components/interfaces/Account/AccessTokens/Scoped/Form/ResourceAccessStep.test.tsx`          |

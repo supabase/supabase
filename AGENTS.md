@@ -13,7 +13,7 @@ pnpm 12 + Turborepo monorepo. Requires Node 26 (see `.nvmrc`).
 | `apps/ui-library`        | shadcn-style registry site for Supabase UI blocks (port 3004)                                                      |
 | `apps/lite-studio`       | Lightweight Studio — React Router 7 + Vite + Tailwind v4                                                           |
 | `apps/kb`                | Knowledge base — Astro — has its own `apps/kb/AGENTS.md`                                                           |
-| `apps/learn`             | Courses site — Next.js + Contentlayer (port 3007), early stage                                                     |
+| `apps/learn`             | Courses site — Next.js + Velite (port 3007), early stage                                                           |
 | `packages/ui`            | Shared UI components (shadcn/ui based) — `import { Button } from 'ui'`                                             |
 | `packages/ui-patterns`   | Composite components — subpath imports, e.g. `ui-patterns/AssistantChat`                                           |
 | `packages/common`        | Shared utils, telemetry constants, feature flags                                                                   |
@@ -35,14 +35,14 @@ pnpm e2e                     # Studio E2E tests (playwright)
 pnpm build --filter=studio   # build Studio
 pnpm lint --filter=studio    # lint Studio
 pnpm typecheck               # typecheck all packages
-pnpm format                  # oxfmt write (check: pnpm format:check)
+pnpm format                  # oxfmt write for {apps,packages,blocks,i18n} (check: pnpm format:check; other paths: pnpm exec oxfmt --check <paths>)
 pnpm generate:types          # local DB types → supabase/functions/common/database-types.ts
 pnpm api:codegen             # platform Management API types → packages/api-types
 ```
 
 ## CI & Generated Files
 
-Every PR runs typecheck, lint, `oxfmt`, and typos checks, plus path-filtered test/build workflows, the Studio lint ratchet (warning counts cannot increase), and Tailwind token rules (`shadcn/*`).
+Every PR runs typecheck, lint, `oxfmt`, and typos checks, plus path-filtered test/build workflows, lint ratchets (warning counts cannot increase), and Tailwind token rules (`shadcn/*`).
 
 Never hand-edit generated files: `packages/api-types/types/**`, `**/routeTree.gen.ts`, `**/__generated__/**`, `apps/docs/features/docs/generated/**`, `apps/www/.generated/**`, `supabase/functions/common/database-types.ts`, `apps/docs/content/_partials/access-control/scoped_pat_*.mdx` (`make -C apps/docs/spec generate.partials.access-control`).
 

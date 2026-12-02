@@ -45,7 +45,7 @@ Inspect changed tests and nearby coverage for duplicates, assertions that cannot
 
 ## Verification evidence
 
-Choose formatting, lint, typecheck, build, and test commands from the affected package's actual scripts and CI configuration. Check changed files with the repository's formatter (`pnpm format:check`, powered by oxfmt). Do not assume an unscoped root `tsc` validates every package. Record commands, scope, and outcomes; distinguish checks run personally from CI results and author claims.
+Choose formatting, lint, typecheck, build, and test commands from the affected package's actual scripts and CI configuration. Check changed files with the repository's formatter (`pnpm format:check`, powered by oxfmt, which covers `{apps,packages,blocks,i18n}/**/*.{js,jsx,ts,tsx,css,md,mdx,json}`); for changed files outside that glob (such as `.agents/**`, `e2e/**`, `.github/**`, or root files), run `pnpm exec oxfmt --check <paths...>` explicitly. Do not assume an unscoped root `tsc` validates every package. Record commands, scope, and outcomes; distinguish checks run personally from CI results and author claims.
 
 In readiness mode for executable behavior:
 
