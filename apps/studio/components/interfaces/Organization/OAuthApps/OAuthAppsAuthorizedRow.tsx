@@ -16,6 +16,7 @@ import {
 import { OAuthAppsGrantDetailsSheet } from './OAuthAppsGrantDetailsSheet'
 import { OAuthAppsRevokeDialogContent } from './OAuthAppsRevokeDialogContent'
 import { OAuthApproval, OAuthApprovalTarget } from '@/data/oauth-apps/oauth-apps-approvals-query'
+import { getOAuthDatabaseTokenAccess } from '@/data/oauth-apps/types'
 
 export interface OAuthAppsAuthorizedRowProps {
   approval: OAuthApproval
@@ -34,6 +35,8 @@ export const OAuthAppsAuthorizedRow = ({
   const AccessRoot = dialogContent === 'revoke' ? AlertDialog : Sheet
   const menuTriggerRef = useRef<HTMLButtonElement | null>(null)
   const returnFocusRef = useRef<HTMLButtonElement | null>(null)
+
+  const databaseAccess = getOAuthDatabaseTokenAccess(approval.attributes.org_grant?.approved_scopes)
 
   const handleCloseAccess = (revoked: boolean) => {
     setDialogContent(null)
@@ -100,7 +103,14 @@ export const OAuthAppsAuthorizedRow = ({
           </button>
         </div>
       </TableCell>
-      <TableCell>{getGrantTargetLabel(approval.attributes.target)}</TableCell>
+      <TableCell>
+        {getGrantTargetLabel(approval.attributes.target)}
+        {databaseAccess && (
+          <p className="text-sm text-warning">
+            {`Direct database access · ${databaseAccess === 'write' ? 'Read and write' : 'Read only'}`}
+          </p>
+        )}
+      </TableCell>
       <TableCell className="text-right">
         <AccessRoot
           open={dialogContent !== null}
