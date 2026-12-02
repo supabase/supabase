@@ -79,6 +79,7 @@ jobs:
             apps/docs/content/guides
             apps/docs/content/_partials
             apps/docs/scripts/federated-content/sources
+            apps/docs/lib/redirects
 
       - name: Use Node.js
         if: github.event_name == 'workflow_dispatch' || steps.changes.outputs.docs == 'true'
@@ -240,7 +241,7 @@ jobs:
       - name: Run docs E2E
         if: steps.base-url.outputs.should_test == 'true'
         working-directory: e2e/docs
-        # Accessibility scans are slow, so CI runs skip them.
+        # Accessibility scans are slow, so they run daily in docs-a11y-scan.yml instead.
         run: pnpm run e2e:docs --grep-invert @a11y
         env:
           PLAYWRIGHT_BASE_URL: ${{ steps.base-url.outputs.url }}

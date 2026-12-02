@@ -269,7 +269,6 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
             icon: 'reference-kotlin',
             href: '/reference/kotlin' as `/${string}`,
             level: 'reference_kotlin',
-            community: true,
             enabled: sdkKotlinEnabled,
           },
         ],
@@ -829,6 +828,14 @@ export const auth: NavMenuConstant = {
           name: 'Anonymous Sign-Ins',
           url: '/guides/auth/auth-anonymous',
           enabled: allAuthProvidersEnabled,
+          items: [
+            { name: 'Overview', url: '/guides/auth/auth-anonymous' },
+            { name: 'Convert an anonymous user', url: '/guides/auth/auth-anonymous/convert' },
+            {
+              name: 'Restrict anonymous user access',
+              url: '/guides/auth/auth-anonymous/access-control',
+            },
+          ],
         },
         {
           name: 'Web3 (Ethereum or Solana)',
@@ -2030,6 +2037,10 @@ export const realtime: NavMenuConstant = {
           name: 'Postgres Changes',
           url: '/guides/realtime/postgres-changes' as `/${string}`,
         },
+        {
+          name: 'Postgres Changes filters',
+          url: '/guides/realtime/postgres-changes-filters' as `/${string}`,
+        },
         { name: 'Settings', url: '/guides/realtime/settings' },
       ],
     },
@@ -2894,8 +2905,8 @@ export const platform: NavMenuConstant = {
           url: '/guides/platform/network-restrictions' as `/${string}`,
         },
         {
-          name: 'Temporary Access',
-          url: '/guides/platform/temporary-access' as `/${string}`,
+          name: 'Database token access',
+          url: '/guides/platform/token-access' as `/${string}`,
         },
         {
           name: 'Map team members to Postgres roles',
@@ -3392,6 +3403,22 @@ export const integrations: NavMenuConstant = {
             {
               name: 'OAuth scopes',
               url: '/guides/integrations/build-a-supabase-oauth-integration/oauth-scopes',
+            },
+            {
+              name: 'Scoped access',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/scoped-access',
+            },
+            {
+              name: 'Update your app',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/update-for-scoped-access',
+            },
+            {
+              name: 'Test on staging',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/test-scoped-access',
+            },
+            {
+              name: 'Manage app access',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access',
             },
           ],
         },
