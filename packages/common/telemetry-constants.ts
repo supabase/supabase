@@ -5240,18 +5240,18 @@ export interface AccountRecoveryReminderExposedEvent {
  */
 export interface AccountRecoveryActionClickedEvent {
   action: 'account_recovery_action_clicked'
-  properties: { actionType: 'generate_codes' | 'regenerate_codes' | 'add_factor' }
+  properties: { actionType: 'generate_codes' | 'regenerate_codes' | 'add_factor' | 'set_password' }
   groups: TelemetryGroups
 }
 
 /**
  * @group Events
- * @source User saves recovery codes or verifies another authenticator
+ * @source User saves recovery codes, verifies another authenticator, or adds a password
  * @page /organizations, /org/*, /project/*, /new
  */
 export interface AccountRecoveryTaskCompletedEvent {
   action: 'account_recovery_task_completed'
-  properties: { taskType: 'recovery_codes' | 'authenticator' }
+  properties: { taskType: 'recovery_codes' | 'authenticator' | 'password' }
   groups: TelemetryGroups
 }
 

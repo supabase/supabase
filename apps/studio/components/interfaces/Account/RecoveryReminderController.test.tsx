@@ -242,6 +242,7 @@ describe('RecoveryReminderController', () => {
     'failed read',
     'pending read',
     'no gap',
+    'OAuth only',
     'route',
   ])('does not interrupt for %s', async (reason) => {
     if (reason === 'flags') mock.flagsLoaded = false
@@ -257,6 +258,13 @@ describe('RecoveryReminderController', () => {
     if (reason === 'pending read') mock.getStatus.mockReturnValue(new Promise(() => {}))
     if (reason === 'no gap')
       mock.getStatus.mockResolvedValue({ data: { remaining: 10 }, error: null })
+    if (reason === 'OAuth only') {
+      mock.getUser.mockResolvedValue({
+        data: { user: { identities: [{ provider: 'github' }], email: 'person@example.com' } },
+        error: null,
+      })
+      mock.listFactors.mockResolvedValue({ data: { all: [] }, error: null })
+    }
     const { client } = renderController(reason === 'route' ? '/account/security' : undefined)
     if (reason === 'pending read') await waitFor(() => expect(mock.getStatus).toHaveBeenCalled())
     else await settle(client)

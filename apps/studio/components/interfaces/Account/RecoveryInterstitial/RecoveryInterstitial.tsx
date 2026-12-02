@@ -9,6 +9,7 @@ import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import { GenerateRecoveryCodesModal } from '../TOTPFactors/GenerateRecoveryCodesModal'
 import { RegenerateRecoveryCodesModal } from '../TOTPFactors/RegenerateRecoveryCodesModal'
 import { AuthenticatorTask } from './AuthenticatorTask'
+import { PasswordTask } from './PasswordTask'
 import { getRecoveryGap, type RecoveryGap } from './RecoveryInterstitial.utils'
 import { RecoveryTaskRow } from './RecoveryTaskRow'
 import {
@@ -38,9 +39,10 @@ const LiveRecoveryReminder = ({ onDismiss }: { onDismiss: () => void }) => {
   const { hasLoaded, isConfigCatStale } = useFeatureFlags()
   const flagsReady = hasLoaded === true && !isConfigCatStale
   const isEnabled = useFlag('enableAuthRecoveryCodes')
-  const { findings, isPending, isFetching, isError, verifiedFactorCount } = useAccountRecovery({
-    enabled: flagsReady && isEnabled,
-  })
+  const { findings, email, isPending, isFetching, isError, verifiedFactorCount } =
+    useAccountRecovery({
+      enabled: flagsReady && isEnabled,
+    })
   const isLoading = !flagsReady || isPending || isFetching
   const isUnavailable = flagsReady && !isEnabled
   const gap = isError || !flagsReady || isPending || isUnavailable ? null : getRecoveryGap(findings)
@@ -61,10 +63,13 @@ const LiveRecoveryReminder = ({ onDismiss }: { onDismiss: () => void }) => {
         isLoading={isLoading}
         isUnavailable={isUnavailable}
         hasAuthenticatorTask={verifiedFactorCount === 1}
+        passwordEmail={
+          findings.some((finding) => finding.id === 'single-oauth-identity') ? email : undefined
+        }
         isError={isError}
         onAction={(actionType) => track('account_recovery_action_clicked', { actionType })}
         onTaskComplete={(taskType) => track('account_recovery_task_completed', { taskType })}
-        onExit={({ gap: activeGap, areCodesSaved, isFactorComplete }) => {
+        onExit={({ gap: activeGap, areCodesSaved, isFactorComplete, isPasswordComplete }) => {
           if (user?.id) {
             // Completed mutations can precede the refreshed status response.
             const remainingGap = getRemainingRecoveryGap({
@@ -78,7 +83,7 @@ const LiveRecoveryReminder = ({ onDismiss }: { onDismiss: () => void }) => {
             else clearRecoveryReminderSnooze(user.id)
           }
           track('account_recovery_reminder_closed', {
-            hasCompletedTask: areCodesSaved || isFactorComplete,
+            hasCompletedTask: areCodesSaved || isFactorComplete || isPasswordComplete,
           })
         }}
         onCodesComplete={() => {
@@ -99,6 +104,7 @@ export const RecoveryReminder = ({
   isError = false,
   isUnavailable = false,
   hasAuthenticatorTask = true,
+  passwordEmail,
   onCodesComplete,
   onFactorComplete,
   onAction,
@@ -111,16 +117,24 @@ export const RecoveryReminder = ({
   isError?: boolean
   isUnavailable?: boolean
   hasAuthenticatorTask?: boolean
+  passwordEmail?: string
   onCodesComplete?: () => void
   onFactorComplete?: () => void
-  onAction?: (action: 'generate_codes' | 'regenerate_codes' | 'add_factor') => void
-  onTaskComplete?: (task: 'recovery_codes' | 'authenticator') => void
-  onExit?: (state: { gap: RecoveryGap; areCodesSaved: boolean; isFactorComplete: boolean }) => void
+  onAction?: (action: 'generate_codes' | 'regenerate_codes' | 'add_factor' | 'set_password') => void
+  onTaskComplete?: (task: 'recovery_codes' | 'authenticator' | 'password') => void
+  onExit?: (state: {
+    gap: RecoveryGap
+    areCodesSaved: boolean
+    isFactorComplete: boolean
+    isPasswordComplete: boolean
+  }) => void
 }) => {
   const [startedGap, setStartedGap] = useState<RecoveryGap | null>(null)
   const [startedHasAuthenticatorTask, setStartedHasAuthenticatorTask] = useState<boolean | null>(
     null
   )
+  const [startedPasswordEmail, setStartedPasswordEmail] = useState<string | undefined>(undefined)
+  const [isPasswordComplete, setIsPasswordComplete] = useState(false)
   const [areCodesSaved, setAreCodesSaved] = useState(false)
   const [isFactorComplete, setIsFactorComplete] = useState(false)
   // Preserve all task dialogs and completed rows during background status updates.
@@ -167,6 +181,7 @@ export const RecoveryReminder = ({
   const isExhausted = activeGap === 'exhausted'
   const handleStart = () => {
     setStartedGap(activeGap)
+    setStartedPasswordEmail(startedPasswordEmail ?? passwordEmail)
     setStartedHasAuthenticatorTask(startedHasAuthenticatorTask ?? hasAuthenticatorTask)
   }
   const handleCodesSaved = () => {
@@ -185,6 +200,7 @@ export const RecoveryReminder = ({
     variant: 'primary' as const,
     size: 'tiny' as const,
   }
+  const activePasswordEmail = startedPasswordEmail ?? passwordEmail
   let codesTitle = isExhausted ? 'Recovery codes used up' : 'No recovery codes'
   if (areCodesSaved) codesTitle = 'Recovery codes saved'
 
@@ -236,23 +252,39 @@ export const RecoveryReminder = ({
             onRecoveryCodesSaved={handleCodesSaved}
           />
         )}
+        {activePasswordEmail && (
+          <PasswordTask
+            email={activePasswordEmail}
+            isComplete={isPasswordComplete}
+            onStart={() => {
+              handleStart()
+              onAction?.('set_password')
+            }}
+            onComplete={() => {
+              setIsPasswordComplete(true)
+              onTaskComplete?.('password')
+            }}
+          />
+        )}
       </div>
       <CardFooter className="justify-center px-6 py-5 border-t">
         <Button
           variant="text"
           size="tiny"
           onClick={() => {
-            onExit?.({ gap: activeGap, areCodesSaved, isFactorComplete })
+            onExit?.({ gap: activeGap, areCodesSaved, isFactorComplete, isPasswordComplete })
             onDismiss()
           }}
-          className={areCodesSaved || isFactorComplete ? '' : 'text-foreground-lighter'}
+          className={
+            areCodesSaved || isFactorComplete || isPasswordComplete ? '' : 'text-foreground-lighter'
+          }
           iconRight={
-            areCodesSaved || isFactorComplete ? (
+            areCodesSaved || isFactorComplete || isPasswordComplete ? (
               <ArrowRightIcon size={14} aria-hidden="true" />
             ) : undefined
           }
         >
-          {areCodesSaved || isFactorComplete ? 'Continue' : 'Skip for now'}
+          {areCodesSaved || isFactorComplete || isPasswordComplete ? 'Continue' : 'Skip for now'}
         </Button>
       </CardFooter>
     </InterstitialLayout>
