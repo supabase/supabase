@@ -145,12 +145,6 @@ export const useIsPlatformWebhooksEnabled = () => {
   return platformWebhooksEnabled && flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_PLATFORM_WEBHOOKS]
 }
 
-export const useIsJitDbAccessEnabled = () => {
-  const { flags } = useFeaturePreviewContext()
-  const jitDbAccessEnabled = useFlag('jitDbAccess')
-  return jitDbAccessEnabled && flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_JIT_DB_ACCESS]
-}
-
 /**
  * Whether the SQL Editor saves snippets only on request. True when the user
  * opted into the preview themselves *or* the `sqlEditorManualSaveForced` rollout

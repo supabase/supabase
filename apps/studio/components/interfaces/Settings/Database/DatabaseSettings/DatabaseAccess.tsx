@@ -8,12 +8,9 @@ import {
 } from 'ui-patterns/PageSection'
 
 import { ResetDbPassword } from './ResetDbPassword'
-import { useIsJitDbAccessEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { JitDbAccessConfiguration } from '@/components/interfaces/Settings/Database/JitDatabaseAccess/JitDbAccessConfiguration'
 
 export function DatabaseAccess() {
-  const isJitDbAccessEnabled = useIsJitDbAccessEnabled()
-
   return (
     <PageSection>
       <PageSectionMeta>
@@ -26,7 +23,7 @@ export function DatabaseAccess() {
       </PageSectionMeta>
       <PageSectionContent className="space-y-4">
         <ResetDbPassword />
-        {isJitDbAccessEnabled && <JitDbAccessConfiguration />}
+        <JitDbAccessConfiguration />
       </PageSectionContent>
     </PageSection>
   )

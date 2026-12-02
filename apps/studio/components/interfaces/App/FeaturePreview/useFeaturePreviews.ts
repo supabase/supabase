@@ -40,7 +40,6 @@ export type FeaturePreview = {
 export const useFeaturePreviews = (): FeaturePreview[] => {
   const isPipelineCreationWizardAvailable = useFlag('pipelineCreationWizard')
   const isPlatformWebhooksEnabled = useFlag('platformWebhooks')
-  const jitDbAccessEnabled = useFlag('jitDbAccess')
   const isExplorerEnabled = useFlag('explorer')
   const isStorageVersioningEnabled = useFlag('storageVersioningPrivateAlpha')
 
@@ -110,17 +109,6 @@ export const useFeaturePreviews = (): FeaturePreview[] => {
         getRoute: (ref?: string) => `/project/${ref}/settings/webhooks`,
       },
       {
-        key: LOCAL_STORAGE_KEYS.UI_PREVIEW_JIT_DB_ACCESS,
-        name: 'Database token access',
-        category: 'database',
-        discussionsUrl: undefined,
-        isNew: false,
-        isPlatformOnly: true,
-        isDefaultOptIn: false,
-        enabled: jitDbAccessEnabled,
-        getRoute: (ref?: string) => `/project/${ref}/database/settings`,
-      },
-      {
         key: LOCAL_STORAGE_KEYS.UI_PREVIEW_CLS,
         name: 'Column-level privileges',
         category: 'database',
@@ -163,7 +151,6 @@ export const useFeaturePreviews = (): FeaturePreview[] => {
     isPipelineCreationWizardAvailable,
     isSqlEditorManualSaveForced,
     isPlatformWebhooksEnabled,
-    jitDbAccessEnabled,
     isExplorerEnabled,
     isStorageVersioningEnabled,
   ])
