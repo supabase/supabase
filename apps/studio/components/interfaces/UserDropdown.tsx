@@ -88,7 +88,12 @@ export function UserDropdown({
           </ButtonTooltip>
         </DropdownMenuTrigger>
         {hasHolidayDecorations && !isLoading && (
-          <SantaHat className="absolute -left-1 -top-3 size-5 -rotate-12" />
+          // The trigger is a circle, so a hat on the square corner would hang
+          // in empty space. Sits on the curve at about 11 o'clock instead.
+          <SantaHat
+            className="absolute left-0.5 -top-2 size-5"
+            style={{ transform: 'rotate(-18deg)' }}
+          />
         )}
       </div>
 

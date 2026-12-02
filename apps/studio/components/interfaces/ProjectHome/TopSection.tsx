@@ -68,9 +68,7 @@ export const TopSection = () => {
                 {isLoading ? (
                   <ShimmeringLoader className="w-32 py-0 h-[33.6px]" />
                 ) : (
-                  <h1 data-snow-ledge className="text-3xl">
-                    {projectName}
-                  </h1>
+                  <h1 className="text-3xl">{projectName}</h1>
                 )}
                 {isOrioleDb && (
                   <Tooltip>
@@ -100,6 +98,7 @@ export const TopSection = () => {
         {IS_PLATFORM && (
           <div>
             <div
+              data-snow-ledge
               className={cn(
                 'w-full h-[400px] md:h-[500px] border border-muted rounded-md overflow-hidden flex flex-col relative'
               )}

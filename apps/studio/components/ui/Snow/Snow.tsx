@@ -9,6 +9,7 @@ import {
   createLedge,
   DRIFT_COLUMN_WIDTH,
   findLandingLedge,
+  getCornerInset,
   getFlakeCount,
   getFlakeX,
   GROUND_MAX_DRIFT,
@@ -28,7 +29,7 @@ const MAX_DEVICE_PIXEL_RATIO = 2
 const MAX_FRAME_SECONDS = 1 / 20
 
 /** Measuring more element edges than this per frame is not worth the layout cost. */
-const MAX_LEDGES = 12
+const MAX_LEDGES = 16
 
 /** Elements that opt in to collecting snow on their top edge. */
 const DEFAULT_LEDGE_SELECTOR = '[data-snow-ledge]'
@@ -98,8 +99,16 @@ export const Snow = ({ className, ledgeSelector = DEFAULT_LEDGE_SELECTOR }: Snow
 
       tracked = elements.flatMap((element) => {
         const rect = element.getBoundingClientRect()
-        if (rect.width < DRIFT_COLUMN_WIDTH) return []
-        return [{ element, ledge: createLedge(rect.left, rect.top, rect.width) }]
+
+        // Inset by the corner radius. Snow lying flat across a rounded corner
+        // reads as floating, because there is no edge under its ends.
+        const style = window.getComputedStyle(element)
+        const leftInset = getCornerInset(style.borderTopLeftRadius, rect.width)
+        const rightInset = getCornerInset(style.borderTopRightRadius, rect.width)
+        const width = rect.width - leftInset - rightInset
+
+        if (width < DRIFT_COLUMN_WIDTH) return []
+        return [{ element, ledge: createLedge(rect.left + leftInset, rect.top, width) }]
       })
 
       ledges = sortLedgesByHeight([ground, ...tracked.map((entry) => entry.ledge)])

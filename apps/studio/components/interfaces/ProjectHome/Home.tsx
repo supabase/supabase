@@ -142,7 +142,6 @@ export const ProjectHome = () => {
                       return (
                         <div
                           key={id}
-                          data-snow-ledge
                           className={cn(isComingUp && 'opacity-60 pointer-events-none')}
                         >
                           <SortableSection gripClassName={SORT_GRIP_CLASS} id={id}>
@@ -153,18 +152,15 @@ export const ProjectHome = () => {
                     }
                     if (id === 'connect' && showConnectSection) {
                       return (
-                        <div key={id} data-snow-ledge>
-                          <SortableSection gripClassName={SORT_GRIP_CLASS} id={id}>
-                            <ConnectSection />
-                          </SortableSection>
-                        </div>
+                        <SortableSection gripClassName={SORT_GRIP_CLASS} key={id} id={id}>
+                          <ConnectSection />
+                        </SortableSection>
                       )
                     }
                     if (id === 'issues') {
                       return (
                         <div
                           key={id}
-                          data-snow-ledge
                           className={cn(isComingUp && 'opacity-60 pointer-events-none')}
                         >
                           <SortableSection gripClassName={SORT_GRIP_CLASS} id={id}>
@@ -178,7 +174,6 @@ export const ProjectHome = () => {
                       return (
                         <div
                           key={id}
-                          data-snow-ledge
                           className={cn(isComingUp && 'opacity-60 pointer-events-none')}
                         >
                           <SortableSection gripClassName={SORT_GRIP_CLASS} id={id}>

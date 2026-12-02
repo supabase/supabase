@@ -225,6 +225,7 @@ export const ProjectConnectionPopover = ({ projectRef }: ProjectConnectionPopove
         <DropdownMenu open={open} onOpenChange={setOpen}>
           <DropdownMenuTrigger asChild>
             <Button
+              data-snow-ledge
               size="tiny"
               iconRight={
                 <ChevronDownIcon

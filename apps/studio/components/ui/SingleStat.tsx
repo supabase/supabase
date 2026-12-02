@@ -35,7 +35,10 @@ export const SingleStat = ({
     <div
       className={cn('group flex items-center gap-4 p-0 text-base justify-start min-w-0', className)}
     >
-      <div className="min-w-16 w-16 h-16 rounded-md bg-surface-75 group-hover:bg-muted border flex items-center justify-center">
+      <div
+        data-snow-ledge
+        className="min-w-16 w-16 h-16 rounded-md bg-surface-75 group-hover:bg-muted border flex items-center justify-center"
+      >
         {icon}
       </div>
       <div className="min-w-0 flex-1">

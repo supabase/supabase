@@ -212,3 +212,18 @@ export function getMaxDepth(ledge: Ledge): number {
 export function sortLedgesByHeight(ledges: Ledge[]): Ledge[] {
   return ledges.sort((a, b) => a.top - b.top)
 }
+
+/**
+ * Corner radius of a ledge edge, in pixels, from a computed style value.
+ *
+ * Snow lying flat across a rounded corner reads as floating, because there is
+ * no edge under its ends — so a drift is inset by this much at each side.
+ * Capped at half the edge, so a pill or a circle cannot inset past its middle.
+ */
+export function getCornerInset(value: string, edgeWidth: number): number {
+  const parsed = Number.parseFloat(value)
+  if (!Number.isFinite(parsed)) return 0
+
+  const pixels = value.trim().endsWith('%') ? (parsed / 100) * edgeWidth : parsed
+  return clamp(pixels, 0, edgeWidth / 2)
+}

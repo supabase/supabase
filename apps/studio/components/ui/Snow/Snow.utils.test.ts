@@ -6,6 +6,7 @@ import {
   createLedge,
   DRIFT_COLUMN_WIDTH,
   findLandingLedge,
+  getCornerInset,
   getDriftColumnCount,
   getFlakeCount,
   getFlakeX,
@@ -232,5 +233,29 @@ describe('the starting dusting', () => {
     const before = getLedgeDepth(ledge, DRIFT_COLUMN_WIDTH * 2)
     settleOnLedge(ledge, DRIFT_COLUMN_WIDTH * 2)
     expect(getLedgeDepth(ledge, DRIFT_COLUMN_WIDTH * 2)).toBeGreaterThan(before)
+  })
+})
+
+describe('getCornerInset', () => {
+  it('reads a pixel radius', () => {
+    expect(getCornerInset('6px', 100)).toBe(6)
+  })
+
+  it('resolves a percentage against the edge', () => {
+    expect(getCornerInset('10%', 200)).toBe(20)
+  })
+
+  it('caps at half the edge, so a pill does not inset past its middle', () => {
+    expect(getCornerInset('9999px', 64)).toBe(32)
+    expect(getCornerInset('50%', 64)).toBe(32)
+  })
+
+  it('treats a missing or unparseable radius as square', () => {
+    expect(getCornerInset('', 100)).toBe(0)
+    expect(getCornerInset('auto', 100)).toBe(0)
+  })
+
+  it('never returns a negative inset', () => {
+    expect(getCornerInset('-10px', 100)).toBe(0)
   })
 })

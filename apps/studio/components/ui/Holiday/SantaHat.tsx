@@ -1,10 +1,12 @@
 /* eslint-disable shadcn/no-raw-colors -- A Santa hat is red and white in both
    themes. These are costume colors, not theme colors, and mapping them onto
    semantic tokens would make the hat change color with the brand. */
+import type { CSSProperties } from 'react'
 import { cn } from 'ui'
 
 interface SantaHatProps {
   className?: string
+  style?: CSSProperties
 }
 
 /**
@@ -14,9 +16,10 @@ interface SantaHatProps {
  * callers to remember. The white brim and pom carry a faint outline because
  * they would otherwise disappear against a light background.
  */
-export const SantaHat = ({ className }: SantaHatProps) => (
+export const SantaHat = ({ className, style }: SantaHatProps) => (
   <svg
     viewBox="0 0 24 24"
+    style={style}
     fill="none"
     aria-hidden
     focusable="false"
