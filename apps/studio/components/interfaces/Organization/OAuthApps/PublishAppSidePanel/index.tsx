@@ -34,6 +34,7 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import { AuthorizeRequesterDetails } from '../AuthorizeRequesterDetails'
 import { OAuthAppId } from '../OAuthAppId'
+import { hasDirectDatabaseAccess } from '../OAuthApps.utils'
 import { OAuthSecrets } from '../OAuthSecrets/OAuthSecrets'
 import { AuthorizationSection } from './Authorization'
 import {
@@ -42,7 +43,6 @@ import {
   hasAuthorizationChanges,
 } from './Authorization.utils'
 import { AuthorizationConfirmDialog } from './AuthorizationConfirmDialog'
-import { hasDirectDatabaseAccess } from './DirectDatabaseAccess'
 import {
   formSchema,
   FormSchema,
