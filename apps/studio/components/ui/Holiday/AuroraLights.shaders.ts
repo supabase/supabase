@@ -127,10 +127,11 @@ void main() {
   for (int i = 0; i < LAYERS; i++) {
     float layer = float(i) / float(LAYERS);
 
-    // Wide in x, shallow in y, so the noise features stretch into vertical
-    // ribbons. Squaring up these scales turns the curtains back into mottled
-    // cloud, which is what this looked like before.
-    vec2 p = vec2(uv.x * 3.2, depth * 0.45) * (1.1 + layer * 0.9);
+    // Aurora is dominated by vertical rays, so x is sampled far more finely
+    // than y: features end up many times taller than they are wide. Evening
+    // these scales out gives mottled cloud, and pushing x much higher gives
+    // a barcode.
+    vec2 p = vec2(uv.x * 9.0, depth * 0.25) * (1.0 + layer * 0.5);
     p += vec2(layer * 2.7, layer * 0.9);
 
     float sampled = triNoise2d(p, 0.05 + layer * 0.035);
