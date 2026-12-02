@@ -42,6 +42,7 @@ import {
   hasAuthorizationChanges,
 } from './Authorization.utils'
 import { AuthorizationConfirmDialog } from './AuthorizationConfirmDialog'
+import { hasDirectDatabaseAccess } from './DirectDatabaseAccess'
 import {
   formSchema,
   FormSchema,
@@ -57,6 +58,7 @@ import {
 } from '@/data/oauth/oauth-app-create-mutation'
 import { useOAuthAppUpdateMutation } from '@/data/oauth/oauth-app-update-mutation'
 import type { OAuthApp } from '@/data/oauth/oauth-apps-query'
+import { useOrganizationQuery } from '@/data/organizations/organization-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { DOCS_URL } from '@/lib/constants'
 import { uuidv4 } from '@/lib/helpers'
@@ -142,6 +144,7 @@ export const PublishAppSidePanel = ({
   const areOAuthAppScopedGrantsEnabled = useFlag('enableScopedOAuthPublish')
 
   const { data: organization } = useSelectedOrganizationQuery()
+  const { data: organizationDetails } = useOrganizationQuery({ slug }, { enabled: visible })
 
   const [isSavingApp, setIsSavingApp] = useState(false)
   const { mutateAsync: createOAuthApp, isPending: isCreating } = useOAuthAppCreateMutation({
@@ -184,7 +187,7 @@ export const PublishAppSidePanel = ({
       setIconFile(undefined)
 
       if (selectedApp !== undefined) {
-        setScopes((selectedApp?.scopes ?? []) as OAuthScope[])
+        setScopes(selectedApp.scopes ?? [])
         setIconUrl(selectedApp.icon === null ? undefined : selectedApp.icon)
       } else {
         setScopes([])
@@ -233,6 +236,14 @@ export const PublishAppSidePanel = ({
       if (isFormValuesWithOAuthAppScopedGrants(values, areOAuthAppScopedGrantsEnabled)) {
         member_bound_grant = values.member_bound_grant
         project_scoping = values.project_scoping
+      }
+
+      if (
+        hasDirectDatabaseAccess(scopes) &&
+        (member_bound_grant ?? savedAuthorizationValues.member_bound_grant)
+      ) {
+        toast.error('Remove direct database access before using member authorization')
+        return
       }
 
       if (selectedApp === undefined) {
@@ -296,11 +307,7 @@ export const PublishAppSidePanel = ({
     setValuesPendingConfirmation(undefined)
   }
 
-  const form = useForm<
-    typeof areOAuthAppScopedGrantsEnabled extends true
-      ? FormSchemaWithOAuthAppScopedGrants
-      : FormSchema
-  >({
+  const form = useForm<FormSchemaWithOAuthAppScopedGrants>({
     // @ts-expect-error known issue in TS https://github.com/microsoft/TypeScript/issues/50754
     defaultValues: getFormDefaultValues(selectedApp, areOAuthAppScopedGrantsEnabled),
     resolver: zodResolver(
@@ -321,6 +328,8 @@ export const PublishAppSidePanel = ({
 
   const name = useWatch({ name: 'name', control: form.control })
   const website = useWatch({ name: 'website', control: form.control })
+  const watchedMemberBound = useWatch({ control: form.control, name: 'member_bound_grant' })
+  const isMemberBound = watchedMemberBound ?? savedAuthorizationValues.member_bound_grant
 
   const {
     fields: callbackUrlsFields,
@@ -552,6 +561,7 @@ export const PublishAppSidePanel = ({
                 savedValues={selectedApp === undefined ? undefined : savedAuthorizationValues}
                 organizationName={organization?.name}
                 scopes={scopes}
+                hasDirectDatabaseAccess={hasDirectDatabaseAccess(scopes)}
               />
             </>
           )}
@@ -569,7 +579,12 @@ export const PublishAppSidePanel = ({
               <DocsButton href={`${DOCS_URL}/guides/platform/oauth-apps/oauth-scopes`} />
             </div>
 
-            <ScopesPanel scopes={scopes} setScopes={setScopes} />
+            <ScopesPanel
+              scopes={scopes}
+              setScopes={setScopes}
+              isDirectDatabaseAccessEligible={organizationDetails?.is_trusted_partner === true}
+              isMemberBound={isMemberBound}
+            />
           </div>
 
           <AlertDialog open={showPreview} onOpenChange={(open) => setShowPreview(open)}>

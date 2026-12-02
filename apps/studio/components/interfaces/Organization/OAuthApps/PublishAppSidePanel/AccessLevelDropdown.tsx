@@ -7,12 +7,14 @@ export function AccessLevelDropdown({
   levels,
   value,
   disabled,
+  disabledLevels = [],
   onChange,
 }: {
   permission: string
   levels: readonly AccessLevel[]
   value: AccessLevel
   disabled?: boolean
+  disabledLevels?: readonly AccessLevel[]
   onChange: (level: AccessLevel) => void
 }) {
   return (
@@ -29,7 +31,7 @@ export function AccessLevelDropdown({
       </SelectTrigger>
       <SelectContent align="end">
         {levels.map((level) => (
-          <SelectItem key={level} value={level}>
+          <SelectItem key={level} value={level} disabled={disabledLevels.includes(level)}>
             {level}
           </SelectItem>
         ))}
