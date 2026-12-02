@@ -8,7 +8,11 @@ const localDate = (year: number, month: number, day: number) =>
 
 describe('isHolidaySeason', () => {
   it('is true from the first day of the window', () => {
-    expect(isHolidaySeason(localDate(2026, 12, 15))).toBe(true)
+    expect(isHolidaySeason(localDate(2026, 12, 1))).toBe(true)
+  })
+
+  it('is true in early December, while the prototype window is open', () => {
+    expect(isHolidaySeason(localDate(2026, 12, 2))).toBe(true)
   })
 
   it('is true through the end of December', () => {
@@ -26,12 +30,12 @@ describe('isHolidaySeason', () => {
   })
 
   it('is false on the day before the window opens', () => {
-    expect(isHolidaySeason(localDate(2026, 12, 14))).toBe(false)
+    expect(isHolidaySeason(localDate(2026, 11, 30))).toBe(false)
   })
 
   it('is false for the rest of the year', () => {
     expect(isHolidaySeason(localDate(2026, 6, 15))).toBe(false)
-    expect(isHolidaySeason(localDate(2026, 11, 30))).toBe(false)
+    expect(isHolidaySeason(localDate(2026, 11, 15))).toBe(false)
   })
 })
 

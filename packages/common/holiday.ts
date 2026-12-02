@@ -8,8 +8,13 @@
 
 type SeasonBoundary = { month: number; day: number }
 
-/** Inclusive start of the seasonal window (local time). */
-export const HOLIDAY_SEASON_START: SeasonBoundary = { month: 12, day: 15 }
+/**
+ * Inclusive start of the seasonal window (local time).
+ *
+ * Opened early so the prototype can be reviewed on staging out of season.
+ * Narrow this to the real start date (around the 15th) before shipping.
+ */
+export const HOLIDAY_SEASON_START: SeasonBoundary = { month: 12, day: 1 }
 
 /** Inclusive end of the seasonal window (local time). */
 export const HOLIDAY_SEASON_END: SeasonBoundary = { month: 1, day: 2 }
