@@ -21,9 +21,9 @@ major_version = 17
 # One directory per schema, then one file per object, in dependency order.
 [db.migrations]
 schema_paths = [
-  "./schemas/*/tables/*.sql",
-  "./schemas/*/views/*.sql",
-  "./schemas/*/functions/*.sql",
+    "./schemas/*/tables/*.sql",
+    "./schemas/*/views/*.sql",
+    "./schemas/*/functions/*.sql",
 ]
 
 [studio]

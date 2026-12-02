@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-// @ts-ignore
+  // @ts-ignore
 import AvatarStack from '@/components/avatar-stack.vue'
 import { useRealtimePresenceRoom } from '../composables/useRealtimePresenceRoom'
 

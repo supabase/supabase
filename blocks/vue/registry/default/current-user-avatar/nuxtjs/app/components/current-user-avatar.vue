@@ -16,7 +16,7 @@ const initials = computed(() => {
   if (!name.value) return ''
   return name.value
     .split(' ')
-    .map((word) => word[0])
+    .map(word => word[0])
     .join('')
     .toUpperCase()
 })
@@ -24,7 +24,11 @@ const initials = computed(() => {
 
 <template>
   <Avatar>
-    <AvatarImage v-if="profileImage" :src="profileImage" :alt="initials" />
+    <AvatarImage
+      v-if="profileImage"
+      :src="profileImage"
+      :alt="initials"
+    />
     <AvatarFallback>
       {{ initials }}
     </AvatarFallback>

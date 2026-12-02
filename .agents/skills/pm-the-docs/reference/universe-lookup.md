@@ -42,10 +42,10 @@ If that checkout exists → **accelerator path** (skip the `gh api` probe).
 gh api repos/supabase/universe -q .full_name
 ```
 
-| Result                        | Next step                                                                                         |
-| ----------------------------- | ------------------------------------------------------------------------------------------------- |
+| Result | Next step |
+| ------ | --------- |
 | Success (`supabase/universe`) | Accelerator path: you **may** clone with `--recurse-submodules` (or ask the user to), then search |
-| 404, 403, or other failure    | **OSS path only** — do **not** run `git clone` or `git submodule update` against universe         |
+| 404, 403, or other failure | **OSS path only** — do **not** run `git clone` or `git submodule update` against universe |
 
 ## OSS path (always valid)
 
@@ -73,15 +73,15 @@ Private submodules (`platform`, `branching`) may need a PAT. If those fail, note
 
 Start from the universe README "Finding your way around" table, then `rg` inside the relevant submodule:
 
-| Looking for…                        | Start in                                                    |
-| ----------------------------------- | ----------------------------------------------------------- |
-| Schema, extensions, RLS             | `repos/postgres/`, `repos/postgrest/`, `repos/pg-toolbelt/` |
-| Auth flows                          | `repos/auth/`, `auth-js` under `repos/supabase-js/`         |
-| Realtime / Storage / Edge Functions | `repos/realtime/`, `repos/storage/`, `repos/edge-runtime/`  |
-| Dashboard / Studio                  | `repos/supabase/apps/studio`                                |
-| Management API / hosted infra       | `repos/platform/` (private)                                 |
-| CLI, local dev, `config.toml`       | `repos/cli/`                                                |
-| Docs & self-hosting Compose         | `repos/supabase/` (`apps/docs`, `docker/`)                  |
+| Looking for… | Start in |
+| ------------ | -------- |
+| Schema, extensions, RLS | `repos/postgres/`, `repos/postgrest/`, `repos/pg-toolbelt/` |
+| Auth flows | `repos/auth/`, `auth-js` under `repos/supabase-js/` |
+| Realtime / Storage / Edge Functions | `repos/realtime/`, `repos/storage/`, `repos/edge-runtime/` |
+| Dashboard / Studio | `repos/supabase/apps/studio` |
+| Management API / hosted infra | `repos/platform/` (private) |
+| CLI, local dev, `config.toml` | `repos/cli/` |
+| Docs & self-hosting Compose | `repos/supabase/` (`apps/docs`, `docker/`) |
 
 When scope is unknown, search initialized `repos/**` with a tight pattern rather than reading entire trees.
 

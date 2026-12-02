@@ -35,12 +35,9 @@ const run = (cmd: string) => {
     return output
   } catch (error: any) {
     // Sanitize error messages by replacing token with [REDACTED]
-    const sanitizedMessage =
-      error.message?.replace(new RegExp(token, 'g'), '[REDACTED]') ?? 'Unknown error'
-    const sanitizedStderr =
-      error.stderr?.toString().replace(new RegExp(token, 'g'), '[REDACTED]') ?? ''
-    const sanitizedStdout =
-      error.stdout?.toString().replace(new RegExp(token, 'g'), '[REDACTED]') ?? ''
+    const sanitizedMessage = error.message?.replace(new RegExp(token, 'g'), '[REDACTED]') ?? 'Unknown error'
+    const sanitizedStderr = error.stderr?.toString().replace(new RegExp(token, 'g'), '[REDACTED]') ?? ''
+    const sanitizedStdout = error.stdout?.toString().replace(new RegExp(token, 'g'), '[REDACTED]') ?? ''
 
     const sanitizedError = new Error(sanitizedMessage)
     ;(sanitizedError as any).stderr = sanitizedStderr

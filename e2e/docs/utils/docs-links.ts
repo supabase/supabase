@@ -97,8 +97,8 @@ export function checkLinkFromBrowser(
           const root = doc.querySelector(articleSelector) ?? doc
           const anchors = [
             ...[...root.querySelectorAll('[id]')].map((element) => element.id),
-            ...[...root.querySelectorAll('a[name]')].map((element) =>
-              element.getAttribute('name')!
+            ...[...root.querySelectorAll('a[name]')].map(
+              (element) => element.getAttribute('name')!
             ),
           ]
           return { ok: true, status: response.status, anchors }

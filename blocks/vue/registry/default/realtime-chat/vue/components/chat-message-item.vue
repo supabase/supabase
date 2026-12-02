@@ -25,7 +25,9 @@ const headerClasses = computed(() => [
 
 const bubbleClasses = computed(() => [
   'py-2 px-3 rounded-xl text-sm w-fit',
-  props.isOwnMessage ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground',
+  props.isOwnMessage
+    ? 'bg-primary text-primary-foreground'
+    : 'bg-muted text-foreground',
 ])
 
 const formattedTime = computed(() =>

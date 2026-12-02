@@ -64,13 +64,15 @@ export async function handler(req: Request) {
     case 'docs':
     case 'kb':
       return new ImageResponse(
-        <Docs
-          title={title}
-          description={description !== 'undefined' ? description : ''}
-          type={type}
-          icon={icon}
-          label={site.toUpperCase()}
-        />,
+        (
+          <Docs
+            title={title}
+            description={description !== 'undefined' ? description : ''}
+            type={type}
+            icon={icon}
+            label={site.toUpperCase()}
+          />
+        ),
         {
           width: 1200,
           height: 630,
@@ -112,13 +114,15 @@ export async function handler(req: Request) {
       })
     case 'events':
       return new ImageResponse(
-        <Events
-          title={title}
-          description={description !== 'undefined' ? description : ''}
-          eventType={eventType}
-          date={date}
-          duration={duration ?? ''}
-        />,
+        (
+          <Events
+            title={title}
+            description={description !== 'undefined' ? description : ''}
+            eventType={eventType}
+            date={date}
+            duration={duration ?? ''}
+          />
+        ),
         {
           width: 1200,
           height: 630,

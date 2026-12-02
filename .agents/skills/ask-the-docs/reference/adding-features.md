@@ -44,7 +44,7 @@ building parallel ones.
 | Telemetry                                   | `useSendTelemetryEvent` + `packages/common/telemetry-constants.ts`                                          |
 | Validation / schemas                        | `zod` schemas under `apps/docs/lib/`                                                                        |
 | Code samples in MDX                         | `$CodeSample` directive                                                                                     |
-| Build steps                                 | Turbo `dependsOn` graph in `apps/docs/turbo.jsonc`                                                          |
+| Build steps                                 | Turbo `dependsOn` graph in `apps/docs/turbo.jsonc`                                                  |
 | CI checks                                   | Existing workflows under `.github/workflows/`. See [`ci-and-lint.md`](./ci-and-lint.md).                    |
 
 If something close to what you need already exists, **the default is to
