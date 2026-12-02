@@ -255,6 +255,7 @@ describe('getSecurityHeaderRules', () => {
     '/launch-week',
     '/launch-week/sign-in',
     '/launch-week/t/someone',
+    '/launch-week/ticket/create/select-material',
     '/launch-week/16',
   ])('does not apply to the proxied path %s', (path) => {
     expect(headerMatches(wwwRule.source, path)).toBe(false)
