@@ -1,5 +1,5 @@
 import type { OAuthDatabaseAccessReadiness } from './oauth-apps/oauth-apps-database-access-readiness-query'
-import type { ReplicationCompatiblePaths } from './replication/api-types'
+import type { OAuthCompatiblePaths } from './oauth/api-types'
 
 // Import resource schemas directly from 'api-types'.
 export type * from 'api-types'
@@ -26,9 +26,7 @@ type ReadinessOperation = {
 }
 
 export type paths = {
-  [
-    Path in keyof ReplicationCompatiblePaths | ReadinessPath
-  ]: Path extends keyof ReplicationCompatiblePaths
-    ? ReplicationCompatiblePaths[Path]
+  [Path in keyof OAuthCompatiblePaths | ReadinessPath]: Path extends keyof OAuthCompatiblePaths
+    ? OAuthCompatiblePaths[Path]
     : ReadinessOperation
 }
