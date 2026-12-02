@@ -229,6 +229,25 @@ describe('Direct database access in OAuth app settings', () => {
     expect(screen.getByRole('combobox', { name: 'Direct database access' })).toBeDisabled()
   })
 
+  test('updates the member authorization status when direct access changes', async () => {
+    await renderApp({ isTrustedPartner: true })
+    const approval = within(await screen.findByRole('group', { name: 'Who approves access?' }))
+    const memberChoice = approval.getByRole('radio', { name: 'Each member, for themselves' })
+    const status = approval.getByRole('status')
+    expect(status).toBeEmptyDOMElement()
+
+    await chooseAccess('Direct database access', 'Read only')
+    expect(memberChoice).toBeDisabled()
+    expect(status).toHaveTextContent(
+      'Remove direct database access before switching to member authorization.'
+    )
+
+    await chooseAccess('Direct database access', 'No access')
+    expect(memberChoice).toBeEnabled()
+    expect(status).toBeInTheDocument()
+    expect(status).toBeEmptyDOMElement()
+  })
+
   test('keeps direct database access unavailable for a member-bound app', async () => {
     await renderApp({
       app: { ...savedApp, grant_kind: 'member_bound', scopes: [OAuthScope.DATABASE_READ] },

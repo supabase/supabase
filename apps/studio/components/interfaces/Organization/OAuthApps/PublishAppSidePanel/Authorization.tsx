@@ -150,9 +150,13 @@ const PermanentChoiceField = ({
           isDisabled={stricterDisabledReason !== undefined}
         />
       </RadioGroupStacked>
-      {stricterDisabledReason && (
-        <p className="mt-2 text-sm text-foreground-light">{stricterDisabledReason}</p>
-      )}
+      <p
+        role="status"
+        aria-live="polite"
+        className={cn('text-sm text-foreground-light', stricterDisabledReason && 'mt-2')}
+      >
+        {stricterDisabledReason}
+      </p>
     </fieldset>
   )
 }
