@@ -1,10 +1,12 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { paths } from 'api-types'
+import { FeatureFlagContext } from 'common'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, test } from 'vitest'
 
+import { JitDbAccessApps } from './JitDbAccessApps'
 import { JitDbAccessConfiguration } from './JitDbAccessConfiguration'
 import { mockAccess } from './JitDbAccessConfiguration.test-fixtures'
 import { API_URL } from '@/lib/constants'
@@ -39,16 +41,47 @@ beforeEach(() => {
 })
 
 async function renderConfiguration() {
-  customRender(<JitDbAccessConfiguration />, {
-    profileContext: createMockProfileContext(),
-    authContext: createMockAuthContext(),
-  })
+  customRender(
+    <FeatureFlagContext.Provider
+      value={{ configcat: { enableScopedOAuthManage: true }, posthog: {} }}
+    >
+      <JitDbAccessConfiguration />
+    </FeatureFlagContext.Provider>,
+    {
+      profileContext: createMockProfileContext(),
+      authContext: createMockAuthContext(),
+    }
+  )
   const toggle = await screen.findByRole('switch')
   await waitFor(() => expect(toggle).toBeEnabled())
   return toggle
 }
 
 describe('Temporary access confirmations', () => {
+  test('keeps the app list and general link available without unsupported access-sheet actions', () => {
+    customRender(
+      <FeatureFlagContext.Provider
+        value={{ configcat: { enableScopedOAuthManage: false }, posthog: {} }}
+      >
+        <JitDbAccessApps
+          apps={[{ id: 'partner', name: 'Test partner', icon: null, access: 'write' }]}
+          organizationSlug="test-org"
+          isPending={false}
+          error={null}
+          canRead
+          onRetry={() => {}}
+        />
+      </FeatureFlagContext.Provider>
+    )
+    expect(screen.getByText('Test partner')).toBeInTheDocument()
+    expect(screen.getByText('Read and write')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'OAuth Apps' })).toHaveAttribute(
+      'href',
+      '/org/test-org/apps'
+    )
+    expect(screen.queryByRole('button', { name: 'Manage Test partner' })).not.toBeInTheDocument()
+  })
+
   test('loads every approval and grant page, showing only this project’s organization token grants', async () => {
     mockAccess()
     const approval = (id: string, access: string) => ({

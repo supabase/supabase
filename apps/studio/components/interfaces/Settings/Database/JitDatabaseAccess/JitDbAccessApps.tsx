@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import { ArrowUpRightIcon, EyeIcon, MoreVerticalIcon } from 'lucide-react'
 import {
   Button,
@@ -39,6 +40,8 @@ export function JitDbAccessApps({
   canRead: boolean
   onRetry: () => void
 }) {
+  const isScopedOAuthManageEnabled = useFlag('enableScopedOAuthManage')
+
   if (isPending || (canRead && !error && apps.length === 0)) return null
 
   return (
@@ -100,7 +103,7 @@ export function JitDbAccessApps({
                 </TableCell>
                 <TableCell>{app.access === 'write' ? 'Read and write' : 'Read only'}</TableCell>
                 <TableCell className="text-right">
-                  {organizationSlug && (
+                  {organizationSlug && isScopedOAuthManageEnabled && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button
