@@ -15,7 +15,7 @@ Before drafting anything, classify the request against the real content types. `
 
 `/docs` holds product facts: concepts, configuration, API and SDK usage, getting started. Supabase alone sets the answer. `/kb` holds content where the answer depends on the user's situation. Keep product facts (API signatures, config values, limits, pricing) in `/docs` only, and link to them from `/kb`. A launch can need both: a `/docs` guide for the feature, and a `/kb` comparison or migration guide. Fixes for specific problems, such as what one error message means, are troubleshooting articles in `/kb`, and the `/docs` page links to them.
 
-## What to do when the ask is actually Reference-type
+## What to do when the ask is actually generated reference
 
 A common trap: a ticket says "document the new `X` config option" or "add docs for the new API endpoint," which sounds like a normal doc-writing ask but is actually a spec change. If so:
 
@@ -25,4 +25,4 @@ A common trap: a ticket says "document the new `X` config option" or "add docs f
 
 ## When it's genuinely ambiguous
 
-Some features span both — e.g. a new API endpoint (Reference) that also needs a task-oriented guide showing how to use it (Guide). In that case, split the work: flag the Reference-type piece per above, and draft only the Guide-type piece here.
+Some features span both — e.g. a new API endpoint (Generated reference) that also needs a task-oriented guide showing how to use it (Guide). In that case, split the work: flag the generated reference piece per above, and draft only the Guide-type piece here.

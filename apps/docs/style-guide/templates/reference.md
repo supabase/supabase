@@ -10,7 +10,8 @@ leave. Keep explanations, use cases, and steps on other pages, and link to them.
 
 When a page grows past 10 entries with their own headings, split it into one page
 per category, and link the pages to each other. A table can have as many rows as it
-needs.
+needs. When you split an existing page, find the links to each entry that moves, in the
+docs, `apps/www`, and Studio, and update them to the new page.
 
 ## Frontmatter
 
