@@ -1,0 +1,6 @@
+{
+  "imports": {
+    "@hono/hono": "jsr:@hono/hono@^4",
+    "@supabase/server": "npm:@supabase/server@^1"
+  }
+}

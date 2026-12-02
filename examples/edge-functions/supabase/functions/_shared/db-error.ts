@@ -1,0 +1,50 @@
+import { json } from './helper.ts'
+
+/** The fields of a PostgREST / Postgres error that the mapping needs. */
+export type DbError = { message: string; code?: string }
+
+/**
+ * HTTP status for each Postgres error code (SQLSTATE) the SQL functions raise.
+ * Codes 9xxxx are custom codes raised by the inventory functions:
+ *   901xx purchase_catalogue_item, 902xx assign_currency, 903xx assign_catalogue_item.
+ */
+const STATUS_BY_CODE: Record<string, number> = {
+  // standard SQLSTATEs
+  '22023': 400, // invalid_parameter_value, e.g. quantity <= 0
+  '22P02': 400, // invalid_text_representation, e.g. a malformed uuid
+  '42501': 403, // insufficient_privilege, e.g. acting on another user's wallet
+  '23505': 409, // unique_violation, e.g. idempotency_key already used
+
+  // purchase_catalogue_item
+  '90101': 404, // catalogue item not available
+  '90102': 404, // currency not available
+  '90103': 422, // no price for this item in this currency
+  '90104': 422, // a bundle item is not available
+  '90105': 422, // balance of currency too low
+  '90106': 422, // max quantity exceeded
+
+  // assign_currency
+  '90201': 404, // currency not available
+
+  // assign_catalogue_item
+  '90301': 404, // catalogue item not available
+  '90302': 422, // a bundle item is not available
+}
+
+/** The HTTP status for a database error; unknown codes are treated as server errors. */
+export function dbErrorStatus(error: DbError): number {
+  return (error.code && STATUS_BY_CODE[error.code]) || 500
+}
+
+/**
+ * Builds the JSON error response for a failed RPC call. The body keeps the
+ * Postgres `code` so clients can tell apart errors that share a status
+ * (e.g. 90103 vs 90105, both 422).
+ */
+export function dbErrorResponse(error: DbError, allow: string): Response {
+  const status = dbErrorStatus(error)
+  if (status >= 500) {
+    console.error('database error', error)
+  }
+  return json({ error: error.message, code: error.code }, status, allow)
+}
