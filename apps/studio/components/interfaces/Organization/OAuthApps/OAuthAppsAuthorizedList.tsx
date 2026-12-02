@@ -1,6 +1,7 @@
 import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { useIntersectionObserver } from '@uidotdev/usehooks'
 import { useParams } from 'common'
+import { useQueryState } from 'nuqs'
 import { Fragment, useEffect, useMemo, useRef } from 'react'
 import { Card, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 import {
@@ -19,14 +20,10 @@ import { NoPermission } from '@/components/ui/NoPermission'
 import { useOAuthApprovalsQuery } from '@/data/oauth-apps/oauth-apps-approvals-query'
 import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
 
-export const OAuthAppsAuthorizedList = ({
-  accessApp,
-  onCloseLinkedAccess,
-}: {
-  accessApp?: string | null
-  onCloseLinkedAccess?: () => void
-} = {}) => {
+export const OAuthAppsAuthorizedList = () => {
   const { slug } = useParams()
+  const [accessApp, setAccessApp] = useQueryState('access_app')
+  const handleCloseLinkedAccess = () => void setAccessApp(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const handleFocusFallback = () => headingRef.current?.focus()
 
@@ -168,7 +165,7 @@ export const OAuthAppsAuthorizedList = ({
                             key={approval.id}
                             approval={approval}
                             onCloseLinkedAccess={
-                              approval.id === accessApp ? onCloseLinkedAccess : undefined
+                              approval.id === accessApp ? handleCloseLinkedAccess : undefined
                             }
                             className={cn(
                               // Avoid a double bottom border when next page isn't loading

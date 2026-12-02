@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event'
 import { mockAnimationsApi, mockIntersectionObserver } from 'jsdom-testing-mocks'
 import merge from 'lodash/merge'
 import { http, HttpResponse } from 'msw'
-import { useState } from 'react'
 import { toast } from 'sonner'
 import { PartialDeep } from 'type-fest'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
@@ -117,7 +116,7 @@ describe('OAuthAppsAuthorizedList', () => {
   test.each([false, true])(
     'opens and closes a linked app from real approval pages (later page: %s)',
     async (laterPage) => {
-      const onCloseLinkedAccess = vi.fn()
+      const onUrlUpdate = vi.fn()
       const linked = createMockApproval({
         id: 'linked-app',
         attributes: { app: { name: 'Linked Partner' } },
@@ -144,23 +143,14 @@ describe('OAuthAppsAuthorizedList', () => {
         path: '/platform/organizations/:slug/oauth/approvals/:app_id/grants',
         response: () => HttpResponse.json<OAuthAppMemberGrantsData>(createMockMemberGrants()),
       })
-      function LinkedList() {
-        const [accessApp, setAccessApp] = useState<string | null>('linked-app')
-        return (
-          <OAuthAppsAuthorizedList
-            accessApp={accessApp}
-            onCloseLinkedAccess={() => {
-              onCloseLinkedAccess()
-              setAccessApp(null)
-            }}
-          />
-        )
-      }
-      customRender(<LinkedList />)
+      customRender(<OAuthAppsAuthorizedList />, {
+        nuqs: { searchParams: '?access_app=linked-app', onUrlUpdate },
+      })
       const access = await screen.findByRole('dialog', { name: 'Access for Linked Partner' })
       expect(await within(access).findByText('admin@example.com')).toBeInTheDocument()
       await userEvent.click(within(access).getByRole('button', { name: 'Close' }))
-      expect(onCloseLinkedAccess).toHaveBeenCalledOnce()
+      expect(onUrlUpdate).toHaveBeenCalledOnce()
+      expect(onUrlUpdate.mock.calls[0][0].searchParams.has('access_app')).toBe(false)
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     }
   )

@@ -1,5 +1,4 @@
 import { useFeatureFlags, useFlag } from 'common'
-import { useQueryState } from 'nuqs'
 import { PageContainer } from 'ui-patterns/PageContainer'
 
 import { AuthorizedApps } from './AuthorizedApps'
@@ -14,17 +13,13 @@ import { PublishableApps } from './PublishableApps'
 export const OAuthApps = () => {
   const isScopedOAuthManageEnabled = useFlag('enableScopedOAuthManage')
   const { hasLoaded } = useFeatureFlags()
-  const [accessApp, setAccessApp] = useQueryState('access_app')
   return (
     <>
       <PageContainer size="default" className="pb-16">
         <PublishableApps />
         {hasLoaded ? (
           isScopedOAuthManageEnabled ? (
-            <OAuthAppsAuthorizedList
-              accessApp={accessApp}
-              onCloseLinkedAccess={() => void setAccessApp(null)}
-            />
+            <OAuthAppsAuthorizedList />
           ) : (
             <AuthorizedApps />
           )
