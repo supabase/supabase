@@ -70,6 +70,9 @@ const ChangelogDetailPage = ({
           title: plainTitle,
           url: `https://supabase.com/changelog/${slug}`,
           type: 'article',
+          article: {
+            publishedTime: created_at,
+          },
         }}
       />
       <DefaultLayout>
