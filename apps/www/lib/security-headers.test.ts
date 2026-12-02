@@ -256,6 +256,7 @@ describe('getSecurityHeaderRules', () => {
     '/launch-week/sign-in',
     '/launch-week/t/someone',
     '/launch-week/16',
+    '/launch-week/ticket/create/decorate',
   ])('does not apply to the proxied path %s', (path) => {
     expect(headerMatches(wwwRule.source, path)).toBe(false)
   })
@@ -294,7 +295,9 @@ describe('getSecurityHeaderRules', () => {
     '/launch-week/15',
     '/launch-week/16',
     '/launch-week/ticket',
+    '/launch-week/ticket/create/decorate',
     '/launch-week/tickets/someone',
+    '/launch-week/tickets',
     '/launch-week/sign-in',
     '/launch-week/assets/index.js',
     '/migrate',
