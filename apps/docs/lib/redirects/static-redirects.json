@@ -1950,6 +1950,11 @@
     "permanent": false
   },
   {
+    "source": "/docs/guides/platform/temporary-access",
+    "destination": "/docs/guides/platform/token-access",
+    "permanent": true
+  },
+  {
     "source": "/docs/guides/platform/terraform",
     "destination": "/docs/guides/deployment/terraform",
     "permanent": true
