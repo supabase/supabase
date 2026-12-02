@@ -182,6 +182,9 @@ describe('OAuthAppsAuthorizedList', () => {
       expect(dialog).toHaveTextContent(
         'will lose access for this organization and all its members on its next request.'
       )
+      expect(dialog).toHaveTextContent(
+        'Database access will be revoked. New connections are blocked immediately, and existing connections will close shortly. The app’s database role and any objects it created are not deleted.'
+      )
       expect(dialog).not.toHaveTextContent('Existing connections are queued to close.')
       expect(dialog).not.toHaveTextContent('login disabled')
       expect(within(dialog).getByRole('button', { name: 'Revoke' })).toBeEnabled()
@@ -552,6 +555,7 @@ describe('OAuthAppsAuthorizedList', () => {
     )
     expect(screen.queryByText(/organization-wide grant will be revoked/)).not.toBeInTheDocument()
     expect(screen.queryByText(/blocks new database connections/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Database access will be revoked/)).not.toBeInTheDocument()
     expect(await screen.findByText(/members on its next request/)).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))

@@ -14,6 +14,7 @@ import {
 import { AlertError } from '@/components/ui/AlertError'
 import { OAuthApproval } from '@/data/oauth-apps/oauth-apps-approvals-query'
 import { useOAuthAppRevokeMutation } from '@/data/oauth-apps/oauth-apps-revoke-mutation'
+import { getOAuthDatabaseTokenAccess } from '@/data/oauth-apps/types'
 
 export interface OAuthAppsRevokeDialogProps extends ComponentProps<typeof AlertDialogContent> {
   approval?: OAuthApproval
@@ -58,9 +59,20 @@ export const OAuthAppsRevokeDialogContent = ({
     >
       <AlertDialogHeader>
         <AlertDialogTitle>Revoke access</AlertDialogTitle>
-        <AlertDialogDescription>
-          “{approval.attributes.app.name}” will lose access for this organization and all its
-          members on its next request.
+        <AlertDialogDescription asChild>
+          <div className="space-y-4">
+            <p>
+              “{approval.attributes.app.name}” will lose access for this organization and all its
+              members on its next request.
+            </p>
+            {getOAuthDatabaseTokenAccess(approval.attributes.org_grant?.approved_scopes) && (
+              <p>
+                Database access will be revoked. New connections are blocked immediately, and
+                existing connections will close shortly. The app’s database role and any objects it
+                created are not deleted.
+              </p>
+            )}
+          </div>
         </AlertDialogDescription>
       </AlertDialogHeader>
       {isError && <AlertError subject="Failed to revoke access" error={error} />}
