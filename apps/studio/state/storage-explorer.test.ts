@@ -66,13 +66,17 @@ describe('uploadFiles', () => {
     onTestFinished,
   }) => {
     onTestFinished(() => vi.restoreAllMocks())
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/list',
+      response: BUCKET_A_LISTING,
+    })
     const state = createState(makeBucket('bucket-a'))
     state.columns = [
       { id: null, name: 'bucket-a', path: '', status: STORAGE_ROW_STATUS.READY, items: [] },
     ]
     const toastId = 'upload-progress'
     vi.spyOn(state, 'onUploadProgress').mockReturnValue(toastId)
-    vi.spyOn(state, 'refetchAllOpenedFolders').mockResolvedValue(undefined)
     const errorToast = vi.spyOn(toast, 'error')
     vi.spyOn(Upload.prototype, 'findPreviousUploads').mockResolvedValue([])
     vi.spyOn(Upload.prototype, 'abort').mockResolvedValue(undefined)
@@ -85,6 +89,7 @@ describe('uploadFiles', () => {
     const files = [new File(['a'], 'a.txt'), new File(['b'], 'b.txt')] as unknown as FileList
     await state.uploadFiles({ files, columnIndex: 0 })
 
+    expect(state.columns[0]?.items.map((item) => item.name)).toEqual(['only-in-bucket-a.png'])
     expect(errorToast).toHaveBeenCalledWith(
       'Failed to upload 1 file!',
       expect.objectContaining({ id: toastId })
