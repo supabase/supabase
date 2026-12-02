@@ -30,8 +30,8 @@ interface MultiSelectContextProps {
   values: string[]
   onValuesChange: (value: string[]) => void
   toggleValue: (values: string) => void
-  commitTypedValue: () => boolean
-  shouldCommitTypedValue: boolean
+  commitOnBlur: () => boolean
+  shouldCommitOnBlur: boolean
   open: boolean
   setOpen: (open: boolean) => void
   inputValue: string
@@ -87,7 +87,7 @@ type MultiSelectorProps = {
    * Adds the typed text as a value on Enter, comma, or when the input loses focus,
    * so free-form entries aren't silently dropped.
    */
-  commitTypedValue?: boolean
+  commitOnBlur?: boolean
 } & React.ComponentPropsWithoutRef<typeof Command> &
   VariantProps<typeof MultiSelectorVariants>
 
@@ -97,7 +97,7 @@ function MultiSelector({
   onOpenChange,
   onSearchChange,
   disabled,
-  commitTypedValue: shouldCommitTypedValue = false,
+  commitOnBlur: shouldCommitOnBlur = false,
   dir,
   size,
   className,
@@ -136,8 +136,8 @@ function MultiSelector({
     [onValuesChange, values]
   )
 
-  const commitTypedValue = React.useCallback(() => {
-    if (!shouldCommitTypedValue) return false
+  const commitBlurredValue = React.useCallback(() => {
+    if (!shouldCommitOnBlur) return false
     const nextValue = inputValue.trim()
     if (nextValue.length === 0) return false
     if (!values.includes(nextValue)) {
@@ -146,7 +146,7 @@ function MultiSelector({
     }
     setInputValue('')
     return true
-  }, [shouldCommitTypedValue, inputValue, values, onValuesChange])
+  }, [shouldCommitOnBlur, inputValue, values, onValuesChange])
 
   useEffect(() => {
     if (!open) return
@@ -205,7 +205,7 @@ function MultiSelector({
         case ',':
           // Enter/comma can confirm an IME composition (e.g. CJK input); don't treat it as a commit
           if (e.nativeEvent.isComposing || e.keyCode === 229) break
-          if (shouldCommitTypedValue && activeIndex === -1 && commitTypedValue()) {
+          if (shouldCommitOnBlur && activeIndex === -1 && commitBlurredValue()) {
             // Stops cmdk from also selecting the highlighted "Create" item (which would toggle it off)
             e.preventDefault()
             break
@@ -214,7 +214,7 @@ function MultiSelector({
           break
       }
     },
-    [values, inputValue, activeIndex, handleOpenChange, shouldCommitTypedValue, commitTypedValue]
+    [values, inputValue, activeIndex, handleOpenChange, shouldCommitOnBlur, commitBlurredValue]
   )
 
   const handleSearchChange = React.useCallback(
@@ -231,8 +231,8 @@ function MultiSelector({
         id,
         values,
         toggleValue,
-        commitTypedValue,
-        shouldCommitTypedValue,
+        commitOnBlur: commitBlurredValue,
+        shouldCommitOnBlur: shouldCommitOnBlur,
         onValuesChange,
         open,
         setOpen: handleOpenChange,
@@ -578,7 +578,7 @@ const MultiSelectorInput = React.forwardRef<
     setOpen,
     inputValue,
     setInputValue,
-    commitTypedValue,
+    commitOnBlur,
     activeIndex,
     setActiveIndex,
     size,
@@ -620,7 +620,7 @@ const MultiSelectorInput = React.forwardRef<
       onValueChange={activeIndex === -1 ? setInputValue : undefined}
       onFocus={handleFocus}
       onBlur={() => {
-        commitTypedValue()
+        commitOnBlur()
       }}
       onClick={handleClick}
       tabIndex={open ? 0 : -1}
@@ -700,14 +700,8 @@ const MultiSelectorList = React.forwardRef<
     },
     ref
   ) => {
-    const {
-      open,
-      inputValue,
-      setInputValue,
-      toggleValue,
-      shouldCommitTypedValue,
-      dropdownMaxHeight,
-    } = useMultiSelect()
+    const { open, inputValue, setInputValue, toggleValue, shouldCommitOnBlur, dropdownMaxHeight } =
+      useMultiSelect()
 
     const options = Children.toArray(children)
     const availableOptions = options
@@ -750,7 +744,7 @@ const MultiSelectorList = React.forwardRef<
                 className={commandItemClass}
               >
                 <span className="truncate">Create "{inputValue}"</span>
-                {shouldCommitTypedValue && (
+                {shouldCommitOnBlur && (
                   <span className="ml-auto shrink-0 text-xs text-foreground-muted">Enter ↵</span>
                 )}
               </CommandItem>

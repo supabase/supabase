@@ -285,12 +285,12 @@ describe('multi-select', () => {
     await waitFor(() => expect(onSearchChange).toHaveBeenCalledWith('Ap'))
   })
 
-  describe('commitTypedValue', () => {
+  describe('commitOnBlur', () => {
     function InlineDemo() {
       const [values, setValues] = useState<string[]>([])
       return (
         <>
-          <MultiSelector values={values} onValuesChange={setValues} commitTypedValue>
+          <MultiSelector values={values} onValuesChange={setValues} commitOnBlur>
             <MultiSelectorTrigger mode="inline-combobox" label="Add emails" badgeLimit="wrap" />
             <MultiSelectorContent>
               <MultiSelectorList creatable />
