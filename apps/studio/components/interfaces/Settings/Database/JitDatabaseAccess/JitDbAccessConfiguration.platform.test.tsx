@@ -1,13 +1,19 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { components, paths } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
-import { HttpResponse } from 'msw'
-import { describe, expect, test, vi } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { JitDbAccessConfiguration } from './JitDbAccessConfiguration'
 import type { ProjectDetail } from '@/data/projects/project-detail-query'
+import { API_URL } from '@/lib/constants'
+import { createMockOrganization } from '@/tests/helpers'
+import { createMockAuthContext } from '@/tests/lib/auth-helpers'
 import { customRender } from '@/tests/lib/custom-render'
-import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
+import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
+import { mockPermissions } from '@/tests/lib/msw-permissions'
+import { allPermissionsFor } from '@/tests/lib/permissions-fixtures'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
 
 type Configuration =
@@ -17,11 +23,45 @@ type Members = components['schemas']['ProjectMembersResponse_Output']
 
 mockAnimationsApi()
 
+beforeEach(() => {
+  mockPermissions(allPermissionsFor(['test-org']))
+  mswServer.use(
+    http.get(`${API_URL}/platform/profile/permissions`, () =>
+      HttpResponse.json([
+        {
+          organization_slug: 'test-org',
+          actions: ['%'],
+          resources: ['%'],
+          condition: null,
+          restrictive: false,
+          project_refs: [],
+        },
+      ])
+    )
+  )
+})
+
 function mockAccess({
   state = 'enabled',
   memberCount = 1,
   roleExpiresAt,
 }: { state?: 'enabled' | 'disabled'; memberCount?: number; roleExpiresAt?: number } = {}) {
+  addAPIMock({
+    method: 'get',
+    path: '/platform/organizations',
+    response: [createMockOrganization({ id: 1, slug: 'test-org' })],
+  })
+  addAPIMock({ method: 'get', path: '/platform/organizations/:slug/members', response: [] })
+  addAPIMock({
+    method: 'get',
+    path: '/platform/organizations/:slug/members/invitations',
+    response: { invitations: [] },
+  })
+  addAPIMock({
+    method: 'get',
+    path: '/platform/organizations/:slug/oauth/approvals',
+    response: { data: [], links: { next: null, prev: null } },
+  })
   let currentState = state
   const update = vi.fn<(request: Request) => Promise<Response>>(async (request) => {
     const body = await request.json()
@@ -105,13 +145,183 @@ function mockAccess({
 }
 
 async function renderConfiguration() {
-  customRender(<JitDbAccessConfiguration />, { profileContext: createMockProfileContext() })
+  customRender(<JitDbAccessConfiguration />, {
+    profileContext: createMockProfileContext(),
+    authContext: createMockAuthContext(),
+  })
   const toggle = await screen.findByRole('switch')
   await waitFor(() => expect(toggle).toBeEnabled())
   return toggle
 }
 
 describe('Temporary access confirmations', () => {
+  test('loads every approval and grant page, showing only this project’s organization token grants', async () => {
+    mockAccess()
+    const approval = (id: string, access: string) => ({
+      id,
+      type: 'oauth_app',
+      attributes: {
+        app: { name: id, icon: null, created_by: null },
+        last_approved_at: '',
+        target: 'organization',
+        org_grant: {
+          grant_id: `${id}-org`,
+          approved_scopes: [`database_token_access:${access}`],
+          approved_at: '',
+        },
+      },
+    })
+    mswServer.use(
+      http.get(`${API_URL}/platform/organizations/:slug/oauth/approvals`, ({ request }) =>
+        HttpResponse.json({
+          data: new URL(request.url).searchParams.has('page[after]')
+            ? [approval('All projects', 'write'), approval('Other project', 'read')]
+            : [approval('Scoped app', 'read')],
+          links: {
+            next: new URL(request.url).searchParams.has('page[after]') ? null : '?page[after]=more',
+            prev: null,
+          },
+        })
+      )
+    )
+    mswServer.use(
+      http.get(
+        `${API_URL}/platform/organizations/:slug/oauth/approvals/:app_id/grants`,
+        ({ params, request }) => {
+          const id = String(params.app_id)
+          const isLast = new URL(request.url).searchParams.has('page[after]')
+          return HttpResponse.json({
+            data: [
+              {
+                id: isLast ? `${id}-org` : 'member-grant',
+                type: 'oauth_grant',
+                attributes: {
+                  kind: isLast ? 'organization_bound' : 'member_bound',
+                  user: null,
+                  approved_at: '',
+                  approved_scopes: [
+                    `database_token_access:${id === 'All projects' ? 'write' : 'read'}`,
+                  ],
+                  projects:
+                    id === 'All projects'
+                      ? null
+                      : [
+                          {
+                            ref: id === 'Other project' ? 'another' : 'default',
+                            name: 'Test project',
+                          },
+                        ],
+                },
+              },
+            ],
+            links: { next: isLast ? null : '?page[after]=grant', prev: null },
+          })
+        }
+      )
+    )
+    await renderConfiguration()
+    const apps = screen.getByRole('table', { name: 'Apps' })
+    expect(within(apps).getByText('Scoped app')).toBeInTheDocument()
+    expect(within(apps).getByText('All projects')).toBeInTheDocument()
+    expect(within(apps).queryByText('Other project')).not.toBeInTheDocument()
+    expect(within(apps).getByText('Read and write')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'OAuth Apps' })).toHaveAttribute(
+      'href',
+      '/org/test-org/apps'
+    )
+    await userEvent.click(within(apps).getByRole('button', { name: 'Manage Scoped app' }))
+    expect(await screen.findByRole('menuitem', { name: 'View access' })).toHaveAttribute(
+      'href',
+      '/org/test-org/apps?access_app=Scoped+app'
+    )
+  })
+
+  test('explains why token access cannot change when app permissions are unavailable', async () => {
+    mockAccess({ state: 'disabled' })
+    mswServer.use(http.get(`${API_URL}/platform/profile/permissions`, () => HttpResponse.json([])))
+    customRender(<JitDbAccessConfiguration />, {
+      profileContext: createMockProfileContext(),
+      authContext: createMockAuthContext(),
+    })
+    expect(await screen.findByText(/view authorized apps/)).toBeInTheDocument()
+    expect(await screen.findByRole('switch')).toBeDisabled()
+    expect(screen.queryByText('No apps authorized')).not.toBeInTheDocument()
+  })
+
+  test('blocks an enable while app access is pending or failed and includes apps after retry', async () => {
+    mockAccess({ state: 'disabled', memberCount: 0 })
+    let finish: (() => void) | undefined
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    let failed = false
+    mswServer.use(
+      http.get(`${API_URL}/platform/organizations/:slug/oauth/approvals`, async () => {
+        if (!failed) {
+          failed = true
+          await pending
+          return HttpResponse.json<APIErrorBody>({ message: 'Apps unavailable' }, { status: 500 })
+        }
+        return HttpResponse.json({
+          data: [
+            {
+              id: 'partner',
+              type: 'oauth_app',
+              attributes: {
+                app: { name: 'Example Partner', icon: null, created_by: null },
+                last_approved_at: '',
+                target: 'organization',
+                org_grant: {
+                  grant_id: 'partner-org',
+                  approved_scopes: ['database_token_access:write'],
+                  approved_at: '',
+                },
+              },
+            },
+          ],
+          links: { next: null, prev: null },
+        })
+      })
+    )
+    mswServer.use(
+      http.get(`${API_URL}/platform/organizations/:slug/oauth/approvals/:app_id/grants`, () =>
+        HttpResponse.json({
+          data: [
+            {
+              id: 'partner-org',
+              type: 'oauth_grant',
+              attributes: {
+                kind: 'organization_bound',
+                user: null,
+                approved_at: '',
+                approved_scopes: ['database_token_access:write'],
+                projects: null,
+              },
+            },
+          ],
+          links: { next: null, prev: null },
+        })
+      )
+    )
+    customRender(<JitDbAccessConfiguration />, {
+      profileContext: createMockProfileContext(),
+      authContext: createMockAuthContext(),
+    })
+    expect(await screen.findByText('Loading authorized apps...')).toBeInTheDocument()
+    expect(screen.getByRole('switch')).toBeDisabled()
+    expect(screen.queryByText('No apps authorized')).not.toBeInTheDocument()
+    await act(async () => finish?.())
+    expect(await screen.findByText('Failed to load authorized apps')).toBeInTheDocument()
+    expect(screen.getByRole('switch')).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry apps' }))
+    await waitFor(() => expect(screen.getByRole('switch')).toBeEnabled())
+    fireEvent.click(screen.getByRole('switch'))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent('1 authorized app')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Who will regain access?' }))
+    expect(within(dialog).getByText('Example Partner')).toBeInTheDocument()
+  })
+
   test.each([
     {
       state: 'disabled',
@@ -146,7 +356,7 @@ describe('Temporary access confirmations', () => {
     await waitFor(() => expect(toggle).toBeChecked())
     fireEvent.click(toggle)
     const dialog = await screen.findByRole('alertdialog')
-    expect(dialog).toHaveTextContent('1 member with active access rules')
+    expect(dialog).toHaveTextContent('1 member')
     expect(dialog).toHaveTextContent('Existing connections stay open.')
     expect(update).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
@@ -184,7 +394,10 @@ describe('Temporary access confirmations', () => {
       response: () =>
         HttpResponse.json<APIErrorBody>({ message: 'Member list unavailable' }, { status: 500 }),
     })
-    customRender(<JitDbAccessConfiguration />, { profileContext: createMockProfileContext() })
+    customRender(<JitDbAccessConfiguration />, {
+      profileContext: createMockProfileContext(),
+      authContext: createMockAuthContext(),
+    })
     const toggle = await screen.findByRole('switch', { name: 'Token access' })
     await waitFor(() => expect(toggle).toHaveAttribute('aria-busy', 'false'))
     expect(screen.getByText('Failed to load member access rules')).toBeInTheDocument()

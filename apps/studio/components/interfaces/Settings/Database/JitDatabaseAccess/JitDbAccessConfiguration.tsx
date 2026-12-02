@@ -1,4 +1,5 @@
-import { SupportCategories } from '@supabase/shared-types/out/constants'
+import { PermissionAction, SupportCategories } from '@supabase/shared-types/out/constants'
+import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'common'
 import { Loader2Icon } from 'lucide-react'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
@@ -13,6 +14,7 @@ import {
   getJitMemberOptions,
   mapJitMembersToUserRules,
 } from './JitDbAccess.utils'
+import { JitDbAccessApps } from './JitDbAccessApps'
 import { JitDbAccessDeleteDialog } from './JitDbAccessDeleteDialog'
 import { JitDbAccessRuleSheet } from './JitDbAccessRuleSheet'
 import { JitDbAccessRulesTable } from './JitDbAccessRulesTable'
@@ -29,20 +31,39 @@ import { useJitDbAccessMembersQuery } from '@/data/jit-db-access/jit-db-access-m
 import { useJitDbAccessQuery } from '@/data/jit-db-access/jit-db-access-query'
 import { useJitDbAccessRevokeMutation } from '@/data/jit-db-access/jit-db-access-revoke-mutation'
 import { useJitDbAccessUpdateMutation } from '@/data/jit-db-access/jit-db-access-update-mutation'
+import { oauthProjectDatabaseAccessQueryOptions } from '@/data/oauth-apps/oauth-apps-project-database-access-query'
 import { useOrganizationMembersQuery } from '@/data/organizations/organization-members-query'
 import { useProjectMembersQuery } from '@/data/projects/project-members-query'
 import { useSSLEnforcementUpdateMutation } from '@/data/ssl-enforcement/ssl-enforcement-update-mutation'
+import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { DOCS_URL } from '@/lib/constants'
+import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
 
 export const JitDbAccessConfiguration = () => {
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
   const { data: organization } = useSelectedOrganizationQuery()
-
   const parentProjectRef = project?.parent_project_ref
+
+  const { can: canReadApps, isLoading: isLoadingAppPermissions } = useAsyncCheckPermissions(
+    PermissionAction.READ,
+    'approved_oauth_apps'
+  )
+  const appsQuery = useQuery({
+    ...oauthProjectDatabaseAccessQueryOptions({ slug: organization?.slug, projectRef: ref }),
+    enabled:
+      IS_PLATFORM &&
+      !parentProjectRef &&
+      canReadApps &&
+      !isLoadingAppPermissions &&
+      Boolean(organization?.slug && ref),
+  })
+  const apps = appsQuery.data ?? []
+  const isCheckingApps =
+    isLoadingAppPermissions || (canReadApps && (appsQuery.isPending || appsQuery.isFetching))
+  const cannotVerifyApps = !canReadApps || isCheckingApps || appsQuery.isError
 
   const [enabled, setEnabled] = useState(false)
   const [, setShowCreateRuleSheet] = useQueryState('jit_new', parseAsBoolean.withDefault(false))
@@ -215,13 +236,14 @@ export const JitDbAccessConfiguration = () => {
   }
 
   const handleJitToggleChange = (checked: boolean) => {
-    if (isJitDbAccessUnavailable || !canUpdateJitDbAccess) return
+    if (isJitDbAccessUnavailable || !canUpdateJitDbAccess || cannotVerifyApps) return
     setToggleJitError(null)
     setPendingJitEnabled(checked)
   }
 
   const handleConfirmJitToggle = async () => {
     if (pendingJitEnabled === null) return
+    if (cannotVerifyApps) throw new Error('Wait until authorized app access has been checked.')
     setToggleJitError(null)
 
     try {
@@ -269,6 +291,7 @@ export const JitDbAccessConfiguration = () => {
     isRulesLoading ||
     isUpdatingJitDbAccess ||
     isErrorJitMembers ||
+    cannotVerifyApps ||
     !canUpdateJitDbAccess
   const showTokenAccessSwitch =
     !parentProjectRef &&
@@ -336,7 +359,7 @@ export const JitDbAccessConfiguration = () => {
                 <Switch
                   aria-labelledby="token-access-title"
                   aria-describedby="token-access-description"
-                  aria-busy={isLoadingConfiguration || isRulesLoading}
+                  aria-busy={isLoadingConfiguration || isRulesLoading || isCheckingApps}
                   size="large"
                   checked={enabled}
                   onCheckedChange={handleJitToggleChange}
@@ -387,6 +410,16 @@ export const JitDbAccessConfiguration = () => {
               onAddRule={openAddRuleSheet}
               onEditRule={openEditRuleSheet}
               onDeleteRule={openDeleteDialog}
+            />
+          )}
+          {!parentProjectRef && !isJitDbAccessUnavailable && (enabled || cannotVerifyApps) && (
+            <JitDbAccessApps
+              apps={apps}
+              organizationSlug={organization?.slug}
+              isPending={isCheckingApps && !appsQuery.isError}
+              canRead={canReadApps}
+              error={appsQuery.error}
+              onRetry={() => void appsQuery.refetch()}
             />
           )}
         </Card>
@@ -493,6 +526,8 @@ export const JitDbAccessConfiguration = () => {
       <JitDbAccessToggleDialog
         nextEnabled={pendingJitEnabled}
         users={activeUsers}
+        apps={apps}
+        canConfirm={!cannotVerifyApps}
         isSubmitting={isUpdatingJitDbAccess}
         error={toggleJitError}
         onClose={() => setPendingJitEnabled(null)}

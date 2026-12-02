@@ -24,10 +24,13 @@ import {
 } from 'ui-patterns/DialogDisclosure'
 
 import type { JitUserRule } from './JitDbAccess.types'
+import type { OAuthProjectDatabaseAccessData } from '@/data/oauth-apps/oauth-apps-project-database-access-query'
 
 interface JitDbAccessToggleDialogProps {
   nextEnabled: boolean | null
   users: JitUserRule[]
+  apps: OAuthProjectDatabaseAccessData
+  canConfirm: boolean
   isSubmitting: boolean
   error: string | null
   onClose: () => void
@@ -37,6 +40,8 @@ interface JitDbAccessToggleDialogProps {
 export function JitDbAccessToggleDialog({
   nextEnabled,
   users,
+  apps,
+  canConfirm,
   isSubmitting,
   error,
   onClose,
@@ -44,15 +49,18 @@ export function JitDbAccessToggleDialog({
 }: JitDbAccessToggleDialogProps) {
   const isEnabling = nextEnabled === true
   const memberCount = users.length
+  const appCount = apps.length
   const members = `${memberCount} ${memberCount === 1 ? 'member' : 'members'}`
-  const enableDescription =
-    memberCount > 0
-      ? `This lets ${members} open new database connections using their existing rules.`
-      : 'Allow database connections using access tokens. No members currently have active access rules.'
-  const disableDescription =
-    memberCount > 0
-      ? `This blocks new database connections using access tokens for ${members} with active access rules. Existing connections stay open.`
-      : 'Block new database connections using access tokens. Existing connections stay open.'
+  const affected = [
+    ...(memberCount > 0 ? [members] : []),
+    ...(appCount > 0 ? [`${appCount} authorized ${appCount === 1 ? 'app' : 'apps'}`] : []),
+  ].join(' and ')
+  const enableDescription = affected
+    ? `This lets ${affected} open new database connections using their existing access. Apps may need to finish database setup first.`
+    : 'Allow database connections using access tokens. No members currently have active access rules.'
+  const disableDescription = affected
+    ? `This blocks new database connections using access tokens for ${affected}. Existing connections stay open.`
+    : 'Block new database connections using access tokens. Existing connections stay open.'
 
   return (
     <AlertDialog open={nextEnabled !== null} onOpenChange={(open) => !open && onClose()}>
@@ -65,7 +73,7 @@ export function JitDbAccessToggleDialog({
             {isEnabling ? enableDescription : disableDescription}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {isEnabling && memberCount > 0 && (
+        {isEnabling && (memberCount > 0 || appCount > 0) && (
           <>
             <DialogSectionSeparator />
             <DialogDisclosure>
@@ -77,7 +85,7 @@ export function JitDbAccessToggleDialog({
                   <Table>
                     <TableHeader className="[&>tr]:bg-transparent">
                       <TableRow>
-                        <TableHead className="pl-0">Member</TableHead>
+                        <TableHead className="pl-0">Member or app</TableHead>
                         <TableHead className="pr-0">Access</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -89,6 +97,14 @@ export function JitDbAccessToggleDialog({
                             <p className="text-foreground-lighter">{member.email}</p>
                           </TableCell>
                           <TableCell className="pr-0">Member rule</TableCell>
+                        </TableRow>
+                      ))}
+                      {apps.map((app) => (
+                        <TableRow key={app.id}>
+                          <TableCell className="pl-0">{app.name}</TableCell>
+                          <TableCell className="pr-0">
+                            {app.access === 'write' ? 'Read and write' : 'Read only'}
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -112,6 +128,7 @@ export function JitDbAccessToggleDialog({
           <AlertDialogAction
             variant={isEnabling ? 'primary' : 'danger'}
             loading={isSubmitting}
+            disabled={!canConfirm}
             onClick={onConfirm}
           >
             {isEnabling ? 'Enable' : 'Disable'}

@@ -1,4 +1,6 @@
 export const oauthAppsKeys = {
+  projectDatabaseAccess: (slug: string | undefined, ref: string | undefined) =>
+    ['oauth-apps', 'approvals', slug, 'project-database-access', ref] as const,
   authorizeRequest: (id: string | undefined) => ['oauth-apps', 'authorize', id] as const,
   authorizeOrganizations: (id: string | undefined) =>
     ['oauth-apps', 'authorize', id, 'organizations'] as const,
