@@ -143,6 +143,38 @@ else
     echo "Skipping Vault seed: supabase_vault extension not available."
 fi
 
+# --- Incompatible extension stops the upgrade -----------------------------
+# Dropping timescaledb also drops the chunks that hold hypertable data, and
+# data.bak.pg15 is this same data directory, so the upgrade script has to stop
+# before it changes anything.
+if [ "$(run_sql -A -t -c "SELECT EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'timescaledb');" | tr -d '[:space:]')" = "t" ]; then
+    echo ""
+    echo "Checking that an incompatible extension stops the upgrade..."
+    run_sql -q <<'EOSQL'
+CREATE EXTENSION IF NOT EXISTS timescaledb;
+CREATE TABLE IF NOT EXISTS public._upgrade_test_ts (time timestamptz NOT NULL, value int);
+SELECT create_hypertable('public._upgrade_test_ts', 'time', if_not_exists => true);
+INSERT INTO public._upgrade_test_ts
+SELECT t, 1 FROM generate_series(now() - interval '3 days', now(), interval '1 hour') AS t;
+EOSQL
+    ts_rows=$(run_sql -A -t -c "SELECT count(*) FROM public._upgrade_test_ts;" | tr -d '[:space:]')
+
+    if bash utils/upgrade-pg17.sh --yes; then
+        echo "Error: the upgrade script didn't stop with timescaledb installed" >&2
+        exit 1
+    fi
+    if [ "$(run_sql -A -t -c "SELECT count(*) FROM public._upgrade_test_ts;" | tr -d '[:space:]')" != "$ts_rows" ]; then
+        echo "Error: hypertable rows changed after the upgrade script stopped" >&2
+        exit 1
+    fi
+    echo "  Stopped before changing anything ($ts_rows hypertable rows intact)"
+
+    run_sql -q -c "DROP TABLE public._upgrade_test_ts; DROP EXTENSION timescaledb;"
+else
+    echo ""
+    echo "Skipping the incompatible extension check: timescaledb not available."
+fi
+
 # --- Run upgrade -----------------------------------------------------------
 
 echo ""

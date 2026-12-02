@@ -86,7 +86,7 @@ docker exec supabase-db pg_dumpall -h localhost -U supabase_admin > ./pg15_dump.
 
 ### Extensions removed in Postgres 17
 
-The following extensions are **not available** in Postgres 17 builds. The upgrade script will prompt you to drop them if any of these are found:
+The following extensions are **not available** in Postgres 17 builds. The upgrade script stops if any of them are installed:
 
 | Extension     | Notes                     |
 | ------------- | ------------------------- |
@@ -95,7 +95,7 @@ The following extensions are **not available** in Postgres 17 builds. The upgrad
 | `plcoffee`    | Companion to plv8         |
 | `plls`        | Companion to plv8         |
 
-None of the above extensions are installed by default in the self-hosted Supabase setup. If you have installed any of them manually and need to keep them, **do not proceed** with the upgrade.
+None of the above extensions are installed by default in the self-hosted Supabase setup. If you have installed any of them manually and need to keep them, **do not proceed** with the upgrade. Otherwise, drop them before running the script. Dropping an extension also drops what depends on it, such as TimescaleDB hypertable data or plv8 functions, so export anything you need first.
 
 ### Run the upgrade
 
@@ -103,7 +103,7 @@ None of the above extensions are installed by default in the self-hosted Supabas
 sudo bash utils/upgrade-pg17.sh
 ```
 
-The script might require your confirmation at some steps (e.g., while checking for disk space, or whether to disable extensions, or remove previous backups).
+The script might require your confirmation at some steps (e.g., while checking for disk space, or whether to remove previous backups).
 
 ### After the upgrade
 
