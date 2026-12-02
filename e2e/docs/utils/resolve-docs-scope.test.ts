@@ -50,6 +50,25 @@ test('excludes a guide that the navigation disables from the full run', async ()
   assert.ok(!pages.includes('/docs/guides/ai-tools/agent-feedback'))
 })
 
+test('skips a guide that redirects out of the docs', async () => {
+  const result = await resolveDocsScope({
+    changedFiles: [
+      'apps/docs/content/guides/getting-started/features.mdx',
+      'apps/docs/content/guides/ai-tools/mcp.mdx',
+    ],
+    repoRoot,
+  })
+
+  assert.deepEqual(result.pages, ['/docs/guides/ai-tools/mcp'])
+})
+
+test('excludes a guide that redirects out of the docs from the full run', async () => {
+  const pages = await resolveAllDocsPages(repoRoot)
+
+  assert.ok(pages.includes('/docs/guides/ai-tools/mcp'))
+  assert.ok(!pages.includes('/docs/guides/getting-started/features'))
+})
+
 test('keeps every page in a large change', async () => {
   const changedFiles = Array.from(
     { length: 82 },

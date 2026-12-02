@@ -64,7 +64,7 @@ export const useJitDbAccessGrantMutation = ({
     },
     async onError(data, variables, context, mutationContext) {
       if (onError === undefined) {
-        toast.error(`Failed to grant temporary access: ${data.message}`)
+        toast.error(`Failed to save member access rule: ${data.message}`)
       } else {
         onError(data, variables, context, mutationContext)
       }
