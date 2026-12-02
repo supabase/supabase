@@ -65,7 +65,7 @@ const grantSchema = z.object({
 function createJitRuleSchema(mode: SheetMode, membersWithRules: Set<string>) {
   return z
     .object({
-      memberId: z.string().min(1, 'Select a member for this temporary access rule.'),
+      memberId: z.string().min(1, 'Select a member.'),
       grants: z.array(grantSchema),
     })
     .superRefine((data, ctx) => {
@@ -74,7 +74,7 @@ function createJitRuleSchema(mode: SheetMode, membersWithRules: Set<string>) {
           code: z.ZodIssueCode.custom,
           path: ['memberId'],
           message:
-            'This member already has a temporary access rule. Edit their existing rule from the list.',
+            'This member already has an access rule. Edit their existing rule from the list.',
         })
       }
 
@@ -187,13 +187,13 @@ export function JitDbAccessRuleSheet({
 
   const { mutate: grantUserAccess, isPending: isSubmitting } = useJitDbAccessGrantMutation({
     onSuccess: () => {
-      toast.success(
-        mode === 'edit' ? 'Successfully updated user access' : 'Successfully granted user access'
-      )
+      toast.success(mode === 'edit' ? 'Member access rule updated' : 'Member access rule created')
       onCloseSheet()
     },
     onError: (error) => {
-      toast.error(`Failed to ${mode === 'edit' ? 'update' : 'grant'} user access: ${error.message}`)
+      toast.error(
+        `Failed to ${mode === 'edit' ? 'update' : 'create'} member access rule: ${error.message}`
+      )
     },
   })
 
@@ -216,7 +216,7 @@ export function JitDbAccessRuleSheet({
 
   useEffect(() => {
     if (!!ruleIdToEdit && isDataReady && !user) {
-      toast('Access rule cannot be found')
+      toast('Member access rule could not be found')
       setRuleIdToEdit(null)
     }
   }, [isDataReady, ruleIdToEdit, setRuleIdToEdit, user])
@@ -236,10 +236,10 @@ export function JitDbAccessRuleSheet({
         >
           <SheetHeader>
             <SheetTitle>
-              {mode === 'edit' ? 'Edit temporary access rule' : 'New temporary access rule'}
+              {mode === 'edit' ? 'Edit member access rule' : 'New member access rule'}
             </SheetTitle>
             <SheetDescription className="sr-only">
-              Configure which database roles a user can request with temporary access.
+              Choose which database roles this member can use and when their access expires.
             </SheetDescription>
           </SheetHeader>
 
@@ -283,8 +283,8 @@ export function JitDbAccessRuleSheet({
 
                       {mode === 'add' && availableMembersForAddCount === 0 && (
                         <p className="mt-2 text-foreground-lighter">
-                          All project members already have temporary access rules. Edit an existing
-                          rule from the table above.
+                          All project members already have access rules. Edit an existing rule from
+                          the table above.
                         </p>
                       )}
                     </FormItemLayout>

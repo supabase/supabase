@@ -3,7 +3,6 @@ import { EllipsisVerticalIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-r
 import {
   Badge,
   Button,
-  Card,
   CardContent,
   CardDescription,
   CardFooter,
@@ -57,7 +56,7 @@ export function JitDbAccessRulesTable({
   const addRuleTooltip = !canUpdate
     ? 'Additional permissions required'
     : allProjectMembersHaveRules
-      ? 'All project members already have temporary access rules'
+      ? 'All project members already have access rules'
       : undefined
 
   const { can: canManageJitDbAccess } = useAsyncCheckPermissionsV2(
@@ -70,30 +69,26 @@ export function JitDbAccessRulesTable({
 
   if (isLoading || isLoadingUserJitDbAccess) {
     return (
-      <Card>
-        <CardContent className="space-y-4 p-4">
-          <div className="flex items-center justify-between">
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-4 w-64" />
-            </div>
-            <Skeleton className="h-9 w-24" />
+      <CardContent className="space-y-4 p-4">
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-4 w-64" />
           </div>
-          <Skeleton className="h-32 w-full" />
-        </CardContent>
-      </Card>
+          <Skeleton className="h-9 w-24" />
+        </div>
+        <Skeleton className="h-32 w-full" />
+      </CardContent>
     )
   }
 
   return (
-    <Card>
+    <>
       <CardContent className="p-0">
         <CardHeader className="flex flex-row items-center justify-between">
           <div className="flex flex-col gap-y-0.5 mb-0">
-            <CardTitle>Temporary access rules</CardTitle>
-            <CardDescription>
-              Manage member access, allowed roles, and expiry settings.
-            </CardDescription>
+            <CardTitle>Members</CardTitle>
+            <CardDescription>Members with token access to this database.</CardDescription>
           </div>
           {canManageJitDbAccess && (
             <ButtonTooltip
@@ -102,7 +97,7 @@ export function JitDbAccessRulesTable({
               disabled={addDisabled}
               tooltip={{ content: { side: 'bottom', text: addRuleTooltip } }}
             >
-              Add rule
+              Add member
             </ButtonTooltip>
           )}
         </CardHeader>
@@ -111,7 +106,7 @@ export function JitDbAccessRulesTable({
 
         {canManageJitDbAccess && (
           <Table>
-            <TableHeader>
+            <TableHeader className="[&>tr]:bg-background">
               <TableRow>
                 <TableHead>Member</TableHead>
                 <TableHead>Roles</TableHead>
@@ -127,7 +122,7 @@ export function JitDbAccessRulesTable({
                   <TableCell colSpan={4}>
                     <p className="text-sm text-foreground">No rules yet</p>
                     <p className="text-sm text-foreground-lighter">
-                      Add your first temporary access rule above
+                      Add a member access rule to grant a database role
                     </p>
                   </TableCell>
                 </TableRow>
@@ -233,10 +228,10 @@ export function JitDbAccessRulesTable({
       {!canManageJitDbAccess && jitDbAccess?.user_id !== undefined && (
         <CardFooter>
           <p className="text-foreground-lighter text-sm">
-            You need additional permissions to manage temporary database access
+            You need additional permissions to manage member access
           </p>
         </CardFooter>
       )}
-    </Card>
+    </>
   )
 }
