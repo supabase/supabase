@@ -48,6 +48,10 @@ export const OAuthAppsRevokeDialogContent = ({
 
   if (!approval) return null
 
+  const hasDirectDatabaseAccess = !!getOAuthDatabaseTokenAccess(
+    approval.attributes.org_grant?.approved_scopes
+  )
+
   return (
     <AlertDialogContent
       size="small"
@@ -65,7 +69,7 @@ export const OAuthAppsRevokeDialogContent = ({
               “{approval.attributes.app.name}” will lose access for this organization and all its
               members on its next request.
             </p>
-            {getOAuthDatabaseTokenAccess(approval.attributes.org_grant?.approved_scopes) && (
+            {hasDirectDatabaseAccess && (
               <p>
                 Database access will be revoked. New connections are blocked immediately, and
                 existing connections will close shortly. The app’s database role and any objects it
