@@ -402,10 +402,8 @@ export const SHARED_REDIRECTS: StudioRedirect[] = [
 // page doesn't depend on either.
 export const MAINTENANCE_PASSTHROUGH_SEGMENTS = [
   'maintenance',
-  // Build output. Next chunks are under `/_next` (which Next also never
-  // redirects itself). Vite's chunks are under `/assets`, or
+  // Build output. Vite's chunks are under `/assets`, or
   // `/_vercel/immutable/<salt>/nitro` on Vercel.
-  '_next',
   '_vercel',
   'assets',
   // Top-level entries of `public/` (kept in sync by a unit test).
@@ -422,8 +420,8 @@ export const MAINTENANCE_PASSTHROUGH_SEGMENTS = [
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 // The two maintenance-mode rules are mutually exclusive; pick by env at
-// build time. Same shape for Next and Vercel. The lookahead matches whole
-// segments only, so `/maintenance-foo` or `/images` still redirect.
+// build time. The lookahead matches whole segments only, so
+// `/maintenance-foo` or `/images` still redirect.
 export function getMaintenanceRedirects(maintenanceMode: boolean): StudioRedirect[] {
   const passthrough = MAINTENANCE_PASSTHROUGH_SEGMENTS.map(escapeRegex).join('|')
   return maintenanceMode
@@ -439,13 +437,13 @@ export function getMaintenanceRedirects(maintenanceMode: boolean): StudioRedirec
 
 // ---------------------------------------------------------------------------
 // Runtime matcher — used by TanStack's `__root` beforeLoad so self-hosted
-// (and any request Vercel's edge didn't already intercept) still gets the
-// same redirect behaviour as the Next.js / Vercel deploys.
+// (and any request Vercel's edge didn't already intercept) gets the same
+// redirect behavior as Vercel's edge redirects.
 //
-// The patterns above are written in Next/Vercel-flavoured syntax: `:name`
-// for a single segment, `:name*` for a trailing catch-all, literals
-// otherwise. That's all the redirect rules use, so a hand-rolled matcher
-// is simpler (and dependency-free) than pulling in path-to-regexp here.
+// The patterns above are written in Vercel redirect syntax: `:name` for a
+// single segment, `:name*` for a trailing catch-all, literals otherwise.
+// That's all the redirect rules use, so a hand-rolled matcher is simpler
+// (and dependency-free) than pulling in path-to-regexp here.
 // ---------------------------------------------------------------------------
 
 type RedirectMatch = { destination: string; permanent: boolean }
@@ -491,7 +489,7 @@ function hasQueryMatches(
 }
 
 // Merge the incoming request's query params (and hash) onto a redirect
-// destination, mirroring Next.js `redirects()` semantics: the query string is
+// destination, matching Vercel redirect semantics: the query string is
 // carried through to the destination; params the destination already sets
 // win; params consumed by the matched rule (its `has` query keys) are
 // dropped; a hash on the destination wins over the incoming one. `hash` is
@@ -566,8 +564,8 @@ export function matchRedirect(input: {
     if (!params) continue
     if (!hasQueryMatches(rule.has, search)) continue
     return {
-      // Next.js carries the incoming query and hash through to the
-      // destination; keys the rule matched on (`has`) are consumed.
+      // Carry the incoming query and hash through to the destination;
+      // keys the rule matched on (`has`) are consumed.
       destination: preserveQueryAndHash(substituteDestination(rule.destination, params), search, {
         consumedKeys: rule.has?.map((h) => h.key) ?? [],
         hash,

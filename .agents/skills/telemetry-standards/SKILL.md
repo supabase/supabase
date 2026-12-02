@@ -24,7 +24,7 @@ This list is the authority. `packages/common/telemetry-constants.ts` still holds
 
 `created` is for a new named resource, `added` for content put into an existing one. `evaluated` is for a decision the system made, not a user action.
 
-`clicked` and `submitted` name the user's action and fire in its handler. The other verbs name a result and fire once it has happened.
+`clicked` and `submitted` name the user's action and fire in its handler. The other verbs name a result and fire once it has happened. A call in a submit or confirm handler that runs before the request resolves counts attempts, failed ones included, so name that event `submitted`. To use a result verb (`updated`, `removed`, `enabled`), move the call to where the request has succeeded (Mutation outcomes under [Required Pattern](#required-pattern)).
 
 **Flag these:**
 
@@ -134,6 +134,8 @@ Telemetry only runs for visitors who accepted analytics. Consent does not make i
 
 ## Required Pattern
 
+**Never use `data-attr` (or any other `data-*` attribute) to send PostHog events.** Track every event with an explicit `track()` call from `useTrack`, defined in `packages/common/telemetry-constants.ts`. PostHog autocapture is off (`autocapture: false` in `packages/common/posthog-client.ts`), so a `data-attr` sends nothing, and it bypasses event typing and the review rules in this skill. A click you want measured gets a `track()` call. Don't add new `data-attr` attributes, and replace existing ones with `track()` when touching that code. Any that remain must keep a static string value, never built from user-defined names, in case autocapture is enabled later.
+
 Import `useTrack` from `@/lib/telemetry/track` (within `apps/studio/`).
 
 ```typescript
@@ -156,12 +158,14 @@ const MyComponent = () => {
 
 Where the `track()` call goes:
 
-- **`data-attr` is not tracking.** PostHog autocapture is off (`autocapture: false` in `packages/common/posthog-client.ts`), so the attribute sends nothing. A click you want measured gets a `track()` call. Keep any `data-attr` value a static string, never built from user-defined names, in case autocapture is enabled later.
 - **Mutation outcomes.** Don't track in the callbacks passed as the second argument to `mutate()` (`onSuccess`, `onError`): they are skipped if the component unmounts first. Track around `await mutateAsync()` (after it for success, in a `catch` for failure), or in the callbacks passed to the mutation hook itself (`useXMutation({ onSuccess, onError })`) when the hook always calls them: some return early, on a 202 for example. The selected project can change before the response arrives, so attribute the event to the mutation's own project or org (from its variables, or from the response for a create) with the third `track()` argument, for example `{ project: variables.projectRef }`.
 - **One meaning per event.** When one event name fires from several places, every call site fires on the same kind of user action, so the counts are comparable. Don't mix a `copy` event handler on a DOM element, which also fires on keyboard and partial-selection copies, with a Copy button's click callback under one event name: track the same action in both, or add a property that tells them apart.
 - **Submitted values.** Capture what the user submitted at submit time, not in the success callback. A form can stay editable while the request is in flight, so reading it on success can report a value that was not the one sent.
+- **Result counts.** A count of what a search or filter returned comes from the query or list the page already renders: its shared query options, or the filtered array. Don't copy the query key, fetcher or filter predicate into the tracking code. A copy drifts from the list as soon as one of them changes, and the event then reports a count the user never saw.
 - **Dismiss and abandonment events.** Every property must be able to take a different value at that call site. Read it from state that exists while the user is still in the flow, not from a result that is only set after success: otherwise every abandonment reports the same value. The success path (a Done button, for example) must not go through the dismiss handler, or each success also counts as an abandonment.
 - **Conditionally rendered elements.** A `track()` call on an element that renders only for some items (a link rendered only when the item has an `href`, for example) never fires for the others, and they read as zero. Track the same action on whatever the other items render in its place (a button instead of the link, for example). Don't move the call to a wider element such as the row: that counts clicks that were not on the link.
+- **Values that are never sent.** Each value in a property's union must be sent by some call site. Check the early returns above the `track()` call: a branch that returns first (a choice that only takes effect after a second step, for example) never sends its value, and it reads as zero. Track that value where the action completes. Leave out a property that can only take one value until a second exists.
+- **Components rendered in several places.** A property value that names where the action happened (`source: 'project_home'`, for example) must be true at every place the component renders. Before hardcoding a page name, find every render site: a layout can render the component on pages you did not open. When it renders on more than one page, take the value from a prop each render site passes, or name the value after the component. The same check applies to anything the tracking reads: at a render site with no org or project selected, a call that needs the slug fails, or reports filters that were never applied. Pass the value in from that render site, or skip the tracking there and leave that page out of `@page`.
 - **Debounced or delayed sends.** `useTrack` reads the project, org and pathname when the event is sent, not when the user acted. An event sent from a debounce or timer that outlives a navigation is attributed to the destination page. Send on the action where possible. When the send has to wait, the third argument can pin the project or org, but the page cannot be overridden.
 - **Events sent just before leaving the page.** A request started right before a full-page navigation (an external link, an OAuth redirect) can be cancelled. Add the event's action to `KEEPALIVE_ACTIONS` in `packages/common/telemetry-event.ts`. Never turn keepalive on for every event: the browser's in-flight keepalive budget is small and shared, so other events would be dropped.
 - **Actions that change nothing.** An event named for a result (`closed`, `removed`, `updated`) fires only when the handler changed something. Bulk and menu actions can run on nothing: Close Others with one tab open, a move into the folder the items are already in, a sort set to its current value. Guard the `track()` call on the items that will change, not on the click. A count property reports the items that changed, not the items selected.
@@ -229,7 +233,7 @@ When reviewing a PR, flag a break of any of these as a **required change**, even
 5. **Feature flags and experiment exposure**: [Feature Flag Measurement](#feature-flag-measurement)
 6. **User-defined names or identifiers in properties**: [Privacy: User-Defined Names and Identifiers](#privacy-user-defined-names-and-identifiers)
 7. **Secrets, project content, URL state or consent**: [Privacy: Secrets, Project Content and URL State](#privacy-secrets-project-content-and-url-state) and [Consent and Transport](#consent-and-transport)
-8. **Tracking placement**: the placement rules under [Required Pattern](#required-pattern)
+8. **Tracking placement**: the placement rules under [Required Pattern](#required-pattern), including no new `data-attr` or other `data-*` attribute used for tracking
 9. **Org-level events**: a project-scoped event reused on an organization-level page ([Event Definitions](#event-definitions))
 
 When a PR adds user-facing interactions (buttons, forms, toggles, modals) **without** tracking, suggest:

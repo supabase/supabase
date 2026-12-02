@@ -79,8 +79,8 @@ export const SSLConfiguration = () => {
     sslEnforcementConfiguration.isNotAllowed
   )
 
-  // Temporary access requires SSL enforcement to be enabled, so SSL enforcement
-  // can't be turned off again while temporary access is still enabled.
+  // Database token access requires SSL enforcement to be enabled, so SSL enforcement
+  // can't be turned off again while database token access is still enabled.
   const isTemporaryAccessEnabled =
     jitDbAccessConfiguration?.state === 'enabled' && jitDbAccessConfiguration.appliedSuccessfully
 
@@ -102,7 +102,7 @@ export const SSLConfiguration = () => {
     switchTooltipMessage = 'Your project does not have access to SSL enforcement'
   } else if (isTemporaryAccessEnabled) {
     switchTooltipMessage =
-      'Temporary access must first be disabled before SSL enforcement can be disabled'
+      'Database token access must first be disabled before SSL enforcement can be disabled'
   }
 
   let loadingAnnouncement = ''

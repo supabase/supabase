@@ -11,12 +11,11 @@ export const FEDERATED_SECTIONS = [
   'deployment/ci',
 ] as const
 
-export const MAX_SCOPED_PAGES = 20
-
 const GUIDES_PREFIX = 'apps/docs/content/guides/'
 const PARTIALS_PREFIX = 'apps/docs/content/_partials/'
 const DOCS_GUIDES_URL_PREFIX = '/docs/guides/'
 const FEDERATED_CONTENT_SOURCES_DIR = 'apps/docs/scripts/federated-content/sources'
+const STATIC_REDIRECTS_FILE = 'apps/docs/lib/redirects/static-redirects.json'
 export const GUIDE_LIST_COMPONENT =
   'apps/docs/components/Navigation/NavigationMenu/NavigationMenuGuideListItems.tsx'
 
@@ -28,6 +27,20 @@ export const GUIDE_LIST_COMPONENT_PAGES = [
 
 // the nav disables these guides, so the docs app returns 404 for their html page
 const NAV_DISABLED_PAGES = new Set(['/docs/guides/ai-tools/agent-feedback'])
+
+// guides with no docs article to test: nav-disabled guides, and guides that redirect elsewhere
+async function loadUntestablePages(repoRoot: string): Promise<Set<string>> {
+  const redirects: unknown = JSON.parse(
+    await readFile(join(repoRoot, STATIC_REDIRECTS_FILE), 'utf8')
+  )
+  if (!Array.isArray(redirects)) {
+    throw new Error(`${STATIC_REDIRECTS_FILE} should be an array of redirects.`)
+  }
+  const redirectedPages = redirects.flatMap((redirect) =>
+    typeof redirect?.source === 'string' ? [redirect.source] : []
+  )
+  return new Set([...NAV_DISABLED_PAGES, ...redirectedPages])
+}
 
 const PARTIAL_PATH_RE = /<\$Partial\b[\s\S]*?\bpath\s*=\s*"([^"]+)"[\s\S]*?\/?>/g
 const SOURCE_SECTION_RE = /\bsection:\s*'([^']+)'/g
@@ -72,7 +85,6 @@ async function assertFederatedSectionsInSync(repoRoot: string): Promise<void> {
 export type ResolveDocsScopeOptions = {
   changedFiles: string[]
   repoRoot: string
-  maxPages?: number
 }
 
 export type ResolveDocsScopeResult = {
@@ -237,7 +249,6 @@ export async function resolveDocsScope(
 ): Promise<ResolveDocsScopeResult> {
   await assertFederatedSectionsInSync(options.repoRoot)
 
-  const maxPages = options.maxPages ?? MAX_SCOPED_PAGES
   const pages = new Set<string>()
   const requiredPages = new Set<string>()
   const changedPartials: string[] = []
@@ -270,13 +281,10 @@ export async function resolveDocsScope(
     }
   }
 
-  const selectedRequiredPages = [...requiredPages].sort().slice(0, maxPages)
-  const remainingSlots = Math.max(0, maxPages - selectedRequiredPages.length)
-  const selectedPages = [...pages]
-    .filter((page) => !requiredPages.has(page) && !NAV_DISABLED_PAGES.has(page))
+  const untestablePages = await loadUntestablePages(options.repoRoot)
+  const sorted = [...new Set([...requiredPages, ...pages])]
+    .filter((page) => !untestablePages.has(page))
     .sort()
-    .slice(0, remainingSlots)
-  const sorted = [...selectedRequiredPages, ...selectedPages].sort()
 
   return {
     pages: sorted,
@@ -290,12 +298,13 @@ export async function resolveAllDocsPages(repoRoot: string): Promise<string[]> {
   const guidesDir = join(repoRoot, 'apps/docs/content/guides')
   const guideFiles = await walkMdxFiles(guidesDir).catch(() => [] as string[])
 
+  const untestablePages = await loadUntestablePages(repoRoot)
   const pages = new Set<string>()
 
   for (const file of guideFiles) {
     const relFromGuides = normalizeRepoPath(relative(guidesDir, file)).replace(/\.mdx$/, '')
     const page = `${DOCS_GUIDES_URL_PREFIX}${relFromGuides}`
-    if (isFederatedGuideSlug(relFromGuides) || NAV_DISABLED_PAGES.has(page)) continue
+    if (isFederatedGuideSlug(relFromGuides) || untestablePages.has(page)) continue
     pages.add(page)
   }
 

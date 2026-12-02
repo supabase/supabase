@@ -4,6 +4,7 @@ Supabase is 100% remote.
 
 Aaron Brooks
 Aaron Byrne
+Aaron Johnson
 Adam Howard
 Adam Mohammed
 Adam Mokan
@@ -74,6 +75,7 @@ Chandana Anumula
 Charis Lam
 Chase Cresgy
 Chase Granberry
+Chloe Kavanagh
 Chris Caruso
 Chris Chandler
 Chris Chapman (Chappie)
@@ -121,6 +123,7 @@ Divya Sharma
 Donna Alexandra
 Douglas Hunley
 Drew McLellan
+Duncan Lutz
 Eduardo Gurgel
 Eleftheria Trivyzaki
 Eliot Daigneault-Mestre
@@ -240,6 +243,7 @@ Kostas Botsas
 Krishna Sai Vandavasi
 Lakshan Perera
 Laura C
+Lauren Godfrey
 Laurence Isla
 Leandro Pereira
 Leigh Anne Applewhite
