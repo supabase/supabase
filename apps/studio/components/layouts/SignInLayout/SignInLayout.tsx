@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { getAccessToken, isHolidaySeason } from 'common'
+import { getAccessToken } from 'common'
 import { PropsWithChildren, useEffect, useState } from 'react'
 import { tweets } from 'shared-data'
 import { cn } from 'ui'
@@ -20,7 +20,7 @@ import { IdentityProviderIcon } from '@/components/ui/ProviderIcon'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { useInboundBranding } from '@/hooks/misc/useInboundBranding'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { getHolidayLogoSuffix } from '@/hooks/misc/useIsHolidaySeason'
+import { getHolidayLogoSuffix, useIsHolidaySeason } from '@/hooks/misc/useIsHolidaySeason'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { BASE_PATH, DOCS_URL } from '@/lib/constants'
 import { getProviderDisplay } from '@/lib/external-identity-providers'
@@ -95,8 +95,7 @@ export const SignInLayout = ({
     'dashboard_auth:show_tos',
   ])
 
-  // Date-only: the flag store is not populated on pre-auth screens.
-  const logoSuffix = getHolidayLogoSuffix(isHolidaySeason())
+  const logoSuffix = getHolidayLogoSuffix(useIsHolidaySeason())
 
   // This useEffect redirects the user to MFA if they're already halfway signed in
   useEffect(() => {

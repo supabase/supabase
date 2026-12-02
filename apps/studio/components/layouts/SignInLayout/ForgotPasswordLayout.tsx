@@ -1,11 +1,10 @@
-import { isHolidaySeason } from 'common'
 import { PropsWithChildren } from 'react'
 import { cn } from 'ui'
 
 import { DisabledUntilHydrated } from '@/components/ui/DisabledUntilHydrated'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
-import { getHolidayLogoSuffix } from '@/hooks/misc/useIsHolidaySeason'
+import { getHolidayLogoSuffix, useIsHolidaySeason } from '@/hooks/misc/useIsHolidaySeason'
 import { BASE_PATH } from '@/lib/constants'
 
 type ForgotPasswordLayoutProps = {
@@ -26,8 +25,7 @@ export const ForgotPasswordLayout = ({
 }: PropsWithChildren<ForgotPasswordLayoutProps>) => {
   const { dashboardAuthLogoLinkUrl } = useCustomContent(['dashboard_auth:logo_link_url'])
   const marketingSiteUrl = dashboardAuthLogoLinkUrl ?? 'https://supabase.com'
-  // Date-only: the flag store is not populated on pre-auth screens.
-  const logoSuffix = getHolidayLogoSuffix(isHolidaySeason())
+  const logoSuffix = getHolidayLogoSuffix(useIsHolidaySeason())
 
   return (
     <div
