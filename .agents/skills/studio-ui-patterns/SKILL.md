@@ -75,7 +75,7 @@ Docs: `apps/design-system/content/docs/ui-patterns/tables.mdx`
 | Data Table         | TanStack-powered (`@tanstack/react-table`); sorting, filtering, paging      |
 | Data Grid (legacy) | Existing table-editor grids only — do not add new `react-data-grid` imports |
 
-- New tables must use `@tanstack/react-table` — never add new `react-data-grid` imports.
+- For interactive or data tables, use `@tanstack/react-table` (use plain `Table` for simple static display); never add new `react-data-grid` imports.
 - Place search/filters above the table aligned left, and actions above the table aligned right (or in the page actions area if the table is primary content with no filters).
 - Search/filter `<Input>` fields need staged-Escape handling (see the `studio-shortcuts` skill).
 
