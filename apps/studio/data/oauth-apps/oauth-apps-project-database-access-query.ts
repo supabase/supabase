@@ -4,7 +4,6 @@ import { oauthAppsKeys } from './keys'
 import { getOAuthApprovals } from './oauth-apps-approvals-query'
 import { getOAuthAppMemberGrants } from './oauth-apps-member-grants-query'
 import { getOAuthDatabaseTokenAccess } from './types'
-import { IS_PLATFORM } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
 
 export type OAuthProjectDatabaseAccessVariables = { slug?: string; projectRef?: string }
@@ -77,6 +76,5 @@ export const oauthProjectDatabaseAccessQueryOptions = ({
   queryOptions({
     queryKey: oauthAppsKeys.projectDatabaseAccess(slug, projectRef),
     queryFn: ({ signal }) => getOAuthProjectDatabaseAccess({ slug, projectRef }, signal),
-    enabled: IS_PLATFORM && Boolean(slug && projectRef),
     retry: false,
   })
