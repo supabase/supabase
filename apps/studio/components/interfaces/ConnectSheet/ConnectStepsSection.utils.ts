@@ -37,6 +37,11 @@ export function getConnectCopyProperties(
     }
   }
 
+  if (state.mode === 'direct') {
+    if (!copyType) return undefined
+    return { connectionTab: 'Connection String', connectionType: copyType, source: 'studio' }
+  }
+
   if (state.mode !== 'framework') return undefined
 
   const mobile = MOBILES.find((item) => item.key === state.framework)

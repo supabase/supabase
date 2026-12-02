@@ -24,13 +24,9 @@ const props = defineProps<{
 const orientation = computed(() => props.orientation ?? 'vertical')
 const maxAvatarsAmount = computed(() => props.maxAvatarsAmount ?? 3)
 
-const shownAvatars = computed(() =>
-  props.avatars.slice(0, maxAvatarsAmount.value)
-)
+const shownAvatars = computed(() => props.avatars.slice(0, maxAvatarsAmount.value))
 
-const hiddenAvatars = computed(() =>
-  props.avatars.slice(maxAvatarsAmount.value)
-)
+const hiddenAvatars = computed(() => props.avatars.slice(maxAvatarsAmount.value))
 
 const containerClasses = computed(() => [
   'flex -space-x-4 -space-y-4',
@@ -41,7 +37,7 @@ const containerClasses = computed(() => [
 function getInitials(name: string) {
   return name
     ?.split(' ')
-    ?.map(word => word[0])
+    ?.map((word) => word[0])
     ?.join('')
     ?.toUpperCase()
 }
@@ -50,10 +46,7 @@ function getInitials(name: string) {
 <template>
   <div :class="containerClasses">
     <!-- Visible avatars -->
-    <Tooltip
-      v-for="({ name, image }, index) in shownAvatars"
-      :key="`${name}-${image}-${index}`"
-    >
+    <Tooltip v-for="({ name, image }, index) in shownAvatars" :key="`${name}-${image}-${index}`">
       <TooltipTrigger>
         <Avatar class="hover:z-10">
           <AvatarImage :src="image" />
@@ -72,17 +65,12 @@ function getInitials(name: string) {
     <Tooltip v-if="hiddenAvatars.length">
       <TooltipTrigger>
         <Avatar>
-          <AvatarFallback>
-            +{{ avatars.length - shownAvatars.length }}
-          </AvatarFallback>
+          <AvatarFallback> +{{ avatars.length - shownAvatars.length }} </AvatarFallback>
         </Avatar>
       </TooltipTrigger>
 
       <TooltipContent>
-        <p
-          v-for="({ name }, index) in hiddenAvatars"
-          :key="`${name}-${index}`"
-        >
+        <p v-for="({ name }, index) in hiddenAvatars" :key="`${name}-${index}`">
           {{ name }}
         </p>
       </TooltipContent>

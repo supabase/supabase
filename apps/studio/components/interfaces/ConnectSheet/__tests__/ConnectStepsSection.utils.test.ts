@@ -76,7 +76,16 @@ describe('getConnectCopyProperties', () => {
     expect(getConnectCopyProperties({ mode: 'mcp', mcpClient: 'codex' })).toBeUndefined()
   })
 
-  test.each(['direct', 'server', 'warehouse'] as const)('returns undefined for %s mode', (mode) => {
+  test('labels an install command copy in direct mode and ignores untyped copies', () => {
+    expect(getConnectCopyProperties({ mode: 'direct' }, 'Install command')).toEqual({
+      connectionTab: 'Connection String',
+      connectionType: 'Install command',
+      source: 'studio',
+    })
+    expect(getConnectCopyProperties({ mode: 'direct' })).toBeUndefined()
+  })
+
+  test.each(['server', 'warehouse'] as const)('returns undefined for %s mode', (mode) => {
     expect(getConnectCopyProperties({ mode })).toBeUndefined()
     expect(getConnectCopyProperties({ mode }, 'Install command')).toBeUndefined()
   })

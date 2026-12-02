@@ -16,13 +16,13 @@
       "      description: '${9:Short description}',",
       "    },",
       "  ],",
-      "}"
-    ]
+      "}",
+    ],
   },
   "Content listing inline MDX": {
     "prefix": "cl-inline",
     "scope": "markdown,mdx",
     "description": "Inline ContentListings component in a guide MDX file",
-    "body": ["<ContentListings id=\"${1:topic-section}\" />"]
-  }
+    "body": ["<ContentListings id=\"${1:topic-section}\" />"],
+  },
 }
