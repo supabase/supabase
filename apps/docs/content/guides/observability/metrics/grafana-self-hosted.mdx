@@ -16,7 +16,7 @@ Otherwise, use the [Grafana Cloud integration](/docs/guides/observability/metric
 
 ## Architecture
 
-1. **Prometheus** scrapes `https://api.supabase.com/v1/projects/YOUR_PROJECT_REF/analytics/endpoints/metrics` every minute using a scoped access token.
+1. **Prometheus** scrapes `https://api.supabase.com/v1/projects/YOUR_PROJECT_REF/analytics/metrics` every minute using a scoped access token.
 2. **Grafana** reads from Prometheus and renders dashboards/alerts.
 3. **Prometheus Alertmanager** or your preferred system sends notifications when Prometheus rules fire (optional) .
 
@@ -29,7 +29,7 @@ scrape_configs:
   - job_name: 'supabase'
     scrape_interval: 60s
     scrape_timeout: 15s
-    metrics_path: /v1/projects/YOUR_PROJECT_REF/analytics/endpoints/metrics
+    metrics_path: /v1/projects/YOUR_PROJECT_REF/analytics/metrics
     scheme: https
     authorization:
       type: Bearer
