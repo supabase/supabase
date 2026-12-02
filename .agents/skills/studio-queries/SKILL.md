@@ -88,9 +88,9 @@ export const xQueryOptions = ({ projectRef }: XVariables) =>
 
 ## Grant-gated Queries
 
-Query options requiring a `grant` (`lib/grants.ts`) use `grantedQueryOptions` from `@/data/granted-query-options` and accept caller options as the **second argument**. Never spread them (`fga/no-spread-granted-query-options` enforces this via the branded `__grantedQueryOptions` return type).
+Query options requiring a `grant` (`lib/grants.ts`) use `grantedQueryOptions` from `@/data/granted-query-options` and accept caller options as the **second argument**. Never spread or `Object.assign` them (`fga/no-spread-granted-query-options` enforces this via the branded `__grantedQueryOptions` return type).
 
-- Pass `queryFn: undefined` when a grant or required variable is missing; `grantedQueryOptions` forces `enabled: false` and supplies a delegating fallback `queryFn` (avoiding `skipToken` invalidation failures and TanStack's dev `No queryFn` error).
+- Pass `queryFn: undefined` (never `skipToken`, which breaks invalidation when a grant-less observer shares the cache entry) when a grant or required variable is missing; `grantedQueryOptions` forces `enabled: false` and supplies a delegating fallback `queryFn` (avoiding TanStack's dev `No queryFn` error).
 - The factory owns `queryKey`, `queryFn`, and the grant `enabled` gate so callers cannot override the grant check.
 
 ```ts
@@ -117,9 +117,9 @@ useQuery(xQueryOptions({ projectRef, grant: xGrant.grant }, { select, enabled: o
 // Component
 const { data, isPending, isError } = useQuery(xQueryOptions({ projectRef: project?.ref }))
 
-// Imperative (callbacks / outside React) — fetchQuery ignores `enabled`, so guard required vars first
+// Imperative (callbacks / outside React) — fetchQuery ignores `enabled`, so mirror factory gates first
 const queryClient = useQueryClient()
-if (project?.ref) {
+if (IS_PLATFORM && project?.ref) {
   const data = await queryClient.fetchQuery(xQueryOptions({ projectRef: project.ref }))
 }
 ```
@@ -164,7 +164,7 @@ export const useXUpdateMutation = ({
     },
     async onError(error, variables, context, mutationContext) {
       if (onError === undefined) toast.error(`Failed to update: ${error.message}`)
-      else onError(error, variables, context, mutationContext)
+      else await onError(error, variables, context, mutationContext)
     },
     ...options,
   })

@@ -12,7 +12,7 @@ Routes live under `apps/studio/routes/**` using TanStack Start file-based routin
 
 ## File Routes & Layouts (`routes/**`)
 
-- Use native TanStack Router APIs (`createFileRoute`, `Link`, `useNavigate`, `Route.useParams()`, `useSearch`) — never import from `next/*`.
+- Use native TanStack Router APIs (`createFileRoute`, `Link`, `useNavigate`, `Route.useParams()` inside route files, `useSearch`) — never import from `next/*`. Inside shared components under `components/**`, use `useParams()` from `'common'` (do not mix `useParams()` and `Route.useParams()` in the same file).
 - Route files export only `Route`. Shared components live in `components/**`; avoid trivial pass-through wrappers (`function FooPage() { return <FooContent /> }`).
 - Layouts are pathless (`routes/_app.tsx`, `routes/_auth.tsx`) or sibling-file shells (`routes/project/$ref/database.tsx` wraps `routes/project/$ref/database/**`); layouts like `routes/_app.tsx` and section shells read route metadata via `staticData`.
 - In layout shells, always pass `select` to `useMatches({ select })` — calling `useMatches()` without `select` returns a fresh array on every router tick and re-renders the entire shell subtree.
@@ -41,6 +41,7 @@ import { z } from 'zod'
 
 import { parseJsonBody } from '@/lib/api/apiHelpers'
 import { createApiHandlers, type ApiHandlerContext } from '@/lib/api/apiWrapper'
+import { IS_PLATFORM } from '@/lib/constants'
 
 const RequestSchema = z.object({
   // Explicit allowlist rejects `.` / `..` dot segments (encodeURIComponent leaves dots intact)
@@ -48,6 +49,10 @@ const RequestSchema = z.object({
 })
 
 async function handlePost({ request, claims }: ApiHandlerContext) {
+  if (!IS_PLATFORM) {
+    return Response.json({ error: { message: 'Platform only' } }, { status: 404 })
+  }
+
   const upstreamUrl = process.env.UPSTREAM_API_URL
   if (!upstreamUrl) {
     return Response.json({ error: { message: 'Missing UPSTREAM_API_URL' } }, { status: 500 })
@@ -69,8 +74,11 @@ async function handlePost({ request, claims }: ApiHandlerContext) {
 
   if (!response.ok) {
     const body = await response.json().catch(() => null)
+    const rawMessage = body?.error?.message ?? body?.message
     const message =
-      body?.error?.message ?? body?.message ?? (response.statusText || 'Upstream request failed')
+      typeof rawMessage === 'string' && rawMessage
+        ? rawMessage
+        : response.statusText || 'Upstream request failed'
     return Response.json({ error: { message } }, { status: response.status || 500 })
   }
 

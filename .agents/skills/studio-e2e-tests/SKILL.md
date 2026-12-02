@@ -9,7 +9,9 @@ description: Write, run, and debug Playwright E2E tests for Supabase Studio
 # Studio Playwright E2E Tests
 
 End-to-end tests live in `e2e/studio/features/*.spec.ts` and cover critical user
-journeys or platform vs self-hosted differences that unit/MSW tests cannot prove.
+journeys (covering both mouse and keyboard interactions where each protects the
+journey) or platform vs self-hosted differences that unit/MSW tests cannot
+prove.
 
 ## Running Tests
 
@@ -40,8 +42,10 @@ import { withFileOnceSetup, releaseFileOnceCleanup } from '../utils/once-per-fil
 
 - Use `test.describe.configure({ mode: 'serial' })` when tests in a file share
   database state.
-- Use `withFileOnceSetup` / `releaseFileOnceCleanup` in `beforeAll` / `afterAll`
-  for expensive one-time file setup (e.g. cleaning prior test tables).
+- Use `withFileOnceSetup(import.meta.url, fn)` /
+  `releaseFileOnceCleanup(import.meta.url)` in `beforeAll` / `afterAll` for
+  expensive one-time file setup (passing `import.meta.url` is required — an
+  arbitrary string throws at runtime).
 - Dismiss toasts before clicking elements they can overlay:
   ```ts
   import { dismissToastsIfAny } from '../utils/dismiss-toast.js'
@@ -74,18 +78,15 @@ a waiter after `.click()` or `.goto()` is the primary cause of E2E flakes:
 ```ts
 import { toUrl } from '../utils/to-url.js'
 import { waitForApiResponse, waitForTableToLoad } from '../utils/wait-for-response.js'
-import { waitForApiResponseWithTimeout } from '../utils/wait-for-response-with-timeout.js'
 
 // ✅ Single waiter registered before action
 const createPromise = waitForApiResponse(page, 'pg-meta', ref, 'query?key=table-create')
 await page.getByRole('button', { name: 'Save' }).click()
 await createPromise
 
-// ✅ Multiple requests from one action — register BOTH waiters before clicking
+// ✅ Multiple required requests from one action — register BOTH strict waiters before clicking
 const savePromise = waitForApiResponse(page, 'pg-meta', ref, 'query?key=table-create')
-const tablesPromise = waitForApiResponseWithTimeout(page, (r) =>
-  r.url().includes('tables?include_columns=true')
-)
+const tablesPromise = waitForApiResponse(page, 'pg-meta', ref, 'tables?include_columns=true')
 await page.getByRole('button', { name: 'Save' }).click()
 await Promise.all([savePromise, tablesPromise])
 
@@ -95,8 +96,10 @@ await page.goto(toUrl(`/project/${ref}/editor?schema=public`))
 await loadPromise
 ```
 
-- Use `{ soft: true, fallbackWaitMs: 1000 }` with `waitForApiResponse` for
-  optional calls.
+- Use `{ soft: true, fallbackWaitMs: 1000 }` with `waitForApiResponse` (or
+  `waitForApiResponseWithTimeout` from `../utils/wait-for-response-with-timeout.js`,
+  which resolves to `null` on timeout — assert non-null if the response is
+  required) for optional calls.
 - Avoid `waitForLoadState('networkidle')` and avoid `waitForTimeout` for UI or
   network waits (use explicit API waiters, `expect(locator).toBeVisible()`,
   `waitForSelector(..., { state: 'detached' })`, or `expect.poll`). The **sole**
@@ -124,11 +127,14 @@ await loadPromise
 Prefer `withSetupCleanup` with `await using` so cleanup always runs on both pass
 and failure **once `setup` resolves** (keep `setup` atomic or handle
 partial-setup cleanup inside `setup` — if `setup` throws mid-way, the disposable
-is never registered):
+is never registered). Always generate a unique resource name per run (e.g.
+`createBucket` no-ops on name collisions, so cleanup with a fixed/shared name
+could delete a seeded bucket or another test's data):
 
 ```ts
 import { createBucket, deleteBucket } from '../utils/storage/index.js'
 
+const bucketName = `test-bucket-${crypto.randomUUID().slice(0, 8)}`
 await using _ = await withSetupCleanup(
   () => createBucket(bucketName),
   async () => {
@@ -154,10 +160,14 @@ or enabled extensions from previous runs.
    port `8082` first** (and keep `IS_PLATFORM=false` and `CI` unset) before
    running `cd e2e/studio && pnpm run e2e features/<file>.spec.ts` so Playwright
    runs `e2e:setup:selfhosted` and resets the DB — or run `pnpm e2e:setup:cli`
-   from the repo root to wipe and restart the local stack explicitly.
+   from the repo root to reset the stack explicitly. **Warning:** both invoke
+   `supabase stop --all --no-backup`, which wipes data from **all** local
+   Supabase projects on the machine, not only the E2E stack.
 2. Inspect `e2e/studio/test-results/` error context, traces
    (`pnpm exec playwright show-trace <trace.zip>`), or HTML reports
-   (`pnpm exec playwright show-report`).
+   (`pnpm exec playwright show-report`). To inspect live UI and locators
+   interactively, start `pnpm dev:studio-local` and use Playwright MCP tools
+   (bearing in mind local dev holds warm DB state unlike CI).
 3. Watch for the 3 classic cold-start bugs: missing extension setup, parallel
    tests mutating shared DB state (add `mode: 'serial'`), or locators assuming
    pre-existing seed data.

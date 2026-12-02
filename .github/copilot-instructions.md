@@ -82,6 +82,6 @@ Specifically, never flag: missing `role` on Radix-based components; missing `ari
 
 1. **Custom interactive elements** not using Radix primitives (e.g. a `<div onClick>` that should be a `<button>`)
 2. **Icon-only buttons** missing an accessible label — `<Button>` alone does not add one; use `aria-label` or `<span className="sr-only">`
-3. **Missing `Label` association** — form inputs should be paired with `<Label htmlFor="...">` or bound via `<FormItem>`/`<FormLabel>`/`<FormControl>` or `FormItemLayout` (`<Field>` alone does not auto-associate labels)
+3. **Missing `Label` association** — form inputs should be paired with `<Label htmlFor="...">` or bound via `<FormItem>`/`<FormLabel>`/`<FormControl>` inside `<FormField>`. `FormItemLayout` associates its label only when the input is wrapped in `<FormControl>` and `isReactForm` is not `false` (with `isReactForm={false}`, require a matching `id` or `name` on the input); `<Field>` alone does not auto-associate labels
 4. **Images missing `alt` text**
 5. **Color-only state indicators**

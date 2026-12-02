@@ -78,10 +78,11 @@ inventing a parallel style:
   normalization layer. `timestamp` must end up as a microsecond number for the
   pagination cursor and renderers, so reuse `otelTimestampToMicros` rather than
   parsing ISO strings by hand.
-- **Migrating report charts**: gate with `useFlag('otelReports')`, verify
-  timestamp units on chart axes, and migrate companion "Open in Logs Explorer"
-  deep-link SQL together so users aren't sent legacy BigQuery SQL in Logs
-  Explorer.
+- **Migrating report charts**: gate report queries with `useFlag('otelReports')`
+  and verify timestamp units on chart axes. Select companion "Open in Logs
+  Explorer" deep-link SQL with `useFlag('otelLegacyLogs')` (keeping BigQuery SQL
+  when `otelLegacyLogs` is off) so reports and Logs Explorer never send the
+  wrong dialect when the two flags differ.
 
 Read `apps/studio/data/logs/otel-log-keys-query.ts` (`fetchOtelLogKeys` /
 `useOtelLogKeysQuery`) as the canonical example of a small, correctly branded
@@ -94,5 +95,5 @@ OTEL query.
 - [ ] Numeric `log_attributes` values are wrapped in `toInt32OrZero`.
 - [ ] Endpoint and builder stay paired via `logsAllEndpointUrl` / `pickLogsQueryBuilder` off the surface's ConfigCat flag (`otelLegacyLogs` or `otelReports`), or `logsAllEndpointUrl(true)` for OTEL-only queries.
 - [ ] The React Query key distinguishes OTEL and BigQuery paths.
-- [ ] `timestamp` is normalized to micros for table/cursor rows, and migrated report charts verify axis timestamp units plus companion "Open in Logs Explorer" SQL.
+- [ ] `timestamp` is normalized to micros for table/cursor rows, and migrated report charts verify axis timestamp units plus companion "Open in Logs Explorer" SQL gated on `useFlag('otelLegacyLogs')`.
 - [ ] Unit tests assert the generated SQL string (see `Logs.utils.otel.test.ts` and `safe-analytics-sql.test.ts`).

@@ -69,12 +69,13 @@ Demos: `form-patterns-pagelayout.tsx`, `form-patterns-sidepanel.tsx`.
 
 Docs: `apps/design-system/content/docs/ui-patterns/tables.mdx`
 
-| Pattern    | Use when                                                                |
-| ---------- | ----------------------------------------------------------------------- |
-| `Table`    | Simple, static, semantic display                                        |
-| Data Table | TanStack-powered; sorting, filtering, pagination; composed per use-case |
-| Data Grid  | Virtualization, column resizing, or complex cell editing                |
+| Pattern            | Use when                                                                    |
+| ------------------ | --------------------------------------------------------------------------- |
+| `Table`            | Simple, static, semantic display                                            |
+| Data Table         | TanStack-powered (`@tanstack/react-table`); sorting, filtering, paging      |
+| Data Grid (legacy) | Existing table-editor grids only — do not add new `react-data-grid` imports |
 
+- New tables must use `@tanstack/react-table` — never add new `react-data-grid` imports.
 - Place search/filters above the table aligned left, and actions above the table aligned right (or in the page actions area if the table is primary content with no filters).
 - Search/filter `<Input>` fields need staged-Escape handling (see the `studio-shortcuts` skill).
 
@@ -121,7 +122,7 @@ Use a `Sheet` when switching pages would break context (e.g. editing a row from 
 
 - Compose with `SheetHeader`/`SheetTitle`/`SheetSection`/`SheetFooter` (`SheetContent` `size="lg"` for horizontal forms) or `DialogHeader`/`DialogTitle`/`DialogSection`/`DialogFooter` (with a separator between `DialogHeader` and `DialogSection`).
 - Respect built-in primitive padding and chrome: rely on `DialogSection`/`SheetSection`/header built-in spacing instead of overriding or re-padding inner slots, and use `DialogFooter`/`SheetFooter` only when real actions exist (omit footers that only duplicate built-in dismissal).
-- **ConfirmationModal** (`ui-patterns/Dialogs/ConfirmationModal`): keep `description` concise (put multi-sentence details in `children`), reserve `variant="destructive"` for actual data loss, and compose `<Dialog>` directly for custom multi-action flows rather than adding one-off props.
+- **Confirmation modals** (`ui-patterns/Dialogs/ConfirmationModal` and `ui-patterns/Dialogs/TextConfirmModal` for typed-confirmation destructive actions; never `window.confirm`): keep `description` concise (put multi-sentence details in `children`), reserve `variant="destructive"` for actual data loss, and compose `<Dialog>` directly for custom multi-action flows rather than adding one-off props.
 - Reset dialog, sheet, and picker state on close or reopen so previous inputs or rejected selections don't leak.
 - Wire dirty form dismissal in sheets/dialogs with `useConfirmOnClose` + `DiscardChangesConfirmationDialog` (Cancel, Escape, and backdrop). Source of truth: `apps/design-system/content/docs/ui-patterns/modality.mdx`.
 
@@ -137,4 +138,4 @@ Every interactive control must work across **pointer, keyboard, and screen reade
 
 ## Copy
 
-Follow the `copywriting` skill and `apps/design-system/content/docs/copywriting.mdx` for all UI text.
+Follow the `copywriting` skill and `apps/design-system/content/docs/copywriting.mdx` for all UI text (and grep `e2e/studio/` when changing visible copy).

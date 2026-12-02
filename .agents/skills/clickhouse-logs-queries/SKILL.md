@@ -2,10 +2,10 @@
 name: clickhouse-logs-queries
 description: >-
   Write, review, and migrate Supabase logs queries against the ClickHouse
-  `logs` table (`logs.all.otel`). Use for Logs Explorer SQL, `log_attributes`,
-  log `source` filtering (`edge_logs`, `postgres_logs`, `auth_logs`), BigQuery
-  `unnest(metadata)` conversions, or Studio analytics log SQL in `data/logs`
-  and `Settings/Logs`.
+  `logs` table (`logs.all.otel`). Reach for it on any "logs query", "Logs
+  Explorer", `log_attributes`, `source` filtering (`edge_logs`, `postgres_logs`,
+  `auth_logs`), BigQuery `unnest(metadata)` conversion, or Studio analytics log
+  SQL task — even without naming ClickHouse.
 ---
 
 # Querying Supabase logs (ClickHouse)
@@ -155,8 +155,8 @@ These keep queries correct and cheap. Log tables are large; an unbounded scan
 reads far more data than you need.
 
 - **Start saved or production queries with an identifying comment** (e.g. `-- errors since last deploy`). It labels the query in logs and review, and makes multiple queries in a file easy to tell apart.
-- **Always include a `LIMIT`** and omit trailing semicolons (Studio's ClickHouse surface expects no trailing `;`).
-- **Scope to a service with `from logs where source = '...'`.** There is no per-service table (no `edge_logs`, `postgres_logs`, etc. table) — there is one `logs` table, and `source` scopes it to a service (omit `source` only for cross-service or single-ID lookups).
+- **Always include a `LIMIT`** (even for aggregates while iterating) and omit trailing semicolons (Studio's ClickHouse surface expects no trailing `;`).
+- **Scope to a service with `from logs where source = '...'`.** There is no per-service table (no `edge_logs`, `postgres_logs`, etc. table) — filtering by `source` is required for service-scoped correctness, not just performance (omit `source` only for cross-service or single-ID lookups).
 - **Keep the time range tight.** A smaller window returns results faster.
 - **Filter on the real columns** (`source`, `timestamp`) before reaching into
   `log_attributes`.

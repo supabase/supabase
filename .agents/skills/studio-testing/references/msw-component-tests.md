@@ -54,8 +54,9 @@ describe('MyComponent', () => {
 
 Call `mockAnimationsApi()` when the component renders Radix UI relying on Web
 Animations (Sheet, Modal, Popover). Server lifecycle (`listen` / `resetHandlers`
-/ `close`) is managed in `apps/studio/tests/vitestSetup.ts`, so handlers
-registered with `addAPIMock` are scoped to the current test.
+/ `close`) is managed in `apps/studio/tests/vitestSetup.ts` — register
+`addAPIMock` inside each test or `beforeEach` (never `beforeAll`, because
+handlers reset after every test).
 
 ## Gotchas that cost debugging time
 
@@ -78,9 +79,9 @@ path: '/platform/organizations/:slug/projects'
   a body or `Content-Type: application/json`).
 - **201 Created:** Use `HttpResponse.json<MyResponse>(body, { status: 201 })`
   when the OpenAPI schema defines a response body; for empty-body 201 endpoints
-  (`content?: never`), return `new HttpResponse(null, { status: 201 })` (or
-  `HttpResponse.json({}, { status: 201 })` — `normalizeEmptyBodyResponse` in
-  `apps/studio/data/fetchers.ts` handles empty non-GET responses).
+  (`content?: never`), return a bodyless `new HttpResponse(null, { status: 201 })`
+  so the real `normalizeEmptyBodyResponse` path in `apps/studio/data/fetchers.ts`
+  is exercised.
 - **JSON `GET` endpoints:** Always return a real JSON body via
   `HttpResponse.json<T>(data)` — an empty `application/json` `GET` throws
   `MalformedResponseError`.
@@ -200,6 +201,9 @@ import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
 mockPermissions(allPermissionsFor(['my-org']))
 mockPermissions(NO_PERMISSIONS)
+mockPermissions({
+  organizations: [{ slug: 'my-org', role: 'developer', permissions: ['...'], projects: [] }],
+})
 mockPermissionsError({ status: 500 })
 
 // Shorthand that mocks project detail, organizations, and permissions together:
@@ -252,14 +256,20 @@ keys and broken payloads, skips `onMutate`/`onSuccess`/`onError` and cache
 invalidation, and drifts independently from `packages/api-types`. Keep hooks,
 children, and shared queries real.
 
+Avoid `vi.mock` for non-network dependencies too — use supported `customRender`
+providers/context or an existing injection point rather than adding local module
+mocks. Use the global harness's supported configuration (`vitestSetup.ts`,
+`renderRoute`) instead of replacing or migrating unrelated harness mocks during
+a focused test change.
+
 ## Codebase references
 
-| What                                                | Where                                                                                                                                   |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Query-only example (empty, success, error)          | `apps/studio/components/interfaces/Organization/OrgNotFound.test.tsx`                                                                   |
-| Mutation example (form + payload assertion)         | `apps/studio/components/interfaces/Functions/EdgeFunctionSecrets/EditSecretSheet.test.tsx`                                              |
-| SQL-via-pg-meta example (branching on `query` body) | `apps/studio/components/interfaces/Integrations/Vault/Secrets/__tests__/EditSecretModal.test.tsx`                                       |
-| `addAPIMock`, `customRender`, `renderRoute`         | `apps/studio/tests/lib/msw.ts`, `apps/studio/tests/lib/custom-render.tsx`, `apps/studio/tests/lib/route-render.tsx`                     |
-| Profile, permissions, and grant helpers             | `apps/studio/tests/lib/profile-helpers.tsx`, `apps/studio/tests/lib/msw-permissions.ts`, `apps/studio/tests/lib/project-grant-mocks.ts` |
-| Global handlers and lifecycle                       | `apps/studio/tests/lib/msw-global-api-mocks.ts`, `apps/studio/tests/vitestSetup.ts`                                                     |
-| Related skills                                      | [studio-testing](../SKILL.md), `studio-queries`                                                                                         |
+| What                                                | Where                                                                                                                                                                                                                           |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Query-only example (empty, success, error)          | `apps/studio/components/interfaces/Organization/OrgNotFound.test.tsx`                                                                                                                                                           |
+| Mutation example (form + payload assertion)         | `apps/studio/components/interfaces/Functions/EdgeFunctionSecrets/EditSecretSheet.test.tsx`                                                                                                                                      |
+| SQL-via-pg-meta example (branching on `query` body) | `apps/studio/components/interfaces/Integrations/Vault/Secrets/__tests__/EditSecretModal.test.tsx`                                                                                                                               |
+| `addAPIMock`, `customRender`, `renderRoute`         | `apps/studio/tests/lib/msw.ts`, `apps/studio/tests/lib/custom-render.tsx`, `apps/studio/tests/lib/route-render.tsx`                                                                                                             |
+| Profile, permissions, and grant helpers             | `apps/studio/tests/lib/profile-helpers.tsx`, `apps/studio/tests/lib/msw-permissions.ts`, `apps/studio/tests/lib/permissions-fixtures.ts`, `apps/studio/tests/lib/project-grant-mocks.ts`, `apps/studio/tests/lib/test-grant.ts` |
+| Global handlers and lifecycle                       | `apps/studio/tests/lib/msw-global-api-mocks.ts`, `apps/studio/tests/vitestSetup.ts`                                                                                                                                             |
+| Related skills                                      | [studio-testing](../SKILL.md), `studio-queries`                                                                                                                                                                                 |

@@ -5,7 +5,7 @@ description: Write or audit UI copy (buttons, labels, empty states, error messag
 
 # Copywriting
 
-Source of truth: `apps/design-system/content/docs/copywriting.mdx`. Read it before writing or auditing UI copy. It covers voice and tone, buttons, error messages, empty states, and confirmation dialogs.
+Source of truth: `apps/design-system/content/docs/copywriting.mdx`. Read it before writing or auditing UI copy. It covers voice and tone, buttons, error messages, empty states, confirmation dialogs, and capitalization (sentence case, title case, proper nouns).
 
 ## Microcopy principles
 

@@ -51,8 +51,12 @@ it. For a bug fix, reproduce the failure in a test before fixing it.
 
 ## 2. Six Categorical Quality Litmus Tests
 
-Run these before committing or during code review. Failing any check means
-**delete or rewrite the test**:
+Read nearby tests before adding new ones so each test fills a real gap. Run
+these checks before committing or during code review; failing any check means
+**delete or rewrite the test** (when pruning, preserve distinct boundary,
+permission, security, error, and historical-data cases, and rewrite brittle
+assertions around observable contracts before deleting a regression's only
+guard):
 
 1. **Static-Analysis Kill:** If breaking the guarded behavior already fails
    `pnpm typecheck`, ESLint, Knip, or OpenAPI types, delete the test.
@@ -60,8 +64,9 @@ Run these before committing or during code review. Failing any check means
    that would ship unnoticed without this test (not "someone edits this string").
    If you cannot, delete it.
 3. **Mirror / Tautology:** Delete tests that restate implementation literals or
-   Zod schemas, verify your mock returned what you configured, or assert on a
-   flag (`{ enabled: false }`) the test itself hardcoded.
+   Zod schemas, compute expected values with the helper under test, verify your
+   mock returned what you configured, or assert on a flag (`{ enabled: false }`)
+   the test itself hardcoded.
 4. **No-Deformation:** Never add an unused optional prop (e.g. `onRedirect`),
    test-only default parameter, or `// Exported for testing` helper just to test
    code. Revert the seam and test the observable boundary, or delete the test.
@@ -74,7 +79,8 @@ Run these before committing or during code review. Failing any check means
    For SQL generators, normalize with `apps/studio/lib/formatSql.ts` and assert
    full formatted SQL instead of fragile `toContain` checks. Remove obsolete
    `vi.mock(...)` stubs and stale assertions when refactoring.
-6. **Async Honesty:** Never test blocked async submission with bare
+6. **Async Honesty:** Always `await` `waitFor` and `expect(...).resolves`
+   assertions. Never test blocked async submission with bare
    `await waitFor(() => expect(onSubmit).not.toHaveBeenCalled())` — it passes
    immediately before `onSubmit` runs; assert on a visible validation error or
    settled UI state instead. Use fake timers, never real sleeps.
@@ -156,8 +162,10 @@ For Playwright journeys, read [studio-e2e-tests](../studio-e2e-tests/SKILL.md).
   `apps/studio/vitest.config.ts` runs `.test.ts` in node and `.test.tsx` in
   jsdom (~1s setup per file). Use `.test.tsx` when you need DOM, `renderHook`,
   or `localStorage`; use `.platform.test.tsx` for `NEXT_PUBLIC_IS_PLATFORM=true`.
-- **Never wait on real time:** Use `vi.useFakeTimers({ shouldAdvanceTime: true })`
-  in `beforeEach` and `vi.useRealTimers()` in `afterEach`, then advance with
+- **Never wait on real time or bump timeouts:** Use
+  `vi.useFakeTimers({ shouldAdvanceTime: true })` (keeps `waitFor`, MSW, and
+  router microtasks advancing) in `beforeEach` and `vi.useRealTimers()` in
+  `afterEach`, then advance with
   `await act(() => vi.advanceTimersByTimeAsync(INTERVAL_MS))` (reusing the
   production interval/debounce constant). Configure `userEvent.setup({ advanceTimers })`
   when combining `userEvent` with fake timers.
@@ -166,6 +174,9 @@ For Playwright journeys, read [studio-e2e-tests](../studio-e2e-tests/SKILL.md).
 - **Scope `*ByRole` queries:** Radix `Select` renders hidden `<option>` nodes,
   so scope queries to the open listbox:
   `within(await screen.findByRole('listbox')).findByRole('option', { name })`.
+- **Consolidate with `test.each`:** Use `test.each` for distinct scenarios
+  sharing setup rather than duplicating test blocks (never to multiply
+  equivalent literals).
 
 ## 6. Verify & References
 
@@ -174,14 +185,25 @@ Run relevant existing and new tests with retries disabled
 `pnpm --filter studio exec vitest run --retry=0 <path>` to skip coverage — omit
 `--` so pnpm 12 forwards flags to Vitest), even when no new test was added for a
 code change, and run typecheck/formatting separately (Vitest does not prove
-TypeScript correctness).
+TypeScript correctness):
 
-| What                           | Where                                                                                                                                                    |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| MSW template & gotchas         | [references/msw-component-tests.md](references/msw-component-tests.md)                                                                                   |
-| Pure logic exemplars           | `apps/studio/components/interfaces/EdgeFunctions/EdgeFunctions.eszip.test.ts`, `apps/studio/tests/components/Billing/TaxID.utils.test.ts`                |
-| MSW & partial-failure tests    | `apps/studio/components/interfaces/APIKeys/CreateNewAPIKeysButton.platform.test.tsx`, `apps/studio/components/interfaces/Reports/MetricOptions.test.tsx` |
-| Fake timers (polling/debounce) | `apps/studio/components/layouts/ProjectLayout/RestoringState.test.tsx`, `apps/studio/hooks/misc/__tests__/useTableEditorFiltersSort.navigation.test.tsx` |
-| Scoped listbox queries         | `apps/studio/tests/routes/new/$slug.test.tsx`, `apps/studio/components/interfaces/Account/AccessTokens/Scoped/Form/ResourceAccessStep.test.tsx`          |
-| Harness & setup                | `apps/studio/tests/lib/custom-render.tsx`, `apps/studio/tests/lib/msw.ts`, `apps/studio/vitest.config.ts`                                                |
-| Related skills                 | `studio-e2e-tests` (Playwright E2E), `studio-queries` (React Query conventions)                                                                          |
+- Environment or dependency failures are blockers, not passes.
+- **Debugging flakiness or order dependence:** Repeat and shuffle with retries
+  disabled (`--sequence.shuffle --retry=0`, recording the seed) and fix shared
+  state, timing, ordering, or cleanup instead of masking failures with retries,
+  longer timeouts, or skips.
+- **Prove new or regression-critical assertions catch failure:** Reproduce the
+  bug before fixing when possible, or briefly introduce a realistic scoped fault
+  in the guarded behavior and confirm the assertion fails for that behavior
+  (compile, timeout, and infra failures do not count), restoring exact original
+  bytes and re-running afterward.
+
+| What                           | Where                                                                                                                                                                               |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MSW template & gotchas         | [references/msw-component-tests.md](references/msw-component-tests.md)                                                                                                              |
+| Pure logic exemplars           | `apps/studio/components/interfaces/EdgeFunctions/EdgeFunctions.eszip.test.ts`, `apps/studio/tests/components/Billing/TaxID.utils.test.ts`                                           |
+| MSW & partial-failure tests    | `apps/studio/components/interfaces/APIKeys/CreateNewAPIKeysButton.platform.test.tsx`, `apps/studio/components/interfaces/Reports/MetricOptions.test.tsx`                            |
+| Fake timers (polling/debounce) | `apps/studio/components/layouts/ProjectLayout/RestoringState.test.tsx`, `apps/studio/hooks/misc/__tests__/useTableEditorFiltersSort.navigation.test.tsx`                            |
+| Scoped listbox queries         | `apps/studio/tests/routes/new/$slug.test.tsx`, `apps/studio/components/interfaces/Account/AccessTokens/Scoped/Form/ResourceAccessStep.test.tsx`                                     |
+| Harness & setup                | `apps/studio/tests/lib/custom-render.tsx`, `apps/studio/tests/lib/msw.ts`, `apps/studio/tests/setup/dom.ts`, `apps/studio/tests/setup/polyfills.ts`, `apps/studio/vitest.config.ts` |
+| Related skills                 | `studio-e2e-tests` (Playwright E2E), `studio-queries` (React Query conventions)                                                                                                     |

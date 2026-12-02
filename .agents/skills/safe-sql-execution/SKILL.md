@@ -3,9 +3,11 @@ name: safe-sql-execution
 description: >-
   Provenance-tracked SQL execution rules for Postgres (SafeSqlFragment via
   pg-meta) and Analytics/Logs (SafeLogSqlFragment via safe-analytics-sql). Load
-  BEFORE writing or editing any SQL query builder, pg-meta function, interpolated
-  SQL string, round-tripped DB/snippet SQL, or executeSql/executeAnalyticsSql
-  action.
+  BEFORE writing or editing any SQL query builder, pg-meta helper, tables/views/
+  functions/triggers/indexes/RLS policy SQL, interpolated schema/table/column/
+  search/route params, round-tripped DB/snippet SQL, or Run/Apply/Execute SQL
+  action (executeSql / executeAnalyticsSql) — even when the task never mentions
+  security or SafeSqlFragment.
 ---
 
 # Safe SQL Execution
@@ -100,35 +102,48 @@ Arbitrary SQL that cannot be sanitized with `ident`/`literal`/`keyword` (such as
 ```tsx
 import { acceptUntrustedSql } from '@supabase/pg-meta'
 
-import { unguarded } from '@/data/fetchers'
 import { useExecuteSqlMutation } from '@/data/sql/execute-sql-mutation'
+import { useGrant } from '@/lib/grants'
 import type { SqlSnippets, UserContent } from '@/types/userContent'
 
 function SnippetRunner({
   projectRef,
+  connectionString,
   snippet,
 }: {
   projectRef: string
+  connectionString?: string | null
   snippet: UserContent<SqlSnippets.Content>
 }) {
+  const writeGrant = useGrant(
+    'POST /platform/pg-meta/{ref}/query',
+    { projectRef },
+    { variant: 'write' }
+  )
   const { mutate: execute } = useExecuteSqlMutation()
 
   // ✅ GOOD: promoted inside a click handler after the user sees and chooses to run the SQL
   const handleRun = () => {
+    if (!writeGrant.grant) return
     execute({
       projectRef,
+      connectionString,
       sql: acceptUntrustedSql(snippet.content.unchecked_sql),
       sqlOrigin: 'user',
-      grant: unguarded.migrating,
+      grant: writeGrant.grant,
     })
   }
 
-  return <button onClick={handleRun}>Run</button>
+  return (
+    <button disabled={!writeGrant.grant} onClick={handleRun}>
+      Run
+    </button>
+  )
 }
 
 // 🛑 BAD: auto-running in useQuery/useEffect or casting bypasses user confirmation
-// useQuery({ queryKey: [...], queryFn: () => executeSql({ projectRef, sql: acceptUntrustedSql(sql), sqlOrigin: 'user', grant }) })
-// useEffect(() => { execute({ projectRef, sql: snippet.content.unchecked_sql as SafeSqlFragment, sqlOrigin: 'user', grant }) }, [snippet])
+// useQuery({ queryKey: [...], queryFn: () => executeSql({ projectRef, connectionString, sql: acceptUntrustedSql(sql), sqlOrigin: 'user', grant }) })
+// useEffect(() => { execute({ projectRef, connectionString, sql: snippet.content.unchecked_sql as SafeSqlFragment, sqlOrigin: 'user', grant }) }, [snippet])
 ```
 
 ---

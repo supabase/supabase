@@ -41,8 +41,9 @@ To mount a TanStack Start file route that reads `Route.useParams()`, use
 ## Mocking API Requests with MSW
 
 Mock API calls at the network boundary with `addAPIMock` (`@/tests/lib/msw`),
-not `vi.mock('@/data/...')`. Unhandled requests fail tests loudly, and handlers
-reset after every test (`apps/studio/tests/vitestSetup.ts`).
+not `vi.mock('@/data/...')`. Register `addAPIMock` per test or in `beforeEach`
+(never `beforeAll` — handlers reset after every test in
+`apps/studio/tests/vitestSetup.ts`), and unhandled requests fail tests loudly.
 
 ```tsx
 import { platformComponents as components } from 'api-types'
