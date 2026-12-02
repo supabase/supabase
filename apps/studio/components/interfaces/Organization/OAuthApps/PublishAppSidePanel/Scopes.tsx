@@ -3,6 +3,7 @@ import type { Dispatch, SetStateAction } from 'react'
 
 import { PERMISSIONS_DESCRIPTIONS } from '../OAuthApps.constants'
 import { AccessLevelDropdown, type AccessLevel } from './AccessLevelDropdown'
+import { DirectDatabaseAccess, hasDirectDatabaseAccess } from './DirectDatabaseAccess'
 
 const accessLevels: AccessLevel[] = ['No access', 'Read only', 'Write', 'Read and write']
 
@@ -57,13 +58,20 @@ const Scope = ({
 
 export const ScopesPanel = ({
   scopes,
+  isDirectDatabaseAccessEligible,
+  isMemberBound,
   setScopes,
 }: {
+  isDirectDatabaseAccessEligible: boolean
+  isMemberBound: boolean
   scopes: OAuthScope[]
   setScopes: Dispatch<SetStateAction<OAuthScope[]>>
 }) => {
+  const canShowDirectDatabaseAccess =
+    isDirectDatabaseAccessEligible || hasDirectDatabaseAccess(scopes)
+
   return (
-    <div className="divide-y divide-default rounded-md border border-default">
+    <div className="divide-y rounded-md border border-default">
       <Scope
         title="Analytics"
         description={PERMISSIONS_DESCRIPTIONS.ANALYTICS}
@@ -89,13 +97,21 @@ export const ScopesPanel = ({
         setScopes={setScopes}
       />
       <Scope
-        title="Database"
-        description={PERMISSIONS_DESCRIPTIONS.DATABASE}
+        title="Database management"
+        description="Access database settings. Write access also allows the app to run SQL and reset the database password."
         readScopeName={OAuthScope.DATABASE_READ}
         writeScopeName={OAuthScope.DATABASE_WRITE}
         scopes={scopes}
         setScopes={setScopes}
       />
+      {canShowDirectDatabaseAccess && (
+        <DirectDatabaseAccess
+          isMemberBound={isMemberBound}
+          isEligible={isDirectDatabaseAccessEligible}
+          scopes={scopes}
+          setScopes={setScopes}
+        />
+      )}
       <Scope
         title="Domains"
         description={PERMISSIONS_DESCRIPTIONS.DOMAINS}

@@ -35,6 +35,7 @@ export function groupScopesByLevel(scopes: string[]) {
 
 export function formatPermissionName(name: string) {
   if (name === 'database') return 'Database management'
+  if (name === 'database_token_access') return 'Direct database access'
   return name
     .split('_')
     .map((part) => capitalize(part))

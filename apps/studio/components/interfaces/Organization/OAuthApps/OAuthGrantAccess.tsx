@@ -91,7 +91,7 @@ export function OAuthGrantAccess({
             description={
               <div className="space-y-1">
                 <p>These permissions allow this app to:</p>
-                <ul className="list-disc space-y-1 pl-4">
+                <ul>
                   {databaseAccess && <li>Read rows that your access rules normally hide</li>}
                   {databaseAccess === 'write' && <li>Change data and database structure</li>}
                   {canRunSqlAsPostgres && (
