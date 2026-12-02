@@ -167,6 +167,8 @@ Where the `track()` call goes:
 - **Debounced or delayed sends.** `useTrack` reads the project, org and pathname when the event is sent, not when the user acted. An event sent from a debounce or timer that outlives a navigation is attributed to the destination page. Send on the action where possible. When the send has to wait, the third argument can pin the project or org, but the page cannot be overridden.
 - **Events sent just before leaving the page.** A request started right before a full-page navigation (an external link, an OAuth redirect) can be cancelled. Add the event's action to `KEEPALIVE_ACTIONS` in `packages/common/telemetry-event.ts`. Never turn keepalive on for every event: the browser's in-flight keepalive budget is small and shared, so other events would be dropped.
 - **Actions that change nothing.** An event named for a result (`closed`, `removed`, `updated`) fires only when the handler changed something. Bulk and menu actions can run on nothing: Close Others with one tab open, a move into the folder the items are already in, a sort set to its current value. Guard the `track()` call on the items that will change, not on the click. A count property reports the items that changed, not the items selected.
+- **Unresolved async queries.** Don't compute event properties from React Query data that hasn't loaded yet (e.g. `githubConnection ? 1 : 0`) — clicks before the query resolves misreport truthy states as `0`/`false`. Guard or omit the property until the query has settled.
+- **Duplicated handlers & analytical purpose.** Audit literal `track()` properties after copying a mutation handler (e.g. classic vs scoped tokens). Add telemetry only when it answers a concrete product or rollout question — skip routine preference toggles unless you plan to measure them.
 
 ## Feature Flag Measurement
 
@@ -234,7 +236,7 @@ When reviewing a PR, flag a break of any of these as a **required change**, even
 8. **Tracking placement**: the placement rules under [Required Pattern](#required-pattern), including no new `data-attr` or other `data-*` attribute used for tracking
 9. **Org-level events**: a project-scoped event reused on an organization-level page ([Event Definitions](#event-definitions))
 
-When a PR adds user-facing interactions (buttons, forms, toggles, modals) **without** tracking, suggest:
+When a PR adds a meaningful new user-facing flow or action (such as a feature CTA, form submission, or rollout-gated control) **without** tracking — skip routine preference toggles unless they answer a concrete analytical question — suggest:
 
 - "This adds a user interaction that may benefit from tracking."
 - Propose the event name following `[object]_[verb]` convention

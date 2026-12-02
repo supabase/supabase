@@ -1,87 +1,78 @@
-# UI Testing Notes
+# Studio Unit & Component Testing
 
-## Rules
+See `.agents/skills/studio-testing/SKILL.md` (and its
+`references/msw-component-tests.md` guide) for the full decision gate, quality
+criteria, and MSW gotchas.
 
-- All tests should be run consistently (avoid situations whereby tests fails "sometimes")
+## Conventions
 
-- Group tests in folders based on the feature they are testing. Avoid file/folder based folder names since those can change and we will forget to update the tests.
+- **Co-locate new tests** beside the source file (`MyComponent.test.tsx`,
+  `MyComponent.utils.test.ts`). Legacy tests still live under `apps/studio/tests/`.
+- **Choose the environment by extension** (`vitest.config.ts`):
+  - `*.test.ts` runs in `node` (fast — use for pure logic).
+  - `*.test.tsx` runs in `jsdom` (use for components, `renderHook`, or DOM APIs).
+  - `*.platform.test.tsx` runs with `NEXT_PUBLIC_IS_PLATFORM=true`.
+- **Skip low-value tests:** Do not add tests for TypeScript/ESLint/Knip
+  guarantees, static copy, constants, thin wrappers, or standard `data/**`
+  React Query hooks and `keys.ts` factories.
 
-Examples: /logs /reports /projects /database-settings /auth
+## Rendering Components, Hooks, and Routes
 
-## Custom Render and Custom Render Hook
+Use `customRender` and `customRenderHook` from `@/tests/lib/custom-render`
+(wraps `QueryClientProvider`, `TooltipProvider`, `NuqsTestingAdapter`, and
+TanStack Router memory history):
 
-`customRender` and `customRenderHook` are wrappers around `render` and `renderHook` that add some necessary providers like `QueryClientProvider`, `TooltipProvider` and `NuqsTestingAdapter`.
+```tsx
+import { customRender, customRenderHook } from '@/tests/lib/custom-render'
+import { createMockProfileContext } from '@/tests/lib/profile-helpers'
 
-Generally use those instead of the default `render` and `renderHook` functions.
+customRender(<MyComponent />, {
+  initialUrl: '/project/default/issues',
+  nuqs: { searchParams: { search: 'hello' } },
+  profileContext: createMockProfileContext(),
+})
 
-```ts
-import { customRender, customRenderHook } from 'tests/lib/custom-render'
-
-customRender(<MyComponent />)
 customRenderHook(() => useMyHook())
 ```
 
-## Mocking API Requests
+To mount a TanStack Start file route that reads `Route.useParams()`, use
+`renderRoute` from `@/tests/lib/route-render`.
 
-To mock API requests, we use the `msw` library.
+## Mocking API Requests with MSW
 
-Global mocks can be found in `tests/lib/msw-global-api-mocks.ts`.
+Mock API calls at the network boundary with `addAPIMock` (`@/tests/lib/msw`),
+not `vi.mock('@/data/...')`. Unhandled requests fail tests loudly, and handlers
+reset after every test (`apps/studio/tests/vitestSetup.ts`).
 
-To mock the current user's FGA permissions, use `mockPermissions` (with `allPermissionsFor` or `NO_PERMISSIONS` from `tests/lib/permissions-fixtures.ts`) or `mockPermissionsError` from `tests/lib/msw-permissions.ts`.
+```tsx
+import { platformComponents as components } from 'api-types'
+import { HttpResponse } from 'msw'
 
-To mock an endpoint you can use the `addAPIMock` function. Make sure to add the mock in the `beforeEach` hook. It won't work with `beforeAll` if you have many tests.
+import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 
-```ts
-beforeEach(() => {
-  addAPIMock({
-    method: 'get',
-    path: '/api/my-endpoint',
-    response: {
-      data: { foo: 'bar' },
-    },
-  })
+type OrganizationResponse = components['schemas']['OrganizationResponse']
+
+addAPIMock({
+  method: 'get',
+  path: '/platform/organizations',
+  response: () => HttpResponse.json<OrganizationResponse[]>([]),
+})
+
+// Error response
+addAPIMock({
+  method: 'get',
+  path: '/platform/organizations',
+  response: () => HttpResponse.json<APIErrorBody>({ message: 'Failed' }, { status: 500 }),
 })
 ```
 
-### API Mocking Tips:
+- Global defaults live in `apps/studio/tests/lib/msw-global-api-mocks.ts`.
+- Mock FGA permissions with `mockPermissions` / `mockPermissionsError`
+  (`@/tests/lib/msw-permissions`), `allPermissionsFor` / `NO_PERMISSIONS`
+  (`@/tests/lib/permissions-fixtures`), or `mockProjectGrantContext`
+  (`@/tests/lib/project-grant-mocks`).
 
-- Keep mocks in the same folder as the tests that use them
-- Add a test to verify the mock is working
+## Popovers & Dropdowns
 
-This will make debugging and updating the mocks easier.
-
-```ts
-test('mock is working', async () => {
-  const response = await fetch('/api/my-endpoint')
-  expect(response.json()).resolves.toEqual({ data: { foo: 'bar' } })
-})
-```
-
-## Mocking Nuqs URL Parameters
-
-To render a component that uses Nuqs with some predefined query parameters, you can use `customRender` with the `nuqs` prop.
-
-```ts
-
-customRender(<MyComponent />, {
-  nuqs: {
-    searchParams: {
-      search: 'hello world',
-    },
-  },
-})
-```
-
-## `<Popover>` vs `<Dropdown>`
-
-When simulating clicks on these components, do the following:
-
-```js
-// for Popovers
-import userEvent from '@testing-library/user-event'
-await userEvent.click('Hello world')
-
-// for Dropdowns
-import clickDropdown from 'tests/helpers'
-clickDropdown('Hello world')
-```
+Use `userEvent.click` for Popovers, and `clickDropdown(element)` from
+`@/tests/helpers` when opening a Radix Dropdown trigger in jsdom.

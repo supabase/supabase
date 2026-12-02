@@ -1,0 +1,251 @@
+# Studio MSW Component Tests
+
+Mount a Studio component, intercept its network calls with MSW, and assert what
+renders and what gets sent. Load [studio-testing](../SKILL.md) first to confirm
+the change warrants a component test before using this template.
+
+## When to use
+
+- The component (or a rendered descendant) calls a React Query hook or mutation
+  that hits `/platform/...`, `/v1/...`, or another endpoint typed in
+  `packages/api-types`.
+- You would otherwise be tempted to write `vi.mock('@/data/some-query', ...)`.
+  **Do not** — mock the network instead (see "Why not `vi.mock`" below).
+
+If the component is purely presentational with no data fetching, render and
+assert directly without MSW.
+
+## The template
+
+```tsx
+import { screen } from '@testing-library/react'
+import { platformComponents as components } from 'api-types'
+import { mockAnimationsApi } from 'jsdom-testing-mocks'
+import { HttpResponse } from 'msw'
+import { describe, expect, test } from 'vitest'
+
+import { MyComponent } from './MyComponent'
+import { createMockOrganizationResponse } from '@/tests/helpers'
+import { customRender } from '@/tests/lib/custom-render'
+import { addAPIMock } from '@/tests/lib/msw'
+
+type OrganizationResponse = components['schemas']['OrganizationResponse']
+
+mockAnimationsApi()
+
+describe('MyComponent', () => {
+  test('renders rows from the API', async () => {
+    addAPIMock({
+      method: 'get',
+      path: '/platform/organizations',
+      response: () =>
+        HttpResponse.json<OrganizationResponse[]>([
+          createMockOrganizationResponse({ name: 'Acme' }),
+        ]),
+    })
+
+    customRender(<MyComponent />)
+
+    expect(await screen.findByText('Acme')).toBeInTheDocument()
+  })
+})
+```
+
+Call `mockAnimationsApi()` when the component renders Radix UI relying on Web
+Animations (Sheet, Modal, Popover). Server lifecycle (`listen` / `resetHandlers`
+/ `close`) is managed in `apps/studio/tests/vitestSetup.ts`, so handlers
+registered with `addAPIMock` are scoped to the current test.
+
+## Gotchas that cost debugging time
+
+### 1. Path params use `:slug`, not `{slug}`
+
+`addAPIMock` remaps OpenAPI `{param}` segments to MSW's `:param` syntax:
+
+```ts
+// ❌ TypeScript error, MSW will not match
+path: '/platform/organizations/{slug}/projects'
+
+// ✅ Correct
+path: '/platform/organizations/:slug/projects'
+```
+
+### 2. Use `HttpResponse.json`, not `new HttpResponse`
+
+For success responses, always return `HttpResponse.json` — even for 201/204
+no-content endpoints. A raw `new HttpResponse(null, { status: 201 })` omits
+`content-type` and can hang `openapi-fetch`, silently preventing `onSuccess`
+callbacks from running:
+
+```ts
+// ❌ Mutation onSuccess may silently never fire
+response: () => new HttpResponse(null, { status: 201 })
+
+// ✅ Pass an explicit OpenAPI body type (see gotcha #8)
+response: () => HttpResponse.json<MyResponse>({}, { status: 201 })
+```
+
+### 3. Submit buttons in Sheets and Modals need `fireEvent.click`
+
+External form submit buttons (`<Button form={FORM_ID} type="submit" />`) do not
+reliably submit under `userEvent.click` in jsdom. Use `fireEvent.click` for the
+submit button (or `fireEvent.submit(document.getElementById(FORM_ID)!)`), and
+use `user.paste` instead of `user.type` for text inputs:
+
+```ts
+await user.click(screen.getByPlaceholderText('value'))
+await user.paste('hello')
+fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
+```
+
+### 4. Profile-gated queries need `profileContext`
+
+Hooks gated on a loaded profile (`useOrganizationsQuery`, `data/projects/**`,
+anything calling `useProfile`) stay idle until `profileContext` is provided.
+Reuse `createMockProfileContext` instead of hand-rolling the object:
+
+```tsx
+import { createMockProfileContext } from '@/tests/lib/profile-helpers'
+
+customRender(<MyComponent />, { profileContext: createMockProfileContext() })
+```
+
+### 5. Routing and `useParams` in TanStack Start tests
+
+- `useParams()` from `'common'` is globally mocked to `{ ref: 'default' }` in
+  `apps/studio/tests/vitestSetup.ts`, so project-scoped components work out of
+  the box with `'default'` in mock URLs.
+- Use `renderRoute` from `@/tests/lib/route-render` when testing a TanStack
+  Start file route or when you need a different `ref` or dynamic route params
+  read via `useParams()` from `'common'` (`renderRoute` provides
+  `RenderedRouteContext` so the global `useParams` mock delegates to the real
+  hook):
+  ```tsx
+  import { renderRoute } from '@/tests/lib/route-render'
+
+  await renderRoute(Route, { routeId: '/project/$ref/editor', url: '/project/my-proj/editor' })
+  ```
+- Pass `initialUrl` (or `router`) to `customRender` when a component reads
+  TanStack Router hooks or `useFramework()` location/navigation directly (note:
+  `common`'s `useParams()` still returns `{ ref: 'default' }` under
+  `customRender` unless the test restores the real `useParams` implementation):
+  ```tsx
+  const { router } = customRender(<MyComponent />, { initialUrl: '/project/default/issues' })
+  ```
+
+### 6. Unhandled requests fail loudly
+
+`mswServer.listen({ onUnhandledRequest: 'error' })` is enabled globally. If the
+component or a child fires an unmocked request, mock that endpoint at the
+network boundary rather than mocking the child component or shared hook. Never
+add test-only props or injection seams to production components just to avoid
+rendering a dependency; if a heavy browser-only dependency cannot run in jsdom,
+extract the independently testable pure logic or cover the full journey in E2E.
+
+### 7. Read query strings inside the resolver, not in `path`
+
+`addAPIMock` strips `?foo=bar` before registering the MSW v2 handler. Read query
+params from `request.url` inside the resolver:
+
+```ts
+addAPIMock({
+  method: 'get',
+  path: '/platform/projects',
+  response: ({ request }) => {
+    const limit = new URL(request.url).searchParams.get('limit')
+    // ...
+  },
+})
+```
+
+### 8. Always pass an explicit generic to `HttpResponse.json`
+
+MSW's `HttpResponse.json` uses `NoInfer`, so pass the OpenAPI response type (or
+`APIErrorBody` for errors) explicitly to catch contract drift at compile time:
+
+```ts
+import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
+
+response: () => HttpResponse.json<OrganizationResponse[]>([...])
+response: () => HttpResponse.json<APIErrorBody>({ message: 'Boom' }, { status: 500 })
+```
+
+Prefer raw OpenAPI response factories like `createMockOrganizationResponse` over
+frontend-extended fixtures like `createMockOrganization` at the network boundary
+so query mappers still run.
+
+### 9. Mock FGA permissions and project grant context
+
+Components using `useGrant` or `useAsyncCheckPermissionsV2` fetch
+`/platform/profile/permissions/v2` (no global default):
+
+```ts
+import { mockPermissions, mockPermissionsError } from '@/tests/lib/msw-permissions'
+import { allPermissionsFor, NO_PERMISSIONS } from '@/tests/lib/permissions-fixtures'
+import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
+
+mockPermissions(allPermissionsFor(['my-org']))
+mockPermissions(NO_PERMISSIONS)
+mockPermissionsError({ status: 500 })
+
+// Shorthand that mocks project detail, organizations, and permissions together:
+mockProjectGrantContext({ ref: 'default' })
+```
+
+Reserve `testGrant(endpoint, { projectRef })` (`@/tests/lib/test-grant`) strictly
+for grant/security contract tests under `data/**` — not for standard fetcher
+unit tests. Components should always resolve real grants via `useGrant` against
+mocked permissions.
+
+## Prefer asserting on UI state
+
+Assert on what the user sees (`findByText('Saved')`, `onClose` called, button
+re-enabled) rather than spying on whether an MSW handler ran. Capture the
+request body only when the payload itself is the contract and the UI does not
+observably reflect it (such as a `201` write with no response body):
+
+```ts
+const requests: Array<{ ref: string | undefined; body: unknown }> = []
+addAPIMock({
+  method: 'post',
+  path: '/v1/projects/:ref/secrets',
+  response: async ({ request, params }) => {
+    requests.push({ ref: params.ref as string | undefined, body: await request.json() })
+    return HttpResponse.json<CreateSecretsResponse>({}, { status: 201 })
+  },
+})
+```
+
+## Debugging an MSW test
+
+If a request is not matching, subscribe to MSW events temporarily in the test:
+
+```ts
+import { mswServer } from '@/tests/lib/msw'
+
+mswServer.events.on('request:unhandled', ({ request }) => {
+  console.log('[MSW] UNHANDLED:', request.method, request.url)
+})
+mswServer.events.on('response:mocked', ({ request, response }) => {
+  console.log('[MSW] MATCHED:', request.method, request.url, response.status)
+})
+```
+
+## Why not `vi.mock('@/data/...')`
+
+Mocking React Query hooks bypasses the network boundary, hides renamed query
+keys and broken payloads, skips `onMutate`/`onSuccess`/`onError` and cache
+invalidation, and drifts independently from `packages/api-types`. Keep hooks,
+children, and shared queries real.
+
+## Codebase references
+
+| What                                                | Where                                                                                                                                   |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Query-only example (loading, error, success)        | `apps/studio/components/interfaces/Organization/OrgNotFound.test.tsx`                                                                   |
+| Mutation example (form + payload assertion)         | `apps/studio/components/interfaces/Functions/EdgeFunctionSecrets/EditSecretSheet.test.tsx`                                              |
+| SQL-via-pg-meta example (branching on `query` body) | `apps/studio/components/interfaces/Integrations/Vault/Secrets/__tests__/EditSecretModal.test.tsx`                                       |
+| `addAPIMock`, `customRender`, `renderRoute`         | `apps/studio/tests/lib/msw.ts`, `apps/studio/tests/lib/custom-render.tsx`, `apps/studio/tests/lib/route-render.tsx`                     |
+| Profile, permissions, and grant helpers             | `apps/studio/tests/lib/profile-helpers.tsx`, `apps/studio/tests/lib/msw-permissions.ts`, `apps/studio/tests/lib/project-grant-mocks.ts` |
+| Global handlers and lifecycle                       | `apps/studio/tests/lib/msw-global-api-mocks.ts`, `apps/studio/tests/vitestSetup.ts`                                                     |
+| Related skills                                      | [studio-testing](../SKILL.md), `studio-queries`                                                                                         |

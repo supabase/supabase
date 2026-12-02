@@ -51,7 +51,7 @@ Coding conventions are not duplicated here. Read them from the shared agent inst
 
 - `AGENTS.md` (repo root) — monorepo structure, commands, CI, conventions
 - `apps/studio/AGENTS.md` — Studio-specific rules and the task → skill map
-- `.agents/skills/*/SKILL.md` — the source of truth per topic. Most relevant to review: `studio-testing`, `studio-mock-api-tests`, `studio-e2e-tests`, `studio-error-handling`, `studio-queries`, `studio-ui-patterns`, `react-hook-form`, `telemetry-standards`, `safe-sql-execution`, `vercel-composition-patterns`, `studio-shortcuts`, `copywriting`
+- `.agents/skills/*/SKILL.md` — the source of truth per topic. Most relevant to review: `studio-routes`, `studio-testing`, `studio-e2e-tests`, `studio-error-handling`, `studio-queries`, `studio-ui-patterns`, `react-hook-form`, `telemetry-standards`, `safe-sql-execution`, `studio-shortcuts`, `copywriting`
 
 When a skill says to flag something, treat it as **advisory** here — the confidence threshold and comment style above still apply.
 

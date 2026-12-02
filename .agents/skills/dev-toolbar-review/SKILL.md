@@ -94,13 +94,12 @@ server-side telemetry. Uses exponential backoff on connection errors.
 
 **Provider + toolbar panel** (`DevToolbarProvider`, `DevToolbar`):
 
-- `apps/studio/routes/__root.tsx`
+- `apps/studio/routes/__root.tsx` (also mounts `DevToolbarTrigger`)
 - `apps/www/pages/_app.tsx`, `apps/www/app/providers.tsx`
 - `apps/docs/features/app.providers.tsx`
 
-**Trigger button** (`DevToolbarTrigger`) — rendered separately in nav/header components:
+**Trigger button** (`DevToolbarTrigger`) — rendered separately in nav/header components for `www` and `docs`:
 
-- `apps/studio/components/layouts/Navigation/LayoutHeader/LayoutHeader.tsx`
 - `apps/www/components/Nav/index.tsx`
 - `apps/docs/components/Navigation/NavigationMenu/TopNavBar.tsx`
 

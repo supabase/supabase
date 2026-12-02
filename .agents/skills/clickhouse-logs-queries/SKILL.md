@@ -1,14 +1,11 @@
 ---
 name: clickhouse-logs-queries
 description: >-
-  Write, review, and migrate Supabase logs queries against the ClickHouse-backed
-  `logs` table (the `logs.all.otel` analytics endpoint). Use this whenever a task
-  involves Logs Explorer SQL, the `log_attributes` map, querying a log `source`
-  (edge_logs, postgres_logs, auth_logs, etc.), translating an old BigQuery
-  `cross join unnest(metadata)` logs query to ClickHouse, or wiring analytics log
-  SQL in `apps/studio/data/logs` and `apps/studio/components/interfaces/Settings/Logs`.
-  Reach for it even when the user just says "logs query", "Logs Explorer", or
-  pastes a BigQuery logs query to convert, not only when they name ClickHouse.
+  Write, review, and migrate Supabase logs queries against the ClickHouse
+  `logs` table (`logs.all.otel`). Use for Logs Explorer SQL, `log_attributes`,
+  log `source` filtering (`edge_logs`, `postgres_logs`, `auth_logs`), BigQuery
+  `unnest(metadata)` conversions, or Studio analytics log SQL in `data/logs`
+  and `Settings/Logs`.
 ---
 
 # Querying Supabase logs (ClickHouse)

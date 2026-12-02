@@ -1,11 +1,10 @@
 ---
 name: studio-shortcuts
-description: Keyboard shortcut conventions for Supabase Studio. Use when adding a
-  repeated user action, toolbar action, list/table operation, or sub-page navigation
-  that should have shortcut coverage, when registering or changing a shortcut, or when
-  adding a search/filter Input (which needs the staged-Escape handler). Covers the
-  shortcut registry, useShortcut, ShortcutTooltip/ShortcutBadge, the reference sheet,
-  and collision rules.
+description: Keyboard shortcut conventions for Supabase Studio. Use when adding
+  shortcuts for repeated actions, toolbars, list/table operations, or sub-page
+  navigation, or when adding a search/filter Input (staged-Escape handler). Covers
+  the shortcut registry, useShortcut, ShortcutTooltip/ShortcutBadge, reference sheet,
+  and collisions.
 ---
 
 # Studio Keyboard Shortcuts
