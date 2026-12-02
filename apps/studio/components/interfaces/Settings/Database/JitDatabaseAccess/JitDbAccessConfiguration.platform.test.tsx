@@ -130,7 +130,7 @@ describe('Temporary access confirmations', () => {
     )
   })
 
-  test('shows loading rather than a permission warning while app permissions resolve', async () => {
+  test('hides Apps while permissions resolve and when no apps are authorized', async () => {
     mockAccess()
     let finish: (() => void) | undefined
     const pending = new Promise<void>((resolve) => {
@@ -155,12 +155,14 @@ describe('Temporary access confirmations', () => {
       profileContext: createMockProfileContext(),
       authContext: createMockAuthContext(),
     })
-    expect(await screen.findByText('Loading authorized apps...')).toBeInTheDocument()
+    await screen.findByText('member-0@example.com')
+    expect(screen.queryByRole('heading', { name: 'Apps' })).not.toBeInTheDocument()
     expect(
       screen.queryByText(/You need additional permissions to view authorized apps/)
     ).not.toBeInTheDocument()
     await act(async () => finish?.())
-    expect(await screen.findByRole('table', { name: 'Apps' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('switch')).toBeEnabled())
+    expect(screen.queryByRole('heading', { name: 'Apps' })).not.toBeInTheDocument()
   })
 
   test('explains why token access cannot change when app permissions are unavailable', async () => {
@@ -245,8 +247,8 @@ describe('Temporary access confirmations', () => {
         profileContext: createMockProfileContext(),
         authContext: createMockAuthContext(),
       })
-      expect(await screen.findByText('Loading authorized apps...')).toBeInTheDocument()
       expect(await screen.findByRole('switch')).toBeDisabled()
+      expect(screen.queryByRole('heading', { name: 'Apps' })).not.toBeInTheDocument()
       expect(screen.queryByText('No apps authorized')).not.toBeInTheDocument()
       await act(async () => finish?.())
       expect(await screen.findByText('Failed to load authorized apps')).toBeInTheDocument()

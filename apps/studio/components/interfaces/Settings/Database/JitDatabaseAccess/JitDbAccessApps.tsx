@@ -11,7 +11,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -40,21 +39,7 @@ export function JitDbAccessApps({
   canRead: boolean
   onRetry: () => void
 }) {
-  if (isPending) {
-    return (
-      <CardContent role="status" className="space-y-4 p-4">
-        <span className="sr-only">Loading authorized apps...</span>
-        <div className="flex items-center justify-between">
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-32" />
-            <Skeleton className="h-4 w-64" />
-          </div>
-          {organizationSlug && <Skeleton className="h-9 w-24" />}
-        </div>
-        <Skeleton className="h-32 w-full" />
-      </CardContent>
-    )
-  }
+  if (isPending || (canRead && !error && apps.length === 0)) return null
 
   return (
     <CardContent className="p-0">
@@ -105,53 +90,42 @@ export function JitDbAccessApps({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {apps.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={3}>
-                  <p className="text-sm text-foreground">No apps authorized</p>
-                  <p className="text-sm text-foreground-lighter">
-                    No apps are authorized to use token access to this database.
-                  </p>
+            {apps.map((app) => (
+              <TableRow key={app.id}>
+                <TableCell>
+                  <div className="flex items-center gap-2">
+                    <OAuthAppAvatar name={app.name} icon={app.icon} />
+                    {app.name}
+                  </div>
+                </TableCell>
+                <TableCell>{app.access === 'write' ? 'Read and write' : 'Read only'}</TableCell>
+                <TableCell className="text-right">
+                  {organizationSlug && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          icon={<MoreVerticalIcon />}
+                          className="px-1"
+                          aria-label={`Manage ${app.name}`}
+                        />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" side="bottom" className="w-40">
+                        <DropdownMenuItem asChild className="gap-x-2">
+                          <Link
+                            to="/org/$slug/apps"
+                            params={{ slug: organizationSlug }}
+                            search={{ access_app: app.id }}
+                          >
+                            <EyeIcon size={14} />
+                            View access
+                          </Link>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
                 </TableCell>
               </TableRow>
-            ) : (
-              apps.map((app) => (
-                <TableRow key={app.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <OAuthAppAvatar name={app.name} icon={app.icon} />
-                      {app.name}
-                    </div>
-                  </TableCell>
-                  <TableCell>{app.access === 'write' ? 'Read and write' : 'Read only'}</TableCell>
-                  <TableCell className="text-right">
-                    {organizationSlug && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            icon={<MoreVerticalIcon />}
-                            className="px-1"
-                            aria-label={`Manage ${app.name}`}
-                          />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" side="bottom" className="w-40">
-                          <DropdownMenuItem asChild className="gap-x-2">
-                            <Link
-                              to="/org/$slug/apps"
-                              params={{ slug: organizationSlug }}
-                              search={{ access_app: app.id }}
-                            >
-                              <EyeIcon size={14} />
-                              View access
-                            </Link>
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
+            ))}
           </TableBody>
         </Table>
       )}
