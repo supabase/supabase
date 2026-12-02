@@ -31,7 +31,7 @@ interface JitDbAccessToggleDialogProps {
   users: JitUserRule[]
   apps: OAuthProjectDatabaseAccessData
   canConfirm: boolean
-  canReadApps: boolean
+  canListApps: boolean
   isSubmitting: boolean
   error: string | null
   onClose: () => void
@@ -43,7 +43,7 @@ export function JitDbAccessToggleDialog({
   users,
   apps,
   canConfirm,
-  canReadApps,
+  canListApps,
   isSubmitting,
   error,
   onClose,
@@ -57,9 +57,9 @@ export function JitDbAccessToggleDialog({
     ...(memberCount > 0 ? [members] : []),
     ...(appCount > 0 ? [`${appCount} authorized ${appCount === 1 ? 'app' : 'apps'}`] : []),
   ].join(' and ')
-  const appsNotice = canReadApps
+  const appsNotice = canListApps
     ? ''
-    : " You don't have permission to view authorized apps, so any apps using token access aren't listed here."
+    : ' Authorized apps couldn’t be loaded, so any apps using token access aren’t listed here.'
   const enableDescription =
     (affected
       ? `This lets ${affected} open new database connections using their existing access. Apps may need to finish database setup first.`

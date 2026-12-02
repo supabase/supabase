@@ -209,12 +209,12 @@ describe('Temporary access confirmations', () => {
     expect(screen.queryByText('No apps authorized')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('switch'))
     const dialog = await screen.findByRole('alertdialog')
-    expect(dialog).toHaveTextContent(/don't have permission to view authorized apps/)
+    expect(dialog).toHaveTextContent(/Authorized apps couldn’t be loaded/)
     expect(within(dialog).getByRole('button', { name: 'Enable' })).toBeEnabled()
   })
 
   test.each(['request failure', 'mismatched scopes'])(
-    'blocks an enable after %s and includes apps after retry',
+    'does not block an enable after %s, and lists apps once they load',
     async (failure) => {
       mockAccess({ state: 'disabled', memberCount: 0 })
       let finish: (() => void) | undefined
@@ -291,11 +291,13 @@ describe('Temporary access confirmations', () => {
       expect(screen.queryByRole('heading', { name: 'Apps' })).not.toBeInTheDocument()
       expect(screen.queryByText('No apps authorized')).not.toBeInTheDocument()
       await act(async () => finish?.())
-      expect(await screen.findByText('Failed to load authorized apps')).toBeInTheDocument()
-      expect(await screen.findByRole('switch')).toBeDisabled()
-      if (failure === 'mismatched scopes') {
-        expect(screen.getByText(/App access changed while loading/)).toBeInTheDocument()
-      }
+      await waitFor(() => expect(screen.getByRole('switch')).toBeEnabled())
+      fireEvent.click(screen.getByRole('switch'))
+      const failedDialog = await screen.findByRole('alertdialog')
+      expect(failedDialog).toHaveTextContent(/Authorized apps couldn’t be loaded/)
+      fireEvent.click(within(failedDialog).getByRole('button', { name: 'Cancel' }))
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+
       grantScope = 'database_token_access:write'
       await act(() => queryClient.refetchQueries({ queryKey: ['oauth-apps', 'approvals'] }))
       await waitFor(() => expect(screen.getByRole('switch')).toBeEnabled())

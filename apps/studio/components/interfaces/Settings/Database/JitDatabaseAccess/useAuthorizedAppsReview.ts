@@ -35,7 +35,6 @@ export function useAuthorizedAppsReview({
   const isCheckingApps =
     IS_PLATFORM &&
     (isLoadingAppPermissions || (canReadApps && (appsQuery.isPending || appsQuery.isFetching)))
-  const cannotVerifyApps = IS_PLATFORM && (isCheckingApps || appsQuery.isError)
 
   return {
     apps: appsQuery.data ?? [],
@@ -43,6 +42,5 @@ export function useAuthorizedAppsReview({
     isError: appsQuery.isError,
     canReadApps,
     isCheckingApps,
-    cannotVerifyApps,
   }
 }

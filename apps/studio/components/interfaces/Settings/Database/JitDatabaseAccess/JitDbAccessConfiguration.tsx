@@ -51,7 +51,6 @@ export const JitDbAccessConfiguration = () => {
     isError: isErrorApps,
     canReadApps,
     isCheckingApps,
-    cannotVerifyApps,
   } = useAuthorizedAppsReview({
     slug: organization?.slug,
     projectRef: ref,
@@ -227,14 +226,14 @@ export const JitDbAccessConfiguration = () => {
   }
 
   const handleJitToggleChange = (checked: boolean) => {
-    if (isJitDbAccessUnavailable || !canUpdateJitDbAccess || cannotVerifyApps) return
+    if (isJitDbAccessUnavailable || !canUpdateJitDbAccess || isCheckingApps) return
     setToggleJitError(null)
     setPendingJitEnabled(checked)
   }
 
   const handleConfirmJitToggle = async () => {
     if (pendingJitEnabled === null) return
-    if (cannotVerifyApps) throw new Error('Wait until authorized app access has been checked.')
+    if (isCheckingApps) throw new Error('Wait until authorized app access has been checked.')
     setToggleJitError(null)
 
     try {
@@ -282,7 +281,7 @@ export const JitDbAccessConfiguration = () => {
     isRulesLoading ||
     isUpdatingJitDbAccess ||
     isErrorJitMembers ||
-    cannotVerifyApps ||
+    isCheckingApps ||
     !canUpdateJitDbAccess
   const showTokenAccessSwitch =
     !parentProjectRef &&
@@ -403,18 +402,15 @@ export const JitDbAccessConfiguration = () => {
               onDeleteRule={openDeleteDialog}
             />
           )}
-          {IS_PLATFORM &&
-            !parentProjectRef &&
-            !isJitDbAccessUnavailable &&
-            (enabled || cannotVerifyApps) && (
-              <JitDbAccessApps
-                apps={apps}
-                organizationSlug={organization?.slug}
-                isPending={isCheckingApps && !isErrorApps}
-                canRead={canReadApps}
-                error={appsError}
-              />
-            )}
+          {IS_PLATFORM && !parentProjectRef && !isJitDbAccessUnavailable && enabled && (
+            <JitDbAccessApps
+              apps={apps}
+              organizationSlug={organization?.slug}
+              isPending={isCheckingApps && !isErrorApps}
+              canRead={canReadApps}
+              error={appsError}
+            />
+          )}
         </Card>
 
         {parentProjectRef && (
@@ -520,8 +516,8 @@ export const JitDbAccessConfiguration = () => {
         nextEnabled={pendingJitEnabled}
         users={activeUsers}
         apps={apps}
-        canConfirm={!cannotVerifyApps}
-        canReadApps={canReadApps}
+        canConfirm={!isCheckingApps}
+        canListApps={canReadApps && !isErrorApps}
         isSubmitting={isUpdatingJitDbAccess}
         error={toggleJitError}
         onClose={() => setPendingJitEnabled(null)}
