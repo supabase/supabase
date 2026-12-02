@@ -10,8 +10,8 @@ export const createSupabasePushRepository = (supabaseAdmin: SupabaseClient): Pus
   const db = () => supabaseAdmin.schema('firebase')
 
   return {
-    async findActiveReferences(fids) {
-      const { data, error } = await db().from('reference').select().in('fid', fids).is('stale_date', null)
+    async findStaleReferences(fids) {
+      const { data, error } = await db().from('reference').select().in('fid', fids)
       if (error) throw new RepositoryError(error.message, error.code)
       return data as FirebaseReference[]
     },
@@ -22,8 +22,19 @@ export const createSupabasePushRepository = (supabaseAdmin: SupabaseClient): Pus
       return data as UserReference[]
     },
 
-    async markStale(fids) {
-      const { error } = await db().from('reference').update({ stale_date: new Date() }).in('fid', fids)
+    async storeStale(fids) {
+      const { error } = await db()
+        .from('reference')
+        .upsert(
+          fids.map(f => ({
+            fid: f,
+            stale_date: new Date() }
+          )),
+          {
+            onConflict: 'fid',
+            ignoreDuplicates: true
+          }
+        )
       if (error) throw new RepositoryError(error.message, error.code)
     },
   }

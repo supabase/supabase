@@ -36,6 +36,7 @@ Deno.env.set('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test')
 Deno.env.set('SUPABASE_SECRET_KEY', 'sb_secret_test')
 
 const USER_ID = '0e79714b-0e44-43c8-90a7-6a9eb71cb1b2'
+const FID = 'dIsVQ2QOHWtRbHnN4fYdQ1'
 
 describe('push (wired)', () => {
   let fetchApp: (req: Request) => Response | Promise<Response>
@@ -50,7 +51,7 @@ describe('push (wired)', () => {
     new Request('http://localhost/push/send', {
       method: 'POST',
       headers: { apikey: 'sb_secret_test', 'content-type': 'application/json' },
-      body: JSON.stringify({ unique_identifier: ['fid-1', USER_ID], contents: { en: 'hi' } }),
+      body: JSON.stringify({ unique_identifier: [FID, USER_ID], contents: { en: 'hi' } }),
     })
 
   // Runs first: failed loads aren't cached, so the next test still reads Vault.
@@ -67,7 +68,7 @@ describe('push (wired)', () => {
   it('POST /push/send flows through the real adapters', async () => {
     const { calls } = stubDb({
       'POST /rpc/get_push_secrets': () => VAULT_SETTINGS,
-      'GET /reference': () => [{ fid: 'fid-1', email: 'a@example.com', user_id: USER_ID }],
+      'GET /reference': () => [], // nothing stale, so the FID is sent
       'POST /rpc/get_users': () => [{ id: USER_ID, email: 'test@example.com', role: 'authenticated' }],
     })
     const fcm = stub(Messaging.prototype, 'sendEachForMulticast', () =>

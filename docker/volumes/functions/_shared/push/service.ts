@@ -8,6 +8,7 @@ import {
   applyOneSignalResult,
   buildFcmMessage,
   buildOneSignalNotification,
+  fidsToLookUp,
   firebaseFids,
   matchFirebaseReferences,
   matchSupabaseUsers,
@@ -34,7 +35,8 @@ export const FIREBASE_NOT_CONFIGURED = 'Firebase is not configured: add a servic
 export const createPushService = ({ repo, firebase, oneSignal }: PushDeps) => {
   /** Matches identifiers to FIDs first, then to Supabase user ids. */
   const match = async (ids: string[]): Promise<ProcessingRecord[]> => {
-    const byFid = matchFirebaseReferences(ids, await repo.findActiveReferences(ids))
+    const fids = fidsToLookUp(ids)
+    const byFid = matchFirebaseReferences(ids, fids.length ? await repo.findStaleReferences(fids) : [])
     const userIds = userIdsToLookUp(byFid)
     return userIds.length ? matchSupabaseUsers(byFid, await repo.getUsers(userIds)) : byFid
   }
@@ -55,7 +57,7 @@ export const createPushService = ({ repo, firebase, oneSignal }: PushDeps) => {
     if (result.staleFids.length) {
       console.debug('marking stale FIDs', result.staleFids)
       // Best effort: failing to mark a FID stale must not fail the send.
-      await repo.markStale(result.staleFids).catch((e) => console.error('markStale failed', e))
+      await repo.storeStale(result.staleFids).catch((e) => console.error('storeStale failed', e))
     }
     return result.records
   }

@@ -13,17 +13,21 @@ Deno.env.set('SUPABASE_SECRET_KEY', 'sb_secret_test')
 Deno.env.set('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test')
 
 const USER_ID = '0e79714b-0e44-43c8-90a7-6a9eb71cb1b2'
+const FID = 'dIsVQ2QOHWtRbHnN4fYdQ1'
+const STALE_FID = 'eAbCdEfGhIjKlMnOpQrStU'
 const repo = () => createSupabasePushRepository(createAdminClient())
 
 describe('SupabasePushRepository', () => {
   afterEach(() => restore())
 
-  it('findActiveReferences selects non-stale references for the FIDs from the firebase schema', async () => {
-    const ref = { fid: 'fid-1', email: 'a@example.com', user_id: USER_ID }
-    const { calls } = stubDb({ 'GET /reference': () => [ref] })
+  it('findStaleReferences returns the rows in firebase.reference for the FIDs (every row is stale)', async () => {
+    const stale = { fid: STALE_FID, stale_date: '2026-12-01T00:00:00+00:00' }
+    const { calls } = stubDb({ 'GET /reference': () => [stale] })
 
-    assertEquals(await repo().findActiveReferences(['fid-1', 'fid-2']), [ref])
-    assertEquals(calls[0].search, '?select=*&fid=in.(fid-1,fid-2)&stale_date=is.null')
+    // PostgREST returns stale_date as a JSON string, whatever FirebaseReference says, so compare untyped.
+    const rows: unknown = await repo().findStaleReferences([STALE_FID, FID])
+    assertEquals(rows, [stale])
+    assertEquals(calls[0].search, `?select=*&fid=in.(${STALE_FID},${FID})`) // no stale_date filter any more
     assertEquals(calls[0].profile, 'firebase')
   })
 
@@ -36,20 +40,24 @@ describe('SupabasePushRepository', () => {
     assertEquals(calls[0].profile, 'firebase')
   })
 
-  it('markStale sets stale_date on the FIDs', async () => {
-    const { calls } = stubDb({ 'PATCH /reference': () => new Response(null, { status: 204 }) })
+  it('storeStale inserts one row per FID and leaves FIDs that are already stale untouched', async () => {
+    const { calls } = stubDb({ 'POST /reference': () => new Response(null, { status: 201 }) })
 
-    await repo().markStale(['fid-1'])
+    await repo().storeStale([FID, STALE_FID])
 
-    assertEquals(calls[0].search, '?fid=in.(fid-1)')
     assertEquals(calls[0].profile, 'firebase')
-    assertEquals(typeof (calls[0].body as { stale_date: unknown }).stale_date, 'string')
+    assertEquals(calls[0].search.includes('on_conflict=fid'), true)
+    // ignoreDuplicates: an existing row keeps its original stale_date (ON CONFLICT DO NOTHING).
+    assertEquals(calls[0].prefer?.includes('resolution=ignore-duplicates'), true)
+    const rows = calls[0].body as { fid: string; stale_date: unknown }[]
+    assertEquals(rows.map((r) => r.fid), [FID, STALE_FID])
+    assertEquals(rows.every((r) => typeof r.stale_date === 'string'), true)
   })
 
   for (const [name, key, call] of [
-    ['findActiveReferences', 'GET /reference', () => repo().findActiveReferences(['fid-1'])],
+    ['findStaleReferences', 'GET /reference', () => repo().findStaleReferences([FID])],
     ['getUsers', 'POST /rpc/get_users', () => repo().getUsers([USER_ID])],
-    ['markStale', 'PATCH /reference', () => repo().markStale(['fid-1'])],
+    ['storeStale', 'POST /reference', () => repo().storeStale([FID])],
   ] as const) {
     it(`${name} throws RepositoryError with the Postgres code`, async () => {
       stubDb({ [key]: () => pgError(500, 'XX000', 'db down') })

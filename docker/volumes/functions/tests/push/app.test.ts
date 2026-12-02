@@ -24,6 +24,7 @@ Deno.env.set('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test')
 Deno.env.set('SUPABASE_SECRET_KEY', 'sb_secret_test') // auth mode "secret" compares the apikey header to this
 
 const USER_ID = '0e79714b-0e44-43c8-90a7-6a9eb71cb1b2'
+const FID = 'dIsVQ2QOHWtRbHnN4fYdQ1' // real format: the stale table is only queried for FID-shaped ids
 
 /** Signs a user access token the way Supabase Auth would (header alg + kid, string sub). */
 const signUserToken = (sub = USER_ID) =>
@@ -48,9 +49,9 @@ const sendRequest = (body: unknown, apikey = 'sb_secret_test') =>
 const fakeDeps = (overrides: { createNotification?: () => Promise<unknown>; updateUserTags?: () => Promise<void>; refs?: () => Promise<never[]> } = {}) => {
   const deps = {
     repo: {
-      findActiveReferences: overrides.refs ?? (async () => []),
+      findStaleReferences: overrides.refs ?? (async () => []),
       getUsers: async () => [{ id: USER_ID, email: 'test@example.com', role: 'authenticated' }],
-      markStale: async () => {},
+      storeStale: async () => {},
     },
     firebase: { sendToFids: async () => ({ successCount: 0, failureCount: 0, responses: [] }) },
     oneSignal: {
@@ -169,7 +170,7 @@ describe('push routes', () => {
     it('returns 500 with the database error when the lookup fails', async () => {
       const deps = fakeDeps({ refs: () => Promise.reject(new RepositoryError('db down', 'XX000')) })
 
-      const res = await appWith(deps)(sendRequest({ unique_identifier: [USER_ID] }))
+      const res = await appWith(deps)(sendRequest({ unique_identifier: [FID, USER_ID] }))
 
       assertEquals(res.status, 500)
       assertEquals(await res.json(), { error: 'db down', code: 'XX000' })

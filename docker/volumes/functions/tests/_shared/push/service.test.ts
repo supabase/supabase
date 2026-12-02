@@ -1,7 +1,7 @@
 import { assertEquals, assertRejects } from 'jsr:@std/assert'
 import { afterEach, beforeEach, describe, it } from 'jsr:@std/testing/bdd'
 import { assertSpyCallArgs, assertSpyCalls, restore, spy, type Stub, stub } from 'jsr:@std/testing/mock'
-import type { FirebaseReference, UserReference } from '../../../_shared/push/logic.ts'
+import { FID_STALE, type FirebaseReference, type UserReference } from '../../../_shared/push/logic.ts'
 import { OneSignalApiError, RepositoryError } from '../../../_shared/push/ports.ts'
 import { createPushService, FIREBASE_NOT_CONFIGURED, ONESIGNAL_NOT_SENT } from '../../../_shared/push/service.ts'
 
@@ -9,13 +9,16 @@ import { createPushService, FIREBASE_NOT_CONFIGURED, ONESIGNAL_NOT_SENT } from '
 // no HTTP, no SDKs. Each test overrides just the behavior it cares about.
 
 const USER_ID = '0e79714b-0e44-43c8-90a7-6a9eb71cb1b2'
-const REF: FirebaseReference = { fid: 'fid-1', email: 'a@example.com', user_id: USER_ID }
+// Real-format FIDs: 22 URL-safe base64 chars, first char c-f.
+const FID = 'dIsVQ2QOHWtRbHnN4fYdQ1'
+const STALE_FID = 'eAbCdEfGhIjKlMnOpQrStU'
+const STALE_REF: FirebaseReference = { fid: STALE_FID, stale_date: new Date('2026-12-01T00:00:00Z') }
 const USER: UserReference = { id: USER_ID, email: 'test@example.com', role: 'authenticated' }
 
 type Overrides = {
   refs?: () => Promise<FirebaseReference[]>
   users?: () => Promise<UserReference[]>
-  markStale?: () => Promise<void>
+  storeStale?: () => Promise<void>
   fcm?: () => Promise<unknown>
   createNotification?: () => Promise<unknown>
   updateUserTags?: () => Promise<void>
@@ -28,9 +31,10 @@ const fake = <T>(override: (() => Promise<T>) | undefined, fallback: () => Promi
 const fakeDeps = (o: Overrides = {}) => {
   const deps = {
     repo: {
-      findActiveReferences: fake(o.refs, async () => [REF]),
+      // firebase.reference only holds stale FIDs, so by default nothing is stale.
+      findStaleReferences: fake(o.refs, async (): Promise<FirebaseReference[]> => []),
       getUsers: fake(o.users, async () => [USER]),
-      markStale: fake(o.markStale, async () => {}),
+      storeStale: fake(o.storeStale, async () => {}),
     },
     firebase: {
       sendToFids: fake(o.fcm, async () => ({ successCount: 1, failureCount: 0, responses: [{ success: true }] })),
@@ -59,31 +63,55 @@ describe('PushService', () => {
     it('sends FIDs through Firebase and user ids through OneSignal', async () => {
       const deps = fakeDeps()
 
-      const result = await createPushService(deps).send(body(['fid-1', USER_ID]))
+      const result = await createPushService(deps).send(body([FID, USER_ID]))
 
       assertEquals(result.kind, 'sent')
       if (result.kind !== 'sent') return
-      assertEquals(result.records.map((r) => [r.unique_identifier, r.isSuccess]), [['fid-1', true], [USER_ID, true]])
-      assertSpyCallArgs(deps.repo.findActiveReferences, 0, [['fid-1', USER_ID]])
+      assertEquals(result.records.map((r) => [r.unique_identifier, r.isSuccess]), [[FID, true], [USER_ID, true]])
+      assertSpyCallArgs(deps.repo.findStaleReferences, 0, [[FID]]) // only FID-shaped ids are checked
       assertSpyCallArgs(deps.repo.getUsers, 0, [[USER_ID]])
-      assertEquals(deps.firebase.sendToFids.calls[0].args[0].fids, ['fid-1'])
+      assertEquals(deps.firebase.sendToFids.calls[0].args[0].fids, [FID])
       assertEquals(deps.oneSignal.createNotification.calls[0].args[0].include_aliases, { external_id: [USER_ID] })
-      assertSpyCalls(deps.repo.markStale, 0) // nothing stale
+      assertSpyCalls(deps.repo.storeStale, 0) // nothing stale
+    })
+
+    it('does not send to a stale FID and records why, but still sends to the others', async () => {
+      const deps = fakeDeps({ refs: async () => [STALE_REF] })
+
+      const result = await createPushService(deps).send(body([STALE_FID, FID, USER_ID]))
+
+      if (result.kind !== 'sent') throw new Error(`expected sent, got ${result.kind}`)
+      assertEquals(result.records.map((r) => [r.unique_identifier, r.isSuccess, r.errors]), [
+        [STALE_FID, undefined, [FID_STALE]],
+        [FID, true, undefined],
+        [USER_ID, true, undefined],
+      ])
+      assertSpyCallArgs(deps.repo.findStaleReferences, 0, [[STALE_FID, FID]])
+      assertEquals(deps.firebase.sendToFids.calls[0].args[0].fids, [FID])
+    })
+
+    it('does not query the stale table when no identifier is shaped like a FID', async () => {
+      const deps = fakeDeps()
+
+      await createPushService(deps).send(body([USER_ID, 'fid-1']))
+
+      assertSpyCalls(deps.repo.findStaleReferences, 0)
+      assertSpyCallArgs(deps.repo.getUsers, 0, [[USER_ID]])
     })
 
     it('fails FIDs but still sends to users when Firebase is not configured', async () => {
       const deps = { ...fakeDeps(), firebase: null }
 
-      const result = await createPushService(deps).send(body(['fid-1', USER_ID]))
+      const result = await createPushService(deps).send(body([FID, USER_ID]))
 
       assertEquals(result.kind, 'sent')
       if (result.kind !== 'sent') return
       assertEquals(result.records.map((r) => [r.unique_identifier, r.isSuccess, r.errors]), [
-        ['fid-1', undefined, [FIREBASE_NOT_CONFIGURED]],
+        [FID, undefined, [FIREBASE_NOT_CONFIGURED]],
         [USER_ID, true, undefined],
       ])
       assertSpyCalls(deps.oneSignal.createNotification, 1)
-      assertSpyCalls(deps.repo.markStale, 0) // a missing service account says nothing about the FID
+      assertSpyCalls(deps.repo.storeStale, 0) // a missing service account says nothing about the FID
     })
 
     it('returns invalid without touching any dependency', async () => {
@@ -93,13 +121,14 @@ describe('PushService', () => {
         kind: 'invalid',
         props: { unique_identifier: 'is required' },
       })
-      assertSpyCalls(deps.repo.findActiveReferences, 0)
+      assertSpyCalls(deps.repo.findStaleReferences, 0)
     })
 
     it('returns lookup-failed when the reference lookup fails', async () => {
       const deps = fakeDeps({ refs: () => Promise.reject(new RepositoryError('reference exploded', 'XX000')) })
 
-      assertEquals(await createPushService(deps).send(body([USER_ID])), {
+      // Needs a FID: the stale table is only queried when there is one.
+      assertEquals(await createPushService(deps).send(body([FID, USER_ID])), {
         kind: 'lookup-failed',
         error: { error: 'reference exploded', code: 'XX000' },
       })
@@ -121,12 +150,13 @@ describe('PushService', () => {
       const result = await createPushService(deps).send(body(['not-a-fid-or-uuid']))
 
       assertEquals(result.kind, 'sent')
+      assertSpyCalls(deps.repo.findStaleReferences, 0)
       assertSpyCalls(deps.repo.getUsers, 0)
       assertSpyCalls(deps.firebase.sendToFids, 0)
       assertSpyCalls(deps.oneSignal.createNotification, 0)
     })
 
-    it('marks FIDs stale when FCM says they are no longer registered', async () => {
+    it('stores FIDs as stale when FCM says they are no longer registered', async () => {
       const deps = fakeDeps({
         users: async () => [],
         fcm: async () => ({
@@ -136,18 +166,18 @@ describe('PushService', () => {
         }),
       })
 
-      await createPushService(deps).send(body(['fid-1']))
+      await createPushService(deps).send(body([FID]))
 
-      assertSpyCallArgs(deps.repo.markStale, 0, [['fid-1']])
+      assertSpyCallArgs(deps.repo.storeStale, 0, [[FID]])
     })
 
-    it('still returns the send result when marking stale fails', async () => {
+    it('still returns the send result when storing stale FIDs fails', async () => {
       const deps = fakeDeps({
         fcm: async () => ({ successCount: 0, failureCount: 1, responses: [{ success: false, error: { code: 'messaging/installation-id-not-registered' } }] }),
-        markStale: () => Promise.reject(new RepositoryError('update failed')),
+        storeStale: () => Promise.reject(new RepositoryError('insert failed')),
       })
 
-      const result = await createPushService(deps).send(body(['fid-1']))
+      const result = await createPushService(deps).send(body([FID]))
 
       assertEquals(result.kind, 'sent')
     })
@@ -191,7 +221,7 @@ describe('PushService', () => {
       // Only RepositoryError becomes lookup-failed; a bug or network error must not look like a DB answer.
       const deps = fakeDeps({ refs: () => Promise.reject(new TypeError('fetch failed')) })
 
-      await assertRejects(() => createPushService(deps).send(body([USER_ID])), TypeError, 'fetch failed')
+      await assertRejects(() => createPushService(deps).send(body([FID, USER_ID])), TypeError, 'fetch failed')
       assertSpyCalls(deps.repo.getUsers, 0)
       assertSpyCalls(deps.firebase.sendToFids, 0)
       assertSpyCalls(deps.oneSignal.createNotification, 0)
@@ -208,7 +238,7 @@ describe('PushService', () => {
     })
 
     it('lets unexpected Firebase and OneSignal errors propagate (the app turns them into 500)', async () => {
-      await assertRejects(() => createPushService(fakeDeps({ fcm: () => Promise.reject(new Error('fcm down')) })).send(body(['fid-1'])), Error, 'fcm down')
+      await assertRejects(() => createPushService(fakeDeps({ fcm: () => Promise.reject(new Error('fcm down')) })).send(body([FID])), Error, 'fcm down')
       await assertRejects(
         () => createPushService(fakeDeps({ refs: async () => [], createNotification: () => Promise.reject(new TypeError('network down')) })).send(body([USER_ID])),
         TypeError,

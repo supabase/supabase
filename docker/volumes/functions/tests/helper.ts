@@ -1,7 +1,15 @@
 import { generateKeyPairSync } from 'node:crypto'
 import { assertSpyCalls, restore, stub } from 'jsr:@std/testing/mock'
 
-type DbCall = { method: string; path: string; search: string; profile: string | null; body: unknown }
+type DbCall = {
+  method: string
+  path: string
+  search: string
+  profile: string | null
+  /** The Prefer header, e.g. "resolution=ignore-duplicates,return=minimal" for an upsert that skips existing rows. */
+  prefer: string | null
+  body: unknown
+}
 type DbHandler = (call: DbCall) => Response | unknown
 
 /**
@@ -23,6 +31,7 @@ export const stubDb = (handlers: Record<string, DbHandler>) => {
       path: url.pathname.replace('/rest/v1', ''),
       search: decodeURIComponent(url.search),
       profile: req.headers.get('accept-profile') ?? req.headers.get('content-profile'),
+      prefer: req.headers.get('prefer'),
       body: text ? JSON.parse(text) : undefined,
     }
     calls.push(call)

@@ -9,12 +9,12 @@ import type { FirebaseReference, OneSignalNotification, UserReference } from './
 
 /** Database access for push. */
 export interface PushRepository {
-  /** References for these FIDs that are not marked stale. */
-  findActiveReferences(fids: string[]): Promise<FirebaseReference[]>
+  /** References for these FIDs are marked stale. */
+  findStaleReferences(fids: string[]): Promise<FirebaseReference[]>
   /** Supabase auth users with these ids (firebase.get_users). */
   getUsers(ids: string[]): Promise<UserReference[]>
   /** Marks these FIDs stale so they are no longer targeted. */
-  markStale(fids: string[]): Promise<void>
+  storeStale(fids: string[]): Promise<void>
 }
 
 /** Thrown by a PushRepository when a query fails. */
