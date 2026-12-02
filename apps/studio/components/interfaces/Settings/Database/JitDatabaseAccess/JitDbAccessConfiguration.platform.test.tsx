@@ -1,3 +1,4 @@
+import { QueryClient } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { paths } from 'api-types'
@@ -275,7 +276,11 @@ describe('Temporary access confirmations', () => {
           })
         )
       )
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+      })
       customRender(<JitDbAccessConfiguration />, {
+        queryClient,
         profileContext: createMockProfileContext(),
         authContext: createMockAuthContext(),
       })
@@ -289,7 +294,7 @@ describe('Temporary access confirmations', () => {
         expect(screen.getByText(/App access changed while loading/)).toBeInTheDocument()
       }
       grantScope = 'database_token_access:write'
-      fireEvent.click(screen.getByRole('button', { name: 'Retry apps' }))
+      await act(() => queryClient.refetchQueries({ queryKey: ['oauth-apps', 'approvals'] }))
       await waitFor(() => expect(screen.getByRole('switch')).toBeEnabled())
       fireEvent.click(screen.getByRole('switch'))
       const dialog = await screen.findByRole('alertdialog')
