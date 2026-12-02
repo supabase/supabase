@@ -1,8 +1,7 @@
-import { ChevronDownIcon } from 'lucide-react'
+import { CheckIcon, ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
   Button,
-  CheckIcon,
   cn,
   Command,
   CommandEmpty,
