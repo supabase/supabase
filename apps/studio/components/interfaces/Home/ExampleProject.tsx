@@ -1,6 +1,5 @@
-import { ChevronRight } from 'lucide-react'
+import { ChevronRightIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import Link from 'next/link'
 import { cn } from 'ui'
 
 import { BASE_PATH } from '@/lib/constants'
@@ -36,10 +35,11 @@ export const ExampleProject = ({
       : ''
 
   return (
-    <Link
+    <a
       href={url}
       target="_blank"
-      rel="noreferrer"
+      rel="noreferrer noopener"
+      aria-label={title}
       onClick={() => track('example_project_card_clicked', { cardTitle: title })}
     >
       <div
@@ -70,9 +70,9 @@ export const ExampleProject = ({
             'group-hover:right-3 group-hover:text-foreground'
           )}
         >
-          <ChevronRight />
+          <ChevronRightIcon />
         </div>
       </div>
-    </Link>
+    </a>
   )
 }

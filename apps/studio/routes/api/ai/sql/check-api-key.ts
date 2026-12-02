@@ -1,10 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { toWebHandler } from '@/compat/next/api'
-import checkApiKey from '@/pages/api/ai/sql/check-api-key'
-
-const handler = toWebHandler(checkApiKey)
+import { createApiHandlers } from '@/lib/api/apiWrapper'
 
 export const Route = createFileRoute('/api/ai/sql/check-api-key')({
-  server: { handlers: { GET: handler } },
+  server: {
+    handlers: createApiHandlers(
+      {
+        GET: () => Response.json({ hasKey: Boolean(process.env.OPENAI_API_KEY) }),
+      },
+      { withAuth: true }
+    ),
+  },
 })

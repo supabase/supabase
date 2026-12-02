@@ -1,5 +1,4 @@
-import { ChevronRight, HelpCircle } from 'lucide-react'
-import Link from 'next/link'
+import { ChevronRightIcon, HelpCircleIcon } from 'lucide-react'
 import {
   Button,
   Card,
@@ -17,6 +16,7 @@ import { LogsBarChart } from 'ui-patterns/LogsBarChart'
 import type { LogsBarChartDatum } from '../ProjectHome/ProjectUsage.metrics'
 import type { UnifiedLogType } from '../UnifiedLogs/UnifiedLogs.utils'
 import { getHealthStatus, type ServiceKey } from './ObservabilityOverview.utils'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 type ServiceConfig = {
   key: ServiceKey
@@ -115,12 +115,12 @@ const ServiceCell = ({
             )}
           />
           <h3 className="text-foreground-light font-mono uppercase text-xs truncate m-0">
-            <Link
+            <DynamicLink
               href={reportUrl}
               className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-foreground-light focus-visible:after:ring-offset-2 focus-visible:after:rounded-sm"
             >
               {service.name}
-            </Link>
+            </DynamicLink>
           </h3>
           {description && (
             <Tooltip>
@@ -131,7 +131,7 @@ const ServiceCell = ({
                   className="relative z-10 text-foreground-lighter hover:text-foreground-light transition-colors shrink-0"
                   aria-label={`About ${service.name}`}
                 >
-                  <HelpCircle size={12} />
+                  <HelpCircleIcon size={12} />
                 </button>
               </TooltipTrigger>
               <TooltipContent side="top" className="max-w-xs">
@@ -162,9 +162,9 @@ const ServiceCell = ({
                 aria-label={`Go to ${service.name} report`}
                 asChild
               >
-                <Link href={reportUrl}>
-                  <ChevronRight size={14} strokeWidth={1.5} />
-                </Link>
+                <DynamicLink href={reportUrl}>
+                  <ChevronRightIcon size={14} strokeWidth={1.5} />
+                </DynamicLink>
               </Button>
             </TooltipTrigger>
             <TooltipContent side="top">Go to {service.name} report</TooltipContent>

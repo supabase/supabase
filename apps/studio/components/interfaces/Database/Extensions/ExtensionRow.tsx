@@ -1,12 +1,11 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
-import { Book, Github, Loader2 } from 'lucide-react'
-import Link from 'next/link'
+import { BookIcon, Loader2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { extensions } from 'shared-data'
 import { toast } from 'sonner'
 import {
   Badge,
   Button,
+  GithubIcon,
   Switch,
   TableCell,
   TableRow,
@@ -19,9 +18,10 @@ import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
 
 import { EnableExtensionModal } from './EnableExtensionModal'
 import { EXTENSION_DISABLE_WARNINGS } from './Extensions.constants'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useDatabaseExtensionDisableMutation } from '@/data/database-extensions/database-extension-disable-mutation'
 import { DatabaseExtension } from '@/data/database-extensions/database-extensions-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsOrioleDb, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 
@@ -37,9 +37,8 @@ export const ExtensionRow = ({ extension }: ExtensionRowProps) => {
   const [isDisableModalOpen, setIsDisableModalOpen] = useState(false)
   const [showConfirmEnableModal, setShowConfirmEnableModal] = useState(false)
 
-  const { can: canUpdateExtensions } = useAsyncCheckPermissions(
-    PermissionAction.TENANT_SQL_ADMIN_WRITE,
-    'extensions'
+  const { can: canUpdateExtensions } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
   )
   const orioleDbCheck = isOrioleDb && extension.name === 'orioledb'
   const disabled = !canUpdateExtensions || orioleDbCheck
@@ -106,12 +105,12 @@ export const ExtensionRow = ({ extension }: ExtensionRowProps) => {
           {extensionMeta?.product ? (
             <div className="flex flex-col gap-1">
               {extensionMeta.product_url ? (
-                <Link
+                <DynamicLink
                   href={extensionMeta.product_url.replace('{ref}', project?.ref ?? '')}
                   className="transition hover:text-foreground"
                 >
                   {extensionMeta.product}
-                </Link>
+                </DynamicLink>
               ) : (
                 <span>{extensionMeta.product}</span>
               )}
@@ -129,7 +128,7 @@ export const ExtensionRow = ({ extension }: ExtensionRowProps) => {
         <TableCell>
           <div className="flex gap-2 items-center">
             {extensionMeta?.github_url && (
-              <Button asChild icon={<Github />} className="rounded-full">
+              <Button asChild icon={<GithubIcon />} className="rounded-full">
                 <a
                   target="_blank"
                   rel="noreferrer"
@@ -141,7 +140,7 @@ export const ExtensionRow = ({ extension }: ExtensionRowProps) => {
               </Button>
             )}
             {docsUrl !== undefined && (
-              <Button asChild icon={<Book />} className="rounded-full">
+              <Button asChild icon={<BookIcon />} className="rounded-full">
                 <a
                   target="_blank"
                   rel="noreferrer"
@@ -162,7 +161,7 @@ export const ExtensionRow = ({ extension }: ExtensionRowProps) => {
         <TableCell className="w-20 relative">
           <div className="absolute top-0 right-0 left-0 bottom-0 flex items-center justify-center border-l">
             {isDisabling ? (
-              <Loader2 className="animate-spin" size={16} />
+              <Loader2Icon className="animate-spin" size={16} />
             ) : (
               <Tooltip>
                 <TooltipTrigger asChild>

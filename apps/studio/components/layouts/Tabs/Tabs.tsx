@@ -7,12 +7,13 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable'
+import { useLocation } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { Plus, X } from 'lucide-react'
+import { PlusIcon, XIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useRouter } from 'next/router'
 import { ReactNode, useState } from 'react'
 import {
+  Checkbox,
   cn,
   ContextMenu,
   ContextMenuContent,
@@ -22,6 +23,7 @@ import {
   TabsList,
   TabsTrigger,
 } from 'ui'
+import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import { useEditorType } from '../editors/EditorsLayout.hooks'
 import { CollapseButton } from './CollapseButton'
@@ -30,8 +32,10 @@ import { TabPreview } from './TabPreview'
 import { useTabsScroll } from './Tabs.utils'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { useDashboardHistory } from '@/hooks/misc/useDashboardHistory'
+import { useTrack } from '@/lib/telemetry/track'
 import {
   editorEntityTypes,
+  useTabRouter,
   useTabsStateSnapshot,
   type Tab,
   type TabCloseConfirmation,
@@ -53,14 +57,17 @@ export const EditorTabs = ({
   onTabChange,
 }: EditorTabsProps) => {
   const { ref } = useParams()
-  const router = useRouter()
+  const router = useTabRouter()
+  const hasNewTab = useLocation({ select: (location) => location.href.includes('/new') })
   const { setLastVisitedSnippet, setLastVisitedTable, setLastVisitedExplorerTab } =
     useDashboardHistory()
 
   const editor = useEditorType()
+  const track = useTrack()
   const tabs = useTabsStateSnapshot()
   const [pendingClose, setPendingClose] = useState<(() => void) | null>(null)
   const [pendingConfirmation, setPendingConfirmation] = useState<TabCloseConfirmation | null>(null)
+  const [isOptOutChecked, setIsOptOutChecked] = useState(false)
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
@@ -72,8 +79,6 @@ export const EditorTabs = ({
   const openTabs = tabs.openTabs
     .map((id) => tabs.tabsMap[id])
     .filter((tab) => tab !== undefined) as Tab[]
-
-  const hasNewTab = router.asPath.includes('/new')
 
   // Filter by editor type - only show SQL tabs for SQL editor and table tabs for table editor
   const editorTabs = !!editor
@@ -119,8 +124,19 @@ export const EditorTabs = ({
     }
   }
 
+  const resetPendingClose = () => {
+    setPendingClose(null)
+    setPendingConfirmation(null)
+    setIsOptOutChecked(false)
+  }
+
+  const trackTabClosed = (closeType: 'single' | 'others' | 'right' | 'all') => {
+    if (editor) track('editor_tab_closed', { closeType, editor })
+  }
+
   const handleClose = (tabId: string) => {
     closeWithConfirmation([tabId], () => {
+      trackTabClosed('single')
       tabs.handleTabClose({ id: tabId, router, editor, onClearDashboardHistory })
     })
   }
@@ -130,6 +146,7 @@ export const EditorTabs = ({
       const tabsToClose = editorTabIds
 
       closeWithConfirmation(tabsToClose, () => {
+        trackTabClosed('all')
         tabs.closeTabs(tabsToClose)
         onClearDashboardHistory()
         const editorPath = editor === 'table' ? 'editor' : editor
@@ -143,6 +160,7 @@ export const EditorTabs = ({
       const tabsToClose = editorTabIds.filter((id) => id !== tabId)
 
       closeWithConfirmation(tabsToClose, () => {
+        if (tabsToClose.length > 0) trackTabClosed('others')
         tabs.closeTabs(tabsToClose)
         onClearDashboardHistory()
 
@@ -159,6 +177,7 @@ export const EditorTabs = ({
       const tabsToClose = openedTabs.slice(tabIdx + 1)
 
       closeWithConfirmation(tabsToClose, () => {
+        if (tabsToClose.length > 0) trackTabClosed('right')
         tabs.closeTabs(tabsToClose)
 
         const isActiveTabClosed = tabIdx < activeTabIdx
@@ -247,7 +266,7 @@ export const EditorTabs = ({
                       'hover:bg-surface-300 dark:hover:bg-surface-100'
                     )}
                   >
-                    <Plus size={16} strokeWidth={1.5} className={'text-foreground-lighter'} />
+                    <PlusIcon size={16} strokeWidth={1.5} className={'text-foreground-lighter'} />
                     <div className="flex items-center gap-0">
                       <span>New</span>
                     </div>
@@ -279,7 +298,7 @@ export const EditorTabs = ({
                       'cursor-pointer'
                     )}
                   >
-                    <X size={12} className="text-foreground-light" />
+                    <XIcon size={12} className="text-foreground-light" />
                   </button>
                 </div>
               )}
@@ -298,7 +317,7 @@ export const EditorTabs = ({
                       animate={{ opacity: 1, scale: 1, x: 0 }}
                       transition={{ duration: 0.2 }}
                     >
-                      <Plus
+                      <PlusIcon
                         size={16}
                         strokeWidth={1.5}
                         className="text-foreground-lighter hover:text-foreground-light"
@@ -319,17 +338,30 @@ export const EditorTabs = ({
       <DiscardChangesConfirmationDialog
         visible={pendingClose !== null}
         onClose={() => {
+          if (isOptOutChecked) pendingConfirmation?.optOut?.onOptOut()
           pendingClose?.()
-          setPendingClose(null)
-          setPendingConfirmation(null)
+          resetPendingClose()
         }}
-        onCancel={() => {
-          setPendingClose(null)
-          setPendingConfirmation(null)
-        }}
+        onCancel={resetPendingClose}
         title={pendingConfirmation?.title ?? 'Unsaved changes'}
         description={pendingConfirmation?.description}
-      />
+      >
+        {pendingConfirmation?.optOut && (
+          <FormItemLayout
+            isReactForm={false}
+            layout="flex"
+            name="optOutOfCloseConfirmation"
+            label={pendingConfirmation.optOut.label}
+            className="[&>div:first-child>button]:translate-y-0.5"
+          >
+            <Checkbox
+              id="optOutOfCloseConfirmation"
+              checked={isOptOutChecked}
+              onCheckedChange={(value) => setIsOptOutChecked(!!value)}
+            />
+          </FormItemLayout>
+        )}
+      </DiscardChangesConfirmationDialog>
     </>
   )
 }

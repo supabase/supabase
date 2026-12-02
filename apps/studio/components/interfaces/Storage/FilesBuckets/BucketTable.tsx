@@ -1,6 +1,6 @@
+import { useNavigate } from '@tanstack/react-router'
 import { FilesBucket as FilesBucketIcon } from 'icons'
-import { ChevronRight } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import { ChevronRightIcon } from 'lucide-react'
 import {
   Badge,
   TableCell,
@@ -117,7 +117,7 @@ export const BucketTableRow = ({
   projectRef,
   formattedGlobalUploadLimit,
 }: BucketTableRowProps) => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { getPolicyCount } = useBucketPolicyCount()
   const isStorageVersioningEnabled = useIsStorageVersioningEnabled()
 
@@ -126,7 +126,7 @@ export const BucketTableRow = ({
 
   const handleBucketNavigation = createNavigationHandler(
     `/project/${projectRef}/storage/files/buckets/${encodeURIComponent(bucket.id)}`,
-    router
+    navigate
   )
 
   return (
@@ -188,7 +188,7 @@ export const BucketTableRow = ({
 
       <BucketTableCell>
         <div className="flex justify-end items-center h-full">
-          <ChevronRight aria-hidden={true} size={14} className="text-foreground-muted/60" />
+          <ChevronRightIcon aria-hidden={true} size={14} className="text-foreground-muted/60" />
         </div>
         <button tabIndex={-1} className="sr-only">
           Go to bucket details

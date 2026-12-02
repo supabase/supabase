@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { GitBranch } from 'lucide-react'
-import Link from 'next/link'
+import { GitBranchIcon } from 'lucide-react'
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from 'ui'
 
 import { IntegrationSectionIcon } from '../Settings/Integrations/IntegrationsSettings'
@@ -28,7 +28,7 @@ export const BranchingEmptyState = ({
           <div className="flex items-start gap-x-4">
             <div className="shrink-0 text-foreground-light">
               <Card className="flex h-10 w-10 shrink-0 items-center justify-center p-0">
-                <GitBranch size={16} />
+                <GitBranchIcon size={16} />
               </Card>
             </div>
             <div className="text-sm">
@@ -42,7 +42,7 @@ export const BranchingEmptyState = ({
                 <DocsButton
                   label="Learn more"
                   topic="Branching via the dashboard"
-                  href={`${DOCS_URL}/deployment/branching/dashboard`}
+                  href={`${DOCS_URL}/guides/deployment/branching/dashboard`}
                 />
               </div>
             </div>
@@ -72,13 +72,15 @@ export const BranchingEmptyState = ({
               <div className="flex items-center gap-x-2">
                 {!isGithubConnected && (
                   <Button asChild>
-                    <Link href={`/project/${ref}/settings/integrations`}>Connect GitHub</Link>
+                    <Link to="/project/$ref/settings/integrations" params={{ ref: ref ?? '_' }}>
+                      Connect GitHub
+                    </Link>
                   </Button>
                 )}
                 <DocsButton
                   label="Learn more"
                   topic="Branching GitHub integration"
-                  href={`${DOCS_URL}/deployment/branching/github-integration`}
+                  href={`${DOCS_URL}/guides/deployment/branching/github-integration`}
                 />
               </div>
             </div>

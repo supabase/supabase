@@ -1,5 +1,5 @@
-import { Check, Copy, Github, MoreVertical, Settings } from 'lucide-react'
-import { useRouter } from 'next/router'
+import { useNavigate } from '@tanstack/react-router'
+import { CheckIcon, CopyIcon, MoreVerticalIcon, SettingsIcon } from 'lucide-react'
 import { useState } from 'react'
 import InlineSVG from 'react-inlinesvg'
 import { toast } from 'sonner'
@@ -10,6 +10,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  GithubIcon,
   TableCell,
   TableRow,
   Tooltip,
@@ -48,7 +49,7 @@ export const ProjectTableRow = ({
   vercelIntegration,
   resourceWarnings,
 }: ProjectTableRowProps) => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { name, ref: projectRef } = project
   const projectStatus = inferProjectStatus(project.status)
   const [isCopied, setIsCopied] = useState(false)
@@ -62,7 +63,7 @@ export const ProjectTableRow = ({
     project.integration_source
   )
   const hasPartnerIcon = projectManagedBy !== MANAGED_BY.SUPABASE
-  const handleNavigation = createNavigationHandler(url, router)
+  const handleNavigation = createNavigationHandler(url, navigate)
 
   const handleCopyProjectRef = (e: React.SyntheticEvent) => {
     e.stopPropagation()
@@ -100,9 +101,9 @@ export const ProjectTableRow = ({
                   >
                     {projectRef}
                     {isCopied ? (
-                      <Check size={12} strokeWidth={1.25} className="text-primary" />
+                      <CheckIcon size={12} strokeWidth={1.25} className="text-primary" />
                     ) : (
-                      <Copy
+                      <CopyIcon
                         size={12}
                         strokeWidth={1.25}
                         className="opacity-0 group-hover:opacity-100 transition-opacity"
@@ -128,7 +129,7 @@ export const ProjectTableRow = ({
                 {isGithubIntegrated && (
                   <div className="bg-surface-100 flex items-center gap-x-0.5 h-5 pr-1 border border-strong rounded-md">
                     <div className="w-5 h-5 p-1 flex items-center">
-                      <Github size={12} strokeWidth={1.5} />
+                      <GithubIcon size={12} strokeWidth={1.5} />
                     </div>
                     {githubRepository && (
                       <p className="text-xs text-foreground-light truncate">{githubRepository}</p>
@@ -154,7 +155,6 @@ export const ProjectTableRow = ({
                 projectRef={project.ref}
                 cloudProvider={project.cloud_provider}
                 computeSize={getComputeSize(project)}
-                resourceWarnings={resourceWarnings}
               />
             ) : (
               <span className="text-xs text-foreground-muted">–</span>
@@ -179,7 +179,7 @@ export const ProjectTableRow = ({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
-                  icon={<MoreVertical />}
+                  icon={<MoreVerticalIcon />}
                   aria-label={`Project ${name} actions`}
                   className="w-7"
                   onClick={(e) => e.stopPropagation()}
@@ -190,10 +190,13 @@ export const ProjectTableRow = ({
                   className="gap-x-2"
                   onClick={(e) => {
                     e.stopPropagation()
-                    router.push(`/project/${projectRef}/settings/general`)
+                    navigate({
+                      to: '/project/$ref/settings/general',
+                      params: { ref: projectRef },
+                    })
                   }}
                 >
-                  <Settings size={14} />
+                  <SettingsIcon size={14} />
                   <span>Settings</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>

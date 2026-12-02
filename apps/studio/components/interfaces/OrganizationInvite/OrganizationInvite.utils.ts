@@ -1,14 +1,13 @@
 import type { OrganizationInviteByToken } from '@/data/organization-members/organization-invitation-token-query'
-import type { ResponseError } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
 
 type OrganizationInviteStatusVariables = {
   data?: OrganizationInviteByToken
-  error?: ResponseError | null
+  error?: StudioError | null
   isErrorInvitation: boolean
   isLoadingInvitation: boolean
   isLoadingProfile: boolean
   isLoggedIn: boolean
-  isRouterReady: boolean
   isSuccessInvitation: boolean
   profileExists: boolean
 }
@@ -30,14 +29,13 @@ export function getOrganizationInviteStatus({
   isLoadingInvitation,
   isLoadingProfile,
   isLoggedIn,
-  isRouterReady,
   isSuccessInvitation,
   profileExists,
 }: OrganizationInviteStatusVariables): OrganizationInviteStatus {
   const isSignedOut = !isLoggedIn || (!profileExists && !isLoadingProfile)
 
   if (isSignedOut) return 'signed-out'
-  if (isLoadingProfile || isLoadingInvitation || !isRouterReady) return 'loading'
+  if (isLoadingProfile || isLoadingInvitation) return 'loading'
 
   if (error?.code === 401 && error?.message.includes('Failed to retrieve organization')) {
     return 'no-longer-valid'
@@ -64,7 +62,7 @@ export function getOrganizationInviteContent({
   status,
 }: {
   data?: OrganizationInviteByToken
-  error?: ResponseError | null
+  error?: StudioError | null
   isSignUpEnabled: boolean
   status: OrganizationInviteStatus
 }) {

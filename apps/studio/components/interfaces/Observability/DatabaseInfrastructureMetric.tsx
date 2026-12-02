@@ -1,5 +1,4 @@
 import type { UseQueryResult } from '@tanstack/react-query'
-import Link from 'next/link'
 import {
   MetricCard,
   MetricCardContent,
@@ -12,6 +11,7 @@ import {
   parseConnectionsData,
   parseInfrastructureMetrics,
 } from './DatabaseInfrastructureSection.utils'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import {
   type InfraMonitoringAttribute,
   type InfraMonitoringError,
@@ -32,9 +32,10 @@ const METRICS = {
     attributes: ['disk_fs_used_system', 'disk_fs_used_wal', 'pg_database_size', 'disk_fs_size'],
   },
   diskIo: {
-    label: 'Disk IO',
-    tooltip: 'Disk I/O consumption percentage. High values may indicate disk bottlenecks',
-    attributes: ['disk_io_consumption'],
+    label: 'Disk IO balance',
+    tooltip:
+      'Average remaining disk IO burst balance in the selected window, using the lower of throughput and IOPS balances; 100% is full and 0% is exhausted.',
+    attributes: ['disk_io_budget'],
   },
   ram: {
     label: 'Memory',
@@ -99,12 +100,13 @@ export const DatabaseInfrastructureMetric = ({
       if (connections.max > 0) value = `${connections.peak}/${connections.max}`
     } else {
       const metrics = parseInfrastructureMetrics(data)
-      if (metrics) value = `${metrics[metric].current.toFixed(0)}%`
+      const current = metrics?.[metric].current
+      if (current !== undefined) value = `${current.toFixed(0)}%`
     }
   }
 
   return (
-    <Link href={href} className="block group">
+    <DynamicLink href={href} className="block group">
       <MetricCard isLoading={isLoading}>
         <MetricCardHeader linkTooltip="Go to database report">
           <MetricCardLabel tooltip={tooltip}>{label}</MetricCardLabel>
@@ -116,6 +118,6 @@ export const DatabaseInfrastructureMetric = ({
           {!error && <MetricCardValue>{value}</MetricCardValue>}
         </MetricCardContent>
       </MetricCard>
-    </Link>
+    </DynamicLink>
   )
 }

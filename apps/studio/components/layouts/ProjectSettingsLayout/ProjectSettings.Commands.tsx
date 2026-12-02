@@ -1,5 +1,5 @@
 import { useFlag, useParams } from 'common'
-import { useRouter } from 'next/router'
+import { parseAsBoolean, useQueryState } from 'nuqs'
 import type { CommandOptions, ICommand } from 'ui-patterns/CommandMenu'
 import { useRegisterCommands, useSetCommandMenuOpen } from 'ui-patterns/CommandMenu'
 import { IRouteCommand } from 'ui-patterns/CommandMenu/internal/types'
@@ -7,27 +7,33 @@ import { IRouteCommand } from 'ui-patterns/CommandMenu/internal/types'
 import { COMMAND_MENU_SECTIONS } from '@/components/interfaces/App/CommandMenu/CommandMenu.utils'
 import { useIsPlatformWebhooksEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useIsAwsCloudProvider } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
 
 export function useProjectSettingsGotoCommands(options?: CommandOptions) {
-  const router = useRouter()
+  const [, setShowConnect] = useQueryState('showConnect', parseAsBoolean.withDefault(false))
   const setIsOpen = useSetCommandMenuOpen()
   let { ref, slug } = useParams()
   const platformWebhooksEnabled = useIsPlatformWebhooksEnabled()
   const showConfigDrift = useFlag('ConfigDrift')
   ref ||= '_'
   const hasOrgSlug = typeof slug === 'string' && slug.length > 0 && slug !== '_'
+  const isAws = useIsAwsCloudProvider()
 
   const {
     logsAll,
     projectSettingsLogDrains,
     projectSettingsCustomDomains,
     authenticationSignInProviders,
+    infrastructureReadReplicas,
+    projectAddonsDedicatedIpv4Address,
   } = useIsFeatureEnabled([
     'logs:all',
     'project_settings:log_drains',
     'project_settings:custom_domains',
     'authentication:sign_in_providers',
+    'infrastructure:read_replicas',
+    'project_addons:dedicated_ipv4_address',
   ])
 
   // Log drains depend on the analytics backend, gated by logs:all (see SettingsMenu.utils).
@@ -39,10 +45,56 @@ export function useProjectSettingsGotoCommands(options?: CommandOptions) {
       {
         id: 'nav-project-settings-add-ons',
         name: 'Add-ons',
-        value: 'Add-ons addons add ons add on add-on',
+        keywords: ['addons', 'add ons', 'add on', 'add-on'],
         route: `/project/${ref}/settings/addons`,
         defaultHidden: true,
       },
+      {
+        id: 'nav-project-settings-infrastructure',
+        name: 'Infrastructure',
+        route: `/project/${ref}/settings/infrastructure`,
+        defaultHidden: true,
+      },
+      {
+        id: 'nav-project-settings-compute-size',
+        name: 'Compute size',
+        keywords: ['compute', 'instance size', 'cpu', 'memory', 'ram', 'upgrade compute'],
+        route: `/project/${ref}/settings/infrastructure#compute`,
+        defaultHidden: true,
+      },
+      ...(infrastructureReadReplicas
+        ? [
+            {
+              id: 'nav-project-settings-read-replicas',
+              name: 'Read replicas',
+              keywords: ['replica', 'replicas', 'read replica', 'replication', 'multi region'],
+              route: `/project/${ref}/settings/infrastructure#read-replicas`,
+              defaultHidden: true,
+            } as IRouteCommand,
+          ]
+        : []),
+      ...(isAws
+        ? [
+            {
+              id: 'nav-project-settings-advanced-disk',
+              name: 'Advanced disk',
+              keywords: ['disk', 'iops', 'throughput', 'disk size', 'disk performance'],
+              route: `/project/${ref}/settings/infrastructure#advanced`,
+              defaultHidden: true,
+            } as IRouteCommand,
+          ]
+        : []),
+      ...(projectAddonsDedicatedIpv4Address
+        ? [
+            {
+              id: 'nav-project-settings-dedicated-ipv4',
+              name: 'Dedicated IPv4 address',
+              keywords: ['ipv4', 'ip address', 'static ip', 'dedicated ip'],
+              route: `/project/${ref}/settings/addons?panel=ipv4`,
+              defaultHidden: true,
+            } as IRouteCommand,
+          ]
+        : []),
       {
         id: 'nav-project-settings-general',
         name: 'General settings',
@@ -102,7 +154,12 @@ export function useProjectSettingsGotoCommands(options?: CommandOptions) {
       {
         id: 'nav-project-settings-integration',
         name: 'Project Integrations',
-        value: 'Branch integration, Vercel integration, GitHub integration, AWS PrivateLink',
+        keywords: [
+          'Branch integration',
+          'Vercel integration',
+          'GitHub integration',
+          'AWS PrivateLink',
+        ],
         route: `/project/${ref}/settings/integrations`,
       },
       {
@@ -116,6 +173,7 @@ export function useProjectSettingsGotoCommands(options?: CommandOptions) {
             {
               id: 'nav-project-settings-custom-domains',
               name: 'Custom domains',
+              keywords: ['custom domain', 'domain', 'vanity domain', 'cname'],
               route: `/project/${ref}/settings/general#custom-domains`,
               defaultHidden: true,
             } as IRouteCommand,
@@ -124,7 +182,7 @@ export function useProjectSettingsGotoCommands(options?: CommandOptions) {
       {
         id: 'nav-project-settings-restart-project',
         name: 'Project availability',
-        value: 'project availability restart project pause project resume project',
+        keywords: ['restart project', 'pause project', 'resume project'],
         route: `/project/${ref}/settings/general#restart-project`,
         defaultHidden: true,
       },
@@ -162,14 +220,7 @@ export function useProjectSettingsGotoCommands(options?: CommandOptions) {
         id: 'nav-project-settings-connection-string',
         name: 'Connection string',
         action: () => {
-          router.push(
-            {
-              pathname: router.pathname,
-              query: { ...router.query, showConnect: 'true' },
-            },
-            undefined,
-            { shallow: true }
-          )
+          setShowConnect(true)
           setIsOpen(false)
         },
         defaultHidden: true,
@@ -203,12 +254,26 @@ export function useProjectSettingsGotoCommands(options?: CommandOptions) {
             {
               id: 'nav-project-settings-log-drains',
               name: 'Log drains',
+              keywords: ['log drain', 'export logs', 'logs export'],
               route: `/project/${ref}/settings/log-drains`,
               defaultHidden: true,
             } as IRouteCommand,
           ]
         : []),
     ],
-    { ...options, deps: [platformWebhooksEnabled, showLogDrains, showConfigDrift, ref, slug] }
+    {
+      ...options,
+      deps: [
+        platformWebhooksEnabled,
+        showLogDrains,
+        showConfigDrift,
+        projectSettingsCustomDomains,
+        infrastructureReadReplicas,
+        projectAddonsDedicatedIpv4Address,
+        isAws,
+        ref,
+        slug,
+      ],
+    }
   )
 }
