@@ -69,11 +69,11 @@ Demos: `form-patterns-pagelayout.tsx`, `form-patterns-sidepanel.tsx`.
 
 Docs: `apps/design-system/content/docs/ui-patterns/tables.mdx`
 
-| Pattern            | Use when                                                                    |
-| ------------------ | --------------------------------------------------------------------------- |
-| `Table`            | Simple, static, semantic display                                            |
-| Data Table         | TanStack-powered (`@tanstack/react-table`); sorting, filtering, paging      |
-| Data Grid (legacy) | Existing table-editor grids only — do not add new `react-data-grid` imports |
+| Pattern            | Use when                                                               |
+| ------------------ | ---------------------------------------------------------------------- |
+| `Table`            | Simple, static, semantic display                                       |
+| Data Table         | TanStack-powered (`@tanstack/react-table`); sorting, filtering, paging |
+| Data Grid (legacy) | Existing table-editor grids only (legacy)                              |
 
 - For interactive or data tables, use `@tanstack/react-table` (use plain `Table` for simple static display); never add new `react-data-grid` imports.
 - Place search/filters above the table aligned left, and actions above the table aligned right (or in the page actions area if the table is primary content with no filters).

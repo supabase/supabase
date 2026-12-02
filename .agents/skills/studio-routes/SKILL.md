@@ -21,7 +21,7 @@ Routes live under `apps/studio/routes/**` using TanStack Start file-based routin
 
 - Use typed `<Link to="..." params={...} search={...}>` for known internal routes, and render navigation triggers as `<Button asChild><Link ...>` rather than `<button onClick={() => navigate(...)}>` so `⌘`/middle-click works. (For `InlineLink`, `DynamicLink`, `SupportLink`, and external `DOCS_URL` links, see `studio-ui-patterns`.)
 - Prefer TanStack Router location APIs over `window.location` (Router strips `BASE_PATH` automatically). Avoid `?error=` and mixing `useParams` (see `apps/studio/AGENTS.md`).
-- Validate untrusted search/route params at entry with Zod (validate identifier formats explicitly so `.`/`..` dot segments cannot traverse URL paths — `encodeURIComponent('..')` stays `'..'`), encode dynamic segments with `encodeURIComponent` when interpolating into URLs, and avoid leaking unrelated contextual search params across routes.
+- Validate untrusted search/route params at entry with Zod, encode dynamic segments with `encodeURIComponent` when interpolating into URLs (always validate path identifiers with an explicit allowlist regex too — `encodeURIComponent` leaves `.` and `..` intact, allowing dot-segment traversal), and avoid leaking unrelated contextual search params across routes.
 - Register permanent route moves directly to their final destination in `apps/studio/redirects.shared.ts` (avoid multi-hop chains; consumed by both `apps/studio/vercel.ts` and `apps/studio/routes/__root.tsx`) and delete replaced route files.
 
 ## Server API Routes (`routes/api/**`)
@@ -42,9 +42,10 @@ import { z } from 'zod'
 import { parseJsonBody } from '@/lib/api/apiHelpers'
 import { createApiHandlers, type ApiHandlerContext } from '@/lib/api/apiWrapper'
 import { IS_PLATFORM } from '@/lib/constants'
+import { getErrorMessage } from '@/lib/get-error-message'
 
 const RequestSchema = z.object({
-  // Explicit allowlist rejects `.` / `..` dot segments (encodeURIComponent leaves dots intact)
+  // Allowlist rejects dot-segment traversal
   projectRef: z.string().regex(/^[a-z0-9-]+$/i),
 })
 
@@ -74,22 +75,13 @@ async function handlePost({ request, claims }: ApiHandlerContext) {
 
   if (!response.ok) {
     const body = await response.json().catch(() => null)
-    const rawMessage = body?.error?.message ?? body?.message
-    const message =
-      typeof rawMessage === 'string' && rawMessage
-        ? rawMessage
-        : response.statusText || 'Upstream request failed'
+    const fallback = response.statusText || 'Upstream request failed'
+    const message = getErrorMessage(body?.error) ?? getErrorMessage(body, fallback)
     return Response.json({ error: { message } }, { status: response.status || 500 })
   }
 
-  if (response.status === 204 || response.status === 205) {
-    return new Response(null, { status: response.status })
-  }
-
   const text = await response.text()
-  if (!text) {
-    return new Response(null, { status: response.status })
-  }
+  if (!text) return new Response(null, { status: response.status })
 
   return Response.json(JSON.parse(text), { status: response.status })
 }
@@ -104,8 +96,8 @@ export const Route = createFileRoute('/api/example')({
 ### Server handler rules
 
 - **Auth by default**: Pass `{ withAuth: true }` on auth, sensitive, external-proxy, and non-trivial mutating routes. Read `claims` from `ApiHandlerContext` instead of re-calling `authenticateRequest` / `getUserClaims`.
-- **Standardized errors & upstream status**: Return errors as `{ error: { message } }`. Always check `response.ok` on upstream fetches, handle bodyless success responses (`204`/`205` or empty text) before calling `JSON.parse`/`response.json()`, and propagate upstream HTTP status codes (falling back to `500` on errors).
-- **Boundary validation & env guards**: Parse JSON bodies with `parseJsonBody(request)` + Zod and query strings with `getSearchParamsRecord(url.searchParams)` + Zod (validate identifier formats to reject `.`/`..` dot segments). Guard required `process.env.*` variables explicitly rather than using `!`.
+- **Standardized errors & upstream status**: Return errors as `{ error: { message } }` (extracting upstream error messages via `getErrorMessage` from `@/lib/get-error-message`). Always check `response.ok`, handle empty/bodyless success responses before parsing JSON, and propagate upstream HTTP status codes (falling back to `500` on errors).
+- **Boundary validation & env guards**: Parse JSON bodies with `parseJsonBody(request)` + Zod and query strings with `getSearchParamsRecord(url.searchParams)` + Zod, using allowlist patterns for URL path identifiers. Guard required `process.env.*` variables explicitly rather than using `!`.
 - **`IS_PLATFORM` & lazy server clients**: `withAuth` is a no-op when `!IS_PLATFORM`. Gate platform-only vs self-hosted handlers explicitly. The TanStack Start server eagerly evaluates every route module at boot, so never construct a Supabase client at module scope — use `selfHostedSupabaseAdmin` from `@/lib/api/self-hosted-admin` or construct lazily inside the handler. (ESLint only catches direct top-level `createClient(...)` calls in `routes/**`, not `new SupabaseClient(...)`, aliases, helper factories, or imported `lib/**` modules.)
 
 ## Knip Entry Points

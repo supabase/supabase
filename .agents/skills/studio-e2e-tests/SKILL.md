@@ -96,10 +96,10 @@ await page.goto(toUrl(`/project/${ref}/editor?schema=public`))
 await loadPromise
 ```
 
-- Use `{ soft: true, fallbackWaitMs: 1000 }` with `waitForApiResponse` (or
-  `waitForApiResponseWithTimeout` from `../utils/wait-for-response-with-timeout.js`,
-  which resolves to `null` on timeout — assert non-null if the response is
-  required) for optional calls.
+- Use strict `waitForApiResponse` for required responses; reserve
+  `{ soft: true, fallbackWaitMs: 1000 }` or `waitForApiResponseWithTimeout`
+  (from `../utils/wait-for-response-with-timeout.js`, which resolves `null` on
+  timeout) strictly for optional calls.
 - Avoid `waitForLoadState('networkidle')` and avoid `waitForTimeout` for UI or
   network waits (use explicit API waiters, `expect(locator).toBeVisible()`,
   `waitForSelector(..., { state: 'detached' })`, or `expect.poll`). The **sole**
