@@ -198,16 +198,19 @@ describe('Temporary access confirmations', () => {
     expect(screen.queryByRole('heading', { name: 'Apps' })).not.toBeInTheDocument()
   })
 
-  test('explains why token access cannot change when app permissions are unavailable', async () => {
+  test('still lets token access change when app permissions are unavailable', async () => {
     mockAccess({ state: 'disabled' })
     mswServer.use(http.get(`${API_URL}/platform/profile/permissions`, () => HttpResponse.json([])))
     customRender(<JitDbAccessConfiguration />, {
       profileContext: createMockProfileContext(),
       authContext: createMockAuthContext(),
     })
-    expect(await screen.findByText(/view authorized apps/)).toBeInTheDocument()
-    expect(await screen.findByRole('switch')).toBeDisabled()
+    await waitFor(() => expect(screen.getByRole('switch')).toBeEnabled())
     expect(screen.queryByText('No apps authorized')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('switch'))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent(/don't have permission to view authorized apps/)
+    expect(within(dialog).getByRole('button', { name: 'Enable' })).toBeEnabled()
   })
 
   test.each(['request failure', 'mismatched scopes'])(

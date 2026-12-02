@@ -521,6 +521,7 @@ export const JitDbAccessConfiguration = () => {
         users={activeUsers}
         apps={apps}
         canConfirm={!cannotVerifyApps}
+        canReadApps={canReadApps}
         isSubmitting={isUpdatingJitDbAccess}
         error={toggleJitError}
         onClose={() => setPendingJitEnabled(null)}
