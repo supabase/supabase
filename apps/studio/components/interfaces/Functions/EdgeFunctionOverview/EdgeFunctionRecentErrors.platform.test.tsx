@@ -25,7 +25,6 @@ const featureFlags = {
     otelLegacyLogs: true,
     pipelineCreationWizard: false,
     platformWebhooks: false,
-    jitDbAccess: false,
     explorer: false,
     storageVersioningPrivateAlpha: false,
     sqlEditorManualSaveForced: false,
