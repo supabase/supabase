@@ -70,8 +70,9 @@ const rewrites = [
     destination: 'https://launch-week-16.vercel.app/launch-week/',
   },
   // past launch weeks stay on www and keep the www security headers
+  // only the exact /ticket path is the lw15 page. the lw16 editor uses /ticket/create
   {
-    source: '/launch-week/:path((?!(?:6|7|8|12|13|14|15|x|ticket|tickets)(?:/|$)).+)',
+    source: '/launch-week/:path((?!(?:6|7|8|12|13|14|15|x|tickets)(?:/|$)|ticket$).+)',
     destination: 'https://launch-week-16.vercel.app/launch-week/:path',
   },
 
