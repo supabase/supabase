@@ -44,6 +44,5 @@ export function useAuthorizedAppsReview({
     canReadApps,
     isCheckingApps,
     cannotVerifyApps,
-    retry: () => void appsQuery.refetch(),
   }
 }

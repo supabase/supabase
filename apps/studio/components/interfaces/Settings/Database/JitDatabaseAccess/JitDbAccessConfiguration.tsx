@@ -52,7 +52,6 @@ export const JitDbAccessConfiguration = () => {
     canReadApps,
     isCheckingApps,
     cannotVerifyApps,
-    retry: retryApps,
   } = useAuthorizedAppsReview({
     slug: organization?.slug,
     projectRef: ref,
@@ -414,7 +413,6 @@ export const JitDbAccessConfiguration = () => {
                 isPending={isCheckingApps && !isErrorApps}
                 canRead={canReadApps}
                 error={appsError}
-                onRetry={retryApps}
               />
             )}
         </Card>

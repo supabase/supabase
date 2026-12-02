@@ -69,7 +69,6 @@ describe('Temporary access confirmations', () => {
           isPending={false}
           error={null}
           canRead
-          onRetry={() => {}}
         />
       </FeatureFlagContext.Provider>
     )

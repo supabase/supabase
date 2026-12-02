@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useFlag } from 'common'
-import { ArrowUpRightIcon, EyeIcon, MoreVerticalIcon } from 'lucide-react'
+import { ArrowUpRightIcon, ExternalLinkIcon, MoreVerticalIcon } from 'lucide-react'
 import {
   Button,
   CardContent,
@@ -31,14 +31,12 @@ export function JitDbAccessApps({
   isPending,
   error,
   canRead,
-  onRetry,
 }: {
   apps: OAuthProjectDatabaseAccessData
   organizationSlug?: string
   isPending: boolean
   error: Error | null
   canRead: boolean
-  onRetry: () => void
 }) {
   const isScopedOAuthManageEnabled = useFlag('enableScopedOAuthManage')
 
@@ -74,11 +72,6 @@ export function JitDbAccessApps({
           subject="Failed to load authorized apps"
           error={error}
           className="rounded-none border-x-0 border-b-0"
-          additionalActions={
-            <Button size="tiny" onClick={onRetry}>
-              Retry apps
-            </Button>
-          }
         />
       )}
       {canRead && !isPending && !error && (
@@ -119,7 +112,7 @@ export function JitDbAccessApps({
                             params={{ slug: organizationSlug }}
                             search={{ access_app: app.id }}
                           >
-                            <EyeIcon size={14} />
+                            <ExternalLinkIcon size={14} />
                             View access
                           </Link>
                         </DropdownMenuItem>
