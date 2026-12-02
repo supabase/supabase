@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import {
+  EVERY_TEST_TIMED_OUT,
   attribute,
   baselineFor,
   compareFailures,
@@ -76,6 +77,11 @@ test('lists every commit as unconfirmed when the range has several and nothing n
   const result = attribute([commit('1'), commit('2')], null)
   assert.equal(result.kind, 'unconfirmed')
   assert.equal(result.kind === 'unconfirmed' && result.total, 2)
+})
+
+test('counts the whole range when only its newest commits were fetched', () => {
+  const result = attribute([commit('3'), commit('4')], null, 300)
+  assert.equal(result.kind === 'unconfirmed' && result.total, 300)
 })
 
 test('names the one commit that touched the failing page', () => {
@@ -171,6 +177,48 @@ test('reads failed jobs and steps from the Actions API', () => {
     result.failures.map((failure) => failure.key),
     ['sync › Sync docs', 'setup']
   )
+})
+
+test('lists steps and jobs that never ran as unchecked', () => {
+  const result = failuresFromJobs([
+    {
+      name: 'update',
+      conclusion: 'failure',
+      steps: [
+        { name: 'Install deps', conclusion: 'failure' },
+        { name: 'Refresh Management API docs', conclusion: 'skipped' },
+      ],
+    },
+    { name: 'publish', conclusion: 'skipped', steps: [] },
+  ])
+  assert.deepEqual(
+    result.failures.map((failure) => failure.key),
+    ['update › Install deps']
+  )
+  assert.deepEqual(result.unchecked, ['update › Refresh Management API docs', 'publish'])
+})
+
+test('counts a smoke run where no test passed and some timed out as one failure', () => {
+  const result = failuresFromVitest({
+    testResults: [
+      {
+        assertionResults: [
+          {
+            fullName: 'prod smoke test crawlers',
+            status: 'failed',
+            failureMessages: ['Test timed out in 5000ms.'],
+          },
+          {
+            fullName: 'prod smoke test search',
+            status: 'failed',
+            failureMessages: ['Test timed out in 5000ms.'],
+          },
+        ],
+      },
+    ],
+  })
+  assert.deepEqual(result?.failures, [{ key: EVERY_TEST_TIMED_OUT }])
+  assert.deepEqual(result?.unchecked, ['prod smoke test crawlers', 'prod smoke test search'])
 })
 
 test('treats a timed-out smoke test as unchecked, not failed', () => {

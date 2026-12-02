@@ -1,6 +1,6 @@
-# Keeps a list of open failures for each docs workflow that runs on master, and posts to Slack when
-# the list changes. Each failure names the commit that introduced it, or its possible commits.
-# e2e/docs/scripts/docs-alert.ts holds the logic.
+# Keeps a list of open failures for each docs workflow below, and posts to Slack when the list
+# changes. Each failure names the commit that introduced it, or its possible commits. Docs E2E Tests
+# reaches master only through a manual run. e2e/docs/scripts/docs-alert.ts holds the logic.
 
 name: Alert on master breakage
 
@@ -11,13 +11,10 @@ on:
       - '[Docs] Update last-changed dates'
       - 'Update JS Client Libraries Docs'
       - 'Update Mgmt Api Docs'
-      - 'Docs Navigation Checks'
-      - 'Docs removed anchors'
       - 'docs_sync'
       - 'Docs Production Smoke Tests'
       - 'Docs Accessibility Scan'
       - 'Ingest Docs Content for Search V2'
-      - 'Docs Tests'
     branches: [master]
     types:
       - completed

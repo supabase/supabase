@@ -51,6 +51,7 @@ export type ActionsRun = {
 
 const MAX_LISTED_COMMITS = 10
 const TIMEOUT_PATTERN = /timed out|aborted due to timeout|TimeoutError/i
+export const EVERY_TEST_TIMED_OUT = 'every test timed out'
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -165,24 +166,29 @@ export function baselineFor(failure: Failure, state: FailureState): RunRef | nul
   return key in state.lastChecked ? state.lastChecked[key] : state.lastRun
 }
 
-export function attribute(range: Commit[], matching: Commit[] | null): Attribution {
+// total is the size of the range when only its newest commits were fetched
+export function attribute(
+  range: Commit[],
+  matching: Commit[] | null,
+  total = range.length
+): Attribution {
   if (range.length === 0) {
     return { kind: 'none', reason: 'no new commits since the last run without this failure' }
   }
   if (matching === null) {
     if (range.length === 1) return { kind: 'introduced', commit: range[0] }
-    return unconfirmed(range, 'more than one commit since the last run without this failure')
+    return unconfirmed(range, 'more than one commit since the last run without this failure', total)
   }
   if (matching.length === 1) return { kind: 'introduced', commit: matching[0] }
   if (matching.length > 1) return unconfirmed(matching, 'more than one commit touched this page')
   return unconfirmed(range, 'no commit touched this page')
 }
 
-function unconfirmed(commits: Commit[], reason: string): Attribution {
+function unconfirmed(commits: Commit[], reason: string, total = commits.length): Attribution {
   return {
     kind: 'unconfirmed',
     commits: commits.slice(-MAX_LISTED_COMMITS),
-    total: commits.length,
+    total,
     reason,
   }
 }
@@ -256,27 +262,39 @@ export function deployedCommitsBetween(
     .map(({ sha, title }) => ({ sha, title }))
 }
 
+// A job or step that was skipped or cancelled, such as one after a failed step, is unchecked
 export function failuresFromJobs(jobs: ActionsJob[]): RunFailures {
   const failures: Failure[] = []
+  const unchecked: string[] = []
+  const notRun = (conclusion: string | null) =>
+    conclusion === 'skipped' || conclusion === 'cancelled'
+
   for (const job of jobs) {
+    if (notRun(job.conclusion)) unchecked.push(job.name)
+    for (const step of job.steps ?? []) {
+      if (notRun(step.conclusion)) unchecked.push(`${job.name} › ${step.name}`)
+    }
     if (job.conclusion !== 'failure') continue
     const steps = (job.steps ?? []).filter((step) => step.conclusion === 'failure')
     if (steps.length === 0) failures.push({ key: job.name })
     for (const step of steps) failures.push({ key: `${job.name} › ${step.name}` })
   }
-  return { failures, unchecked: [] }
+  return { failures, unchecked }
 }
 
 // Reads Vitest's JSON report. A test file that failed with no failing test, such as an import
-// error, counts as one failure for the file.
+// error, counts as one failure for the file. When no test passed and some timed out, production
+// is likely down, so that counts as one failure too.
 export function failuresFromVitest(report: unknown): RunFailures | null {
   if (!isObject(report) || !Array.isArray(report.testResults)) return null
 
   const failures: Failure[] = []
   const unchecked: string[] = []
+  let passed = 0
   for (const file of report.testResults) {
     if (!isObject(file)) return null
     const tests = Array.isArray(file.assertionResults) ? file.assertionResults.filter(isObject) : []
+    passed += tests.filter((test) => test.status === 'passed').length
     const failed = tests.filter((test) => test.status === 'failed' && isString(test.fullName))
 
     for (const test of failed) {
@@ -293,6 +311,7 @@ export function failuresFromVitest(report: unknown): RunFailures | null {
       failures.push({ key: `${name}: failed to run` })
     }
   }
+  if (passed === 0 && unchecked.length > 0) failures.push({ key: EVERY_TEST_TIMED_OUT })
   return { failures, unchecked }
 }
 

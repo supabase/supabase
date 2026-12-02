@@ -13,9 +13,9 @@ function scanResult(test: TestCase): A11yScanResult | null {
   return body ? (JSON.parse(body.toString('utf8')) as A11yScanResult) : null
 }
 
-// Writes the pages and axe rules that failed, for docs-master-alert.yml. A page whose scan is
-// missing, empty, or skipped is listed as unchecked, so a flaky run doesn't count as a new
-// failure or a fix.
+// Writes the pages and axe rules that failed, for docs-master-alert.yml. A page that returned an
+// error status fails as http-<status>. A page whose scan is missing, empty, or skipped is listed
+// as unchecked, so a flaky run doesn't count as a new failure or a fix.
 export default class A11yFailuresReporter implements Reporter {
   private suite: Suite | undefined
 
@@ -33,6 +33,10 @@ export default class A11yFailuresReporter implements Reporter {
       if (!test.tags.includes('@a11y')) continue
       const page = test.title.split(' ')[0]
       const result = scanResult(test)
+      if (result?.status != null && result.status >= 400) {
+        failures.push({ key: `${page}: http-${result.status}`, page })
+        continue
+      }
       if (test.outcome() === 'skipped' || !result?.loaded || scanLooksEmpty(result)) {
         unchecked.push(page)
         continue

@@ -218,12 +218,36 @@ async function pushRange(run: WorkflowRun, baseline: RunRef): Promise<Commit[]> 
   return pushCandidates(runs, baseline.runNumber, run)
 }
 
-async function compareRange(base: string, head: string): Promise<Commit[]> {
-  if (base === head) return []
-  const { commits } = await github<{ commits: { sha: string; commit: { message: string } }[] }>(
-    `/repos/${repo}/compare/${base}...${head}?per_page=250`
-  )
-  return commits.map((commit) => ({ sha: commit.sha, title: commit.commit.message.split('\n')[0] }))
+type CommitRange = { commits: Commit[]; total: number }
+
+type Comparison = {
+  total_commits: number
+  commits: { sha: string; commit: { message: string } }[]
+}
+
+// The compare API lists the oldest commits first and returns at most 250, so a longer range
+// fetches its last two pages of 100 to list the newest commits
+async function compareRange(base: string, head: string): Promise<CommitRange> {
+  if (base === head) return { commits: [], total: 0 }
+  const path = `/repos/${repo}/compare/${base}...${head}`
+  const first = await github<Comparison>(`${path}?per_page=250`)
+  let commits = first.commits
+  if (first.total_commits > commits.length) {
+    const lastPage = Math.ceil(first.total_commits / 100)
+    const pages = await Promise.all(
+      [lastPage - 1, lastPage].map((page) =>
+        github<Comparison>(`${path}?per_page=100&page=${page}`)
+      )
+    )
+    commits = pages.flatMap((page) => page.commits)
+  }
+  return {
+    commits: commits.map((commit) => ({
+      sha: commit.sha,
+      title: commit.commit.message.split('\n')[0],
+    })),
+    total: first.total_commits,
+  }
 }
 
 async function attributeNew(
@@ -235,12 +259,25 @@ async function attributeNew(
   const results = RESULTS_WORKFLOWS[run.path]
 
   if (!results) {
-    const baseline = state.lastRun
-    const range =
-      run.event === 'push'
-        ? await pushRange(run, baseline)
-        : await compareRange(baseline.headSha, run.head_sha)
-    for (const failure of added) attributions.set(failure.key, attribute(range, null))
+    const ranges = new Map<number, CommitRange>()
+    for (const failure of added) {
+      const baseline = baselineFor(failure, state)
+      if (baseline === null) {
+        attributions.set(failure.key, NEVER_CHECKED)
+        continue
+      }
+      let range = ranges.get(baseline.id)
+      if (!range) {
+        if (run.event === 'push') {
+          const commits = await pushRange(run, baseline)
+          range = { commits, total: commits.length }
+        } else {
+          range = await compareRange(baseline.headSha, run.head_sha)
+        }
+        ranges.set(baseline.id, range)
+      }
+      attributions.set(failure.key, attribute(range.commits, null, range.total))
+    }
     return attributions
   }
 
