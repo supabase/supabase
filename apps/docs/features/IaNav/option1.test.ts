@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import * as option1 from './option1.constants'
+import { clientSdkIds, REFERENCES } from '@/content/navigation.references'
 import * as today from '@/components/Navigation/NavigationMenu/NavigationMenu.constants'
 
 type NavNode = {
+  title?: string
   name?: string
   url?: string
   href?: string
@@ -11,27 +13,26 @@ type NavNode = {
   menuItems?: NavNode[][]
 }
 
-const nodes = (node: NavNode): NavNode[] => [
-  node,
-  ...(node.items ?? []).flatMap((child) => nodes(child)),
-]
-
 const walk = (node: NavNode): string[] => [
   ...[node.url, node.href].filter((url): url is string => Boolean(url)),
   ...(node.items ?? []).flatMap((child) => walk(child)),
   ...(node.menuItems ?? []).flat().flatMap((child) => walk(child)),
 ]
 
-function sidebarUrls(navItems: Record<string, unknown>): string[] {
-  // A sidebar shared by several URL prefixes is exported under each name.
-  const sidebars = new Set(
+// A sidebar shared by several URL prefixes is exported under each name.
+const sidebars = (navItems: Record<string, unknown>): NavNode[] => [
+  ...new Set(
     Object.values(navItems).filter(
       (value): value is NavNode =>
         typeof value === 'object' && value !== null && 'title' in value && 'items' in value
     )
-  )
+  ),
+]
 
-  return [...sidebars].flatMap((sidebar) => (sidebar.items ?? []).flatMap((item) => walk(item)))
+function sidebarUrls(navItems: Record<string, unknown>): string[] {
+  return sidebars(navItems).flatMap((sidebar) =>
+    (sidebar.items ?? []).flatMap((item) => walk(item))
+  )
 }
 
 function navUrls(navItems: Record<string, unknown>): string[] {
@@ -42,22 +43,6 @@ function navUrls(navItems: Record<string, unknown>): string[] {
 }
 
 describe('Option 1 navigation', () => {
-  // These topics link to a section of their source page. When a topic gets its own page,
-  // fix its link in the sidebar and remove it from this test.
-  it('links each topic without its own page to the section it comes from', () => {
-    const links = Object.values(option1 as Record<string, unknown>)
-      .filter((value): value is NavNode => typeof value === 'object' && value !== null)
-      .flatMap((sidebar) => nodes(sidebar))
-      .map((node) => [node.name, node.url])
-
-    expect(links).toEqual(
-      expect.arrayContaining([
-        ['Production security checklist', '/guides/deployment/going-into-prod#security'],
-        ['Query plans with explain()', '/guides/database/debugging-performance#using-explain'],
-      ])
-    )
-  })
-
   it('lists each page once across its sidebars', () => {
     const urls = sidebarUrls(option1)
 
@@ -73,5 +58,15 @@ describe('Option 1 navigation', () => {
     expect(navUrls(option1).filter((url) => !isKbPage(url) && !todayPages.has(page(url)))).toEqual(
       []
     )
+  })
+
+  it('lists every enabled client library in the reference section', () => {
+    const referenceSection = option1.GLOBAL_MENU_ITEMS.flat().find(
+      (section) => section.label === 'Reference'
+    )
+    const referenceLinks = new Set(walk(referenceSection ?? {}))
+    const libraryLinks = clientSdkIds.map((sdkId) => `/reference/${REFERENCES[sdkId].libPath}`)
+
+    expect(libraryLinks.filter((href) => !referenceLinks.has(href))).toEqual([])
   })
 })

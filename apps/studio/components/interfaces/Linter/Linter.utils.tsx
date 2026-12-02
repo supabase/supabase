@@ -15,12 +15,12 @@ import {
   UnlockIcon,
   UserIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { Badge, Button } from 'ui'
 
 import { asGraphqlExposureLint, GraphqlExposureLintCTA } from './GraphqlExposureLintCTA'
 import { LINTER_LEVELS, LintInfo } from '@/components/interfaces/Linter/Linter.constants'
 import { getServiceVersionsPath } from '@/components/interfaces/Settings/General/ServiceVersions/ServiceVersions.utils'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { Lint, LINT_TYPES } from '@/data/lint/lint-query'
 import { DOCS_URL } from '@/lib/constants'
 
@@ -167,7 +167,7 @@ export const lintInfoMap: LintInfo[] = [
     icon: <ClockIcon className="text-foreground-muted" size={15} strokeWidth={1} />,
     link: ({ projectRef }) => `/project/${projectRef}/auth/providers`,
     linkText: 'View settings',
-    docsLink: `${DOCS_URL}/guides/platform/going-into-prod#security`,
+    docsLink: `${DOCS_URL}/guides/security/production-checklist#auth`,
     category: 'security',
   },
   {
@@ -176,7 +176,7 @@ export const lintInfoMap: LintInfo[] = [
     icon: <RulerIcon className="text-foreground-muted" size={15} strokeWidth={1} />,
     link: ({ projectRef }) => `/project/${projectRef}/auth/providers`,
     linkText: 'View settings',
-    docsLink: `${DOCS_URL}/guides/platform/going-into-prod#security`,
+    docsLink: `${DOCS_URL}/guides/security/production-checklist#auth`,
     category: 'security',
   },
   {
@@ -249,7 +249,7 @@ export const lintInfoMap: LintInfo[] = [
     icon: <RulerIcon className="text-foreground-muted" size={15} strokeWidth={1} />,
     link: ({ projectRef }) => `/project/${projectRef}/auth/providers?provider=Email`,
     linkText: 'View settings',
-    docsLink: `${DOCS_URL}/guides/platform/going-into-prod#security`,
+    docsLink: `${DOCS_URL}/guides/auth/password-security#password-strength-and-leaked-password-protection`,
     category: 'security',
   },
   {
@@ -471,6 +471,33 @@ export const lintInfoMap: LintInfo[] = [
     docsLink: `${DOCS_URL}/guides/platform/troubleshooting`,
     category: 'health',
   },
+  {
+    name: 'realtime_authorization_timeouts',
+    title: 'Realtime authorization checks are slow',
+    icon: <LockIcon className="text-foreground-muted" size={15} strokeWidth={1.5} />,
+    link: ({ projectRef }) => `/project/${projectRef}/realtime/policies`,
+    linkText: 'View policies',
+    docsLink: `${DOCS_URL}/guides/realtime/authorization`,
+    category: 'health',
+  },
+  {
+    name: 'realtime_postgres_changes_spike',
+    title: 'Realtime Postgres Changes volume increased sharply',
+    icon: <ActivityIcon className="text-foreground-muted" size={15} strokeWidth={1.5} />,
+    link: ({ projectRef }) => `/project/${projectRef}/observability/realtime`,
+    linkText: 'View Realtime report',
+    docsLink: `${DOCS_URL}/guides/realtime/postgres-changes`,
+    category: 'health',
+  },
+  {
+    name: 'realtime_concurrent_users_near_limit',
+    title: 'Realtime concurrent clients are close to the limit',
+    icon: <GaugeIcon className="text-foreground-muted" size={15} strokeWidth={1.5} />,
+    link: ({ projectRef }) => `/project/${projectRef}/realtime/settings`,
+    linkText: 'View Realtime settings',
+    docsLink: `${DOCS_URL}/guides/realtime/limits`,
+    category: 'health',
+  },
 ]
 
 export const LintCTA = ({
@@ -507,9 +534,9 @@ export const LintCTA = ({
 
   return (
     <Button asChild>
-      <Link href={link} rel="noreferrer" className="no-underline">
+      <DynamicLink href={link} rel="noreferrer noopener" className="no-underline">
         {linkText}
-      </Link>
+      </DynamicLink>
     </Button>
   )
 }

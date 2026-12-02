@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { partition } from 'lodash'
 import {
@@ -12,7 +13,6 @@ import {
   ShieldIcon,
   Trash2Icon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -42,7 +42,6 @@ import type { Branch } from '@/data/branches/branches-query'
 import { branchKeys } from '@/data/branches/keys'
 import { useBranchGrant } from '@/hooks/branches/useBranchGrant'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
-import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { IS_PLATFORM } from '@/lib/constants'
 
@@ -105,7 +104,11 @@ export const Overview = ({
         )}
         {isSuccess && mainBranch === undefined && (
           <div className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-surface-100">
-            <Link href={`/project/${projectRef}`} className="text-foreground block w-full">
+            <Link
+              to="/project/$ref"
+              params={{ ref: projectRef ?? '_' }}
+              className="text-foreground block w-full"
+            >
               <div className="flex items-center gap-x-3">
                 <ShieldIcon size={14} strokeWidth={1.5} className="text-warning" />
                 main
@@ -136,7 +139,11 @@ export const Overview = ({
                     </p>
                   </div>
                   <Button variant="primary" asChild>
-                    <Link href={`/org/${selectedOrg?.slug}/billing?panel=subscriptionPlan`}>
+                    <Link
+                      to="/org/$slug/billing"
+                      params={{ slug: selectedOrg?.slug ?? '_' }}
+                      search={{ panel: 'subscriptionPlan' }}
+                    >
                       Upgrade
                     </Link>
                   </Button>
@@ -256,6 +263,14 @@ const PreviewBranchActions = ({
     projectRef,
     isDefault: branch.is_default,
   })
+  const updateBranchGrant = useBranchGrant('PATCH /v1/branches/{branch_id_or_ref}', {
+    projectRef,
+    isDefault: branch.is_default,
+  })
+  const pushBranchGrant = useBranchGrant('POST /v1/branches/{branch_id_or_ref}/push', {
+    projectRef,
+    isDefault: branch.is_default,
+  })
   const resetBranchGrant = useBranchGrant('POST /v1/branches/{branch_id_or_ref}/reset', {
     projectRef,
     isDefault: branch.is_default,
@@ -268,9 +283,8 @@ const PreviewBranchActions = ({
     projectRef,
     isDefault: branch.is_default,
   })
-  const { can: canUpdateBranches } = useAsyncCheckPermissionsV2(
-    FGA_PERMISSIONS.PROJECT.BRANCHING_DEVELOPMENT_WRITE
-  )
+  const canUpdateBranches = updateBranchGrant.status === 'granted'
+  const canPushBranches = pushBranchGrant.status === 'granted'
   const canResetBranches = resetBranchGrant.status === 'granted'
   const canRestoreBranches = restoreBranchGrant.status === 'granted'
   const canDeleteBranches = deleteBranchGrant.status === 'granted'
@@ -324,7 +338,8 @@ const PreviewBranchActions = ({
   })
 
   const onRetriggerBranch = () => {
-    branchPushMutate({ branchRef, projectRef })
+    if (pushBranchGrant.status !== 'granted') return
+    branchPushMutate({ grant: pushBranchGrant.grant, branchRef, projectRef })
   }
 
   const onRestoreBranch = () => {
@@ -338,13 +353,30 @@ const PreviewBranchActions = ({
   }
 
   const onTogglePersistent = () => {
-    updateBranch({ branchRef, projectRef, persistent: !branch.persistent })
+    if (updateBranchGrant.status !== 'granted') return
+    updateBranch({
+      grant: updateBranchGrant.grant,
+      branchRef,
+      projectRef,
+      persistent: !branch.persistent,
+    })
   }
 
   const getResetDisabledReason = () => {
     if (!canResetBranches) return 'You need additional permissions to reset branches'
     if (!isBranchActiveHealthy) {
       return 'Branch is still initializing. Please wait for it to become healthy before resetting.'
+    }
+    return undefined
+  }
+
+  const getModeSwitchDisabledReason = () => {
+    if (!canUpdateBranches) return 'You need additional permissions to edit branches'
+    if (!isBranchActiveHealthy) {
+      return 'Branch is still initializing. Please wait for it to become healthy before switching.'
+    }
+    if (!branch.persistent && !hasAccessToPersistentBranching) {
+      return 'Upgrade your plan to access persistent branches'
     }
     return undefined
   }
@@ -400,7 +432,7 @@ const PreviewBranchActions = ({
             <>
               <DropdownMenuItemTooltip
                 className="gap-x-2"
-                disabled={!canUpdateBranches || isRetriggering}
+                disabled={!canPushBranches || isRetriggering}
                 onSelect={(e) => {
                   e.stopPropagation()
                   setShowConfirmRetriggersModal(true)
@@ -412,13 +444,14 @@ const PreviewBranchActions = ({
                 tooltip={{
                   content: {
                     side: 'left',
-                    text: !canUpdateBranches
+                    text: !canPushBranches
                       ? `You need additional permissions to ${branch.git_branch ? 'resync' : 'rebase'} branches`
                       : undefined,
                   },
                 }}
               >
-                <RedoIcon size={14} /> {branch.git_branch ? 'Resync branch' : 'Rebase branch'}
+                <RedoIcon size={14} />{' '}
+                {branch.git_branch ? <span>Resync branch</span> : <span>Rebase branch</span>}
               </DropdownMenuItemTooltip>
               <DropdownMenuItemTooltip
                 className="gap-x-2"
@@ -443,7 +476,9 @@ const PreviewBranchActions = ({
               <DropdownMenuItemTooltip
                 className="gap-x-2"
                 disabled={
-                  !isBranchActiveHealthy || (!branch.persistent && !hasAccessToPersistentBranching)
+                  !canUpdateBranches ||
+                  !isBranchActiveHealthy ||
+                  (!branch.persistent && !hasAccessToPersistentBranching)
                 }
                 onSelect={(e) => {
                   e.stopPropagation()
@@ -456,11 +491,7 @@ const PreviewBranchActions = ({
                 tooltip={{
                   content: {
                     side: 'left',
-                    text: !isBranchActiveHealthy
-                      ? 'Branch is still initializing. Please wait for it to become healthy before switching.'
-                      : !branch.persistent && !hasAccessToPersistentBranching
-                        ? 'Upgrade your plan to access persistent branches'
-                        : undefined,
+                    text: getModeSwitchDisabledReason(),
                   },
                 }}
               >
@@ -564,7 +595,8 @@ const PreviewBranchActions = ({
       >
         <p className="text-sm text-foreground-light">
           Are you sure you want to switch the branch "{branch.name}" to{' '}
-          {branch.persistent ? 'preview' : 'persistent'}?
+          {branch.persistent ? <span>preview</span> : <span>persistent</span>}
+          <span>?</span>
         </p>
       </ConfirmationModal>
 
@@ -603,9 +635,16 @@ const PreviewBranchActions = ({
 const MainBranchActions = ({ branch, repo }: { branch: Branch; repo: string }) => {
   const { project_ref: branchRef, parent_project_ref: projectRef } = branch
 
-  const { can: canUpdateBranches } = useAsyncCheckPermissionsV2(
-    FGA_PERMISSIONS.PROJECT.BRANCHING_PRODUCTION_WRITE
-  )
+  const updateBranchGrant = useBranchGrant('PATCH /v1/branches/{branch_id_or_ref}', {
+    projectRef,
+    isDefault: branch.is_default,
+  })
+  const pushBranchGrant = useBranchGrant('POST /v1/branches/{branch_id_or_ref}/push', {
+    projectRef,
+    isDefault: branch.is_default,
+  })
+  const canUpdateBranches = updateBranchGrant.status === 'granted'
+  const canPushBranches = pushBranchGrant.status === 'granted'
   const { mutate: branchPushMutate, isPending: isRetriggering } = useBranchPushMutation({
     onSuccess() {
       toast.success('Success! Please allow a few minutes for the branch to update.')
@@ -619,7 +658,8 @@ const MainBranchActions = ({ branch, repo }: { branch: Branch; repo: string }) =
   const [showConfirmRetriggersModal, setShowConfirmRetriggersModal] = useState(false)
 
   const onRetriggerBranch = () => {
-    branchPushMutate({ branchRef, projectRef })
+    if (pushBranchGrant.status !== 'granted') return
+    branchPushMutate({ grant: pushBranchGrant.grant, branchRef, projectRef })
   }
 
   return (
@@ -636,7 +676,7 @@ const MainBranchActions = ({ branch, repo }: { branch: Branch; repo: string }) =
         <DropdownMenuContent className="w-56" side="bottom" align="end">
           {repo ? (
             <DropdownMenuItem asChild className="gap-x-2">
-              <Link href={`/project/${projectRef}/settings/integrations`}>
+              <Link to="/project/$ref/settings/integrations" params={{ ref: projectRef ?? '_' }}>
                 <PencilIcon size={14} />
                 Change production branch
               </Link>
@@ -654,7 +694,7 @@ const MainBranchActions = ({ branch, repo }: { branch: Branch; repo: string }) =
           {branch.git_branch ? (
             <DropdownMenuItemTooltip
               className="gap-x-2"
-              disabled={!canUpdateBranches || isRetriggering}
+              disabled={!canPushBranches || isRetriggering}
               onSelect={(e) => {
                 e.stopPropagation()
                 setShowConfirmRetriggersModal(true)
@@ -666,7 +706,7 @@ const MainBranchActions = ({ branch, repo }: { branch: Branch; repo: string }) =
               tooltip={{
                 content: {
                   side: 'left',
-                  text: !canUpdateBranches
+                  text: !canPushBranches
                     ? `You need additional permissions to resync branches`
                     : undefined,
                 },

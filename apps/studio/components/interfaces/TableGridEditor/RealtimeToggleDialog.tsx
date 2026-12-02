@@ -1,4 +1,5 @@
 import { useParams } from 'common'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import {
   Button,
@@ -49,7 +50,9 @@ export const RealtimeToggleDialog = ({
     connectionString: project?.connectionString,
   })
 
-  const { mutate: updatePublications, isPending: isTogglingRealtime } =
+  const [isFetchingTables, setIsFetchingTables] = useState(false)
+
+  const { mutate: updatePublications, isPending: isUpdatingPublication } =
     useDatabasePublicationUpdateMutation({
       onSuccess: () => {
         setOpen(false)
@@ -65,12 +68,25 @@ export const RealtimeToggleDialog = ({
       },
     })
 
+  const isTogglingRealtime = isFetchingTables || isUpdatingPublication
+
   const toggleRealtime = async () => {
     if (!project || !realtimePublication) return
 
     const enabled = !isRealtimeEnabled
-    const allTables =
-      realtimePublication.tables === null && !enabled ? await getTables() : undefined
+    let allTables: Awaited<ReturnType<typeof getTables>> | undefined
+    if (realtimePublication.tables === null && !enabled) {
+      setIsFetchingTables(true)
+      try {
+        allTables = await getTables()
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        toast.error(`Failed to toggle realtime for ${table.name}: ${message}`)
+        return
+      } finally {
+        setIsFetchingTables(false)
+      }
+    }
     const tables = getTablesForPublicationToggle({
       publication: realtimePublication,
       table,
@@ -97,16 +113,18 @@ export const RealtimeToggleDialog = ({
       <DialogContent size="small" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>
-            {isRealtimeEnabled ? 'Disable' : 'Enable'} realtime for {table.name}
+            {isRealtimeEnabled ? <span>Disable</span> : <span>Enable</span>}{' '}
+            <span>realtime for</span> {table.name}
           </DialogTitle>
         </DialogHeader>
         <DialogSectionSeparator />
         <DialogSection>
           <div className="space-y-2">
             <p className="text-sm">
-              Once realtime has been {isRealtimeEnabled ? 'disabled' : 'enabled'}, the table will{' '}
-              {isRealtimeEnabled ? 'no longer ' : ''}broadcast any changes to authorized
-              subscribers.
+              Once realtime has been{' '}
+              {isRealtimeEnabled ? <span>disabled</span> : <span>enabled</span>}
+              <span>, the table will</span> {isRealtimeEnabled ? <span>{'no longer '}</span> : ''}
+              <span>broadcast any changes to authorized subscribers.</span>
             </p>
             {!isRealtimeEnabled && (
               <p className="text-sm">
@@ -124,7 +142,7 @@ export const RealtimeToggleDialog = ({
             Cancel
           </Button>
           <Button variant="primary" loading={isTogglingRealtime} onClick={toggleRealtime}>
-            {isRealtimeEnabled ? 'Disable' : 'Enable'} realtime
+            {isRealtimeEnabled ? <span>Disable</span> : <span>Enable</span>} <span>realtime</span>
           </Button>
         </DialogFooter>
       </DialogContent>

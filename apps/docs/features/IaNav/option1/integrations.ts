@@ -10,26 +10,46 @@ export const integrations: NavMenuConstant = {
   url: '/guides/integrations',
   enabled: integrationsEnabled,
   items: [
-    { name: 'Partner Catalog', url: '/guides/integrations/partner-catalog' },
+    { name: 'Partner catalog', url: '/guides/integrations/partner-catalog' },
     { name: 'Vercel Marketplace', url: '/guides/integrations/vercel-marketplace' },
+    { name: 'Vercel preview branches', url: '/guides/integrations/vercel-preview-branches' },
     { name: 'Stripe Projects', url: '/guides/integrations/stripe-projects' },
-    { name: 'Preview branches on Vercel', url: '/guides/integrations/vercel-preview-branches' },
     {
       name: 'Build your own integration',
       items: [
         {
-          name: 'Supabase OAuth Integration',
+          name: 'Build a Supabase Integration',
+          url: '/guides/integrations/build-a-supabase-integration',
+        },
+        {
+          name: 'Supabase OAuth integration',
           items: [
             { name: 'Overview', url: '/guides/integrations/build-a-supabase-oauth-integration' },
             {
               name: 'OAuth scopes',
               url: '/guides/integrations/build-a-supabase-oauth-integration/oauth-scopes',
             },
+            {
+              name: 'Scoped access',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/scoped-access',
+            },
+            {
+              name: 'Update your app',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/update-for-scoped-access',
+            },
+            {
+              name: 'Test on staging',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/test-scoped-access',
+            },
+            {
+              name: 'Manage app access',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access',
+            },
           ],
         },
         { name: 'Supabase for Platforms', url: '/guides/integrations/supabase-for-platforms' },
         {
-          name: 'Supabase partner integration guide',
+          name: 'Build a partner integration',
           url: '/guides/integrations/partner-integration-guide',
         },
       ],

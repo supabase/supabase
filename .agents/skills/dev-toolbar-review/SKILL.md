@@ -94,7 +94,7 @@ server-side telemetry. Uses exponential backoff on connection errors.
 
 **Provider + toolbar panel** (`DevToolbarProvider`, `DevToolbar`):
 
-- `apps/studio/pages/_app.tsx`
+- `apps/studio/routes/__root.tsx`
 - `apps/www/pages/_app.tsx`, `apps/www/app/providers.tsx`
 - `apps/docs/features/app.providers.tsx`
 
