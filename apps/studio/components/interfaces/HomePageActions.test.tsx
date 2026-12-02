@@ -16,13 +16,16 @@ type OrganizationProjectsResponse = components['schemas']['OrganizationProjectsR
 mockIntersectionObserver()
 
 const ORG_SLUG = 'test-org'
-const { track } = vi.hoisted(() => ({ track: vi.fn() }))
+const { track, params } = vi.hoisted(() => ({
+  track: vi.fn(),
+  params: { slug: undefined as string | undefined },
+}))
 
 vi.mock('@/lib/telemetry/track', () => ({ useTrack: () => track }))
 
 vi.mock('common', async (importOriginal) => {
   const actual = (await importOriginal()) as typeof import('common')
-  return { ...actual, useParams: () => ({ slug: ORG_SLUG }), useIsLoggedIn: () => true }
+  return { ...actual, useParams: () => params, useIsLoggedIn: () => true }
 })
 
 vi.mock('@/lib/constants', async (importOriginal) => {
@@ -49,6 +52,7 @@ const renderActions = () => {
 describe('HomePageActions tracking', () => {
   beforeEach(() => {
     track.mockClear()
+    params.slug = ORG_SLUG
     window.localStorage.clear()
   })
 
@@ -100,6 +104,25 @@ describe('HomePageActions tracking', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(track).not.toHaveBeenCalled()
+  })
+
+  test('without a slug (the project picker), filter events are skipped but view mode still tracks', async () => {
+    params.slug = undefined
+    const user = userEvent.setup()
+    renderActions()
+
+    await user.click(await screen.findByRole('button', { name: /Status/ }))
+    await user.click(screen.getByRole('checkbox', { name: 'Paused' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.type(screen.getByPlaceholderText('Search for a project'), 'abc')
+    await new Promise((resolve) => setTimeout(resolve, 900))
+
+    expect(track).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('radio', { name: 'Toggle list view' }))
+
+    expect(track).toHaveBeenCalledTimes(1)
+    expect(track).toHaveBeenCalledWith('org_projects_view_mode_updated', { viewMode: 'table' })
   })
 
   test('searching tracks once after typing settles, with the result count and no search text', async () => {

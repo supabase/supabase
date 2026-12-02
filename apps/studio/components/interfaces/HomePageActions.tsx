@@ -79,19 +79,21 @@ export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePag
 
   const searchInputRef = useRef<HTMLInputElement>(null)
 
+  // Filter, sort and search only take effect when there is a slug (the project picker mounts this
+  // without one, where saves never reach the URL), so there is nothing to track without it.
+  //
   // Waits for the same debounce as the query, then reads the result count from that query's cache
-  // entry (same key as the list query, so fetchInfiniteQuery reuses its in-flight request). Skips empty searches and never sends
-  // the search text.
+  // entry. It uses the list query's key, so it shares the list query's in-flight request, and an
+  // existing entry is returned as is. Skips empty searches and never sends the search text.
   const trackSearch = useDebouncedCallback(async (value: string) => {
-    if (value.length === 0) return
+    if (!slug || value.length === 0) return
     try {
       const statuses = filterStatus
-      const data = await queryClient.fetchInfiniteQuery({
+      const data = await queryClient.ensureInfiniteQueryData({
         queryKey: projectKeys.infiniteListByOrg(slug, { sort, search: value, statuses, refs: [] }),
         queryFn: ({ signal, pageParam }) =>
           getOrganizationProjects({ slug, page: pageParam, sort, search: value, statuses }, signal),
         initialPageParam: 0,
-        staleTime: 30 * 60 * 1000,
       })
       const projectCount = data.pages[0]?.pagination?.count
       if (projectCount !== undefined) {
@@ -110,6 +112,7 @@ export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePag
 
   const handleSaveStatusFilter = (options: string[]) => {
     setFilterStatusStorage(options)
+    if (!slug) return
     const hasChanged =
       options.length !== filterStatus.length || options.some((x) => !filterStatus.includes(x))
     if (!hasChanged) return
@@ -121,7 +124,8 @@ export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePag
 
   const handleSortChange = (value: ProjectListSort) => {
     setSortStorage(value)
-    if (value !== sort) track('org_projects_filter_applied', { filterType: 'sort', sort: value })
+    if (slug && value !== sort)
+      track('org_projects_filter_applied', { filterType: 'sort', sort: value })
   }
 
   const handleViewModeChange = (value: 'grid' | 'table') => {

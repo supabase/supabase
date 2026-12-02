@@ -76,12 +76,8 @@ function OrganizationsPage() {
         )
 
   const trackSearch = useDebouncedCallback((value: string) => {
-    const term = value.trim().toLowerCase()
-    if (term.length === 0) return
-    const orgCount = organizations.filter(
-      (x) => x.name.toLowerCase().includes(term) || x.slug.toLowerCase().includes(term)
-    ).length
-    track('org_list_search_submitted', { orgCount })
+    if (value.trim().length === 0) return
+    track('org_list_search_submitted', { orgCount: filteredOrganizations.length })
   }, 500)
 
   const handleSearchChange = (value: string) => {

@@ -2849,11 +2849,11 @@ type OrgProjectsViewMode = 'grid' | 'table'
  * Triggered when a search, status filter or sort is applied to the projects list. Search fires once
  * the input settles (debounced), never for an empty search.
  *
- * Also renders on the project picker, so the same list can fire this from /project.
+ * Not sent from the project picker (/project): its filters don't apply without an organization.
  *
  * @group Events
  * @source studio
- * @page /dashboard/org/{slug}, /dashboard/project
+ * @page /dashboard/org/{slug}
  */
 export interface OrgProjectsFilterAppliedEvent {
   action: 'org_projects_filter_applied'
