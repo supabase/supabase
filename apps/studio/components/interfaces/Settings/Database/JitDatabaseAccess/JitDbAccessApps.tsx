@@ -6,10 +6,12 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -17,7 +19,6 @@ import {
   TableHeader,
   TableRow,
 } from 'ui'
-import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { OAuthAppAvatar } from '@/components/interfaces/Organization/OAuthApps/OAuthAppAvatar'
 import { AlertError } from '@/components/ui/AlertError'
@@ -39,9 +40,30 @@ export function JitDbAccessApps({
   canRead: boolean
   onRetry: () => void
 }) {
+  if (canRead && isPending) {
+    return (
+      <CardContent role="status" className="space-y-4 p-4">
+        <span className="sr-only">Loading authorized apps...</span>
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-4 w-64" />
+          </div>
+          {organizationSlug && <Skeleton className="h-9 w-24" />}
+        </div>
+        <Skeleton className="h-32 w-full" />
+      </CardContent>
+    )
+  }
+
   return (
     <CardContent className="p-0">
-      <CardHeader className="flex flex-row items-center justify-between gap-2">
+      <CardHeader
+        className={cn(
+          'flex flex-row items-center justify-between gap-2',
+          canRead && error && 'border-b-0'
+        )}
+      >
         <div className="flex flex-col gap-y-0.5 mb-0">
           <CardTitle id="token-access-apps">Apps</CardTitle>
           <CardDescription>Apps authorized to use token access to this database.</CardDescription>
@@ -57,12 +79,6 @@ export function JitDbAccessApps({
       {!canRead && (
         <div className="px-6 pb-4">
           <NoPermission resourceText="view authorized apps" />
-        </div>
-      )}
-      {canRead && isPending && (
-        <div role="status" className="px-6 pb-4">
-          <span className="sr-only">Loading authorized apps...</span>
-          <ShimmeringLoader />
         </div>
       )}
       {canRead && error && (

@@ -142,79 +142,95 @@ describe('Temporary access confirmations', () => {
     expect(screen.queryByText('No apps authorized')).not.toBeInTheDocument()
   })
 
-  test('blocks an enable while app access is pending or failed and includes apps after retry', async () => {
-    mockAccess({ state: 'disabled', memberCount: 0 })
-    let finish: (() => void) | undefined
-    const pending = new Promise<void>((resolve) => {
-      finish = resolve
-    })
-    let failed = false
-    mswServer.use(
-      http.get(`${API_URL}/platform/organizations/:slug/oauth/approvals`, async () => {
-        if (!failed) {
-          failed = true
-          await pending
-          return HttpResponse.json<APIErrorBody>({ message: 'Apps unavailable' }, { status: 500 })
-        }
-        return HttpResponse.json({
-          data: [
-            {
-              id: 'partner',
-              type: 'oauth_app',
-              attributes: {
-                app: { name: 'Example Partner', icon: null, created_by: null },
-                last_approved_at: '',
-                target: 'organization',
-                org_grant: {
-                  grant_id: 'partner-org',
-                  approved_scopes: ['database_token_access:write'],
-                  approved_at: '',
+  test.each(['request failure', 'mismatched scopes'])(
+    'blocks an enable after %s and includes apps after retry',
+    async (failure) => {
+      mockAccess({ state: 'disabled', memberCount: 0 })
+      let finish: (() => void) | undefined
+      const pending = new Promise<void>((resolve) => {
+        finish = resolve
+      })
+      let failed = false
+      let grantScope =
+        failure === 'mismatched scopes'
+          ? 'database_token_access:read'
+          : 'database_token_access:write'
+      mswServer.use(
+        http.get(`${API_URL}/platform/organizations/:slug/oauth/approvals`, async () => {
+          if (!failed) {
+            failed = true
+            await pending
+            if (failure === 'request failure') {
+              return HttpResponse.json<APIErrorBody>(
+                { message: 'Apps unavailable' },
+                { status: 500 }
+              )
+            }
+          }
+          return HttpResponse.json({
+            data: [
+              {
+                id: 'partner',
+                type: 'oauth_app',
+                attributes: {
+                  app: { name: 'Example Partner', icon: null, created_by: null },
+                  last_approved_at: '',
+                  target: 'organization',
+                  org_grant: {
+                    grant_id: 'partner-org',
+                    approved_scopes: ['database_token_access:write'],
+                    approved_at: '',
+                  },
                 },
               },
-            },
-          ],
-          links: { next: null, prev: null },
-        })
-      })
-    )
-    mswServer.use(
-      http.get(`${API_URL}/platform/organizations/:slug/oauth/approvals/:app_id/grants`, () =>
-        HttpResponse.json({
-          data: [
-            {
-              id: 'partner-org',
-              type: 'oauth_grant',
-              attributes: {
-                kind: 'organization_bound',
-                user: null,
-                approved_at: '',
-                approved_scopes: ['database_token_access:write'],
-                projects: null,
-              },
-            },
-          ],
-          links: { next: null, prev: null },
+            ],
+            links: { next: null, prev: null },
+          })
         })
       )
-    )
-    customRender(<JitDbAccessConfiguration />, {
-      profileContext: createMockProfileContext(),
-      authContext: createMockAuthContext(),
-    })
-    expect(await screen.findByText('Loading authorized apps...')).toBeInTheDocument()
-    expect(screen.getByRole('switch')).toBeDisabled()
-    expect(screen.queryByText('No apps authorized')).not.toBeInTheDocument()
-    await act(async () => finish?.())
-    expect(await screen.findByText('Failed to load authorized apps')).toBeInTheDocument()
-    expect(screen.getByRole('switch')).toBeDisabled()
-    fireEvent.click(screen.getByRole('button', { name: 'Retry apps' }))
-    await waitFor(() => expect(screen.getByRole('switch')).toBeEnabled())
-    fireEvent.click(screen.getByRole('switch'))
-    const dialog = await screen.findByRole('alertdialog')
-    expect(dialog).toHaveTextContent('1 authorized app')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Who will regain access?' }))
-    expect(within(dialog).getByText('Example Partner')).toBeInTheDocument()
-  })
+      mswServer.use(
+        http.get(`${API_URL}/platform/organizations/:slug/oauth/approvals/:app_id/grants`, () =>
+          HttpResponse.json({
+            data: [
+              {
+                id: 'partner-org',
+                type: 'oauth_grant',
+                attributes: {
+                  kind: 'organization_bound',
+                  user: null,
+                  approved_at: '',
+                  approved_scopes: [grantScope],
+                  projects: null,
+                },
+              },
+            ],
+            links: { next: null, prev: null },
+          })
+        )
+      )
+      customRender(<JitDbAccessConfiguration />, {
+        profileContext: createMockProfileContext(),
+        authContext: createMockAuthContext(),
+      })
+      expect(await screen.findByText('Loading authorized apps...')).toBeInTheDocument()
+      expect(screen.getByRole('switch')).toBeDisabled()
+      expect(screen.queryByText('No apps authorized')).not.toBeInTheDocument()
+      await act(async () => finish?.())
+      expect(await screen.findByText('Failed to load authorized apps')).toBeInTheDocument()
+      expect(screen.getByRole('switch')).toBeDisabled()
+      if (failure === 'mismatched scopes') {
+        expect(screen.getByText(/App access changed while loading/)).toBeInTheDocument()
+      }
+      grantScope = 'database_token_access:write'
+      fireEvent.click(screen.getByRole('button', { name: 'Retry apps' }))
+      await waitFor(() => expect(screen.getByRole('switch')).toBeEnabled())
+      fireEvent.click(screen.getByRole('switch'))
+      const dialog = await screen.findByRole('alertdialog')
+      expect(dialog).toHaveTextContent('1 authorized app')
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Who will regain access?' }))
+      expect(within(dialog).getByText('Example Partner')).toBeInTheDocument()
+    }
+  )
 
   test.each([
     {
