@@ -13,7 +13,6 @@ import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 import { mockPermissions } from '@/tests/lib/msw-permissions'
 import { allPermissionsFor } from '@/tests/lib/permissions-fixtures'
-import { routerMock } from '@/tests/lib/route-mock'
 
 mockAnimationsApi()
 
@@ -22,7 +21,6 @@ describe('TableEditorMenu telemetry', () => {
 
   beforeEach(() => {
     telemetryRequests.length = 0
-    routerMock.setCurrentUrl('/project/default/editor')
 
     const previousConsent = consentState.hasConsented
     consentState.hasConsented = true
@@ -96,7 +94,10 @@ describe('TableEditorMenu telemetry', () => {
         <TableEditorMenu />
         {extra}
       </TableEditorStateContextProvider>,
-      { nuqs: { searchParams: { schema: 'public' }, hasMemory: true } }
+      {
+        initialUrl: '/project/default/editor',
+        nuqs: { searchParams: { schema: 'public' }, hasMemory: true },
+      }
     )
 
   it('tracks schema switches once per change with the schema type and no schema names', async () => {
