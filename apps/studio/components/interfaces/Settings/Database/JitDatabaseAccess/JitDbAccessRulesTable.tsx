@@ -57,7 +57,7 @@ export function JitDbAccessRulesTable({
   const addRuleTooltip = !canUpdate
     ? 'Additional permissions required'
     : allProjectMembersHaveRules
-      ? 'All project members already have temporary access rules'
+      ? 'All project members already have access rules'
       : undefined
 
   const { can: canManageJitDbAccess } = useAsyncCheckPermissionsV2(
@@ -90,9 +90,9 @@ export function JitDbAccessRulesTable({
       <CardContent className="p-0">
         <CardHeader className="flex flex-row items-center justify-between">
           <div className="flex flex-col gap-y-0.5 mb-0">
-            <CardTitle>Temporary access rules</CardTitle>
+            <CardTitle>Member access</CardTitle>
             <CardDescription>
-              Manage member access, allowed roles, and expiry settings.
+              Manage which database roles members can use and when their access expires.
             </CardDescription>
           </div>
           {canManageJitDbAccess && (
@@ -127,7 +127,7 @@ export function JitDbAccessRulesTable({
                   <TableCell colSpan={4}>
                     <p className="text-sm text-foreground">No rules yet</p>
                     <p className="text-sm text-foreground-lighter">
-                      Add your first temporary access rule above
+                      Add a member access rule to grant a database role
                     </p>
                   </TableCell>
                 </TableRow>
@@ -233,7 +233,7 @@ export function JitDbAccessRulesTable({
       {!canManageJitDbAccess && jitDbAccess?.user_id !== undefined && (
         <CardFooter>
           <p className="text-foreground-lighter text-sm">
-            You need additional permissions to manage temporary database access
+            You need additional permissions to manage member access
           </p>
         </CardFooter>
       )}
