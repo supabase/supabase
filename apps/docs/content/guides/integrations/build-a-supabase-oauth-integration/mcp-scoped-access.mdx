@@ -24,16 +24,16 @@ Setting `project_ref` in the MCP connection URL only limits which tools the sess
 
 The following table shows how a project-scoped grant behaves with and without `project_ref` in the connection URL.
 
-| Connection URL                      | Mode         | Behavior with a project-scoped grant                                                                                         |
-| ----------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `/mcp`                              | Account mode | Enforces the grant on each tool call. Account tools stay listed.                                                             |
-| `/mcp?project_ref=YOUR_PROJECT_REF` | Project mode | Connects when the grant covers the project (or a preview branch's parent project). Rejects other refs with `403` at connect. |
+| Connection URL                      | Mode         | Behavior with a project-scoped grant                                                                                                     |
+| ----------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `/mcp`                              | Account mode | Works across all projects covered by the grant and enforces the grant on each tool call. Account tools stay listed.                      |
+| `/mcp?project_ref=YOUR_PROJECT_REF` | Project mode | Scopes the session to one project covered by the grant (or a preview branch's parent project). Rejects other refs with `403` at connect. |
 
 With a project-scoped grant, keep these behaviors in mind:
 
 - **Discovering projects**: In account mode, call `list_projects` (requires `projects:read`) to see the projects the token can reach. With a specific-project grant, `list_organizations` returns an empty list even with `organizations:read`, and organization-level tools such as `get_organization` are denied.
 - **Projects outside the grant**: Calling a tool on a project in the same organization that isn't in the grant returns an error asking the user to re-authenticate and add that project. Calls for other projects also fail. In project mode, connecting with a `project_ref` outside the grant fails at connect time with `403 Forbidden` and no `insufficient_scope` challenge, so the client doesn't loop back to the consent screen.
-- **Preview branches**: As with the Management API ([project selection](/docs/guides/integrations/build-a-supabase-oauth-integration/scoped-access#project-selection)), users grant the parent project rather than individual branches. Once the parent project is in the grant, both branch tool calls and `?project_ref=YOUR_BRANCH_REF` connections succeed. Calls for a branch whose parent project isn't in the grant fail without revealing the parent project ref.
+- **Preview branches**: As with the Management API ([project selection](/docs/guides/integrations/build-a-supabase-oauth-integration/scoped-access#project-selection)), users grant access on the parent project rather than individual branch projects. If the parent project is in the grant, both branch tool calls and `?project_ref=YOUR_BRANCH_REF` connections succeed. If the parent project isn't in the grant, `?project_ref=YOUR_BRANCH_REF` connections fail with `403 Forbidden` and account-mode tool calls return a tool error without revealing the parent project ref.
 
 ## Read-only SQL
 
@@ -43,7 +43,7 @@ If a query tries to write data or change the schema, Postgres rejects it and the
 
 <Admonition type="tip" title="Example: read-only SQL integration">
 
-Registering `projects:read` and `database:read` on a static OAuth app lets an MCP client call `list_projects` to find granted projects and run read-only queries with `execute_sql`, while blocking writes and other projects.
+Registering `projects:read` and `database:read` on a static OAuth app with **Ask for specific projects** turned on lets an MCP client call `list_projects` to find granted projects and run read-only queries with `execute_sql`. Writes are blocked because the grant omits `database:write`, and projects outside the selected grant are blocked.
 
 </Admonition>
 
@@ -51,7 +51,7 @@ Registering `projects:read` and `database:read` on a static OAuth app lets an MC
 
 Tools that call the Management API check the OAuth scope they need before running. Ungated tools such as `search_docs` don't require a Management API scope.
 
-When re-authenticating can grant a missing scope, the Supabase MCP server follows the [MCP step-up authorization flow](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#scope-challenge-handling) from specification version `2026-07-28`, returning `403 Forbidden` with a `WWW-Authenticate` `insufficient_scope` challenge. When re-authenticating can't fix the denial, the server returns a tool error in an HTTP `200` response instead so the client doesn't loop back to the consent screen.
+Re-authenticating can grant a scope that wasn't in the original grant. When it can, the Supabase MCP server follows the [MCP step-up authorization flow](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#scope-challenge-handling) from specification version `2026-07-28`, returning `403 Forbidden` with a `WWW-Authenticate` `insufficient_scope` challenge so the client prompts the user to update the grant. When re-authenticating can't fix the denial, the server returns a tool error in an HTTP `200` response instead so the client doesn't loop back to the consent screen.
 
 The following table lists each denial case, the server response, and how to recover.
 
@@ -62,7 +62,7 @@ The following table lists each denial case, the server response, and how to reco
 | Member's role was lowered or membership was removed     | HTTP `200` tool error (live permission check)            | An Owner or Administrator restores the role or membership. Re-authenticating alone doesn't restore access.    |
 | App registers the scope and the member's role allows it | `403 Forbidden` (`WWW-Authenticate: insufficient_scope`) | The MCP client prompts the user to re-authenticate and update the grant.                                      |
 
-If member-level authorization is temporarily unavailable, the server also returns an HTTP `200` tool error without a step-up challenge; retry later. When an AI agent hits a denial, it should ask the user to update their grant or role, retry only after the grant or connection changes, and never ask for the OAuth client secret in chat.
+If member-level authorization is temporarily unavailable, the server also returns an HTTP `200` tool error without a step-up challenge; the client can retry later without changing the grant or connection. For permission denials, an AI agent should ask the user to update their grant or role, retry only after the grant or connection changes, and never ask for the OAuth client secret in chat.
 
 ## Related resources
 
