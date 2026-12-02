@@ -4,13 +4,15 @@ import type * as UI from 'ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ThemeColorSettings } from '@/components/interfaces/Account/Preferences/ThemeColorSettings'
+import { THEME_PRESETS } from '@/lib/theme-overrides'
 import { customRender } from '@/tests/lib/custom-render'
 
 type SliderProps = ComponentProps<typeof UI.Slider>
 
-const { resetOverrides, setOverride, mockUseFlag } = vi.hoisted(() => ({
+const { resetOverrides, setOverride, applyPreset, mockUseFlag } = vi.hoisted(() => ({
   resetOverrides: vi.fn(),
   setOverride: vi.fn(),
+  applyPreset: vi.fn(),
   mockUseFlag: vi.fn(() => true),
 }))
 
@@ -28,6 +30,7 @@ vi.mock('@/hooks/misc/useThemeOverrides', () => ({
     overrides: { chroma: 0.02 },
     resetOverrides,
     setOverride,
+    applyPreset,
   }),
 }))
 
@@ -54,6 +57,7 @@ describe('ThemeColorSettings', () => {
   beforeEach(() => {
     resetOverrides.mockReset()
     setOverride.mockReset()
+    applyPreset.mockReset()
     mockUseFlag.mockReset()
     mockUseFlag.mockReturnValue(true)
     document.documentElement.style.removeProperty('--chroma')
@@ -137,5 +141,23 @@ describe('ThemeColorSettings', () => {
     unmount()
 
     expect(document.documentElement.style.getPropertyValue('--chroma')).toBe('0.02')
+  })
+
+  it('applies a preset when its button is clicked', () => {
+    customRender(<ThemeColorSettings />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Festive' }))
+
+    expect(applyPreset).toHaveBeenCalledTimes(1)
+    expect(applyPreset).toHaveBeenCalledWith(
+      THEME_PRESETS.find((preset) => preset.key === 'festive')
+    )
+  })
+
+  it('hides presets when the spot color flag is off, since they set the hue', () => {
+    mockUseFlag.mockReturnValue(false)
+    customRender(<ThemeColorSettings />)
+
+    expect(screen.queryByRole('button', { name: 'Festive' })).not.toBeInTheDocument()
   })
 })

@@ -9,7 +9,12 @@ import { DOCS_CONTENT_CONTAINER_ID } from '~/features/ui/helpers.constants'
 import { TopNavSkeleton } from '~/layouts/MainSkeleton'
 import { BASE_PATH, IS_PRODUCTION } from '~/lib/constants'
 import { getCustomContent } from '~/lib/custom-content/getCustomContent'
-import { TelemetryTagManager } from 'common'
+import {
+  HolidayConsole,
+  HOLIDAY_SOURCE_COMMENT_HTML,
+  isHolidaySeason,
+  TelemetryTagManager,
+} from 'common'
 import { SIGNED_IN_HINT_SCRIPT } from 'common/gotrue'
 import { LLMS_TXT_DIRECTIVE_HTML } from 'common/markdown-affordance'
 import { genFaviconData } from 'common/MetaFavicons/app-router'
@@ -71,6 +76,18 @@ const RootLayout = ({ children }: { children: React.ReactNode }) => {
         <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_HINT_SCRIPT }} />
       </head>
       <body>
+        {/*
+          An ASCII tree for anyone who opens View Source. Never rendered.
+          On statically generated pages the date check runs at build time,
+          so the comment appears in whatever build ships during the season.
+        */}
+        {isHolidaySeason() && (
+          <div
+            className="sr-only"
+            aria-hidden="true"
+            dangerouslySetInnerHTML={{ __html: HOLIDAY_SOURCE_COMMENT_HTML }}
+          />
+        )}
         {/* for agents that fetch HTML and never try the markdown path */}
         <div
           className="sr-only"
@@ -80,6 +97,7 @@ const RootLayout = ({ children }: { children: React.ReactNode }) => {
         <SkipToContent href={`#${DOCS_CONTENT_CONTAINER_ID}`} />
         <TelemetryTagManager />
         <GlobalProviders>
+          <HolidayConsole />
           <PageviewMetric />
           <IaNavRouteProvider>
             <TopNavSkeleton>{children}</TopNavSkeleton>

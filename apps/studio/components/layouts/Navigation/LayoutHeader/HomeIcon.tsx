@@ -3,6 +3,7 @@ import { cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { getHolidayLogoSuffix, useIsHolidaySeason } from '@/hooks/misc/useIsHolidaySeason'
 import { useLastVisitedOrganization } from '@/hooks/misc/useLastVisitedOrganization'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { BASE_PATH, IS_PLATFORM } from '@/lib/constants'
@@ -14,6 +15,7 @@ export const HomeIcon = ({ className }: { className?: string }) => {
   const track = useTrack()
 
   const largeLogo = useIsFeatureEnabled('branding:large_logo')
+  const logoSuffix = getHolidayLogoSuffix(useIsHolidaySeason())
 
   const { lastVisitedOrganization } = useLastVisitedOrganization()
 
@@ -37,7 +39,7 @@ export const HomeIcon = ({ className }: { className?: string }) => {
         >
           <img
             alt="Supabase"
-            src={`${BASE_PATH}/img/supabase-logo.svg`}
+            src={`${BASE_PATH}/img/supabase-logo${logoSuffix}.svg`}
             className={largeLogo ? 'h-[20px]' : 'h-[18px]'}
           />
           <span className="sr-only">Back to organization home</span>

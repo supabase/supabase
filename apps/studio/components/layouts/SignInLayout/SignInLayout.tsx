@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { getAccessToken } from 'common'
+import { getAccessToken, isHolidaySeason } from 'common'
 import { PropsWithChildren, useEffect, useState } from 'react'
 import { tweets } from 'shared-data'
 import { cn } from 'ui'
@@ -20,6 +20,7 @@ import { IdentityProviderIcon } from '@/components/ui/ProviderIcon'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { useInboundBranding } from '@/hooks/misc/useInboundBranding'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { getHolidayLogoSuffix } from '@/hooks/misc/useIsHolidaySeason'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { BASE_PATH, DOCS_URL } from '@/lib/constants'
 import { getProviderDisplay } from '@/lib/external-identity-providers'
@@ -93,6 +94,9 @@ export const SignInLayout = ({
     'branding:large_logo',
     'dashboard_auth:show_tos',
   ])
+
+  // Date-only: the flag store is not populated on pre-auth screens.
+  const logoSuffix = getHolidayLogoSuffix(isHolidaySeason())
 
   // This useEffect redirects the user to MFA if they're already halfway signed in
   useEffect(() => {
@@ -229,12 +233,12 @@ export const SignInLayout = ({
               <div className="flex items-center justify-between w-full md:w-auto">
                 <DynamicLink href={logoLinkToMarketingSite ? marketingSiteUrl : '/organizations'}>
                   <img
-                    src={`${BASE_PATH}/img/supabase-light.svg`}
+                    src={`${BASE_PATH}/img/supabase-light${logoSuffix}.svg`}
                     alt="Supabase Logo"
                     className={cn('dark:hidden', largeLogo ? 'h-[48px]' : 'h-[24px]')}
                   />
                   <img
-                    src={`${BASE_PATH}/img/supabase-dark.svg`}
+                    src={`${BASE_PATH}/img/supabase-dark${logoSuffix}.svg`}
                     alt="Supabase Logo"
                     className={cn('hidden dark:block', largeLogo ? 'h-[48px]' : 'h-[24px]')}
                   />

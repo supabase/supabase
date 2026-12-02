@@ -6,12 +6,14 @@ import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import {
   clearThemeOverridesForMode,
   mergeThemeOverride,
+  mergeThemeOverrides,
   parseThemeOverridesByMode,
   resolveThemeOverrideMode,
   ThemeOverrideKey,
   ThemeOverrideMode,
   ThemeOverrides,
   ThemeOverridesByMode,
+  ThemePreset,
 } from '@/lib/theme-overrides'
 
 const EMPTY_OVERRIDES: ThemeOverrides = {}
@@ -56,6 +58,15 @@ export function useThemeOverrides() {
     [mode, setStoredOverrides]
   )
 
+  const applyPreset = useCallback(
+    (preset: ThemePreset) => {
+      setStoredOverrides((current: unknown) =>
+        mergeThemeOverrides(parseThemeOverridesByMode(current), mode, preset.values[mode])
+      )
+    },
+    [mode, setStoredOverrides]
+  )
+
   const resetOverrides = useCallback(() => {
     setStoredOverrides((current: unknown) =>
       clearThemeOverridesForMode(parseThemeOverridesByMode(current), mode)
@@ -63,7 +74,7 @@ export function useThemeOverrides() {
   }, [mode, setStoredOverrides])
 
   return useMemo(
-    () => ({ mode, overrides, setOverride, resetOverrides }),
-    [mode, overrides, setOverride, resetOverrides]
+    () => ({ mode, overrides, setOverride, resetOverrides, applyPreset }),
+    [mode, overrides, setOverride, resetOverrides, applyPreset]
   )
 }

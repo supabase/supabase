@@ -20,6 +20,7 @@ import {
 
 import { useFeaturePreviews } from './useFeaturePreviews'
 import { useProjectStorageConfigQuery } from '@/data/config/project-storage-config-query'
+import { useIsHolidaySeason } from '@/hooks/misc/useIsHolidaySeason'
 import { IS_PLATFORM } from '@/lib/constants'
 import { EMPTY_OBJ } from '@/lib/void'
 
@@ -107,6 +108,16 @@ export const usePipelineCreationPreview = () => {
     flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_PIPELINE_CREATION] === true
 
   return { isEnabled, isLoading: !isInitialized }
+}
+
+/**
+ * Whether seasonal snow should render: inside the season, not killed remotely,
+ * and not switched off by this user in Feature previews.
+ */
+export const useIsHolidaySnowEnabled = () => {
+  const { flags } = useFeaturePreviewContext()
+  const isHolidaySeason = useIsHolidaySeason()
+  return isHolidaySeason && flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_HOLIDAY_SNOW] === true
 }
 
 export const useIsColumnLevelPrivilegesEnabled = () => {

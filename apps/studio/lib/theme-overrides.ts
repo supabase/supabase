@@ -62,6 +62,35 @@ export const THEME_OVERRIDE_DEFAULTS: Record<
   light: { primaryHue: 157.5, chroma: 0, contrast: 0.53, surface: 0.995, elevationStep: 0.024 },
 }
 
+export type ThemePresetKey = 'festive'
+
+export interface ThemePreset {
+  key: ThemePresetKey
+  label: string
+  description: string
+  values: Record<ThemeOverrideMode, Partial<Record<ThemeOverrideKey, number>>>
+}
+
+/**
+ * Named starting points for the colour knobs.
+ *
+ * Presets deliberately only move hue and tint. Contrast, surface brightness
+ * and layer contrast stay at their defaults, so a preset can never make the
+ * dashboard harder to read.
+ */
+export const THEME_PRESETS: readonly ThemePreset[] = [
+  {
+    key: 'festive',
+    label: 'Festive',
+    description: 'Cranberry spot color with a warmer surface tint.',
+    values: {
+      // Hue 27 is a deep cranberry red in OKLCH, against the usual 157.5 green.
+      dark: { primaryHue: 27, chroma: 0.018 },
+      light: { primaryHue: 27, chroma: 0.012 },
+    },
+  },
+]
+
 export type ThemeOverrides = Partial<Record<ThemeOverrideKey, number>>
 export type ThemeOverridesByMode = Partial<Record<ThemeOverrideMode, ThemeOverrides>>
 
@@ -153,6 +182,22 @@ export function mergeThemeOverride(
 
   if (!hasThemeOverrides(nextMode)) return clearThemeOverridesForMode(current, mode)
   return { ...current, [mode]: nextMode }
+}
+
+/**
+ * Applies several overrides at once, for example from a preset. Each value
+ * goes through `mergeThemeOverride`, so clamping and default-dropping behave
+ * exactly as they do when a slider is moved.
+ */
+export function mergeThemeOverrides(
+  current: ThemeOverridesByMode,
+  mode: ThemeOverrideMode,
+  values: Partial<Record<ThemeOverrideKey, number>>
+): ThemeOverridesByMode {
+  return Object.entries(values).reduce<ThemeOverridesByMode>(
+    (result, [key, value]) => mergeThemeOverride(result, mode, key as ThemeOverrideKey, value),
+    current
+  )
 }
 
 export function clearThemeOverridesForMode(

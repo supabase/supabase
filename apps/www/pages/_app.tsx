@@ -7,6 +7,7 @@ import { inter, manrope, sourceCodePro } from '~/lib/fonts'
 import {
   AuthProvider,
   FeatureFlagProvider,
+  HolidayConsole,
   IS_PLATFORM,
   PageTelemetry,
   TelemetryTagManager,
@@ -115,6 +116,7 @@ export default function App({ Component, pageProps }: AppProps) {
                   <TooltipProvider delayDuration={0}>
                     <CommandProvider app="www" onTelemetry={onTelemetry}>
                       <Toaster />
+                      <HolidayConsole />
                       <Component {...pageProps} />
                       <WwwCommandMenu />
                       <PageTelemetry

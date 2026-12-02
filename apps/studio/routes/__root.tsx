@@ -36,6 +36,7 @@ import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import {
   FeatureFlagProvider,
   getFlags,
+  HolidayConsole,
   TelemetryTagManager,
   ThemeProvider,
   useThemeSandbox,
@@ -358,6 +359,7 @@ function RootComponent() {
                 <TimezoneProvider>
                   <TimestampInfoTimezoneBridge>
                     <DynamicTitle />
+                    <HolidayConsole />
                     <TooltipProvider>
                       <RouteValidationWrapper>
                         <ThemeProvider>

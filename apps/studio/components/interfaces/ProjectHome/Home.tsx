@@ -14,7 +14,7 @@ import {
 } from '@dnd-kit/sortable'
 import { useFlag, useParams } from 'common'
 import dayjs from 'dayjs'
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { cn } from 'ui'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import { PageSection } from 'ui-patterns/PageSection'
@@ -26,7 +26,10 @@ import { IssuesSection } from './IssuesSection'
 import { NotebooksSection } from './NotebooksSection'
 import { ProjectUsageSection } from './ProjectUsageSection'
 import { ProjectUsageSectionDeltas } from './ProjectUsageSectionDeltas'
-import { useIsExplorerEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import {
+  useIsExplorerEnabled,
+  useIsHolidaySnowEnabled,
+} from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { TopSection } from '@/components/interfaces/ProjectHome/TopSection'
 import { ProjectNeedsSecuring } from '@/components/layouts/ProjectNeedsSecuring/ProjectNeedsSecuring'
 import { SortableSection } from '@/components/ui/SortableSection'
@@ -38,6 +41,11 @@ import { useAppStateSnapshot } from '@/state/app-state'
 
 const SORT_GRIP_CLASS = 'absolute -left-10'
 
+// Lazy so the seasonal canvas costs nothing for everyone outside the window.
+const Snow = lazy(() =>
+  import('@/components/ui/Snow/Snow').then((module) => ({ default: module.Snow }))
+)
+
 export const ProjectHome = () => {
   const { enableBranching } = useParams()
   const snap = useAppStateSnapshot()
@@ -47,6 +55,7 @@ export const ProjectHome = () => {
   const showHomepageUsageDeltas = useFlag('newHomepageUsageDeltas')
   const isIssuesInboxEnabled = useFlag('issuesInbox')
   const isExplorerEnabled = useIsExplorerEnabled()
+  const isSnowEnabled = useIsHolidaySnowEnabled()
 
   const isMatureProject = dayjs(project?.inserted_at).isBefore(dayjs().subtract(10, 'day'))
 
@@ -111,6 +120,11 @@ export const ProjectHome = () => {
   return (
     <ProjectNeedsSecuring>
       <div className="w-full h-full">
+        {isSnowEnabled && (
+          <Suspense fallback={null}>
+            <Snow />
+          </Suspense>
+        )}
         <PageContainer size="large" className={cn(isPaused && 'h-full')}>
           <PageSection
             className={cn(isPaused ? 'h-full justify-center p-0 last:pb-0' : 'last:pb-0')}

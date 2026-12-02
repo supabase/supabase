@@ -1,13 +1,24 @@
 import { Link } from '@tanstack/react-router'
 import { useTheme } from 'next-themes'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Button } from 'ui'
 
+import { getHolidayLogoSuffix, useIsHolidaySeason } from '@/hooks/misc/useIsHolidaySeason'
 import { BASE_PATH } from '@/lib/constants'
+
+// Lazy so the game's canvas code only loads for someone who asks to play it.
+const SupaSantaGame = lazy(() =>
+  import('@/components/interfaces/App/SupaSantaGame/SupaSantaGame').then((module) => ({
+    default: module.SupaSantaGame,
+  }))
+)
 
 export function NotFoundPage() {
   const { resolvedTheme } = useTheme()
   const [show404, setShow404] = useState<boolean>(false)
+  const [isPlayingGame, setIsPlayingGame] = useState(false)
+  const isHolidaySeason = useIsHolidaySeason()
+  const logoSuffix = getHolidayLogoSuffix(isHolidaySeason)
 
   useEffect(() => {
     setTimeout(() => {
@@ -25,8 +36,8 @@ export function NotFoundPage() {
                 <img
                   src={
                     resolvedTheme?.includes('dark')
-                      ? `${BASE_PATH}/img/supabase-dark.svg`
-                      : `${BASE_PATH}/img/supabase-light.svg`
+                      ? `${BASE_PATH}/img/supabase-dark${logoSuffix}.svg`
+                      : `${BASE_PATH}/img/supabase-light${logoSuffix}.svg`
                   }
                   alt="supabase"
                   height={24}
@@ -59,7 +70,17 @@ export function NotFoundPage() {
           <Button variant="primary" asChild size="small">
             <Link to="/organizations">Head back</Link>
           </Button>
+          {isHolidaySeason && !isPlayingGame && (
+            <Button variant="default" size="small" onClick={() => setIsPlayingGame(true)}>
+              Play Supa Santa
+            </Button>
+          )}
         </div>
+        {isHolidaySeason && isPlayingGame && (
+          <Suspense fallback={null}>
+            <SupaSantaGame />
+          </Suspense>
+        )}
       </div>
     </div>
   )

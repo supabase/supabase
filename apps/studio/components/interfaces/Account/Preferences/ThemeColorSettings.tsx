@@ -13,10 +13,12 @@ import {
   resolveThemeOverridesForFlags,
   sliderValueToThemeOverride,
   THEME_OVERRIDE_KNOBS,
+  THEME_PRESETS,
   ThemeOverrideKey,
   ThemeOverrideKnob,
   ThemeOverrides,
   themeOverrideToSliderValue,
+  ThemePreset,
 } from '@/lib/theme-overrides'
 
 const PRIMARY_SWATCHES = [
@@ -35,7 +37,7 @@ const SPECTRUM_SLIDER_CLASS = cn(
 
 export const ThemeColorSettings = () => {
   const isSpotColorEnabled = useFlag(APPEARANCE_SPOT_COLOR_FLAG)
-  const { mode, overrides, setOverride, resetOverrides } = useThemeOverrides()
+  const { mode, overrides, setOverride, resetOverrides, applyPreset } = useThemeOverrides()
   const visibleOverrides = resolveThemeOverridesForFlags(overrides, { isSpotColorEnabled })
   const [draft, setDraft] = useState<ThemeOverrides>({})
   const draftRef = useRef<ThemeOverrides>({})
@@ -97,6 +99,16 @@ export const ThemeColorSettings = () => {
     [cancelQueuedInteraction]
   )
 
+  const handleApplyPreset = useCallback(
+    (preset: ThemePreset) => {
+      // Drop any in-flight slider draft, then let AppearanceSettingsProvider
+      // apply the merged overrides to the document.
+      flushDraft({})
+      applyPreset(preset)
+    },
+    [applyPreset, flushDraft]
+  )
+
   const handleReset = useCallback(() => {
     flushDraft({})
     resetOverrides()
@@ -124,6 +136,24 @@ export const ThemeColorSettings = () => {
         <p className="text-sm text-foreground-lighter">
           Changes are saved separately for light and dark mode.
         </p>
+        {isSpotColorEnabled && (
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium text-foreground">Presets</span>
+            <div className="flex flex-wrap gap-2">
+              {THEME_PRESETS.map((preset) => (
+                <Button
+                  key={preset.key}
+                  variant="default"
+                  size="tiny"
+                  title={preset.description}
+                  onClick={() => handleApplyPreset(preset)}
+                >
+                  {preset.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
         {hasThemeOverrides(visibleOverrides) && (
           <Button variant="default" size="tiny" className="self-start" onClick={handleReset}>
             Reset

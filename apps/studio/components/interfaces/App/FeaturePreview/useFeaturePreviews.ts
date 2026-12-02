@@ -2,6 +2,7 @@ import { LOCAL_STORAGE_KEYS, useFlag } from 'common'
 import { useMemo } from 'react'
 
 import { type BannerId } from '@/components/ui/BannerStack/BannerStackProvider'
+import { useIsHolidaySeason } from '@/hooks/misc/useIsHolidaySeason'
 import { IS_PLATFORM } from '@/lib/constants'
 
 export type FeaturePreview = {
@@ -43,6 +44,7 @@ export const useFeaturePreviews = (): FeaturePreview[] => {
   const jitDbAccessEnabled = useFlag('jitDbAccess')
   const isExplorerEnabled = useFlag('explorer')
   const isStorageVersioningEnabled = useFlag('storageVersioningPrivateAlpha')
+  const isHolidaySeason = useIsHolidaySeason()
 
   const isSqlEditorManualSaveForced = useFlag('sqlEditorManualSaveForced')
 
@@ -146,6 +148,17 @@ export const useFeaturePreviews = (): FeaturePreview[] => {
         isForced: isSqlEditorManualSaveForced,
       },
       {
+        key: LOCAL_STORAGE_KEYS.UI_PREVIEW_HOLIDAY_SNOW,
+        name: 'Seasonal snow',
+        discussionsUrl: undefined,
+        isNew: true,
+        isPlatformOnly: false,
+        // On by default during the season. Turning it off is remembered, and
+        // the whole entry disappears once the window closes.
+        isDefaultOptIn: true,
+        enabled: isHolidaySeason,
+      },
+      {
         key: LOCAL_STORAGE_KEYS.UI_PREVIEW_STORAGE_VERSIONING,
         name: 'Storage object versioning',
         category: 'storage',
@@ -166,6 +179,7 @@ export const useFeaturePreviews = (): FeaturePreview[] => {
     jitDbAccessEnabled,
     isExplorerEnabled,
     isStorageVersioningEnabled,
+    isHolidaySeason,
   ])
 }
 

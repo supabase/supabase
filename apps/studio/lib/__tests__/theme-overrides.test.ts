@@ -8,12 +8,14 @@ import {
   getThemeOverrideValue,
   hasThemeOverrides,
   mergeThemeOverride,
+  mergeThemeOverrides,
   parseThemeOverridesByMode,
   resolveThemeOverrideMode,
   resolveThemeOverridesForFlags,
   sliderValueToThemeOverride,
   THEME_OVERRIDE_DEFAULTS,
   THEME_OVERRIDE_KNOBS,
+  THEME_PRESETS,
   ThemeOverrideMode,
   themeOverrideToSliderValue,
 } from '@/lib/theme-overrides'
@@ -170,5 +172,71 @@ describe('theme override application', () => {
     expect(resolveThemeOverrideMode('dark')).toBe('dark')
     expect(resolveThemeOverrideMode('light')).toBe('light')
     expect(resolveThemeOverrideMode(undefined)).toBe('light')
+  })
+})
+
+describe('mergeThemeOverrides', () => {
+  it('applies every value in one pass', () => {
+    const merged = mergeThemeOverrides({}, 'dark', { primaryHue: 27, chroma: 0.018 })
+    expect(merged.dark?.primaryHue).toBe(27)
+    expect(merged.dark?.chroma).toBe(0.018)
+  })
+
+  it('leaves overrides for the other mode alone', () => {
+    const current = mergeThemeOverride({}, 'light', 'primaryHue', 200)
+    const merged = mergeThemeOverrides(current, 'dark', { primaryHue: 27 })
+    expect(merged.light?.primaryHue).toBe(200)
+    expect(merged.dark?.primaryHue).toBe(27)
+  })
+
+  it('clamps values outside the knob range', () => {
+    const merged = mergeThemeOverrides({}, 'dark', { chroma: 99 })
+    const chromaKnob = THEME_OVERRIDE_KNOBS.find((knob) => knob.key === 'chroma')!
+    expect(merged.dark?.chroma).toBe(chromaKnob.ranges.dark.max)
+  })
+
+  it('drops values that match the defaults', () => {
+    const defaults = THEME_OVERRIDE_DEFAULTS.dark
+    const merged = mergeThemeOverrides({}, 'dark', { primaryHue: defaults.primaryHue })
+    expect(hasThemeOverrides(merged.dark ?? {})).toBe(false)
+  })
+})
+
+describe('THEME_PRESETS', () => {
+  const modes: ThemeOverrideMode[] = ['dark', 'light']
+
+  it('survives a storage round trip unchanged', () => {
+    for (const preset of THEME_PRESETS) {
+      for (const mode of modes) {
+        const merged = mergeThemeOverrides({}, mode, preset.values[mode])
+        const parsed = parseThemeOverridesByMode(JSON.parse(JSON.stringify(merged)))
+        expect(parsed[mode]).toEqual(merged[mode])
+      }
+    }
+  })
+
+  it('only moves hue and tint, so readability knobs stay at their defaults', () => {
+    const readabilityKeys = ['contrast', 'surface', 'elevationStep'] as const
+
+    for (const preset of THEME_PRESETS) {
+      for (const mode of modes) {
+        for (const key of readabilityKeys) {
+          expect(preset.values[mode][key]).toBeUndefined()
+        }
+      }
+    }
+  })
+
+  it('stays inside every knob range', () => {
+    for (const preset of THEME_PRESETS) {
+      for (const mode of modes) {
+        for (const [key, value] of Object.entries(preset.values[mode])) {
+          const knob = THEME_OVERRIDE_KNOBS.find((candidate) => candidate.key === key)!
+          const { min, max } = getThemeOverrideRange(knob, mode)
+          expect(value).toBeGreaterThanOrEqual(min)
+          expect(value).toBeLessThanOrEqual(max)
+        }
+      }
+    }
   })
 })
