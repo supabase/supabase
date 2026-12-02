@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { capitalize } from 'lodash'
-import Link from 'next/link'
 import { Fragment, useEffect } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -207,7 +207,11 @@ export const ConnectionPooling = () => {
             description="Connections from IPv4-only networks require enabling the IPv4 add-on on your project instance."
             actions={
               <Button asChild>
-                <Link href={`/project/${projectRef}/settings/addons?panel=ipv4`}>
+                <Link
+                  to="/project/$ref/settings/addons"
+                  params={{ ref: projectRef ?? '_' }}
+                  search={{ panel: 'ipv4' }}
+                >
                   Enable IPv4 add-on
                 </Link>
               </Button>

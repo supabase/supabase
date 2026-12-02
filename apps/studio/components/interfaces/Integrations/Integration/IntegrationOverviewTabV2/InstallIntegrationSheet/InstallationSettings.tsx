@@ -1,11 +1,12 @@
 import { ExternalLinkIcon } from 'lucide-react'
-import Link from 'next/link'
 import type { FieldPath, FieldValues, UseFormReturn } from 'react-hook-form'
 import { Button, Card, CardContent, FormControl, FormField, SheetSection } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import { type InstallIntegrationSheetProps } from './InstallIntegrationSheet'
+import { DynamicLink } from '@/components/ui/DynamicLink'
+import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
 
 export const InstallationSettings = <
   TFieldValues extends FieldValues = FieldValues,
@@ -59,20 +60,20 @@ export const InstallationSettings = <
                 {actions.length > 0 && (
                   <div className="flex items-center gap-x-2">
                     {actions.map((action) => {
-                      const isExternal = action.href.startsWith('https')
+                      const isExternal = isAbsoluteUrl(splitInternalUrl(action.href).to)
                       return (
                         <Button
                           asChild
                           key={action.label}
                           icon={isExternal ? <ExternalLinkIcon /> : undefined}
                         >
-                          <Link
+                          <DynamicLink
                             href={action.href}
                             target={isExternal ? '_blank' : undefined}
                             rel={isExternal ? 'noopener noreferrer' : undefined}
                           >
                             {action.label}
-                          </Link>
+                          </DynamicLink>
                         </Button>
                       )
                     })}

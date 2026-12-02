@@ -1,7 +1,7 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
+import { Link } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import { ExternalLinkIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import {
@@ -20,6 +20,7 @@ import { InitiateCancellationFlowButton } from './CancellationFlow'
 import { PlanUpdateSidePanel } from './PlanUpdateSidePanel'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { AlertError } from '@/components/ui/AlertError'
+import { InlineLinkClassName } from '@/components/ui/InlineLink'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
@@ -81,25 +82,25 @@ const Subscription = () => {
             <div className="flex flex-col gap-y-2">
               <p className="text-sm text-foreground-light m-0">More information</p>
               <div className="flex flex-col gap-y-1">
-                <Link
+                <a
                   href={COMPARE_PLANS_URL}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noreferrer noopener"
                   className="flex items-center space-x-2 opacity-50 transition hover:opacity-100"
                 >
                   <span className="text-sm">Compare plans</span>
                   <ExternalLinkIcon size={16} strokeWidth={1.5} />
-                </Link>
+                </a>
                 {canPurchaseThroughAws && (
-                  <Link
+                  <a
                     href={AWS_MARKETPLACE_URL}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noreferrer noopener"
                     className="flex items-center space-x-2 opacity-50 transition hover:opacity-100"
                   >
                     <span className="text-sm">AWS Marketplace</span>
                     <ExternalLinkIcon size={16} strokeWidth={1.5} />
-                  </Link>
+                  </a>
                 )}
               </div>
             </div>
@@ -184,12 +185,18 @@ const Subscription = () => {
                     >
                       <div className="[&>p]:leading-normal! prose text-sm">
                         Projects may become unresponsive when this organization exceeds its{' '}
-                        <Link href={`/org/${slug}/usage`}>included usage quota</Link>. To scale
-                        seamlessly,{' '}
+                        <Link
+                          to="/org/$slug/usage"
+                          params={{ slug: slug ?? '_' }}
+                          className={InlineLinkClassName}
+                        >
+                          included usage quota
+                        </Link>
+                        . To scale seamlessly,{' '}
                         {currentPlan?.id === 'free' ? (
                           <span>upgrade to a paid plan.</span>
                         ) : (
-                          <span>you can disable Spend Cap under the Cost Control settings.</span>
+                          <span>disable Spend Cap under the Cost Control settings.</span>
                         )}
                       </div>
                     </Admonition>
