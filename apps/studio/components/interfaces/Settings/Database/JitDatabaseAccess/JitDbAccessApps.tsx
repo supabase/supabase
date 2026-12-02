@@ -46,7 +46,7 @@ export function JitDbAccessApps({
     <CardContent className="p-0">
       <CardHeader
         className={cn(
-          'flex flex-row items-center justify-between gap-2',
+          'bg flex flex-row items-center justify-between gap-2',
           canRead && error && 'border-b-0'
         )}
       >
