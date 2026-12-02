@@ -883,11 +883,10 @@ export function createStorageExplorerState({
         const urlByPath = new Map<string, string>()
 
         if (state.selectedBucket.public) {
+          const client = await createProjectSupabaseClient(state.projectRef, clientEndpoint)
+          const bucket = client.storage.from(state.selectedBucket.id)
           for (const filePath of filePaths) {
-            urlByPath.set(
-              filePath,
-              `${clientEndpoint}/storage/v1/object/public/${state.selectedBucket.id}/${filePath}`
-            )
+            urlByPath.set(filePath, bucket.getPublicUrl(filePath).data.publicUrl)
           }
         } else {
           const signedUrls = await signBucketObjects({
