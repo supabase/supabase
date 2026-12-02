@@ -31,7 +31,7 @@
         // Route modules are real entry points.
         "routes/**/*.{ts,tsx}",
         // Next.js compat shims. Reached only through the `nextShims` aliases in
-        // vite.config.ts (`next/link` -> compat/next/link.tsx), which knip
+        // vite.config.ts (`next/script` -> compat/next/script.tsx), which knip
         // cannot resolve, so they need to be entries in their own right.
         "compat/**/*.{ts,tsx}",
       ],

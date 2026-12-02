@@ -225,6 +225,11 @@ describe('getSecurityHeaderRules', () => {
     '/.well-known/ard.json',
     '/dashboarding-guide',
     '/docsearch',
+    '/launch-week/7',
+    '/launch-week/15',
+    '/launch-week/x',
+    '/launch-week/ticket',
+    '/launch-week/tickets/someone',
   ])('applies to the www path %s', (path) => {
     expect(headerMatches(wwwRule.source, path)).toBe(true)
   })
@@ -247,6 +252,10 @@ describe('getSecurityHeaderRules', () => {
     '/migrate/instantdb/step',
     '/new-docs/',
     '/kb/some-article',
+    '/launch-week',
+    '/launch-week/sign-in',
+    '/launch-week/t/someone',
+    '/launch-week/16',
   ])('does not apply to the proxied path %s', (path) => {
     expect(headerMatches(wwwRule.source, path)).toBe(false)
   })
@@ -279,6 +288,15 @@ describe('getSecurityHeaderRules', () => {
     '/kb',
     '/kb/a/b',
     '/evals/run',
+    '/launch-week',
+    '/launch-week/',
+    '/launch-week/7',
+    '/launch-week/15',
+    '/launch-week/16',
+    '/launch-week/ticket',
+    '/launch-week/tickets/someone',
+    '/launch-week/sign-in',
+    '/launch-week/assets/index.js',
     '/migrate',
     '/migrate/instantdb',
     '/migrate/instantdb/step',

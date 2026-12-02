@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import dayjs from 'dayjs'
-import Link from 'next/link'
 import { type ReactNode } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import {
@@ -221,7 +221,9 @@ function OrganizationsEmptyState({ authId }: OrganizationsEmptyStateProps): Reac
       description="Create an organization before authorizing this request."
       actions={[
         <Button asChild key="new-org">
-          <Link href={`/new?returnTo=${encodeURIComponent(returnTo)}`}>Create an organization</Link>
+          <Link to="/new" search={{ returnTo }}>
+            Create an organization
+          </Link>
         </Button>,
       ]}
     />

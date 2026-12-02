@@ -144,6 +144,11 @@ pages linking into reference docs or server-side auth guides.
 - Non-docs routes such as `/dashboard` and `/ui`, which the link checker skips
 - Guides that the nav disables, listed in `NAV_DISABLED_PAGES` in
   `utils/resolve-docs-scope.ts`, because their HTML page returns 404
+- Guides that `apps/docs/lib/redirects/static-redirects.json` redirects
+  elsewhere, because they have no docs article to test
+- Guides with no MDX file, such as the CLI and self-hosting config pages that
+  the docs app builds from config files, because the suite only resolves MDX
+  guides. This is a known limitation.
 
 ### Limits
 
@@ -165,9 +170,13 @@ staged and unstaged working-tree changes.
 
 ## Accessibility scans
 
-The `@a11y`-tagged test scans each in-scope page for WCAG 2.1 A/AA violations using
-`@axe-core/playwright`, limited to the main article. The scans are slow, so CI
-runs skip them.
+The `@a11y`-tagged test scans each in-scope page with `@axe-core/playwright`. It
+reports WCAG 2.1 A/AA violations in the main article, and fails on the rules in
+`ENFORCED_RULES` in `utils/axe-helpers.ts`, which it checks across the whole page.
+The scans are slow, so Docs E2E runs skip them. Instead, the Docs Accessibility
+Scan workflow (`.github/workflows/docs-a11y-scan.yml`) scans every MDX guide on
+production daily at 05:17 UTC, and a failure posts to the docs alerts channel in
+Slack. To start it by hand, run `gh workflow run docs-a11y-scan.yml`.
 
 ```bash
 PLAYWRIGHT_BASE_URL=https://supabase.com pnpm e2e:docs:a11y
