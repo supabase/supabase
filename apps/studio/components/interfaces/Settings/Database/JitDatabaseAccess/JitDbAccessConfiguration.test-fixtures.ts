@@ -15,7 +15,13 @@ export function mockAccess({
   state = 'enabled',
   memberCount = 1,
   roleExpiresAt,
-}: { state?: 'enabled' | 'disabled'; memberCount?: number; roleExpiresAt?: number } = {}) {
+  parentProjectRef,
+}: {
+  state?: 'enabled' | 'disabled'
+  memberCount?: number
+  roleExpiresAt?: number
+  parentProjectRef?: string
+} = {}) {
   addAPIMock({
     method: 'get',
     path: '/platform/organizations',
@@ -104,6 +110,7 @@ export function mockAccess({
         subscription_id: '',
         updated_at: '',
         dbVersion: '',
+        parent_project_ref: parentProjectRef,
       }),
   })
   addAPIMock({

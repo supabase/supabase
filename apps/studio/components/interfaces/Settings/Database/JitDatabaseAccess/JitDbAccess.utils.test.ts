@@ -8,11 +8,100 @@ import {
   getAssignableJitRoleOptions,
   getInvalidIpRangeRows,
   getJitMemberOptions,
+  getAdminUnavailableNote,
+  getMemberCardView,
+  getMemberUnavailableMessage,
   getRelativeDatetimeByMode,
   serializeDraftRolesForGrantMutation,
 } from './JitDbAccess.utils'
 import type { PgRole } from '@/data/database-roles/database-roles-query'
 import type { OrganizationMembersData } from '@/data/organizations/organization-members-query'
+
+describe('getMemberUnavailableMessage', () => {
+  it.each([
+    [
+      'ssl_enforcement_required',
+      'Token access is unavailable because SSL enforcement is off. Contact your project’s owner or administrator to turn it on.',
+    ],
+    [
+      'postgres_upgrade_required',
+      'Token access requires Postgres 17 or later. Contact your project’s owner or administrator to upgrade.',
+    ],
+    ['platform_unsupported', 'Token access isn’t supported for this project.'],
+    ['temporarily_unavailable', 'Unable to check token access for this project. Try again later.'],
+    [undefined, 'Token access is unavailable.'],
+  ])('describes %s', (reason, expected) => {
+    expect(getMemberUnavailableMessage(reason)).toBe(expected)
+  })
+})
+
+describe('getAdminUnavailableNote', () => {
+  it.each([
+    ['ssl_enforcement_required', 'SSL enforcement required'],
+    ['postgres_upgrade_required', 'Postgres upgrade required'],
+    ['platform_unsupported', 'Token access not supported'],
+    ['temporarily_unavailable', 'Token access temporarily unavailable'],
+    [undefined, 'Database token access unavailable'],
+  ])('titles %s', (reason, expected) => {
+    expect(getAdminUnavailableNote(reason).title).toBe(expected)
+  })
+
+  it('tells admins to contact support when the check keeps failing', () => {
+    expect(getAdminUnavailableNote('temporarily_unavailable').description).toBe(
+      'Unable to check token access for this project. Contact support if this persists.'
+    )
+  })
+})
+
+describe('getMemberCardView', () => {
+  const settledMember = {
+    isBranch: false,
+    isLoadingPermissions: false,
+    canUpdate: false,
+    isLoadingConfiguration: false,
+    isSuccessConfiguration: true,
+    state: 'enabled' as const,
+  }
+
+  it.each([
+    ['admin', { ...settledMember, canUpdate: true, state: 'disabled' as const }, 'none'],
+    ['branch project', { ...settledMember, isBranch: true, state: 'disabled' as const }, 'none'],
+    [
+      'permissions loading',
+      {
+        ...settledMember,
+        isLoadingPermissions: true,
+        isSuccessConfiguration: false,
+        state: undefined,
+      },
+      'loading',
+    ],
+    [
+      'configuration loading',
+      {
+        ...settledMember,
+        isLoadingConfiguration: true,
+        isSuccessConfiguration: false,
+        state: undefined,
+      },
+      'loading',
+    ],
+    ['token access enabled', settledMember, 'status'],
+    ['token access disabled', { ...settledMember, state: 'disabled' as const }, 'off'],
+    [
+      'token access unavailable',
+      { ...settledMember, state: 'unavailable' as const },
+      'unavailable',
+    ],
+    [
+      'configuration request failed or skipped without project settings access',
+      { ...settledMember, isSuccessConfiguration: false, state: undefined },
+      'status',
+    ],
+  ])('%s', (_, input, expected) => {
+    expect(getMemberCardView(input)).toBe(expected)
+  })
+})
 
 describe('jitDbAccess.utils', () => {
   it('returns empty expiry string for never/custom-only fallback modes', () => {

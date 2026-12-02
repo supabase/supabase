@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { paths } from 'api-types'
+import type { components, paths } from 'api-types'
 import { FeatureFlagContext } from 'common'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { http, HttpResponse } from 'msw'
@@ -10,16 +10,18 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import { JitDbAccessApps } from './JitDbAccessApps'
 import { JitDbAccessConfiguration } from './JitDbAccessConfiguration'
 import { mockAccess } from './JitDbAccessConfiguration.test-fixtures'
+import { FGA_PERMISSIONS } from '@/hooks/misc/useCheckPermissionsV2'
 import { API_URL } from '@/lib/constants'
 import { createMockAuthContext } from '@/tests/lib/auth-helpers'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
 import { mockPermissions } from '@/tests/lib/msw-permissions'
-import { allPermissionsFor } from '@/tests/lib/permissions-fixtures'
+import { allPermissionsFor, orgPermissionsFor } from '@/tests/lib/permissions-fixtures'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
 
 type Configuration =
   paths['/v1/projects/{ref}/jit-access']['get']['responses'][200]['content']['application/json']
+type JitStatus = components['schemas']['JitAccessResponse_Output']
 
 mockAnimationsApi()
 
@@ -57,6 +59,20 @@ async function renderConfiguration() {
   await waitFor(() => expect(toggle).toBeEnabled())
   return toggle
 }
+
+// Renders without waiting for an enabled toggle, for states where it is absent or disabled
+const renderConfigurationBare = () =>
+  customRender(<JitDbAccessConfiguration />, {
+    profileContext: createMockProfileContext(),
+    authContext: createMockAuthContext(),
+  })
+
+const mockConfiguration = (config: Configuration) =>
+  addAPIMock({
+    method: 'get',
+    path: '/v1/projects/:ref/jit-access',
+    response: () => HttpResponse.json<Configuration>(config),
+  })
 
 describe('Temporary access confirmations', () => {
   test('keeps the app list and general link available without unsupported access-sheet actions', () => {
@@ -431,5 +447,162 @@ describe('Temporary access confirmations', () => {
     expect(toggle).toBeChecked()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Disable' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+  })
+})
+
+describe('Member access status', () => {
+  const ACCESS_TITLE = 'You can connect to this database using access tokens'
+  const NO_ACCESS_TITLE = 'You don’t have database token access'
+
+  const mockMemberPermissions = () =>
+    mockPermissions(
+      orgPermissionsFor('test-org', [
+        FGA_PERMISSIONS.PROJECT.ADMIN_READ,
+        FGA_PERMISSIONS.PROJECT.DATABASE_JIT_READ,
+      ])
+    )
+
+  const mockOwnStatus = () =>
+    addAPIMock({
+      method: 'get',
+      path: '/v1/projects/:ref/database/jit',
+      response: () =>
+        HttpResponse.json<JitStatus>({
+          user_id: 'member-0',
+          user_roles: [{ role: 'supabase_read_only_user' }],
+        }),
+    })
+
+  test('shows a member their own access and no toggle when token access is enabled', async () => {
+    mockAccess()
+    mockOwnStatus()
+    mockMemberPermissions()
+    renderConfigurationBare()
+
+    expect(await screen.findByText(ACCESS_TITLE)).toBeInTheDocument()
+    expect(screen.getByText('supabase_read_only_user')).toBeInTheDocument()
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+    expect(screen.queryByText('Members')).not.toBeInTheDocument()
+  })
+
+  test('tells a member when they have no access while token access is enabled', async () => {
+    mockAccess()
+    mockMemberPermissions()
+    renderConfigurationBare()
+
+    expect(await screen.findByText(NO_ACCESS_TITLE)).toBeInTheDocument()
+  })
+
+  test('tells a member that token access is off when it is disabled', async () => {
+    mockAccess({ state: 'disabled' })
+    mockMemberPermissions()
+    renderConfigurationBare()
+
+    expect(
+      await screen.findByText(
+        'Token access is off. Contact your project’s owner or administrator to turn it on.'
+      )
+    ).toBeInTheDocument()
+  })
+
+  test('tells a member that token access is unavailable, without admin actions', async () => {
+    mockAccess()
+    mockMemberPermissions()
+    mockConfiguration({ state: 'unavailable', unavailableReason: 'postgres_upgrade_required' })
+    renderConfigurationBare()
+
+    expect(await screen.findByText(/Postgres 17 or later/)).toBeInTheDocument()
+    expect(screen.queryByText('Postgres upgrade required')).not.toBeInTheDocument()
+  })
+
+  test.each([
+    {
+      name: 'the configuration request fails',
+      setup: () => {
+        mockMemberPermissions()
+        addAPIMock({
+          method: 'get',
+          path: '/v1/projects/:ref/jit-access',
+          response: () =>
+            HttpResponse.json<APIErrorBody>({ message: 'Forbidden' }, { status: 403 }),
+        })
+      },
+    },
+    {
+      name: 'the member cannot read the configuration',
+      setup: () =>
+        mockPermissions(orgPermissionsFor('test-org', [FGA_PERMISSIONS.PROJECT.DATABASE_JIT_READ])),
+    },
+  ])('shows the status when $name', async ({ setup }) => {
+    mockAccess()
+    mockOwnStatus()
+    setup()
+    renderConfigurationBare()
+
+    expect(await screen.findByText(ACCESS_TITLE)).toBeInTheDocument()
+  })
+
+  test('shows an error when a member’s access status fails to load', async () => {
+    mockAccess()
+    mockMemberPermissions()
+    addAPIMock({
+      method: 'get',
+      path: '/v1/projects/:ref/database/jit',
+      response: () => HttpResponse.json<APIErrorBody>({ message: 'Boom' }, { status: 500 }),
+    })
+    renderConfigurationBare()
+
+    expect(await screen.findByText('Failed to retrieve member access status')).toBeInTheDocument()
+    expect(screen.queryByText(NO_ACCESS_TITLE)).not.toBeInTheDocument()
+  })
+
+  test('shows no member status on a branch, where access is managed in the main branch', async () => {
+    mockAccess({ parentProjectRef: 'main-ref' })
+    mockOwnStatus()
+    mockMemberPermissions()
+    renderConfigurationBare()
+
+    expect(await screen.findByText('Managed in the main branch')).toBeInTheDocument()
+    expect(screen.queryByText(ACCESS_TITLE)).not.toBeInTheDocument()
+  })
+
+  test('keeps the toggle and rules table for an admin, with the status shown once', async () => {
+    mockAccess()
+    mockOwnStatus()
+    await renderConfiguration()
+
+    expect(await screen.findByText('member-0@example.com')).toBeInTheDocument()
+    expect(screen.getByText('Members')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getAllByText(ACCESS_TITLE)).toHaveLength(1))
+  })
+})
+
+describe('Admin token access toggle', () => {
+  test.each([
+    {
+      name: 'token access is unavailable',
+      note: 'SSL enforcement required',
+      mock: () =>
+        mockConfiguration({ state: 'unavailable', unavailableReason: 'ssl_enforcement_required' }),
+    },
+    {
+      name: 'the configuration fails to load',
+      note: 'Failed to load database token access',
+      mock: () =>
+        addAPIMock({
+          method: 'get',
+          path: '/v1/projects/:ref/jit-access',
+          response: () => HttpResponse.json<APIErrorBody>({ message: 'Boom' }, { status: 500 }),
+        }),
+    },
+  ])('disables the toggle when $name', async ({ note, mock }) => {
+    mockAccess()
+    mock()
+    renderConfigurationBare()
+
+    expect(await screen.findByText(note)).toBeInTheDocument()
+    const toggle = screen.getByRole('switch', { name: 'Token access' })
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-busy', 'false'))
+    expect(toggle).toBeDisabled()
   })
 })

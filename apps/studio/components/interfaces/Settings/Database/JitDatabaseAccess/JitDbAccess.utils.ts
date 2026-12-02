@@ -18,6 +18,93 @@ import type { JitDbAccessMembersData } from '@/data/jit-db-access/jit-db-access-
 import type { OrganizationMembersData } from '@/data/organizations/organization-members-query'
 import type { ProjectMembersData } from '@/data/projects/project-members-query'
 
+export type JitMemberCardView = 'none' | 'loading' | 'status' | 'off' | 'unavailable'
+
+/**
+ * Decides what the token access card shows below its title for the current user.
+ * - `none`: branch project or a user who can manage token access, so the admin view applies.
+ * - `loading`: permissions or the configuration are still loading, so show the title only.
+ * - `status`: token access is on. This also covers a failed or skipped configuration request,
+ *   because the member status request works without it.
+ * - `off` / `unavailable`: show a note, because an admin cannot grant access in these states.
+ */
+const CONTACT_ADMIN = 'Contact your project’s owner or administrator'
+
+/** Plain text for a member when token access is unavailable, by reason. */
+export function getMemberUnavailableMessage(reason?: string): string {
+  switch (reason) {
+    case 'ssl_enforcement_required':
+      return `Token access is unavailable because SSL enforcement is off. ${CONTACT_ADMIN} to turn it on.`
+    case 'postgres_upgrade_required':
+      return `Token access requires Postgres 17 or later. ${CONTACT_ADMIN} to upgrade.`
+    case 'platform_unsupported':
+      return 'Token access isn’t supported for this project.'
+    case 'temporarily_unavailable':
+      return 'Unable to check token access for this project. Try again later.'
+    default:
+      return 'Token access is unavailable.'
+  }
+}
+
+/** Title and description of the admin note when token access is unavailable, by reason. */
+export function getAdminUnavailableNote(reason?: string): { title: string; description: string } {
+  switch (reason) {
+    case 'ssl_enforcement_required':
+      return {
+        title: 'SSL enforcement required',
+        description:
+          'Token access requires SSL enforcement so that database connections are encrypted.',
+      }
+    case 'postgres_upgrade_required':
+      return {
+        title: 'Postgres upgrade required',
+        description: 'Upgrade to Postgres 17 or later to use token access.',
+      }
+    case 'platform_unsupported':
+      return {
+        title: 'Token access not supported',
+        description:
+          'This project doesn’t support token access. Contact support if this is blocking your work.',
+      }
+    case 'temporarily_unavailable':
+      return {
+        title: 'Token access temporarily unavailable',
+        description:
+          'Unable to check token access for this project. Contact support if this persists.',
+      }
+    default:
+      return {
+        title: 'Database token access unavailable',
+        description:
+          'This feature is currently unavailable for this project. Contact support if you need help enabling it.',
+      }
+  }
+}
+
+export function getMemberCardView({
+  isBranch,
+  isLoadingPermissions,
+  canUpdate,
+  isLoadingConfiguration,
+  isSuccessConfiguration,
+  state,
+}: {
+  isBranch: boolean
+  isLoadingPermissions: boolean
+  canUpdate: boolean
+  isLoadingConfiguration: boolean
+  isSuccessConfiguration: boolean
+  state: 'enabled' | 'disabled' | 'unavailable' | undefined
+}): JitMemberCardView {
+  if (isBranch) return 'none'
+  if (isLoadingPermissions) return 'loading'
+  if (canUpdate) return 'none'
+  if (isLoadingConfiguration) return 'loading'
+  if (isSuccessConfiguration && state === 'disabled') return 'off'
+  if (isSuccessConfiguration && state === 'unavailable') return 'unavailable'
+  return 'status'
+}
+
 export function getRelativeDatetimeByMode(mode: JitExpiryMode) {
   if (mode === '1h') return dayjs().add(1, 'hour').toISOString()
   if (mode === '1d') return dayjs().add(1, 'day').toISOString()
