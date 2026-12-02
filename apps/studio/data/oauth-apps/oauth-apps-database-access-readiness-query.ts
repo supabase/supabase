@@ -8,9 +8,13 @@ import { IS_PLATFORM } from '@/lib/constants'
 const readinessEndpoint =
   '/platform/organizations/{slug}/oauth/authorizations/{id}/projects/{ref}/database-access'
 
+// Unknown codes (e.g. a check the API adds before Studio ships) still block authorization, but
+// as a generic issue instead of rejecting the whole response.
 const readinessSchema = z.object({
   issues: z.array(
-    z.enum(['project_unavailable', 'platform_unsupported', 'postgres_upgrade_required'])
+    z
+      .enum(['project_unavailable', 'platform_unsupported', 'postgres_upgrade_required', 'unknown'])
+      .catch('unknown')
   ),
   enables_ssl: z.boolean(),
 })

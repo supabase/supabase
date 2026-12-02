@@ -163,6 +163,28 @@ describe('Trusted Partner consent readiness', () => {
     expect(screen.getByRole('button', { name: 'Authorize Example Partner' })).toBeDisabled()
   })
 
+  test('blocks with a generic issue for an unknown code without hiding known ones', async () => {
+    mockConsent({
+      partner: true,
+      check: () =>
+        HttpResponse.json<{ issues: string[]; enables_ssl: boolean }>({
+          issues: ['postgres_upgrade_required', 'a_code_added_after_this_release'],
+          enables_ssl: false,
+        }),
+    })
+    renderScreen({ projectRef: 'northwindcms1' })
+
+    expect(await screen.findByText('Needs Postgres 17 or later.')).toBeInTheDocument()
+    expect(
+      screen.getByText('This project can’t be checked right now. Contact support if this persists.')
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Failed to check database access')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Authorize Example Partner' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
+  })
+
   test('blocks a Postgres upgrade but allows consent with an SSL notice', async () => {
     mockConsent({
       partner: true,
