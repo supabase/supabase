@@ -48,10 +48,7 @@ export const OAuthAppRow = ({ app, onSelectEdit, onSelectDelete }: OAuthAppRowPr
         </p>
       </TableCell>
       <TableCell>
-        <OAuthAppId id={app.id} />
-      </TableCell>
-      <TableCell>
-        <OAuthAppId id={app.client_id ?? ''} />
+        <OAuthAppId id={app.client_id ?? ''} shorten={false} />
       </TableCell>
       <TableCell>
         <TimestampInfo
@@ -63,7 +60,7 @@ export const OAuthAppRow = ({ app, onSelectEdit, onSelectDelete }: OAuthAppRowPr
       <TableCell className="text-right">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button icon={<MoreVerticalIcon />} className="px-1" />
+            <Button icon={<MoreVerticalIcon />} className="px-1" aria-label="Manage app" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" side="bottom" className="w-32">
             <Tooltip>

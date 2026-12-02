@@ -30,10 +30,10 @@ import {
   InputGroupInput,
   SidePanel,
 } from 'ui'
+import { Input as CopyInput } from 'ui-patterns/DataInputs/Input'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import { AuthorizeRequesterDetails } from '../AuthorizeRequesterDetails'
-import { OAuthAppId } from '../OAuthAppId'
 import { OAuthSecrets } from '../OAuthSecrets/OAuthSecrets'
 import { AuthorizationSection } from './Authorization'
 import {
@@ -49,6 +49,7 @@ import {
   formSchemaWithOAuthAppScopedGrants,
 } from './PublishAppSidePanel.utils'
 import { ScopesPanel } from './Scopes'
+import CopyButton from '@/components/ui/CopyButton'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { Shortcut } from '@/components/ui/Shortcut'
 import {
@@ -331,6 +332,8 @@ export const PublishAppSidePanel = ({
     control: form.control,
   })
 
+  const [copyOpererationStatusText, setCopyOpererationStatusText] = useState('')
+
   return (
     <SidePanel
       size="large"
@@ -394,15 +397,50 @@ export const PublishAppSidePanel = ({
                       <p className="text-xs text-foreground-lighter">
                         Used to identify your app when it makes OAuth requests to Supabase.
                       </p>
-                      <OAuthAppId id={selectedApp.client_id ?? ''} shorten={false} />
+                      <CopyInput
+                        readOnly
+                        value={selectedApp.client_id ?? ''}
+                        className="font-mono"
+                        actions={
+                          <CopyButton
+                            iconOnly
+                            variant="default"
+                            text={selectedApp.client_id ?? ''}
+                            className="px-1"
+                            onClick={() => setCopyOpererationStatusText('')}
+                            onCopied={() =>
+                              setCopyOpererationStatusText('Client ID copied to clipboard')
+                            }
+                          />
+                        }
+                      />
                     </div>
                     <div className="space-y-1">
                       <p className="text-sm text-foreground">App ID</p>
                       <p className="text-xs text-foreground-lighter">
                         Used to manage your app on Supabase, such as updating or deleting it.
                       </p>
-                      <OAuthAppId id={selectedApp.id} shorten={false} />
+                      <CopyInput
+                        readOnly
+                        value={selectedApp.id}
+                        className="font-mono"
+                        actions={
+                          <CopyButton
+                            iconOnly
+                            variant="default"
+                            text={selectedApp.id}
+                            className="px-1"
+                            onClick={() => setCopyOpererationStatusText('')}
+                            onCopied={() =>
+                              setCopyOpererationStatusText('App ID copied to clipboard')
+                            }
+                          />
+                        }
+                      />
                     </div>
+                    <span className="sr-only" aria-live="polite">
+                      {copyOpererationStatusText}
+                    </span>
                   </div>
                 )}
                 <FormField
