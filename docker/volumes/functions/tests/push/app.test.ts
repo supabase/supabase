@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, it } from 'jsr:@std/testing/bdd'
 import { assertSpyCallArgs, assertSpyCalls, restore, spy, stub } from 'jsr:@std/testing/mock'
 import { exportJWK, generateKeyPair, SignJWT } from 'npm:jose@^6'
 import { createApp } from '../../push/app.ts'
+import { PushConfigError } from '../../_shared/push/config.ts'
 import type { PushDeps } from '../../_shared/push/ports.ts'
 import { RepositoryError } from '../../_shared/push/ports.ts'
 
@@ -181,6 +182,28 @@ describe('push routes', () => {
 
       assertEquals(res.status, 500)
       assertEquals(await res.json(), { error: 'Internal error' }) // internal message is not leaked
+    })
+  })
+
+  describe('when the push settings are missing from Vault', () => {
+    const unconfigured = () =>
+      createApp(() => Promise.reject(new PushConfigError('Push is not configured: OneSignal_Api_Key missing from Vault'))).fetch
+
+    it('answers 503 with the reason for /send', async () => {
+      const res = await unconfigured()(sendRequest({ unique_identifier: [USER_ID] }))
+
+      assertEquals(res.status, 503)
+      assertEquals(await res.json(), { error: 'Push is not configured: OneSignal_Api_Key missing from Vault' })
+    })
+
+    it('answers 503 for /config, after auth', async () => {
+      const unauthenticated = await unconfigured()(new Request('http://localhost/push/config'))
+      await unauthenticated.body?.cancel()
+      assertEquals(unauthenticated.status, 401) // auth runs before the settings are read
+
+      const res = await unconfigured()(await userRequest('GET', '/push/config'))
+      await res.body?.cancel()
+      assertEquals(res.status, 503)
     })
   })
 })

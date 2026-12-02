@@ -577,6 +577,34 @@ const SUPABASE_INTEGRATIONS: Array<IntegrationDefinition> = [
       return null
     },
   },
+  {
+    id: 'onesignal',
+    type: 'custom' as const,
+    source: 'Official' as const,
+    status: 'alpha' as const,
+    requiredExtensions: ['vault'],
+    name: 'OneSignal',
+    icon: ({ className, ...props } = {}) => (
+      <BellRing className={cn('inset-0 p-2 text-black w-full h-full', className)} {...props} />
+    ),
+    description: 'Send push notifications through OneSignal and Firebase from the push Edge Function',
+    docsUrl: 'https://documentation.onesignal.com/docs',
+    siteUrl: 'https://onesignal.com',
+    author: authorSupabase,
+    navigation: [{ route: 'overview', label: 'Overview' }],
+    navigate: ({ pageId = 'overview' }) => {
+      if (pageId === 'overview') {
+        return dynamic(
+          () =>
+            import('@/components/interfaces/Integrations/OneSignal/OverviewTab').then(
+              (mod) => mod.OneSignalOverviewTab
+            ),
+          { loading: Loading }
+        )
+      }
+      return null
+    },
+  },
 ] as const
 
 const WRAPPER_INTEGRATIONS: Array<IntegrationDefinition> = WRAPPERS.map((w) => {

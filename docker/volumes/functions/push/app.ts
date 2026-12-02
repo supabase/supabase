@@ -3,6 +3,7 @@ import { Hono } from '@hono/hono'
 import { cors } from '@hono/hono/cors'
 import { createMiddleware } from '@hono/hono/factory'
 import { json, readJson } from '../_shared/helper.ts'
+import { PushConfigError } from '../_shared/push/config.ts'
 import type { PushDeps } from '../_shared/push/ports.ts'
 import { createPushService } from '../_shared/push/service.ts'
 
@@ -18,7 +19,8 @@ Auth is set per route with requireAuth(mode), which builds the Supabase context 
 c.var.ctx. A route without requireAuth gets no context and no auth check.
 
 This file is HTTP only: auth, parsing, status codes. It reads no env and builds no clients;
-dependencies come from makeDeps (real ones in index.ts, fakes in tests).
+dependencies come from makeDeps (real ones in index.ts, built from Vault; fakes in tests).
+A PushConfigError from makeDeps (settings missing from Vault) answers 503.
 */
 
 type Env = { Variables: { ctx: SupabaseContext } }
@@ -37,9 +39,12 @@ const requireAuth = (auth: AuthConfig) =>
     await next()
   })
 
-/** Builds the push app. makeDeps runs per request, because the repository wraps that request's supabaseAdmin. */
-export const createApp = (makeDeps: (ctx: SupabaseContext) => PushDeps) => {
-  const service = (ctx: SupabaseContext) => createPushService(makeDeps(ctx))
+/**
+ * Builds the push app. makeDeps runs per request, because the repository wraps that request's
+ * supabaseAdmin, and is async because the settings are read from Vault.
+ */
+export const createApp = (makeDeps: (ctx: SupabaseContext) => PushDeps | Promise<PushDeps>) => {
+  const service = async (ctx: SupabaseContext) => createPushService(await makeDeps(ctx))
 
   // The path the function sees starts with its name ("/push/..."), on both self-hosted and Supabase Cloud.
   const app = new Hono<Env>().basePath('/push')
@@ -57,7 +62,7 @@ export const createApp = (makeDeps: (ctx: SupabaseContext) => PushDeps) => {
 
   // Send a notification.
   app.post('/send', requireAuth('secret'), async (c) => {
-    const result = await service(c.var.ctx).send(await readJson(c.req.raw))
+    const result = await (await service(c.var.ctx)).send(await readJson(c.req.raw))
     switch (result.kind) {
       case 'invalid':
         return json({ error: 'Invalid request', props: result.props }, 400)
@@ -69,8 +74,9 @@ export const createApp = (makeDeps: (ctx: SupabaseContext) => PushDeps) => {
   })
 
   // Get the client-side push configuration (e.g. the OneSignal app id), so SDKs (Unity / Unreal) can use it.
-  app.get('/config', requireAuth('user'), (c) =>
-    json({ onesignalAppId: makeDeps(c.var.ctx).oneSignalAppId }, 200, ALLOWED_METHODS)
+  // Only the app id leaves the function; the API key and Firebase service account never do.
+  app.get('/config', requireAuth('user'), async (c) =>
+    json({ onesignalAppId: (await makeDeps(c.var.ctx)).oneSignalAppId }, 200, ALLOWED_METHODS)
   )
 
   // Subscribe / unsubscribe the signed-in user to a topic (a OneSignal data tag, usable for segments).
@@ -80,7 +86,7 @@ export const createApp = (makeDeps: (ctx: SupabaseContext) => PushDeps) => {
       if (!userId) return json({ error: 'Unauthorized' }, 401)
 
       const topic = c.req.param('topic')
-      const svc = service(c.var.ctx)
+      const svc = await service(c.var.ctx)
       const result = subscribe ? await svc.subscribeTopic(userId, topic) : await svc.unsubscribeTopic(userId, topic)
       if (!result.ok) return json({ error: `Unexpected error appending tag; userId: ${userId}, tag: ${topic}` }, 500)
       return json({ tagTopicSubscription: {} }, 200, ALLOWED_METHODS)
@@ -92,6 +98,10 @@ export const createApp = (makeDeps: (ctx: SupabaseContext) => PushDeps) => {
   app.notFound((c) => c.json({ error: `No route for ${c.req.method} ${c.req.path}` }, 404))
 
   app.onError((err, c) => {
+    if (err instanceof PushConfigError) {
+      console.error('push config', err.message)
+      return c.json({ error: err.message }, 503)
+    }
     console.error('push', err)
     return c.json({ error: 'Internal error' }, 500)
   })

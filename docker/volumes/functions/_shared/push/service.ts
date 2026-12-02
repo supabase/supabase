@@ -28,6 +28,9 @@ export type TopicResult = { ok: true } | { ok: false; error: unknown }
 /** Recorded on user records when OneSignal returns no notification id and gives no reason. */
 export const ONESIGNAL_NOT_SENT = 'OneSignal created no notification'
 
+/** Recorded on FID records when no Firebase service account is saved in Vault. */
+export const FIREBASE_NOT_CONFIGURED = 'Firebase is not configured: add a service account in the OneSignal integration'
+
 export const createPushService = ({ repo, firebase, oneSignal }: PushDeps) => {
   /** Matches identifiers to FIDs first, then to Supabase user ids. */
   const match = async (ids: string[]): Promise<ProcessingRecord[]> => {
@@ -40,6 +43,13 @@ export const createPushService = ({ repo, firebase, oneSignal }: PushDeps) => {
   const sendViaFirebase = async (records: ProcessingRecord[], req: PushNotificationRequest) => {
     const fids = firebaseFids(records)
     if (!fids.length) return records
+
+    // Firebase is optional: without a service account, report each FID as failed and keep going.
+    if (!firebase) {
+      console.warn('FIDs requested but Firebase is not configured', fids)
+      const unsent = new Set(fids)
+      return records.map((r) => (unsent.has(r.unique_identifier) ? { ...r, errors: [FIREBASE_NOT_CONFIGURED] } : r))
+    }
 
     const result = applyFcmResults(records, fids, await firebase.sendToFids(buildFcmMessage(fids, req)))
     if (result.staleFids.length) {

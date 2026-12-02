@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, it } from 'jsr:@std/testing/bdd'
 import { assertSpyCallArgs, assertSpyCalls, restore, spy, type Stub, stub } from 'jsr:@std/testing/mock'
 import type { FirebaseReference, UserReference } from '../../../_shared/push/logic.ts'
 import { OneSignalApiError, RepositoryError } from '../../../_shared/push/ports.ts'
-import { createPushService, ONESIGNAL_NOT_SENT } from '../../../_shared/push/service.ts'
+import { createPushService, FIREBASE_NOT_CONFIGURED, ONESIGNAL_NOT_SENT } from '../../../_shared/push/service.ts'
 
 // The service depends only on the ports, so every dependency here is a plain object. No env,
 // no HTTP, no SDKs. Each test overrides just the behavior it cares about.
@@ -69,6 +69,21 @@ describe('PushService', () => {
       assertEquals(deps.firebase.sendToFids.calls[0].args[0].fids, ['fid-1'])
       assertEquals(deps.oneSignal.createNotification.calls[0].args[0].include_aliases, { external_id: [USER_ID] })
       assertSpyCalls(deps.repo.markStale, 0) // nothing stale
+    })
+
+    it('fails FIDs but still sends to users when Firebase is not configured', async () => {
+      const deps = { ...fakeDeps(), firebase: null }
+
+      const result = await createPushService(deps).send(body(['fid-1', USER_ID]))
+
+      assertEquals(result.kind, 'sent')
+      if (result.kind !== 'sent') return
+      assertEquals(result.records.map((r) => [r.unique_identifier, r.isSuccess, r.errors]), [
+        ['fid-1', undefined, [FIREBASE_NOT_CONFIGURED]],
+        [USER_ID, true, undefined],
+      ])
+      assertSpyCalls(deps.oneSignal.createNotification, 1)
+      assertSpyCalls(deps.repo.markStale, 0) // a missing service account says nothing about the FID
     })
 
     it('returns invalid without touching any dependency', async () => {

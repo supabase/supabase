@@ -55,7 +55,8 @@ export class OneSignalApiError extends Error {
 /** Everything the push service needs. Built per request, because the repository wraps ctx.supabaseAdmin. */
 export interface PushDeps {
   repo: PushRepository
-  firebase: FirebaseSender
+  /** null when no Firebase service account is saved in Vault; FIDs then fail with FIREBASE_NOT_CONFIGURED. */
+  firebase: FirebaseSender | null
   oneSignal: OneSignalClient
   /** OneSignal app id, returned to clients by GET /push/config. */
   oneSignalAppId: string

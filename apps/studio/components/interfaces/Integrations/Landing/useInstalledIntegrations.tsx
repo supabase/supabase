@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 
 import { hasMatchingWrapper, hasRequiredExtensions, isOAuthInstalled, isStripeSyncEngineInstalled, useProjectOAuthIntegrationData } from './Landing.utils';
 import { useAvailableIntegrations } from './useAvailableIntegrations';
+import { isOneSignalInstalled } from '@/components/interfaces/Integrations/OneSignal/OneSignal.utils';
 import { isPostHogInstalled } from '@/components/interfaces/Integrations/PostHog/PostHog.utils';
 import { isSentryInstalled } from '@/components/interfaces/Integrations/Sentry/Sentry.utils';
 import { useDatabaseExtensionsQuery } from '@/data/database-extensions/database-extensions-query';
@@ -107,6 +108,7 @@ export const useInstalledIntegrations = () => {
         if (integration.id === 'warehouse') return true
         if (integration.id === 'posthog') return isPostHogInstalled(vaultSecrets)
         if (integration.id === 'sentry') return isSentryInstalled(vaultSecrets)
+        if (integration.id === 'onesignal') return isOneSignalInstalled(vaultSecrets)
         if (integration.id === 'stripe_sync_engine') {
           return isStripeSyncEngineInstalled(schemas)
         }
