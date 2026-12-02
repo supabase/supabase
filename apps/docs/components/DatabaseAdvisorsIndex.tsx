@@ -4,7 +4,10 @@ import { healthAdvisors } from '~/data/health-advisors.data'
 import { MDXRemoteBase } from '~/features/docs/MdxBase'
 import { TabPanel, Tabs } from '~/features/ui/Tabs'
 import { GENERATED_DIRECTORY } from '~/lib/docs'
-import { remarkPrefixHeadingIds } from '~/lib/mdx/plugins/remarkPrefixHeadingIds'
+import {
+  remarkPrefixHeadingIds,
+  repeatedHeadingAnchors,
+} from '~/lib/mdx/plugins/remarkPrefixHeadingIds'
 import { capitalize } from 'lodash-es'
 
 interface Lint {
@@ -25,15 +28,20 @@ export async function DatabaseAdvisorsIndex() {
     )
   }
 
+  const advisors = [...healthAdvisors, ...lints]
+  const repeated = repeatedHeadingAnchors(advisors.map((lint) => lint.content))
+
   return (
     <Tabs listClassNames="flex flex-wrap gap-2 [&>button]:m-0!" queryGroup="lint">
-      {[...healthAdvisors, ...lints].map((lint) => (
+      {advisors.map((lint) => (
         <TabPanel key={lint.path} id={lint.path} label={capitalize(lint.path.replace(/_/g, ' '))}>
           <section id={lint.path}>
             <MDXRemoteBase
               source={lint.content}
               options={{
-                mdxOptions: { remarkPlugins: [[remarkPrefixHeadingIds, { prefix: lint.path }]] },
+                mdxOptions: {
+                  remarkPlugins: [[remarkPrefixHeadingIds, { prefix: lint.path, repeated }]],
+                },
               }}
             />
           </section>
