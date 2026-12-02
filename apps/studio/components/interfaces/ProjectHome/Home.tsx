@@ -32,6 +32,7 @@ import {
 } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { TopSection } from '@/components/interfaces/ProjectHome/TopSection'
 import { ProjectNeedsSecuring } from '@/components/layouts/ProjectNeedsSecuring/ProjectNeedsSecuring'
+import { useHolidayEffect } from '@/components/ui/Holiday/useHolidayEffect'
 import { SortableSection } from '@/components/ui/SortableSection'
 import { useLocalStorage } from '@/hooks/misc/useLocalStorage'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -41,9 +42,16 @@ import { useAppStateSnapshot } from '@/state/app-state'
 
 const SORT_GRIP_CLASS = 'absolute -left-10'
 
-// Lazy so the seasonal canvas costs nothing for everyone outside the window.
+// Lazy so the seasonal canvases cost nothing for everyone outside the window,
+// and so only the chosen effect is ever downloaded.
 const Snow = lazy(() =>
   import('@/components/ui/Snow/Snow').then((module) => ({ default: module.Snow }))
+)
+
+const AuroraLights = lazy(() =>
+  import('@/components/ui/Holiday/AuroraLights').then((module) => ({
+    default: module.AuroraLights,
+  }))
 )
 
 export const ProjectHome = () => {
@@ -55,7 +63,8 @@ export const ProjectHome = () => {
   const showHomepageUsageDeltas = useFlag('newHomepageUsageDeltas')
   const isIssuesInboxEnabled = useFlag('issuesInbox')
   const isExplorerEnabled = useIsExplorerEnabled()
-  const isSnowEnabled = useIsHolidayDecorationsEnabled()
+  const hasHolidayDecorations = useIsHolidayDecorationsEnabled()
+  const { effect: holidayEffect } = useHolidayEffect()
 
   const isMatureProject = dayjs(project?.inserted_at).isBefore(dayjs().subtract(10, 'day'))
 
@@ -119,10 +128,17 @@ export const ProjectHome = () => {
 
   return (
     <ProjectNeedsSecuring>
-      <div className="w-full h-full">
-        {isSnowEnabled && (
+      {/* `isolate` keeps the aurora's negative z-index inside this subtree, so it
+          sits behind the page content without dropping behind the background. */}
+      <div className="relative isolate w-full h-full">
+        {hasHolidayDecorations && holidayEffect === 'snow' && (
           <Suspense fallback={null}>
             <Snow />
+          </Suspense>
+        )}
+        {hasHolidayDecorations && holidayEffect === 'aurora' && (
+          <Suspense fallback={null}>
+            <AuroraLights className="absolute inset-x-0 top-0 -z-10 h-60" />
           </Suspense>
         )}
         <PageContainer size="large" className={cn(isPaused && 'h-full')}>

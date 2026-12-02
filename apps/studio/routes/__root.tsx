@@ -189,6 +189,14 @@ const MetricsTab = IS_DEV_TOOLBAR_ENABLED
     )
   : () => null
 
+const HolidayEffectTab = IS_DEV_TOOLBAR_ENABLED
+  ? lazy(() =>
+      import('@/components/ui/DevToolbar/HolidayEffectTab').then((m) => ({
+        default: m.HolidayEffectTab,
+      }))
+    )
+  : () => null
+
 const devToolbarExtraTabs: ExtraTab[] = IS_DEV_TOOLBAR_ENABLED
   ? [
       {
@@ -215,6 +223,15 @@ const devToolbarExtraTabs: ExtraTab[] = IS_DEV_TOOLBAR_ENABLED
         content: (
           <Suspense fallback={null}>
             <ProjectStatusTab />
+          </Suspense>
+        ),
+      },
+      {
+        id: 'holiday-effect',
+        label: 'Seasonal',
+        content: (
+          <Suspense fallback={null}>
+            <HolidayEffectTab />
           </Suspense>
         ),
       },
