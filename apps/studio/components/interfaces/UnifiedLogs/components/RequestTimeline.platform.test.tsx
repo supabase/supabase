@@ -23,12 +23,42 @@ import type { UnifiedLogsQueryRow } from '@/data/logs/unified-logs.utils'
 import { miscKeys } from '@/data/misc/keys'
 import { API_URL } from '@/lib/constants'
 import { TimezoneProvider } from '@/lib/datetime'
+import type { ProfileContextType } from '@/lib/profile'
+import { createMockOrganizationResponse } from '@/tests/helpers'
+import { createMockAuthContext } from '@/tests/lib/auth-helpers'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer } from '@/tests/lib/msw'
+import { mockPermissions } from '@/tests/lib/msw-permissions'
+import { allPermissionsFor } from '@/tests/lib/permissions-fixtures'
 
 type LogsResponse = platformComponents['schemas']['AnalyticsResponse_Output']
+type OrganizationResponse = platformComponents['schemas']['OrganizationResponse_Output']
 
 const requestSchema = z.object({ sql: z.string() })
+
+// The Trace tab's spans endpoint is FGA-guarded. Its grant resolves the project's organization
+// before it can be granted, and the organizations query is profile-gated, so all three have to
+// be in place or the query stays disabled and the tab never leaves its loading state.
+const PROFILE_CONTEXT: ProfileContextType = {
+  profile: {
+    id: 1,
+    auth0_id: 'auth0|test',
+    gotrue_id: 'gotrue-test',
+    username: 'testuser',
+    primary_email: 'test@example.com',
+    first_name: null,
+    last_name: null,
+    mobile: null,
+    is_alpha_user: false,
+    is_sso_user: false,
+    disabled_features: [],
+    free_project_limit: null,
+  },
+  error: null,
+  isLoading: false,
+  isError: false,
+  isSuccess: true,
+}
 
 const RAY_ID = '8f00aa11bb22cc33-IAD'
 
@@ -142,6 +172,15 @@ function renderPanel(
   } = {}
 ) {
   const queries: string[] = []
+  mockPermissions(allPermissionsFor(['default-org']))
+  addAPIMock({
+    method: 'get',
+    path: '/platform/organizations',
+    response: () =>
+      HttpResponse.json<OrganizationResponse[]>([
+        createMockOrganizationResponse({ id: 1, slug: 'default-org' }),
+      ]),
+  })
   addAPIMock({
     method: 'get',
     path: '/platform/projects/:ref',
@@ -207,7 +246,12 @@ function renderPanel(
         </TimezoneProvider>
       </FeaturePreviewContextProvider>
     </FeatureFlagContext.Provider>,
-    { queryClient, initialUrl: '/project/default/logs' }
+    {
+      queryClient,
+      initialUrl: '/project/default/logs',
+      profileContext: PROFILE_CONTEXT,
+      authContext: createMockAuthContext(),
+    }
   )
   return { queries, queryClient }
 }

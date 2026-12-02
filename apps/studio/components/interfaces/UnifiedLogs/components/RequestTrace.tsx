@@ -13,6 +13,7 @@ import { AlertError } from '@/components/ui/AlertError'
 import { unifiedLogRequestTimelineQueryOptions } from '@/data/logs/unified-log-request-timeline-query'
 import { unifiedLogTraceSpansQueryOptions } from '@/data/logs/unified-log-trace-spans-query'
 import { useFormatDateTime } from '@/lib/datetime'
+import { useGrant } from '@/lib/grants'
 
 /**
  * The trace id comes from the request's correlated logs, which the Timeline tab already fetches,
@@ -60,11 +61,12 @@ export function RequestTrace({ row }: { row: ColumnSchema }) {
     row,
     projectRef
   )
+  const spansGrant = useGrant('GET /v2/projects/{ref}/analytics/traces/{trace_id}', { projectRef })
   const { data, error, isLoading, isError } = useQuery(
-    unifiedLogTraceSpansQueryOptions({ projectRef, traceId })
+    unifiedLogTraceSpansQueryOptions({ projectRef, traceId, grant: spansGrant.grant })
   )
 
-  if (isResolving || isLoading) {
+  if (isResolving || spansGrant.status === 'loading' || isLoading) {
     return (
       <div className="flex flex-col gap-3 p-4" aria-label="Loading trace">
         {[0, 1, 2].map((i) => (
@@ -78,6 +80,17 @@ export function RequestTrace({ row }: { row: ColumnSchema }) {
     return (
       <AlertError
         error={resolvingError}
+        subject="Couldn't load the trace"
+        projectRef={projectRef}
+        className="m-4"
+      />
+    )
+  }
+
+  if (spansGrant.status === 'error') {
+    return (
+      <AlertError
+        error={spansGrant.error}
         subject="Couldn't load the trace"
         projectRef={projectRef}
         className="m-4"

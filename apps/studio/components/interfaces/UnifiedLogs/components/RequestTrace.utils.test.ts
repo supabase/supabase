@@ -38,10 +38,10 @@ const span = ({
   },
 })
 
-const response = (
-  spans: UnifiedLogTraceSpansData['data'],
-  partial = true
-): UnifiedLogTraceSpansData => ({ data: spans, meta: { partial } })
+const response = (spans: UnifiedLogTraceSpansData['data']): UnifiedLogTraceSpansData => ({
+  data: spans,
+  meta: { partial: true },
+})
 
 describe('toTraceData', () => {
   test('converts a span to the waterfall shape', () => {
