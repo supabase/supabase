@@ -3937,19 +3937,20 @@ export interface TableUpdatedEvent {
 }
 
 /**
- * User saved changes to an existing row from the Table Editor row side panel. Fires once the
- * update is persisted: edits queued with queue operations enabled, saves from the expanded cell
- * editors and foreign row selections are not counted. Row inserts are tracked by `table_data_added`.
+ * User saved changes to an existing row in the Table Editor, either from the row side panel or by
+ * committing an inline cell edit in the grid. Fires once the update is persisted: edits queued
+ * with queue operations enabled, failed updates, saves from the expanded cell editors and foreign
+ * row selections are not counted. Row inserts are tracked by `table_data_added`.
  *
  * @group Events
- * @source Row side panel (RowEditor) save for an existing row, once the update succeeds
+ * @source Row side panel (RowEditor) save for an existing row, or an inline grid cell edit, once the update succeeds
  * @page /project/{ref}/editor/{id}
  */
 export interface TableEditorRowUpdatedEvent {
   action: 'table_editor_row_updated'
   properties: {
-    /** How the row edit was made */
-    editMethod: 'side_panel'
+    /** How the row edit was made: an inline grid cell edit or the row side panel */
+    editMethod: 'inline_cell' | 'side_panel'
   }
   groups: TelemetryGroups
 }
