@@ -1,4 +1,14 @@
+import { OAuthScope } from '@supabase/shared-types/out/constants'
 import { getMcpClientIconSrc } from 'ui-patterns/McpUrlBuilder'
+
+export const hasDirectDatabaseAccess = (scopes: readonly string[]) =>
+  scopes.includes(OAuthScope.DATABASE_TOKEN_ACCESS_READ) ||
+  scopes.includes(OAuthScope.DATABASE_TOKEN_ACCESS_WRITE)
+
+export function getDatabaseTokenAccess(scopes: readonly string[] | undefined) {
+  if (scopes?.includes(OAuthScope.DATABASE_TOKEN_ACCESS_WRITE)) return 'write'
+  if (scopes?.includes(OAuthScope.DATABASE_TOKEN_ACCESS_READ)) return 'read'
+}
 
 export type TrustedOAuthPartner = {
   /** Substrings matched against the requester name (case-insensitive). */
