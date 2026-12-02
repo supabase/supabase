@@ -219,7 +219,7 @@ function StepContent({
   const trackCopy = useTrackConnectCopy(state)
 
   return (
-    <CopyCallbackContext.Provider value={() => trackCopy()}>
+    <CopyCallbackContext.Provider value={trackCopy}>
       <Suspense fallback={stepContentFallback}>
         <ContentComponent
           state={state}

@@ -27,7 +27,7 @@ export function getConnectCopyProperties(
   }
 
   if (state.mode === 'mcp') {
-    if (!copyType) return undefined
+    if (copyType !== 'Command Line') return undefined
     const client = MCP_CLIENT_DATA.find((item) => item.key === state.mcpClient)
     return {
       connectionTab: 'MCP',
@@ -39,7 +39,12 @@ export function getConnectCopyProperties(
 
   if (state.mode === 'direct') {
     if (!copyType) return undefined
-    return { connectionTab: 'Connection String', connectionType: copyType, source: 'studio' }
+    return {
+      connectionTab: 'Connection String',
+      connectionType: copyType,
+      lang: 'bash',
+      source: 'studio',
+    }
   }
 
   if (state.mode !== 'framework') return undefined
