@@ -180,13 +180,10 @@ describe('OAuthAppsAuthorizedList', () => {
       await userEvent.click(within(sheet).getByRole('button', { name: 'Revoke access' }))
       const dialog = await screen.findByRole('alertdialog', { name: 'Revoke access' })
       expect(dialog).toHaveTextContent(
-        'Revoking access immediately blocks new database connections.'
+        'will lose access for this organization and all its members on its next request.'
       )
-      expect(dialog).toHaveTextContent('Existing connections are queued to close.')
-      expect(dialog).toHaveTextContent(
-        'The app’s role stays in each affected database with login disabled.'
-      )
-      expect(dialog).toHaveTextContent('Objects the app created keep running.')
+      expect(dialog).not.toHaveTextContent('Existing connections are queued to close.')
+      expect(dialog).not.toHaveTextContent('login disabled')
       expect(within(dialog).getByRole('button', { name: 'Revoke' })).toBeEnabled()
     }
   )
