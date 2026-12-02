@@ -20,6 +20,7 @@ export const COLOR_MAP = {
   red: { bar: 'fill-red-800', marker: 'bg-red-800' },
   'dark-red': { bar: 'fill-red-1000', marker: 'bg-red-1000' },
   purple: { bar: 'fill-purple-900', marker: 'bg-purple-900' },
+  lighter: { bar: 'fill-foreground-lighter', marker: 'bg-foreground-lighter' },
   muted: { bar: 'fill-foreground-muted', marker: 'bg-foreground-muted' },
 }
 
@@ -42,6 +43,7 @@ export type AttributeColor =
   | 'dark-yellow'
   | 'dark-green'
   | 'teal'
+  | 'lighter'
   | 'muted'
 
 export interface Attribute {

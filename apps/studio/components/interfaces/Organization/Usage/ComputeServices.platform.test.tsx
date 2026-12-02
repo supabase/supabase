@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { LOCAL_STORAGE_KEYS } from 'common'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -34,11 +35,8 @@ const renderOnPlan = (id: string, props: { isUsageBillingEnabled?: boolean } = {
     { profileContext: COMPUTE_PROFILE_CONTEXT }
   )
 
-const summary = async (name: string) => {
-  const heading = await screen.findByText(`${name} usage`)
-  const block = heading.closest('div')?.parentElement
-  if (!block) throw new Error(`No summary block for ${name}`)
-  return within(block)
+const openDetails = async () => {
+  await userEvent.click(await screen.findByRole('button', { name: /How this is calculated/ }))
 }
 
 const setComputeLimitsMode = (mode: 'alpha' | 'plans') => {
@@ -57,56 +55,65 @@ describe('ComputeServices', () => {
     setComputeLimitsMode('plans')
   })
 
-  it('summarizes the metered quota before the charts', async () => {
+  it('meters vCPU and memory, each against its own allowance', async () => {
     renderOnPlan('pro')
 
     expect(await screen.findByText('Compute usage')).toBeInTheDocument()
-    // Everything that sums to the metered total reads in the unit the quota is set in.
-    expect(await screen.findByText('vCPU-hours per day')).toBeInTheDocument()
-    expect(await screen.findByText('Usage by project')).toBeInTheDocument()
-    expect(await screen.findByText('vCPU-hrs')).toBeInTheDocument()
-
-    // Wall-clock runtime is a different dimension, so it keeps its own unit.
-    expect(await screen.findByText('Running hours by size')).toBeInTheDocument()
+    // The RFC's 500 minutes per cycle, read in vCPU-hours, and the memory that base size has.
+    expect(await screen.findByText(/of 8\.3 vCPU-hrs used/)).toBeInTheDocument()
+    expect(await screen.findByText(/of 16\.7 GB-hrs used/)).toBeInTheDocument()
   })
 
-  it('breaks the allowance down the way the other usage sections do', async () => {
+  it('keeps the arithmetic behind "How this is calculated", closed by default', async () => {
     renderOnPlan('pro')
 
-    const quota = await summary('Compute')
-    expect(quota.getByText('Included in Pro Plan')).toBeInTheDocument()
-    // The RFC's 500 minutes per cycle, read in vCPU-hours, on free and paid alike.
-    expect(quota.getByText('8.3 vCPU-hrs')).toBeInTheDocument()
-    expect(quota.getByText('Used in period')).toBeInTheDocument()
-    expect(quota.getByText('Overage in period')).toBeInTheDocument()
+    await screen.findByText('Compute usage')
+    expect(screen.queryByText('Counted as')).not.toBeInTheDocument()
+
+    await openDetails()
+
+    expect(await screen.findByText('Included in Pro Plan')).toBeInTheDocument()
+    expect(screen.getByText('8.3 vCPU-hrs · 16.7 GB-hrs')).toBeInTheDocument()
+    expect(screen.getByText('Used in period')).toBeInTheDocument()
+    expect(screen.getByText('Runtime in period')).toBeInTheDocument()
+    // Runtime bridged to vCPU-hours by what instances actually averaged, not by their size.
+    expect(screen.getByText('Counted as')).toBeInTheDocument()
+    expect(screen.getByText(/× \d+\.\d\d vCPU average/)).toBeInTheDocument()
   })
 
-  it('reports runtime and GB-hours alongside, neither of which is metered', async () => {
-    renderOnPlan('pro')
-
-    // Runtime is context; memory tracks vCPU at a fixed ratio, so neither can diverge.
-    expect(await screen.findByText('Runtime in period')).toBeInTheDocument()
-    expect(await screen.findByText('GB-hours in period')).toBeInTheDocument()
-  })
-
-  it('flags an exceeded quota as restrictive when the spend cap is on', async () => {
+  it('says when instances resume, and how to change that, when the spend cap is on', async () => {
     // Every plan includes the same 500 minutes, and the stand-in org runs well past it.
     renderOnPlan('free')
 
-    const quota = await summary('Compute')
-    expect(quota.getByText('Exceeded limit')).toHaveClass('text-destructive')
-    const overage = quota.getByText('Overage in period').parentElement
-    expect(within(overage!).queryByText('0 vCPU-hrs')).not.toBeInTheDocument()
+    expect(await screen.findByText('Over your included amount')).toHaveClass('text-destructive')
+    expect(screen.getByText(/^You're .+ over\.$/)).toBeInTheDocument()
+    expect(screen.getByText(/Instances won't resume until/)).toBeInTheDocument()
+
+    const link = screen.getByRole('link', { name: 'Turn off spend cap' })
+    expect(link.getAttribute('href')).toMatch(/\/org\/acme\/billing\?panel=costControl/)
+    expect(screen.queryByText(/Estimated overage so far/)).not.toBeInTheDocument()
   })
 
-  it('flags an exceeded quota as billable overage when usage billing is on', async () => {
+  it('estimates the overage, and opens the breakdown on request, when the spend cap is off', async () => {
     renderOnPlan('pro', { isUsageBillingEnabled: true })
 
-    const quota = await summary('Compute')
-    expect(quota.getByText('Exceeded limit')).toHaveClass('text-warning')
+    expect(await screen.findByText('Over your included amount')).toHaveClass('text-warning')
+    expect(screen.getByText(/^Estimated overage so far: \$\d+\.\d\d\.$/)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Turn off spend cap' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'View breakdown' }))
+
+    expect(await screen.findByText('Estimated overage')).toBeInTheDocument()
+    expect(screen.getByText('Compute over quota')).toBeInTheDocument()
+    // Each line states the rate it applied rather than leaving the reader to infer it.
+    expect(screen.getByText(/vCPU-hrs × \$0\.\d\d/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'See pricing' })).toHaveAttribute(
+      'href',
+      'https://supabase.com/pricing'
+    )
   })
 
-  it('drops the period rows outside the current billing cycle', async () => {
+  it('drops the status and the action outside the current billing cycle', async () => {
     customRender(
       <ComputeServices
         orgSlug="acme"
@@ -116,36 +123,29 @@ describe('ComputeServices', () => {
       { profileContext: COMPUTE_PROFILE_CONTEXT }
     )
 
-    const quota = await summary('Compute')
-    expect(quota.getByText('Included in Pro Plan')).toBeInTheDocument()
-    expect(quota.queryByText('Used in period')).not.toBeInTheDocument()
-    expect(quota.queryByText('Overage in period')).not.toBeInTheDocument()
+    expect(await screen.findByText(/of 8\.3 vCPU-hrs used/)).toBeInTheDocument()
+    expect(screen.queryByText('Over your included amount')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Turn off spend cap' })).not.toBeInTheDocument()
   })
 
-  it('states how much of the reserved vCPU did work', async () => {
+  it('splits running hours into active, waiting and idle, since idle time bills too', async () => {
     renderOnPlan('pro')
 
-    // Totals read as labelled rows rather than a prose subtitle under the heading.
-    expect(await screen.findByText('Active share of reserved')).toBeInTheDocument()
-    expect(await screen.findByText('Total reserved')).toBeInTheDocument()
+    expect(await screen.findByText('Running hours per day')).toBeInTheDocument()
+    expect(screen.getByText(/Idle hours bill like active ones/)).toBeInTheDocument()
+    expect(screen.getByText('Idle share')).toBeInTheDocument()
+    // The total row and the project table column both read in average vCPU.
+    expect(screen.getAllByText('Avg vCPU')).toHaveLength(2)
   })
 
-  it('does not call the reservation and the work inside it both "used"', async () => {
+  it('reads in consumption, with no reserved figure or active-CPU share', async () => {
     renderOnPlan('pro')
 
-    // "Used in period" is the reservation the quota counts; the part of it that did work is
-    // several times smaller, so the two cannot share a word.
-    await screen.findByText('Used in period')
-    expect(screen.queryByText('CPU used')).not.toBeInTheDocument()
-    expect(await screen.findAllByText('Active CPU')).not.toHaveLength(0)
-  })
+    await screen.findByText('Compute usage')
+    await openDetails()
 
-  it('bridges runtime to the metered figure with the instance size that produced it', async () => {
-    renderOnPlan('pro')
-
-    expect(await screen.findByText('Runtime in period')).toBeInTheDocument()
-    expect(await screen.findByText('Counted as')).toBeInTheDocument()
-    expect(await screen.findByText(/× \d+\.\d\d vCPU average/)).toBeInTheDocument()
+    expect(screen.queryByText(/Active CPU/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/reserved/i)).not.toBeInTheDocument()
   })
 
   it('renders running hours by size as labelled meters', async () => {
@@ -191,21 +191,6 @@ describe('ComputeServices', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('prices the overage it reports, and links out for the rest', async () => {
-    renderOnPlan('pro')
-
-    // The quota counts vCPU-hours; the rate card prices the memory pinned to them as well.
-    expect(await screen.findByText('Compute over quota')).toBeInTheDocument()
-    expect(await screen.findByText('Memory over quota')).toBeInTheDocument()
-    expect(await screen.findByText('Estimated overage')).toBeInTheDocument()
-
-    // Each line states the rate it applied rather than leaving the reader to infer it.
-    expect(await screen.findByText(/vCPU-hrs × \$0\.\d\d/)).toBeInTheDocument()
-
-    const pricing = await screen.findByRole('link', { name: 'See pricing' })
-    expect(pricing).toHaveAttribute('href', 'https://supabase.com/pricing')
-  })
-
   it('narrows to a single project and hides the org allowance', async () => {
     customRender(
       <ComputeServices
@@ -236,13 +221,16 @@ describe('ComputeServices in private alpha', () => {
     setComputeLimitsMode('alpha')
   })
 
-  it('labels the allowance as private alpha and drops the overage row', async () => {
+  it('shows usage without an allowance, and nothing to act on', async () => {
     renderOnPlan('pro')
 
-    const quota = await summary('Compute')
-    expect(quota.getByText('Included in Private alpha')).toBeInTheDocument()
-    expect(quota.getByText('Unlimited')).toBeInTheDocument()
-    expect(quota.getByText('Not metered during private alpha')).toBeInTheDocument()
-    expect(quota.queryByText('Overage in period')).not.toBeInTheDocument()
+    expect(await screen.findByText(/^[\d.,]+ vCPU-hrs used$/)).toBeInTheDocument()
+    expect(screen.queryByText('Over your included amount')).not.toBeInTheDocument()
+
+    await openDetails()
+
+    expect(await screen.findByText('Included in Private alpha')).toBeInTheDocument()
+    expect(screen.getByText('Not metered during private alpha')).toBeInTheDocument()
+    expect(screen.queryByText('Estimated overage')).not.toBeInTheDocument()
   })
 })

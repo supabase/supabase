@@ -1,8 +1,9 @@
 import dayjs from 'dayjs'
-import { AlertTriangleIcon, BarChart2Icon } from 'lucide-react'
-import { cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
+import { BarChart2Icon } from 'lucide-react'
+import { cn } from 'ui'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { HourlyUsageSummary } from './HourlyUsageSummary'
 import { SectionContent } from './SectionContent'
 import type { Attribute } from './Usage.constants'
 import { ChartTooltipValueFormatter, ChartYFormatterCompactNumber } from './Usage.utils'
@@ -16,18 +17,17 @@ import {
 import { formatSize } from '@/components/interfaces/Compute/Compute.utils'
 import {
   aggregateUsageBySize,
-  buildComputeBurndown,
   formatComputeHours,
   formatComputeRequests,
   formatDecimal,
   formatGbHours,
   formatPercentage,
   formatVcpuHours,
-  getCpuUtilization,
+  getAverageVcpu,
+  getIdleShare,
   sumBy,
 } from '@/components/interfaces/Compute/ComputeUsage.utils'
 import type {
-  ComputeBurndown,
   ComputeUsageByProject,
   ComputeUsageBySize,
 } from '@/components/interfaces/Compute/ComputeUsage.utils'
@@ -87,70 +87,85 @@ const DimensionRow = ({
 )
 
 /**
- * What the period reported, and what the part past the quota would cost.
+ * The arithmetic behind the summary, kept behind "How this is calculated".
  *
- * Saying usage is "priced per vCPU-hour and GB-hour" without showing either rate leaves the
- * reader to guess the one number they came for. The breakdown also makes the shape of the
- * bill legible: the quota counts vCPU-hours alone, but the rate card prices memory too, so
- * the same overage is billed on both dimensions at a fixed 2 GB per vCPU.
+ * Instances bill for every hour they run, idle or not, but what they consume per hour moves:
+ * each idles at a quarter of its size and bursts up under load. So vCPU-hours is runtime times
+ * the vCPU actually averaged, not times the size, and memory — which keeps a minimum of its own
+ * at idle — is measured and billed separately rather than derived from it.
  */
-const ComputeBillingDimensions = ({
+const ComputeUsageDetails = ({
+  limitsLabel,
+  noLimitLabel,
+  includedVcpuHours,
+  includedGbHours,
   runningHours,
-  reservedVcpuHours,
+  vcpuHours,
   gbHours,
   overage,
 }: {
+  limitsLabel: string
+  noLimitLabel: string
+  includedVcpuHours: number | null
+  includedGbHours: number | null
   runningHours: number
-  reservedVcpuHours: number
+  vcpuHours: number
   gbHours: number
   overage: ComputeOverageEstimate | null
 }) => {
-  // The bridge between runtime and the metered figure. Without it the page shows two
-  // hour-like numbers — 18.6 hrs and 27.5 vCPU-hrs — and nothing that explains the gap,
-  // because the multiplier is the instance size and that appears nowhere near either.
-  const meanVcpu = runningHours > 0 ? reservedVcpuHours / runningHours : 0
+  const averageVcpu = getAverageVcpu(vcpuHours, runningHours)
+  const hasAllowance = includedVcpuHours !== null && includedGbHours !== null
 
   return (
     <div>
+      <DimensionRow
+        label={`Included in ${limitsLabel}`}
+        value={
+          hasAllowance
+            ? `${formatVcpuHours(includedVcpuHours)} · ${formatGbHours(includedGbHours)}`
+            : noLimitLabel
+        }
+      />
+      <DimensionRow
+        label="Used in period"
+        value={`${formatVcpuHours(vcpuHours)} · ${formatGbHours(gbHours)}`}
+      />
       <DimensionRow label="Runtime in period" value={formatComputeHours(runningHours)} />
-      {runningHours > 0 && (
+      {averageVcpu !== null && (
         <DimensionRow
           label="Counted as"
-          // Both operands and the product, to a precision that reconciles. Leaning on the
-          // rounded runtime in the row above would leave a reader multiplying 19 × 1.48 and
-          // landing somewhere other than the figure printed beside it.
-          detail={`${formatBillableHours(runningHours)} hrs × ${meanVcpu.toFixed(2)} vCPU average`}
-          value={`${formatBillableHours(reservedVcpuHours)} vCPU-hrs`}
+          // Both operands and the product, to a precision that reconciles.
+          detail={`${formatBillableHours(runningHours)} hrs × ${averageVcpu.toFixed(2)} vCPU average`}
+          value={`${formatBillableHours(vcpuHours)} vCPU-hrs`}
         />
       )}
-      <DimensionRow
-        label="GB-hours in period"
-        value={formatGbHours(gbHours)}
-        isTotal={overage === null}
-      />
 
+      {overage !== null && overage.vcpu.hours > 0 && (
+        <DimensionRow
+          label="Compute over quota"
+          detail={`${formatBillableHours(overage.vcpu.hours)} vCPU-hrs × ${formatRate(COMPUTE_OVERAGE_RATES.perVcpuHour)}`}
+          value={formatCurrency(overage.vcpu.cost) ?? '—'}
+        />
+      )}
+      {overage !== null && overage.memory.hours > 0 && (
+        <DimensionRow
+          label="Memory over quota"
+          detail={`${formatBillableHours(overage.memory.hours)} GB-hrs × ${formatRate(COMPUTE_OVERAGE_RATES.perGbHour)}`}
+          value={formatCurrency(overage.memory.cost) ?? '—'}
+        />
+      )}
       {overage !== null && (
-        <>
-          <DimensionRow
-            label="Compute over quota"
-            detail={`${formatBillableHours(overage.vcpuHours)} vCPU-hrs × ${formatRate(COMPUTE_OVERAGE_RATES.perVcpuHour)}`}
-            value={formatCurrency(overage.vcpuCost) ?? '—'}
-          />
-          <DimensionRow
-            label="Memory over quota"
-            detail={`${formatBillableHours(overage.gbHours)} GB-hrs × ${formatRate(COMPUTE_OVERAGE_RATES.perGbHour)}`}
-            value={formatCurrency(overage.gbCost) ?? '—'}
-          />
-          <DimensionRow
-            label="Estimated overage"
-            value={formatCurrency(overage.total) ?? '—'}
-            isTotal
-          />
-        </>
+        <DimensionRow
+          label="Estimated overage"
+          value={formatCurrency(overage.total) ?? '—'}
+          isTotal
+        />
       )}
 
-      <p className="pt-1 text-xs text-foreground-lighter">
-        Usage beyond the included quota is priced per vCPU-hour and GB-hour.{' '}
+      <p className="pt-2 text-xs text-foreground-lighter">
+        Instances bill for every hour they run, idle or not. Each idles at a quarter of its size and
+        bursts up under load, so usage reflects what was actually provisioned. vCPU and memory are
+        each measured against their own allowance and priced separately.{' '}
         {COMPUTE_OVERAGE_RATES.isIllustrative && 'Rates shown are experimental and not final. '}
         <InlineLink href="https://supabase.com/pricing">See pricing</InlineLink>
       </p>
@@ -158,9 +173,16 @@ const ComputeBillingDimensions = ({
   )
 }
 
-const VCPU_CHART_ATTRIBUTES: Attribute[] = [
-  { key: 'usedVcpuHours', name: 'Active CPU', color: 'white' },
-  { key: 'idleVcpuHours', name: 'Reserved, idle', color: 'muted' },
+/**
+ * Idle time bills exactly like active time, so this is not a breakdown of the bill. It shows
+ * where running time could be reclaimed: an instance waiting on a database or an LLM call is
+ * doing useful work by proxy, one idle and waiting on nothing is a candidate to stop. The three
+ * states are provisional until the worker lifecycle is settled.
+ */
+const RUNNING_STATE_ATTRIBUTES: Attribute[] = [
+  { key: 'activeHours', name: 'Active', color: 'white' },
+  { key: 'waitingHours', name: 'Waiting', color: 'lighter' },
+  { key: 'idleHours', name: 'Idle', color: 'muted' },
 ]
 
 export interface ComputeServicesProps {
@@ -187,29 +209,28 @@ export const ComputeServices = ({
   const byProject = data?.byProject ?? []
   const bySize = aggregateUsageBySize(data?.instanceRows ?? [])
 
-  // The quota is vCPU-hours, so it is measured against reserved vCPU rather than wall-clock
-  // runtime: a 2 vCPU instance consumes it twice as fast.
-  const quotaBurndown = buildComputeBurndown(
-    points,
-    (point) => point.reservedVcpuHours,
-    limits.vcpuHours,
-    COMPUTE_ALLOWANCE_WARNING_THRESHOLD
-  )
-
   const totalRunningHours = sumBy(points, (point) => point.runningHours)
-  const totalReservedVcpuHours = sumBy(points, (point) => point.reservedVcpuHours)
-  const totalUsedVcpuHours = sumBy(points, (point) => point.usedVcpuHours)
+  const totalIdleHours = sumBy(points, (point) => point.idleHours)
+  const totalVcpuHours = sumBy(points, (point) => point.vcpuHours)
   const totalGbHours = sumBy(points, (point) => point.gbHours)
   const totalRequests = sumBy(points, (point) => point.requests)
-  const cpuUtilization = getCpuUtilization(totalUsedVcpuHours, totalReservedVcpuHours)
-  const hasVcpuUsage = totalReservedVcpuHours > 0
-  const overage = estimateComputeOverage(totalReservedVcpuHours, limits.vcpuHours)
+  const averageVcpu = getAverageVcpu(totalVcpuHours, totalRunningHours)
+  const idleShare = getIdleShare(totalIdleHours, totalRunningHours)
+  const hasRunningTime = totalRunningHours > 0
 
-  const vcpuChartData: DataPoint[] = points.map((point) => ({
+  // vCPU and memory each have their own allowance and rate, so either can be over alone.
+  const overage = estimateComputeOverage(
+    { vcpuHours: totalVcpuHours, gbHours: totalGbHours },
+    { vcpuHours: limits.vcpuHours, gbHours: limits.gbHours }
+  )
+  const isSpendCapEnabled = !(subscription?.usage_billing_enabled ?? false)
+
+  const runningStateChartData: DataPoint[] = points.map((point) => ({
     period_start: point.timestamp,
     periodStartFormatted: dayjs(point.timestamp).format('DD MMM'),
-    usedVcpuHours: Number(point.usedVcpuHours.toFixed(2)),
-    idleVcpuHours: Number(Math.max(0, point.reservedVcpuHours - point.usedVcpuHours).toFixed(2)),
+    activeHours: Number(point.activeHours.toFixed(2)),
+    waitingHours: Number(point.waitingHours.toFixed(2)),
+    idleHours: Number(point.idleHours.toFixed(2)),
   }))
 
   return (
@@ -218,7 +239,7 @@ export const ComputeServices = ({
         section={{
           name: 'Compute',
           description:
-            'Usage across every compute in the organization. The included quota is counted in vCPU-hours, so a larger instance consumes it faster than a smaller one running just as long. Suspended instances accrue nothing.\nUsage beyond the quota is priced per vCPU-hour and GB-hour. Compute is in alpha and these figures are estimates. Nothing here is billed yet.',
+            'Usage across every compute in the organization. Instances bill for every hour they run, idle or not; what they consume each hour depends on how hard they worked. Suspended instances accrue nothing.\nCompute is in alpha and these figures are estimates. Nothing here is billed yet.',
           links: [],
         }}
       >
@@ -229,56 +250,72 @@ export const ComputeServices = ({
         {isSuccess && (
           <>
             {!projectRef && (
-              <div className="space-y-6">
-                <ComputeAllowanceSummary
-                  name="Compute"
-                  burndown={quotaBurndown}
-                  format={formatVcpuHours}
-                  limitsLabel={limitsLabel}
-                  noLimitLabel={noLimitLabel}
-                  isUsageBillingEnabled={subscription?.usage_billing_enabled ?? false}
-                  currentBillingCycleSelected={currentBillingCycleSelected}
-                />
-                <ComputeBillingDimensions
-                  runningHours={totalRunningHours}
-                  reservedVcpuHours={totalReservedVcpuHours}
-                  gbHours={totalGbHours}
-                  overage={overage}
-                />
-              </div>
+              <HourlyUsageSummary
+                product="Compute"
+                stoppedEntity="Instances"
+                metrics={[
+                  { unit: 'vCPU-hrs', used: totalVcpuHours, included: limits.vcpuHours },
+                  { unit: 'GB-hrs', used: totalGbHours, included: limits.gbHours },
+                ]}
+                formatValue={formatDecimal}
+                warningThreshold={COMPUTE_ALLOWANCE_WARNING_THRESHOLD}
+                orgSlug={orgSlug}
+                isSpendCapEnabled={isSpendCapEnabled}
+                isCurrentCycle={currentBillingCycleSelected}
+                cycleEndsAt={
+                  subscription?.current_period_end
+                    ? dayjs.unix(subscription.current_period_end).toDate()
+                    : null
+                }
+                estimatedOverage={overage === null ? null : formatCurrency(overage.total)}
+                details={
+                  <ComputeUsageDetails
+                    limitsLabel={limitsLabel}
+                    noLimitLabel={noLimitLabel}
+                    includedVcpuHours={limits.vcpuHours}
+                    includedGbHours={limits.gbHours}
+                    runningHours={totalRunningHours}
+                    vcpuHours={totalVcpuHours}
+                    gbHours={totalGbHours}
+                    overage={overage}
+                  />
+                }
+              />
             )}
 
             <div className="space-y-2">
-              <p className="text-sm">vCPU-hours per day</p>
+              <p className="text-sm">Running hours per day</p>
+              <p className="text-xs text-foreground-lighter">
+                Idle hours bill like active ones. This shows where running time could be cut.
+              </p>
               <div>
-                <TotalRow label="Total reserved" value={formatVcpuHours(totalReservedVcpuHours)} />
-                <TotalRow label="Active CPU" value={formatVcpuHours(totalUsedVcpuHours)} />
-                {cpuUtilization !== null && (
-                  <TotalRow
-                    label="Active share of reserved"
-                    value={formatPercentage(cpuUtilization)}
-                  />
+                <TotalRow label="Running hours" value={formatComputeHours(totalRunningHours)} />
+                {idleShare !== null && (
+                  <TotalRow label="Idle share" value={formatPercentage(idleShare)} />
+                )}
+                {averageVcpu !== null && (
+                  <TotalRow label="Avg vCPU" value={averageVcpu.toFixed(2)} />
                 )}
               </div>
             </div>
-            {hasVcpuUsage ? (
+            {hasRunningTime && (
               <UsageBarChart
-                name="vCPU-hours"
+                name="Running hours"
                 unit="hours"
-                attributes={VCPU_CHART_ATTRIBUTES}
-                data={vcpuChartData}
+                attributes={RUNNING_STATE_ATTRIBUTES}
+                data={runningStateChartData}
                 yFormatter={(value) => ChartYFormatterCompactNumber(value, 'hours')}
                 tooltipFormatter={(value) => ChartTooltipValueFormatter(value, 'hours')}
               />
-            ) : (
-              <NoComputeUsage />
             )}
+            {!hasRunningTime && <NoComputeUsage />}
 
             <div className="space-y-2">
               <p className="text-sm">Running hours by size</p>
               <TotalRow label="Total running hours" value={formatComputeHours(totalRunningHours)} />
             </div>
-            {bySize.length > 0 ? <ComputeSizeMeters rows={bySize} /> : <NoComputeUsage />}
+            {bySize.length > 0 && <ComputeSizeMeters rows={bySize} />}
+            {bySize.length === 0 && <NoComputeUsage />}
 
             <div className="space-y-2">
               <p className="text-sm">Usage by project</p>
@@ -287,7 +324,8 @@ export const ComputeServices = ({
                 <TotalRow label="Total requests" value={formatComputeRequests(totalRequests)} />
               </div>
             </div>
-            {byProject.length > 0 ? <ComputeProjectTable rows={byProject} /> : <NoComputeUsage />}
+            {byProject.length > 0 && <ComputeProjectTable rows={byProject} />}
+            {byProject.length === 0 && <NoComputeUsage />}
           </>
         )}
       </SectionContent>
@@ -306,98 +344,6 @@ const NoComputeUsage = () => (
     </Panel.Content>
   </Panel>
 )
-
-interface ComputeAllowanceSummaryProps {
-  name: string
-  burndown: ComputeBurndown
-  format: (value: number) => string
-  limitsLabel: string
-  noLimitLabel: string
-  isUsageBillingEnabled: boolean
-  currentBillingCycleSelected: boolean
-}
-
-const ComputeAllowanceSummary = ({
-  name,
-  burndown,
-  format,
-  limitsLabel,
-  noLimitLabel,
-  isUsageBillingEnabled,
-  currentBillingCycleSelected,
-}: ComputeAllowanceSummaryProps) => {
-  const { used, allowance, status } = burndown
-  const isExceeded = status === 'exhausted'
-  const isApproaching = status === 'warning'
-  const isRestricted = isExceeded && !isUsageBillingEnabled
-  const overage = allowance === null ? null : Math.max(0, used - allowance)
-  const shouldShowWarning = currentBillingCycleSelected && (isExceeded || isApproaching)
-
-  return (
-    <div className="space-y-2">
-      <div className="flex items-center space-x-4">
-        <p className="text-sm">{name} usage</p>
-        {shouldShowWarning && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div className="flex items-center space-x-2 cursor-help">
-                <AlertTriangleIcon
-                  size={14}
-                  strokeWidth={2}
-                  className={isRestricted ? 'text-destructive' : 'text-warning'}
-                />
-                <p className={cn('text-sm', isRestricted ? 'text-destructive' : 'text-warning')}>
-                  {isExceeded ? 'Exceeded limit' : 'Approaching limit'}
-                </p>
-              </div>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" className="max-w-72">
-              {isUsageBillingEnabled
-                ? 'Usage beyond the included amount is billed as overage.'
-                : 'Instances stop resuming once the included amount is used. Disable the spend cap to keep them running.'}
-            </TooltipContent>
-          </Tooltip>
-        )}
-      </div>
-
-      {currentBillingCycleSelected && allowance !== null && (
-        <SparkBar
-          type="horizontal"
-          barClass={cn(
-            'bg-foreground-light',
-            isApproaching && !isUsageBillingEnabled && 'bg-warning',
-            isRestricted && 'bg-destructive'
-          )}
-          bgClass="bg-surface-300"
-          value={Math.min(used, allowance)}
-          max={allowance}
-        />
-      )}
-
-      <div>
-        <div className="flex items-center justify-between border-b py-1">
-          <p className="text-xs text-foreground-light">Included in {limitsLabel}</p>
-          <p className="text-xs">{allowance === null ? 'Unlimited' : format(allowance)}</p>
-        </div>
-        {currentBillingCycleSelected && (
-          <div className="flex items-center justify-between py-1">
-            <p className="text-xs text-foreground-light">Used in period</p>
-            <p className="text-xs">{format(used)}</p>
-          </div>
-        )}
-        {currentBillingCycleSelected && overage !== null && (
-          <div className="flex items-center justify-between border-t py-1">
-            <p className="text-xs text-foreground-light">Overage in period</p>
-            <p className="text-xs">{format(overage)}</p>
-          </div>
-        )}
-        {allowance === null && (
-          <p className="pt-1 text-xs text-foreground-lighter">{noLimitLabel}</p>
-        )}
-      </div>
-    </div>
-  )
-}
 
 const ComputeSizeMeters = ({ rows }: { rows: ComputeUsageBySize[] }) => {
   const totalRunningHours = sumBy(rows, (row) => row.runningHours)
@@ -434,10 +380,10 @@ const ComputeProjectTable = ({ rows }: { rows: ComputeUsageByProject[] }) => {
       <div className="grid grid-cols-12 gap-4 py-2 text-xs font-mono uppercase text-foreground-lighter">
         <span className="col-span-5">Project</span>
         <span className="col-span-5 text-right">vCPU-hrs</span>
-        <span className="col-span-2 text-right">Active CPU</span>
+        <span className="col-span-2 text-right">Avg vCPU</span>
       </div>
       {rows.map((row) => {
-        const cpuUtilization = getCpuUtilization(row.usedVcpuHours, row.reservedVcpuHours)
+        const averageVcpu = getAverageVcpu(row.vcpuHours, row.runningHours)
 
         return (
           <div key={row.projectRef} className="grid grid-cols-12 items-center gap-4 py-1.5">
@@ -448,10 +394,10 @@ const ComputeProjectTable = ({ rows }: { rows: ComputeUsageByProject[] }) => {
               </p>
             </div>
             <p className="col-span-5 text-right text-sm tabular-nums text-foreground-light">
-              {formatDecimal(row.reservedVcpuHours)}
+              {formatDecimal(row.vcpuHours)}
             </p>
             <p className="col-span-2 text-right text-sm tabular-nums text-foreground-light">
-              {cpuUtilization === null ? '—' : formatPercentage(cpuUtilization)}
+              {averageVcpu === null ? '—' : averageVcpu.toFixed(2)}
             </p>
           </div>
         )
