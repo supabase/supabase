@@ -1,6 +1,7 @@
 import { getEnableWebhooksSQL } from '@supabase/pg-meta'
 import type { Tables } from 'common/marketplace.types'
 import {
+  BellRingIcon,
   Clock5Icon,
   Code2Icon,
   LayersIcon,
@@ -585,7 +586,7 @@ const SUPABASE_INTEGRATIONS: Array<IntegrationDefinition> = [
     requiredExtensions: ['vault'],
     name: 'OneSignal',
     icon: ({ className, ...props } = {}) => (
-      <BellRing className={cn('inset-0 p-2 text-black w-full h-full', className)} {...props} />
+      <BellRingIcon className={cn('inset-0 p-2 text-black w-full h-full', className)} {...props} />
     ),
     description: 'Send push notifications through OneSignal and Firebase from the push Edge Function',
     docsUrl: 'https://documentation.onesignal.com/docs',
