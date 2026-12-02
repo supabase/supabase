@@ -18,6 +18,10 @@ describe('isPerfRoute', () => {
     '/project/$ref/database/tables',
     '/project/abc123/editor',
     '/project/abc123',
+    // Resolved paths under the `/dashboard` base path
+    '/dashboard/project/abc123',
+    '/dashboard/project/abc123/editor/456',
+    '/dashboard/project/abc123/sql/new',
   ])('treats %s as a perf route', (name) => {
     expect(isPerfRoute(name)).toBe(true)
   })
@@ -30,6 +34,10 @@ describe('isPerfRoute', () => {
     // A shared prefix isn't enough: `editor-foo` is a different route
     '/project/$ref/editor-foo',
     '/project',
+    '/dashboard/project/abc123/storage',
+    '/dashboard/org/my-org',
+    // The prefix only applies to `/dashboard` exactly
+    '/dashboard-foo/project/abc123/editor',
   ])('treats %s as a regular route', (name) => {
     expect(isPerfRoute(name)).toBe(false)
   })

@@ -13,7 +13,9 @@ export const PERF_ROUTE_TRACES_SAMPLE_RATE = 0.2
 
 // Matches the TanStack route ID (`/project/$ref/editor`) the router tracing integration uses as the
 // transaction name, and the resolved path (`/project/abc/editor`) it falls back to before a route matches.
-const PERF_ROUTE_PATTERN = /^\/project\/[^/]+(\/(editor|sql|auth|database)(\/|$)|\/?$)/
+// Studio is served under `/dashboard`, so the fallback path may carry that prefix.
+const PERF_ROUTE_PATTERN =
+  /^(\/dashboard)?\/project\/[^/]+(\/(editor|sql|auth|database)(\/|$)|\/?$)/
 
 export function isPerfRoute(transactionName: string): boolean {
   return PERF_ROUTE_PATTERN.test(transactionName)
