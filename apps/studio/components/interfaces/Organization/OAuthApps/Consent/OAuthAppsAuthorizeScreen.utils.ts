@@ -5,11 +5,6 @@ import { OrgProject } from '@/data/projects/org-projects-infinite-query'
 
 const DATABASE_TOKEN_ACCESS = 'database_token_access'
 
-export function getDatabaseTokenAccess(scopes: readonly string[] | undefined) {
-  if (scopes?.includes(`${DATABASE_TOKEN_ACCESS}:write`)) return 'write'
-  if (scopes?.includes(`${DATABASE_TOKEN_ACCESS}:read`)) return 'read'
-}
-
 export function groupScopesByLevel(scopes: string[]) {
   const read = new Set<string>()
   const write = new Set<string>()

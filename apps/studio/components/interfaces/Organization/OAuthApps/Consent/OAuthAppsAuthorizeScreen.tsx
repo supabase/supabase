@@ -1,3 +1,4 @@
+import { OAuthScope } from '@supabase/shared-types/out/constants'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -5,15 +6,12 @@ import { Button, Checkbox } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
+import { getDatabaseTokenAccess } from '../OAuthApps.utils'
 import { AuthorizeSuccessScreen } from './AuthorizeSuccessScreen'
 import { AuthorizingAsCard } from './AuthorizingAsCard'
 import { DatabaseAccessProjectIssues } from './DatabaseAccessProjectIssues'
 import { NoProjectsNotice } from './NoProjectsNotice'
-import {
-  getDatabaseTokenAccess,
-  getFailedProjects,
-  getPreselectedProjectRefs,
-} from './OAuthAppsAuthorizeScreen.utils'
+import { getFailedProjects, getPreselectedProjectRefs } from './OAuthAppsAuthorizeScreen.utils'
 import { OrganizationSelect } from './OrganizationSelect'
 import { MAX_SELECTED_PROJECTS, ProjectMultiSelect } from './ProjectMultiSelect'
 import { ScopeGroupCard } from './ScopeGroupCard'
@@ -738,7 +736,7 @@ export const OAuthAppsAuthorizeScreen = ({
                           {databaseAccess === 'write' && (
                             <li>Change data and database structure</li>
                           )}
-                          {request.scopes?.includes('database:write') && (
+                          {request.scopes?.includes(OAuthScope.DATABASE_WRITE) && (
                             <li>Run SQL as postgres and reset the database password</li>
                           )}
                         </ul>

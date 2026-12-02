@@ -5,7 +5,6 @@ import {
   getOrganizationProjects,
   type OrgProject,
 } from '@/data/projects/org-projects-infinite-query'
-import { IS_PLATFORM } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
 
 export type OAuthDatabaseAccessProjectsVariables = { slug?: string }
@@ -40,6 +39,5 @@ export const oauthDatabaseAccessProjectsQueryOptions = ({
   queryOptions({
     queryKey: oauthAppsKeys.databaseAccessProjects(slug),
     queryFn: ({ signal }) => getOAuthDatabaseAccessProjects({ slug }, signal),
-    enabled: IS_PLATFORM && typeof slug !== 'undefined',
     retry: false,
   })
