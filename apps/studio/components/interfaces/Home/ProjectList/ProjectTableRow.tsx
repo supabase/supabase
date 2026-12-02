@@ -30,6 +30,7 @@ import type { ResourceWarning } from '@/data/usage/resource-warnings-query'
 import { BASE_PATH } from '@/lib/constants'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { createNavigationHandler } from '@/lib/navigation'
+import { useTrack } from '@/lib/telemetry/track'
 import type { Organization } from '@/types'
 
 export interface ProjectTableRowProps {
@@ -50,6 +51,7 @@ export const ProjectTableRow = ({
   resourceWarnings,
 }: ProjectTableRowProps) => {
   const navigate = useNavigate()
+  const track = useTrack()
   const { name, ref: projectRef } = project
   const projectStatus = inferProjectStatus(project.status)
   const [isCopied, setIsCopied] = useState(false)
@@ -70,6 +72,7 @@ export const ProjectTableRow = ({
     copyToClipboard(projectRef)
     setIsCopied(true)
     toast.success('Copied project ID to clipboard')
+    track('org_project_card_action_clicked', { action: 'copy_id', viewMode: 'table' })
     setTimeout(() => setIsCopied(false), 2000)
   }
 
@@ -190,6 +193,10 @@ export const ProjectTableRow = ({
                   className="gap-x-2"
                   onClick={(e) => {
                     e.stopPropagation()
+                    track('org_project_card_action_clicked', {
+                      action: 'settings',
+                      viewMode: 'table',
+                    })
                     navigate({
                       to: '/project/$ref/settings/general',
                       params: { ref: projectRef },
