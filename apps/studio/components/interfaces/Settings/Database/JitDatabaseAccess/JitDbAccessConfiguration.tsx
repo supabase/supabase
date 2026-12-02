@@ -60,7 +60,7 @@ export const JitDbAccessConfiguration = () => {
       !isLoadingAppPermissions &&
       Boolean(organization?.slug && ref),
   })
-  const apps = IS_PLATFORM ? (appsQuery.data ?? []) : []
+  const apps = appsQuery.data ?? []
   const isCheckingApps =
     IS_PLATFORM &&
     (isLoadingAppPermissions || (canReadApps && (appsQuery.isPending || appsQuery.isFetching)))

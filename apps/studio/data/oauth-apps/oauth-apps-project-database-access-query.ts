@@ -10,72 +10,56 @@ import type { StudioError } from '@/lib/errors/studio-errors'
 export type OAuthProjectDatabaseAccessVariables = { slug?: string; projectRef?: string }
 export type OAuthProjectDatabaseAccessError = StudioError
 
+function getNextCursor(next: string | null | undefined) {
+  if (!next) return undefined
+  return new URL(next, 'http://localhost').searchParams.get('page[after]') ?? undefined
+}
+
+async function fetchAllPages<T>(
+  fetchPage: (cursor?: string) => Promise<{ data: T[]; links: { next?: string | null } }>
+) {
+  const items: T[] = []
+  let cursor: string | undefined
+  do {
+    const page = await fetchPage(cursor)
+    items.push(...page.data)
+    cursor = getNextCursor(page.links.next)
+  } while (cursor)
+  return items
+}
+
 async function getOAuthProjectDatabaseAccess(
   { slug, projectRef }: OAuthProjectDatabaseAccessVariables,
   signal?: AbortSignal
 ) {
   if (!slug || !projectRef) throw new Error('Organization slug and project reference are required')
-  const apps = new Map<
-    string,
-    { id: string; name: string; icon: string | null; access: 'read' | 'write' }
-  >()
-  let cursor: string | undefined
-  do {
-    const approvals = await getOAuthApprovals({ slug, cursor }, signal)
-    for (const approval of approvals.data) {
-      const orgGrant = approval.attributes.org_grant
-      if (!getOAuthDatabaseTokenAccess(orgGrant?.approved_scopes) || !orgGrant) continue
-      let hasMatchedGrant = false
-      let grantCursor: string | undefined
-      do {
-        const grants = await getOAuthAppMemberGrants(
-          {
-            slug,
-            appId: approval.id,
-            cursor: grantCursor,
-          },
-          signal
-        )
-        for (const { id, attributes } of grants.data) {
-          if (id !== orgGrant.grant_id || attributes.kind !== 'organization_bound') continue
-          const approvedScopes = attributes.approved_scopes
-          if (
-            getOAuthDatabaseTokenAccess(approvedScopes) !==
-            getOAuthDatabaseTokenAccess(orgGrant.approved_scopes)
-          ) {
-            throw new Error('App access changed while loading. Retry to check the current grants.')
-          }
-          hasMatchedGrant = true
-          if (
-            attributes.projects !== null &&
-            !attributes.projects.some(({ ref }) => ref === projectRef)
-          )
-            continue
-          const access = getOAuthDatabaseTokenAccess(attributes.approved_scopes)
-          if (!access) continue
-          const previous = apps.get(approval.id)
-          apps.set(approval.id, {
-            id: approval.id,
-            ...approval.attributes.app,
-            access: previous?.access === 'write' ? 'write' : access,
-          })
-        }
-        grantCursor = grants.links.next
-          ? (new URL(grants.links.next, 'http://localhost').searchParams.get('page[after]') ??
-            undefined)
-          : undefined
-      } while (grantCursor)
-      if (!hasMatchedGrant)
-        throw new Error(
-          'Could not verify an app’s project access. Retry to check the current grants.'
-        )
+  const apps: { id: string; name: string; icon: string | null; access: 'read' | 'write' }[] = []
+
+  for (const approval of await fetchAllPages((cursor) => getOAuthApprovals({ slug, cursor }, signal))) {
+    const orgGrant = approval.attributes.org_grant
+    const access = getOAuthDatabaseTokenAccess(orgGrant?.approved_scopes)
+    if (!orgGrant || !access) continue
+
+    let hasMatchedGrant = false
+    for (const { id, attributes } of await fetchAllPages((cursor) =>
+      getOAuthAppMemberGrants({ slug, appId: approval.id, cursor }, signal)
+    )) {
+      if (id !== orgGrant.grant_id || attributes.kind !== 'organization_bound') continue
+      if (getOAuthDatabaseTokenAccess(attributes.approved_scopes) !== access) {
+        throw new Error('App access changed while loading. Retry to check the current grants.')
+      }
+      hasMatchedGrant = true
+      const coversProject =
+        attributes.projects === null || attributes.projects.some(({ ref }) => ref === projectRef)
+      if (coversProject) apps.push({ id: approval.id, ...approval.attributes.app, access })
     }
-    cursor = approvals.links.next
-      ? (new URL(approvals.links.next, 'http://localhost').searchParams.get('page[after]') ??
-        undefined)
-      : undefined
-  } while (cursor)
-  return [...apps.values()]
+
+    if (!hasMatchedGrant) {
+      throw new Error('Could not verify an app’s project access. Retry to check the current grants.')
+    }
+  }
+
+  return apps
 }
 
 export type OAuthProjectDatabaseAccessData = Awaited<
