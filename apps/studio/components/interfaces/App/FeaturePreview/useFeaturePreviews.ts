@@ -151,7 +151,7 @@ export const useFeaturePreviews = (): FeaturePreview[] => {
         category: 'storage',
         discussionsUrl: undefined,
         isNew: true,
-        isPlatformOnly: true,
+        isPlatformOnly: false,
         isDefaultOptIn: true,
         enabled: isStorageVersioningEnabled,
         getRoute: (ref?: string) => `/project/${ref}/storage/files`,
