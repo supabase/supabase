@@ -248,6 +248,19 @@ describe('Direct database access in OAuth app settings', () => {
     expect(status).toBeEmptyDOMElement()
   })
 
+  test('scrolls to the direct database access field from the member authorization hint', async () => {
+    const scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView')
+    await renderApp({ isTrustedPartner: true })
+    await chooseAccess('Direct database access', 'Read only')
+
+    const approval = within(screen.getByRole('group', { name: 'Who approves access?' }))
+    scrollIntoView.mockClear()
+    fireEvent.click(approval.getByRole('button', { name: 'direct database access' }))
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById('direct-database-access'))
+  })
+
   test('keeps direct database access unavailable for a member-bound app', async () => {
     await renderApp({
       app: { ...savedApp, grant_kind: 'member_bound', scopes: [OAuthScope.DATABASE_READ] },

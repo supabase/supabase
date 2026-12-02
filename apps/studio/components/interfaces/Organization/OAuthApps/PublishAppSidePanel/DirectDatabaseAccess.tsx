@@ -5,6 +5,8 @@ import { AccessLevelDropdown, type AccessLevel } from './AccessLevelDropdown'
 
 const accessLevels: AccessLevel[] = ['No access', 'Read only', 'Read and write']
 
+export const DIRECT_DATABASE_ACCESS_ID = 'direct-database-access'
+
 export const hasDirectDatabaseAccess = (scopes: readonly string[]) =>
   scopes.includes(OAuthScope.DATABASE_TOKEN_ACCESS_READ) ||
   scopes.includes(OAuthScope.DATABASE_TOKEN_ACCESS_WRITE)
@@ -52,7 +54,10 @@ export function DirectDatabaseAccess({
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_10rem] items-start gap-3 p-4">
+    <div
+      id={DIRECT_DATABASE_ACCESS_ID}
+      className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_10rem] items-start gap-3 p-4"
+    >
       <div className="flex min-w-0 flex-col">
         <p className="text-sm font-medium text-foreground">Direct database access</p>
         <p className="text-sm text-foreground-lighter">{description}</p>

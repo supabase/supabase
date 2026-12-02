@@ -1,5 +1,5 @@
 import { ChevronDownIcon, ScaleIcon } from 'lucide-react'
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Control, useWatch } from 'react-hook-form'
 import { Badge, Card, cn, FormField, RadioGroupStacked, RadioGroupStackedItem } from 'ui'
 
@@ -10,8 +10,10 @@ import {
   getAllProjectsRowLabel,
   getResultingGrantDescription,
 } from './Authorization.utils'
+import { DIRECT_DATABASE_ACCESS_ID } from './DirectDatabaseAccess'
 import { FormSchemaWithOAuthAppScopedGrants } from './PublishAppSidePanel.utils'
 import { INTERSTITIAL_WIDTH_CLASS } from '@/components/layouts/InterstitialLayout'
+import { InlineLinkClassName } from '@/components/ui/InlineLink'
 
 const APPROVER_OPTIONS = {
   looser: {
@@ -105,7 +107,7 @@ interface PermanentChoiceFieldProps {
   /** The value currently persisted on the app, or undefined for an app that has never been saved. */
   savedValue?: string
   onChange: (value: string) => void
-  stricterDisabledReason?: string
+  stricterDisabledReason?: ReactNode
 }
 
 const PermanentChoiceField = ({
@@ -329,9 +331,24 @@ export const AuthorizationSection = ({
           <PermanentChoiceField
             legend="Who approves access?"
             stricterDisabledReason={
-              hasDirectDatabaseAccess
-                ? 'Remove direct database access before switching to member authorization.'
-                : undefined
+              hasDirectDatabaseAccess ? (
+                <>
+                  Remove{' '}
+                  <button
+                    type="button"
+                    tabIndex={0}
+                    className={InlineLinkClassName}
+                    onClick={() =>
+                      document
+                        .getElementById(DIRECT_DATABASE_ACCESS_ID)
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                    }
+                  >
+                    direct database access
+                  </button>{' '}
+                  before switching to member authorization.
+                </>
+              ) : undefined
             }
             looser={APPROVER_OPTIONS.looser}
             stricter={APPROVER_OPTIONS.stricter}
