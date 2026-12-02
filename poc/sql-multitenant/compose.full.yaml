@@ -32,6 +32,12 @@ services:
       - max_replication_slots=10
       - -c
       - max_wal_senders=10
+    healthcheck:
+      test: ["CMD-SHELL", "psql -U supabase_admin -d postgres -tAc 'SELECT 1' >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
 
   postgres-b:
     environment:
@@ -64,6 +70,12 @@ services:
       - max_replication_slots=10
       - -c
       - max_wal_senders=10
+    healthcheck:
+      test: ["CMD-SHELL", "psql -U supabase_admin -d postgres -tAc 'SELECT 1' >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
 
   supavisor:
     environment:
@@ -467,7 +479,7 @@ services:
       PGRST_DB_EXTRA_SEARCH_PATH: public
       DEFAULT_ORGANIZATION_NAME: Local projects
       DEFAULT_PROJECT_NAME: Project A
-      SUPABASE_URL: http://api-gw:8000
+      SUPABASE_URL: http://poc-a.localhost:8000
       SUPABASE_PUBLIC_URL: http://poc-a.localhost:${API_GW_PORT}
       SUPABASE_ANON_KEY: ${TENANT_A_ANON_KEY}
       SUPABASE_SERVICE_KEY: ${TENANT_A_SERVICE_ROLE_KEY}
@@ -505,7 +517,7 @@ services:
       PGRST_DB_EXTRA_SEARCH_PATH: public
       DEFAULT_ORGANIZATION_NAME: Local projects
       DEFAULT_PROJECT_NAME: Project B
-      SUPABASE_URL: http://api-gw:8000
+      SUPABASE_URL: http://poc-b.localhost:8000
       SUPABASE_PUBLIC_URL: http://poc-b.localhost:${API_GW_PORT}
       SUPABASE_ANON_KEY: ${TENANT_B_ANON_KEY}
       SUPABASE_SERVICE_KEY: ${TENANT_B_SERVICE_ROLE_KEY}
@@ -544,14 +556,16 @@ services:
     ports:
       - "127.0.0.1:${API_GW_PORT:-18000}:8000"
     volumes:
-      - ./envoy/multitenant.yaml:/etc/envoy/envoy.yaml:ro
+      - ./envoy/rendered/multitenant.yaml:/etc/envoy/envoy.yaml:ro
     command: ["-c", "/etc/envoy/envoy.yaml", "--log-level", "warning"]
     healthcheck:
       test: ["CMD-SHELL", "timeout 1 bash -c '</dev/tcp/127.0.0.1/8000'"]
       interval: 5s
       timeout: 5s
       retries: 10
-    networks: [poc]
+    networks:
+      poc:
+        aliases: [poc-a.localhost, poc-b.localhost]
 
 volumes:
   control-data:

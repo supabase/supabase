@@ -71,11 +71,13 @@ case "${1:-help}" in
     compose config --quiet
     compose up -d --wait metadata-db control-db postgres-a postgres-b supavisor realtime rustfs imgproxy
     POC_STACK=full python3 scripts/ensure_bucket.py
+    POC_STACK=full python3 scripts/render_envoy.py
     compose up -d --wait auth-a auth-b rest-a rest-b storage meta-a meta-b functions-a functions-b studio-a studio-b api-gw test-client
     POC_STACK=full python3 scripts/register_tenants.py --repeat
     POC_STACK=full python3 scripts/register_storage_tenants.py --repeat
     POC_STACK=full python3 scripts/register_realtime_tenants.py --repeat
     POC_STACK=full python3 scripts/prepare_test_fixtures.py
+    POC_STACK=full python3 scripts/ensure_storage_access.py
     echo "PASS: Project A and B services are running"
     echo "Project A API: http://poc-a.localhost:18000"
     echo "Project B API: http://poc-b.localhost:18000"
@@ -90,6 +92,7 @@ case "${1:-help}" in
     POC_STACK=full python3 scripts/register_storage_tenants.py --repeat
     POC_STACK=full python3 scripts/register_realtime_tenants.py --repeat
     POC_STACK=full python3 scripts/prepare_test_fixtures.py
+    POC_STACK=full python3 scripts/ensure_storage_access.py
     POC_STACK=full python3 scripts/verify.py
     node scripts/verify_services.mjs --phase all
     compose restart --timeout 30 postgres-a postgres-b

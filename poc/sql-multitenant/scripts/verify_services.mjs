@@ -382,6 +382,171 @@ async function verifyStorageAndFunctions() {
   pass('Storage/RustFS uploads, project prefixes, transformed images, trusted host routing, Edge Functions, and private Studio/meta routes work')
 }
 
+// Storage answers a denied object read with HTTP 400 / NoSuchKey, the same as a missing object,
+// so denied and missing objects are indistinguishable to the caller. Measured against poc-a.
+const DENIED_STATUS = 400
+
+function storageAs(tenant, token) {
+  return createClient(tenant.base, tenant.anonKey, {
+    global: { headers: { authorization: `Bearer ${token}` } },
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  })
+}
+
+// Raw HTTP status, so the check can assert the exact code instead of any error.
+async function objectStatus(tenant, bucket, path, token) {
+  const response = await fetch(`${tenant.base}/storage/v1/object/${bucket}/${path}`, {
+    headers: { apikey: tenant.anonKey, authorization: `Bearer ${token}` },
+  })
+  await response.body?.cancel()
+  return response.status
+}
+
+// A real Auth user in the same project with no row in storage_bucket_members.
+async function createOutsider(tenant) {
+  const email = `outsider-${randomBytes(3).toString('hex')}@example.test`
+  const password = `Out-${randomBytes(12).toString('hex')}!aA1`
+  const { data, error } = await adminFor(tenant).auth.admin.createUser({ email, password, email_confirm: true })
+  assert(!error && data?.user?.id, `${tenant.id} could not create outsider user: ${error?.message}`)
+  users.push({ tenant, id: data.user.id })
+  const { data: login, error: loginError } = await clientFor(tenant).auth.signInWithPassword({ email, password })
+  assert(!loginError && login?.session?.access_token, `${tenant.id} outsider login failed: ${loginError?.message}`)
+  return { email, token: login.session.access_token }
+}
+
+// A member with the 'viewer' role (membership created by ensure_storage_access.py): may read, may not write or delete.
+async function verifyStorageViewerRole() {
+  const bucket = 'tenant-a-files'
+  const viewerEmail = 'viewer-a@example.test'
+  const viewerPassword = env.TENANT_A_VIEWER_PASSWORD
+  assert(viewerPassword, 'Viewer password is missing; run scripts/ensure_storage_access.py')
+
+  const { data: login, error: loginError } = await clientFor(A).auth.signInWithPassword({ email: viewerEmail, password: viewerPassword })
+  assert(!loginError && login?.session?.access_token, `A viewer login failed: ${loginError?.message}`)
+  const storage = storageAs(A, login.session.access_token)
+
+  // The owner's object is the one the viewer must be able to read.
+  const path = `viewer-target-${randomBytes(3).toString('hex')}.txt`
+  await adminFor(A).storage.from(bucket).upload(path, Buffer.from('for viewers'), { contentType: 'text/plain' })
+  temporaryObjects.push({ tenant: A, bucket, path })
+
+  const { data: downloaded, error: readError } = await storage.storage.from(bucket).download(path)
+  assert(!readError && downloaded, `A viewer could not read ${bucket}: ${readError?.message}`)
+
+  const { error: uploadError } = await storage.storage.from(bucket)
+    .upload(`viewer-write-${randomBytes(3).toString('hex')}.txt`, Buffer.from('x'))
+  assert(uploadError, `A viewer uploaded to ${bucket}, but the role is read-only`)
+
+  const { data: removed } = await storage.storage.from(bucket).remove([path])
+  assert(!removed?.length, `A viewer deleted an object in ${bucket}, but the role is read-only`)
+
+  pass('Viewer members read their bucket but cannot upload or delete')
+}
+
+async function verifyStorageUserAccess() {
+  const tokensByTenant = new Map()
+  const ownerA = { email: 'owner-a@example.test', bucket: 'tenant-a-files' }
+  const ownerB = { email: 'owner-b@example.test', bucket: 'tenant-b-files' }
+  const password = env.TENANT_A_STORAGE_USER_PASSWORD
+  const passwordB = env.TENANT_B_STORAGE_USER_PASSWORD
+  assert(password && passwordB, 'Storage user passwords are missing; run scripts/ensure_storage_access.py')
+
+  const uploaded = []
+  for (const [tenant, owner, pwd] of [[A, ownerA, password], [B, ownerB, passwordB]]) {
+    const client = clientFor(tenant)
+    const { data: login, error: loginError } = await client.auth.signInWithPassword({ email: owner.email, password: pwd })
+    assert(!loginError && login?.session?.access_token, `${tenant.id} owner login failed: ${loginError?.message}`)
+    const token = login.session.access_token
+    tokensByTenant.set(tenant.id, token)
+
+    const path = `download-${randomBytes(3).toString('hex')}.txt`
+    const content = Buffer.from(`file for ${owner.bucket}`)
+    await adminFor(tenant).storage.from(owner.bucket).upload(path, content, { contentType: 'text/plain' })
+    temporaryObjects.push({ tenant, bucket: owner.bucket, path })
+
+    const userStorage = createClient(tenant.base, tenant.anonKey, {
+      global: { headers: { authorization: `Bearer ${token}` } },
+      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+    })
+    clients.add(userStorage)
+
+    const { data: downloaded, error: downloadError } = await userStorage.storage.from(owner.bucket).download(path)
+    assert(!downloadError && downloaded, `${tenant.id} owner could not download its own file: ${downloadError?.message}`)
+    assert(Buffer.from(await downloaded.arrayBuffer()).equals(content), `${tenant.id} owner downloaded wrong bytes`)
+
+    const { data: listed } = await userStorage.storage.from(owner.bucket).list('')
+    assert(listed?.some((item) => item.name === path), `${tenant.id} owner cannot list its bucket`)
+
+    uploaded.push({ tenant, bucket: owner.bucket, path, content })
+  }
+  pass('Storage users download their own bucket with a JWT')
+
+  // Cross-project: a JWT issued by project A must not read objects stored in project B, and vice versa.
+  for (const target of uploaded) {
+    const foreignTenant = target.tenant === A ? B : A
+    const foreignToken = tokensByTenant.get(foreignTenant.id)
+    const crossStatus = await objectStatus(target.tenant, target.bucket, target.path, foreignToken)
+    assert(crossStatus === DENIED_STATUS,
+      `${foreignTenant.id} token read ${target.tenant.id} object ${target.bucket}/${target.path} (expected HTTP ${DENIED_STATUS}, got ${crossStatus})`)
+  }
+  pass('JWTs from one project are denied the objects of the other project')
+
+  for (const tenant of [A, B]) {
+    const owner = tenant === A ? ownerA : ownerB
+    const ownerToken = tokensByTenant.get(tenant.id)
+    const ownerStorage = storageAs(tenant, ownerToken)
+    const admin = adminFor(tenant)
+
+    // A bucket in the same project that the owner is not a member of.
+    const secretBucket = `secret-${tenant.id}-${randomBytes(3).toString('hex')}`
+    await ensureBucket(admin, secretBucket, false)
+    temporaryBuckets.push({ tenant, name: secretBucket })
+    await upload(admin, tenant, secretBucket, 'secret.txt', Buffer.from('secret'))
+    temporaryObjects.push({ tenant, bucket: secretBucket, path: 'secret.txt' })
+    const foreignStatus = await objectStatus(tenant, secretBucket, 'secret.txt', ownerToken)
+    assert(foreignStatus === DENIED_STATUS,
+      `${tenant.id} owner read a bucket it is not a member of (expected HTTP ${DENIED_STATUS}, got ${foreignStatus})`)
+
+    // Owner writes with its own JWT (editor role).
+    const ownPath = `owner-upload-${randomBytes(3).toString('hex')}.txt`
+    const ownContent = Buffer.from(`uploaded by the owner of ${tenant.id}`)
+    const { error: ownUploadError } = await ownerStorage.storage.from(owner.bucket)
+      .upload(ownPath, ownContent, { contentType: 'text/plain' })
+    assert(!ownUploadError, `${tenant.id} owner could not upload with its JWT: ${ownUploadError?.message}`)
+    temporaryObjects.push({ tenant, bucket: owner.bucket, path: ownPath })
+
+    // Second user in the same project, authenticated but without membership. Reads an object that exists,
+    // so the 400 can only come from the policy, not from a missing key.
+    const outsider = await createOutsider(tenant)
+    const outsiderRead = await objectStatus(tenant, owner.bucket, ownPath, outsider.token)
+    assert(outsiderRead === DENIED_STATUS,
+      `${tenant.id} non-member read ${owner.bucket}/${ownPath} (expected HTTP ${DENIED_STATUS}, got ${outsiderRead})`)
+    const { error: outsiderUpload } = await storageAs(tenant, outsider.token).storage
+      .from(owner.bucket).upload(`outsider-${randomBytes(3).toString('hex')}.txt`, Buffer.from('x'))
+    assert(outsiderUpload, `${tenant.id} non-member uploaded to ${owner.bucket}`)
+
+    // Anon (apikey only, no user session) cannot read a private object.
+    const anonRead = await objectStatus(tenant, owner.bucket, ownPath, tenant.anonKey)
+    assert(anonRead === DENIED_STATUS, `${tenant.id} anon read a private object (expected HTTP ${DENIED_STATUS}, got ${anonRead})`)
+
+    // Signed URL: works within its lifetime, fails after it expires.
+    const { data: signed, error: signError } = await ownerStorage.storage.from(owner.bucket).createSignedUrl(ownPath, 60)
+    assert(!signError && signed?.signedUrl, `${tenant.id} could not create a signed URL: ${signError?.message}`)
+    const signedRes = await fetch(signed.signedUrl)
+    assert(signedRes.ok && (await signedRes.text()) === ownContent.toString(),
+      `${tenant.id} signed URL did not return the object (HTTP ${signedRes.status})`)
+
+    const { data: short, error: shortError } = await ownerStorage.storage.from(owner.bucket).createSignedUrl(ownPath, 1)
+    assert(!shortError && short?.signedUrl, `${tenant.id} could not create a short-lived signed URL`)
+    await new Promise((resolve) => setTimeout(resolve, 2000))
+    const expiredRes = await fetch(short.signedUrl)
+    await expiredRes.body?.cancel()
+    assert(expiredRes.status === DENIED_STATUS,
+      `${tenant.id} expired signed URL did not return HTTP ${DENIED_STATUS} (got ${expiredRes.status})`)
+  }
+  pass('Owners upload with their JWT; non-members, anon, and expired signed URLs are denied')
+}
+
 async function verifyPersistence() {
   for (const tenant of [A, B]) {
     const { data, error } = await clientFor(tenant)
@@ -448,6 +613,8 @@ try {
     await verifyAuthAndRls()
     await verifyRealtime()
     await verifyStorageAndFunctions()
+    await verifyStorageUserAccess()
+    await verifyStorageViewerRole()
     await verifyPersistence()
   }
 } catch (error) {

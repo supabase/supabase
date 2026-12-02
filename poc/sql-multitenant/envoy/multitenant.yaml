@@ -30,6 +30,7 @@ static_resources:
                     - name: project_a
                       domains:
                         - "poc-a.localhost:18000"
+                        - "poc-a.localhost:8000"
                       cors: &cors
                         allow_origin_string_match:
                           - safe_regex:
@@ -38,6 +39,10 @@ static_resources:
                         allow_headers: "authorization,apikey,content-type,x-client-info,x-supabase-api-version,x-upsert"
                         expose_headers: "content-range,location,range,server-timing"
                         max_age: "3600"
+                      typed_per_filter_config:
+                        envoy.filters.http.jwt_authn:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.PerRouteConfig
+                          requirement_name: tenant_a
                       request_headers_to_add: &trusted_tenant_headers
                         - header:
                             key: x-forwarded-host
@@ -114,7 +119,12 @@ static_resources:
                     - name: project_b
                       domains:
                         - "poc-b.localhost:18000"
+                        - "poc-b.localhost:8000"
                       cors: *cors
+                      typed_per_filter_config:
+                        envoy.filters.http.jwt_authn:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.PerRouteConfig
+                          requirement_name: tenant_b
                       request_headers_to_add: *trusted_tenant_headers
                       routes:
                         - name: project_b_auth
@@ -184,6 +194,27 @@ static_resources:
                   - name: envoy.filters.http.cors
                     typed_config:
                       "@type": type.googleapis.com/envoy.extensions.filters.http.cors.v3.Cors
+                  - name: envoy.filters.http.jwt_authn
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.JwtAuthentication
+                      providers:
+                        tenant_a_apikey:
+                          from_headers:
+                            - name: apikey
+                          forward: false
+                          local_jwks:
+                            inline_string: '__TENANT_A_JWKS__'
+                        tenant_b_apikey:
+                          from_headers:
+                            - name: apikey
+                          forward: false
+                          local_jwks:
+                            inline_string: '__TENANT_B_JWKS__'
+                      requirement_map:
+                        tenant_a:
+                          provider_name: tenant_a_apikey
+                        tenant_b:
+                          provider_name: tenant_b_apikey
                   - name: envoy.filters.http.router
                     typed_config:
                       "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router

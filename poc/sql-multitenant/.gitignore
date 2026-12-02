@@ -1,4 +1,5 @@
 .env
 .env.dev
+envoy/rendered/
 __pycache__/
 node_modules/
