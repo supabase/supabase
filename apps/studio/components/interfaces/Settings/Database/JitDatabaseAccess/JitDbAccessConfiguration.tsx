@@ -1,5 +1,4 @@
-import { PermissionAction, SupportCategories } from '@supabase/shared-types/out/constants'
-import { useQuery } from '@tanstack/react-query'
+import { SupportCategories } from '@supabase/shared-types/out/constants'
 import { useParams } from 'common'
 import { Loader2Icon } from 'lucide-react'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
@@ -19,6 +18,7 @@ import { JitDbAccessDeleteDialog } from './JitDbAccessDeleteDialog'
 import { JitDbAccessRuleSheet } from './JitDbAccessRuleSheet'
 import { JitDbAccessRulesTable } from './JitDbAccessRulesTable'
 import { JitDbAccessToggleDialog } from './JitDbAccessToggleDialog'
+import { useAuthorizedAppsReview } from './useAuthorizedAppsReview'
 import { SSLEnforcementConfirmDialog } from '@/components/interfaces/Settings/Database/SSLEnforcementConfirmDialog'
 import { getServiceVersionsPath } from '@/components/interfaces/Settings/General/ServiceVersions/ServiceVersions.utils'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
@@ -31,11 +31,9 @@ import { useJitDbAccessMembersQuery } from '@/data/jit-db-access/jit-db-access-m
 import { useJitDbAccessQuery } from '@/data/jit-db-access/jit-db-access-query'
 import { useJitDbAccessRevokeMutation } from '@/data/jit-db-access/jit-db-access-revoke-mutation'
 import { useJitDbAccessUpdateMutation } from '@/data/jit-db-access/jit-db-access-update-mutation'
-import { oauthProjectDatabaseAccessQueryOptions } from '@/data/oauth-apps/oauth-apps-project-database-access-query'
 import { useOrganizationMembersQuery } from '@/data/organizations/organization-members-query'
 import { useProjectMembersQuery } from '@/data/projects/project-members-query'
 import { useSSLEnforcementUpdateMutation } from '@/data/ssl-enforcement/ssl-enforcement-update-mutation'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -47,24 +45,19 @@ export const JitDbAccessConfiguration = () => {
   const { data: organization } = useSelectedOrganizationQuery()
   const parentProjectRef = project?.parent_project_ref
 
-  const { can: canReadApps, isLoading: isLoadingAppPermissions } = useAsyncCheckPermissions(
-    PermissionAction.READ,
-    'approved_oauth_apps'
-  )
-  const appsQuery = useQuery({
-    ...oauthProjectDatabaseAccessQueryOptions({ slug: organization?.slug, projectRef: ref }),
-    enabled:
-      IS_PLATFORM &&
-      !parentProjectRef &&
-      canReadApps &&
-      !isLoadingAppPermissions &&
-      Boolean(organization?.slug && ref),
+  const {
+    apps,
+    error: appsError,
+    isError: isErrorApps,
+    canReadApps,
+    isCheckingApps,
+    cannotVerifyApps,
+    retry: retryApps,
+  } = useAuthorizedAppsReview({
+    slug: organization?.slug,
+    projectRef: ref,
+    parentProjectRef,
   })
-  const apps = appsQuery.data ?? []
-  const isCheckingApps =
-    IS_PLATFORM &&
-    (isLoadingAppPermissions || (canReadApps && (appsQuery.isPending || appsQuery.isFetching)))
-  const cannotVerifyApps = IS_PLATFORM && (!canReadApps || isCheckingApps || appsQuery.isError)
 
   const [enabled, setEnabled] = useState(false)
   const [, setShowCreateRuleSheet] = useQueryState('jit_new', parseAsBoolean.withDefault(false))
@@ -78,8 +71,6 @@ export const JitDbAccessConfiguration = () => {
     FGA_PERMISSIONS.PROJECT.DATABASE_SSL_CONFIG_WRITE
   )
 
-  // [Joshen] API uses DATABASE_JIT_WRITE atm to check against read access as well
-  // Opting to stay consistent, unless API changes to use DATABASE_JIT_READ
   const { can: canUpdateJitDbAccess } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.DATABASE_JIT_WRITE
   )
@@ -420,10 +411,10 @@ export const JitDbAccessConfiguration = () => {
               <JitDbAccessApps
                 apps={apps}
                 organizationSlug={organization?.slug}
-                isPending={isCheckingApps && !appsQuery.isError}
+                isPending={isCheckingApps && !isErrorApps}
                 canRead={canReadApps}
-                error={appsQuery.error}
-                onRetry={() => void appsQuery.refetch()}
+                error={appsError}
+                onRetry={retryApps}
               />
             )}
         </Card>
