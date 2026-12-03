@@ -3538,18 +3538,6 @@ export interface HomeNotebookActionClickedEvent {
 }
 
 /**
- * Connect section was shown to the user on the project homepage.
- *
- * @group Events
- * @source studio
- * @page /project/{ref}
- */
-export interface HomeConnectSectionExposedEvent {
-  action: 'home_connect_section_exposed'
-  groups: TelemetryGroups
-}
-
-/**
  * User clicked a connect action tile in the Connect section on the project homepage.
  *
  * @group Events
@@ -5986,7 +5974,6 @@ export type TelemetryEvent =
   | BranchSelectorBranchClickedEvent
   | BranchSelectorCreateClickedEvent
   | BranchSelectorManageClickedEvent
-  | HomeConnectSectionExposedEvent
   | HomeConnectActionClickedEvent
   | ConnectSheetOpenedEvent
   | HomeSectionRowsUpdatedEvent
