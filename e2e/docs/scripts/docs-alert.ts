@@ -18,6 +18,7 @@ import {
   parseFailureState,
   parseRunFailures,
   pushCandidates,
+  stateFromPassingRun,
   type ActionsJob,
   type ActionsRun,
   type Attribution,
@@ -123,16 +124,20 @@ function runLabel(event: string): string {
   return `${event} run`
 }
 
+async function jobFailures(run: WorkflowRun): Promise<RunFailures> {
+  const { jobs } = await github<{ jobs: ActionsJob[] }>(
+    `/repos/${repo}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`
+  )
+  return failuresFromJobs(jobs)
+}
+
 // null when the run's results are missing or unreadable, so this run can't change the list
 async function currentFailures(run: WorkflowRun, resultsDir: string): Promise<RunFailures | null> {
   const results = RESULTS_WORKFLOWS[run.path]
   if (results) return results.parse(readJson(join(resultsDir, results.file)))
 
   // Read jobs on a passing run too, so a step its condition skipped keeps its earlier result
-  const { jobs } = await github<{ jobs: ActionsJob[] }>(
-    `/repos/${repo}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`
-  )
-  const fromJobs = failuresFromJobs(jobs)
+  const fromJobs = await jobFailures(run)
   if (run.conclusion === 'success' || fromJobs.failures.length > 0) return fromJobs
   return { failures: [{ key: 'run' }], unchecked: fromJobs.unchecked }
 }
@@ -148,7 +153,9 @@ async function baselineFromApi(run: WorkflowRun): Promise<FailureState | null> {
       (candidate.conclusion === 'success' || candidate.conclusion === 'failure')
   )
   if (previous?.conclusion !== 'success') return null
-  return { version: 1, lastRun: toRunRef(previous), open: [], lastChecked: {} }
+  // A results workflow's earlier artifact isn't read here, so its skipped pages count as checked
+  const skipped = RESULTS_WORKFLOWS[run.path] ? [] : (await jobFailures(previous)).unchecked
+  return stateFromPassingRun(toRunRef(previous), skipped)
 }
 
 async function deployHistory(since: string): Promise<HistoryCommit[]> {
@@ -213,9 +220,15 @@ async function deployHistory(since: string): Promise<HistoryCommit[]> {
 }
 
 async function pushRange(run: WorkflowRun, baseline: RunRef): Promise<Commit[]> {
-  const { workflow_runs: runs } = await github<{ workflow_runs: WorkflowRun[] }>(
-    `/repos/${repo}/actions/workflows/${run.workflow_id}/runs?branch=master&event=push&created=>=${baseline.startedAt.slice(0, 10)}&per_page=100`
-  )
+  const runs: WorkflowRun[] = []
+  for (let page = 1; ; page++) {
+    const { workflow_runs: batch } = await github<{ workflow_runs: WorkflowRun[] }>(
+      `/repos/${repo}/actions/workflows/${run.workflow_id}/runs?branch=master&event=push&created=>=${baseline.startedAt.slice(0, 10)}&per_page=100&page=${page}`
+    )
+    runs.push(...batch)
+    // Runs come newest first, so stop once a page reaches back to the baseline
+    if (batch.length < 100 || batch.some((item) => item.run_number <= baseline.runNumber)) break
+  }
   return pushCandidates(runs, baseline.runNumber, run)
 }
 

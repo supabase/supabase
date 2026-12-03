@@ -145,7 +145,7 @@ export function compareFailures(
   return { added, stillOpen, fixed }
 }
 
-const STEP_SEPARATOR = ' › '
+const PARENT_SEPARATOR = ' › '
 
 // A page's status is checked apart from its axe rules, since an error page has a status but no scan
 export function statusCheckKey(page: string): string {
@@ -156,18 +156,20 @@ export function httpFailureKey(page: string, status: number): string {
   return `${page}: http-${status}`
 }
 
-function jobOf(key: string): string | null {
-  const [job] = key.split(STEP_SEPARATOR)
-  return job === key ? null : job
+// A step's parent is its job, and a smoke test's parent is its file
+function parentOf(key: string): string | null {
+  const [parent] = key.split(PARENT_SEPARATOR)
+  return parent === key ? null : parent
 }
 
 // The names a run uses when it can't check a failure: the page's status or scan, the test, or the
-// step. A step is also unchecked when its whole job is, since a skipped job can list no steps.
+// step. A child is also unchecked when its parent is, since a skipped job or a test file that
+// fails to load lists no children.
 function checkKeys(failure: Failure): string[] {
   const { key, page } = failure
   if (page) return [key.startsWith(`${page}: http-`) ? statusCheckKey(page) : page]
-  const job = jobOf(key)
-  return job ? [key, job] : [key]
+  const parent = parentOf(key)
+  return parent ? [key, parent] : [key]
 }
 
 export function nextLastChecked(
@@ -178,15 +180,15 @@ export function nextLastChecked(
   const skipped = new Set(unchecked)
   const next: Record<string, RunRef | null> = {}
   for (const key of unchecked) {
-    const job = jobOf(key)
+    const parent = parentOf(key)
     if (key in previous) next[key] = previous[key]
-    else if (job !== null && job in previous) next[key] = previous[job]
+    else if (parent !== null && parent in previous) next[key] = previous[parent]
     else next[key] = lastRun
   }
-  // A step keeps its own baseline while its whole job is skipped
+  // A child keeps its own baseline while its parent is unchecked
   for (const [key, run] of Object.entries(previous)) {
-    const job = jobOf(key)
-    if (job !== null && skipped.has(job) && !(key in next)) next[key] = run
+    const parent = parentOf(key)
+    if (parent !== null && skipped.has(parent) && !(key in next)) next[key] = run
   }
   return next
 }
@@ -228,8 +230,9 @@ function titleOf(message: string): string {
   return message.split('\n')[0]
 }
 
-// The push runs after the baseline that could have introduced a failure: everything since the
-// last run that passed, including runs whose alert never ran because it was cancelled or dropped.
+// The push runs after the baseline that could have introduced a failure, including runs whose
+// alert never ran because it was cancelled or dropped. A run between them that passed still counts,
+// since it may have skipped the failing step.
 export function pushCandidates(
   runs: ActionsRun[],
   baselineRunNumber: number,
@@ -238,10 +241,9 @@ export function pushCandidates(
   const between = runs
     .filter((run) => run.run_number > baselineRunNumber && run.run_number < current.run_number)
     .sort((a, b) => a.run_number - b.run_number)
-  const lastPass = between.map((run) => run.conclusion).lastIndexOf('success')
 
   const commits = new Map<string, Commit>()
-  for (const run of [...between.slice(lastPass + 1), current]) {
+  for (const run of [...between, current]) {
     commits.set(run.head_sha, { sha: run.head_sha, title: titleOf(run.head_commit?.message ?? '') })
   }
   return [...commits.values()]
@@ -293,57 +295,83 @@ export function deployedCommitsBetween(
     .map(({ sha, title }) => ({ sha, title }))
 }
 
-// A job or step that was skipped or cancelled, such as one after a failed step, is unchecked
+const FAILED = new Set(['failure', 'timed_out'])
+
+// A job or step ran only when it passed or failed. Any other conclusion, such as skipped after a
+// failed step, cancelled, or null, leaves it unchecked.
 export function failuresFromJobs(jobs: ActionsJob[]): RunFailures {
   const failures: Failure[] = []
   const unchecked: string[] = []
   const notRun = (conclusion: string | null) =>
-    conclusion === 'skipped' || conclusion === 'cancelled'
+    conclusion !== 'success' && !FAILED.has(conclusion ?? '')
 
   for (const job of jobs) {
     if (notRun(job.conclusion)) unchecked.push(job.name)
     for (const step of job.steps ?? []) {
-      if (notRun(step.conclusion)) unchecked.push(`${job.name}${STEP_SEPARATOR}${step.name}`)
+      if (notRun(step.conclusion)) unchecked.push(`${job.name}${PARENT_SEPARATOR}${step.name}`)
     }
-    if (job.conclusion !== 'failure') continue
-    const steps = (job.steps ?? []).filter((step) => step.conclusion === 'failure')
+    if (!FAILED.has(job.conclusion ?? '')) continue
+    const steps = (job.steps ?? []).filter((step) => FAILED.has(step.conclusion ?? ''))
     if (steps.length === 0) failures.push({ key: job.name })
-    for (const step of steps) failures.push({ key: `${job.name}${STEP_SEPARATOR}${step.name}` })
+    for (const step of steps) failures.push({ key: `${job.name}${PARENT_SEPARATOR}${step.name}` })
   }
   return { failures, unchecked }
 }
 
-// Reads Vitest's JSON report. A test file that failed with no failing test, such as an import
-// error, counts as one failure for the file. When no test passed and some timed out, production
-// is likely down, so that counts as one failure too.
+// Reads Vitest's JSON report, keying each test as `<file> › <test>`. A test file that failed with no
+// failing test, such as an import error, counts as one failure for the file and leaves its tests
+// unchecked. A skipped test is unchecked. When no test passed and some timed out, production is
+// likely down, so that counts as one failure too.
 export function failuresFromVitest(report: unknown): RunFailures | null {
   if (!isObject(report) || !Array.isArray(report.testResults)) return null
 
   const failures: Failure[] = []
   const unchecked: string[] = []
   let passed = 0
+  let timedOut = 0
   for (const file of report.testResults) {
     if (!isObject(file)) return null
-    const tests = Array.isArray(file.assertionResults) ? file.assertionResults.filter(isObject) : []
-    passed += tests.filter((test) => test.status === 'passed').length
-    const failed = tests.filter((test) => test.status === 'failed' && isString(test.fullName))
-
-    for (const test of failed) {
+    const name = isString(file.name) ? file.name.replace(/^.*?(apps\/docs\/)/, '$1') : 'test file'
+    const tests = (Array.isArray(file.assertionResults) ? file.assertionResults : []).filter(
+      (test): test is Record<string, unknown> => isObject(test) && isString(test.fullName)
+    )
+    let failed = 0
+    for (const test of tests) {
+      const key = `${name}${PARENT_SEPARATOR}${test.fullName}`
+      if (test.status === 'passed') {
+        passed++
+        continue
+      }
+      if (test.status !== 'failed') {
+        unchecked.push(key)
+        continue
+      }
+      failed++
       const messages = Array.isArray(test.failureMessages) ? test.failureMessages : []
-      const timedOut = messages.some(
-        (message) => isString(message) && TIMEOUT_PATTERN.test(message)
-      )
-      if (timedOut) unchecked.push(test.fullName as string)
-      else failures.push({ key: test.fullName as string })
+      if (messages.some((message) => isString(message) && TIMEOUT_PATTERN.test(message))) {
+        timedOut++
+        unchecked.push(key)
+      } else failures.push({ key })
     }
 
-    if (file.status === 'failed' && failed.length === 0) {
-      const name = isString(file.name) ? file.name.replace(/^.*?(apps\/docs\/)/, '$1') : 'test file'
+    if (file.status === 'failed' && failed === 0) {
       failures.push({ key: `${name}: failed to run` })
+      unchecked.push(name)
     }
   }
-  if (passed === 0 && unchecked.length > 0) failures.push({ key: EVERY_TEST_TIMED_OUT })
+  if (passed === 0 && timedOut > 0) failures.push({ key: EVERY_TEST_TIMED_OUT })
   return { failures, unchecked }
+}
+
+// With no saved list, a run that passed says nothing was open, and that it checked everything it
+// didn't skip
+export function stateFromPassingRun(run: RunRef, unchecked: string[]): FailureState {
+  return {
+    version: 1,
+    lastRun: run,
+    open: [],
+    lastChecked: Object.fromEntries(unchecked.map((key) => [key, null])),
+  }
 }
 
 export function shortSha(sha: string): string {

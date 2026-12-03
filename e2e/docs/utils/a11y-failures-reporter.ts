@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import type { FullConfig, Reporter, Suite, TestCase } from '@playwright/test/reporter'
 
-import { blockingViolations, scanLooksEmpty, type A11yScanResult } from './axe-helpers.ts'
+import { blockingViolations, scanLooksEmpty, type A11yScanResult } from './axe-rules.ts'
 import { httpFailureKey, statusCheckKey, type Failure, type RunFailures } from './open-failures.ts'
 
 function scanResult(test: TestCase): A11yScanResult | null {

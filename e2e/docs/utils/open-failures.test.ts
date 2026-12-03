@@ -276,7 +276,10 @@ test('counts a smoke run where no test passed and some timed out as one failure'
     ],
   })
   assert.deepEqual(result?.failures, [{ key: EVERY_TEST_TIMED_OUT }])
-  assert.deepEqual(result?.unchecked, ['prod smoke test crawlers', 'prod smoke test search'])
+  assert.deepEqual(result?.unchecked, [
+    'test file › prod smoke test crawlers',
+    'test file › prod smoke test search',
+  ])
 })
 
 test('treats a timed-out smoke test as unchecked, not failed', () => {
@@ -304,8 +307,11 @@ test('treats a timed-out smoke test as unchecked, not failed', () => {
       },
     ],
   })
-  assert.deepEqual(result?.failures, [{ key: 'prod smoke test graphql' }])
-  assert.deepEqual(result?.unchecked, ['prod smoke test crawlers', 'prod smoke test skills'])
+  assert.deepEqual(result?.failures, [{ key: 'test file › prod smoke test graphql' }])
+  assert.deepEqual(result?.unchecked, [
+    'test file › prod smoke test crawlers',
+    'test file › prod smoke test skills',
+  ])
 })
 
 test('counts a smoke test file that failed to run as a failure', () => {
@@ -322,6 +328,7 @@ test('counts a smoke test file that failed to run as a failure', () => {
   assert.deepEqual(result?.failures, [
     { key: 'apps/docs/app/api/crawlers/route.smoke.test.ts: failed to run' },
   ])
+  assert.deepEqual(result?.unchecked, ['apps/docs/app/api/crawlers/route.smoke.test.ts'])
 })
 
 test('rejects a results file that is not a Vitest report', () => {
@@ -414,12 +421,12 @@ const push = (run_number: number, conclusion: string | null) => ({
   head_commit: { message: `commit ${run_number}\n\nbody` },
 })
 
-test('names only the failing push when the runs before it passed', () => {
-  const result = pushCandidates([push(11, 'success'), push(12, 'failure')], 10, push(12, 'failure'))
+test('names only the failing push when no run since the baseline went unprocessed', () => {
+  const result = pushCandidates([push(12, 'failure')], 11, push(12, 'failure'))
   assert.deepEqual(result, [{ sha: 'sha12', title: 'commit 12' }])
 })
 
-test('includes push runs whose alert never ran, back to the last run that passed', () => {
+test('includes every push run since the baseline whose alert never ran, even one that passed', () => {
   const runs = [
     push(14, 'failure'),
     push(13, 'cancelled'),
@@ -429,7 +436,7 @@ test('includes push runs whose alert never ran, back to the last run that passed
   const result = pushCandidates(runs, 10, push(15, 'failure'))
   assert.deepEqual(
     result.map((commit) => commit.sha),
-    ['sha13', 'sha14', 'sha15']
+    ['sha11', 'sha12', 'sha13', 'sha14', 'sha15']
   )
 })
 

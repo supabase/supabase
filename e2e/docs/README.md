@@ -173,7 +173,7 @@ staged and unstaged working-tree changes.
 
 The `@a11y`-tagged test scans each in-scope page with `@axe-core/playwright`. It
 reports WCAG 2.1 A/AA violations in the main article, and fails on the rules in
-`ENFORCED_RULES` in `utils/axe-helpers.ts`, which it checks across the whole page.
+`ENFORCED_RULES` in `utils/axe-rules.ts`, which it checks across the whole page.
 The scans are slow, so Docs E2E runs skip them. Instead, the Docs Accessibility
 Scan workflow (`.github/workflows/docs-a11y-scan.yml`) scans every MDX guide on
 production daily at 05:17 UTC. To start it by hand, run
@@ -193,7 +193,7 @@ whatever you point `PLAYWRIGHT_BASE_URL` at. Production won't have your edits an
 will 404 on a page you just added, so use your pull request's preview to scan your
 own content.
 
-`EXCLUDED_RULES` in `utils/axe-helpers.ts` lists the rules the scan skips.
+`EXCLUDED_RULES` in `utils/axe-rules.ts` lists the rules the scan skips.
 `color-contrast` is most of the scan time and finds nothing inside an article, since
 docs contrast comes from shared tokens and chrome. The rest target `<html>`, `<head>`,
 and `<body>`, which an article-scoped scan can't reach.
