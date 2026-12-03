@@ -137,6 +137,8 @@ Each mode has its own host, port, and IP version support. IP version support dep
 
 The username differs by connection type. Direct connections and the dedicated pooler use `postgres`. Shared pooler connections use `postgres.[PROJECT-REF]`. If you connect as a custom role through the shared pooler, the username is `[ROLE].[PROJECT-REF]`.
 
+The `.[PROJECT-REF]` suffix is only used by the shared pooler to route the connection to your project. Inside Postgres, `session_user` and `current_user` show the plain role, such as `postgres` or your custom role, so don't use them to check which project you're connected to.
+
 The port routes the connection to the right pooler and mode. Port `5432` reaches Postgres for a direct connection and the shared pooler for session mode. Port `6543` reaches the dedicated pooler or the shared pooler in transaction mode, depending on the host.
 
 To connect over IPv4, you have two options. The shared pooler is IPv4-only on every plan, in both session and transaction mode. Alternatively, add the [IPv4 add-on](/docs/guides/platform/ipv4-address) to your project, which makes the direct connection and the dedicated pooler reachable over IPv4 instead of IPv6.
