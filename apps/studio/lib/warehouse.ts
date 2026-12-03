@@ -3,7 +3,7 @@ import { literal } from '@supabase/pg-meta'
 import { PASSWORD_PLACEHOLDER } from '@/components/interfaces/ConnectSheet/ConnectionString.utils'
 import { IS_STAGING_OR_LOCAL } from '@/lib/constants'
 
-const WAREHOUSE_TLD = IS_STAGING_OR_LOCAL ? 'red' : 'io'
+const WAREHOUSE_TLD = IS_STAGING_OR_LOCAL ? 'red' : 'co'
 
 /**
  * Name of the singleton replication publication (and destination) that Warehouse manages. Its table
@@ -31,9 +31,10 @@ export function getWarehouseFlightSqlConnectionString(projectRef: string): strin
   return `flightsql://postgres:${PASSWORD_PLACEHOLDER}@${endpoint}:443?tls=enabled`
 }
 
-export function getWarehouseUsqlCommand(projectRef: string): string {
+export function getWarehouseDatabowCommand(projectRef: string): string {
   const endpoint = getWarehouseFlightSqlEndpoint(projectRef)
-  return `usql -X -W 'flightsql://postgres@${endpoint}:443?tls=enabled'`
+  return `# Install Databow: https://docs.columnar.tech/databow/installation/
+databow --driver flightsql --uri 'grpc+tls://${endpoint}:443' --username postgres --password '${PASSWORD_PLACEHOLDER}'`
 }
 
 /** Environment variables the DuckLake setup script reads secrets from. */

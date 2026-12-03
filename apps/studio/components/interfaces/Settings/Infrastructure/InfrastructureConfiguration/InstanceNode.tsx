@@ -1,8 +1,14 @@
+import { Link } from '@tanstack/react-router'
 import { Handle, Node, NodeProps, Position } from '@xyflow/react'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
-import { Database, DatabaseBackup, HelpCircle, Loader2, MoreVertical } from 'lucide-react'
-import Link from 'next/link'
+import {
+  DatabaseBackupIcon,
+  DatabaseIcon,
+  HelpCircleIcon,
+  Loader2Icon,
+  MoreVerticalIcon,
+} from 'lucide-react'
 import { parseAsBoolean, parseAsString, useQueryStates } from 'nuqs'
 import { toast } from 'sonner'
 import {
@@ -59,7 +65,7 @@ export const LoadBalancerNode = ({ data }: NodeProps<Node<LoadBalancerData>>) =>
         >
           <div className="flex gap-x-3">
             <div className="min-w-8 h-8 bg-blue-600 border border-blue-800 rounded-md flex items-center justify-center">
-              <Database size={16} />
+              <DatabaseIcon size={16} />
             </div>
             <div className="flex flex-col gap-y-0.5">
               <p className="text-sm">API Load Balancer</p>
@@ -71,11 +77,15 @@ export const LoadBalancerNode = ({ data }: NodeProps<Node<LoadBalancerData>>) =>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="text" icon={<MoreVertical />} className="px-1" />
+              <Button variant="text" icon={<MoreVerticalIcon />} className="px-1" />
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-40" side="bottom" align="end">
               <DropdownMenuItem asChild className="gap-x-2">
-                <Link href={`/project/${ref}/integrations/data_api/overview?source=load-balancer`}>
+                <Link
+                  to="/project/$ref/integrations/$id/$pageId"
+                  params={{ ref: ref ?? '_', id: 'data_api', pageId: 'overview' }}
+                  search={{ source: 'load-balancer' }}
+                >
                   View API URL
                 </Link>
               </DropdownMenuItem>
@@ -111,7 +121,7 @@ export const PrimaryNode = ({ data }: NodeProps<Node<PrimaryNodeData>>) => {
         >
           <div className="flex gap-x-3">
             <div className="w-8 h-8 bg-brand-500 border border-brand-600 rounded-md flex items-center justify-center">
-              <Database size={16} />
+              <DatabaseIcon size={16} />
             </div>
             <div className="flex flex-col gap-y-0.5">
               <p className="text-sm">Primary Database</p>
@@ -147,11 +157,11 @@ export const PrimaryNode = ({ data }: NodeProps<Node<PrimaryNodeData>>) => {
           <div className="border-t p-3 py-2">
             <p className="text-sm text-foreground-light">
               <span className="text-foreground">
-                {numReplicas} replica{numReplicas > 1 ? 's' : ''}
+                {numReplicas} replica{numReplicas > 1 ? <span>s</span> : ''}
               </span>{' '}
               deployed across{' '}
               <span className="text-foreground">
-                {numRegions} region{numRegions > 1 ? 's' : ''}
+                {numRegions} region{numRegions > 1 ? <span>s</span> : ''}
               </span>
             </p>
           </div>
@@ -232,15 +242,15 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
             )}
           >
             {isInTransition ? (
-              <Loader2 className="animate-spin" size={16} />
+              <Loader2Icon className="animate-spin" size={16} />
             ) : (
-              <DatabaseBackup size={16} />
+              <DatabaseBackupIcon size={16} />
             )}
           </div>
           <div className="flex flex-col gap-y-0.5">
             <div className="flex items-center gap-x-2">
               <p className="text-sm truncate">
-                Replica {id.length > 0 && `(ID: ${formatDatabaseID(id)})`}
+                Replica {id.length > 0 && <span>{`(ID: ${formatDatabaseID(id)})`}</span>}
               </p>
               {initStatus === ReplicaInitializationStatus.InProgress ||
               status === REPLICA_STATUS.COMING_UP ||
@@ -253,7 +263,7 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
                   <Badge variant="destructive">Init failed</Badge>
                   <Tooltip>
                     <TooltipTrigger>
-                      <HelpCircle size={16} />
+                      <HelpCircleIcon size={16} />
                     </TooltipTrigger>
                     <TooltipContent
                       side="bottom"
@@ -349,7 +359,7 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="text" icon={<MoreVertical />} className="px-1" />
+            <Button variant="text" icon={<MoreVerticalIcon />} className="px-1" />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-40" side="bottom" align="end">
             <DropdownMenuItem
@@ -363,7 +373,7 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="gap-x-2" asChild>
-              <Link href={getReadReplicaPath(ref, id)}>Manage replica</Link>
+              <Link to={getReadReplicaPath(ref, id)}>Manage replica</Link>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

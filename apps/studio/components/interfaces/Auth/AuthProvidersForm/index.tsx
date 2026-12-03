@@ -1,6 +1,5 @@
 import { useParams } from 'common'
-import { ExternalLink } from 'lucide-react'
-import Link from 'next/link'
+import { ExternalLinkIcon } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle, Button, WarningIcon } from 'ui'
 import {
   PageSection,
@@ -59,10 +58,14 @@ export const AuthProvidersForm = () => {
                       set to more than an hour. It is recommended to set this value to less than an
                       hour.
                     </p>
-                    <Button asChild className="w-min" icon={<ExternalLink />}>
-                      <Link href={`${DOCS_URL}/guides/platform/going-into-prod#security`}>
+                    <Button asChild className="w-min" icon={<ExternalLinkIcon />}>
+                      <a
+                        href={`${DOCS_URL}/guides/security/production-checklist#auth`}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                      >
                         View security recommendations
-                      </Link>
+                      </a>
                     </Button>
                   </AlertDescription>
                 </div>
