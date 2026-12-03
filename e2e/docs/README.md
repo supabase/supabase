@@ -128,17 +128,19 @@ Run this against a deployed site, not the local dev server — see
 [Local docs server](#local-docs-server) for why local runs are unreliable for
 pages linking into reference docs or server-side auth guides.
 
-To test only the guides a deployed site serves, set `DOCS_E2E_DEPLOYED_ONLY=1`.
-The suite reads the site's `/docs/sitemap.xml` and skips each guide missing from
-it, such as a guide merged after the last deploy. The output lists each skipped
-guide, and GitHub Actions also shows it as a warning:
+To test only the guides a deployed site serves, set `DOCS_E2E_DEPLOYED_ONLY=1`
+when you run every page. The suite reads the site's `/docs/sitemap.xml` and
+skips each guide missing from it, such as a guide merged after the last deploy.
+The output lists each skipped guide, and GitHub Actions also shows it as a
+warning:
 
 ```bash
 PLAYWRIGHT_BASE_URL=https://supabase.com DOCS_E2E_DEPLOYED_ONLY=1 pnpm e2e:docs:all
 ```
 
 The run fails instead when the sitemap can't be read, or when more than a tenth
-of the guides are missing from it.
+of the guides are missing from it. The variable applies only to a run with
+`--all`, so the default `pnpm e2e:docs` scope ignores it.
 
 ## What the suite covers
 
@@ -159,6 +161,8 @@ of the guides are missing from it.
   `utils/resolve-docs-scope.ts`, because their HTML page returns 404
 - Guides that `apps/docs/lib/redirects/static-redirects.json` redirects
   elsewhere, because they have no docs article to test
+- In a run with `--all` and `DOCS_E2E_DEPLOYED_ONLY=1`, guides missing from the
+  deployed site's sitemap
 - Guides with no MDX file, such as the CLI and self-hosting config pages that
   the docs app builds from config files, because the suite only resolves MDX
   guides. This is a known limitation.
