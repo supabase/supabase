@@ -68,7 +68,7 @@ If you plan on solely using Drizzle instead of the Supabase Data API (PostgREST)
 
     From the project [**Connect** panel](/dashboard/project/_?showConnect=true&connectTab=direct&method=transaction), copy the **Transaction pooler** URI and save it as the `DATABASE_URL` environment variable. Replace the password placeholder with your database password.
 
-    In a local Edge Function under `supabase start`, with `DATABASE_URL` set to the function's `SUPABASE_DB_URL`, the host starts with `supabase_db_`. Postgres.js can't resolve that host, so the `db.ts` sample replaces it with `db`. Other URLs pass through unchanged. See [Reach the local Supabase services](/docs/guides/functions/development-environment#reach-the-local-supabase-services).
+    In a local Edge Function, the `db.ts` sample swaps the `supabase_db_` host for `db`, which Postgres.js can resolve. See [Reach the local Supabase services](/docs/guides/functions/development-environment#reach-the-local-supabase-services).
 
     </StepHikeCompact.Details>
 

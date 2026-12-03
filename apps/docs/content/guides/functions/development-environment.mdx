@@ -121,35 +121,21 @@ Deploy the function when you’re ready
 
 ## Reach other services from a local function
 
-When you run `supabase start` or `supabase functions serve`, your functions run inside a Docker container on the CLI's Docker network. Inside function code, `localhost` and `127.0.0.1` mean that container, not your machine. A request to them fails with "Connection refused" or times out.
+A local function runs in a Docker container, so `localhost` and `127.0.0.1` in function code mean the container, not your machine. A request to them fails with "Connection refused" or times out.
 
 ### Reach the local Supabase services
 
-To reach Auth, the Database REST API, Storage, and the other local services, use `Deno.env.get('SUPABASE_URL')`. Locally, the CLI sets it to the stack's internal API gateway, `http://kong:8000`, not `http://127.0.0.1:54321`. For a direct database connection, use `SUPABASE_DB_URL`. Both are [default secrets](/docs/guides/functions/secrets#default-secrets).
+Use `SUPABASE_URL` to reach Auth, the Database REST API, Storage, and the other local services. Locally it holds the gateway's internal address, `http://kong:8000`, so don't hardcode `http://127.0.0.1:54321`. For a direct database connection, use `SUPABASE_DB_URL`. Both are [default secrets](/docs/guides/functions/secrets#default-secrets).
 
-Under `supabase start`, the host name in `SUPABASE_DB_URL` starts with `supabase_db_`, and some clients, such as Postgres.js, can't resolve it. For those clients, replace the host with `db` when it starts with `supabase_db_`.
+Under `supabase start`, `SUPABASE_DB_URL` has a host that starts with `supabase_db_`, which some clients, such as Postgres.js, can't resolve. Replace it with `db` for those clients.
 
 ### Call a server on your machine
 
-To reach a server running on your machine, use the host name `host.docker.internal` with the server's port, such as `http://host.docker.internal:3000`. Docker Desktop resolves this name on macOS and Windows. On Linux, the CLI maps it to your machine for the functions container.
+Use `host.docker.internal` with the server's port, such as `http://host.docker.internal:3000`. On Linux, the server must listen on `0.0.0.0`, because a server bound to `127.0.0.1` refuses requests from the container.
 
-On Linux, the server must also listen on `0.0.0.0`, which accepts requests on all interfaces. A server that listens only on `127.0.0.1` doesn't accept requests from the container.
-
-Keep the URL in a [local secret](/docs/guides/functions/secrets#local-secrets), so your deployed function never calls `host.docker.internal`:
+Keep the URL in a [local secret](/docs/guides/functions/secrets#local-secrets) so your deployed function doesn't call it, and set the public URL as a [production secret](/docs/guides/functions/secrets#production-secrets):
 
 ```bash
 # supabase/functions/.env
 API_URL=http://host.docker.internal:3000
 ```
-
-Then read it in your function:
-
-```ts
-// supabase/functions/hello-world/index.ts
-Deno.serve(async () => {
-  const response = await fetch(`${Deno.env.get('API_URL')}/health`)
-  return Response.json({ status: response.status })
-})
-```
-
-In production, set `API_URL` to the server's public URL as a [production secret](/docs/guides/functions/secrets#production-secrets).
