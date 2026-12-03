@@ -176,7 +176,8 @@ Create a new file at `src/pages/auth/callback.ts` and populate with the followin
 import { createServerClient, parseCookieHeader } from '@supabase/ssr'
 import { type APIRoute } from 'astro'
 
-export const GET: APIRoute = async ({ request, cookies, redirect }) => {
+export const GET: APIRoute = async ({ request, cookies }) => {
+  const responseHeaders = new Headers()
   const requestUrl = new URL(request.url)
   const code = requestUrl.searchParams.get('code')
   const next = requestUrl.searchParams.get('next') || '/'
@@ -190,8 +191,9 @@ export const GET: APIRoute = async ({ request, cookies, redirect }) => {
           getAll() {
             return parseCookieHeader(request.headers.get('Cookie') ?? '')
           },
-          setAll(cookiesToSet, _headers) {
+          setAll(cookiesToSet, headers) {
             cookiesToSet.forEach(({ name, value, options }) => cookies.set(name, value, options))
+            Object.entries(headers).forEach(([key, value]) => responseHeaders.set(key, value))
           },
         },
       }
@@ -200,12 +202,14 @@ export const GET: APIRoute = async ({ request, cookies, redirect }) => {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
 
     if (!error) {
-      return redirect(next)
+      responseHeaders.set('Location', next)
+      return new Response(null, { status: 302, headers: responseHeaders })
     }
   }
 
   // return the user to an error page with instructions
-  return redirect('/auth/auth-code-error')
+  responseHeaders.set('Location', '/auth/auth-code-error')
+  return new Response(null, { status: 302, headers: responseHeaders })
 }
 ```
 
