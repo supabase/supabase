@@ -5,9 +5,9 @@
  * effect is decoration and should run everywhere rather than look slightly
  * better on newer hardware.
  *
- * The curtains come from triangle-wave noise warped by a rotation each octave,
- * which is what gives aurora shaders their flowing filaments — plain value
- * noise reads as clouds rather than ribbons.
+ * The shape follows a real aurora: each band is a soft horizontal core with
+ * vertical brushes rising off it and dissolving as they go, and a few bands
+ * sit at different heights and strengths rather than one even wash.
  */
 
 export const AURORA_VERTEX_SHADER = /* glsl */ `
@@ -77,11 +77,11 @@ float triNoise2d(vec2 p, float speed) {
   return clamp(1.0 / pow(result * 29.0, 1.3), 0.0, 0.55);
 }
 
-/** Smooth value noise, used only for the slow mask. */
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
 }
 
+/** Smooth value noise, for the drape of each band and the slow mask. */
 float valueNoise(vec2 p) {
   vec2 i = floor(p);
   vec2 f = fract(p);
@@ -94,67 +94,117 @@ float valueNoise(vec2 p) {
   );
 }
 
-/** Green at the top of a ribbon through teal to magenta at its tail. */
+/** Fluorescent green at the dense base, through blue and purple, to lilac tips. */
 vec3 auroraRamp(float t) {
-  vec3 green = mix(vec3(0.02, 0.46, 0.30), vec3(0.24, 0.92, 0.58), uIsDark);
-  vec3 teal = mix(vec3(0.02, 0.34, 0.52), vec3(0.16, 0.72, 0.88), uIsDark);
-  vec3 magenta = mix(vec3(0.30, 0.16, 0.52), vec3(0.66, 0.32, 0.90), uIsDark);
+  vec3 fluoGreen = mix(vec3(0.04, 0.54, 0.26), vec3(0.18, 1.00, 0.45), uIsDark);
+  vec3 blue = mix(vec3(0.04, 0.38, 0.60), vec3(0.16, 0.70, 0.98), uIsDark);
+  vec3 purple = mix(vec3(0.28, 0.18, 0.58), vec3(0.44, 0.32, 0.96), uIsDark);
+  vec3 lilac = mix(vec3(0.44, 0.34, 0.62), vec3(0.78, 0.62, 0.98), uIsDark);
 
-  vec3 color = mix(green, teal, smoothstep(0.0, 0.55, t));
+  vec3 color = mix(fluoGreen, blue, smoothstep(0.05, 0.45, t));
+  color = mix(color, purple, smoothstep(0.40, 0.78, t));
 
-  // Averaging green, teal and magenta across the layers cancels out to grey.
-  // That is fine over a dark page, where the bright greens dominate, but on a
-  // light page it is all that survives — so keep the magenta mostly for dark.
-  float magentaWeight = smoothstep(0.5, 1.0, t) * mix(0.35, 1.0, uIsDark);
-  return mix(color, magenta, magentaWeight);
+  // Averaging the whole ramp cancels towards grey. Over a dark page the bright
+  // greens dominate anyway, but on a light page grey is all that survives — so
+  // hold most of the cool end back for dark.
+  return mix(color, lilac, smoothstep(0.72, 1.0, t) * mix(0.3, 1.0, uIsDark));
 }
 
-/** How many layers are stacked to build a ribbon up to a visible brightness. */
-const int LAYERS = 5;
+/**
+ * Vertical brushes rising off a base line.
+ *
+ * \`along\` is the distance from that line in the direction the brushes travel.
+ * Sampling x far more finely than \`along\` is what makes the noise read as
+ * rays rather than cloud, and the exponent eases off with distance so the tips
+ * dissolve instead of ending.
+ */
+float brushes(float x, float along, float xScale, float xSeed, float speed) {
+  float sampled = triNoise2d(vec2(x * xScale + xSeed, along * 0.5), speed);
+
+  // Gentle exponents: sharpening hard turns soft brushes into needles.
+  float sharpness = mix(1.5, 0.8, clamp(along * 2.0, 0.0, 1.0));
+
+  return pow(clamp(sampled * 2.4, 0.0, 1.0), sharpness);
+}
+
+/**
+ * One aurora band: a soft horizontal core with brushes rising off it.
+ *
+ * Reports how far up a brush the pixel sits in \`rise\`, so the caller can
+ * colour the tips differently from the core.
+ */
+float auroraBand(
+  float x,
+  float depth,
+  float baseDepth,
+  float coreHeight,
+  float reach,
+  float xScale,
+  float xSeed,
+  float speed,
+  float waveAmount,
+  out float rise
+) {
+  // A real band drapes across the sky. A perfectly flat core reads as a laser
+  // line, which is the strongest tell that this is not a photograph.
+  float wave = (valueNoise(vec2(x * 1.6 + xSeed, uTime * 0.006 + xSeed)) - 0.5) * waveAmount;
+  float base = baseDepth + wave;
+
+  // Positive above the base line, i.e. in the direction the brushes rise.
+  float along = base - depth;
+  rise = clamp(along / reach, 0.0, 1.0);
+
+  // A soft glow rather than a hairline, cutting off quickly below the base,
+  // which is the band's bright lower edge.
+  float core = exp(-pow(max(along, 0.0) / coreHeight, 2.0));
+  core *= smoothstep(-coreHeight * 2.2, -coreHeight * 0.2, along);
+
+  float fade =
+    exp(-max(along, 0.0) / reach) * smoothstep(-coreHeight * 0.8, coreHeight * 0.6, along);
+
+  return core * 0.7 + brushes(x, max(along, 0.0), xScale, xSeed, speed) * fade * 1.5;
+}
 
 void main() {
   vec2 uv = gl_FragCoord.xy / uResolution;
 
-  // Distance down from the top edge, which the curtain hangs from.
+  // 0 at the top edge, under the nav; 1 at the bottom of the band.
   float depth = 1.0 - uv.y;
 
-  // A single noise sample is far too dim. Stacking a handful at increasing
-  // scale is what gives these shaders their depth, standing in for the ray
-  // march the originals do.
-  vec3 accumulated = vec3(0.0);
-  float weight = 0.0;
+  float riseA;
+  float riseB;
+  float riseC;
 
-  for (int i = 0; i < LAYERS; i++) {
-    float layer = float(i) / float(LAYERS);
+  // Three groups at different heights and strengths, so the sky is not one
+  // even wash. The brightest sits lowest and reaches furthest.
+  float bandA = auroraBand(uv.x, depth, 0.54, 0.10, 0.46, 4.5, 0.0, 0.007, 0.10, riseA);
+  float bandB = auroraBand(uv.x, depth, 0.36, 0.075, 0.32, 6.5, 13.7, 0.005, 0.08, riseB);
+  float bandC = auroraBand(uv.x, depth, 0.70, 0.06, 0.24, 9.0, 27.3, 0.009, 0.06, riseC);
 
-    // Aurora is dominated by vertical rays, so x is sampled far more finely
-    // than y: features end up many times taller than they are wide. Evening
-    // these scales out gives mottled cloud, and pushing x much higher gives
-    // a barcode.
-    vec2 p = vec2(uv.x * 9.0, depth * 0.25) * (1.0 + layer * 0.5);
-    p += vec2(layer * 2.7, layer * 0.9);
+  float a = bandA;
+  float b = bandB * 0.6;
+  float c = bandC * 0.4;
+  float weight = a + b + c;
 
-    float sampled = triNoise2d(p, 0.05 + layer * 0.035);
-    float contribution = sampled * (1.0 - layer * 0.4);
+  // Offsetting each group along the ramp keeps one greener and another closer
+  // to purple, rather than three copies of the same gradient.
+  vec3 color = (auroraRamp(riseA * 0.85) * a +
+    auroraRamp(riseB * 0.7 + 0.28) * b +
+    auroraRamp(riseC * 0.6 + 0.45) * c) / max(weight, 0.0001);
 
-    accumulated += auroraRamp(layer * 0.8 + depth * 0.45) * contribution;
-    weight += contribution;
-  }
+  // Slow mask, so groups drift in and out rather than holding one strength.
+  // Time is the second noise coordinate, so the pattern walks through the
+  // field; x spans several cells or the mask collapses to a few lattice values.
+  float broadMask = valueNoise(vec2(uv.x * 2.2, uTime * 0.012));
+  float fineMask = valueNoise(vec2(uv.x * 4.6 + 19.0, uTime * 0.009 + 7.0));
+  float mask = smoothstep(0.18, 0.86, broadMask * 0.6 + fineMask * 0.4 + 0.18);
 
-  // Slow mask, so curtains drift in and out rather than sitting there at a
-  // constant strength. Time is the second noise coordinate, so the pattern
-  // walks through the field instead of scrolling sideways; x is scaled wide
-  // enough to cross several noise cells, or the whole mask collapses to the
-  // handful of lattice values under the band.
-  float broadMask = valueNoise(vec2(uv.x * 2.5, uTime * 0.05));
-  float fineMask = valueNoise(vec2(uv.x * 5.5 + 19.0, uTime * 0.035 + 7.0));
-  float mask = smoothstep(0.22, 0.85, broadMask * 0.6 + fineMask * 0.4 + 0.12);
+  float intensity = clamp(weight * 1.5 * mask, 0.0, 1.0);
 
-  float intensity = weight * 4.5;
-  intensity *= exp(-depth * 2.6);
-  intensity = clamp(intensity * mask, 0.0, 1.0);
-
-  vec3 color = accumulated / max(weight, 0.0001);
+  // Nothing clings to either edge: no hard stripe butted against the nav, and
+  // no seam where the canvas ends.
+  intensity *= smoothstep(0.0, 0.1, depth);
+  intensity *= smoothstep(1.0, 0.78, depth);
 
   gl_FragColor = vec4(color, intensity * uOpacity);
 }
