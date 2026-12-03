@@ -675,6 +675,7 @@ describe('useTrack', () => {
   })
 
   it('attaches organization on cold project load while AuthProvider is still hydrating', async () => {
+    let orgFetchCount = 0
     let resolveSession!: () => void
     const sessionGate = new Promise<void>((resolve) => {
       resolveSession = resolve
@@ -702,10 +703,12 @@ describe('useTrack', () => {
     addAPIMock({
       method: 'get',
       path: '/platform/organizations',
-      response: () =>
-        HttpResponse.json<OrganizationResponse[]>([
+      response: () => {
+        orgFetchCount += 1
+        return HttpResponse.json<OrganizationResponse[]>([
           createMockOrganizationResponse({ id: 77, slug: 'hydrated-org' }),
-        ]),
+        ])
+      },
     })
 
     await renderRoute(createProbeRoute('/'), {
@@ -719,14 +722,19 @@ describe('useTrack', () => {
       },
     })
 
+    await waitFor(() => expect(getSessionSpy).toHaveBeenCalledTimes(1))
+
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Track' }))
     })
+    await waitFor(() => expect(getSessionSpy).toHaveBeenCalledTimes(2))
+    expect(orgFetchCount).toBe(0)
     expect(telemetryRequests).toEqual([])
 
     resolveSession()
 
     await waitFor(() => expect(telemetryRequests).toHaveLength(1))
+    expect(orgFetchCount).toBe(1)
     expect(telemetryRequests[0].groups).toEqual({
       project: 'proj-cold',
       organization: 'hydrated-org',
