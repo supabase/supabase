@@ -95,7 +95,13 @@ The following extensions are **not available** in Postgres 17 builds. The upgrad
 | `plcoffee`    | Companion to plv8         |
 | `plls`        | Companion to plv8         |
 
-None of the above extensions are installed by default in the self-hosted Supabase setup. If you have installed any of them manually and need to keep them, **do not proceed** with the upgrade. Otherwise, drop them before running the script. Dropping an extension also drops what depends on it, such as TimescaleDB hypertable data or plv8 functions, so export anything you need first.
+None of the above extensions are installed by default in the self-hosted Supabase setup. If you have installed any of them manually and need to keep them, **do not proceed** with the upgrade.
+
+<Admonition type="danger" title="Dropping an extension deletes what depends on it">
+
+Dropping one of these extensions also drops the objects that depend on it, such as TimescaleDB hypertable data or plv8 functions. Export anything you need first, then drop the extensions and run the script.
+
+</Admonition>
 
 ### Run the upgrade
 

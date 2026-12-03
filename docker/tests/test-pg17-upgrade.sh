@@ -159,10 +159,19 @@ SELECT t, 1 FROM generate_series(now() - interval '3 days', now(), interval '1 h
 EOSQL
     ts_rows=$(run_sql -A -t -c "SELECT count(*) FROM public._upgrade_test_ts;" | tr -d '[:space:]')
 
-    if bash utils/upgrade-pg17.sh --yes; then
+    if upgrade_output=$(bash utils/upgrade-pg17.sh --yes 2>&1); then
+        echo "$upgrade_output"
         echo "Error: the upgrade script didn't stop with timescaledb installed" >&2
         exit 1
     fi
+    case "$upgrade_output" in
+        *"Incompatible extensions found: timescaledb"*) ;;
+        *)
+            echo "$upgrade_output"
+            echo "Error: the upgrade script stopped, but not because of timescaledb" >&2
+            exit 1
+            ;;
+    esac
     if [ "$(run_sql -A -t -c "SELECT count(*) FROM public._upgrade_test_ts;" | tr -d '[:space:]')" != "$ts_rows" ]; then
         echo "Error: hypertable rows changed after the upgrade script stopped" >&2
         exit 1
@@ -185,7 +194,10 @@ echo ""
 echo "Running upgrade script..."
 echo ""
 
-bash utils/upgrade-pg17.sh --yes
+# A COMPOSE_FILE exported in the shell takes precedence over .env. Run the
+# upgrade with one that still lists the Postgres 15 override: Postgres 17 has
+# to start anyway.
+COMPOSE_FILE=docker-compose.yml:docker-compose.pg15.yml bash utils/upgrade-pg17.sh --yes
 
 echo ""
 

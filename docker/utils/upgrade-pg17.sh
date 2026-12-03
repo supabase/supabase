@@ -611,8 +611,10 @@ start_pg17() {
     # Postgres 17 is the default in docker-compose.yml. Take docker-compose.pg15.yml
     # out of COMPOSE_FILE in .env, so the next `sh run.sh start` doesn't start the
     # Postgres 15 image on the upgraded data, and keep the other override files.
+    # A COMPOSE_FILE exported in the shell takes precedence over .env and could
+    # still list the Postgres 15 override, so this start reads .env only.
     sh run.sh config remove pg15 >/dev/null
-    docker compose up -d
+    env -u COMPOSE_FILE docker compose up -d
 
     echo "  Waiting for Postgres 17 to be ready..."
     local retries=60
@@ -777,6 +779,13 @@ verify() {
     echo "  is no longer in COMPOSE_FILE in .env. Start Supabase as usual:"
     echo "    sh run.sh start"
     echo ""
+    case ":${COMPOSE_FILE:-}:" in
+        *docker-compose.pg15.yml*)
+            warn "COMPOSE_FILE is also set in your shell and still lists docker-compose.pg15.yml."
+            warn "Remove it there too, or the next start brings back the Postgres 15 image."
+            echo ""
+            ;;
+    esac
     echo "  Postgres 15 backup:  $BACKUP_DIR"
     echo "  pgsodium key backup: ./volumes/db/pgsodium_root.key.bak.pg15"
     echo "  Once satisfied, you can reclaim space:"
