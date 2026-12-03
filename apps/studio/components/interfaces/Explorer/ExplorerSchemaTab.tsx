@@ -15,8 +15,6 @@ export function ExplorerSchemaTab() {
   const { ref } = useParams()
   const { selectedSchema } = useQuerySchemaState()
   const tabs = useTabsStateSnapshot()
-  // The same sidebar as a query tab's, open or closed the way the user left it there.
-  const { showDetails, setShowDetails } = useExplorerPreferences()
 
   const registerTab = useEffectEvent(() => {
     tabs.addTab({
@@ -29,6 +27,16 @@ export function ExplorerSchemaTab() {
   })
 
   useEffect(() => registerTab(), [ref, selectedSchema])
+
+  return <SchemaVisualizerView />
+}
+
+/** The schema in the URL's `schema` param, drawn as a graph, wherever it's shown */
+export function SchemaVisualizerView() {
+  const { ref } = useParams()
+  const { selectedSchema } = useQuerySchemaState()
+  // The same sidebar as a query tab's, open or closed the way the user left it there.
+  const { showDetails, setShowDetails } = useExplorerPreferences()
 
   return (
     <div className="flex h-full w-full flex-col">

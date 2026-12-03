@@ -11,7 +11,15 @@ import {
   Storage,
   TableEditor,
 } from 'icons'
-import { BlocksIcon, LightbulbIcon, ListIcon, SettingsIcon, TelescopeIcon } from 'lucide-react'
+import {
+  BlocksIcon,
+  BracesIcon,
+  LightbulbIcon,
+  ListIcon,
+  SettingsIcon,
+  TelescopeIcon,
+  UsersIcon,
+} from 'lucide-react'
 
 import {
   useIsExplorerEnabled,
@@ -308,14 +316,66 @@ export const useGenerateOtherRoutes = (): Route[] => {
 
   return applyProjectType(
     generateOtherRoutes(ref, project, {
-    issuesInbox: isIssuesInboxEnabled,
-    hasIssues: issues.length > 0,
-    isHealthAdvisorEnabled,
-    unifiedLogs: unifiedLogsEnabled,
+      issuesInbox: isIssuesInboxEnabled,
+      hasIssues: issues.length > 0,
+      isHealthAdvisorEnabled,
+      unifiedLogs: unifiedLogsEnabled,
       showReports: reportsEnabled,
       showLogs: logsEnabled,
     })
   )
+}
+
+/**
+ * The rail of a lightweight project: its data, files, users, API and logs. Home and Settings sit
+ * around these as in the full rail.
+ */
+export const generateLightweightRoutes = (ref?: string, project?: Project): Route[] => {
+  const { isProjectActive, isProjectBuilding, buildingUrl } = getRouteContext(ref, project)
+  const link = (path: string) =>
+    ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/${path}`)
+
+  return [
+    {
+      key: 'data',
+      label: 'Data',
+      disabled: !isProjectActive,
+      icon: <TableEditor size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+      link: link('data'),
+      shortcutId: SHORTCUT_IDS.NAV_TABLE_EDITOR,
+    },
+    {
+      key: 'files',
+      label: 'Files',
+      disabled: !isProjectActive,
+      icon: <Storage size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+      link: link('files'),
+      shortcutId: SHORTCUT_IDS.NAV_STORAGE,
+    },
+    {
+      key: 'users',
+      label: 'Users',
+      disabled: !isProjectActive,
+      icon: <UsersIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+      link: link('users'),
+      shortcutId: SHORTCUT_IDS.NAV_AUTH,
+    },
+    {
+      key: 'data-api',
+      label: 'API',
+      disabled: !isProjectActive,
+      icon: <BracesIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+      link: link('data-api'),
+    },
+    {
+      key: 'logs',
+      label: 'Logs',
+      disabled: false,
+      icon: <ListIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+      link: ref && `/project/${ref}/logs`,
+      shortcutId: SHORTCUT_IDS.NAV_LOGS,
+    },
+  ]
 }
 
 export const generateSettingsRoutes = (ref?: string): Route[] => {

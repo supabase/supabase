@@ -17,9 +17,67 @@ const SETTINGS_KEY_CAPABILITIES: Partial<Record<string, ProjectCapability>> = {
   'log-drains': 'logDrains',
 }
 
+/**
+ * Settings for a lightweight project: the project, its keys, and how its users sign in. The API
+ * itself has a page of its own in the rail. The Auth
+ * configuration pages sit here because a lightweight project has no Authentication section.
+ */
+const generateLightweightSettingsMenu = (ref?: string, orgSlug?: string) => [
+  {
+    title: 'Project',
+    items: [
+      { name: 'General', key: 'general', url: `/project/${ref}/settings/general`, items: [] },
+      { name: 'API Keys', key: 'api-keys', url: `/project/${ref}/settings/api-keys`, items: [] },
+    ],
+  },
+  {
+    title: 'Authentication',
+    items: [
+      {
+        name: 'Sign In / Providers',
+        key: 'providers',
+        url: `/project/${ref}/auth/providers`,
+        items: [],
+      },
+      {
+        name: 'URL Configuration',
+        key: 'url-configuration',
+        url: `/project/${ref}/auth/url-configuration`,
+        items: [],
+      },
+      {
+        name: 'Email Templates',
+        key: 'templates',
+        url: `/project/${ref}/auth/templates`,
+        items: [],
+      },
+      { name: 'SMTP', key: 'smtp', url: `/project/${ref}/auth/smtp`, items: [] },
+      { name: 'Multi-Factor', key: 'mfa', url: `/project/${ref}/auth/mfa`, items: [] },
+    ],
+  },
+  {
+    title: 'Billing',
+    items: [
+      {
+        name: 'Usage',
+        key: 'usage',
+        url: `/org/${orgSlug}/usage?projectRef=${ref}`,
+        items: [],
+        rightIcon: <ArrowUpRightIcon strokeWidth={1} className="h-4 w-4" />,
+      },
+    ],
+  },
+]
+
 export const useGenerateSettingsMenu = () => {
+  const { ref } = useParams()
+  const { data: organization } = useSelectedOrganizationQuery()
   const { projectType } = useSelectedProjectType()
   const menu = useGenerateSettingsMenuForAllTypes()
+
+  if (projectType.shell === 'lightweight') {
+    return generateLightweightSettingsMenu(ref, organization?.slug)
+  }
 
   return menu.map((group) => ({
     ...group,

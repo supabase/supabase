@@ -14,6 +14,7 @@ import { ICON_SIZE, ICON_STROKE_WIDTH } from '@/components/interfaces/Sidebar'
 import {
   generateProductRoutes,
   generateSettingsRoutes,
+  generateLightweightRoutes,
   useApplyProjectTypeToRoutes,
   useGenerateOtherRoutes,
   useGenerateToolRoutes,
@@ -22,6 +23,7 @@ import { ProductMenuBarHeader } from '@/components/layouts/Navigation/ProductMen
 import type { Route } from '@/components/ui/ui.types'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { getPathSegment } from '@/lib/pathname.utils'
 
 export interface MobileMenuContentProps {
@@ -68,7 +70,11 @@ export function MobileMenuContent({
   const computeEnabled = useFlag('compute')
 
   const applyProjectType = useApplyProjectTypeToRoutes()
-  const toolRoutes = useGenerateToolRoutes()
+  const { projectType } = useSelectedProjectType()
+  const isLightweight = projectType.shell === 'lightweight'
+  const allToolRoutes = useGenerateToolRoutes()
+  // A lightweight project's rail is its own short list, in place of tools and products
+  const toolRoutes = isLightweight ? [] : allToolRoutes
   const allProductRoutes = useMemo(
     () =>
       generateProductRoutes(ref, project, {
@@ -90,8 +96,11 @@ export function MobileMenuContent({
       computeEnabled,
     ]
   )
-  const productRoutes = applyProjectType(allProductRoutes)
-  const otherRoutes = useGenerateOtherRoutes()
+  const productRoutes = isLightweight
+    ? generateLightweightRoutes(ref, project)
+    : applyProjectType(allProductRoutes)
+  const allOtherRoutes = useGenerateOtherRoutes()
+  const otherRoutes = isLightweight ? [] : allOtherRoutes
   const settingsRoutes = useMemo(() => generateSettingsRoutes(ref), [ref])
 
   const homeRoute: Route = useMemo(
@@ -104,10 +113,13 @@ export function MobileMenuContent({
     [ref]
   )
 
-  const allTopLevelRoutes = useMemo(
-    () => [homeRoute, ...toolRoutes, ...productRoutes, ...otherRoutes, ...settingsRoutes],
-    [homeRoute, toolRoutes, productRoutes, otherRoutes, settingsRoutes]
-  )
+  const allTopLevelRoutes = [
+    homeRoute,
+    ...toolRoutes,
+    ...productRoutes,
+    ...otherRoutes,
+    ...settingsRoutes,
+  ]
 
   const { sectionKey: sectionKeyToShow, sectionLabel } = resolveSectionDisplay({
     viewLevel,

@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   applyProjectTypeToRoutes,
+  generateLightweightRoutes,
   generateOtherRoutes,
   generateProductRoutes,
   generateSettingsRoutes,
@@ -286,5 +287,27 @@ describe('applyProjectTypeToRoutes', () => {
       'realtime',
     ])
     expect(upgraded.find((route) => route.key === 'database')?.isNew).toBeUndefined()
+  })
+})
+
+describe('generateLightweightRoutes', () => {
+  it('gives a lightweight project one page each for its data, files, users, API and logs', () => {
+    const routes = generateLightweightRoutes('ref', {
+      status: 'ACTIVE_HEALTHY',
+    } as Project)
+    expect(routes.map((route) => [route.label, route.link])).toEqual([
+      ['Data', '/project/ref/data'],
+      ['Files', '/project/ref/files'],
+      ['Users', '/project/ref/users'],
+      ['API', '/project/ref/data-api'],
+      ['Logs', '/project/ref/logs'],
+    ])
+  })
+
+  it('sends every page to the project home while the project is still being built', () => {
+    const routes = generateLightweightRoutes('ref', { status: 'COMING_UP' } as Project)
+    expect(
+      routes.filter((route) => route.key !== 'logs').every((r) => r.link === '/project/ref')
+    ).toBe(true)
   })
 })

@@ -62,6 +62,11 @@ type ExplorerTableTabProps = {
   onResultChange: (result: QueryResult) => void
   /** Opens the SQL behind what's on screen as a query of its own. */
   onOpenQuery: (sql: string) => void
+  /**
+   * Leaves out a relation's own add action, such as Add user, when the page already offers it.
+   * Add row stays hidden for that relation either way.
+   */
+  hideRelationAddAction?: boolean
 }
 
 /**
@@ -148,6 +153,7 @@ const ExplorerTableView = ({
   result,
   onResultChange,
   onOpenQuery,
+  hideRelationAddAction = false,
 }: ExplorerTableTabProps & { tableEntity: Entity }) => {
   const { data: project } = useSelectedProjectQuery()
   const snap = useTableEditorTableStateSnapshot()
@@ -286,7 +292,8 @@ const ExplorerTableView = ({
   }
 
   const name = `${entity.schema}.${entity.name}`
-  const AddAction = ADD_ACTIONS_BY_RELATION[name]
+  const RelationAddAction = ADD_ACTIONS_BY_RELATION[name]
+  const AddAction = hideRelationAddAction ? undefined : RelationAddAction
   const isResultCurrent = result?.sql === tableSql
 
   // A row asked for on the way in, such as a user opened from a log, opens in the details once
@@ -346,7 +353,7 @@ const ExplorerTableView = ({
           )}
           <QueryResultsPrimaryActions
             workspace={workspace}
-            canAddRow={!isRunning && AddAction === undefined}
+            canAddRow={!isRunning && RelationAddAction === undefined}
           />
         </ExplorerToolbarActions>
       </ExplorerToolbar>

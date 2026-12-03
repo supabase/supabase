@@ -49,6 +49,8 @@ export const ISO_SHAPES = {
   })),
   FAQs: [cube(0, 0, 0, 1), cube(1.4, 0, 0, 1), cube(0, 1.4, 0, 1), cube(1.4, 1.4, 0, 1)],
   Community: [],
+  // one disc of the database with a small piece lifted off it: a lightweight project
+  Spark: [{ x: 0, y: 0, z: 0, w: 2, d: 2, h: 0.38, shape: 'cylinder' }, cube(0.7, 0.7, 1.1, 0.6)],
 } satisfies Record<string, IsoBox[]>
 
 export type IsoShapeName = keyof typeof ISO_SHAPES
@@ -84,6 +86,7 @@ export const ISO_SHAPE_POSES: Partial<Record<IsoShapeName, IsoPose>> = {
   Database: (t) => ISO_SHAPES.Database.map((box, i) => ({ ...box, z: box.z + i * 0.35 * t })),
   'Edge Functions': (t) =>
     ISO_SHAPES['Edge Functions'].map((box, i) => (i === 2 ? { ...box, z: box.z + 0.6 * t } : box)),
+  Spark: (t) => ISO_SHAPES.Spark.map((box, i) => (i === 1 ? { ...box, z: box.z + 0.6 * t } : box)),
 }
 
 // boxes that hold still while the rest of the shape orbits around them
@@ -96,6 +99,7 @@ export const ISO_SHAPE_FILL_BOXES: Partial<Record<IsoShapeName, number[]>> = {
   Database: [0, 1],
   Platform: [0, 1],
   'Edge Functions': [2],
+  Spark: [0],
 }
 
 // shapes that swing back and forth by this many radians, not a full turn

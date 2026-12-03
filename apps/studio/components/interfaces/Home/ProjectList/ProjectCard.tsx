@@ -15,6 +15,7 @@ import {
 import { inferProjectStatus } from './ProjectCard.utils'
 import { ProjectCardStatus } from './ProjectCardStatus'
 import CardButton from '@/components/ui/CardButton'
+import { ProjectTypeBadge } from '@/components/interfaces/ProjectType/ProjectTypeBadge'
 import { ComputeBadgeWrapper } from '@/components/ui/ComputeBadgeWrapper'
 import PartnerIcon from '@/components/ui/PartnerIcon'
 import type { IntegrationProjectConnection } from '@/data/integrations/integrations.types'
@@ -23,6 +24,7 @@ import { ProjectIndexPageLink } from '@/data/prefetchers/project.$ref'
 import { getComputeSize, OrgProject } from '@/data/projects/org-projects-infinite-query'
 import type { ResourceWarning } from '@/data/usage/resource-warnings-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useProjectTypeResolver } from '@/hooks/misc/useProjectType'
 import { BASE_PATH } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
 import type { Organization } from '@/types'
@@ -61,6 +63,9 @@ export const ProjectCard = ({
     project.integration_source
   )
   const projectStatus = inferProjectStatus(project.status)
+  const { getProjectType } = useProjectTypeResolver()
+  // Spark projects have no compute size, so their type takes the compute badge's place
+  const isSpark = getProjectType(project).id === 'spark'
 
   return (
     <>
@@ -130,7 +135,8 @@ export const ProjectCard = ({
                 <p className="text-sm text-foreground-lighter">{project.region}</p>
               </div>
               <div className="flex items-center gap-x-1.5 relative overflow-hidden">
-                {project.status !== 'INACTIVE' && projectHomepageShowInstanceSize && (
+                {isSpark && <ProjectTypeBadge typeId="spark" />}
+                {!isSpark && project.status !== 'INACTIVE' && projectHomepageShowInstanceSize && (
                   <ComputeBadgeWrapper
                     slug={slug}
                     projectRef={project.ref}

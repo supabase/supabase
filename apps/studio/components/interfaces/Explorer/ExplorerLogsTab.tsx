@@ -95,15 +95,21 @@ export const ExplorerLogsTab = () => {
   )
   useEffect(() => rememberSearch(), [searchStr])
 
-  return (
-    <ExplorerQueryViewport>
-      <UnifiedLogs
-        hasFilterSideBar={false}
-        columnPreferencesKey="explorer-logs"
-        renderToolbar={(slots) => <ExplorerLogsToolbar {...slots} />}
-        // A log's user opens in the Users tab, beside the logs, rather than leaving Explorer.
-        onOpenUser={openUser}
-      />
-    </ExplorerQueryViewport>
-  )
+  // A log's user opens in the Users tab, beside the logs, rather than leaving Explorer.
+  return <ExplorerLogsView onOpenUser={openUser} />
 }
+
+/**
+ * The Logs page's table, chart and filter bar with the Explorer toolbar, wherever logs are shown
+ * beside a list of views. The host decides where a log's user opens.
+ */
+export const ExplorerLogsView = ({ onOpenUser }: { onOpenUser: (userId: string) => void }) => (
+  <ExplorerQueryViewport>
+    <UnifiedLogs
+      hasFilterSideBar={false}
+      columnPreferencesKey="explorer-logs"
+      renderToolbar={(slots) => <ExplorerLogsToolbar {...slots} />}
+      onOpenUser={onOpenUser}
+    />
+  </ExplorerQueryViewport>
+)

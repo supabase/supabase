@@ -3,10 +3,12 @@ import { useParams } from 'common'
 import { useEffect } from 'react'
 
 import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { ProjectLogsPage } from '@/components/interfaces/ProjectShell/ProjectShellPages'
 import { UnifiedLogs } from '@/components/interfaces/UnifiedLogs/UnifiedLogs'
 import { ProjectLayout } from '@/components/layouts/ProjectLayout'
 import { UnknownInterface } from '@/components/ui/UnknownInterface'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { withAuth } from '@/hooks/misc/withAuth'
 
 export const Route = createFileRoute('/project/$ref/logs/')({
@@ -30,12 +32,15 @@ function LogPage() {
 
   const logsEnabled = useIsFeatureEnabled('logs:all')
   const { isEnabled: isUnifiedLogsEnabled, isLoading } = useUnifiedLogsPreview()
+  const { projectType } = useSelectedProjectType()
+  // Lightweight projects get the Explorer-shaped Logs page whatever the preview says
+  const isLightweight = projectType.shell === 'lightweight'
 
   useEffect(() => {
-    if (logsEnabled && !isLoading && !isUnifiedLogsEnabled && ref) {
+    if (logsEnabled && !isLightweight && !isLoading && !isUnifiedLogsEnabled && ref) {
       void navigate({ to: '/project/$ref/logs/explorer', params: { ref }, replace: true })
     }
-  }, [logsEnabled, isLoading, isUnifiedLogsEnabled, ref, navigate])
+  }, [logsEnabled, isLightweight, isLoading, isUnifiedLogsEnabled, ref, navigate])
 
   if (!logsEnabled) {
     return (
@@ -44,6 +49,8 @@ function LogPage() {
       </ProjectLayout>
     )
   }
+
+  if (isLightweight) return <ProjectLogsPage />
 
   if (isUnifiedLogsEnabled) {
     return (

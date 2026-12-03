@@ -26,13 +26,23 @@ const ViewIcon = ({ view }: { view: ExplorerLogsView }) => {
  * Views over the project's logs. Each opens the Logs tab with its filters in the filter bar,
  * replacing whatever was there; changing them leaves no view selected.
  */
-export const ExplorerNavLogs = () => {
+export const ExplorerNavLogs = ({
+  logsPathname,
+  views = EXPLORER_LOGS_VIEWS,
+}: {
+  /** Where the views open. Defaults to Explorer's Logs tab. */
+  logsPathname?: string
+  /** The views to list, for projects without some of the log types. */
+  views?: readonly ExplorerLogsView[]
+} = {}) => {
   const { ref } = useParams()
   const pathname = useLocation({ select: (location) => location.pathname })
   const navigate = useNavigate()
   const [urlFilters] = useQueryState('filter', SEARCH_PARAMS_PARSER.filter)
   const [userFilter] = useQueryState('user', SEARCH_PARAMS_PARSER.user)
-  const isLogsTabOpen = pathname.endsWith('/explorer/logs')
+  const isLogsTabOpen = logsPathname
+    ? pathname.replace(/\/$/, '') === logsPathname
+    : pathname.endsWith('/explorer/logs')
 
   return (
     <ExplorerNavPanel label={EXPLORER_LOGS_SECTION.label}>
@@ -40,9 +50,9 @@ export const ExplorerNavLogs = () => {
         aria-label="Log views"
         className="flex flex-1 min-h-0 flex-col gap-px overflow-y-auto p-3"
       >
-        {EXPLORER_LOGS_VIEWS.map((view) => {
+        {views.map((view) => {
           const isActive = isLogsTabOpen && isLogsViewApplied(view, urlFilters, userFilter)
-          const href = getLogsViewHref(ref ?? '', view)
+          const href = getLogsViewHref(ref ?? '', view, logsPathname)
 
           return (
             <a

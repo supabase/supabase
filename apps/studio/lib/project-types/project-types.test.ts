@@ -4,7 +4,9 @@ import {
   getCapability,
   getGraduationGains,
   getRouteCapability,
+  getSparkProjectCost,
   PROJECT_CAPABILITIES,
+  resolveLightweightRoute,
   resolveProjectTypeId,
 } from './project-types'
 
@@ -37,7 +39,7 @@ describe('getCapability', () => {
   it('explains to Spark users why Edge Functions are missing', () => {
     const result = getCapability('spark', 'edgeFunctions')
     expect(result.isSupported).toBe(false)
-    if (!result.isSupported) expect(result.reason).toMatch(/Upgrade to a full project/)
+    if (!result.isSupported) expect(result.reason).toMatch(/Upgrade to Dedicated/)
   })
 
   it('keeps the Data API products Spark is built around', () => {
@@ -71,5 +73,69 @@ describe('getRouteCapability', () => {
   it('leaves the project home and unknown routes alone', () => {
     expect(getRouteCapability('/project/abc')).toBeUndefined()
     expect(getRouteCapability('/project/abc/')).toBeUndefined()
+  })
+})
+
+describe('resolveLightweightRoute', () => {
+  it("keeps a lightweight project's own pages, including what's below them", () => {
+    expect(resolveLightweightRoute('/project/abc')).toEqual({ status: 'allowed' })
+    expect(resolveLightweightRoute('/project/abc/data/public/todos')).toEqual({
+      status: 'allowed',
+    })
+    expect(resolveLightweightRoute('/project/abc/auth/providers')).toEqual({ status: 'allowed' })
+  })
+
+  it('sends old Table Editor, Storage, Auth and Data API links to the matching page', () => {
+    expect(resolveLightweightRoute('/project/abc/editor/123')).toEqual({
+      status: 'redirect',
+      to: '/project/abc/data',
+    })
+    expect(resolveLightweightRoute('/project/abc/storage/files/buckets/avatars')).toEqual({
+      status: 'redirect',
+      to: '/project/abc/files',
+    })
+    expect(resolveLightweightRoute('/project/abc/auth/users')).toEqual({
+      status: 'redirect',
+      to: '/project/abc/users',
+    })
+    expect(resolveLightweightRoute('/project/abc/integrations/data_api/overview')).toEqual({
+      status: 'redirect',
+      to: '/project/abc/data-api',
+    })
+  })
+
+  // `/api` itself is sent to the Data API docs site-wide, which redirect here, so the API page
+  // must live elsewhere or the two redirects loop
+  it('keeps the API page off `/api`, where a site-wide redirect would loop with this one', () => {
+    expect(resolveLightweightRoute('/project/abc/data-api')).toEqual({ status: 'allowed' })
+    expect(resolveLightweightRoute('/project/abc/data')).toEqual({ status: 'allowed' })
+  })
+
+  it('folds the per-source log pages into the one Logs page', () => {
+    expect(resolveLightweightRoute('/project/abc/logs/auth-logs')).toEqual({
+      status: 'redirect',
+      to: '/project/abc/logs',
+    })
+  })
+
+  it("marks pages a lightweight project doesn't have, like database triggers", () => {
+    expect(resolveLightweightRoute('/project/abc/database/triggers')).toEqual({
+      status: 'unsupported',
+    })
+    expect(resolveLightweightRoute('/project/abc/settings/infrastructure')).toEqual({
+      status: 'unsupported',
+    })
+  })
+})
+
+describe('getSparkProjectCost', () => {
+  it('keeps Spark free while an organization has fewer than 100, so prototyping costs nothing', () => {
+    expect(getSparkProjectCost(0)).toEqual({ isFree: true, freeRemaining: 100 })
+    expect(getSparkProjectCost(99)).toEqual({ isFree: true, freeRemaining: 1 })
+  })
+
+  it('charges $1 a month for each Spark project past the first 100', () => {
+    expect(getSparkProjectCost(100)).toEqual({ isFree: false, monthlyPrice: 1 })
+    expect(getSparkProjectCost(250)).toEqual({ isFree: false, monthlyPrice: 1 })
   })
 })

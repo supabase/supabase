@@ -38,6 +38,7 @@ import {
 import { Shortcut } from '../ui/Shortcut'
 import { Route } from '../ui/ui.types'
 import {
+  generateLightweightRoutes,
   generateProductRoutes,
   generateSettingsRoutes,
   useApplyProjectTypeToRoutes,
@@ -51,6 +52,7 @@ import { useHideSidebar } from '@/hooks/misc/useHideSidebar'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useLints } from '@/hooks/misc/useLints'
 import { useLocalStorage, useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
+import { useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { navigateToUrl } from '@/lib/navigation'
@@ -268,6 +270,57 @@ const ActiveDot = ({ hasErrors, hasWarnings }: { hasErrors: boolean; hasWarnings
 }
 
 const ProjectLinks = () => {
+  const { projectType } = useSelectedProjectType()
+  if (projectType.shell === 'lightweight') return <LightweightProjectLinks />
+  return <FullProjectLinks />
+}
+
+/** Home, Data, Files, Users, Logs and Settings: all a lightweight project has */
+const LightweightProjectLinks = () => {
+  const pathname = useLocation({ select: (location) => location.pathname })
+  const { ref } = useParams()
+  const { data: project, isPending: isProjectPending } = useSelectedProjectQuery()
+  const activeRoute = pathname.replace(/\/$/, '').split('/')[3]
+  // Auth settings live in Settings for a lightweight project
+  const isSettingsActive = activeRoute === 'settings' || activeRoute === 'auth'
+
+  return (
+    <SidebarGroup className="gap-0.5">
+      <SidebarMenu>
+        <SideBarNavLink
+          key="home"
+          active={isUndefined(activeRoute) && !isUndefined(ref)}
+          route={{
+            key: 'HOME',
+            label: 'Home',
+            icon: <Home size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+            link: `/project/${ref}`,
+            linkElement: <ProjectIndexPageLink projectRef={ref} />,
+            shortcutId: SHORTCUT_IDS.NAV_HOME,
+          }}
+        />
+        {generateLightweightRoutes(ref, project).map((route) => (
+          <SideBarNavLink
+            key={route.key}
+            route={route}
+            active={activeRoute === route.key}
+            isLoading={isProjectPending}
+          />
+        ))}
+        {generateSettingsRoutes(ref).map((route) => (
+          <SideBarNavLink
+            key={route.key}
+            route={{ ...route, label: 'Settings' }}
+            active={isSettingsActive}
+            isLoading={isProjectPending}
+          />
+        ))}
+      </SidebarMenu>
+    </SidebarGroup>
+  )
+}
+
+const FullProjectLinks = () => {
   const pathname = useLocation({ select: (location) => location.pathname })
   const track = useTrack()
   const { ref } = useParams()
@@ -478,7 +531,7 @@ const OrganizationLinks = () => {
             key={item.key}
             active={
               i === 0
-                ? activeRoute === undefined
+                ? activeRoute === undefined || activeRoute === 'new'
                 : item.key === 'settings'
                   ? ORG_SETTINGS_ROUTES.includes(activeRoute ?? '')
                   : activeRoute === item.key

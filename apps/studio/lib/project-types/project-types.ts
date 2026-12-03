@@ -83,6 +83,11 @@ export interface ProjectTypeDefinition {
    * hides them to stay light; Multigres shows them because support is on the way.
    */
   hidesUnsupported: boolean
+  /**
+   * `lightweight` swaps the product rail for Home, Data, Files, Users, Logs and Settings, each an
+   * Explorer-shaped page. `full` keeps the regular Studio.
+   */
+  shell: 'full' | 'lightweight'
 }
 
 const MULTIGRES_PENDING =
@@ -90,22 +95,24 @@ const MULTIGRES_PENDING =
 
 // Spark limits below are prototype assumptions taken from the Spark scope (Database, Data API,
 // Auth and Storage). Confirm each one with the Spark team before this leaves the prototype.
-const SPARK_GRADUATE = 'Upgrade to a full project to use it.'
+const SPARK_GRADUATE = 'Upgrade to Dedicated to use it.'
 
 export const PROJECT_TYPES: Record<ProjectTypeId, ProjectTypeDefinition> = {
   standard: {
     id: 'standard',
-    label: 'Project',
+    label: 'Dedicated',
     description:
-      'A dedicated Postgres instance with every Supabase product, compute you can resize, backups and branching.',
+      'Your own Postgres instance with every Supabase product, resizable compute, backups and branching.',
     unsupported: {},
     hidesUnsupported: false,
+    shell: 'full',
   },
   multigres: {
     id: 'multigres',
     label: 'High Availability',
     description: 'A highly available Postgres cluster.',
     hidesUnsupported: false,
+    shell: 'full',
     unsupported: {
       observability: MULTIGRES_PENDING,
       connectionPooling: MULTIGRES_PENDING,
@@ -132,9 +139,10 @@ export const PROJECT_TYPES: Record<ProjectTypeId, ProjectTypeDefinition> = {
     id: 'spark',
     label: 'Spark',
     description:
-      'A lightweight Postgres database with the Data API, Auth and Storage. Ready in seconds, for prototypes and side projects.',
+      'Lightweight Postgres with an instant API, plus Auth and Storage. Ready in seconds, for prototypes and side projects.',
     graduatesTo: 'standard',
     hidesUnsupported: true,
+    shell: 'lightweight',
     unsupported: {
       edgeFunctions: `Spark projects don't run Edge Functions. ${SPARK_GRADUATE}`,
       realtime: `Spark projects don't include Realtime. ${SPARK_GRADUATE}`,
@@ -227,4 +235,76 @@ export function getRouteCapability(pathname: string): ProjectCapability | undefi
     if (capability !== undefined) return capability
   }
   return undefined
+}
+
+/**
+ * Pages a lightweight project keeps, by path after `/project/:ref/`. A prefix keeps everything
+ * below it; anything else isn't part of the project.
+ */
+const LIGHTWEIGHT_PAGES = [
+  'data',
+  'files',
+  'users',
+  'data-api',
+  'logs',
+  'explorer',
+  'settings/general',
+  'settings/api-keys',
+  'settings/jwt',
+  'auth/providers',
+  'auth/url-configuration',
+  'auth/templates',
+  'auth/smtp',
+  'auth/mfa',
+]
+
+/** Full-Studio pages with a lightweight equivalent, so old links and habits still land */
+const LIGHTWEIGHT_REDIRECTS: Record<string, string> = {
+  editor: 'data',
+  'database/tables': 'data',
+  storage: 'files',
+  'auth/users': 'users',
+  'integrations/data_api': 'data-api',
+}
+
+export type LightweightRoute =
+  | { status: 'allowed' }
+  | { status: 'redirect'; to: string }
+  | { status: 'unsupported' }
+
+export function resolveLightweightRoute(pathname: string): LightweightRoute {
+  const match = pathname.match(/^\/project\/([^/]+)(?:\/(.*?))?\/?$/)
+  if (!match) return { status: 'allowed' }
+  const [, ref, rest = ''] = match
+  if (rest === '') return { status: 'allowed' }
+
+  const isUnder = (prefix: string) => rest === prefix || rest.startsWith(`${prefix}/`)
+  // The Logs page's older per-source pages all become the one Logs page
+  if (rest.startsWith('logs/')) return { status: 'redirect', to: `/project/${ref}/logs` }
+  if (LIGHTWEIGHT_PAGES.some(isUnder)) return { status: 'allowed' }
+
+  const redirect = Object.keys(LIGHTWEIGHT_REDIRECTS).find(isUnder)
+  if (redirect !== undefined) {
+    return { status: 'redirect', to: `/project/${ref}/${LIGHTWEIGHT_REDIRECTS[redirect]}` }
+  }
+  return { status: 'unsupported' }
+}
+
+/**
+ * PROTOTYPE pricing. Spark: the first 100 projects in an organization are free, then each costs
+ * a flat $1 a month. Dedicated projects keep today's free plan limit and compute pricing.
+ */
+export const SPARK_FREE_PROJECTS = 100
+const SPARK_MONTHLY_PRICE = 1
+
+export type SparkProjectCost =
+  | { isFree: true; freeRemaining: number }
+  | { isFree: false; monthlyPrice: number }
+
+/** What one more Spark project costs, given how many the organization already has */
+export function getSparkProjectCost(existingSparkProjects: number): SparkProjectCost {
+  const freeRemaining = SPARK_FREE_PROJECTS - existingSparkProjects
+  return freeRemaining > 0
+    ? { isFree: true, freeRemaining }
+    : { isFree: false, monthlyPrice: SPARK_MONTHLY_PRICE }
 }

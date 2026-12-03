@@ -46,6 +46,10 @@ export const privilegeKeys = {
       'exposed-function-counts',
       ...(selectedSchemas ? ([selectedSchemas] as const) : []),
     ] as const,
+  apiFunctionPrivileges: (projectRef: string | undefined, schemas: string[]) =>
+    ['projects', projectRef, 'privileges', 'api-function-privileges', schemas] as const,
+  unsafeApiEntities: (projectRef: string | undefined, schemas: string[]) =>
+    ['projects', projectRef, 'privileges', 'unsafe-api-entities', schemas] as const,
   defaultPrivileges: (projectRef: string | undefined, schema?: string) =>
     [
       'projects',

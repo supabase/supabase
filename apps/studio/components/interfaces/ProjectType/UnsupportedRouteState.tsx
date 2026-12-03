@@ -16,17 +16,23 @@ import { openUpgradeDialog } from '@/state/spark-projects-mock'
  * Shown in place of a page the project type hides from navigation, for anyone who arrives by URL,
  * bookmark or a link written for full projects.
  */
-export function UnsupportedRouteState({ capability }: { capability: ProjectCapability }) {
+export function UnsupportedRouteState({ capability }: { capability?: ProjectCapability }) {
   const { data: project } = useSelectedProjectQuery()
   const { projectType } = useSelectedProjectType()
-  const result = getCapability(projectType.id, capability)
-  const reason = result.isSupported ? undefined : result.reason
+  const result = capability ? getCapability(projectType.id, capability) : undefined
+  const reason =
+    result === undefined || result.isSupported
+      ? `${projectType.label} projects keep to their data, files, users and logs. Upgrade to Dedicated for the rest of Supabase.`
+      : result.reason
+  const title = capability
+    ? `${CAPABILITY_LABELS[capability]} isn't part of ${projectType.label}`
+    : `This page isn't part of ${projectType.label}`
 
   return (
     <div className="flex h-full w-full items-center justify-center p-8">
       <EmptyStatePresentational
         icon={ZapIcon}
-        title={`${CAPABILITY_LABELS[capability]} isn't part of ${projectType.label}`}
+        title={title}
         description={reason}
         className="w-full max-w-md"
       >

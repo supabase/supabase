@@ -1,5 +1,6 @@
 import { ChevronDownIcon, MailIcon, UserPlusIcon } from 'lucide-react'
 import { parseAsBoolean, useQueryState } from 'nuqs'
+import type { ReactNode } from 'react'
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from 'ui'
 
 import CreateUserModal from './CreateUserModal'
@@ -10,7 +11,8 @@ import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useChe
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
-export const AddUserDropdown = () => {
+/** The Users page's add menu. Pages with their own header pass a `trigger` to match it. */
+export const AddUserDropdown = ({ trigger }: { trigger?: ReactNode } = {}) => {
   const showSendInvitation = useIsFeatureEnabled('authentication:show_send_invitation')
 
   const { can: canInviteUsers } = useAsyncCheckPermissionsV2(
@@ -34,9 +36,11 @@ export const AddUserDropdown = () => {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="primary" iconRight={<ChevronDownIcon size={14} strokeWidth={1.5} />}>
-            Add user
-          </Button>
+          {trigger ?? (
+            <Button variant="primary" iconRight={<ChevronDownIcon size={14} strokeWidth={1.5} />}>
+              Add user
+            </Button>
+          )}
         </DropdownMenuTrigger>
         <DropdownMenuContent side="bottom" align="end" className="w-52">
           {showSendInvitation && (

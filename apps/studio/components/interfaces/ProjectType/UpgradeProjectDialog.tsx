@@ -57,7 +57,7 @@ export function UpgradeProjectDialog() {
     <Dialog open={isOpen} onOpenChange={(open) => !open && closeUpgradeDialog()}>
       <DialogContent size="medium">
         <DialogHeader>
-          <DialogTitle>Upgrade to a full project</DialogTitle>
+          <DialogTitle>Upgrade to Dedicated</DialogTitle>
           <DialogDescription>
             {`Moves ${project?.name ?? 'this project'} from ${projectType.label} to a dedicated Postgres instance. Your data, API URL, API keys and users stay the same.`}
           </DialogDescription>
@@ -77,7 +77,7 @@ export function UpgradeProjectDialog() {
         <DialogSectionSeparator />
         <DialogSection>
           <p className="text-sm text-foreground-lighter">
-            Billed as a full project once the upgrade finishes. You can't move back to{' '}
+            Billed as a Dedicated project once the upgrade finishes. You can't move back to{' '}
             {projectType.label}.
           </p>
         </DialogSection>

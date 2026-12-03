@@ -42,7 +42,7 @@ export function ProjectTypeHomeCard() {
         <CardContent className="flex items-start gap-x-4 py-4">
           <ZapIcon size={16} className="mt-0.5 text-brand shrink-0" aria-hidden />
           <div className="flex-1 flex flex-col gap-y-1">
-            <p className="text-sm text-foreground">Upgraded to a full project</p>
+            <p className="text-sm text-foreground">Upgraded to Dedicated</p>
             <p className="text-sm text-foreground-light">
               {`New in the sidebar and settings: ${formatGains(gains)}`}
             </p>
@@ -66,7 +66,7 @@ export function ProjectTypeHomeCard() {
         <CardContent className="flex items-center gap-x-4 py-4">
           <Loader2Icon size={16} className="animate-spin text-foreground-light" aria-hidden />
           <div className="flex flex-col gap-y-0.5">
-            <p className="text-sm text-foreground">Upgrading to a full project...</p>
+            <p className="text-sm text-foreground">Upgrading to Dedicated...</p>
             <p className="text-sm text-foreground-light">
               Moving to a dedicated instance. Your project stays online.
             </p>

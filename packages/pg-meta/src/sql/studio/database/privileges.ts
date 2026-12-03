@@ -235,6 +235,38 @@ export function getExposedFunctionsSql({
   `
 }
 
+/**
+ * Whether each API role can execute each function in the given schemas, with overloads of a name
+ * folded together as in the exposed-functions list.
+ */
+export function getApiFunctionPrivilegesSql({ schemas }: { schemas: string[] }): SafeSqlFragment {
+  if (schemas.length === 0) return safeSql`select '[]'::jsonb as functions`
+
+  const schemasList = joinSqlFragments(
+    schemas.map((s) => literal(s)),
+    ', '
+  )
+
+  return safeSql`
+    with ${getFunctionGrantsCTEs()}
+    select coalesce(
+      jsonb_agg(
+        jsonb_build_object(
+          'schema', schema_name,
+          'name', name,
+          'anon', coalesce(anon_execute, false),
+          'authenticated', coalesce(auth_execute, false),
+          'service_role', coalesce(srv_execute, false)
+        )
+        order by schema_name, name
+      ),
+      '[]'::jsonb
+    ) as functions
+    from function_privileges
+    where schema_name in (${schemasList})
+  `
+}
+
 export function getExposedFunctionCountsSql({
   selectedSchemas,
   ignoredSchemas = [],

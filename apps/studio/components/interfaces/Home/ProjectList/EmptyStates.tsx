@@ -85,9 +85,15 @@ export const NoProjectsState = ({ slug }: { slug: string }) => {
     >
       {projectCreationEnabled && (
         <Button size="tiny" asChild icon={<PlusIcon />}>
-          <Link to="/new/$slug" params={{ slug: slug ?? '_' }}>
-            New project
-          </Link>
+          {slug ? (
+            <Link to="/org/$slug/new" params={{ slug }}>
+              New project
+            </Link>
+          ) : (
+            <Link to="/new/$slug" params={{ slug: '_' }}>
+              New project
+            </Link>
+          )}
         </Button>
       )}
     </EmptyStatePresentational>

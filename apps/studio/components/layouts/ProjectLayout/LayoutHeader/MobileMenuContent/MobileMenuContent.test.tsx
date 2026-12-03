@@ -25,6 +25,7 @@ vi.mock('@/components/interfaces/Explorer/hooks', () => ({
 vi.mock('@/components/layouts/Navigation/NavigationBar/NavigationBar.utils', () => ({
   generateProductRoutes: () => [{ key: 'database', label: 'Database' }],
   generateSettingsRoutes: () => [],
+  generateLightweightRoutes: () => [],
   useApplyProjectTypeToRoutes: () => (routes: unknown[]) => routes,
   useGenerateOtherRoutes: () => [],
   useGenerateToolRoutes: () => [],

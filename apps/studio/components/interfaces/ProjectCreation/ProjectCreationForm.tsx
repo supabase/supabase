@@ -44,6 +44,7 @@ import { ProjectNameInput } from './ProjectNameInput'
 import { RegionSelector } from './RegionSelector'
 import { getRegionRestrictionMessage } from './RegionSelector.utils'
 import { SecurityOptions } from './SecurityOptions'
+import { useOrgSparkProjectCount } from './useOrgSparkProjectCount'
 import { useRegionRestriction } from './useRegionRestriction'
 import { AUTO_ENABLE_RLS_EVENT_TRIGGER_SQL } from '@/components/interfaces/Database/Triggers/EventTriggersList/EventTriggers.constants'
 import {
@@ -84,11 +85,12 @@ import { usePHFlag } from '@/hooks/ui/useFlag'
 import { DOCS_URL, PROJECT_STATUS, PROVIDERS, useDefaultProvider } from '@/lib/constants'
 import { getInitialMigrationSQLFromGitHubRepo } from '@/lib/integration-utils'
 import { useProfile } from '@/lib/profile'
+import { generateStrongPassword } from '@/lib/project'
+import { getSparkProjectCost, SPARK_FREE_PROJECTS } from '@/lib/project-types/project-types'
 import { trimSafeSqlFragment } from '@/lib/sql'
 import { classifyApiError, classifyValidationError } from '@/lib/telemetry/funnel-errors'
 import { useTrack } from '@/lib/telemetry/track'
 import { useTrackFunnelError } from '@/lib/telemetry/use-track-funnel-error'
-import { generateStrongPassword } from '@/lib/project'
 import { markAsSpark } from '@/state/spark-projects-mock'
 
 const sizesWithNoCostConfirmationRequired: DesiredInstanceSize[] = ['micro', 'small']
@@ -101,7 +103,6 @@ interface ProjectCreationFormProps {
    * GitHub, security options) and tags the created project as Spark in the local mock store.
    */
   projectType?: 'standard' | 'spark'
-  onChangeProjectType?: () => void
 }
 
 /**
@@ -125,7 +126,6 @@ export const ProjectCreationForm = ({
   isVercelIntegrationFlow = false,
   onCreateSuccess,
   projectType = 'standard',
-  onChangeProjectType,
 }: ProjectCreationFormProps) => {
   const isSpark = projectType === 'spark'
   const track = useTrack()
@@ -809,25 +809,6 @@ export const ProjectCreationForm = ({
           className={cn(
             isVercelIntegrationFlow && 'border-0 shadow-none rounded-none bg-transparent'
           )}
-          title={
-            !isVercelIntegrationFlow && (
-              <div key="panel-title" className="flex items-start justify-between gap-x-4">
-                <div>
-                  <h3>{isSpark ? 'Create a Spark project' : 'Create a new project'}</h3>
-                  <p className="text-sm text-foreground-lighter text-balance">
-                    {isSpark
-                      ? 'A Postgres database with the Data API, Auth and Storage, ready in seconds. Upgrade to a full project any time.'
-                      : 'Your project will have its own dedicated instance and full Postgres database. An API will be set up so you can easily interact with your new database.'}
-                  </p>
-                </div>
-                {onChangeProjectType && (
-                  <Button type="button" variant="default" size="tiny" onClick={onChangeProjectType}>
-                    Change type
-                  </Button>
-                )}
-              </div>
-            )
-          }
           footer={
             <ProjectCreationFooter
               form={form}
@@ -841,6 +822,7 @@ export const ProjectCreationForm = ({
               cancelAction={isVercelIntegrationFlow ? 'close' : 'studio'}
               submitLabel={isSpark ? 'Create Spark project' : undefined}
               hideComputeCosts={isSpark}
+              costSummary={isSpark ? <SparkCostSummary slug={currentOrg?.slug} /> : undefined}
             />
           }
         >
@@ -1020,5 +1002,34 @@ export const ProjectCreationForm = ({
         </ConfirmationModal>
       </form>
     </Form>
+  )
+}
+
+/** What this Spark project will cost, in the footer where Dedicated projects show compute costs */
+const SparkCostSummary = ({ slug }: { slug?: string }) => {
+  const sparkProjectCount = useOrgSparkProjectCount(slug)
+  const cost = getSparkProjectCost(sparkProjectCount)
+
+  return (
+    <div>
+      <div className="flex items-baseline gap-2">
+        <span className="text-base text-foreground">Cost</span>
+        <span
+          role="status"
+          className={cn(
+            'text-base font-mono font-medium',
+            cost.isFree ? 'text-brand' : 'text-warning'
+          )}
+          translate="no"
+        >
+          {cost.isFree ? 'Free' : `+$${cost.monthlyPrice}/mo`}
+        </span>
+      </div>
+      <p className="mt-1 text-sm text-foreground-light">
+        {cost.isFree
+          ? `${cost.freeRemaining} of ${SPARK_FREE_PROJECTS} free Spark projects left`
+          : `All ${SPARK_FREE_PROJECTS} free Spark projects used`}
+      </p>
+    </div>
   )
 }

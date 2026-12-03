@@ -21,12 +21,14 @@ import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { inferProjectStatus } from './ProjectCard.utils'
 import { ProjectCardStatus } from './ProjectCardStatus'
+import { ProjectTypeBadge } from '@/components/interfaces/ProjectType/ProjectTypeBadge'
 import { ComputeBadgeWrapper } from '@/components/ui/ComputeBadgeWrapper'
 import PartnerIcon from '@/components/ui/PartnerIcon'
 import type { IntegrationProjectConnection } from '@/data/integrations/integrations.types'
 import { getManagedByFromOrganizationPartner } from '@/data/organizations/managed-by-utils'
 import { getComputeSize, OrgProject } from '@/data/projects/org-projects-infinite-query'
 import type { ResourceWarning } from '@/data/usage/resource-warnings-query'
+import { useProjectTypeResolver } from '@/hooks/misc/useProjectType'
 import { BASE_PATH } from '@/lib/constants'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { createNavigationHandler } from '@/lib/navigation'
@@ -54,6 +56,9 @@ export const ProjectTableRow = ({
   const track = useTrack()
   const { name, ref: projectRef } = project
   const projectStatus = inferProjectStatus(project.status)
+  const { getProjectType } = useProjectTypeResolver()
+  // Spark projects have no compute size, so their type takes the compute badge's place
+  const isSpark = getProjectType(project).id === 'spark'
   const [isCopied, setIsCopied] = useState(false)
 
   const url = rewriteHref ?? `/project/${project.ref}`
@@ -152,14 +157,16 @@ export const ProjectTableRow = ({
         </TableCell>
         <TableCell>
           <div className="w-fit">
-            {project.status !== 'INACTIVE' ? (
+            {isSpark && <ProjectTypeBadge typeId="spark" />}
+            {!isSpark && project.status !== 'INACTIVE' && (
               <ComputeBadgeWrapper
                 slug={organization?.slug}
                 projectRef={project.ref}
                 cloudProvider={project.cloud_provider}
                 computeSize={getComputeSize(project)}
               />
-            ) : (
+            )}
+            {!isSpark && project.status === 'INACTIVE' && (
               <span className="text-xs text-foreground-muted">–</span>
             )}
           </div>

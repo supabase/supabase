@@ -15,8 +15,6 @@ interface SparkProjectsMockState {
   graduating: Record<string, number>
   /** Refs that finished upgrading, so the rail can point out what's new */
   graduated: string[]
-  /** Number of placeholder Spark projects to add to the org list, for testing a long list */
-  sampleCount: number
   /** Ref whose upgrade dialog is open */
   upgradeDialogRef: string | null
 }
@@ -25,7 +23,6 @@ const EMPTY_STATE: SparkProjectsMockState = {
   sparkRefs: [],
   graduating: {},
   graduated: [],
-  sampleCount: 0,
   upgradeDialogRef: null,
 }
 
@@ -80,10 +77,6 @@ export function dismissGraduated(ref: string) {
   sparkProjectsMock.graduated = sparkProjectsMock.graduated.filter((x) => x !== ref)
 }
 
-export function setSampleCount(count: number) {
-  sparkProjectsMock.sampleCount = count
-}
-
 export function openUpgradeDialog(ref: string) {
   sparkProjectsMock.upgradeDialogRef = ref
 }
@@ -98,7 +91,6 @@ export function useSparkProjectsMock() {
     sparkRefs: snap.sparkRefs,
     graduating: snap.graduating,
     graduated: snap.graduated,
-    sampleCount: snap.sampleCount,
     upgradeDialogRef: snap.upgradeDialogRef,
   }
 }

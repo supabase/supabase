@@ -3,10 +3,12 @@ import { useParams } from 'common'
 import type { PropsWithChildren } from 'react'
 
 import { ProjectLayout } from '../ProjectLayout'
+import { SettingsProductMenu } from '../ProjectSettingsLayout/SettingsLayout'
 import { useGenerateAuthMenu } from './AuthLayout.utils'
 import { ProductMenu } from '@/components/ui/ProductMenu'
 import { ProductMenuShortcuts } from '@/components/ui/ProductMenu/ProductMenuShortcuts'
 import { useAuthConfigPrefetch } from '@/data/auth/auth-config-query'
+import { useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { withAuth } from '@/hooks/misc/withAuth'
 
 export const AuthProductMenu = () => {
@@ -27,6 +29,21 @@ const AuthLayout = ({ title, children }: PropsWithChildren<{ title: string }>) =
   useAuthConfigPrefetch({ projectRef })
   const page = pathname.split('/')[4]
   const menu = useGenerateAuthMenu()
+  const { projectType } = useSelectedProjectType()
+
+  // A lightweight project configures sign-in from Settings, so its Auth pages keep that menu
+  if (projectType.shell === 'lightweight') {
+    return (
+      <ProjectLayout
+        product="Settings"
+        browserTitle={{ section: title }}
+        productMenu={<SettingsProductMenu />}
+        isBlocking={false}
+      >
+        {children}
+      </ProjectLayout>
+    )
+  }
 
   return (
     <ProjectLayout

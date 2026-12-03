@@ -62,8 +62,13 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { withAuth } from '@/hooks/misc/withAuth'
 import { PROJECT_STATUS } from '@/lib/constants'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
+import { navigateToUrl } from '@/lib/navigation'
 import { buildStudioPageTitle } from '@/lib/page-title'
-import { getRouteCapability, isCapabilityHidden } from '@/lib/project-types/project-types'
+import {
+  getRouteCapability,
+  isCapabilityHidden,
+  resolveLightweightRoute,
+} from '@/lib/project-types/project-types'
 import { useAppStateSnapshot } from '@/state/app-state'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 
@@ -465,6 +470,14 @@ const ContentWrapper = ({ children }: ContentWrapperProps) => {
   const routePattern = useRoutePattern()
   const { projectType } = useSelectedProjectType()
   const routeCapability = getRouteCapability(pathname)
+  const lightweightRoute =
+    projectType.shell === 'lightweight' ? resolveLightweightRoute(pathname) : undefined
+  const lightweightRedirect =
+    lightweightRoute?.status === 'redirect' ? lightweightRoute.to : undefined
+
+  useEffect(() => {
+    if (lightweightRedirect) void navigateToUrl(navigate, lightweightRedirect, { replace: true })
+  }, [lightweightRedirect, navigate])
   const { ref } = useParams()
   const state = useDatabaseSelectorStateSnapshot()
   const { data: selectedProject } = useSelectedProjectQuery()
@@ -550,6 +563,10 @@ const ContentWrapper = ({ children }: ContentWrapperProps) => {
   if (shouldShowBuildingState) {
     return <BuildingState />
   }
+
+  if (lightweightRedirect) return <LogoLoader />
+
+  if (lightweightRoute?.status === 'unsupported') return <UnsupportedRouteState />
 
   if (routeCapability !== undefined && isCapabilityHidden(projectType.id, routeCapability)) {
     return <UnsupportedRouteState capability={routeCapability} />

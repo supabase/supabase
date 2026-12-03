@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useFlag } from 'common'
 import { ClockIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { UseFormReturn } from 'react-hook-form'
 import {
@@ -43,6 +44,8 @@ interface ProjectCreationFooterProps {
   submitLabel?: string
   /** Leaves out compute costs, for project types that don't pick a compute size */
   hideComputeCosts?: boolean
+  /** A type's own cost, shown where compute costs would be */
+  costSummary?: ReactNode
 }
 
 export const ProjectCreationFooter = ({
@@ -57,6 +60,7 @@ export const ProjectCreationFooter = ({
   cancelAction = 'studio',
   submitLabel = 'Create new project',
   hideComputeCosts = false,
+  costSummary,
 }: ProjectCreationFooterProps) => {
   const navigate = useNavigate()
   const { data: currentOrg } = useSelectedOrganizationQuery()
@@ -120,6 +124,7 @@ export const ProjectCreationFooter = ({
 
   return (
     <div key="panel-footer" className="grid grid-cols-12 w-full gap-4 items-center py-3">
+      {costSummary && <div className="col-span-7">{costSummary}</div>}
       {showAdditionalCosts && (
         <div className="col-span-7">
           <div className="flex items-baseline gap-2">
@@ -237,7 +242,7 @@ export const ProjectCreationFooter = ({
 
       <div
         className={cn(
-          showAdditionalCosts ? 'col-span-5' : 'col-span-12',
+          showAdditionalCosts || costSummary ? 'col-span-5' : 'col-span-12',
           'flex items-center gap-x-2 ml-auto'
         )}
       >

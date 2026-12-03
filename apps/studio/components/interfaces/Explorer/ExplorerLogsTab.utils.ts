@@ -47,9 +47,13 @@ export const EXPLORER_LOGS_VIEWS: readonly ExplorerLogsView[] = [
 /** Explorer's Logs tab, for anything that opens logs there rather than on the Logs page. */
 export const getExplorerLogsPath = (projectRef: string) => `/project/${projectRef}/explorer/logs`
 
-/** Where the Logs tab opens with the view's filters applied. */
-export const getLogsViewHref = (projectRef: string, view: ExplorerLogsView) =>
-  serializeUnifiedLogsSearchParams(getExplorerLogsPath(projectRef), {
+/** Where the Logs tab opens with the view's filters applied, or another logs page's path. */
+export const getLogsViewHref = (
+  projectRef: string,
+  view: ExplorerLogsView,
+  logsPathname = getExplorerLogsPath(projectRef)
+) =>
+  serializeUnifiedLogsSearchParams(logsPathname, {
     filter: view.filters.length > 0 ? logsFiltersToUrlParams([...view.filters]) : null,
   })
 

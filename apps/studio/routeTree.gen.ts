@@ -76,9 +76,12 @@ import { Route as ProjectRefAdvisorsRouteImport } from './routes/project/$ref/ad
 import { Route as ProjectRefAuthRouteImport } from './routes/project/$ref/auth'
 import { Route as ProjectRefBranchesRouteImport } from './routes/project/$ref/branches'
 import { Route as ProjectRefComputeRouteImport } from './routes/project/$ref/compute'
+import { Route as ProjectRefDataRouteImport } from './routes/project/$ref/data'
+import { Route as ProjectRefDataApiRouteImport } from './routes/project/$ref/data-api'
 import { Route as ProjectRefDatabaseRouteImport } from './routes/project/$ref/database'
 import { Route as ProjectRefEditorRouteImport } from './routes/project/$ref/editor'
 import { Route as ProjectRefExplorerRouteImport } from './routes/project/$ref/explorer'
+import { Route as ProjectRefFilesRouteImport } from './routes/project/$ref/files'
 import { Route as ProjectRefFunctionsRouteImport } from './routes/project/$ref/functions'
 import { Route as ProjectRefIntegrationsRouteImport } from './routes/project/$ref/integrations'
 import { Route as ProjectRefIssuesRouteImport } from './routes/project/$ref/issues'
@@ -89,6 +92,7 @@ import { Route as ProjectRefRealtimeRouteImport } from './routes/project/$ref/re
 import { Route as ProjectRefSettingsRouteImport } from './routes/project/$ref/settings'
 import { Route as ProjectRefSqlRouteImport } from './routes/project/$ref/sql'
 import { Route as ProjectRefStorageRouteImport } from './routes/project/$ref/storage'
+import { Route as ProjectRefUsersRouteImport } from './routes/project/$ref/users'
 import { Route as ProjectChar91_Char93SplatRouteImport } from './routes/project.[_].$'
 import { Route as AppAccountTokensIndexRouteImport } from './routes/_app/account/tokens/index'
 import { Route as AppAccountTokensScopedRouteImport } from './routes/_app/account/tokens/scoped'
@@ -100,6 +104,7 @@ import { Route as AppOrgSlugBillingRouteImport } from './routes/_app/org/$slug/b
 import { Route as AppOrgSlugDocumentsRouteImport } from './routes/_app/org/$slug/documents'
 import { Route as AppOrgSlugGeneralRouteImport } from './routes/_app/org/$slug/general'
 import { Route as AppOrgSlugIntegrationsRouteImport } from './routes/_app/org/$slug/integrations'
+import { Route as AppOrgSlugNewRouteImport } from './routes/_app/org/$slug/new'
 import { Route as AppOrgSlugSecurityRouteImport } from './routes/_app/org/$slug/security'
 import { Route as AppOrgSlugSsoRouteImport } from './routes/_app/org/$slug/sso'
 import { Route as AppOrgSlugTeamRouteImport } from './routes/_app/org/$slug/team'
@@ -143,6 +148,7 @@ import { Route as ProjectRefBranchesMergeRequestsRouteImport } from './routes/pr
 import { Route as ProjectRefComputeIndexRouteImport } from './routes/project/$ref/compute/index'
 import { Route as ProjectRefComputeNameRouteImport } from './routes/project/$ref/compute/$name'
 import { Route as ProjectRefComputeSecretsRouteImport } from './routes/project/$ref/compute/secrets'
+import { Route as ProjectRefDataIndexRouteImport } from './routes/project/$ref/data/index'
 import { Route as ProjectRefDatabaseColumnPrivilegesRouteImport } from './routes/project/$ref/database/column-privileges'
 import { Route as ProjectRefDatabaseExtensionsRouteImport } from './routes/project/$ref/database/extensions'
 import { Route as ProjectRefDatabaseFunctionsRouteImport } from './routes/project/$ref/database/functions'
@@ -160,6 +166,8 @@ import { Route as ProjectRefEditorIdRouteImport } from './routes/project/$ref/ed
 import { Route as ProjectRefEditorNewRouteImport } from './routes/project/$ref/editor/new'
 import { Route as ProjectRefExplorerIndexRouteImport } from './routes/project/$ref/explorer/index'
 import { Route as ProjectRefExplorerSchemaRouteImport } from './routes/project/$ref/explorer/schema'
+import { Route as ProjectRefFilesIndexRouteImport } from './routes/project/$ref/files/index'
+import { Route as ProjectRefFilesBucketIdRouteImport } from './routes/project/$ref/files/$bucketId'
 import { Route as ProjectRefFunctionsIndexRouteImport } from './routes/project/$ref/functions/index'
 import { Route as ProjectRefFunctionsFunctionSlugRouteImport } from './routes/project/$ref/functions/$functionSlug'
 import { Route as ProjectRefFunctionsNewRouteImport } from './routes/project/$ref/functions/new'
@@ -213,6 +221,8 @@ import { Route as ProjectRefSqlExamplesRouteImport } from './routes/project/$ref
 import { Route as ProjectRefSqlTemplatesRouteImport } from './routes/project/$ref/sql/templates'
 import { Route as ProjectRefStorageS3RouteImport } from './routes/project/$ref/storage/s3'
 import { Route as ProjectRefStorageSigningKeysRouteImport } from './routes/project/$ref/storage/signing-keys'
+import { Route as ProjectRefUsersIndexRouteImport } from './routes/project/$ref/users/index'
+import { Route as ProjectRefUsersUserIdRouteImport } from './routes/project/$ref/users/$userId'
 import { Route as AppOrgSlugPrivateAppsIndexRouteImport } from './routes/_app/org/$slug/private-apps/index'
 import { Route as AppOrgSlugWebhooksIndexRouteImport } from './routes/_app/org/$slug/webhooks/index'
 import { Route as AppOrgSlugWebhooksEndpointIdRouteImport } from './routes/_app/org/$slug/webhooks/$endpointId'
@@ -236,6 +246,7 @@ import { Route as ProjectRefAdvisorsRulesPerformanceRouteImport } from './routes
 import { Route as ProjectRefAdvisorsRulesSecurityRouteImport } from './routes/project/$ref/advisors/rules/security'
 import { Route as ProjectRefAuthTemplatesIndexRouteImport } from './routes/project/$ref/auth/templates/index'
 import { Route as ProjectRefAuthTemplatesTemplateIdRouteImport } from './routes/project/$ref/auth/templates/$templateId'
+import { Route as ProjectRefDataSchemaNameRouteImport } from './routes/project/$ref/data/$schema/$name'
 import { Route as ProjectRefDatabaseBackupsPitrRouteImport } from './routes/project/$ref/database/backups/pitr'
 import { Route as ProjectRefDatabaseBackupsRestoreToNewProjectRouteImport } from './routes/project/$ref/database/backups/restore-to-new-project'
 import { Route as ProjectRefDatabaseBackupsScheduledRouteImport } from './routes/project/$ref/database/backups/scheduled'
@@ -663,6 +674,16 @@ const ProjectRefComputeRoute = ProjectRefComputeRouteImport.update({
   path: '/compute',
   getParentRoute: () => ProjectRefRoute,
 } as any)
+const ProjectRefDataRoute = ProjectRefDataRouteImport.update({
+  id: '/data',
+  path: '/data',
+  getParentRoute: () => ProjectRefRoute,
+} as any)
+const ProjectRefDataApiRoute = ProjectRefDataApiRouteImport.update({
+  id: '/data-api',
+  path: '/data-api',
+  getParentRoute: () => ProjectRefRoute,
+} as any)
 const ProjectRefDatabaseRoute = ProjectRefDatabaseRouteImport.update({
   id: '/database',
   path: '/database',
@@ -676,6 +697,11 @@ const ProjectRefEditorRoute = ProjectRefEditorRouteImport.update({
 const ProjectRefExplorerRoute = ProjectRefExplorerRouteImport.update({
   id: '/explorer',
   path: '/explorer',
+  getParentRoute: () => ProjectRefRoute,
+} as any)
+const ProjectRefFilesRoute = ProjectRefFilesRouteImport.update({
+  id: '/files',
+  path: '/files',
   getParentRoute: () => ProjectRefRoute,
 } as any)
 const ProjectRefFunctionsRoute = ProjectRefFunctionsRouteImport.update({
@@ -726,6 +752,11 @@ const ProjectRefSqlRoute = ProjectRefSqlRouteImport.update({
 const ProjectRefStorageRoute = ProjectRefStorageRouteImport.update({
   id: '/storage',
   path: '/storage',
+  getParentRoute: () => ProjectRefRoute,
+} as any)
+const ProjectRefUsersRoute = ProjectRefUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
   getParentRoute: () => ProjectRefRoute,
 } as any)
 const ProjectChar91_Char93SplatRoute =
@@ -783,6 +814,11 @@ const AppOrgSlugGeneralRoute = AppOrgSlugGeneralRouteImport.update({
 const AppOrgSlugIntegrationsRoute = AppOrgSlugIntegrationsRouteImport.update({
   id: '/$slug/integrations',
   path: '/$slug/integrations',
+  getParentRoute: () => AppOrgRoute,
+} as any)
+const AppOrgSlugNewRoute = AppOrgSlugNewRouteImport.update({
+  id: '/$slug/new',
+  path: '/$slug/new',
   getParentRoute: () => AppOrgRoute,
 } as any)
 const AppOrgSlugSecurityRoute = AppOrgSlugSecurityRouteImport.update({
@@ -1015,6 +1051,11 @@ const ProjectRefComputeSecretsRoute =
     path: '/secrets',
     getParentRoute: () => ProjectRefComputeRoute,
   } as any)
+const ProjectRefDataIndexRoute = ProjectRefDataIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ProjectRefDataRoute,
+} as any)
 const ProjectRefDatabaseColumnPrivilegesRoute =
   ProjectRefDatabaseColumnPrivilegesRouteImport.update({
     id: '/column-privileges',
@@ -1111,6 +1152,16 @@ const ProjectRefExplorerSchemaRoute =
     path: '/schema',
     getParentRoute: () => ProjectRefExplorerRoute,
   } as any)
+const ProjectRefFilesIndexRoute = ProjectRefFilesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ProjectRefFilesRoute,
+} as any)
+const ProjectRefFilesBucketIdRoute = ProjectRefFilesBucketIdRouteImport.update({
+  id: '/$bucketId',
+  path: '/$bucketId',
+  getParentRoute: () => ProjectRefFilesRoute,
+} as any)
 const ProjectRefFunctionsIndexRoute =
   ProjectRefFunctionsIndexRouteImport.update({
     id: '/',
@@ -1416,6 +1467,16 @@ const ProjectRefStorageSigningKeysRoute =
     path: '/signing-keys',
     getParentRoute: () => ProjectRefStorageRoute,
   } as any)
+const ProjectRefUsersIndexRoute = ProjectRefUsersIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ProjectRefUsersRoute,
+} as any)
+const ProjectRefUsersUserIdRoute = ProjectRefUsersUserIdRouteImport.update({
+  id: '/$userId',
+  path: '/$userId',
+  getParentRoute: () => ProjectRefUsersRoute,
+} as any)
 const AppOrgSlugPrivateAppsIndexRoute =
   AppOrgSlugPrivateAppsIndexRouteImport.update({
     id: '/$slug/private-apps/',
@@ -1550,6 +1611,12 @@ const ProjectRefAuthTemplatesTemplateIdRoute =
     id: '/templates/$templateId',
     path: '/templates/$templateId',
     getParentRoute: () => ProjectRefAuthRoute,
+  } as any)
+const ProjectRefDataSchemaNameRoute =
+  ProjectRefDataSchemaNameRouteImport.update({
+    id: '/$schema/$name',
+    path: '/$schema/$name',
+    getParentRoute: () => ProjectRefDataRoute,
   } as any)
 const ProjectRefDatabaseBackupsPitrRoute =
   ProjectRefDatabaseBackupsPitrRouteImport.update({
@@ -2124,9 +2191,12 @@ export interface FileRoutesByFullPath {
   '/project/$ref/auth': typeof ProjectRefAuthRouteWithChildren
   '/project/$ref/branches': typeof ProjectRefBranchesRouteWithChildren
   '/project/$ref/compute': typeof ProjectRefComputeRouteWithChildren
+  '/project/$ref/data': typeof ProjectRefDataRouteWithChildren
+  '/project/$ref/data-api': typeof ProjectRefDataApiRoute
   '/project/$ref/database': typeof ProjectRefDatabaseRouteWithChildren
   '/project/$ref/editor': typeof ProjectRefEditorRouteWithChildren
   '/project/$ref/explorer': typeof ProjectRefExplorerRouteWithChildren
+  '/project/$ref/files': typeof ProjectRefFilesRouteWithChildren
   '/project/$ref/functions': typeof ProjectRefFunctionsRouteWithChildren
   '/project/$ref/integrations': typeof ProjectRefIntegrationsRouteWithChildren
   '/project/$ref/issues': typeof ProjectRefIssuesRouteWithChildren
@@ -2137,6 +2207,7 @@ export interface FileRoutesByFullPath {
   '/project/$ref/settings': typeof ProjectRefSettingsRouteWithChildren
   '/project/$ref/sql': typeof ProjectRefSqlRouteWithChildren
   '/project/$ref/storage': typeof ProjectRefStorageRouteWithChildren
+  '/project/$ref/users': typeof ProjectRefUsersRouteWithChildren
   '/project/_/$': typeof ProjectChar91_Char93SplatRoute
   '/new/': typeof AppNewIndexRoute
   '/org/': typeof AppOrgIndexRoute
@@ -2150,6 +2221,7 @@ export interface FileRoutesByFullPath {
   '/org/$slug/documents': typeof AppOrgSlugDocumentsRoute
   '/org/$slug/general': typeof AppOrgSlugGeneralRoute
   '/org/$slug/integrations': typeof AppOrgSlugIntegrationsRoute
+  '/org/$slug/new': typeof AppOrgSlugNewRoute
   '/org/$slug/security': typeof AppOrgSlugSecurityRoute
   '/org/$slug/sso': typeof AppOrgSlugSsoRoute
   '/org/$slug/team': typeof AppOrgSlugTeamRoute
@@ -2202,6 +2274,7 @@ export interface FileRoutesByFullPath {
   '/project/$ref/editor/$id': typeof ProjectRefEditorIdRoute
   '/project/$ref/editor/new': typeof ProjectRefEditorNewRoute
   '/project/$ref/explorer/schema': typeof ProjectRefExplorerSchemaRoute
+  '/project/$ref/files/$bucketId': typeof ProjectRefFilesBucketIdRoute
   '/project/$ref/functions/$functionSlug': typeof ProjectRefFunctionsFunctionSlugRouteWithChildren
   '/project/$ref/functions/new': typeof ProjectRefFunctionsNewRoute
   '/project/$ref/functions/secrets': typeof ProjectRefFunctionsSecretsRoute
@@ -2249,6 +2322,7 @@ export interface FileRoutesByFullPath {
   '/project/$ref/sql/templates': typeof ProjectRefSqlTemplatesRoute
   '/project/$ref/storage/s3': typeof ProjectRefStorageS3Route
   '/project/$ref/storage/signing-keys': typeof ProjectRefStorageSigningKeysRoute
+  '/project/$ref/users/$userId': typeof ProjectRefUsersUserIdRoute
   '/account/tokens/': typeof AppAccountTokensIndexRoute
   '/org/$slug/': typeof AppOrgSlugIndexRoute
   '/api/platform/organizations/': typeof ApiPlatformOrganizationsIndexRoute
@@ -2257,14 +2331,17 @@ export interface FileRoutesByFullPath {
   '/project/$ref/api/': typeof ProjectRefApiIndexRoute
   '/project/$ref/branches/': typeof ProjectRefBranchesIndexRoute
   '/project/$ref/compute/': typeof ProjectRefComputeIndexRoute
+  '/project/$ref/data/': typeof ProjectRefDataIndexRoute
   '/project/$ref/editor/': typeof ProjectRefEditorIndexRoute
   '/project/$ref/explorer/': typeof ProjectRefExplorerIndexRoute
+  '/project/$ref/files/': typeof ProjectRefFilesIndexRoute
   '/project/$ref/functions/': typeof ProjectRefFunctionsIndexRoute
   '/project/$ref/integrations/': typeof ProjectRefIntegrationsIndexRoute
   '/project/$ref/issues/': typeof ProjectRefIssuesIndexRoute
   '/project/$ref/logs/': typeof ProjectRefLogsIndexRoute
   '/project/$ref/observability/': typeof ProjectRefObservabilityIndexRoute
   '/project/$ref/sql/': typeof ProjectRefSqlIndexRoute
+  '/project/$ref/users/': typeof ProjectRefUsersIndexRoute
   '/org/$slug/webhooks/$endpointId': typeof AppOrgSlugWebhooksEndpointIdRoute
   '/partners/stripe/projects/login': typeof AuthPartnersStripeProjectsLoginRoute
   '/api/platform/auth/$ref/invite': typeof ApiPlatformAuthRefInviteRoute
@@ -2284,6 +2361,7 @@ export interface FileRoutesByFullPath {
   '/project/$ref/advisors/rules/performance': typeof ProjectRefAdvisorsRulesPerformanceRoute
   '/project/$ref/advisors/rules/security': typeof ProjectRefAdvisorsRulesSecurityRoute
   '/project/$ref/auth/templates/$templateId': typeof ProjectRefAuthTemplatesTemplateIdRoute
+  '/project/$ref/data/$schema/$name': typeof ProjectRefDataSchemaNameRoute
   '/project/$ref/database/backups/pitr': typeof ProjectRefDatabaseBackupsPitrRoute
   '/project/$ref/database/backups/restore-to-new-project': typeof ProjectRefDatabaseBackupsRestoreToNewProjectRoute
   '/project/$ref/database/backups/scheduled': typeof ProjectRefDatabaseBackupsScheduledRoute
@@ -2432,6 +2510,7 @@ export interface FileRoutesByTo {
   '/org/_/$': typeof OrgChar91_Char93SplatRoute
   '/project/$ref/advisors': typeof ProjectRefAdvisorsRouteWithChildren
   '/project/$ref/auth': typeof ProjectRefAuthRouteWithChildren
+  '/project/$ref/data-api': typeof ProjectRefDataApiRoute
   '/project/$ref/database': typeof ProjectRefDatabaseRouteWithChildren
   '/project/$ref/merge': typeof ProjectRefMergeRoute
   '/project/$ref/realtime': typeof ProjectRefRealtimeRouteWithChildren
@@ -2450,6 +2529,7 @@ export interface FileRoutesByTo {
   '/org/$slug/documents': typeof AppOrgSlugDocumentsRoute
   '/org/$slug/general': typeof AppOrgSlugGeneralRoute
   '/org/$slug/integrations': typeof AppOrgSlugIntegrationsRoute
+  '/org/$slug/new': typeof AppOrgSlugNewRoute
   '/org/$slug/security': typeof AppOrgSlugSecurityRoute
   '/org/$slug/sso': typeof AppOrgSlugSsoRoute
   '/org/$slug/team': typeof AppOrgSlugTeamRoute
@@ -2500,6 +2580,7 @@ export interface FileRoutesByTo {
   '/project/$ref/editor/$id': typeof ProjectRefEditorIdRoute
   '/project/$ref/editor/new': typeof ProjectRefEditorNewRoute
   '/project/$ref/explorer/schema': typeof ProjectRefExplorerSchemaRoute
+  '/project/$ref/files/$bucketId': typeof ProjectRefFilesBucketIdRoute
   '/project/$ref/functions/new': typeof ProjectRefFunctionsNewRoute
   '/project/$ref/functions/secrets': typeof ProjectRefFunctionsSecretsRoute
   '/project/$ref/issues/$id': typeof ProjectRefIssuesIdRoute
@@ -2545,6 +2626,7 @@ export interface FileRoutesByTo {
   '/project/$ref/sql/templates': typeof ProjectRefSqlTemplatesRoute
   '/project/$ref/storage/s3': typeof ProjectRefStorageS3Route
   '/project/$ref/storage/signing-keys': typeof ProjectRefStorageSigningKeysRoute
+  '/project/$ref/users/$userId': typeof ProjectRefUsersUserIdRoute
   '/account/tokens': typeof AppAccountTokensIndexRoute
   '/org/$slug': typeof AppOrgSlugIndexRoute
   '/api/platform/organizations': typeof ApiPlatformOrganizationsIndexRoute
@@ -2553,14 +2635,17 @@ export interface FileRoutesByTo {
   '/project/$ref/api': typeof ProjectRefApiIndexRoute
   '/project/$ref/branches': typeof ProjectRefBranchesIndexRoute
   '/project/$ref/compute': typeof ProjectRefComputeIndexRoute
+  '/project/$ref/data': typeof ProjectRefDataIndexRoute
   '/project/$ref/editor': typeof ProjectRefEditorIndexRoute
   '/project/$ref/explorer': typeof ProjectRefExplorerIndexRoute
+  '/project/$ref/files': typeof ProjectRefFilesIndexRoute
   '/project/$ref/functions': typeof ProjectRefFunctionsIndexRoute
   '/project/$ref/integrations': typeof ProjectRefIntegrationsIndexRoute
   '/project/$ref/issues': typeof ProjectRefIssuesIndexRoute
   '/project/$ref/logs': typeof ProjectRefLogsIndexRoute
   '/project/$ref/observability': typeof ProjectRefObservabilityIndexRoute
   '/project/$ref/sql': typeof ProjectRefSqlIndexRoute
+  '/project/$ref/users': typeof ProjectRefUsersIndexRoute
   '/org/$slug/webhooks/$endpointId': typeof AppOrgSlugWebhooksEndpointIdRoute
   '/partners/stripe/projects/login': typeof AuthPartnersStripeProjectsLoginRoute
   '/api/platform/auth/$ref/invite': typeof ApiPlatformAuthRefInviteRoute
@@ -2580,6 +2665,7 @@ export interface FileRoutesByTo {
   '/project/$ref/advisors/rules/performance': typeof ProjectRefAdvisorsRulesPerformanceRoute
   '/project/$ref/advisors/rules/security': typeof ProjectRefAdvisorsRulesSecurityRoute
   '/project/$ref/auth/templates/$templateId': typeof ProjectRefAuthTemplatesTemplateIdRoute
+  '/project/$ref/data/$schema/$name': typeof ProjectRefDataSchemaNameRoute
   '/project/$ref/database/backups/pitr': typeof ProjectRefDatabaseBackupsPitrRoute
   '/project/$ref/database/backups/restore-to-new-project': typeof ProjectRefDatabaseBackupsRestoreToNewProjectRoute
   '/project/$ref/database/backups/scheduled': typeof ProjectRefDatabaseBackupsScheduledRoute
@@ -2735,9 +2821,12 @@ export interface FileRoutesById {
   '/project/$ref/auth': typeof ProjectRefAuthRouteWithChildren
   '/project/$ref/branches': typeof ProjectRefBranchesRouteWithChildren
   '/project/$ref/compute': typeof ProjectRefComputeRouteWithChildren
+  '/project/$ref/data': typeof ProjectRefDataRouteWithChildren
+  '/project/$ref/data-api': typeof ProjectRefDataApiRoute
   '/project/$ref/database': typeof ProjectRefDatabaseRouteWithChildren
   '/project/$ref/editor': typeof ProjectRefEditorRouteWithChildren
   '/project/$ref/explorer': typeof ProjectRefExplorerRouteWithChildren
+  '/project/$ref/files': typeof ProjectRefFilesRouteWithChildren
   '/project/$ref/functions': typeof ProjectRefFunctionsRouteWithChildren
   '/project/$ref/integrations': typeof ProjectRefIntegrationsRouteWithChildren
   '/project/$ref/issues': typeof ProjectRefIssuesRouteWithChildren
@@ -2748,6 +2837,7 @@ export interface FileRoutesById {
   '/project/$ref/settings': typeof ProjectRefSettingsRouteWithChildren
   '/project/$ref/sql': typeof ProjectRefSqlRouteWithChildren
   '/project/$ref/storage': typeof ProjectRefStorageRouteWithChildren
+  '/project/$ref/users': typeof ProjectRefUsersRouteWithChildren
   '/project/_/$': typeof ProjectChar91_Char93SplatRoute
   '/_app/new/': typeof AppNewIndexRoute
   '/_app/org/': typeof AppOrgIndexRoute
@@ -2761,6 +2851,7 @@ export interface FileRoutesById {
   '/_app/org/$slug/documents': typeof AppOrgSlugDocumentsRoute
   '/_app/org/$slug/general': typeof AppOrgSlugGeneralRoute
   '/_app/org/$slug/integrations': typeof AppOrgSlugIntegrationsRoute
+  '/_app/org/$slug/new': typeof AppOrgSlugNewRoute
   '/_app/org/$slug/security': typeof AppOrgSlugSecurityRoute
   '/_app/org/$slug/sso': typeof AppOrgSlugSsoRoute
   '/_app/org/$slug/team': typeof AppOrgSlugTeamRoute
@@ -2813,6 +2904,7 @@ export interface FileRoutesById {
   '/project/$ref/editor/$id': typeof ProjectRefEditorIdRoute
   '/project/$ref/editor/new': typeof ProjectRefEditorNewRoute
   '/project/$ref/explorer/schema': typeof ProjectRefExplorerSchemaRoute
+  '/project/$ref/files/$bucketId': typeof ProjectRefFilesBucketIdRoute
   '/project/$ref/functions/$functionSlug': typeof ProjectRefFunctionsFunctionSlugRouteWithChildren
   '/project/$ref/functions/new': typeof ProjectRefFunctionsNewRoute
   '/project/$ref/functions/secrets': typeof ProjectRefFunctionsSecretsRoute
@@ -2860,6 +2952,7 @@ export interface FileRoutesById {
   '/project/$ref/sql/templates': typeof ProjectRefSqlTemplatesRoute
   '/project/$ref/storage/s3': typeof ProjectRefStorageS3Route
   '/project/$ref/storage/signing-keys': typeof ProjectRefStorageSigningKeysRoute
+  '/project/$ref/users/$userId': typeof ProjectRefUsersUserIdRoute
   '/_app/account/tokens/': typeof AppAccountTokensIndexRoute
   '/_app/org/$slug/': typeof AppOrgSlugIndexRoute
   '/api/platform/organizations/': typeof ApiPlatformOrganizationsIndexRoute
@@ -2868,14 +2961,17 @@ export interface FileRoutesById {
   '/project/$ref/api/': typeof ProjectRefApiIndexRoute
   '/project/$ref/branches/': typeof ProjectRefBranchesIndexRoute
   '/project/$ref/compute/': typeof ProjectRefComputeIndexRoute
+  '/project/$ref/data/': typeof ProjectRefDataIndexRoute
   '/project/$ref/editor/': typeof ProjectRefEditorIndexRoute
   '/project/$ref/explorer/': typeof ProjectRefExplorerIndexRoute
+  '/project/$ref/files/': typeof ProjectRefFilesIndexRoute
   '/project/$ref/functions/': typeof ProjectRefFunctionsIndexRoute
   '/project/$ref/integrations/': typeof ProjectRefIntegrationsIndexRoute
   '/project/$ref/issues/': typeof ProjectRefIssuesIndexRoute
   '/project/$ref/logs/': typeof ProjectRefLogsIndexRoute
   '/project/$ref/observability/': typeof ProjectRefObservabilityIndexRoute
   '/project/$ref/sql/': typeof ProjectRefSqlIndexRoute
+  '/project/$ref/users/': typeof ProjectRefUsersIndexRoute
   '/_app/org/$slug/webhooks/$endpointId': typeof AppOrgSlugWebhooksEndpointIdRoute
   '/_auth/partners/stripe/projects/login': typeof AuthPartnersStripeProjectsLoginRoute
   '/api/platform/auth/$ref/invite': typeof ApiPlatformAuthRefInviteRoute
@@ -2895,6 +2991,7 @@ export interface FileRoutesById {
   '/project/$ref/advisors/rules/performance': typeof ProjectRefAdvisorsRulesPerformanceRoute
   '/project/$ref/advisors/rules/security': typeof ProjectRefAdvisorsRulesSecurityRoute
   '/project/$ref/auth/templates/$templateId': typeof ProjectRefAuthTemplatesTemplateIdRoute
+  '/project/$ref/data/$schema/$name': typeof ProjectRefDataSchemaNameRoute
   '/project/$ref/database/backups/pitr': typeof ProjectRefDatabaseBackupsPitrRoute
   '/project/$ref/database/backups/restore-to-new-project': typeof ProjectRefDatabaseBackupsRestoreToNewProjectRoute
   '/project/$ref/database/backups/scheduled': typeof ProjectRefDatabaseBackupsScheduledRoute
@@ -3049,9 +3146,12 @@ export interface FileRouteTypes {
     | '/project/$ref/auth'
     | '/project/$ref/branches'
     | '/project/$ref/compute'
+    | '/project/$ref/data'
+    | '/project/$ref/data-api'
     | '/project/$ref/database'
     | '/project/$ref/editor'
     | '/project/$ref/explorer'
+    | '/project/$ref/files'
     | '/project/$ref/functions'
     | '/project/$ref/integrations'
     | '/project/$ref/issues'
@@ -3062,6 +3162,7 @@ export interface FileRouteTypes {
     | '/project/$ref/settings'
     | '/project/$ref/sql'
     | '/project/$ref/storage'
+    | '/project/$ref/users'
     | '/project/_/$'
     | '/new/'
     | '/org/'
@@ -3075,6 +3176,7 @@ export interface FileRouteTypes {
     | '/org/$slug/documents'
     | '/org/$slug/general'
     | '/org/$slug/integrations'
+    | '/org/$slug/new'
     | '/org/$slug/security'
     | '/org/$slug/sso'
     | '/org/$slug/team'
@@ -3127,6 +3229,7 @@ export interface FileRouteTypes {
     | '/project/$ref/editor/$id'
     | '/project/$ref/editor/new'
     | '/project/$ref/explorer/schema'
+    | '/project/$ref/files/$bucketId'
     | '/project/$ref/functions/$functionSlug'
     | '/project/$ref/functions/new'
     | '/project/$ref/functions/secrets'
@@ -3174,6 +3277,7 @@ export interface FileRouteTypes {
     | '/project/$ref/sql/templates'
     | '/project/$ref/storage/s3'
     | '/project/$ref/storage/signing-keys'
+    | '/project/$ref/users/$userId'
     | '/account/tokens/'
     | '/org/$slug/'
     | '/api/platform/organizations/'
@@ -3182,14 +3286,17 @@ export interface FileRouteTypes {
     | '/project/$ref/api/'
     | '/project/$ref/branches/'
     | '/project/$ref/compute/'
+    | '/project/$ref/data/'
     | '/project/$ref/editor/'
     | '/project/$ref/explorer/'
+    | '/project/$ref/files/'
     | '/project/$ref/functions/'
     | '/project/$ref/integrations/'
     | '/project/$ref/issues/'
     | '/project/$ref/logs/'
     | '/project/$ref/observability/'
     | '/project/$ref/sql/'
+    | '/project/$ref/users/'
     | '/org/$slug/webhooks/$endpointId'
     | '/partners/stripe/projects/login'
     | '/api/platform/auth/$ref/invite'
@@ -3209,6 +3316,7 @@ export interface FileRouteTypes {
     | '/project/$ref/advisors/rules/performance'
     | '/project/$ref/advisors/rules/security'
     | '/project/$ref/auth/templates/$templateId'
+    | '/project/$ref/data/$schema/$name'
     | '/project/$ref/database/backups/pitr'
     | '/project/$ref/database/backups/restore-to-new-project'
     | '/project/$ref/database/backups/scheduled'
@@ -3357,6 +3465,7 @@ export interface FileRouteTypes {
     | '/org/_/$'
     | '/project/$ref/advisors'
     | '/project/$ref/auth'
+    | '/project/$ref/data-api'
     | '/project/$ref/database'
     | '/project/$ref/merge'
     | '/project/$ref/realtime'
@@ -3375,6 +3484,7 @@ export interface FileRouteTypes {
     | '/org/$slug/documents'
     | '/org/$slug/general'
     | '/org/$slug/integrations'
+    | '/org/$slug/new'
     | '/org/$slug/security'
     | '/org/$slug/sso'
     | '/org/$slug/team'
@@ -3425,6 +3535,7 @@ export interface FileRouteTypes {
     | '/project/$ref/editor/$id'
     | '/project/$ref/editor/new'
     | '/project/$ref/explorer/schema'
+    | '/project/$ref/files/$bucketId'
     | '/project/$ref/functions/new'
     | '/project/$ref/functions/secrets'
     | '/project/$ref/issues/$id'
@@ -3470,6 +3581,7 @@ export interface FileRouteTypes {
     | '/project/$ref/sql/templates'
     | '/project/$ref/storage/s3'
     | '/project/$ref/storage/signing-keys'
+    | '/project/$ref/users/$userId'
     | '/account/tokens'
     | '/org/$slug'
     | '/api/platform/organizations'
@@ -3478,14 +3590,17 @@ export interface FileRouteTypes {
     | '/project/$ref/api'
     | '/project/$ref/branches'
     | '/project/$ref/compute'
+    | '/project/$ref/data'
     | '/project/$ref/editor'
     | '/project/$ref/explorer'
+    | '/project/$ref/files'
     | '/project/$ref/functions'
     | '/project/$ref/integrations'
     | '/project/$ref/issues'
     | '/project/$ref/logs'
     | '/project/$ref/observability'
     | '/project/$ref/sql'
+    | '/project/$ref/users'
     | '/org/$slug/webhooks/$endpointId'
     | '/partners/stripe/projects/login'
     | '/api/platform/auth/$ref/invite'
@@ -3505,6 +3620,7 @@ export interface FileRouteTypes {
     | '/project/$ref/advisors/rules/performance'
     | '/project/$ref/advisors/rules/security'
     | '/project/$ref/auth/templates/$templateId'
+    | '/project/$ref/data/$schema/$name'
     | '/project/$ref/database/backups/pitr'
     | '/project/$ref/database/backups/restore-to-new-project'
     | '/project/$ref/database/backups/scheduled'
@@ -3659,9 +3775,12 @@ export interface FileRouteTypes {
     | '/project/$ref/auth'
     | '/project/$ref/branches'
     | '/project/$ref/compute'
+    | '/project/$ref/data'
+    | '/project/$ref/data-api'
     | '/project/$ref/database'
     | '/project/$ref/editor'
     | '/project/$ref/explorer'
+    | '/project/$ref/files'
     | '/project/$ref/functions'
     | '/project/$ref/integrations'
     | '/project/$ref/issues'
@@ -3672,6 +3791,7 @@ export interface FileRouteTypes {
     | '/project/$ref/settings'
     | '/project/$ref/sql'
     | '/project/$ref/storage'
+    | '/project/$ref/users'
     | '/project/_/$'
     | '/_app/new/'
     | '/_app/org/'
@@ -3685,6 +3805,7 @@ export interface FileRouteTypes {
     | '/_app/org/$slug/documents'
     | '/_app/org/$slug/general'
     | '/_app/org/$slug/integrations'
+    | '/_app/org/$slug/new'
     | '/_app/org/$slug/security'
     | '/_app/org/$slug/sso'
     | '/_app/org/$slug/team'
@@ -3737,6 +3858,7 @@ export interface FileRouteTypes {
     | '/project/$ref/editor/$id'
     | '/project/$ref/editor/new'
     | '/project/$ref/explorer/schema'
+    | '/project/$ref/files/$bucketId'
     | '/project/$ref/functions/$functionSlug'
     | '/project/$ref/functions/new'
     | '/project/$ref/functions/secrets'
@@ -3784,6 +3906,7 @@ export interface FileRouteTypes {
     | '/project/$ref/sql/templates'
     | '/project/$ref/storage/s3'
     | '/project/$ref/storage/signing-keys'
+    | '/project/$ref/users/$userId'
     | '/_app/account/tokens/'
     | '/_app/org/$slug/'
     | '/api/platform/organizations/'
@@ -3792,14 +3915,17 @@ export interface FileRouteTypes {
     | '/project/$ref/api/'
     | '/project/$ref/branches/'
     | '/project/$ref/compute/'
+    | '/project/$ref/data/'
     | '/project/$ref/editor/'
     | '/project/$ref/explorer/'
+    | '/project/$ref/files/'
     | '/project/$ref/functions/'
     | '/project/$ref/integrations/'
     | '/project/$ref/issues/'
     | '/project/$ref/logs/'
     | '/project/$ref/observability/'
     | '/project/$ref/sql/'
+    | '/project/$ref/users/'
     | '/_app/org/$slug/webhooks/$endpointId'
     | '/_auth/partners/stripe/projects/login'
     | '/api/platform/auth/$ref/invite'
@@ -3819,6 +3945,7 @@ export interface FileRouteTypes {
     | '/project/$ref/advisors/rules/performance'
     | '/project/$ref/advisors/rules/security'
     | '/project/$ref/auth/templates/$templateId'
+    | '/project/$ref/data/$schema/$name'
     | '/project/$ref/database/backups/pitr'
     | '/project/$ref/database/backups/restore-to-new-project'
     | '/project/$ref/database/backups/scheduled'
@@ -4487,6 +4614,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectRefComputeRouteImport
       parentRoute: typeof ProjectRefRoute
     }
+    '/project/$ref/data': {
+      id: '/project/$ref/data'
+      path: '/data'
+      fullPath: '/project/$ref/data'
+      preLoaderRoute: typeof ProjectRefDataRouteImport
+      parentRoute: typeof ProjectRefRoute
+    }
+    '/project/$ref/data-api': {
+      id: '/project/$ref/data-api'
+      path: '/data-api'
+      fullPath: '/project/$ref/data-api'
+      preLoaderRoute: typeof ProjectRefDataApiRouteImport
+      parentRoute: typeof ProjectRefRoute
+    }
     '/project/$ref/database': {
       id: '/project/$ref/database'
       path: '/database'
@@ -4506,6 +4647,13 @@ declare module '@tanstack/react-router' {
       path: '/explorer'
       fullPath: '/project/$ref/explorer'
       preLoaderRoute: typeof ProjectRefExplorerRouteImport
+      parentRoute: typeof ProjectRefRoute
+    }
+    '/project/$ref/files': {
+      id: '/project/$ref/files'
+      path: '/files'
+      fullPath: '/project/$ref/files'
+      preLoaderRoute: typeof ProjectRefFilesRouteImport
       parentRoute: typeof ProjectRefRoute
     }
     '/project/$ref/functions': {
@@ -4576,6 +4724,13 @@ declare module '@tanstack/react-router' {
       path: '/storage'
       fullPath: '/project/$ref/storage'
       preLoaderRoute: typeof ProjectRefStorageRouteImport
+      parentRoute: typeof ProjectRefRoute
+    }
+    '/project/$ref/users': {
+      id: '/project/$ref/users'
+      path: '/users'
+      fullPath: '/project/$ref/users'
+      preLoaderRoute: typeof ProjectRefUsersRouteImport
       parentRoute: typeof ProjectRefRoute
     }
     '/project/_/$': {
@@ -4653,6 +4808,13 @@ declare module '@tanstack/react-router' {
       path: '/$slug/integrations'
       fullPath: '/org/$slug/integrations'
       preLoaderRoute: typeof AppOrgSlugIntegrationsRouteImport
+      parentRoute: typeof AppOrgRoute
+    }
+    '/_app/org/$slug/new': {
+      id: '/_app/org/$slug/new'
+      path: '/$slug/new'
+      fullPath: '/org/$slug/new'
+      preLoaderRoute: typeof AppOrgSlugNewRouteImport
       parentRoute: typeof AppOrgRoute
     }
     '/_app/org/$slug/security': {
@@ -4956,6 +5118,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectRefComputeSecretsRouteImport
       parentRoute: typeof ProjectRefComputeRoute
     }
+    '/project/$ref/data/': {
+      id: '/project/$ref/data/'
+      path: '/'
+      fullPath: '/project/$ref/data/'
+      preLoaderRoute: typeof ProjectRefDataIndexRouteImport
+      parentRoute: typeof ProjectRefDataRoute
+    }
     '/project/$ref/database/column-privileges': {
       id: '/project/$ref/database/column-privileges'
       path: '/column-privileges'
@@ -5074,6 +5243,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/project/$ref/explorer/schema'
       preLoaderRoute: typeof ProjectRefExplorerSchemaRouteImport
       parentRoute: typeof ProjectRefExplorerRoute
+    }
+    '/project/$ref/files/': {
+      id: '/project/$ref/files/'
+      path: '/'
+      fullPath: '/project/$ref/files/'
+      preLoaderRoute: typeof ProjectRefFilesIndexRouteImport
+      parentRoute: typeof ProjectRefFilesRoute
+    }
+    '/project/$ref/files/$bucketId': {
+      id: '/project/$ref/files/$bucketId'
+      path: '/$bucketId'
+      fullPath: '/project/$ref/files/$bucketId'
+      preLoaderRoute: typeof ProjectRefFilesBucketIdRouteImport
+      parentRoute: typeof ProjectRefFilesRoute
     }
     '/project/$ref/functions/': {
       id: '/project/$ref/functions/'
@@ -5446,6 +5629,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectRefStorageSigningKeysRouteImport
       parentRoute: typeof ProjectRefStorageRoute
     }
+    '/project/$ref/users/': {
+      id: '/project/$ref/users/'
+      path: '/'
+      fullPath: '/project/$ref/users/'
+      preLoaderRoute: typeof ProjectRefUsersIndexRouteImport
+      parentRoute: typeof ProjectRefUsersRoute
+    }
+    '/project/$ref/users/$userId': {
+      id: '/project/$ref/users/$userId'
+      path: '/$userId'
+      fullPath: '/project/$ref/users/$userId'
+      preLoaderRoute: typeof ProjectRefUsersUserIdRouteImport
+      parentRoute: typeof ProjectRefUsersRoute
+    }
     '/_app/org/$slug/private-apps/': {
       id: '/_app/org/$slug/private-apps/'
       path: '/$slug/private-apps'
@@ -5606,6 +5803,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/project/$ref/auth/templates/$templateId'
       preLoaderRoute: typeof ProjectRefAuthTemplatesTemplateIdRouteImport
       parentRoute: typeof ProjectRefAuthRoute
+    }
+    '/project/$ref/data/$schema/$name': {
+      id: '/project/$ref/data/$schema/$name'
+      path: '/$schema/$name'
+      fullPath: '/project/$ref/data/$schema/$name'
+      preLoaderRoute: typeof ProjectRefDataSchemaNameRouteImport
+      parentRoute: typeof ProjectRefDataRoute
     }
     '/project/$ref/database/backups/pitr': {
       id: '/project/$ref/database/backups/pitr'
@@ -6236,6 +6440,7 @@ interface AppOrgRouteChildren {
   AppOrgSlugDocumentsRoute: typeof AppOrgSlugDocumentsRoute
   AppOrgSlugGeneralRoute: typeof AppOrgSlugGeneralRoute
   AppOrgSlugIntegrationsRoute: typeof AppOrgSlugIntegrationsRoute
+  AppOrgSlugNewRoute: typeof AppOrgSlugNewRoute
   AppOrgSlugSecurityRoute: typeof AppOrgSlugSecurityRoute
   AppOrgSlugSsoRoute: typeof AppOrgSlugSsoRoute
   AppOrgSlugTeamRoute: typeof AppOrgSlugTeamRoute
@@ -6255,6 +6460,7 @@ const AppOrgRouteChildren: AppOrgRouteChildren = {
   AppOrgSlugDocumentsRoute: AppOrgSlugDocumentsRoute,
   AppOrgSlugGeneralRoute: AppOrgSlugGeneralRoute,
   AppOrgSlugIntegrationsRoute: AppOrgSlugIntegrationsRoute,
+  AppOrgSlugNewRoute: AppOrgSlugNewRoute,
   AppOrgSlugSecurityRoute: AppOrgSlugSecurityRoute,
   AppOrgSlugSsoRoute: AppOrgSlugSsoRoute,
   AppOrgSlugTeamRoute: AppOrgSlugTeamRoute,
@@ -6455,6 +6661,20 @@ const ProjectRefComputeRouteChildren: ProjectRefComputeRouteChildren = {
 const ProjectRefComputeRouteWithChildren =
   ProjectRefComputeRoute._addFileChildren(ProjectRefComputeRouteChildren)
 
+interface ProjectRefDataRouteChildren {
+  ProjectRefDataIndexRoute: typeof ProjectRefDataIndexRoute
+  ProjectRefDataSchemaNameRoute: typeof ProjectRefDataSchemaNameRoute
+}
+
+const ProjectRefDataRouteChildren: ProjectRefDataRouteChildren = {
+  ProjectRefDataIndexRoute: ProjectRefDataIndexRoute,
+  ProjectRefDataSchemaNameRoute: ProjectRefDataSchemaNameRoute,
+}
+
+const ProjectRefDataRouteWithChildren = ProjectRefDataRoute._addFileChildren(
+  ProjectRefDataRouteChildren,
+)
+
 interface ProjectRefDatabasePipelinesRouteChildren {
   ProjectRefDatabasePipelinesPipelineIdRoute: typeof ProjectRefDatabasePipelinesPipelineIdRoute
   ProjectRefDatabasePipelinesNewRoute: typeof ProjectRefDatabasePipelinesNewRoute
@@ -6582,6 +6802,20 @@ const ProjectRefExplorerRouteChildren: ProjectRefExplorerRouteChildren = {
 
 const ProjectRefExplorerRouteWithChildren =
   ProjectRefExplorerRoute._addFileChildren(ProjectRefExplorerRouteChildren)
+
+interface ProjectRefFilesRouteChildren {
+  ProjectRefFilesBucketIdRoute: typeof ProjectRefFilesBucketIdRoute
+  ProjectRefFilesIndexRoute: typeof ProjectRefFilesIndexRoute
+}
+
+const ProjectRefFilesRouteChildren: ProjectRefFilesRouteChildren = {
+  ProjectRefFilesBucketIdRoute: ProjectRefFilesBucketIdRoute,
+  ProjectRefFilesIndexRoute: ProjectRefFilesIndexRoute,
+}
+
+const ProjectRefFilesRouteWithChildren = ProjectRefFilesRoute._addFileChildren(
+  ProjectRefFilesRouteChildren,
+)
 
 interface ProjectRefFunctionsFunctionSlugRouteChildren {
   ProjectRefFunctionsFunctionSlugCodeRoute: typeof ProjectRefFunctionsFunctionSlugCodeRoute
@@ -6879,14 +7113,31 @@ const ProjectRefStorageRouteChildren: ProjectRefStorageRouteChildren = {
 const ProjectRefStorageRouteWithChildren =
   ProjectRefStorageRoute._addFileChildren(ProjectRefStorageRouteChildren)
 
+interface ProjectRefUsersRouteChildren {
+  ProjectRefUsersUserIdRoute: typeof ProjectRefUsersUserIdRoute
+  ProjectRefUsersIndexRoute: typeof ProjectRefUsersIndexRoute
+}
+
+const ProjectRefUsersRouteChildren: ProjectRefUsersRouteChildren = {
+  ProjectRefUsersUserIdRoute: ProjectRefUsersUserIdRoute,
+  ProjectRefUsersIndexRoute: ProjectRefUsersIndexRoute,
+}
+
+const ProjectRefUsersRouteWithChildren = ProjectRefUsersRoute._addFileChildren(
+  ProjectRefUsersRouteChildren,
+)
+
 interface ProjectRefRouteChildren {
   ProjectRefAdvisorsRoute: typeof ProjectRefAdvisorsRouteWithChildren
   ProjectRefAuthRoute: typeof ProjectRefAuthRouteWithChildren
   ProjectRefBranchesRoute: typeof ProjectRefBranchesRouteWithChildren
   ProjectRefComputeRoute: typeof ProjectRefComputeRouteWithChildren
+  ProjectRefDataRoute: typeof ProjectRefDataRouteWithChildren
+  ProjectRefDataApiRoute: typeof ProjectRefDataApiRoute
   ProjectRefDatabaseRoute: typeof ProjectRefDatabaseRouteWithChildren
   ProjectRefEditorRoute: typeof ProjectRefEditorRouteWithChildren
   ProjectRefExplorerRoute: typeof ProjectRefExplorerRouteWithChildren
+  ProjectRefFilesRoute: typeof ProjectRefFilesRouteWithChildren
   ProjectRefFunctionsRoute: typeof ProjectRefFunctionsRouteWithChildren
   ProjectRefIntegrationsRoute: typeof ProjectRefIntegrationsRouteWithChildren
   ProjectRefIssuesRoute: typeof ProjectRefIssuesRouteWithChildren
@@ -6897,6 +7148,7 @@ interface ProjectRefRouteChildren {
   ProjectRefSettingsRoute: typeof ProjectRefSettingsRouteWithChildren
   ProjectRefSqlRoute: typeof ProjectRefSqlRouteWithChildren
   ProjectRefStorageRoute: typeof ProjectRefStorageRouteWithChildren
+  ProjectRefUsersRoute: typeof ProjectRefUsersRouteWithChildren
   ProjectRefIndexRoute: typeof ProjectRefIndexRoute
   ProjectRefApiIndexRoute: typeof ProjectRefApiIndexRoute
 }
@@ -6906,9 +7158,12 @@ const ProjectRefRouteChildren: ProjectRefRouteChildren = {
   ProjectRefAuthRoute: ProjectRefAuthRouteWithChildren,
   ProjectRefBranchesRoute: ProjectRefBranchesRouteWithChildren,
   ProjectRefComputeRoute: ProjectRefComputeRouteWithChildren,
+  ProjectRefDataRoute: ProjectRefDataRouteWithChildren,
+  ProjectRefDataApiRoute: ProjectRefDataApiRoute,
   ProjectRefDatabaseRoute: ProjectRefDatabaseRouteWithChildren,
   ProjectRefEditorRoute: ProjectRefEditorRouteWithChildren,
   ProjectRefExplorerRoute: ProjectRefExplorerRouteWithChildren,
+  ProjectRefFilesRoute: ProjectRefFilesRouteWithChildren,
   ProjectRefFunctionsRoute: ProjectRefFunctionsRouteWithChildren,
   ProjectRefIntegrationsRoute: ProjectRefIntegrationsRouteWithChildren,
   ProjectRefIssuesRoute: ProjectRefIssuesRouteWithChildren,
@@ -6919,6 +7174,7 @@ const ProjectRefRouteChildren: ProjectRefRouteChildren = {
   ProjectRefSettingsRoute: ProjectRefSettingsRouteWithChildren,
   ProjectRefSqlRoute: ProjectRefSqlRouteWithChildren,
   ProjectRefStorageRoute: ProjectRefStorageRouteWithChildren,
+  ProjectRefUsersRoute: ProjectRefUsersRouteWithChildren,
   ProjectRefIndexRoute: ProjectRefIndexRoute,
   ProjectRefApiIndexRoute: ProjectRefApiIndexRoute,
 }
