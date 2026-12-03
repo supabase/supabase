@@ -362,7 +362,6 @@ export const GettingStartedStepperClient = ({
                             </ToggleGroupItem>
                           ))}
                         </ToggleGroup>
-                        {framework?.isCommunity ? <Badge>Community SDK</Badge> : null}
                       </div>
                     </div>
                   </TabPanel>

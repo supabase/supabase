@@ -1,5 +1,6 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query'
 
+import { subscriptionKeys } from '../subscriptions/keys'
 import { replicationKeys } from './keys'
 
 const isPollingQuery = ({ queryKey }: { queryKey: QueryKey }) =>
@@ -18,5 +19,6 @@ export const invalidateReplicationPipelineQueries = (
       { queryKey, predicate: isPollingQuery },
       { cancelRefetch: false }
     ),
+    queryClient.invalidateQueries({ queryKey: subscriptionKeys.addons(projectRef) }),
   ])
 }

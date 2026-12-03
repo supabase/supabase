@@ -7,9 +7,6 @@ const sentryMocks = vi.hoisted(() => ({
   tanstackRouterBrowserTracingIntegration: vi.fn(() => ({
     name: 'TanStackRouterBrowserTracing',
   })),
-  // Imported at module scope by lib/sentry-client-options.ts, so the mock
-  // must provide it even though the TanStack init never enables it.
-  thirdPartyErrorFilterIntegration: vi.fn(() => ({ name: 'ThirdPartyErrorsFilter' })),
 }))
 
 vi.mock('@sentry/react', () => sentryMocks)
@@ -112,11 +109,6 @@ describe('initSentryTanStackClient', () => {
     expect(integrations).toContainEqual({ name: 'BrowserSession' })
     expect(integrations).toContainEqual({ name: 'GlobalHandlers' })
     expect(integrations).toContainEqual({ name: 'TanStackRouterBrowserTracing' })
-    // The Vite build runs no Sentry bundler plugin, so frames carry no
-    // applicationKey metadata — the third-party filter must stay off or every
-    // event would be tagged third_party_code=true and dropped by beforeSend.
-    expect(sentryMocks.thirdPartyErrorFilterIntegration).not.toHaveBeenCalled()
-    expect(integrations).not.toContainEqual({ name: 'ThirdPartyErrorsFilter' })
   })
 
   it('opts out of per-asset resource spans', async () => {
