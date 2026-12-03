@@ -35,9 +35,9 @@ The following are example use cases for private buckets:
 
 ## Public buckets
 
-When a bucket is set to **Public**, it bypasses access controls for both retrieving and serving files within the bucket. Anyone with the asset URL can access the file.
+When a bucket is set to **Public**, anyone with a file's public URL can download it. Storage skips access controls when it serves a file from a public bucket.
 
-[Access control is still enforced](/kb/troubleshooting/why-cant-i-uploadlistetc-my-public-bucket-Z6CmGt) for other types of operations including uploading, deleting, moving, and copying.
+[Access control is still enforced](/kb/troubleshooting/why-cant-i-uploadlistetc-my-public-bucket-Z6CmGt) for other operations, including uploading, listing, deleting, moving, and copying.
 
 The following are example use cases for public buckets:
 
@@ -49,11 +49,13 @@ Public buckets get a better cache hit rate than private buckets, because they're
 
 ### Control access to a public bucket
 
-Public URLs and [public image transformations](/docs/guides/storage/serving/image-transformations#get-a-public-url-for-a-transformed-image) skip RLS, so clients can fetch files by URL without any `SELECT` policy on `storage.objects`.
+A public bucket needs no `SELECT` policy on `storage.objects` for clients to fetch files or [public image transformations](/docs/guides/storage/serving/image-transformations#get-a-public-url-for-a-transformed-image) by URL.
 
-A `SELECT` policy for the `anon`, `authenticated`, or `public` role that matches the whole bucket lets those clients list every object in it. For example, `using (bucket_id = 'avatars')` matches the whole bucket, and `using (true)` matches every bucket. Add such a policy only when clients must list files. Then scope it to listing and to the user's own objects with `storage.allow_only_operation()` or `storage.allow_any_operation()`. See [Storage helper functions](/docs/guides/storage/schema/helper-functions).
+A `SELECT` policy for the `anon`, `authenticated`, or `public` role that matches the whole bucket lets those clients list every object in it. For example, `using (bucket_id = 'avatars')` matches the whole bucket, and `using (true)` matches every bucket.
 
-Uploads, overwrites, moves, and deletes stay blocked until a policy on `storage.objects` allows them. Only requests that [bypass access controls](/docs/guides/storage/security/access-control#bypassing-access-controls) can write without a policy. Add `INSERT`, `UPDATE`, or `DELETE` policies only for the roles that need them. Scope each policy to the bucket, and ideally to the user's folder or `owner_id`. A policy that doesn't check `bucket_id` applies to every bucket. For scoped upload policies, see [Policy examples](/docs/guides/storage/security/access-control#policy-examples).
+Listing, overwrites, moves, copies, and deletes each need a `SELECT` policy. Scope it to the user's own objects with an `owner_id` or folder check, so it doesn't match the whole bucket. To limit it to the operations that need it, use `storage.allow_only_operation()` or `storage.allow_any_operation()`. For the operation names, see [Storage helper functions](/docs/guides/storage/schema/helper-functions).
+
+Uploads and other writes stay blocked until a policy on `storage.objects` allows them. Add write policies only for the roles that need them. Scope each policy to the bucket and to the user's folder or `owner_id`. A policy that doesn't check `bucket_id` applies to every bucket. For the permissions each operation needs and scoped upload policies, see [Access policies](/docs/guides/storage/security/access-control#access-policies) and [Policy examples](/docs/guides/storage/security/access-control#policy-examples).
 
 To limit what clients can upload, set the bucket's file size limit and allowed MIME types. See [Restricting uploads](/docs/guides/storage/buckets/creating-buckets#restricting-uploads).
 
