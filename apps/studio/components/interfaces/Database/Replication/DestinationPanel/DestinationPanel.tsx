@@ -150,13 +150,17 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
   else if (isPreparingRegion) sourceStatus = 'Preparing pipeline region'
   else if (canPrepareRegion && !regionSourceError) sourceStatus = 'Pipeline region is ready'
 
+  useEffect(() => {
+    if (visible && !editMode) return
+    setPlacement(undefined)
+    attemptedPlacementRef.current = false
+    resetRegionSource()
+  }, [visible, editMode, resetRegionSource])
+
   const onClose = () => {
     checkIsDirtyRef.current = () => false
     setDestinationType(null)
     setEdit(null)
-    setPlacement(undefined)
-    attemptedPlacementRef.current = false
-    resetRegionSource()
   }
 
   const { confirmOnClose, handleOpenChange, modalProps } = useConfirmOnClose({
