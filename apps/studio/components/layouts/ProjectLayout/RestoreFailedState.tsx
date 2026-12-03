@@ -1,5 +1,5 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { useParams } from 'common'
+import { useFlag, useParams } from 'common'
 import { DownloadIcon, MoreVerticalIcon, TrashIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -33,6 +33,8 @@ export const RestoreFailedState = () => {
   const { data: project } = useSelectedProjectQuery()
   const [visible, setVisible] = useState(false)
   const [showCliBackup, setShowCliBackup] = useState(false)
+
+  const isRetryRecoveryEnabled = useFlag('enableDashboardRestoreFailedRecovery')
 
   const { can: canDeleteProject } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.ADMIN_WRITE)
 
@@ -89,7 +91,7 @@ export const RestoreFailedState = () => {
               </div>
             </div>
 
-            <RetryFailedRestore />
+            {isRetryRecoveryEnabled && <RetryFailedRestore />}
 
             <div className="border-t border-overlay flex items-center justify-end py-4 px-8 gap-x-2">
               <Button asChild>

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { platformComponents as components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
-import { describe, expect, test } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { RestoreFailedState } from './RestoreFailedState'
 import { RetryFailedRestore } from './RetryFailedRestore'
@@ -17,6 +17,19 @@ import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 type BackupsResponse = components['schemas']['BackupsResponse_Output']
 type Backup = BackupsResponse['backups'][number]
 type DownloadableBackupsResponse = components['schemas']['DownloadableBackupsResponse_Output']
+
+const { mockUseFlag } = vi.hoisted(() => ({ mockUseFlag: vi.fn((_name: string) => true) }))
+
+// Re-declares the setup file's `useParams` stub, since a file-level mock replaces the global one
+vi.mock('common', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('common')>()
+  const { routeAwareHook } = await import('@/tests/lib/route-aware-hooks')
+  return {
+    ...actual,
+    useParams: routeAwareHook(actual.useParams, () => ({ ref: 'default' })),
+    useFlag: mockUseFlag,
+  }
+})
 
 mockAnimationsApi()
 
@@ -71,6 +84,10 @@ const renderOptions = {
 const renderComponent = () => customRender(<RetryFailedRestore />, renderOptions)
 
 describe('RetryFailedRestore', () => {
+  beforeEach(() => {
+    mockUseFlag.mockReturnValue(true)
+  })
+
   test('retries the restore from the latest completed physical backup by default', async () => {
     mockProjectGrantContext({ ref: 'default' })
     mockBackups([
@@ -187,5 +204,22 @@ describe('RetryFailedRestore', () => {
     fireEvent.click(downloadButton)
 
     await waitFor(() => expect(downloads).toEqual([{ id: 99 }]))
+  })
+
+  test('hides the retry on the failed restore screen while the flag is off', async () => {
+    mockUseFlag.mockImplementation((name) => name !== 'enableDashboardRestoreFailedRecovery')
+    mockProjectGrantContext({ ref: 'default' })
+    mockBackups([createBackup({ id: 1 })])
+    addAPIMock({
+      method: 'get',
+      path: '/platform/database/:ref/backups/downloadable-backups',
+      response: () => HttpResponse.json<DownloadableBackupsResponse>({ status: 'ok', backups: [] }),
+    })
+
+    customRender(<RestoreFailedState />, renderOptions)
+
+    expect(await screen.findByRole('link', { name: 'Contact support' })).toBeVisible()
+    expect(screen.queryByRole('combobox', { name: 'Backup' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Retry restore' })).not.toBeInTheDocument()
   })
 })
