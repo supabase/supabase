@@ -21,6 +21,7 @@ This page covers:
 - [Accessibility scans](#accessibility-scans) — WCAG coverage and skipped rules
 - [Debug failures](#debug-failures) — reports and traces
 - [How CI uses this suite](#how-ci-uses-this-suite) — pull request behavior
+- [Failure alerts](#failure-alerts) — Slack alerts for docs workflows on `master`
 
 ## Set up
 
@@ -172,11 +173,16 @@ staged and unstaged working-tree changes.
 
 The `@a11y`-tagged test scans each in-scope page with `@axe-core/playwright`. It
 reports WCAG 2.1 A/AA violations in the main article, and fails on the rules in
-`ENFORCED_RULES` in `utils/axe-helpers.ts`, which it checks across the whole page.
+`ENFORCED_RULES` in `utils/axe-rules.ts`, which it checks across the whole page.
 The scans are slow, so Docs E2E runs skip them. Instead, the Docs Accessibility
 Scan workflow (`.github/workflows/docs-a11y-scan.yml`) scans every MDX guide on
-production daily at 05:17 UTC, and a failure posts to the docs alerts channel in
-Slack. To start it by hand, run `gh workflow run docs-a11y-scan.yml`.
+production daily at 05:17 UTC. To start it by hand, run
+`gh workflow run docs-a11y-scan.yml`.
+
+When the daily scan finds a new failure or a fix, it posts to the docs alerts
+channel in Slack. See [Failure alerts](#failure-alerts).
+
+To run the scan locally:
 
 ```bash
 PLAYWRIGHT_BASE_URL=https://supabase.com pnpm e2e:docs:a11y
@@ -187,7 +193,7 @@ whatever you point `PLAYWRIGHT_BASE_URL` at. Production won't have your edits an
 will 404 on a page you just added, so use your pull request's preview to scan your
 own content.
 
-`EXCLUDED_RULES` in `utils/axe-helpers.ts` lists the rules the scan skips.
+`EXCLUDED_RULES` in `utils/axe-rules.ts` lists the rules the scan skips.
 `color-contrast` is most of the scan time and finds nothing inside an article, since
 docs contrast comes from shared tokens and chrome. The rest target `<html>`, `<head>`,
 and `<body>`, which an article-scoped scan can't reach.
@@ -227,3 +233,34 @@ owned docs content, partials, or `e2e/docs`.
 Draft pull requests stay skipped until you mark them ready for review. Manual
 `workflow_dispatch` runs require a `page_paths` input and accept an optional
 `base_url`, which defaults to production.
+
+## Failure alerts
+
+`.github/workflows/docs-master-alert.yml` keeps a list of open failures for each
+of the following workflows when they run on `master`:
+
+- Docs Accessibility Scan, with one failure per page and axe rule
+- Docs Production Smoke Tests, with one failure per test
+- Docs E2E Tests, which runs on `master` only when started by hand
+- [Docs] Update last-changed dates
+- Update JS Client Libraries Docs
+- Update Mgmt Api Docs
+- docs_sync
+- Ingest Docs Content for Search V2
+
+For the workflows without their own results, each failed job or step is one
+failure.
+
+| When                                                                         | The alert                                                                                               |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| A failure is added                                                           | Posts it with the commit that introduced it, or the possible commits                                    |
+| A failure is fixed                                                           | Posts the fix                                                                                           |
+| The list doesn't change                                                      | Posts nothing                                                                                           |
+| A page or test times out, a page doesn't render, or a job or step is skipped | Keeps its earlier result                                                                                |
+| A page returns an error status, such as 404                                  | Counts a failure for that status in place of any earlier one, and keeps the page's earlier scan results |
+| No smoke test passes and some time out                                       | Counts one failure for the run                                                                          |
+| A run fails before it reports results                                        | Posts that the run failed, and keeps the list as it was                                                 |
+
+For the scan, a new failure names the deployed commit that touched the page or a
+partial it includes. When no single commit did, the alert lists the possible
+commits as unconfirmed.
