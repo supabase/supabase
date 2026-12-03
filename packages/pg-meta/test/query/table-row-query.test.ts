@@ -6,6 +6,7 @@ import {
   getDefaultOrderByColumns,
   getTableRowsSql,
   MAX_ARRAY_SIZE,
+  THRESHOLD_COUNT,
 } from '../../src/query/table-row-query'
 import { cleanupRoot, createTestDatabase } from '../db/utils'
 
@@ -1321,7 +1322,7 @@ describe('Table Row Query', () => {
       // Verify SQL generation with snapshot
       expect(sql).toMatchInlineSnapshot(
         `
-        "with _base_query as (select * from public.test_sql_sort order by test_sql_sort.name asc nulls last, test_sql_sort.value desc nulls first limit 10 offset 0)
+        "with _base_query as (select * from public.test_sql_sort order by test_sql_sort.name asc nulls last, test_sql_sort.value desc nulls first, test_sql_sort.id asc nulls last limit 10 offset 0)
           select id,case
                 when octet_length(name::text) > 10240 
                 then left(name::text, 10240) || '...'
@@ -1385,6 +1386,11 @@ describe('Table Row Query', () => {
 
         expect(ids).toHaveLength(2000)
         expect(new Set(ids).size).toBe(2000)
+
+        const largeTable = { ...testTable!, live_rows_estimate: THRESHOLD_COUNT + 1 }
+        expect(getTableRowsSql({ table: largeTable, sorts, page: 1, limit })).toContain(
+          'order by test_sort_paging.status asc nulls last limit 100'
+        )
       }
     )
 
@@ -2005,7 +2011,7 @@ describe('Table Row Query', () => {
 
     // Verify the ORDER BY clause properly quotes the collation column
     expect(sqlWithOrder).toMatchInlineSnapshot(`
-      "with _base_query as (select * from public.test order by test."collation" asc nulls last limit 100 offset 0)
+      "with _base_query as (select * from public.test order by test."collation" asc nulls last, test.id asc nulls last limit 100 offset 0)
         select id,case
               when octet_length("collation"::text) > 10240 
               then left("collation"::text, 10240) || '...'
