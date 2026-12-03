@@ -38,6 +38,7 @@ import {
   type ReplicationDestinationType,
 } from './ReplicationDiagram/Nodes.utils'
 import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ReplicationPipelineStatusData } from '@/data/replication/pipeline-status-query'
 import { Pipeline } from '@/data/replication/pipelines-query'
 import { useRestartPipelineMutation } from '@/data/replication/restart-pipeline-mutation'
@@ -216,7 +217,7 @@ export const RowMenu = ({
           </DropdownMenuItem>
           {pipeline && (
             <DropdownMenuItem asChild className="gap-x-2">
-              <Link
+              <DynamicLink
                 href={(isUnifiedLogsEnabled ? getPipelineUnifiedLogsUrl : getPipelineLegacyLogsUrl)(
                   {
                     projectRef,
@@ -226,7 +227,7 @@ export const RowMenu = ({
               >
                 <ListIcon size={14} />
                 <span>View logs</span>
-              </Link>
+              </DynamicLink>
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />

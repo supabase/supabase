@@ -338,7 +338,7 @@ export const ReplicationDiagram = ({
   return (
     <section
       aria-label="Pipeline overview"
-      className="instance-configuration overflow-x-auto rounded-md border border-muted"
+      className="overflow-x-auto rounded-md border border-muted [&_.react-flow__node]:cursor-default [&_.react-flow__pane]:cursor-default"
       style={diagramStyle}
     >
       <OverviewGraph nodes={groupedNodes} edges={edges} height={contentHeight + 28 + 24 * 2 + 8} />
