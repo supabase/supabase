@@ -31,9 +31,12 @@ function useRequestTraceId(row: ColumnSchema, projectRef: string | undefined) {
 
   // The selected log's own trace ID wins; a related log's trace ID is only used as a fallback,
   // and only when there's exactly one candidate — picking among several would be a guess.
-  const ownTraceId = getRequestCorrelationIds([
-    { source: getLogTypeSource(row.log_type) ?? '', attributes: row.metadata },
-  ]).traceIds[0]
+  // The list query's metadata omits correlation keys for some sources (gateway, auth), so fall
+  // back to the full attributes lookup the timeline query already performs for this log.
+  const ownTraceId =
+    getRequestCorrelationIds([
+      { source: getLogTypeSource(row.log_type) ?? '', attributes: row.metadata },
+    ]).traceIds[0] ?? data?.ownTraceId
 
   const relatedTraceIds = data
     ? getRequestCorrelationIds(

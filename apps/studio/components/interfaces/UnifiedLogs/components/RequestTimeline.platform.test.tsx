@@ -160,6 +160,7 @@ function renderPanel(
     selectedLog,
     onSelectRow,
     attributesReady,
+    ownTraceId,
   }: {
     scope?: UnifiedLogsScope
     flag?: boolean | null
@@ -169,6 +170,7 @@ function renderPanel(
     selectedLog?: ColumnSchema
     onSelectRow?: (id: string) => void
     attributesReady?: Promise<void>
+    ownTraceId?: string
   } = {}
 ) {
   const queries: string[] = []
@@ -216,7 +218,11 @@ function renderPanel(
           result: [
             {
               source: 'edge_logs',
-              log_attributes: { 'request.headers.cf_ray': RAY_ID, 'request.method': 'POST' },
+              log_attributes: {
+                'request.headers.cf_ray': RAY_ID,
+                'request.method': 'POST',
+                ...(ownTraceId ? { trace_id: ownTraceId } : {}),
+              },
             },
           ],
         })
@@ -415,6 +421,23 @@ describe('request timeline tab', () => {
     // The waterfall virtualises its rows against a measured viewport, which jsdom never lays
     // out, so individual span rows can't be asserted here — only that the tree mounted.
     expect(screen.getByRole('tree')).toBeInTheDocument()
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+  })
+
+  it("shows the selected log's own trace even when a related log carries a different trace id", async () => {
+    const user = userEvent.setup()
+    const relatedTraceId = 'b'.repeat(32)
+    const rowsWithDistinctTrace = timelineRows.map((row, index) =>
+      index === 1 ? { ...row, metadata: { ...row.metadata, trace_id: relatedTraceId } } : row
+    )
+    mockTrace()
+    const { queryClient } = renderPanel(rowsWithDistinctTrace, { ownTraceId: TRACE_ID })
+
+    await openTrace(user)
+
+    expect(await screen.findByRole('heading', { name: 'GET /rest/v1/orders' })).toBeVisible()
+    expect(screen.getByText(TRACE_ID)).toBeVisible()
+    expect(screen.queryByText(relatedTraceId)).not.toBeInTheDocument()
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
   })
 
