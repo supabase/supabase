@@ -1,13 +1,13 @@
 ---
 id: 'storage-creating-buckets'
-title: 'Creating Buckets'
+title: 'Creating buckets'
 description: 'Learn how to create Supabase Storage buckets.'
 sidebar_label: 'Buckets'
 tocVideo: ch2UGHMreB0
 ---
 
 You can create a bucket using the Supabase Dashboard. Since storage is interoperable with your Postgres database, you can also use SQL or our client libraries.
-Here we create a bucket called "avatars":
+The following code examples create a bucket called `avatars`:
 
 <Tabs
   scrollable
@@ -131,7 +131,7 @@ const { data, error } = await supabase.storage.createBucket('avatars', {
 })
 ```
 
-If an upload request doesn't meet the above restrictions it will be rejected. See [File Limits](/docs/guides/storage/uploads/file-limits) for more information.
+Storage rejects an upload that doesn't meet the bucket's restrictions. For more information, see [Storage upload limits](/docs/guides/storage/uploads/file-limits).
 
 To change the restrictions of an existing bucket, call `updateBucket`. The JavaScript SDK requires `public`, so pass the bucket's current value to keep its visibility. `getBucket` returns that value.
 

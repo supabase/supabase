@@ -6,9 +6,9 @@ sidebar_label: 'Uploads'
 tocVideo: '4ERX__Y908k'
 ---
 
-Supabase Storage is designed to work perfectly with Postgres [Row Level Security](/docs/guides/database/postgres/row-level-security) (RLS).
+Supabase Storage works with Postgres [Row Level Security](/docs/guides/database/postgres/row-level-security) (RLS).
 
-You can use RLS to create [Security Access Policies](https://www.postgresql.org/docs/current/sql-createpolicy.html) that are incredibly powerful and flexible, allowing you to restrict access based on your business needs.
+Use RLS to create [access policies](https://www.postgresql.org/docs/current/sql-createpolicy.html) that restrict access to match your app's requirements.
 
 ## Access policies
 
@@ -47,7 +47,7 @@ To allow overwriting files using the `upsert` functionality you will need to add
 
 ## Policy examples
 
-An easy way to get started would be to create RLS policies for `SELECT`, `INSERT`, `UPDATE`, `DELETE` operations and restrict the policies to meet your security requirements. For example, one can start with the following `INSERT` policy:
+To get started, create RLS policies for `SELECT`, `INSERT`, `UPDATE`, and `DELETE` operations, and restrict them to meet your security requirements. For example, start with the following `INSERT` policy:
 
 ```sql
 create policy "policy_name"
