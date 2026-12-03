@@ -14,6 +14,7 @@ import { HomeIcon } from './HomeIcon'
 import { LayoutHeaderDivider } from './LayoutHeaderDivider'
 import { LocalVersionPopover } from './LocalVersionPopover'
 import { MergeRequestButton } from './MergeRequestButton'
+import { useIsSystemStatusBadgeEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { ConnectButton } from '@/components/interfaces/ConnectButton/ConnectButton'
 import { ConnectSheet } from '@/components/interfaces/ConnectSheet/ConnectSheet'
 import { LocalDropdown } from '@/components/interfaces/LocalDropdown'
@@ -27,6 +28,7 @@ import { ProjectDropdown } from '@/components/layouts/AppLayout/ProjectDropdown'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { HelpButton } from '@/components/ui/HelpPanel/HelpButton'
 import { getResourcesExceededLimitsOrg } from '@/components/ui/OveragesBanner/OveragesBanner.utils'
+import { SystemStatusBadge } from '@/components/ui/SystemStatus/SystemStatusBadge'
 import { useOrgUsageQuery } from '@/data/usage/org-usage-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -55,6 +57,7 @@ export const LayoutHeader = ({
   const track = useTrack()
 
   const commandMenuEnabled = useIsShortcutEnabled(SHORTCUT_IDS.COMMAND_MENU_OPEN)
+  const isSystemStatusBadgeEnabled = useIsSystemStatusBadgeEnabled()
 
   const isAccountPage = pathname.startsWith('/account')
 
@@ -211,6 +214,7 @@ export const LayoutHeader = ({
             {customHeaderComponents && customHeaderComponents}
             {IS_PLATFORM ? (
               <>
+                {isSystemStatusBadgeEnabled && <SystemStatusBadge />}
                 <FeedbackDropdown />
 
                 <div className="flex items-center gap-1 md:gap-2">

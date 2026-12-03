@@ -109,6 +109,7 @@ vi.mock(import('@/lib/constants'), async (importOriginal) => {
 describe('StatusBanner', () => {
   beforeEach(() => {
     window.localStorage.clear()
+    mockUseFlag.mockReset().mockReturnValue(false)
   })
 
   test('renders nothing while orgs are loading', async () => {
@@ -200,5 +201,50 @@ describe('StatusBanner', () => {
 
     expect(await screen.findByText(INCIDENT_TITLE)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Dismiss banner' })).not.toBeInTheDocument()
+  })
+
+  test('with hideActiveItems, active incidents and the override are left to the status badge', async () => {
+    const startsAt = new Date(Date.now() + 60 * 60 * 1000).toISOString()
+    const endsAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString()
+    mswServer.use(
+      http.get(`${BASE_PATH}/api/status-page`, () =>
+        HttpResponse.json<StatusPageResponse>(
+          buildStatusPage({
+            ongoing_incidents: [buildIncident()],
+            scheduled_maintenances: [
+              {
+                id: 'up-1',
+                name: 'Network upgrade',
+                url: 'https://status.supabase.com/incidents/up-1',
+                last_update_at: '2026-01-01T00:00:00Z',
+                last_update_message: null,
+                affected_components: [],
+                status: 'maintenance_scheduled',
+                starts_at: startsAt,
+                ends_at: endsAt,
+                visible: true,
+                show_banner: true,
+                banner_lead_days: null,
+              },
+            ],
+          })
+        )
+      )
+    )
+    mockOrgProjectEndpoints()
+
+    const { unmount } = customRender(<StatusBanner hideActiveItems />, {
+      profileContext: createMockProfileContext(),
+    })
+
+    expect(await screen.findByText('Upcoming scheduled maintenance')).toBeInTheDocument()
+    expect(screen.queryByText(INCIDENT_TITLE)).not.toBeInTheDocument()
+    unmount()
+
+    mockUseFlag.mockImplementation((name: string) => name === 'ongoingIncident')
+    const { container } = customRender(<StatusBanner hideActiveItems />, {
+      profileContext: createMockProfileContext(),
+    })
+    expect(container).toBeEmptyDOMElement()
   })
 })

@@ -23,8 +23,18 @@ const HIDDEN: StatusBannerState = { type: 'hidden' }
 
 export function useStatusBanner({
   signedOut = false,
-}: { signedOut?: boolean } = {}): StatusBannerState {
+  hideActiveItems = false,
+}: {
+  signedOut?: boolean
+  /**
+   * Set while the header's system status badge is visible: it already reports active
+   * incidents, in-progress maintenance and the emergency override, so the banner is
+   * left with upcoming maintenance only.
+   */
+  hideActiveItems?: boolean
+} = {}): StatusBannerState {
   const isEmergencyOverride = useEmergencyIncidentOverride()
+  const isOverrideBanner = isEmergencyOverride && !hideActiveItems
 
   const statusPageOptions = statusPageQueryOptions()
   const { data } = useQuery({
@@ -34,21 +44,25 @@ export function useStatusBanner({
   })
 
   const items = data?.items ?? []
+  const candidateItems = hideActiveItems
+    ? items.filter((item) => item.kind === 'upcoming_maintenance')
+    : items
 
   const userProjectRegions = useUserProjectRegions({
-    enabled: !signedOut && !isEmergencyOverride && items.length > 0,
+    enabled: !signedOut && !isEmergencyOverride && candidateItems.length > 0,
   })
 
   const [dismissedKeys, setDismissedKeys, { isSuccess: isDismissedKeysLoaded }] =
     useLocalStorageQuery<Array<string>>(LOCAL_STORAGE_KEYS.STATUS_BANNER_DISMISSED_KEYS, [])
 
-  if (isEmergencyOverride) return { type: 'override' }
+  if (isOverrideBanner) return { type: 'override' }
+  if (isEmergencyOverride) return HIDDEN
 
   if (data === undefined || !isDismissedKeysLoaded) return HIDDEN
   if (!signedOut && userProjectRegions.status === 'loading') return HIDDEN
 
   const selection = selectBanner({
-    items,
+    items: candidateItems,
     user: signedOut || userProjectRegions.status !== 'resolved' ? null : userProjectRegions.context,
     dismissedKeys: new Set(dismissedKeys),
     nowMs: Date.now(),

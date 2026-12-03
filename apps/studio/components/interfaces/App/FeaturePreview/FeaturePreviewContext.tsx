@@ -182,6 +182,20 @@ export const useIsStorageVersioningEnabled = () => {
   )
 }
 
+/**
+ * Whether the header shows the system status badge. Two gates: the ConfigCat
+ * `enableSystemStatusBadge` kill switch and the user's opt-in.
+ */
+export const useIsSystemStatusBadgeEnabled = () => {
+  const { flags } = useFeaturePreviewContext()
+  const isSystemStatusBadgeAvailable = useFlag('enableSystemStatusBadge')
+  return (
+    IS_PLATFORM &&
+    isSystemStatusBadgeAvailable &&
+    flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_SYSTEM_STATUS_BADGE] === true
+  )
+}
+
 export const useFeaturePreviewModal = () => {
   const featurePreviews = useFeaturePreviews()
   const [featurePreviewModal, setFeaturePreviewModal] = useQueryState('featurePreviewModal')

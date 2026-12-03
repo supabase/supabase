@@ -1,55 +1,130 @@
-import { useFlag } from 'common'
-import { ArrowUpRight } from 'lucide-react'
-import Link from 'next/link'
-import { Badge, Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
+import dayjs from 'dayjs'
+import { ExternalLinkIcon, TriangleAlertIcon, WrenchIcon } from 'lucide-react'
+import { Button, Popover, PopoverContent, PopoverTrigger } from 'ui'
+import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
-import { deriveSystemStatus, getBadgeConfig, getTooltipContent } from './SystemStatus.utils'
-import { useIncidentStatusQuery } from '@/data/platform/incident-status-query'
+import type { SystemStatus } from './SystemStatus.utils'
+import { SystemStatusIcon } from './SystemStatusIcon'
+import { useSystemStatus } from './useSystemStatus'
+import { InlineLink } from '@/components/ui/InlineLink'
 
+const TIMESTAMP_FORMAT = 'DD MMM, HH:mm'
+
+/**
+ * Header badge summarising platform health from the status page. Rendered only while
+ * the "System status badge" feature preview is on; the global status banner then
+ * stops repeating active incidents and in-progress maintenance (see `AppBannerWrapper`).
+ */
 export const SystemStatusBadge = () => {
-  const { data: allStatusPageEvents } = useIncidentStatusQuery()
-  const { incidents = [], maintenanceEvents = [] } = allStatusPageEvents ?? {}
+  const state = useSystemStatus()
 
-  const hasIncident =
-    useFlag('ongoingIncident') || process.env.NEXT_PUBLIC_ONGOING_INCIDENT === 'true'
+  // Stay out of the header until there's something to report: a badge that flips from
+  // "operational" to "incident" after load would be misleading.
+  if (state.status !== 'success') return null
 
-  const status = deriveSystemStatus({ maintenanceEvents, hasIncident })
-  const currentIncident = incidents[0]
-  const currentMaintenance = maintenanceEvents[0]
-
-  const badgeConfig = getBadgeConfig(status)
-  const isOperational = status === 'operational'
+  const { systemStatus, pageUrl } = state
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Badge
-          variant={badgeConfig.variant}
-          className={cn('flex items-center gap-1', badgeConfig.hoverStyle)}
-        >
-          {badgeConfig.icon}
-          {!isOperational ? badgeConfig.label : null}
-        </Badge>
-      </TooltipTrigger>
-      <TooltipContent side="bottom" align="start" className="w-screen !max-w-[240px] p-0">
-        {getTooltipContent({
-          status,
-          incident: currentIncident,
-          maintenanceEvent: currentMaintenance,
-        })}
-        <footer className="w-full flex flex-col items-start gap-1 p-2 bg-overlay border-t">
-          <Button
-            asChild
-            type="default"
-            size="tiny"
-            iconRight={<ArrowUpRight className="w-3 h-3" />}
-          >
-            <Link href="https://status.supabase.com" target="_blank" rel="noreferrer noopener">
-              View Status Page
-            </Link>
+    <Popover>
+      <SystemStatusTrigger systemStatus={systemStatus} />
+      <PopoverContent side="bottom" align="end" className="w-72 p-0">
+        <div className="flex flex-col gap-y-2 p-3">
+          <SystemStatusDetails systemStatus={systemStatus} />
+        </div>
+        <footer className="border-t p-3">
+          <Button asChild variant="default" size="tiny" iconRight={<ExternalLinkIcon />}>
+            <a href={pageUrl} target="_blank" rel="noopener noreferrer">
+              Open status page
+            </a>
           </Button>
         </footer>
-      </TooltipContent>
-    </Tooltip>
+      </PopoverContent>
+    </Popover>
   )
+}
+
+const SystemStatusTrigger = ({ systemStatus }: { systemStatus: SystemStatus }) => {
+  if (systemStatus.kind === 'operational') {
+    return (
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          size="tiny"
+          aria-label="System status: all systems operational"
+          className="rounded-full w-[32px] h-[32px] p-0"
+        >
+          <SystemStatusIcon />
+        </Button>
+      </PopoverTrigger>
+    )
+  }
+
+  const isIncident = systemStatus.kind === 'incident' || systemStatus.kind === 'override'
+
+  return (
+    <PopoverTrigger asChild>
+      <Button
+        variant={isIncident ? 'warning' : 'outline'}
+        size="tiny"
+        icon={isIncident ? <TriangleAlertIcon /> : <WrenchIcon />}
+        className="rounded-full h-[32px]"
+      >
+        {isIncident ? 'Incident' : 'Maintenance'}
+      </Button>
+    </PopoverTrigger>
+  )
+}
+
+const SystemStatusDetails = ({ systemStatus }: { systemStatus: SystemStatus }) => {
+  switch (systemStatus.kind) {
+    case 'operational':
+      return <p className="text-sm text-foreground-light">All systems operational</p>
+
+    case 'override':
+      return <p className="text-sm text-foreground">We are investigating a technical issue</p>
+
+    case 'incident': {
+      const { incidents } = systemStatus
+      return (
+        <>
+          <p className="text-sm text-foreground">
+            {incidents.length > 1
+              ? 'We are investigating multiple technical issues'
+              : 'We are investigating a technical issue'}
+          </p>
+          <ul className="flex flex-col gap-y-1 text-xs">
+            {incidents.map((incident) => (
+              <li key={incident.id}>
+                <InlineLink href={incident.url}>{incident.name}</InlineLink>
+              </li>
+            ))}
+          </ul>
+        </>
+      )
+    }
+
+    case 'maintenance':
+      return (
+        <>
+          <p className="text-sm text-foreground">Scheduled maintenance in progress</p>
+          <ul className="flex flex-col gap-y-1 text-xs">
+            {systemStatus.maintenances.map((maintenance) => (
+              <li key={maintenance.id} className="flex flex-col gap-y-0.5">
+                <InlineLink href={maintenance.url}>{maintenance.name}</InlineLink>
+                {maintenance.scheduledEndAt !== null &&
+                  dayjs(maintenance.scheduledEndAt).isAfter(dayjs()) && (
+                    <span className="text-foreground-lighter">
+                      Expected to end{' '}
+                      <TimestampInfo
+                        utcTimestamp={maintenance.scheduledEndAt}
+                        label={dayjs(maintenance.scheduledEndAt).format(TIMESTAMP_FORMAT)}
+                      />
+                    </span>
+                  )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )
+  }
 }

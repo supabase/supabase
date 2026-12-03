@@ -1,29 +1,31 @@
-import { InlineLink } from 'components/ui/InlineLink'
-import { BASE_PATH } from 'lib/constants'
-import Image from 'next/image'
+import { InlineLink } from '@/components/ui/InlineLink'
+import { BASE_PATH } from '@/lib/constants'
 
 export const SystemStatusBadgePreview = () => {
   return (
-    <div className="space-y-2">
-      <p className="text-foreground-light text-sm mb-4">
-        Stay informed about platform health with a live status indicator in your dashboard header.
-        The badge displays real-time information about ongoing incidents, scheduled maintenance, and
-        operational status directly from our{' '}
-        <InlineLink href="https://status.supabase.com">status page</InlineLink>.
+    <div className="flex flex-col gap-y-4">
+      <p className="text-foreground-light text-sm">
+        See platform health at a glance with a status badge in the dashboard header. It reflects
+        ongoing incidents and scheduled maintenance from the{' '}
+        <InlineLink href="https://status.supabase.com">status page</InlineLink> that affect your
+        projects.
       </p>
-      <Image
+      <img
+        alt="Dashboard header with a system status badge showing an ongoing incident"
         src={`${BASE_PATH}/img/previews/system-status-badge-preview.png`}
         width={1860}
         height={970}
-        alt="system-status-badge-preview"
-        className="rounded border"
+        className="rounded-sm border"
       />
-      <div className="space-y-2 !mt-4">
+      <div className="flex flex-col gap-y-2">
         <p className="text-sm">Enabling this preview will:</p>
         <ul className="list-disc pl-6 text-sm text-foreground-light space-y-1">
-          <li>Add a status badge to your dashboard header showing platform health</li>
-          <li>Display detailed incident and maintenance information on hover</li>
-          <li>Provide quick access to the full status page for updates</li>
+          <li>Add a status badge to the dashboard header</li>
+          <li>Show details of ongoing incidents and maintenance when you open the badge</li>
+          <li>
+            Replace the incident and maintenance banners at the top of the dashboard with the badge.
+            Upcoming maintenance is still announced in a banner.
+          </li>
         </ul>
       </div>
     </div>

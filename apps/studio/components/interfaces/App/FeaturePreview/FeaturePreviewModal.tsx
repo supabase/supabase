@@ -38,6 +38,7 @@ import { PipelineCreationPreview } from './PipelineCreationPreview'
 import { PlatformWebhooksPreview } from './PlatformWebhooksPreview'
 import { SqlEditorManualSavePreview } from './SqlEditorManualSavePreview'
 import { StorageVersioningPreview } from './StorageVersioningPreview'
+import { SystemStatusBadgePreview } from './SystemStatusBadgePreview'
 import { UnifiedLogsPreview } from './UnifiedLogsPreview'
 import { FeaturePreview, useVisibleFeaturePreviewsByCategory } from './useFeaturePreviews'
 import { useBannerStack } from '@/components/ui/BannerStack/BannerStackProvider'
@@ -58,6 +59,7 @@ const FEATURE_PREVIEW_KEY_TO_CONTENT: {
   [LOCAL_STORAGE_KEYS.UI_PREVIEW_SQL_EDITOR_MANUAL_SAVE]: <SqlEditorManualSavePreview />,
   [LOCAL_STORAGE_KEYS.UI_PREVIEW_EXPLORER]: <ExplorerPreview />,
   [LOCAL_STORAGE_KEYS.UI_PREVIEW_STORAGE_VERSIONING]: <StorageVersioningPreview />,
+  [LOCAL_STORAGE_KEYS.UI_PREVIEW_SYSTEM_STATUS_BADGE]: <SystemStatusBadgePreview />,
 }
 
 export const FeaturePreviewModal = () => {
