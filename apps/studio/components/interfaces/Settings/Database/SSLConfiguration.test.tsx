@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { components, paths } from 'api-types'
 import { HttpResponse } from 'msw'
@@ -157,7 +157,9 @@ describe('SSLConfiguration', () => {
     await userEvent.click(sslSwitch)
 
     const dialog = await screen.findByRole('alertdialog')
-    expect(dialog).toHaveTextContent('Enforce SSL on connections?')
+    expect(
+      within(dialog).getByRole('heading', { name: 'Enforce SSL on connections' })
+    ).toBeVisible()
     expect(screen.getByRole('button', { name: 'Enforce SSL' })).toBeInTheDocument()
     // Controlled switch must not flip while the dialog is open
     expect(sslSwitch).not.toBeChecked()
