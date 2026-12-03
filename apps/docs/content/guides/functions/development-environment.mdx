@@ -123,9 +123,11 @@ Deploy the function when you’re ready
 
 When you run `supabase start` or `supabase functions serve`, your functions run inside a Docker container on the CLI's Docker network. Inside function code, `localhost` and `127.0.0.1` mean that container, not your machine. A request to them fails with "Connection refused" or times out.
 
-### Call the local Supabase APIs
+### Reach the local Supabase services
 
 To reach Auth, the Database REST API, Storage, and the other local services, use `Deno.env.get('SUPABASE_URL')`. Locally, the CLI sets it to the stack's internal API gateway, `http://kong:8000`, not `http://127.0.0.1:54321`. For a direct database connection, use `SUPABASE_DB_URL`. Both are [default secrets](/docs/guides/functions/secrets#default-secrets).
+
+Under `supabase start`, the host name in `SUPABASE_DB_URL` starts with `supabase_db_`, and some clients, such as Postgres.js, can't resolve it. For those clients, replace the host with `db` when it starts with `supabase_db_`.
 
 ### Call a server on your machine
 
