@@ -4,6 +4,7 @@ import {
   absolutizeLinks,
   getInternalLinkBaseUrl,
   parseFrontmatter,
+  parseLastEdited,
   renderMarkdown,
   renderSitemapMarkdown,
   renderTopicMarkdown,
@@ -173,6 +174,34 @@ describe('renderMarkdown', () => {
 
   it('skips the heading/lead lines gracefully when title or description are missing', () => {
     expect(renderMarkdown({}, 'Body text.')).toBe('Body text.\n')
+  })
+
+  it('puts the last-updated date beneath the title and description', () => {
+    const data = { title: 'Sample guide', description: 'A short summary.' }
+
+    expect(renderMarkdown(data, 'Body text.', new Date('2026-10-23'))).toBe(
+      '# Sample guide\n\nA short summary.\n\nLast updated: 2026-10-23\n\nBody text.\n'
+    )
+  })
+})
+
+describe('parseLastEdited', () => {
+  it('reads a YAML date string as that UTC day', () => {
+    const { data } = parseFrontmatter('---\nlastEdited: 2026-10-23\n---\nBody\n')
+
+    expect(parseLastEdited(data.lastEdited)?.toISOString()).toBe('2026-10-23T00:00:00.000Z')
+  })
+
+  it('accepts a Date', () => {
+    const date = new Date('2026-10-23')
+
+    expect(parseLastEdited(date)).toEqual(date)
+  })
+
+  it('returns undefined for a missing or invalid value', () => {
+    expect(parseLastEdited(undefined)).toBeUndefined()
+    expect(parseLastEdited(null)).toBeUndefined()
+    expect(parseLastEdited('not a date')).toBeUndefined()
   })
 })
 
