@@ -10,6 +10,7 @@ import {
 import { DocsIconLink, MeterIconLink } from '../InvoiceDetails/LineItemLinks'
 import { LineItemRow } from '../InvoiceDetails/LineItemRow'
 import {
+  canShowQuotaBadges,
   formatApproxAmount,
   getBasisText,
   getCalculationRows,
@@ -50,7 +51,7 @@ export const UpcomingLineItemRow = ({
   const panelId = useId()
 
   const isExpandable = canExpand && meter !== undefined
-  const badge = getQuotaBadge(line)
+  const badge = canShowQuotaBadges(invoice) ? getQuotaBadge(line) : null
   const { projection } = line
   const formatUsage = (value: number) =>
     meter

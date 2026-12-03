@@ -39,22 +39,20 @@ describe('UsageMeterPage', () => {
     expect(screen.getByRole('button', { name: /16 Nov, 00:00 – 1 Dec, 13:00 UTC/ })).toBeVisible()
     expect(screen.getByRole('button', { name: /Variant 1 of 2/ })).toBeVisible()
     expect(screen.getByText('412.6 GB')).toBeVisible()
-    // Narrowed to one variant, the page is named after it and offers the other one
+    // Narrowed to one variant, the page is named after it
     expect(screen.getByRole('heading', { level: 1, name: 'Egress (uncached)' })).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Add Cached egress' })).toBeVisible()
   })
 
-  it('shows every variant after adding the other one', async () => {
-    const user = userEvent.setup()
-    const { getLastUrl } = renderPage('egress', INVOICE_DEEP_LINK)
+  it("links the meter's usage docs, with no meter picker or export", async () => {
+    renderPage('egress', INVOICE_DEEP_LINK)
     await screen.findByRole('heading', { name: 'By source' }, LOAD_TIMEOUT)
 
-    await user.click(screen.getByRole('button', { name: 'Add Cached egress' }))
-
-    expect(getLastUrl()?.get('sku')).toBeNull()
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Egress' }, LOAD_TIMEOUT)
-    ).toBeVisible()
+    const docs = screen.getByRole('link', { name: 'Egress usage documentation (opens in new tab)' })
+    expect(docs.getAttribute('href')).toMatch(/\/guides\/platform\/manage-your-usage\/egress$/)
+    // The page always shows one meter: only its variants can be filtered
+    expect(screen.queryByRole('group', { name: 'Meters' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Largest variant')).not.toBeInTheDocument()
   })
 
   it('writes every filter change to the URL', async () => {

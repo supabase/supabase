@@ -94,9 +94,10 @@ describe('UpcomingInvoicePage', () => {
     expect(screen.getByRole('note')).toBeInTheDocument()
     expect(screen.getByText('Spend cap off')).toBeInTheDocument()
     expect(screen.getByText('same, not projected')).toBeInTheDocument()
-    expect(screen.getByText(/Projected to stay within included quota/)).toBeInTheDocument()
-    // Nothing is broken down until asked for
-    expect(screen.queryByRole('button', { name: 'Load breakdown' })).not.toBeInTheDocument()
+    // Lines within their included quota aren't listed
+    expect(screen.queryByText(/within included quota/)).not.toBeInTheDocument()
+    // Quota badges only show with the spend cap on
+    expect(screen.queryByText('Over included quota')).not.toBeInTheDocument()
   })
 
   it('warns that usage over quotas is not charged with the spend cap on', async () => {
@@ -109,10 +110,12 @@ describe('UpcomingInvoicePage', () => {
     expect(screen.getAllByText('Projected to go over · not charged').length).toBeGreaterThan(0)
   })
 
-  it('shows an empty state on the Free plan', async () => {
+  it("says it isn't available on the Free plan", async () => {
     renderPage({ plan: { id: 'free', name: 'Free' } })
 
-    expect(await screen.findByText('Free plan has no usage charges')).toBeInTheDocument()
+    expect(
+      await screen.findByText("Upcoming invoice isn't available on the Free plan")
+    ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Open Usage' })).toHaveAttribute(
       'href',
       '/org/acme/usage'

@@ -7,7 +7,10 @@ import { describe, expect, it } from 'vitest'
 import { UpcomingLineItemRow } from './UpcomingLineItemRow'
 import { buildMockUpcomingInvoice } from '@/data/usage-insights/upcoming-invoice.mock'
 import { MOCK_METER_CATALOG } from '@/data/usage-insights/usage-insights.mock'
-import type { UpcomingUsageLineItem } from '@/data/usage-insights/usage-insights.types'
+import type {
+  UpcomingInvoice,
+  UpcomingUsageLineItem,
+} from '@/data/usage-insights/usage-insights.types'
 import type { MockOrganizationHint } from '@/data/usage-insights/usage-summary.mock'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
@@ -33,7 +36,7 @@ function trackBreakdownFetches(queryClient: QueryClient) {
   return fetches
 }
 
-const renderRow = (line: UpcomingUsageLineItem) => {
+const renderRow = (line: UpcomingUsageLineItem, upcomingInvoice: UpcomingInvoice = invoice) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const fetches = trackBreakdownFetches(queryClient)
   customRender(
@@ -41,7 +44,7 @@ const renderRow = (line: UpcomingUsageLineItem) => {
       slug="acme"
       line={line}
       meter={MOCK_METER_CATALOG.egress}
-      invoice={invoice}
+      invoice={upcomingInvoice}
       hint={HINT}
       color="var(--chart-1)"
       canExpand
@@ -55,7 +58,8 @@ describe('UpcomingLineItemRow', () => {
   it('shows the projection with its estimate markers', () => {
     renderRow(egressLine)
 
-    expect(screen.getByText('Over included quota')).toBeInTheDocument()
+    // Without the spend cap, going over is just charged: no quota badge
+    expect(screen.queryByText('Over included quota')).not.toBeInTheDocument()
     expect(screen.getByText(/^≈ \$/)).toBeInTheDocument()
     expect(screen.getByText(/^likely \$/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Docs: Egress (uncached)' })).toHaveAttribute(
@@ -65,23 +69,29 @@ describe('UpcomingLineItemRow', () => {
     expect(screen.getByRole('link', { name: 'Meter: Egress (uncached)' })).toBeInTheDocument()
   })
 
-  it('does not request the breakdown on expand, only after Load breakdown', async () => {
+  it('shows the over-quota badge on Pro with the spend cap on', () => {
+    const cappedInvoice = buildMockUpcomingInvoice({ ...HINT, isSpendCapEnabled: true })
+    const cappedLine = cappedInvoice.line_items.find(
+      (item): item is UpcomingUsageLineItem => item.type === 'usage' && item.id === egressLine.id
+    )!
+    renderRow(cappedLine, cappedInvoice)
+
+    expect(screen.getByText('Over included quota')).toBeInTheDocument()
+  })
+
+  it('loads the breakdown when the line is expanded, not before', async () => {
     const user = userEvent.setup()
     const { fetches } = renderRow(egressLine)
 
     const expand = screen.getByRole('button', { name: 'Expand Egress (uncached)' })
     expect(expand).toHaveAttribute('aria-expanded', 'false')
+    expect(fetches).toHaveLength(0)
     await user.click(expand)
 
     expect(screen.getByRole('button', { name: 'Collapse Egress (uncached)' })).toHaveAttribute(
       'aria-expanded',
       'true'
     )
-    expect(screen.getByRole('button', { name: 'Load breakdown' })).toBeInTheDocument()
-    expect(fetches).toHaveLength(0)
-
-    await user.click(screen.getByRole('button', { name: 'Load breakdown' }))
-
     expect(screen.getByText(/Loading 16 days of hourly usage/)).toBeInTheDocument()
     expect(
       await screen.findByText('Open in meter page', undefined, LOAD_TIMEOUT)
@@ -94,13 +104,12 @@ describe('UpcomingLineItemRow', () => {
     const { fetches } = renderRow(egressLine)
 
     await user.click(screen.getByRole('button', { name: 'Expand Egress (uncached)' }))
-    await user.click(screen.getByRole('button', { name: 'Load breakdown' }))
     await screen.findByText('Open in meter page', undefined, LOAD_TIMEOUT)
     await user.click(screen.getByRole('button', { name: 'Collapse Egress (uncached)' }))
     await user.click(screen.getByRole('button', { name: 'Expand Egress (uncached)' }))
 
     expect(screen.getByText('Open in meter page')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Load breakdown' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Loading/)).not.toBeInTheDocument()
     expect(fetches).toHaveLength(1)
   })
 
@@ -115,7 +124,6 @@ describe('UpcomingLineItemRow', () => {
     renderRow({ ...egressLine, id: 'up_unknown' })
 
     await user.click(screen.getByRole('button', { name: 'Expand Egress (uncached)' }))
-    await user.click(screen.getByRole('button', { name: 'Load breakdown' }))
 
     expect(
       await screen.findByText(/Failed to load the breakdown/, undefined, LOAD_TIMEOUT)

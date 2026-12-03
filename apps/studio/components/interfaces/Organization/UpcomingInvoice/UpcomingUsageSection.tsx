@@ -1,7 +1,7 @@
 import { formatAmount, getMeterForLine } from '../InvoiceDetails/InvoiceDetails.utils'
-import { LineItemHeaderRow, LineItemRow } from '../InvoiceDetails/LineItemRow'
+import { LineItemHeaderRow } from '../InvoiceDetails/LineItemRow'
 import { SectionCard } from '../InvoiceDetails/SectionCard'
-import { formatApproxAmount, getWithinQuotaSummary, hasProjections } from './UpcomingInvoice.utils'
+import { formatApproxAmount, hasProjections } from './UpcomingInvoice.utils'
 import { UpcomingLineItemRow } from './UpcomingLineItemRow'
 import type {
   MeterCatalog,
@@ -13,8 +13,8 @@ import type { MockOrganizationHint } from '@/data/usage-insights/usage-summary.m
 interface UpcomingUsageSectionProps {
   slug: string
   invoice: UpcomingInvoice
+  /** Lines with a charge so far, or projected to have one. */
   lineItems: UpcomingUsageLineItem[]
-  withinQuotaLineItems: UpcomingUsageLineItem[]
   catalog: MeterCatalog | undefined
   colors: Map<string, string>
   hint: MockOrganizationHint
@@ -26,7 +26,6 @@ export const UpcomingUsageSection = ({
   slug,
   invoice,
   lineItems,
-  withinQuotaLineItems,
   catalog,
   colors,
   hint,
@@ -57,36 +56,6 @@ export const UpcomingUsageSection = ({
             />
           </li>
         ))}
-        {withinQuotaLineItems.length > 0 && (
-          <li>
-            <LineItemRow
-              variant="projected"
-              name={
-                <p className="text-sm text-foreground">
-                  <span>
-                    {projected
-                      ? 'Projected to stay within included quota'
-                      : 'Within included quota'}
-                  </span>{' '}
-                  <span className="text-foreground-lighter">
-                    {`· ${withinQuotaLineItems.length} ${withinQuotaLineItems.length === 1 ? 'meter' : 'meters'}`}
-                  </span>
-                </p>
-              }
-              quantity={
-                <p className="text-xs text-foreground-light">
-                  {getWithinQuotaSummary(withinQuotaLineItems, catalog)}
-                </p>
-              }
-              amount={formatAmount(0)}
-              projected={
-                projected && (
-                  <p className="font-mono text-sm text-foreground-light">{formatApproxAmount(0)}</p>
-                )
-              }
-            />
-          </li>
-        )}
       </ul>
     </SectionCard>
   )

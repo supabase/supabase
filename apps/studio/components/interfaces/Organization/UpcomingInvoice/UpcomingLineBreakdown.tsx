@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 import { Button } from 'ui'
 
 import { BreakdownSkeleton } from '../InvoiceDetails/BreakdownSkeleton'
@@ -99,9 +98,9 @@ interface UpcomingLineBreakdownProps {
 }
 
 /**
- * Not loaded until asked for: the breakdown reads hourly usage per project, which is expensive.
- * A loaded breakdown stays in the query cache for the session, so collapsing and expanding the
- * line shows it again without loading.
+ * Loads when the line is expanded: the breakdown reads hourly usage per project, which is
+ * expensive, so collapsed lines never request it. A loaded breakdown stays in the query cache
+ * for the session, so collapsing and expanding the line shows it again without loading.
  */
 export const UpcomingLineBreakdown = ({
   slug,
@@ -111,16 +110,13 @@ export const UpcomingLineBreakdown = ({
   hint,
   color,
 }: UpcomingLineBreakdownProps) => {
-  const [isRequested, setIsRequested] = useState(false)
-  const { data, error, isSuccess, isError, isFetching, refetch } = useQuery({
-    ...upcomingLineBreakdownQueryOptions({ slug, lineId: line.id, hint }),
-    enabled: isRequested,
-  })
+  const { data, error, isSuccess, isError, isFetching, refetch } = useQuery(
+    upcomingLineBreakdownQueryOptions({ slug, lineId: line.id, hint })
+  )
 
   // Only days up to the watermark have hourly usage to read
   const watermark = Date.parse(invoice.data_through)
   const dayCount = line.daily.filter((day) => Date.parse(day.t) < watermark).length
-  const isIdle = !isSuccess && !isError && !isFetching
   const isLoading = isFetching && !isSuccess
   const hasFailed = isError && !isFetching
   const meterPageUrl =
@@ -133,17 +129,6 @@ export const UpcomingLineBreakdown = ({
 
   return (
     <div aria-live="polite">
-      {isIdle && (
-        <div className="flex flex-col items-start gap-3 rounded-md border border-dashed p-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-foreground-light">
-            {`See ${line.name} over the full period and by project. Loads ${dayCount} days of hourly usage.`}
-          </p>
-          <Button variant="default" onClick={() => setIsRequested(true)}>
-            Load breakdown
-          </Button>
-        </div>
-      )}
-
       {isLoading && <BreakdownSkeleton message={`Loading ${dayCount} days of hourly usage...`} />}
 
       {hasFailed && (

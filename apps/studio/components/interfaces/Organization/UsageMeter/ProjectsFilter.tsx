@@ -71,6 +71,7 @@ export const ProjectsFilter = ({
       name="Projects"
       title="Show projects"
       searchPlaceholder="Search projects"
+      buttonType="default"
       options={options}
       activeOptions={selectedRefs}
       valueKey="value"

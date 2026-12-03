@@ -18,7 +18,14 @@ import type {
 export const HOUR_MS = 60 * 60 * 1000
 export const DAY_MS = 24 * HOUR_MS
 
-export const USAGE_GROUP_BYS = ['project', 'sku', 'breakdown', 'resource'] as const
+export const USAGE_GROUP_BYS = [
+  'project',
+  'sku',
+  'breakdown',
+  'resource',
+] as const satisfies UsageGroupBy[]
+/** The page shows one meter, so it never groups by meter. */
+export type MeterPageGroupBy = (typeof USAGE_GROUP_BYS)[number]
 export const USAGE_INTERVALS = ['hour', 'day'] as const
 
 /** The API defaults to this range (ending at the watermark) when `from`/`to` are missing. */
@@ -41,12 +48,12 @@ export interface UsageMeterParams {
   from: string | null
   to: string | null
   interval: UsageInterval | null
-  group: UsageGroupBy | null
+  group: MeterPageGroupBy | null
   cum: boolean
 }
 
 export interface GroupByOption {
-  value: UsageGroupBy
+  value: MeterPageGroupBy
   label: string
 }
 
@@ -72,7 +79,7 @@ export interface UsageMeterView {
   projectRefs: string[]
   /** The range from the URL. `null` means the API default (the 30 days up to the watermark). */
   range: { from: string; to: string } | null
-  groupBy: UsageGroupBy
+  groupBy: MeterPageGroupBy
   groupByOptions: GroupByOption[]
   interval: UsageInterval
   intervalOptions: IntervalOption[]
@@ -121,7 +128,7 @@ export function getGroupByOptions(meter: MeterCatalogEntry): GroupByOption[] {
 }
 
 /** By breakdown if the meter has one, else by SKU if it has several, else by project. */
-export function getDefaultGroupBy(meter: MeterCatalogEntry): UsageGroupBy {
+export function getDefaultGroupBy(meter: MeterCatalogEntry): MeterPageGroupBy {
   if (meter.breakdown) return 'breakdown'
   if (meter.skus.length > 1) return 'sku'
   return 'project'
@@ -161,10 +168,10 @@ export function getIntervalOptions(rangeHours: number): IntervalOption[] {
 
 function resolveGroupBy(
   options: GroupByOption[],
-  requested: UsageGroupBy | null,
+  requested: MeterPageGroupBy | null,
   meter: MeterCatalogEntry
-): UsageGroupBy {
-  const isAvailable = (value: UsageGroupBy) => options.some((option) => option.value === value)
+): MeterPageGroupBy {
+  const isAvailable = (value: MeterPageGroupBy) => options.some((option) => option.value === value)
   if (requested && isAvailable(requested)) return requested
   const fallback = getDefaultGroupBy(meter)
   return isAvailable(fallback) ? fallback : 'project'

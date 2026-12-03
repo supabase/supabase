@@ -16,6 +16,7 @@ import {
   getChartTitle,
   getDayAxisTicks,
   getMeterNameInSentence,
+  type MeterPageGroupBy,
   type UsageMeterView,
 } from './UsageMeter.utils'
 import {
@@ -28,17 +29,13 @@ import {
   type ChartSeries,
 } from './UsageMeterChart.utils'
 import { UsageMeterChartToolbar } from './UsageMeterChartToolbar'
-import type {
-  UsageGroupBy,
-  UsageInterval,
-  UsageSeries,
-} from '@/data/usage-insights/usage-insights.types'
+import type { UsageInterval, UsageSeries } from '@/data/usage-insights/usage-insights.types'
 
 interface UsageMeterChartProps {
   view: UsageMeterView
   series: UsageSeries
   chartSeries: ChartSeries[]
-  onChangeGroupBy: (groupBy: UsageGroupBy) => void
+  onChangeGroupBy: (groupBy: MeterPageGroupBy) => void
   onChangeInterval: (interval: UsageInterval) => void
   onChangeCumulative: (isCumulative: boolean) => void
 }

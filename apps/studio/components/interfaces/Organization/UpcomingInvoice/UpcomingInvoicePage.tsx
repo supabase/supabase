@@ -151,7 +151,8 @@ const UpcomingInvoiceContent = ({
 
   const invoice = invoiceQuery.data
   const catalog = catalogQuery.data
-  const { fixed, usage, withinQuota, credits } = groupUpcomingLineItems(invoice.line_items)
+  // Lines within their included quota, with nothing charged or projected, aren't listed
+  const { fixed, usage, credits } = groupUpcomingLineItems(invoice.line_items)
   const colors = getLineColors(usage, catalog)
 
   return (
@@ -168,7 +169,6 @@ const UpcomingInvoiceContent = ({
         slug={slug}
         invoice={invoice}
         lineItems={usage}
-        withinQuotaLineItems={withinQuota}
         catalog={catalog}
         colors={colors}
         hint={hint}
@@ -180,13 +180,16 @@ const UpcomingInvoiceContent = ({
   )
 }
 
+/** The page isn't linked for Free plans; this covers direct visits. */
 const FreePlanEmptyState = ({ slug }: { slug: string }) => (
   <Card>
     <CardContent className="flex flex-col items-start gap-3 p-6">
-      <h1 className="text-base text-foreground">Free plan has no usage charges</h1>
+      <h1 className="text-base text-foreground">
+        Upcoming invoice isn't available on the Free plan
+      </h1>
       <p className="text-sm text-foreground-light">
-        The Free plan includes a fixed amount of each resource every cycle, so there's no invoice to
-        project. See how much of each quota your projects use on the Usage page.
+        The Free plan has no usage charges, so there's no invoice to project. See how much of each
+        quota your projects use on the Usage page.
       </p>
       <Button asChild variant="default">
         <DynamicLink href={`/org/${slug}/usage`}>Open Usage</DynamicLink>

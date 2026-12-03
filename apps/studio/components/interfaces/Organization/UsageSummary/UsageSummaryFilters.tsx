@@ -61,6 +61,7 @@ export const UsageSummaryFilters = ({
         <FilterPopover<Option, 'value'>
           name="Projects"
           title="Show projects"
+          buttonType="default"
           options={summary.projects.list.map((project) => ({
             value: project.ref,
             label: project.name,
@@ -87,6 +88,7 @@ export const UsageSummaryFilters = ({
           <FilterPopover<Option, 'value'>
             name="Meters"
             title="Show meters"
+            buttonType="default"
             options={meterOptions}
             activeOptions={params.meter}
             valueKey="value"

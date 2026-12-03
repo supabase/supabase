@@ -1,4 +1,4 @@
-import { BookOpenIcon, ChevronRightIcon } from 'lucide-react'
+import { ChevronRightIcon } from 'lucide-react'
 import { Badge, Button, cn, TableCell, TableRow } from 'ui'
 
 import { QuotaBar } from './QuotaBar'
@@ -23,13 +23,21 @@ interface LineItemRowProps {
   meter: MeterCatalogEntry
   meterUrl: string
   isQuotaText: boolean
+  /** How far into the current cycle the data is (0–1). Omitted for past cycles. */
+  cycleElapsed?: number
 }
 
 /**
- * The line item's name links to its meter page. The Docs button and the chevron are separate
- * controls, so no interactive element is nested in another.
+ * The line item's name and the chevron both link to its meter page, which links the meter's
+ * docs.
  */
-export const LineItemRow = ({ line, meter, meterUrl, isQuotaText }: LineItemRowProps) => {
+export const LineItemRow = ({
+  line,
+  meter,
+  meterUrl,
+  isQuotaText,
+  cycleElapsed,
+}: LineItemRowProps) => {
   const label = getLineLabel(line, meter)
   const status = getQuotaStatus(line.quota)
   const qualifier = getUsageQualifier(meter)
@@ -67,7 +75,7 @@ export const LineItemRow = ({ line, meter, meterUrl, isQuotaText }: LineItemRowP
       <TableCell className="min-w-48">
         {line.quota && !isQuotaText && status && (
           <div className="flex items-center gap-2">
-            <QuotaBar used={line.quota.used} status={status} />
+            <QuotaBar used={line.quota.used} status={status} cycleElapsed={cycleElapsed} />
             <span className="whitespace-nowrap text-xs text-foreground-light">
               {formatQuotaUse(line.quota, meter)}
             </span>
@@ -102,24 +110,13 @@ export const LineItemRow = ({ line, meter, meterUrl, isQuotaText }: LineItemRowP
       </TableCell>
 
       <TableCell className="w-px whitespace-nowrap">
-        <div className="flex items-center justify-end gap-1">
-          <Button asChild variant="text" size="tiny" icon={<BookOpenIcon />}>
-            <a
-              href={meter.docs_url}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={`Docs: ${label}`}
-              title={`Docs: ${label}`}
-            />
-          </Button>
-          <Button asChild variant="text" size="tiny" icon={<ChevronRightIcon />}>
-            <DynamicLink
-              href={meterUrl}
-              aria-label={`Open ${label} usage`}
-              title={`Open ${label} usage`}
-            />
-          </Button>
-        </div>
+        <Button asChild variant="text" size="tiny" icon={<ChevronRightIcon />}>
+          <DynamicLink
+            href={meterUrl}
+            aria-label={`Open ${label} usage`}
+            title={`Open ${label} usage`}
+          />
+        </Button>
       </TableCell>
     </TableRow>
   )

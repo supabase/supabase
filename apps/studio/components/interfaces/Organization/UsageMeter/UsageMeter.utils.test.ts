@@ -4,7 +4,6 @@ import {
   formatRange,
   formatShare,
   formatUsageValue,
-  getCompatibleMeters,
   getChartTitle,
   getCustomRange,
   getDayAxisTicks,
@@ -26,7 +25,6 @@ const GIB = 1024 ** 3
 const { egress, compute_hours, replica_compute_hours, auth_mau } = catalog
 
 const params = (overrides: Partial<UsageMeterParams> = {}): UsageMeterParams => ({
-  meters: [],
   sku: [],
   bk: [],
   project: [],
@@ -64,22 +62,17 @@ describe('formatUsageValue', () => {
 
 describe('group by options', () => {
   it('offers the breakdown and variants only for meters that have them', () => {
-    expect(getGroupByOptions([egress])).toEqual([
+    expect(getGroupByOptions(egress)).toEqual([
       { value: 'project', label: 'Project' },
       { value: 'breakdown', label: 'Source' },
       { value: 'sku', label: 'Variant' },
     ])
-    expect(getGroupByOptions([auth_mau])).toEqual([{ value: 'project', label: 'Project' }])
+    expect(getGroupByOptions(auth_mau)).toEqual([{ value: 'project', label: 'Project' }])
   })
 
-  it('offers meters and databases for several database meters', () => {
-    const options = getGroupByOptions([compute_hours, replica_compute_hours])
-    expect(options.map((option) => option.label)).toEqual([
-      'Project',
-      'Variant',
-      'Meter',
-      'Database',
-    ])
+  it('offers databases for database meters, and never other meters', () => {
+    const options = getGroupByOptions(replica_compute_hours)
+    expect(options.map((option) => option.label)).toEqual(['Project', 'Variant', 'Database'])
   })
 
   it('defaults to the breakdown, then variants, then projects', () => {
@@ -101,27 +94,10 @@ describe('getIntervalOptions', () => {
   })
 })
 
-describe('meter compatibility', () => {
-  it('only combines meters with the same unit, kind and aggregation', () => {
-    const compatible = getCompatibleMeters(catalog, compute_hours).map((meter) => meter.meter)
-    expect(compatible).toEqual(
-      expect.arrayContaining(['replica_compute_hours', 'branching_compute_hours'])
-    )
-    // Storage size is in bytes like egress, but it's a level, not a flow
-    expect(getCompatibleMeters(catalog, egress).map((meter) => meter.meter)).not.toContain(
-      'storage_size'
-    )
-  })
-})
-
 describe('SKU params', () => {
-  it("writes the page meter's SKUs without their meter", () => {
+  it('writes SKUs without their meter', () => {
     expect(parseSkuParam('uncached', 'egress')).toBe('egress:uncached')
-    expect(parseSkuParam('replica_compute_hours:xl', 'compute_hours')).toBe(
-      'replica_compute_hours:xl'
-    )
-    expect(toSkuParam('egress:uncached', 'egress')).toBe('uncached')
-    expect(toSkuParam('replica_compute_hours:xl', 'compute_hours')).toBe('replica_compute_hours:xl')
+    expect(toSkuParam('egress:uncached')).toBe('uncached')
   })
 })
 
@@ -151,14 +127,13 @@ describe('resolveUsageMeterView', () => {
       catalog,
       'egress',
       params({
-        meters: ['storage_size', 'nope'],
-        sku: ['unknown'],
+        sku: ['unknown', 'replica_compute_hours:xl'],
         bk: ['storage', 'nope'],
         group: 'resource',
         interval: 'hour',
       })
     )
-    expect(view?.meters.map((meter) => meter.meter)).toEqual(['egress'])
+    expect(view?.meter.meter).toBe('egress')
     expect(view?.skus).toEqual([])
     expect(view?.breakdownKeys).toEqual(['storage'])
     expect(view?.groupBy).toBe('breakdown')
@@ -167,17 +142,9 @@ describe('resolveUsageMeterView', () => {
   })
 
   it('groups compute meters by variant, and lists the top 20 when grouped by project', () => {
-    const view = resolveUsageMeterView(
-      catalog,
-      'compute_hours',
-      params({ meters: ['replica_compute_hours', 'branching_compute_hours'] })
-    )
-    expect(view?.meters.map((meter) => meter.meter)).toEqual([
-      'compute_hours',
-      'replica_compute_hours',
-      'branching_compute_hours',
-    ])
+    const view = resolveUsageMeterView(catalog, 'compute_hours', params())
     expect(view?.groupBy).toBe('sku')
+    expect(getUsageSeriesRequest(view!).meters).toEqual(['compute_hours'])
 
     const byProject = resolveUsageMeterView(catalog, 'compute_hours', params({ group: 'project' }))
     expect(getUsageSeriesRequest(byProject!).limit).toBe(20)
@@ -195,45 +162,19 @@ describe('resolveUsageMeterView', () => {
   })
 })
 
-describe('variant narrowing and suggestions', () => {
-  it('names a view narrowed to one variant after it and offers the other variants first', () => {
+describe('variant narrowing', () => {
+  it('names a view narrowed to one variant after it', () => {
     const view = resolveUsageMeterView(catalog, 'egress', params({ sku: ['uncached'] }))
 
     expect(view?.title).toBe('Egress (uncached)')
     expect(view?.narrowedSku).toBe('uncached')
-    expect(view?.suggestions[0]).toEqual({
-      type: 'sku',
-      value: 'egress:cached',
-      label: 'Cached egress',
-      sentenceLabel: 'cached egress',
-      isRelated: true,
-    })
-    // Compatible meters of other services are offered too, but not as related
-    expect(
-      view?.suggestions.filter((suggestion) => suggestion.type === 'meter').map((s) => s.isRelated)
-    ).not.toContain(true)
   })
 
-  it("isn't narrowed with every variant, or with several meters", () => {
+  it("isn't narrowed with every variant", () => {
     expect(resolveUsageMeterView(catalog, 'egress', params())?.narrowedSku).toBeNull()
     expect(
-      resolveUsageMeterView(
-        catalog,
-        'compute_hours',
-        params({ sku: ['micro'], meters: ['replica_compute_hours'] })
-      )?.narrowedSku
+      resolveUsageMeterView(catalog, 'egress', params({ sku: ['uncached', 'cached'] }))?.narrowedSku
     ).toBeNull()
-  })
-
-  it('offers meters of the same service before the rest', () => {
-    const view = resolveUsageMeterView(catalog, 'compute_hours', params())
-    const related = view?.suggestions.filter((suggestion) => suggestion.isRelated)
-
-    expect(related?.map((suggestion) => suggestion.value)).toEqual([
-      'replica_compute_hours',
-      'branching_compute_hours',
-    ])
-    expect(view?.suggestions.slice(0, 2)).toEqual(related)
   })
 
   it('only qualifies meters that have variants', () => {

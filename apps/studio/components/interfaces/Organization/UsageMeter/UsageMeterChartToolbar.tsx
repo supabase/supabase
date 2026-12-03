@@ -9,22 +9,27 @@ import {
   TooltipTrigger,
 } from 'ui'
 
-import { USAGE_GROUP_BYS, USAGE_INTERVALS, type UsageMeterView } from './UsageMeter.utils'
-import type { UsageGroupBy, UsageInterval } from '@/data/usage-insights/usage-insights.types'
+import {
+  USAGE_GROUP_BYS,
+  USAGE_INTERVALS,
+  type MeterPageGroupBy,
+  type UsageMeterView,
+} from './UsageMeter.utils'
+import type { UsageInterval } from '@/data/usage-insights/usage-insights.types'
 
 interface UsageMeterChartToolbarProps {
   view: UsageMeterView
-  onChangeGroupBy: (groupBy: UsageGroupBy) => void
+  onChangeGroupBy: (groupBy: MeterPageGroupBy) => void
   onChangeInterval: (interval: UsageInterval) => void
   onChangeCumulative: (isCumulative: boolean) => void
 }
 
-const isGroupBy = (value: string): value is UsageGroupBy =>
+const isGroupBy = (value: string): value is MeterPageGroupBy =>
   USAGE_GROUP_BYS.some((groupBy) => groupBy === value)
 const isInterval = (value: string): value is UsageInterval =>
   USAGE_INTERVALS.some((interval) => interval === value)
 
-/** Only the options that apply to the selected meters and range are offered. */
+/** Only the options that apply to the meter and range are offered. */
 export const UsageMeterChartToolbar = ({
   view,
   onChangeGroupBy,

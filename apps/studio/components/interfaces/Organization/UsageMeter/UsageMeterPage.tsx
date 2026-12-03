@@ -140,7 +140,7 @@ const UsageMeterContent = ({ slug, meterId, catalog }: UsageMeterContentProps) =
     <>
       <UsageMeterBreadcrumbs slug={slug} title={view.title} series={seriesQuery.data} />
       <PageContainer size="large" className={CONTAINER_CLASSNAME}>
-        <UsageMeterHeader view={view} series={seriesQuery.data} />
+        <UsageMeterHeader view={view} />
         <UsageMeterFilters
           slug={slug}
           view={view}

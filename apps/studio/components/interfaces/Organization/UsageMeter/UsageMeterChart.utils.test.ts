@@ -8,7 +8,6 @@ import {
   getChartSeries,
   getSummaryStats,
   getSwatchColor,
-  getUsageCsv,
   getYAxisTicks,
   isPartialBucket,
   isRealZero,
@@ -21,7 +20,6 @@ const GIB = 1024 ** 3
 const DAYS = ['2026-11-29T00:00:00.000Z', '2026-11-30T00:00:00.000Z', '2026-12-01T00:00:00.000Z']
 
 const params = (overrides: Partial<UsageMeterParams> = {}): UsageMeterParams => ({
-  meters: [],
   sku: [],
   bk: [],
   project: [],
@@ -110,18 +108,6 @@ describe('getChartRows', () => {
     const rows = getChartRows(series, chartSeries, { isCumulative: true })
     expect(rows.map((row) => row.values.s0)).toEqual([2, 5, 6])
     expect(rows.map((row) => row.total)).toEqual([2, 5, 6])
-  })
-
-  it('exports the rows in the display unit', () => {
-    const rows = getChartRows(
-      seriesOf({ series: [group('a', 'alpha', [GIB])], total: [{ t: DAYS[0], value: GIB }] }),
-      chartSeries,
-      { isCumulative: false }
-    )
-    expect(getUsageCsv(rows, chartSeries, catalog.egress)).toEqual({
-      fields: ['Time (UTC)', 'alpha', 'Total (GB)'],
-      data: [[DAYS[0], 1, 1]],
-    })
   })
 })
 
@@ -213,26 +199,30 @@ describe('getSummaryStats', () => {
       'Largest project',
     ])
   })
+
+  it("doesn't show the largest variant", () => {
+    const stats = getSummaryStats(seriesOf({}), viewFor('compute_hours', { group: 'sku' }))
+    expect(stats.map((stat) => stat.label)).not.toContain('Largest variant')
+    expect(stats.map((stat) => stat.label)).toContain('Total in range')
+  })
 })
 
 describe('getChartFootnote', () => {
   const NOW = new Date('2026-12-01T15:00:00.000Z')
   const rows = DAYS.map((t, idx) => ({ t, isPartial: idx === DAYS.length - 1 }))
 
-  it('notes the partial day, the only breakdown and the variants that can be added', () => {
+  it("notes the partial day and the meter's only breakdown", () => {
     const view = viewFor('egress', { sku: ['uncached'] })
     expect(getChartFootnote(view, { interval: 'day' }, rows, NOW)).toBe(
-      "Today (1 Dec) is partial. Egress source is this meter's only breakdown; cached egress can be added above."
+      "Today (1 Dec) is partial. Egress source is this meter's only breakdown."
     )
   })
 
-  it('says "the last day" when the partial day is not today, and lists compatible meters', () => {
+  it('says "the last day" when the partial day is not today', () => {
     const view = viewFor('compute_hours')
     expect(
       getChartFootnote(view, { interval: 'day' }, rows, new Date('2026-12-03T00:00:00.000Z'))
-    ).toBe(
-      'The last day (1 Dec) is partial. Read replica compute hours and branching compute hours can be added above.'
-    )
+    ).toBe('The last day (1 Dec) is partial.')
   })
 
   it('points at the Variant filter when some variants of a meter are hidden', () => {

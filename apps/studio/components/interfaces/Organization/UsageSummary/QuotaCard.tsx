@@ -1,3 +1,4 @@
+import { ChevronRightIcon } from 'lucide-react'
 import { Badge, Card, CardContent, cn } from 'ui'
 
 import { QuotaMiniChart } from './QuotaMiniChart'
@@ -44,15 +45,21 @@ export const QuotaCard = ({ line, meter, cycle, meterUrl }: QuotaCardProps) => {
   const usedUp = quota.used_up_at ? ` Quota used up ${formatDay(quota.used_up_at)}.` : ''
   const ariaLabel = `${title}, one bar per day of the cycle: ${value} of ${quotaLabel} (${formatPercent(quota.used)}).${usedUp}`
 
+  // The whole card opens the meter page: the title link stretches over it
   return (
-    <Card className={cn(status === 'over' && 'border-destructive')}>
+    <Card
+      className={cn(
+        'group relative transition-colors hover:border-stronger hover:bg-surface-200 focus-within:border-stronger',
+        status === 'over' && 'border-destructive hover:border-destructive'
+      )}
+    >
       <CardContent className="flex h-full flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 flex-col gap-0.5">
             <h3 className="text-sm">
               <DynamicLink
                 href={meterUrl}
-                className="text-foreground underline-offset-2 hover:underline focus-visible:underline"
+                className="text-foreground outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-foreground-muted"
               >
                 {title}
               </DynamicLink>
@@ -72,6 +79,17 @@ export const QuotaCard = ({ line, meter, cycle, meterUrl }: QuotaCardProps) => {
         <QuotaMiniChart line={line} cycle={cycle} ariaLabel={ariaLabel} />
 
         {note && <p className="text-xs text-foreground-light">{note}</p>}
+
+        <p
+          className="mt-auto flex items-center gap-1 text-xs text-foreground-light transition-colors group-hover:text-foreground"
+          aria-hidden="true"
+        >
+          View usage over time
+          <ChevronRightIcon
+            size={14}
+            className="transition-transform group-hover:translate-x-0.5"
+          />
+        </p>
       </CardContent>
     </Card>
   )

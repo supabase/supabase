@@ -13,7 +13,6 @@ import {
   getQuotaChipLabel,
   getQuotaStatus,
   getServiceGroups,
-  getSummaryCardValues,
   getUsageQualifier,
   sortQuotaLines,
 } from './UsageSummary.utils'
@@ -153,21 +152,6 @@ describe('line items', () => {
 
 describe('paid summary', () => {
   const hint = { planId: 'pro' as const, planName: 'Pro', isSpendCapEnabled: false }
-
-  it('fills the three summary cards', async () => {
-    const summary = await getMockUsageSummary({}, hint)
-    expect(getSummaryCardValues(summary, catalog)).toEqual({
-      total: 177.57,
-      overCount: 4,
-      overage: 20.85,
-      nearCount: 1,
-      largestDriver: {
-        label: 'Compute',
-        cost: expect.closeTo(107.83, 2),
-        share: expect.closeTo(0.575, 3),
-      },
-    })
-  })
 
   it('groups line items by service, highest subtotal first, credits under their service', async () => {
     const summary = await getMockUsageSummary({}, hint)

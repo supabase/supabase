@@ -1,23 +1,14 @@
-import {
-  parseAsArrayOf,
-  parseAsBoolean,
-  parseAsString,
-  parseAsStringLiteral,
-  useQueryStates,
-} from 'nuqs'
+import { parseAsArrayOf, parseAsBoolean, parseAsString, useQueryStates } from 'nuqs'
 
-import { COST_GROUP_BYS } from './UsageSummary.utils'
-import type {
-  UsageCostGroupBy,
-  UsageSummaryRequest,
-} from '@/data/usage-insights/usage-insights.types'
+import type { UsageSummaryRequest } from '@/data/usage-insights/usage-insights.types'
 
 export const usageSummaryParsers = {
   /** Start of the selected cycle. Empty for the current cycle. */
   cycle: parseAsString,
   project: parseAsArrayOf(parseAsString).withDefault([]),
   meter: parseAsArrayOf(parseAsString).withDefault([]),
-  group: parseAsStringLiteral(COST_GROUP_BYS).withDefault('service'),
+  /** The daily cost chart shows running totals. */
+  cum: parseAsBoolean.withDefault(false),
   /** "Only over quota or with cost". */
   focus: parseAsBoolean.withDefault(false),
 }
@@ -38,7 +29,7 @@ export function useUsageSummaryParams({ canFilterMeters }: { canFilterMeters: bo
     setCycle: (cycleStart: string | null) => setParams({ cycle: cycleStart }),
     setProjects: (refs: string[]) => setParams({ project: refs }),
     setMeters: (meters: string[]) => setParams({ meter: meters }),
-    setGroupBy: (group: UsageCostGroupBy) => setParams({ group }),
+    setCumulative: (cum: boolean) => setParams({ cum }),
     setFocus: (focus: boolean) => setParams({ focus }),
   }
 }

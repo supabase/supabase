@@ -16,7 +16,6 @@ import {
 import type {
   MeterCatalog,
   MeterCatalogEntry,
-  UsageCostGroupBy,
   UsageCycle,
   UsagePlanId,
   UsageQuota,
@@ -27,14 +26,6 @@ import type {
 import { formatCurrency } from '@/lib/helpers'
 
 const DAY_MS = 24 * 60 * 60 * 1000
-
-export const COST_GROUP_BYS = ['service', 'project', 'meter'] as const satisfies UsageCostGroupBy[]
-
-export const COST_GROUP_BY_LABELS: Record<UsageCostGroupBy, string> = {
-  service: 'Service',
-  project: 'Project',
-  meter: 'Meter',
-}
 
 /** Share of a quota from which a line counts as near its quota. */
 export const NEAR_QUOTA = 0.8
@@ -84,10 +75,6 @@ export const formatDay = (time: string) => dayjs.utc(time).format('D MMM')
 export const formatCycle = ({ start, end }: Pick<UsageCycle, 'start' | 'end'>) =>
   `${formatDay(start)} – ${formatDay(end)}`
 
-/** "16 Nov – 16 Dec 2026". */
-export const formatCycleWithYear = (cycle: Pick<UsageCycle, 'start' | 'end'>) =>
-  `${formatCycle(cycle)} ${dayjs.utc(cycle.end).format('YYYY')}`
-
 const pluralize = (count: number, singular: string) =>
   `${count.toLocaleString('en-US')} ${count === 1 ? singular : `${singular}s`}`
 
@@ -109,6 +96,21 @@ export function getCycleProgress(cycle: Pick<UsageCycle, 'start' | 'end'>, dataT
   const day = Math.min(days, Math.max(1, Math.ceil((through - start) / DAY_MS)))
   return { day, days }
 }
+
+/**
+ * How far into the cycle the watermark is, from 0 to 1. Drawn as the cycle's progress bar and
+ * as the tick on each quota bar.
+ */
+export function getCycleElapsed(cycle: Pick<UsageCycle, 'start' | 'end'>, dataThrough: string) {
+  const start = Date.parse(cycle.start)
+  const end = Date.parse(cycle.end)
+  if (end <= start) return 1
+  return Math.min(1, Math.max(0, (Date.parse(dataThrough) - start) / (end - start)))
+}
+
+/** "+ $25 plan fee on invoice". */
+export const getPlanFeeNote = (plan: Pick<UsageSummary['plan'], 'fee_label'>) =>
+  plan.fee_label ? `+ ${plan.fee_label} plan fee on invoice` : '+ plan fee on invoice'
 
 /** Every read stops at the watermark, including the end of a meter page link. */
 export const getReadEnd = (summary: Pick<UsageSummary, 'cycle' | 'data_through'>) =>
@@ -275,36 +277,6 @@ export function getServiceGroups(
 }
 
 // ---------------------------------------------------------------------------
-// Summary cards
-// ---------------------------------------------------------------------------
-
-export function getSummaryCardValues(
-  summary: Pick<UsageSummary, 'lines' | 'credits' | 'totals'>,
-  catalog: MeterCatalog
-) {
-  const overLines = summary.lines.filter((line) => getQuotaStatus(line.quota) === 'over')
-  const nearCount = summary.lines.filter((line) => getQuotaStatus(line.quota) === 'near').length
-  const overage = sumOf(overLines.map((line) => line.cost ?? 0))
-  const beforeCredits = summary.totals?.before_credits ?? 0
-  const [largest] = getServiceGroups(summary.lines, [], catalog).sort((a, b) => b.cost - a.cost)
-
-  return {
-    total: summary.totals?.total ?? 0,
-    overCount: overLines.length,
-    overage,
-    nearCount,
-    largestDriver:
-      largest && largest.cost > 0
-        ? {
-            label: largest.label,
-            cost: largest.cost,
-            share: beforeCredits > 0 ? largest.cost / beforeCredits : 0,
-          }
-        : null,
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Free plan quota cards
 // ---------------------------------------------------------------------------
 
@@ -377,49 +349,4 @@ export function getQuotaCardBars(
       status: getQuotaStatus({ used: quota > 0 ? point.value / quota : 0 }),
     }
   })
-}
-
-// ---------------------------------------------------------------------------
-// Export
-// ---------------------------------------------------------------------------
-
-/** The line items for the current filters, as CSV fields and rows. */
-export function getLineItemsCsv(summary: UsageSummary, catalog: MeterCatalog) {
-  const fields = [
-    'Service',
-    'Line item',
-    'Meter',
-    'SKU',
-    'Usage',
-    'Unit',
-    'Included quota',
-    'Quota used (%)',
-    'Estimated cost (USD)',
-    'Note',
-  ]
-  const data: Array<Array<string | number>> = []
-  for (const group of getServiceGroups(summary.lines, summary.credits, catalog)) {
-    for (const line of group.lines) {
-      const meter = catalog[line.meter]
-      data.push([
-        group.label,
-        getLineLabel(line, meter),
-        line.meter,
-        line.sku ?? '',
-        line.value / meter.display_divisor,
-        meter.display_unit,
-        line.quota ? line.quota.amount / meter.display_divisor : (line.quota_note ?? ''),
-        line.quota ? Math.round(line.quota.used * 1000) / 10 : '',
-        line.cost ?? '',
-        line.not_charged_reason === 'spend_cap' ? 'Not charged, spend cap on' : '',
-      ])
-    }
-    for (const credit of group.credits) {
-      data.push([group.label, credit.name, '', '', '', '', '', '', credit.amount, ''])
-    }
-  }
-  if (summary.totals) {
-    data.push(['', 'Estimated usage charges', '', '', '', '', '', '', summary.totals.total, ''])
-  }
-  return { fields, data }
 }

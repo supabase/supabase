@@ -60,6 +60,13 @@ export function getQuotaBadge(line: UpcomingUsageLineItem): QuotaBadge | null {
   return null
 }
 
+/**
+ * Quota badges only matter with the spend cap on (Pro): usage over a quota isn't charged, but can
+ * restrict projects. Otherwise going over is just charged, which the amounts already show.
+ */
+export const canShowQuotaBadges = (invoice: Pick<UpcomingInvoice, 'plan' | 'spend_cap_enabled'>) =>
+  invoice.plan.id === 'pro' && invoice.spend_cap_enabled
+
 const getProjectedCost = (line: UpcomingUsageLineItem) => line.projection?.cost.point ?? line.amount
 
 export type GroupedUpcomingLineItems = {
@@ -140,30 +147,6 @@ export function getLineColors(lines: UpcomingUsageLineItem[], catalog: MeterCata
     colors.set(line.id, `var(--color-${family}-${SHADES[idx % SHADES.length]})`)
   }
   return colors
-}
-
-/** e.g. "Storage size (≈ 91 of 100 GB), Monthly active users, Egress (cached)". */
-export function getWithinQuotaSummary(
-  lines: UpcomingUsageLineItem[],
-  catalog: MeterCatalog | undefined
-) {
-  const getShare = (line: UpcomingUsageLineItem) =>
-    line.included_quantity
-      ? (line.projection?.usage.point ?? line.quantity) / line.included_quantity
-      : 0
-  const sorted = [...lines].sort((a, b) => getShare(b) - getShare(a))
-
-  return sorted
-    .map((line, idx) => {
-      const meter = getMeterForLine(line, catalog)
-      const isClosest = idx === 0 && getShare(line) >= 0.8
-      if (!isClosest || !meter || line.included_quantity === undefined) return line.name
-      const projected = line.projection?.usage.point ?? line.quantity
-      const value = formatMeterQuantity(projected, meter, line.quantity_basis).value
-      const included = formatMeterQuantityText(line.included_quantity, meter, line.quantity_basis)
-      return `${line.name} (${line.projection ? '≈ ' : ''}${value} of ${included})`
-    })
-    .join(', ')
 }
 
 // ---------------------------------------------------------------------------

@@ -1,31 +1,14 @@
-import saveAs from 'file-saver'
-import { DownloadIcon } from 'lucide-react'
-import Papa from 'papaparse'
-import { Badge, Button } from 'ui'
+import { Badge } from 'ui'
 
-import { getMeterNameInSentence, type UsageMeterView } from './UsageMeter.utils'
-import { getChartRows, getChartSeries, getUsageCsv } from './UsageMeterChart.utils'
-import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
-import type { UsageSeries } from '@/data/usage-insights/usage-insights.types'
+import type { UsageMeterView } from './UsageMeter.utils'
+import { DocsButton } from '@/components/ui/DocsButton'
 
 interface UsageMeterHeaderProps {
   view: UsageMeterView
-  series: UsageSeries | undefined
 }
 
-export const UsageMeterHeader = ({ view, series }: UsageMeterHeaderProps) => {
+export const UsageMeterHeader = ({ view }: UsageMeterHeaderProps) => {
   const { meter } = view
-  const reduceLabel = `How to reduce ${getMeterNameInSentence(meter)}`
-
-  const handleExport = () => {
-    if (!series) return
-    const chartSeries = getChartSeries(series, view)
-    const rows = getChartRows(series, chartSeries, { isCumulative: view.isCumulative })
-    const { fields, data } = getUsageCsv(rows, chartSeries, meter)
-    const csv = Papa.unparse({ fields, data })
-    const fileRange = `${series.from.slice(0, 10)}_${series.to.slice(0, 10)}`
-    saveAs(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `${meter.meter}_${fileRange}.csv`)
-  }
 
   return (
     <header className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
@@ -44,27 +27,12 @@ export const UsageMeterHeader = ({ view, series }: UsageMeterHeaderProps) => {
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-col items-start gap-2 md:items-end">
-        <div className="flex flex-wrap gap-2">
-          <ButtonTooltip
-            asChild
-            variant="default"
-            tooltip={{ content: { side: 'bottom', text: meter.reduce_hint } }}
-          >
-            <a href={meter.docs_url} target="_blank" rel="noreferrer">
-              {reduceLabel}
-            </a>
-          </ButtonTooltip>
-          <Button
-            variant="default"
-            icon={<DownloadIcon />}
-            disabled={!series}
-            onClick={handleExport}
-          >
-            Export
-          </Button>
-        </div>
-      </div>
+      {/* The meter's usage docs: what's billed and how to reduce it */}
+      <DocsButton
+        href={meter.docs_url}
+        topic={`${meter.display_name} usage`}
+        className="shrink-0"
+      />
     </header>
   )
 }

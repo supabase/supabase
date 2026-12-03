@@ -1,11 +1,10 @@
 import { FilterTriggerLabel, getSelectionDetail } from './FilterTriggerLabel'
-import { MetersFilter } from './MetersFilter'
 import { ProjectsFilter } from './ProjectsFilter'
 import { TimeRangePicker } from './TimeRangePicker'
-import { canFilterBySku, HOUR_MS, toSkuKey, type UsageMeterView } from './UsageMeter.utils'
+import { HOUR_MS, toSkuKey, type UsageMeterView } from './UsageMeter.utils'
 import type { UsageMeterParamsApi } from './useUsageMeterParams'
 import { FilterPopover } from '@/components/ui/FilterPopover'
-import { getBreakdownKeyLabel } from '@/data/usage-insights/meter-catalog.utils'
+import { getBreakdownKeyLabel, hasVariants } from '@/data/usage-insights/meter-catalog.utils'
 import type { UsageSeries } from '@/data/usage-insights/usage-insights.types'
 
 interface UsageMeterFiltersProps {
@@ -17,21 +16,16 @@ interface UsageMeterFiltersProps {
 
 const getCurrentHour = () => new Date(Math.floor(Date.now() / HOUR_MS) * HOUR_MS).toISOString()
 
-/** Every filter combines with the others. New filters (e.g. tags) slot into this row. */
+/**
+ * Every filter combines with the others. New filters (e.g. tags) slot into this row. The page
+ * always shows one meter, so there's no meter filter: its variants are filtered instead.
+ */
 export const UsageMeterFilters = ({ slug, view, series, paramsApi }: UsageMeterFiltersProps) => {
-  const isMultiMeter = view.meters.length > 1
-  const skuOptions = view.meters.flatMap((meter) =>
-    meter.skus.map((sku) => ({
-      value: toSkuKey(meter.meter, sku.sku),
-      label: sku.display_name,
-    }))
-  )
-  const skuGroups = isMultiMeter
-    ? view.meters.map((meter) => ({
-        name: meter.display_name,
-        options: meter.skus.map((sku) => toSkuKey(meter.meter, sku.sku)),
-      }))
-    : undefined
+  const { meter } = view
+  const skuOptions = meter.skus.map((sku) => ({
+    value: toSkuKey(meter.meter, sku.sku),
+    label: sku.display_name,
+  }))
 
   const { breakdown } = view
   const breakdownOptions = (breakdown?.definition.keys ?? []).map((key) => ({
@@ -53,21 +47,15 @@ export const UsageMeterFilters = ({ slug, view, series, paramsApi }: UsageMeterF
         knownProjects={view.groupBy === 'project' ? series?.table : undefined}
         onChange={paramsApi.setProjects}
       />
-      <MetersFilter
-        view={view}
-        onChangeAdditionalMeters={paramsApi.setAdditionalMeters}
-        onRemovePageMeter={paramsApi.removePageMeter}
-        onChangeSkus={paramsApi.setSkus}
-      />
-      {canFilterBySku(view.meters) && (
+      {hasVariants(meter) && (
         <FilterPopover
           name="Variant"
           title="Show variants"
+          buttonType="default"
           options={skuOptions}
           activeOptions={view.skus}
           valueKey="value"
           labelKey="label"
-          groups={skuGroups}
           triggerLabel={
             <FilterTriggerLabel
               label="Variant"
@@ -81,6 +69,7 @@ export const UsageMeterFilters = ({ slug, view, series, paramsApi }: UsageMeterF
         <FilterPopover
           name={breakdown.label}
           title={`Show ${breakdown.label.toLowerCase()}`}
+          buttonType="default"
           options={breakdownOptions}
           activeOptions={view.breakdownKeys}
           valueKey="value"

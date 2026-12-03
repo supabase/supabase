@@ -5,13 +5,12 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  ReferenceDot,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts'
-import { Button, ToggleGroup, ToggleGroupItem } from 'ui'
+import { Button, Checkbox, Label } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { getDayAxisTicks } from '../UsageMeter/UsageMeter.utils'
@@ -20,23 +19,13 @@ import {
   getCostChartAriaLabel,
   getCostChartRows,
   getCostChartSeries,
-  getQuotaMarkers,
   type CostChartRow,
   type CostChartSeries,
-  type QuotaMarker,
 } from './DailyCostChart.utils'
-import {
-  COST_GROUP_BY_LABELS,
-  COST_GROUP_BYS,
-  formatCost,
-  formatDay,
-  getServiceGroups,
-} from './UsageSummary.utils'
+import { formatCost, formatDay } from './UsageSummary.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { usageCostsQueryOptions } from '@/data/usage-insights/usage-costs-query'
 import type {
-  MeterCatalog,
-  UsageCostGroupBy,
   UsageCostSeries,
   UsageSummary,
   UsageSummaryRequest,
@@ -48,17 +37,13 @@ interface DailyCostChartProps {
   request: UsageSummaryRequest
   hint: MockOrganizationHint
   summary: UsageSummary
-  catalog: MeterCatalog
-  groupBy: UsageCostGroupBy
-  onChangeGroupBy: (groupBy: UsageCostGroupBy) => void
+  isCumulative: boolean
+  onChangeCumulative: (isCumulative: boolean) => void
 }
 
 const PARTIAL_DAY_OPACITY = 0.4
 const X_AXIS_LABEL_COUNT = 8
 const SERIES_LIMIT = 8
-
-const isGroupBy = (value: string): value is UsageCostGroupBy =>
-  COST_GROUP_BYS.some((groupBy) => groupBy === value)
 
 const formatAxisCost = (value: number) =>
   new Intl.NumberFormat('en-US', {
@@ -70,11 +55,12 @@ const formatAxisCost = (value: number) =>
 
 interface CostTooltipProps {
   series: CostChartSeries[]
+  isCumulative: boolean
   active?: boolean
   payload?: Array<{ payload?: CostChartRow }>
 }
 
-const CostTooltip = ({ series, active, payload }: CostTooltipProps) => {
+const CostTooltip = ({ series, isCumulative, active, payload }: CostTooltipProps) => {
   const row = payload?.[0]?.payload
   if (!active || !row) return null
   const visible = series.filter((entry) => (row.values[entry.key] ?? 0) > 0)
@@ -97,22 +83,10 @@ const CostTooltip = ({ series, active, payload }: CostTooltipProps) => {
         </div>
       ))}
       <div className="flex items-center justify-between gap-4 border-t pt-1">
-        <span className="text-foreground-light">Total</span>
+        <span className="text-foreground-light">{isCumulative ? 'Total so far' : 'Total'}</span>
         <span className="font-mono text-foreground">{formatCost(row.total)}</span>
       </div>
     </div>
-  )
-}
-
-/** A small diamond under the bar of each day a quota was used up. */
-const QuotaDiamond = ({ cx, cy }: { cx?: number; cy?: number }) => {
-  if (cx === undefined || cy === undefined) return <g />
-  const y = cy + 10
-  return (
-    <path
-      d={`M ${cx} ${y - 4} L ${cx + 4} ${y} L ${cx} ${y + 4} L ${cx - 4} ${y} Z`}
-      className="fill-destructive"
-    />
   )
 }
 
@@ -121,24 +95,20 @@ export const DailyCostChart = ({
   request,
   hint,
   summary,
-  catalog,
-  groupBy,
-  onChangeGroupBy,
+  isCumulative,
+  onChangeCumulative,
 }: DailyCostChartProps) => {
   const headingId = useId()
+  const cumulativeId = useId()
   const costsQuery = useQuery({
     ...usageCostsQueryOptions({
       slug,
-      request: { ...request, group_by: groupBy, series_limit: SERIES_LIMIT },
+      request: { ...request, group_by: 'meter', series_limit: SERIES_LIMIT },
       hint,
     }),
     placeholderData: keepPreviousData,
   })
 
-  const serviceColors = new Map(
-    getServiceGroups(summary.lines, [], catalog).map((group) => [group.key, group.color])
-  )
-  const markers = getQuotaMarkers(summary.lines, catalog)
   const subtitle = summary.cycle.is_current
     ? 'Quota-based meters only add cost once the included amount is used up. Today is partial.'
     : 'Quota-based meters only add cost once the included amount is used up.'
@@ -151,23 +121,21 @@ export const DailyCostChart = ({
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="flex flex-col gap-1">
           <h2 id={headingId} className="text-base text-foreground">
-            Daily estimated cost
+            {isCumulative ? 'Cumulative estimated cost by meter' : 'Daily estimated cost by meter'}
           </h2>
           <p className="text-sm text-foreground-light">{subtitle}</p>
         </div>
-        <ToggleGroup
-          type="single"
-          size="sm"
-          value={groupBy}
-          aria-label="Group by"
-          onValueChange={(value) => isGroupBy(value) && onChangeGroupBy(value)}
+        <Label
+          htmlFor={cumulativeId}
+          className="flex w-fit shrink-0 cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs text-foreground-light hover:text-foreground"
         >
-          {COST_GROUP_BYS.map((option) => (
-            <ToggleGroupItem key={option} value={option} className="px-2 text-xs">
-              {COST_GROUP_BY_LABELS[option]}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+          <Checkbox
+            id={cumulativeId}
+            checked={isCumulative}
+            onCheckedChange={(checked) => onChangeCumulative(checked === true)}
+          />
+          Cumulative
+        </Label>
       </div>
 
       {costsQuery.isPending && <ShimmeringLoader className="h-64" />}
@@ -190,8 +158,7 @@ export const DailyCostChart = ({
       {costsQuery.isSuccess && (
         <CostChartBody
           costs={costsQuery.data}
-          serviceColors={serviceColors}
-          markers={markers}
+          isCumulative={isCumulative}
           credits={summary.totals?.credits ?? 0}
         />
       )}
@@ -201,21 +168,19 @@ export const DailyCostChart = ({
 
 interface CostChartBodyProps {
   costs: UsageCostSeries
-  serviceColors: Map<string, string>
-  markers: QuotaMarker[]
+  isCumulative: boolean
   credits: number
 }
 
-const CostChartBody = ({ costs, serviceColors, markers, credits }: CostChartBodyProps) => {
-  const series = getCostChartSeries(costs, serviceColors)
-  const rows = getCostChartRows(costs)
+const CostChartBody = ({ costs, isCumulative, credits }: CostChartBodyProps) => {
+  const series = getCostChartSeries(costs)
+  const rows = getCostChartRows(costs, { isCumulative })
   const maxValue = Math.max(0, ...rows.map((row) => row.total))
   const ticks = getYAxisTicks(maxValue, { display_divisor: 1 })
   const dayTicks = getDayAxisTicks(
     rows.map((row) => row.t),
     X_AXIS_LABEL_COUNT
   )
-  const visibleMarkers = markers.filter((marker) => rows.some((row) => row.t === marker.t))
   const isEmpty = series.length === 0
 
   return (
@@ -228,11 +193,11 @@ const CostChartBody = ({ costs, serviceColors, markers, credits }: CostChartBody
         )}
         <div
           role="img"
-          aria-label={getCostChartAriaLabel(rows, series, visibleMarkers)}
+          aria-label={getCostChartAriaLabel(rows, series, { isCumulative })}
           className="h-64 w-full"
         >
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={rows} margin={{ top: 8, right: 0, bottom: 12, left: 0 }} barGap={0}>
+            <BarChart data={rows} margin={{ top: 8, right: 0, bottom: 0, left: 0 }} barGap={0}>
               <CartesianGrid vertical={false} strokeDasharray="3 3" className="stroke-border" />
               <XAxis
                 dataKey="t"
@@ -240,7 +205,7 @@ const CostChartBody = ({ costs, serviceColors, markers, credits }: CostChartBody
                 tickFormatter={(value: string) => dayTicks.labels.get(value) ?? formatDay(value)}
                 interval={0}
                 tickLine={false}
-                tickMargin={14}
+                tickMargin={8}
                 className="font-mono text-xs"
               />
               <YAxis
@@ -254,7 +219,7 @@ const CostChartBody = ({ costs, serviceColors, markers, credits }: CostChartBody
               />
               <Tooltip
                 cursor={{ className: 'fill-surface-300' }}
-                content={<CostTooltip series={series} />}
+                content={<CostTooltip series={series} isCumulative={isCumulative} />}
               />
               {series.map((entry) => (
                 <Bar
@@ -272,15 +237,6 @@ const CostChartBody = ({ costs, serviceColors, markers, credits }: CostChartBody
                     />
                   ))}
                 </Bar>
-              ))}
-              {visibleMarkers.map((marker) => (
-                <ReferenceDot
-                  key={marker.t}
-                  x={marker.t}
-                  y={0}
-                  ifOverflow="visible"
-                  shape={<QuotaDiamond />}
-                />
               ))}
             </BarChart>
           </ResponsiveContainer>
@@ -307,25 +263,6 @@ const CostChartBody = ({ costs, serviceColors, markers, credits }: CostChartBody
         <p className="text-xs text-foreground-lighter">
           {`Costs are before credits. ${formatCost(Math.abs(credits))} in credits apply to the whole cycle, not to a day.`}
         </p>
-      )}
-
-      {visibleMarkers.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-t pt-4 text-xs text-foreground-light">
-          <p className="flex items-center gap-1.5">
-            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="shrink-0">
-              <path d="M 5 1 L 9 5 L 5 9 L 1 5 Z" className="fill-destructive" />
-            </svg>
-            Included quota used up:
-          </p>
-          <ul className="contents">
-            {visibleMarkers.map((marker) => (
-              <li key={marker.t}>
-                <span className="text-foreground">{formatDay(marker.t)}</span>{' '}
-                <span>{marker.labels.join(', ')}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
       )}
     </>
   )

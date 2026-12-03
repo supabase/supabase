@@ -66,26 +66,31 @@ export const LineItemRow = ({
   )
 }
 
+/** Column headers after the expand and name columns. The links column has none. */
 const HEADER_LABELS: Record<LineItemRowVariant, string[]> = {
-  default: ['Line item', 'Quantity', 'Amount', 'Links'],
-  projected: ['Line item', 'Usage', 'So far', 'Projected', 'Links'],
+  default: ['Quantity', 'Amount'],
+  projected: ['Quantity', 'Amount so far', 'Projected amount'],
 }
 
-export const LineItemHeaderRow = ({ variant = 'default' }: { variant?: LineItemRowVariant }) => {
-  const labels = HEADER_LABELS[variant]
-  return (
-    <div
-      className={cn(
-        GRID_CLASSNAMES[variant],
-        'hidden border-b px-4 py-2 font-mono text-xs uppercase tracking-wide text-foreground-lighter md:grid md:px-6'
-      )}
-    >
-      <span className="sr-only">Expand</span>
-      {labels.map((label, idx) => (
-        <span key={label} className={cn(idx >= 2 && 'text-right')}>
-          {label}
-        </span>
-      ))}
-    </div>
-  )
-}
+/**
+ * Visual column headers. Empty cells keep every label over its column: screen-reader-only text
+ * would be positioned absolutely and drop out of the grid, shifting the labels left.
+ */
+export const LineItemHeaderRow = ({ variant = 'default' }: { variant?: LineItemRowVariant }) => (
+  <div
+    className={cn(
+      GRID_CLASSNAMES[variant],
+      'hidden border-b px-4 py-2 font-mono text-xs uppercase tracking-wide text-foreground-lighter md:grid md:px-6'
+    )}
+    aria-hidden="true"
+  >
+    <span />
+    <span />
+    {HEADER_LABELS[variant].map((label, idx) => (
+      <span key={label} className={cn(idx > 0 && 'text-right')}>
+        {label}
+      </span>
+    ))}
+    <span />
+  </div>
+)

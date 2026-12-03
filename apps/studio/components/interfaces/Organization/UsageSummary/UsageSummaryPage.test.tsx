@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { platformComponents as components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
-import { HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw'
 import type { UrlUpdateEvent } from 'nuqs/adapters/testing'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -11,7 +11,7 @@ import type { ProfileContextType } from '@/lib/profile'
 import { createMockOrganizationResponse } from '@/tests/helpers'
 import { createMockAuthContext } from '@/tests/lib/auth-helpers'
 import { customRender } from '@/tests/lib/custom-render'
-import { addAPIMock } from '@/tests/lib/msw'
+import { addAPIMock, mswServer } from '@/tests/lib/msw'
 
 type OrganizationResponse = components['schemas']['OrganizationResponse_Output']
 type ProjectDetailResponse = components['schemas']['ProjectDetailResponse_Output']
@@ -66,6 +66,12 @@ const PROJECT: ProjectDetailResponse = {
 }
 
 const renderPage = (organization: Partial<OrganizationResponse>, searchParams = '') => {
+  // Feature gates for the invoice links
+  mswServer.use(
+    http.get('*/api/enabled-features-overrides', () =>
+      HttpResponse.json<{ disabled_features: string[] }>({ disabled_features: [] })
+    )
+  )
   addAPIMock({
     method: 'get',
     path: '/platform/projects/:ref',
@@ -94,33 +100,50 @@ const getHref = (link: HTMLElement) => decodeURIComponent(link.getAttribute('hre
 const PRO = { plan: { id: 'pro' as const, name: 'Pro' }, usage_billing_enabled: true }
 
 describe('UsageSummaryPage on paid plans', () => {
-  it('shows the cost ledger with a Docs button and meter link on every line item', async () => {
+  it('shows the estimated charges in the header and a meter link on every line item', async () => {
     renderPage(PRO)
 
     const table = await screen.findByRole('table', {}, LOAD_TIMEOUT)
-    expect(screen.getAllByText('$177.57').length).toBeGreaterThan(0)
-    expect(screen.getByText('4 line items')).toBeVisible()
-    expect(screen.getByRole('heading', { name: 'Daily estimated cost' })).toBeVisible()
+    const charges = screen.getByRole('region', { name: 'Estimated usage charges' })
+    expect(within(charges).getByText('$177.57')).toBeVisible()
+    expect(within(charges).getByText('Day 16 of 30')).toBeVisible()
+    expect(within(charges).getByText('+ $25 plan fee on invoice')).toBeVisible()
+    expect(
+      within(charges).getByText(
+        'The tick on each quota bar below marks how far into the cycle you are.'
+      )
+    ).toBeVisible()
+    expect(getHref(within(charges).getByRole('link', { name: 'See upcoming invoice' }))).toBe(
+      '/org/acme/upcoming-invoice'
+    )
+    expect(getHref(within(charges).getByRole('link', { name: 'See past invoices' }))).toBe(
+      '/org/acme/billing#invoices'
+    )
+    expect(screen.getByRole('heading', { name: 'Daily estimated cost by meter' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument()
 
-    const docs = within(table).getByRole('link', { name: 'Docs: Egress (uncached)' })
-    expect(docs).toHaveAttribute('target', '_blank')
     const name = within(table).getByRole('link', { name: 'Egress (uncached)' })
     expect(getHref(name)).toBe(
       '/org/acme/usage/egress?sku=uncached&from=2026-11-16T00:00:00.000Z&to=2026-12-01T13:00:00.000Z'
     )
-    // No control is nested inside the line item link
-    expect(within(name).queryAllByRole('link')).toHaveLength(0)
+    // Docs live on the meter page, not next to the meter link
+    expect(within(table).queryByRole('link', { name: /Docs/ })).not.toBeInTheDocument()
     expect(within(table).getByText('Compute credits')).toBeVisible()
     expect(within(table).getByText('Excludes the $25 Pro plan fee and taxes')).toBeVisible()
   })
 
-  it('writes the chart grouping and the line item filter to the URL', async () => {
+  it('writes the cumulative chart and the line item filter to the URL', async () => {
     const user = userEvent.setup()
     const { getLastUrl } = renderPage(PRO)
     const table = await screen.findByRole('table', {}, LOAD_TIMEOUT)
 
-    await user.click(screen.getByRole('radio', { name: 'Project' }))
-    expect(getLastUrl()?.get('group')).toBe('project')
+    // The chart is always by meter
+    expect(screen.queryByRole('radio', { name: 'Project' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('checkbox', { name: 'Cumulative' }))
+    expect(getLastUrl()?.get('cum')).toBe('true')
+    expect(
+      screen.getByRole('heading', { name: 'Cumulative estimated cost by meter' })
+    ).toBeVisible()
 
     await user.click(screen.getByRole('checkbox', { name: 'Only over quota or with cost' }))
     expect(getLastUrl()?.get('focus')).toBe('true')
@@ -142,46 +165,37 @@ describe('UsageSummaryPage on paid plans', () => {
     expect(screen.getByRole('link', { name: 'Manage spend cap' })).toBeVisible()
   })
 
-  it('shows quotas as text on Enterprise, with the quota card last', async () => {
+  it('shows quotas as text on Enterprise, without the quota bar note', async () => {
     renderPage({ plan: { id: 'enterprise', name: 'Enterprise' }, usage_billing_enabled: true })
 
     await screen.findByRole('table', {}, LOAD_TIMEOUT)
-    const cardHeadings = screen
-      .getAllByRole('heading', { level: 2 })
-      .map((heading) => heading.textContent)
-    expect(cardHeadings.slice(0, 3)).toEqual([
-      'Estimated usage charges',
-      'Largest cost driver',
-      'Over included quota',
-    ])
+    expect(screen.getByRole('region', { name: 'Estimated usage charges' })).toBeVisible()
+    expect(screen.queryByText(/The tick on each quota bar/)).not.toBeInTheDocument()
     expect(screen.getByText('165% of 250 GB')).toBeVisible()
   })
 })
 
 describe('UsageSummaryPage on the Free plan', () => {
-  it('shows the fair-use status and quota cards, without any amount in dollars', async () => {
+  it('shows quota cards that open their meter, without any amount in dollars', async () => {
     renderPage({ plan: { id: 'free', name: 'Free' } })
 
-    expect(
-      await screen.findByRole(
-        'heading',
-        { name: 'Your organization is in a grace period until 30 Dec' },
-        LOAD_TIMEOUT
-      )
-    ).toBeVisible()
-    const steps = screen.getByRole('list', { name: 'Fair-use steps' })
-    expect(within(steps).getAllByRole('listitem')[1]).toHaveAttribute('aria-current', 'step')
-    expect(screen.getByRole('link', { name: 'Upgrade to Pro' })).toBeVisible()
-    expect(getHref(screen.getByRole('link', { name: "What's driving egress" }))).toBe(
-      '/org/acme/usage/egress?sku=uncached&from=2026-11-22T00:00:00.000Z&to=2026-12-01T13:00:00.000Z'
-    )
-
     // Over quota first, then by share of quota used
+    expect(
+      await screen.findByRole('heading', { name: 'Quotas this cycle' }, LOAD_TIMEOUT)
+    ).toBeVisible()
     const cards = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
     expect(cards.slice(0, 2)).toEqual(['Egress (uncached)', 'Database size · habit-tracker'])
+    expect(getHref(screen.getByRole('link', { name: 'Egress (uncached)' }))).toBe(
+      '/org/acme/usage/egress?sku=uncached&from=2026-11-22T00:00:00.000Z&to=2026-12-01T13:00:00.000Z'
+    )
     expect(screen.getByText('136% · over quota')).toBeVisible()
     expect(screen.getByText('All projects · 2 of 2 active')).toBeVisible()
 
+    // The fair-use status isn't shown on Free plans for now
+    expect(screen.queryByRole('heading', { name: /grace period/ })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('region', { name: 'Estimated usage charges' })
+    ).not.toBeInTheDocument()
     expect(document.body.textContent).not.toContain('$')
   })
 })

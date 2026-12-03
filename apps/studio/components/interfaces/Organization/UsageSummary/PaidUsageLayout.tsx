@@ -1,9 +1,8 @@
 import { DailyCostChart } from './DailyCostChart'
 import { FairUseStatusSection } from './FairUseStatusSection'
 import { LineItemsTable } from './LineItemsTable'
-import { SummaryCards } from './SummaryCards'
 import { PaidUsageFooterNote } from './UsageFooterNote'
-import { hasQuotasAsText } from './UsageSummary.utils'
+import { getCycleElapsed, hasQuotasAsText } from './UsageSummary.utils'
 import type { UsageSummaryParamsApi } from './useUsageSummaryParams'
 import type {
   FairUseStatus,
@@ -22,7 +21,10 @@ interface PaidUsageLayoutProps {
   fairUse: FairUseStatus | undefined
 }
 
-/** Layout A, the cost ledger: what the organization is charged this cycle, and what's over quota. */
+/**
+ * Layout A, the cost ledger: what the organization is charged this cycle, and what's over quota.
+ * The estimated charges sit in the page header.
+ */
 export const PaidUsageLayout = ({
   slug,
   summary,
@@ -34,6 +36,9 @@ export const PaidUsageLayout = ({
   const { params } = paramsApi
   const isQuotaText = hasQuotasAsText(summary.plan.id)
   const isSpendCapOn = hint.isSpendCapEnabled
+  const cycleElapsed = summary.cycle.is_current
+    ? getCycleElapsed(summary.cycle, summary.data_through)
+    : undefined
 
   return (
     <>
@@ -50,21 +55,13 @@ export const PaidUsageLayout = ({
           }}
         />
       )}
-      <SummaryCards
-        slug={slug}
-        summary={summary}
-        catalog={catalog}
-        isSpendCapOn={isSpendCapOn}
-        isQuotaCardSecondary={isQuotaText}
-      />
       <DailyCostChart
         slug={slug}
         request={paramsApi.request}
         hint={hint}
         summary={summary}
-        catalog={catalog}
-        groupBy={params.group}
-        onChangeGroupBy={paramsApi.setGroupBy}
+        isCumulative={params.cum}
+        onChangeCumulative={paramsApi.setCumulative}
       />
       <LineItemsTable
         slug={slug}
@@ -74,6 +71,7 @@ export const PaidUsageLayout = ({
         isQuotaText={isQuotaText}
         isFocused={params.focus}
         onChangeFocus={paramsApi.setFocus}
+        cycleElapsed={cycleElapsed}
       />
       <PaidUsageFooterNote />
     </>

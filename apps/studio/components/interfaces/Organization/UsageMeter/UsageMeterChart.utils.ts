@@ -79,9 +79,7 @@ export function getChartSeries(
   const groups = isOrdinal
     ? series.series
         .slice()
-        .sort(
-          (a, b) => getSkuPosition(a, view.meter).skuIdx - getSkuPosition(b, view.meter).skuIdx
-        )
+        .sort((a, b) => getSkuPosition(a, view.meter).skuIdx - getSkuPosition(b, view.meter).skuIdx)
     : series.series
 
   const chartSeries = groups.map((group, idx): ChartSeries => {
@@ -148,7 +146,9 @@ export function getChartFootnote(
 
   if (view.breakdown) {
     const name = humanize(view.breakdown.definition.name)
-    sentences.push(`${name.charAt(0).toUpperCase()}${name.slice(1)} is this meter's only breakdown.`)
+    sentences.push(
+      `${name.charAt(0).toUpperCase()}${name.slice(1)} is this meter's only breakdown.`
+    )
   }
 
   // A narrowed view already says which variant it shows in its title
@@ -358,4 +358,3 @@ export function getChartAriaLabel(series: UsageSeries, meter: MeterCatalogEntry)
   }
   return `${parts.join('. ')}.`
 }
-

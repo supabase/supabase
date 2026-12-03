@@ -1,10 +1,6 @@
 import { CATEGORICAL_COLORS, OTHER_COLOR } from '../UsageMeter/UsageMeterChart.utils'
-import { formatCost, formatDay, getLineLabel } from './UsageSummary.utils'
-import type {
-  MeterCatalog,
-  UsageCostSeries,
-  UsageSummaryLine,
-} from '@/data/usage-insights/usage-insights.types'
+import { formatCost, formatDay } from './UsageSummary.utils'
+import type { UsageCostSeries } from '@/data/usage-insights/usage-insights.types'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -23,22 +19,14 @@ export interface CostChartRow {
   isPartial: boolean
 }
 
-/**
- * Largest first, "Other" last. Grouped by service, each service keeps the color the line items
- * table gives it.
- */
-export function getCostChartSeries(
-  costs: UsageCostSeries,
-  serviceColors: Map<string, string>
-): CostChartSeries[] {
+/** Largest first, "Other" last. */
+export function getCostChartSeries(costs: UsageCostSeries): CostChartSeries[] {
   const series = costs.series.map((group, idx) => ({
     key: group.key,
     label: group.label,
     subLabel: group.sub_label,
     total: group.total,
-    color:
-      (costs.group_by === 'service' ? serviceColors.get(group.key) : undefined) ??
-      CATEGORICAL_COLORS[idx % CATEGORICAL_COLORS.length],
+    color: CATEGORICAL_COLORS[idx % CATEGORICAL_COLORS.length],
   }))
   if (!costs.other) return series
   return [
@@ -53,14 +41,26 @@ export function getCostChartSeries(
   ]
 }
 
-/** One row per day. The day the watermark falls in is partial. */
-export function getCostChartRows(costs: UsageCostSeries): CostChartRow[] {
+/**
+ * One row per day: the cost added that day, or the running total so far when cumulative. The
+ * day the watermark falls in is partial.
+ */
+export function getCostChartRows(
+  costs: UsageCostSeries,
+  { isCumulative }: { isCumulative: boolean }
+): CostChartRow[] {
   const groups = costs.other ? [...costs.series, costs.other] : costs.series
   const days = groups[0]?.points.map((point) => point.t) ?? []
   const dataThrough = Date.parse(costs.data_through)
+  const running: Record<string, number> = {}
+
   return days.map((t, idx) => {
     const values = Object.fromEntries(
-      groups.map((group) => [group.key, group.points[idx]?.cost ?? 0])
+      groups.map((group) => {
+        const cost = group.points[idx]?.cost ?? 0
+        running[group.key] = (running[group.key] ?? 0) + cost
+        return [group.key, isCumulative ? running[group.key] : cost]
+      })
     )
     return {
       t,
@@ -71,45 +71,22 @@ export function getCostChartRows(costs: UsageCostSeries): CostChartRow[] {
   })
 }
 
-export interface QuotaMarker {
-  /** Day start, matching a chart row. */
-  t: string
-  labels: string[]
-}
-
-/** Days on which an included quota was used up, with the line items that used theirs up. */
-export function getQuotaMarkers(lines: UsageSummaryLine[], catalog: MeterCatalog): QuotaMarker[] {
-  const markers = new Map<string, string[]>()
-  for (const line of lines) {
-    const usedUpAt = line.quota?.used_up_at
-    const meter = catalog[line.meter]
-    if (!usedUpAt || !meter) continue
-    const day = new Date(Math.floor(Date.parse(usedUpAt) / DAY_MS) * DAY_MS).toISOString()
-    markers.set(day, [...(markers.get(day) ?? []), getLineLabel(line, meter)])
-  }
-  return [...markers.entries()]
-    .map(([t, labels]) => ({ t, labels }))
-    .sort((a, b) => a.t.localeCompare(b.t))
-}
-
-export const formatQuotaMarkers = (markers: QuotaMarker[]) =>
-  markers.map((marker) => `${formatDay(marker.t)} ${marker.labels.join(', ')}`).join('; ')
-
 /** A text summary of the chart for screen readers. */
 export function getCostChartAriaLabel(
   rows: CostChartRow[],
   series: CostChartSeries[],
-  markers: QuotaMarker[]
+  { isCumulative }: { isCumulative: boolean }
 ) {
-  if (rows.length === 0) return 'Daily estimated cost: no days to show yet.'
-  const total = rows.reduce((sum, row) => sum + row.total, 0)
-  const peak = rows.reduce((max, row) => (row.total > max.total ? row : max), rows[0])
+  if (rows.length === 0) return 'Estimated cost: no days to show yet.'
+  const total = series.reduce((sum, entry) => sum + entry.total, 0)
   const top = series[0]
+  const peak = rows.reduce((max, row) => (row.total > max.total ? row : max), rows[0])
   const parts = [
-    `Daily estimated cost over ${rows.length} days: ${formatCost(total)} before credits.`,
-    peak.total > 0 ? `Highest on ${formatDay(peak.t)} at ${formatCost(peak.total)}.` : '',
+    `${isCumulative ? 'Cumulative' : 'Daily'} estimated cost over ${rows.length} days: ${formatCost(total)} before credits.`,
+    !isCumulative && peak.total > 0
+      ? `Highest on ${formatDay(peak.t)} at ${formatCost(peak.total)}.`
+      : '',
     top ? `Largest: ${top.label}, ${formatCost(top.total)}.` : '',
-    markers.length > 0 ? `Included quota used up: ${formatQuotaMarkers(markers)}.` : '',
   ]
   return parts.filter(Boolean).join(' ')
 }

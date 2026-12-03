@@ -1,7 +1,7 @@
 import { useQueryStates } from 'nuqs'
 
 import { usageMeterParsers } from './UsageMeter.params'
-import { getRowFilterParam, toSkuParam } from './UsageMeter.utils'
+import { getRowFilterParam, toSkuParam, type MeterPageGroupBy } from './UsageMeter.utils'
 import type { UsageGroupBy, UsageInterval } from '@/data/usage-insights/usage-insights.types'
 
 /** Every filter of the meter page lives in the URL, so links can be shared and deep-linked. */
@@ -18,7 +18,7 @@ export function useUsageMeterParams() {
     setProjects: (refs: string[]) => setParams({ project: refs }),
     setSkus: (keys: string[]) => setParams({ sku: keys.map(toSkuParam) }),
     setBreakdownKeys: (keys: string[]) => setParams({ bk: keys }),
-    setGroupBy: (group: UsageGroupBy) => setParams({ group }),
+    setGroupBy: (group: MeterPageGroupBy) => setParams({ group }),
     setInterval: (interval: UsageInterval) => setParams({ interval }),
     setCumulative: (cum: boolean) => setParams({ cum }),
     /** Clicking a table row narrows the view to that row. */

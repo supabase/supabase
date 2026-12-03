@@ -20,6 +20,8 @@ interface LineItemsTableProps {
   isQuotaText: boolean
   isFocused: boolean
   onChangeFocus: (isFocused: boolean) => void
+  /** How far into the current cycle the data is (0–1). Omitted for past cycles. */
+  cycleElapsed?: number
 }
 
 const getTotalNote = (plan: UsageSummary['plan']) =>
@@ -35,6 +37,7 @@ export const LineItemsTable = ({
   isQuotaText,
   isFocused,
   onChangeFocus,
+  cycleElapsed,
 }: LineItemsTableProps) => {
   const headingId = useId()
   const focusId = useId()
@@ -129,6 +132,7 @@ export const LineItemsTable = ({
                   meter={catalog[line.meter]}
                   meterUrl={getLineMeterUrl(slug, line, summary, projectRefs)}
                   isQuotaText={isQuotaText}
+                  cycleElapsed={cycleElapsed}
                 />
               ))}
 
