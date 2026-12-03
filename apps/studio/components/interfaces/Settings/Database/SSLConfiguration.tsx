@@ -196,22 +196,20 @@ export const SSLConfiguration = () => {
                 onConfirm={() => setSSLEnforcement(true)}
               />
             </FormLayout>
-            {isSSLEnforcementSuccess &&
-              hasAccessToSSLEnforcement &&
-              !sslEnforcementConfiguration.appliedSuccessfully && (
-                <Admonition
-                  type="warning"
-                  layout="horizontal"
-                  title="SSL settings could not be applied"
-                  description={
-                    <>
-                      The SSL configuration has not been applied. Contact{' '}
-                      <SupportLink className={InlineLinkClassName}>support</SupportLink> if the
-                      problem persists.
-                    </>
-                  }
-                />
-              )}
+            {isSSLEnforcementSuccess && !sslEnforcementConfiguration.appliedSuccessfully && (
+              <Admonition
+                type="warning"
+                layout="horizontal"
+                title="SSL enforcement was not updated successfully"
+                description={
+                  <>
+                    Please try updating again, or contact{' '}
+                    <SupportLink className={InlineLinkClassName}>support</SupportLink> if this error
+                    persists.
+                  </>
+                }
+              />
+            )}
           </CardContent>
           <CardContent>
             <FormLayout

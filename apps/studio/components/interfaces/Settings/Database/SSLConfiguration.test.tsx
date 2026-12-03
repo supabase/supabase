@@ -158,8 +158,7 @@ describe('SSLConfiguration', () => {
       const sslSwitch = await screen.findByRole('switch')
       if (database) expect(sslSwitch).toBeChecked()
       else expect(sslSwitch).not.toBeChecked()
-      expect(await screen.findByText('SSL settings could not be applied')).toBeVisible()
-      expect(screen.queryByText(/Please try updating again/)).not.toBeInTheDocument()
+      expect(await screen.findByText('SSL enforcement was not updated successfully')).toBeVisible()
     }
   )
 
@@ -184,7 +183,7 @@ describe('SSLConfiguration', () => {
     expect(
       screen.queryByText('SSL enforcement is required while token access is on')
     ).not.toBeInTheDocument()
-    expect(screen.getByText('SSL settings could not be applied')).toBeVisible()
+    expect(screen.getByText('SSL enforcement was not updated successfully')).toBeVisible()
     const switchWrapper = sslSwitch.parentElement
     if (!switchWrapper) throw new Error('Expected the disabled switch to have a focusable wrapper')
     expect(switchWrapper).toHaveAttribute('tabindex', '0')
