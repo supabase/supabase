@@ -1,10 +1,9 @@
 import { FileData } from '@/components/ui/FileExplorerAndEditor/FileExplorerAndEditor.types'
 import { EdgeFunctionBodyData } from '@/data/edge-functions/edge-function-body-query'
 
-// This file is bundled for both the browser (Next.js/webpack) and the TanStack Start (Vite) client,
-// which handle Node.js builtins differently — Vite stubs `path` out entirely for the browser, so
-// `path.posix` is undefined at runtime there even though it type-checks and builds fine under webpack.
-// These are self-contained posix path helpers (no `path` import) so behavior is identical everywhere.
+// Vite stubs Node.js builtins like `path` out for browser bundles, so `path.posix` would be
+// undefined at runtime in the client even though it type-checks. These are self-contained POSIX
+// path helpers (no `path` import) so behavior is identical on client and server.
 // Ported from the POSIX implementations in @std/path (JSR), which this file used to depend on directly.
 
 function isPosixSeparator(code: number | undefined): boolean {
