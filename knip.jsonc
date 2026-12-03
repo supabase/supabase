@@ -30,10 +30,6 @@
         "start.ts",
         // Route modules are real entry points.
         "routes/**/*.{ts,tsx}",
-        // Next.js compat shims. Reached only through the `nextShims` aliases in
-        // vite.config.ts (`next/link` -> compat/next/link.tsx), which knip
-        // cannot resolve, so they need to be entries in their own right.
-        "compat/**/*.{ts,tsx}",
       ],
       "ignore": [
         "public/**",
@@ -45,6 +41,8 @@
         "data/__templates/**",
         // evals are run from a GitHub action, not from the app
         "evals/**",
+        // used from #54393 — delete this entry there
+        "data/logs/unified-log-trace-spans-query.ts",
       ],
       // Narrowly scoped suppressions: one issue type, one path. Preferred over
       // `ignore` (which drops the file from the project entirely, hiding the

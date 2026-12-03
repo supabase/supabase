@@ -54,7 +54,7 @@ describe('buildNavTree', () => {
       '/guides/deployment/going-into-prod',
       '/guides/database/postgres/postgres-log-config',
       '/guides/deployment/branching/integrations',
-      '/guides/platform/temporary-access',
+      '/guides/platform/token-access',
       '/guides/local-development/testing/overview',
     ]
 

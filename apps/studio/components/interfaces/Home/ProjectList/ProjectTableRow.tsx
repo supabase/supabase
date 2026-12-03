@@ -1,5 +1,5 @@
+import { useNavigate } from '@tanstack/react-router'
 import { CheckIcon, CopyIcon, MoreVerticalIcon, SettingsIcon } from 'lucide-react'
-import { useRouter } from 'next/router'
 import { useState } from 'react'
 import InlineSVG from 'react-inlinesvg'
 import { toast } from 'sonner'
@@ -30,6 +30,7 @@ import type { ResourceWarning } from '@/data/usage/resource-warnings-query'
 import { BASE_PATH } from '@/lib/constants'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { createNavigationHandler } from '@/lib/navigation'
+import { useTrack } from '@/lib/telemetry/track'
 import type { Organization } from '@/types'
 
 export interface ProjectTableRowProps {
@@ -49,7 +50,8 @@ export const ProjectTableRow = ({
   vercelIntegration,
   resourceWarnings,
 }: ProjectTableRowProps) => {
-  const router = useRouter()
+  const navigate = useNavigate()
+  const track = useTrack()
   const { name, ref: projectRef } = project
   const projectStatus = inferProjectStatus(project.status)
   const [isCopied, setIsCopied] = useState(false)
@@ -63,13 +65,14 @@ export const ProjectTableRow = ({
     project.integration_source
   )
   const hasPartnerIcon = projectManagedBy !== MANAGED_BY.SUPABASE
-  const handleNavigation = createNavigationHandler(url, router)
+  const handleNavigation = createNavigationHandler(url, navigate)
 
   const handleCopyProjectRef = (e: React.SyntheticEvent) => {
     e.stopPropagation()
     copyToClipboard(projectRef)
     setIsCopied(true)
     toast.success('Copied project ID to clipboard')
+    track('org_project_card_action_clicked', { action: 'copy_id', viewMode: 'table' })
     setTimeout(() => setIsCopied(false), 2000)
   }
 
@@ -190,7 +193,14 @@ export const ProjectTableRow = ({
                   className="gap-x-2"
                   onClick={(e) => {
                     e.stopPropagation()
-                    router.push(`/project/${projectRef}/settings/general`)
+                    track('org_project_card_action_clicked', {
+                      action: 'settings',
+                      viewMode: 'table',
+                    })
+                    navigate({
+                      to: '/project/$ref/settings/general',
+                      params: { ref: projectRef },
+                    })
                   }}
                 >
                   <SettingsIcon size={14} />
