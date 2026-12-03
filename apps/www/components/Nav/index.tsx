@@ -1,5 +1,6 @@
 'use client'
 
+import { LaunchWeek16Banner } from 'components/Announcement/LaunchWeek16Banner'
 import ScrollProgress from 'components/ScrollProgress'
 import { getMenu } from 'data/nav'
 import { DevToolbarTrigger } from 'dev-tools'
@@ -62,6 +63,7 @@ const Nav = ({ hideNavbar, stickyNavbar = true }: Props) => {
 
   const isGAWeekSection = pathname?.startsWith('/ga-week')
   const isStateOfStartupsPage = pathname?.startsWith('/state-of-startups')
+  const hideLaunchWeekBanner = isStateOfStartupsPage || pathname?.startsWith('/launch-week')
   const disableStickyNav = isGAWeekSection || !stickyNavbar
   const showLaunchWeekNavMode = isGAWeekSection && !open
 
@@ -84,6 +86,7 @@ const Nav = ({ hideNavbar, stickyNavbar = true }: Props) => {
 
   return (
     <>
+      {!hideLaunchWeekBanner && <LaunchWeek16Banner />}
       <div
         className={cn(
           'sticky top-0 z-40 transform',
