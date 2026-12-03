@@ -5358,28 +5358,6 @@ export interface HeaderAssistantButtonClickedEvent {
 }
 
 /**
- * User opened the local-development settings dropdown in the page header.
- *
- * @group Events
- * @source studio
- */
-export interface HeaderLocalDropdownOpenedEvent {
-  action: 'header_local_dropdown_opened'
-  groups: Partial<TelemetryGroups>
-}
-
-/**
- * User opened the local CLI version popover in the page header.
- *
- * @group Events
- * @source studio
- */
-export interface HeaderLocalVersionPopoverOpenedEvent {
-  action: 'header_local_version_popover_opened'
-  groups: Partial<TelemetryGroups>
-}
-
-/**
  * User enabled Warehouse by submitting a schema and table selection.
  *
  * @group Events
@@ -5983,8 +5961,6 @@ export type TelemetryEvent =
   | HeaderAdvisorButtonClickedEvent
   | HeaderInlineEditorButtonClickedEvent
   | HeaderAssistantButtonClickedEvent
-  | HeaderLocalDropdownOpenedEvent
-  | HeaderLocalVersionPopoverOpenedEvent
   | ApiKeyCopiedEvent
   | ApiKeyRevealClickedEvent
   | ApiKeyCreatedEvent
