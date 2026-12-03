@@ -189,7 +189,7 @@ describe('SSLConfiguration', () => {
     expect(switchWrapper).toHaveAttribute('tabindex', '0')
     fireEvent.focus(switchWrapper)
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
-      'Turn off database token access above before turning off SSL enforcement.'
+      'Database token access requires SSL enforcement.'
     )
     await userEvent.click(sslSwitch)
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()

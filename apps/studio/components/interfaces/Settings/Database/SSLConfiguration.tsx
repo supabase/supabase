@@ -99,8 +99,7 @@ export const SSLConfiguration = () => {
   } else if (!hasAccessToSSLEnforcement) {
     switchTooltipMessage = 'Your project does not have access to SSL enforcement'
   } else if (isTemporaryAccessEnabled) {
-    switchTooltipMessage =
-      'Turn off database token access above before turning off SSL enforcement.'
+    switchTooltipMessage = 'Database token access requires SSL enforcement.'
   }
 
   let loadingAnnouncement = ''
