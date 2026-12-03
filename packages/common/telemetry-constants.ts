@@ -4702,25 +4702,6 @@ export interface InlineErrorTroubleshooterActionClickedEvent {
 }
 
 /**
- * User successfully completed installing an integration via the integrations marketplace in the dashboard.
- * Note: This excludes Wrappers and Postgres Extensions. Previously: integration_installed
- *
- * @group Events
- * @source studio
- * @page /dashboard/project/{ref}/integrations/{integration_slug}
- */
-export interface IntegrationInstallCompletedEvent {
-  action: 'integration_install_completed'
-  properties: {
-    /**
-     * The name of the integration installed
-     */
-    integrationName: string
-  }
-  groups: TelemetryGroups
-}
-
-/**
  * User submitted an integration install via the integrations marketplace. Previously: integration_install_started
  *
  * @group Events
@@ -4768,25 +4749,6 @@ export interface IntegrationInstallFailedEvent {
   properties: {
     /**
      * The name of the integration whose installation failed
-     */
-    integrationName: string
-  }
-  groups: TelemetryGroups
-}
-
-/**
- * User successfully completed uninstalling an integration via the integrations marketplace in the dashboard.
- * Note: This excludes Wrappers and Postgres Extensions. Previously: integration_uninstalled
- *
- * @group Events
- * @source studio
- * @page /dashboard/project/{ref}/integrations/{integration_slug}
- */
-export interface IntegrationUninstallCompletedEvent {
-  action: 'integration_uninstall_completed'
-  properties: {
-    /**
-     * The name of the integration installed
      */
     integrationName: string
   }
@@ -6041,11 +6003,9 @@ export type TelemetryEvent =
   | InlineErrorTroubleshooterExposedEvent
   | InlineErrorTroubleshooterStepClickedEvent
   | InlineErrorTroubleshooterActionClickedEvent
-  | IntegrationInstallCompletedEvent
   | IntegrationInstallSubmittedEvent
   | IntegrationUninstallSubmittedEvent
   | IntegrationInstallFailedEvent
-  | IntegrationUninstallCompletedEvent
   | RlsEventTriggerBannerCreateButtonClickedEvent
   | OrgSubmenuOpenedEvent
   | OrgMenuBackClickedEvent
