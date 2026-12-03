@@ -8,9 +8,12 @@ function App() {
   const [claims, setClaims] = useState(null)
 
   useEffect(() => {
+    // Only the latest request wins, and a failed one keeps the current claims
+    let latest = 0
     const loadClaims = async () => {
-      const { data } = await supabase.auth.getClaims()
-      setClaims(data?.claims)
+      const request = ++latest
+      const { data, error } = await supabase.auth.getClaims()
+      if (request === latest && !error) setClaims(data?.claims)
     }
 
     loadClaims()
