@@ -29,9 +29,10 @@ export const usePipelineCreationSourceAvailability = ({
       staleTime: 0,
     })),
   })
+  // A background refetch error can leave a previously confirmed source in the cache.
   const sourceIndex = sources.findIndex(
-    ({ data, isSuccess, isFetchedAfterMount }) =>
-      isSuccess && isFetchedAfterMount && data.sources.some((source) => source.name === projectRef)
+    ({ data, isFetchedAfterMount }) =>
+      isFetchedAfterMount && data?.sources.some((source) => source.name === projectRef)
   )
   const hasSource = canQuerySources && sourceIndex !== -1
   const cluster = clusters[sourceIndex]
