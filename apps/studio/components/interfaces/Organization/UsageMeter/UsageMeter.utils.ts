@@ -67,7 +67,7 @@ export interface IntervalOption {
 export interface UsageMeterView {
   /** The page always shows one meter; its variants (SKUs) can be filtered. */
   meter: MeterCatalogEntry
-  /** "Egress", or "Egress (uncached)" when narrowed to one variant. */
+  /** "Egress", or "Uncached egress" when narrowed to one variant. */
   title: string
   /** The one variant the meter is narrowed to, e.g. `uncached` from a line item's link. */
   narrowedSku: string | null
@@ -91,11 +91,13 @@ export interface UsageMeterView {
 // Meters, SKUs and breakdowns
 // ---------------------------------------------------------------------------
 
-/** "Egress (uncached)": a meter narrowed to one of its variants. */
+/** "Uncached egress": a meter narrowed to one of its variants. */
 export function getVariantName(meter: MeterCatalogEntry, sku: string) {
   if (meter.skus.length < 2) return meter.display_name
-  const variant = getMeterNameInSentence({ display_name: getSkuLabel(meter, sku) })
-  return `${meter.display_name} (${variant})`
+  const skuLabel = getSkuLabel(meter, sku)
+  // Some catalog SKU names already name the meter ("Uncached egress"), others don't ("gp3")
+  if (skuLabel.toLowerCase().includes(meter.display_name.toLowerCase())) return skuLabel
+  return `${meter.display_name} (${getMeterNameInSentence({ display_name: skuLabel })})`
 }
 
 /** `uncached` → `{meter}:{sku}`. Values that already name a meter are kept as they are. */
@@ -373,10 +375,15 @@ export function formatUsageValue(
 ) {
   const display = value / meter.display_divisor
   const abs = Math.abs(display)
-  const maximumFractionDigits = abs >= 1_000 || abs === 0 ? 0 : abs >= 1 ? 1 : 2
+  // Fractions of a display unit (0.0057 GB of database growth a day) keep two significant digits
+  if (abs > 0 && abs < 1) {
+    const number = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 2 }).format(display)
+    return `${number} ${meter.display_unit}`
+  }
+  const isLarge = abs >= 1_000
   const number = new Intl.NumberFormat('en-US', {
-    maximumFractionDigits: compact && abs >= 1_000 ? 1 : maximumFractionDigits,
-    notation: compact && abs >= 1_000 ? 'compact' : 'standard',
+    maximumFractionDigits: (compact && isLarge) || (!isLarge && abs !== 0) ? 1 : 0,
+    notation: compact && isLarge ? 'compact' : 'standard',
   }).format(display)
   return `${number} ${meter.display_unit}`
 }

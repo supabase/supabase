@@ -2,11 +2,12 @@
 //
 // TODO(usage-insights): delete this file once the platform API serves
 //   - invoice line items with their `(meter, sku)` mapping (resolved server-side from the price book),
-//   - the meter catalog (usage API catalog endpoint),
 //   - the meter breakdown (`from`/`to`, `interval=day`, `group_by=project`, `limit`).
 // The figures follow the "J · Invoice, expandable line items" mock: Team org, period
 // 16 Oct – 16 Nov 2026, total $2,254.26.
 
+import { toMeterCatalog } from './meter-catalog.adapter'
+import { MOCK_USAGE_CATALOG_RESPONSE } from './usage-catalog.mock'
 import type {
   InvoiceDetails,
   MeterBreakdown,
@@ -18,286 +19,10 @@ import type {
 } from './usage-insights.types'
 import { DOCS_URL } from '@/lib/constants'
 
-const GIB = 1024 ** 3
-const USAGE_DOCS = `${DOCS_URL}/guides/platform/manage-your-usage`
+const GB = 1_000_000_000
 
-type CatalogEntryDefaults =
-  | 'cycle_aggregation'
-  | 'display_aggregation'
-  | 'kind'
-  | 'resource_type'
-  | 'skus'
-  | 'freshness'
-
-const DEFAULT_SKUS = [{ sku: 'default', display_name: 'Default' }]
-
-const COMPUTE_SKUS = [
-  ['micro', 'Micro'],
-  ['small', 'Small'],
-  ['medium', 'Medium'],
-  ['large', 'Large'],
-  ['xl', 'XL'],
-  ['2xl', '2XL'],
-  ['4xl', '4XL'],
-  ['8xl', '8XL'],
-  ['12xl', '12XL'],
-  ['16xl', '16XL'],
-].map(([sku, display_name]) => ({ sku, display_name }))
-
-const catalogEntry = (
-  entry: Omit<MeterCatalogEntry, CatalogEntryDefaults> &
-    Partial<Pick<MeterCatalogEntry, CatalogEntryDefaults>>
-): MeterCatalogEntry => ({
-  kind: 'counter',
-  cycle_aggregation: 'sum',
-  display_aggregation: 'sum',
-  resource_type: 'project',
-  skus: DEFAULT_SKUS,
-  freshness: 'Hourly · up to 90 min delay',
-  ...entry,
-})
-
-export const MOCK_METER_CATALOG: MeterCatalog = {
-  compute_hours: catalogEntry({
-    billed_while_running: true,
-    meter: 'compute_hours',
-    display_name: 'Compute hours',
-    description: 'Hours your primary databases run, split by instance size.',
-    resource_type: 'database',
-    hour_value: 1,
-    skus: COMPUTE_SKUS,
-    skus_ordinal: true,
-    reduce_hint:
-      'Downsize instances that run well below capacity, and pause projects you no longer use.',
-    service: 'compute',
-    unit: 'hour',
-    display_unit: 'hours',
-    display_divisor: 1,
-    docs_url: `${USAGE_DOCS}/compute`,
-  }),
-  replica_compute_hours: catalogEntry({
-    billed_while_running: true,
-    meter: 'replica_compute_hours',
-    display_name: 'Read replica compute hours',
-    description: 'Hours your read replicas run, split by instance size.',
-    resource_type: 'database',
-    hour_value: 1,
-    skus: COMPUTE_SKUS,
-    skus_ordinal: true,
-    reduce_hint: 'Remove read replicas that serve little traffic, or downsize them.',
-    service: 'compute',
-    unit: 'hour',
-    display_unit: 'hours',
-    display_divisor: 1,
-    docs_url: `${USAGE_DOCS}/read-replicas`,
-  }),
-  branching_compute_hours: catalogEntry({
-    meter: 'branching_compute_hours',
-    display_name: 'Branching compute hours',
-    description: 'Hours your branch databases run, split by instance size.',
-    resource_type: 'database',
-    hour_value: 1,
-    skus: COMPUTE_SKUS,
-    skus_ordinal: true,
-    reduce_hint: 'Delete branches you no longer need. Branches keep running until you delete them.',
-    service: 'compute',
-    unit: 'hour',
-    display_unit: 'hours',
-    display_divisor: 1,
-    docs_url: `${USAGE_DOCS}/branching`,
-  }),
-  auth_mau: catalogEntry({
-    meter: 'auth_mau',
-    display_name: 'Monthly active users',
-    description: 'Users who signed in or refreshed a session, counted once per project per month.',
-    reduce_hint: 'Clean up test users and avoid creating anonymous sessions you don’t use.',
-    service: 'auth',
-    kind: 'gauge_last',
-    unit: 'user',
-    display_unit: 'users',
-    display_divisor: 1,
-    cycle_aggregation: 'last',
-    display_aggregation: 'last',
-    docs_url: `${USAGE_DOCS}/monthly-active-users`,
-  }),
-  auth_sso_mau: catalogEntry({
-    meter: 'auth_sso_mau',
-    display_name: 'Monthly active SSO users',
-    description: 'Users who signed in with SSO, counted once per project per month.',
-    service: 'auth',
-    kind: 'gauge_last',
-    unit: 'user',
-    display_unit: 'users',
-    display_divisor: 1,
-    cycle_aggregation: 'last',
-    display_aggregation: 'last',
-    docs_url: `${USAGE_DOCS}/monthly-active-users-sso`,
-  }),
-  egress: catalogEntry({
-    meter: 'egress',
-    display_name: 'Egress',
-    description: 'Data sent from your projects to clients, across all services.',
-    skus: [
-      { sku: 'uncached', display_name: 'Uncached' },
-      { sku: 'cached', display_name: 'Cached' },
-    ],
-    breakdown: {
-      name: 'egress_source',
-      keys: ['rest', 'storage', 'realtime', 'functions', 'supavisor', 'auth', 'graphql'],
-      description: 'The service that served the data.',
-      key_display_names: { rest: 'REST', graphql: 'GraphQL' },
-    },
-    reduce_hint:
-      'Serve Storage objects through the CDN cache and select only the columns you need.',
-    service: 'networking',
-    unit: 'byte',
-    display_unit: 'GB',
-    display_divisor: GIB,
-    docs_url: `${USAGE_DOCS}/egress`,
-  }),
-  pitr_hours: catalogEntry({
-    billed_while_running: true,
-    meter: 'pitr_hours',
-    display_name: 'Point-in-time recovery',
-    description: 'Hours point-in-time recovery is enabled, split by retention period.',
-    skus: [
-      { sku: 'pitr_7', display_name: '7-day retention' },
-      { sku: 'pitr_14', display_name: '14-day retention' },
-      { sku: 'pitr_28', display_name: '28-day retention' },
-    ],
-    service: 'backups',
-    addon: true,
-    unit: 'hour',
-    display_unit: 'hours',
-    display_divisor: 1,
-    docs_url: `${USAGE_DOCS}/point-in-time-recovery`,
-  }),
-  custom_domain_hours: catalogEntry({
-    billed_while_running: true,
-    meter: 'custom_domain_hours',
-    display_name: 'Custom domain',
-    description: 'Hours a custom domain is active on a project.',
-    service: 'networking',
-    addon: true,
-    unit: 'hour',
-    display_unit: 'hours',
-    display_divisor: 1,
-    docs_url: `${USAGE_DOCS}/custom-domains`,
-  }),
-  database_size: catalogEntry({
-    meter: 'database_size',
-    display_name: 'Database size',
-    description: "Size of the data stored in each project's database.",
-    reduce_hint: 'Delete rows you no longer need, and run VACUUM to reclaim space.',
-    service: 'database',
-    unit: 'byte',
-    display_unit: 'MB',
-    display_divisor: 1024 ** 2,
-    cycle_aggregation: 'max',
-    display_aggregation: 'last',
-    docs_url: `${DOCS_URL}/guides/platform/database-size`,
-  }),
-  disk_size: catalogEntry({
-    billed_while_running: true,
-    meter: 'disk_size',
-    display_name: 'Disk size',
-    description: 'Provisioned disk size of your databases.',
-    resource_type: 'database',
-    skus: [
-      { sku: 'gp3_included', display_name: 'gp3 base' },
-      { sku: 'gp3_extra', display_name: 'gp3 additional' },
-      { sku: 'io2', display_name: 'io2' },
-    ],
-    reduce_hint:
-      'Disk grows automatically and doesn’t shrink. Reclaim space by removing unused data.',
-    service: 'database',
-    unit: 'gigabyte',
-    display_unit: 'GB',
-    display_divisor: 1,
-    cycle_display_unit: 'GB-hours',
-    display_aggregation: 'last',
-    docs_url: `${USAGE_DOCS}/disk-size`,
-  }),
-  function_invocations: catalogEntry({
-    meter: 'function_invocations',
-    display_name: 'Edge Function invocations',
-    description: 'Edge Function calls, whatever their response.',
-    service: 'functions',
-    unit: 'invocation',
-    display_unit: 'invocations',
-    display_divisor: 1,
-    docs_url: `${USAGE_DOCS}/edge-function-invocations`,
-  }),
-  logs_ingested: catalogEntry({
-    meter: 'logs_ingested',
-    display_name: 'Log ingestion',
-    description: 'Log data ingested from your projects.',
-    service: 'logs',
-    unit: 'byte',
-    display_unit: 'GB',
-    display_divisor: GIB,
-    docs_url: `${DOCS_URL}/guides/telemetry/logs`,
-  }),
-  logs_queried: catalogEntry({
-    meter: 'logs_queried',
-    display_name: 'Log query',
-    description: 'Log data scanned by queries in the Logs Explorer and log drains.',
-    service: 'logs',
-    unit: 'byte',
-    display_unit: 'GB',
-    display_divisor: GIB,
-    docs_url: `${DOCS_URL}/guides/telemetry/logs`,
-  }),
-  storage_size: catalogEntry({
-    meter: 'storage_size',
-    display_name: 'Storage size',
-    description: 'Total size of the objects stored in your Storage buckets.',
-    reduce_hint: 'Remove objects you no longer need, and set lifecycle rules on buckets that grow.',
-    service: 'storage',
-    unit: 'byte',
-    display_unit: 'GB',
-    display_divisor: GIB,
-    cycle_display_unit: 'GB-hours',
-    display_aggregation: 'last',
-    docs_url: `${USAGE_DOCS}/storage-size`,
-  }),
-  realtime_messages: catalogEntry({
-    meter: 'realtime_messages',
-    display_name: 'Realtime messages',
-    description: 'Messages sent and received through Realtime.',
-    service: 'realtime',
-    unit: 'message',
-    display_unit: 'messages',
-    display_divisor: 1,
-    docs_url: `${USAGE_DOCS}/realtime-messages`,
-  }),
-  realtime_peak_connections: catalogEntry({
-    meter: 'realtime_peak_connections',
-    display_name: 'Realtime peak connections',
-    description: 'Highest number of concurrent Realtime connections.',
-    service: 'realtime',
-    kind: 'gauge_max',
-    unit: 'connection',
-    display_unit: 'connections',
-    display_divisor: 1,
-    cycle_aggregation: 'max',
-    display_aggregation: 'max',
-    docs_url: `${USAGE_DOCS}/realtime-peak-connections`,
-  }),
-  image_transformations: catalogEntry({
-    meter: 'image_transformations',
-    display_name: 'Image transformations',
-    description: 'Distinct images transformed this month.',
-    service: 'storage',
-    kind: 'gauge_last',
-    unit: 'image',
-    display_unit: 'images',
-    display_divisor: 1,
-    cycle_aggregation: 'last',
-    display_aggregation: 'last',
-    docs_url: `${USAGE_DOCS}/storage-image-transformations`,
-  }),
-}
+/** The meter catalog the mocked usage data is built against. */
+export const MOCK_METER_CATALOG: MeterCatalog = toMeterCatalog(MOCK_USAGE_CATALOG_RESPONSE)
 
 const usageLine = (line: Omit<UsageLineItem, 'type'>): UsageLineItem => ({ type: 'usage', ...line })
 
@@ -341,9 +66,9 @@ const MOCK_USAGE_LINES: UsageLineItem[] = [
     name: 'Egress (uncached)',
     meter: 'egress',
     sku: 'uncached',
-    quantity: 1_412 * GIB,
+    quantity: 1_412 * GB,
     unit_price: 0.09,
-    included_quantity: 250 * GIB,
+    included_quantity: 250 * GB,
     project_count: 5,
     amount: 104.58,
   }),
@@ -386,9 +111,9 @@ const MOCK_USAGE_LINES: UsageLineItem[] = [
     name: 'Egress (cached)',
     meter: 'egress',
     sku: 'cached',
-    quantity: 640 * GIB,
+    quantity: 640 * GB,
     unit_price: 0.03,
-    included_quantity: 250 * GIB,
+    included_quantity: 250 * GB,
     project_count: 4,
     amount: 11.7,
   }),
@@ -409,9 +134,9 @@ const MOCK_USAGE_LINES: UsageLineItem[] = [
     name: 'Log ingestion',
     meter: 'logs_ingested',
     sku: 'default',
-    quantity: Math.round(31.4 * GIB),
+    quantity: Math.round(31.4 * GB),
     unit_price: 0.5,
-    included_quantity: 20 * GIB,
+    included_quantity: 20 * GB,
     project_count: 5,
     amount: 5.7,
   }),
@@ -420,9 +145,9 @@ const MOCK_USAGE_LINES: UsageLineItem[] = [
     name: 'Storage size',
     meter: 'storage_size',
     sku: 'default',
-    quantity: 182 * GIB,
+    quantity: 182 * GB,
     unit_price: 0.0213,
-    included_quantity: 100 * GIB,
+    included_quantity: 100 * GB,
     quantity_basis: 'average',
     project_count: 4,
     amount: 1.75,
@@ -781,11 +506,6 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 export async function getMockInvoiceDetails(invoiceId: string): Promise<InvoiceDetails> {
   await wait(150)
   return { id: invoiceId, ...MOCK_INVOICE_DETAILS }
-}
-
-export async function getMockMeterCatalog(): Promise<MeterCatalog> {
-  await wait(100)
-  return MOCK_METER_CATALOG
 }
 
 export async function getMockMeterBreakdown({

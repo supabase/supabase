@@ -43,8 +43,8 @@ import {
   type LinePricing,
 } from './usage-summary.aggregate'
 
-const GIB = 1024 ** 3
-const MIB = 1024 ** 2
+const GB = 1_000_000_000
+const MB = 1_000_000
 const MILLION = 1_000_000
 
 /** What the real endpoints know about the organization, and the mock has to be told. */
@@ -188,10 +188,10 @@ const PAID_LINES: MockLineSpec[] = [
   {
     meter: 'egress',
     sku: 'uncached',
-    value: sum(EGRESS_DAILY_GB) * GIB,
-    daily: EGRESS_DAILY_GB.map((_, idx) => sum(EGRESS_DAILY_GB.slice(0, idx + 1)) * GIB),
-    quota: 250 * GIB,
-    pricing: { mode: 'quota', quota: 250 * GIB, rate: 0.09 / GIB },
+    value: sum(EGRESS_DAILY_GB) * GB,
+    daily: EGRESS_DAILY_GB.map((_, idx) => sum(EGRESS_DAILY_GB.slice(0, idx + 1)) * GB),
+    quota: 250 * GB,
+    pricing: { mode: 'quota', quota: 250 * GB, rate: 0.09 / GB },
     projects: [
       ['storefront-prod', 0.46],
       ['marketing-site', 0.22],
@@ -204,9 +204,9 @@ const PAID_LINES: MockLineSpec[] = [
   {
     meter: 'egress',
     sku: 'cached',
-    value: 118.4 * GIB,
-    quota: 250 * GIB,
-    pricing: { mode: 'quota', quota: 250 * GIB, rate: 0.03 / GIB },
+    value: 118.4 * GB,
+    quota: 250 * GB,
+    pricing: { mode: 'quota', quota: 250 * GB, rate: 0.03 / GB },
     projects: [
       ['storefront-prod', 0.71],
       ['marketing-site', 0.29],
@@ -216,10 +216,10 @@ const PAID_LINES: MockLineSpec[] = [
   {
     meter: 'logs_ingested',
     sku: 'default',
-    value: 26.4 * GIB,
+    value: 26.4 * GB,
     usedUpOn: '2026-11-22',
-    quota: 20 * GIB,
-    pricing: { mode: 'quota', quota: 20 * GIB, rate: 0.5 / GIB },
+    quota: 20 * GB,
+    pricing: { mode: 'quota', quota: 20 * GB, rate: 0.5 / GB },
     projects: [
       ['storefront-prod', 0.48],
       ['checkout-api', 0.31],
@@ -254,9 +254,9 @@ const PAID_LINES: MockLineSpec[] = [
   {
     meter: 'storage_size',
     sku: 'default',
-    value: 84.2 * GIB,
-    quota: 100 * GIB,
-    pricing: { mode: 'quota', quota: 100 * GIB, rate: 0.021 / GIB / 730 },
+    value: 84.2 * GB,
+    quota: 100 * GB,
+    pricing: { mode: 'quota', quota: 100 * GB, rate: 0.021 / GB / 730 },
     projects: [
       ['storefront-prod', 0.82],
       ['marketing-site', 0.18],
@@ -317,28 +317,28 @@ const FREE_LINES: MockLineSpec[] = [
   {
     meter: 'egress',
     sku: 'uncached',
-    value: 6.8 * GIB,
-    daily: FREE_EGRESS_GB.map((value) => value * GIB),
-    quota: 5 * GIB,
+    value: 6.8 * GB,
+    daily: FREE_EGRESS_GB.map((value) => value * GB),
+    quota: 5 * GB,
     projects: [
       ['habit-tracker', 0.91],
       ['recipe-box', 0.09],
     ],
   },
   {
-    meter: 'database_size',
+    meter: 'db_size',
     sku: 'default',
-    value: 431 * MIB,
-    daily: FREE_DATABASE_MB.map((value) => value * MIB),
-    quota: 500 * MIB,
+    value: 431 * MB,
+    daily: FREE_DATABASE_MB.map((value) => value * MB),
+    quota: 500 * MB,
     isProjectQuota: true,
     projects: [
       ['habit-tracker', 0.79],
       ['recipe-box', 0.21],
     ],
     projectValues: [
-      ['habit-tracker', 431 * MIB],
-      ['recipe-box', 114 * MIB],
+      ['habit-tracker', 431 * MB],
+      ['recipe-box', 114 * MB],
     ],
   },
   {
@@ -351,16 +351,16 @@ const FREE_LINES: MockLineSpec[] = [
   {
     meter: 'logs_queried',
     sku: 'default',
-    value: 31.2 * GIB,
-    quota: 100 * GIB,
+    value: 31.2 * GB,
+    quota: 100 * GB,
     projects: FREE_SPLIT,
   },
-  { meter: 'storage_size', sku: 'default', value: 0.31 * GIB, quota: GIB, projects: FREE_SPLIT },
+  { meter: 'storage_size', sku: 'default', value: 0.31 * GB, quota: GB, projects: FREE_SPLIT },
   {
     meter: 'egress',
     sku: 'cached',
-    value: 1.1 * GIB,
-    quota: 5 * GIB,
+    value: 1.1 * GB,
+    quota: 5 * GB,
     projects: FREE_SPLIT,
     topBreakdown: { key: 'storage', share: 0.97 },
   },
@@ -820,7 +820,7 @@ export async function getMockFairUseStatus(hint: MockOrganizationHint): Promise<
       trigger: {
         meter: 'egress',
         sku: 'uncached',
-        quota: 5 * GIB,
+        quota: 5 * GB,
         exceeded_at: '2026-11-29T00:00:00.000Z',
       },
       grace_period: { start: '2026-11-29T00:00:00.000Z', end: '2026-12-30T00:00:00.000Z' },
@@ -834,7 +834,7 @@ export async function getMockFairUseStatus(hint: MockOrganizationHint): Promise<
     trigger: {
       meter: 'egress',
       sku: 'uncached',
-      quota: 250 * GIB,
+      quota: 250 * GB,
       exceeded_at: '2026-11-26T00:00:00.000Z',
     },
     grace_period: { start: '2026-11-26T00:00:00.000Z', end: '2026-12-27T00:00:00.000Z' },

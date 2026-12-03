@@ -45,7 +45,7 @@ import {
 import type { MockOrganizationHint } from './usage-summary.mock'
 import { DOCS_URL } from '@/lib/constants'
 
-const GIB = 1024 ** 3
+const GB = 1_000_000_000
 const MILLION = 1_000_000
 
 const PERIOD = { start: '2026-11-16T00:00:00.000Z', end: '2026-12-16T00:00:00.000Z' }
@@ -175,10 +175,10 @@ const ACME_LINES: UpcomingLineSpec[] = [
     name: 'Egress (uncached)',
     meter: 'egress',
     sku: 'uncached',
-    values: given(EGRESS_DAILY_GB.map((value) => value * GIB)),
-    pricing: { mode: 'quota', quota: 250 * GIB, rate: 0.09 / GIB },
+    values: given(EGRESS_DAILY_GB.map((value) => value * GB)),
+    pricing: { mode: 'quota', quota: 250 * GB, rate: 0.09 / GB },
     unit_price: 0.09,
-    included_quantity: 250 * GIB,
+    included_quantity: 250 * GB,
     projects: [
       ['storefront-prod', 0.79],
       ['marketing-site', 0.15],
@@ -228,11 +228,11 @@ const ACME_LINES: UpcomingLineSpec[] = [
       [
         7.1, 0.46, 0.51, 6.5, 0.42, 0.55, 5.719, 0.38, 0.49, 0.58, 0.6, 0.64, 0.68, 0.711, 0.73,
         0.33,
-      ].map((value) => value * GIB)
+      ].map((value) => value * GB)
     ),
-    pricing: { mode: 'quota', quota: 20 * GIB, rate: 0.5 / GIB },
+    pricing: { mode: 'quota', quota: 20 * GB, rate: 0.5 / GB },
     unit_price: 0.5,
-    included_quantity: 20 * GIB,
+    included_quantity: 20 * GB,
     projects: [
       ['storefront-prod', 0.48],
       ['checkout-api', 0.31],
@@ -293,14 +293,14 @@ const ACME_LINES: UpcomingLineSpec[] = [
     sku: 'default',
     // Grows by a median 0.47 GB a day, to ≈ 91 GB by the end of the period
     values: levels(
-      77.4 * GIB,
+      77.4 * GB,
       [0.41, 0.52, 0.47, 0.39, 0.55, 0.47, 0.44, 0.5, 0.47, 0.43, 0.58, 0.47, 0.36, 0.49, 0.25].map(
-        (change) => change * GIB
+        (change) => change * GB
       )
     ),
-    pricing: { mode: 'quota', quota: 100 * GIB, rate: 0.021 / 730 / GIB },
+    pricing: { mode: 'quota', quota: 100 * GB, rate: 0.021 / 730 / GB },
     unit_price: 0.021 / 730,
-    included_quantity: 100 * GIB,
+    included_quantity: 100 * GB,
     projects: [
       ['storefront-prod', 0.82],
       ['marketing-site', 0.18],
@@ -329,10 +329,10 @@ const ACME_LINES: UpcomingLineSpec[] = [
     name: 'Egress (cached)',
     meter: 'egress',
     sku: 'cached',
-    values: spread(118.4 * GIB, 'egress-cached'),
-    pricing: { mode: 'quota', quota: 250 * GIB, rate: 0.03 / GIB },
+    values: spread(118.4 * GB, 'egress-cached'),
+    pricing: { mode: 'quota', quota: 250 * GB, rate: 0.03 / GB },
     unit_price: 0.03,
-    included_quantity: 250 * GIB,
+    included_quantity: 250 * GB,
     projects: [
       ['storefront-prod', 0.71],
       ['marketing-site', 0.29],

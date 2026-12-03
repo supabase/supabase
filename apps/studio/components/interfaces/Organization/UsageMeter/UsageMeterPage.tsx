@@ -34,7 +34,7 @@ interface UsageMeterPageProps {
 
 interface UsageMeterBreadcrumbsProps {
   slug: string
-  /** "Egress", or "Egress (uncached)" when narrowed to one variant. */
+  /** "Egress", or "Uncached egress" when narrowed to one variant. */
   title: string
   series?: UsageSeries
 }

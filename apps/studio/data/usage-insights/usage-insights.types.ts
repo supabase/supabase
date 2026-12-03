@@ -1,8 +1,9 @@
 // Types for the usage insights revamp (feature flag `usageInsightsRevamped`).
 //
 // TODO(usage-insights): replace with the generated `api-types` once the invoice line items,
-// meter catalog and meter breakdown endpoints exist in the platform API. Until then, the
-// shapes below are the contract the mocked handlers in `usage-insights.mock.ts` implement.
+// meter breakdown, series, summary and upcoming invoice endpoints exist in the platform API.
+// Until then, the shapes below are the contract the mocked handlers in `usage-insights.mock.ts`
+// implement. The meter catalog is served by `GET /v2/usage/catalog`.
 
 export type MeterKind = 'counter' | 'gauge_max' | 'gauge_last'
 export type MeterAggregation = 'sum' | 'max' | 'last'
@@ -17,14 +18,100 @@ export type MeterService =
   | 'etl'
   | 'logs'
   | 'backups'
+export type MeterUnit =
+  | 'hour'
+  | 'byte'
+  | 'gigabyte'
+  | 'iops'
+  | 'mbps'
+  | 'connection'
+  | 'message'
+  | 'invocation'
+  | 'minute'
+  | 'user'
+  | 'image'
 
-/** What a meter's usage records are attributed to below the project level. */
-export type MeterResourceType = 'project' | 'database'
+/** What the resource identifier of a usage record refers to. */
+export type MeterResourceType = 'database' | 'none'
+
+/** How the value of an hour is reduced for meters that record a level. */
+export type MeterHourValue = 'max_in_hour' | 'last_in_hour'
+
+// ---------------------------------------------------------------------------
+// `GET /v2/usage/catalog`
+// ---------------------------------------------------------------------------
+
+// TODO(usage-insights): replace with the generated `api-types` schema once `/v2/usage/catalog` is
+// served in production (`pnpm api:codegen:prod`), and drop the path override in `data/api.d.ts`.
+/** One meter of `GET /v2/usage/catalog`. */
+export interface UsageCatalogMeter {
+  type: 'usage_meter'
+  /** Stable meter identifier. Never renamed or reused. */
+  id: string
+  attributes: {
+    display_name: string
+    description: string
+    service: MeterService
+    addon: boolean
+    kind: MeterKind
+    unit: MeterUnit
+    display_unit: string
+    display_divisor: number
+    cycle_display_unit: string | null
+    hour_value: MeterHourValue | null
+    cycle_aggregation: MeterAggregation
+    display_aggregation: MeterAggregation
+    resource_type: MeterResourceType
+    billable: boolean
+    skus: {
+      id: string
+      display_name: string
+      billable: boolean
+      status: 'active' | 'deprecated'
+      since: string
+      /** Set on the SKUs of an allowance: the part included in the plan or the part billed on top. */
+      tranche?: 'included' | 'extra'
+      allowance_scope?: string
+    }[]
+    breakdown: {
+      name: string
+      description: string
+      keys: { key: string; display_name: string }[]
+    } | null
+    /** Plans (and `platform`) the meter is billed on. Empty when it isn't billed. */
+    billed_on: string[] | null
+    /** Unit the price is quoted in, when it differs from `display_unit`. */
+    price_unit: { unit: string; conversion: string } | null
+    replaced_by: string | null
+    docs_url: string | null
+    reduce_hint: string | null
+    status: 'active' | 'deprecated'
+    /** Catalog version in which the meter was introduced. */
+    since: string
+  }
+}
+
+/** Response of `GET /v2/usage/catalog`. */
+export interface UsageCatalogResponse {
+  data: UsageCatalogMeter[]
+  /** Catalog version, as a date. Changes whenever the catalog changes. */
+  meta: {
+    version: string
+    /** Invoice lines that aren't usage, so no meter represents them. */
+    coverage: { not_represented: { id: string; display_name: string; description: string }[] }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Meter catalog (Studio model, built from the catalog response)
+// ---------------------------------------------------------------------------
 
 /** A priced variant of a meter. Every meter has at least one (`default` when it has none). */
 export interface MeterSku {
   sku: string
   display_name: string
+  /** Non-billable SKUs, such as the included tranche of a disk allowance, still count towards the meter total. */
+  billable: boolean
 }
 
 /** An optional split of a meter's quantity that doesn't affect price. Only `counter` meters have one. */
@@ -33,53 +120,47 @@ export interface MeterBreakdownDefinition {
   name: string
   keys: string[]
   description: string
-  /**
-   * TODO(usage-insights): stubbed catalog field. Display names for keys that don't humanize well
-   * (`rest` → `REST`). Keys without an entry are humanized from their id.
-   */
-  key_display_names?: Record<string, string>
+  key_display_names: Record<string, string>
 }
 
-/** One entry of the Meter Catalog, as served by the usage API catalog endpoint. */
+/** One meter of the catalog, with the Studio-side fields the catalog endpoint doesn't serve. */
 export interface MeterCatalogEntry {
   meter: string
   display_name: string
   description: string
   service: MeterService
-  addon?: boolean
+  addon: boolean
   kind: MeterKind
-  /** Base unit of `quantity`, e.g. `hour`, `byte`, `gigabyte`, `user`, `invocation`. */
-  unit: string
+  /** Base unit of `quantity`. */
+  unit: MeterUnit
   display_unit: string
   display_divisor: number
   /** Unit of a cycle-to-date total for meters billed in unit-hours, e.g. `GB-hours`. */
   cycle_display_unit?: string
   cycle_aggregation: MeterAggregation
   display_aggregation: MeterAggregation
-  /**
-   * Quantity one running resource records per hour, e.g. `1` for compute hours. When set, the
-   * meter page shows the average number of running resources (total ÷ hours in range ÷ this).
-   */
-  hour_value?: number
+  hour_value: MeterHourValue | null
   resource_type: MeterResourceType
+  billable: boolean
+  status: 'active' | 'deprecated'
   skus: MeterSku[]
-  /**
-   * TODO(usage-insights): stubbed catalog field. `true` when the SKUs form an ordered scale,
-   * listed smallest first (e.g. compute instance sizes), so charts order and color them by size.
-   */
-  skus_ordinal?: boolean
   breakdown?: MeterBreakdownDefinition
   /**
-   * TODO(usage-insights): stubbed catalog field. `true` for resources billed for every hour they
-   * exist (compute, add-ons, disk size), which the upcoming invoice projects at the rate running
-   * at the watermark. Ephemeral resources such as preview branches are projected from typical days.
+   * TODO(usage-insights): Studio-side, not served by the catalog. `true` when the SKUs form an
+   * ordered scale, listed smallest first (e.g. compute instance sizes), so charts order and color
+   * them by size.
    */
-  billed_while_running?: boolean
-  /** e.g. "Hourly · up to 90 min delay". */
+  skus_ordinal: boolean
+  /**
+   * TODO(usage-insights): Studio-side, not served by the catalog. `true` for resources billed for
+   * every hour they exist (compute, add-ons, disk size), which the upcoming invoice projects at the
+   * rate running at the watermark. Only the mocked projections read it.
+   */
+  billed_while_running: boolean
+  /** TODO(usage-insights): Studio-side, not served by the catalog. e.g. "Hourly · up to 90 min delay". */
   freshness: string
+  /** TODO(usage-insights): Studio-side, not served by the catalog. */
   docs_url: string
-  /** Short advice on reducing the meter's usage. */
-  reduce_hint?: string
 }
 
 export type MeterCatalog = Record<string, MeterCatalogEntry>

@@ -157,7 +157,7 @@ export function getQuotaChipLabel(quota: Pick<UsageQuota, 'used'>) {
 export const getLineKey = (line: Pick<UsageSummaryLine, 'meter' | 'sku'>) =>
   `${line.meter}:${line.sku ?? '*'}`
 
-/** "Egress (uncached)". Meters with a single SKU need no qualifier. */
+/** "Uncached egress". Meters with a single SKU need no qualifier. */
 export function getLineLabel(line: Pick<UsageSummaryLine, 'sku'>, meter: MeterCatalogEntry) {
   return line.sku ? getVariantName(meter, line.sku) : meter.display_name
 }

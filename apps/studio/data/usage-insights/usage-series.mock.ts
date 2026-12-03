@@ -28,7 +28,7 @@ import {
 export const MOCK_USAGE_DATA_THROUGH = '2026-12-01T13:00:00.000Z'
 /** Records exist from here on, so the 90-day preset has data. */
 const HISTORY_START = Date.parse('2026-08-01T00:00:00.000Z')
-const GIB = 1024 ** 3
+const GB = 1_000_000_000
 
 // ---------------------------------------------------------------------------
 // Deterministic randomness
@@ -115,10 +115,10 @@ export function getMockProjectByName(name: string) {
 
 /** Instance sizes of the named projects. Bulk projects run on Micro, every 9th on Small. */
 const PROJECT_SIZES: Record<string, string> = {
-  'storefront-prod': '4xl',
-  'checkout-api': '2xl',
-  'payments-core': 'xl',
-  'analytics-worker': 'xl',
+  'storefront-prod': '4xlarge',
+  'checkout-api': '2xlarge',
+  'payments-core': 'xlarge',
+  'analytics-worker': 'xlarge',
   'search-indexer': 'large',
   'mobile-backend': 'large',
   'data-pipeline': 'large',
@@ -128,7 +128,7 @@ const PROJECT_SIZES: Record<string, string> = {
 }
 
 const REPLICAS: Record<string, { count: number; size: string }> = {
-  'storefront-prod': { count: 2, size: 'xl' },
+  'storefront-prod': { count: 2, size: 'xlarge' },
   'checkout-api': { count: 1, size: 'large' },
   'payments-core': { count: 1, size: 'large' },
   'search-indexer': { count: 1, size: 'medium' },
@@ -227,7 +227,7 @@ function* egressRecords(range: Range): Generator<UsageHourlyRecord> {
     const dateKey = new Date(day).toISOString().slice(0, 10)
     const hourShare = getHourShare(hour, dataThrough)
     for (const sku of ['uncached', 'cached']) {
-      const hourBytes = getEgressDailyGb(day, sku) * GIB * hourShare
+      const hourBytes = getEgressDailyGb(day, sku) * GB * hourShare
       const storageShare = sku === 'cached' ? 0.8 : (EGRESS_STORAGE_SHARE[dateKey] ?? 0.25)
       for (const [ref, weight] of projects) {
         const quantity = hourBytes * weight
@@ -325,8 +325,8 @@ const GENERIC_SCALE: Record<string, number> = {
   auth_sso_mau: 1_800,
   disk_size: 120,
   function_invocations: 90_000,
-  logs_ingested: 0.4 * GIB,
-  storage_size: 310 * GIB,
+  logs_ingested: 0.4 * GB,
+  storage_size: 310 * GB,
   realtime_messages: 240_000,
   realtime_peak_connections: 900,
   image_transformations: 2_400,

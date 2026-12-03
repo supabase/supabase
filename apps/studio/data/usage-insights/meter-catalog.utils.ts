@@ -32,6 +32,14 @@ export const isSummedMeter = (meter: MeterKindFields) => getBucketAggregation(me
 export const isLevelMeter = (meter: MeterKindFields) =>
   meter.kind === 'counter' && meter.display_aggregation === 'last'
 
+/**
+ * Compute meters that record one `hour` per running database per hour, so the total over a range
+ * divided by its hours is the average number of running databases.
+ */
+export const countsRunningDatabases = (
+  meter: Pick<MeterCatalogEntry, 'service' | 'unit' | 'resource_type'>
+) => meter.service === 'compute' && meter.unit === 'hour' && meter.resource_type === 'database'
+
 export function getShareBasis(meter: MeterKindFields): UsageShareBasis {
   if (meter.kind === 'gauge_max') return 'peak_hour'
   return isSummedMeter(meter) ? 'range_total' : 'latest'

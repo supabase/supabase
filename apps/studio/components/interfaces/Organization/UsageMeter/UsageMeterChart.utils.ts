@@ -12,6 +12,7 @@ import {
   type UsageMeterView,
 } from './UsageMeter.utils'
 import {
+  countsRunningDatabases,
   getBucketAggregation,
   humanize,
   isLevelMeter,
@@ -224,18 +225,13 @@ export interface SummaryStat {
   valueNote?: string
 }
 
-const RESOURCE_PLURALS: Record<MeterCatalogEntry['resource_type'], string> = {
-  project: 'projects',
-  database: 'databases',
-}
-
 export function getShareBasisDescription(basis: UsageShareBasis) {
   if (basis === 'peak_hour') return "Share of the value at the organization's peak hour"
   if (basis === 'latest') return 'Share of the latest value in the range'
   return 'Share of the total in the range'
 }
 
-/** Four stats chosen by the meter's kind (five for meters that count running resources). */
+/** Four stats chosen by the meter's kind (five for compute meters, which count running databases). */
 export function getSummaryStats(series: UsageSeries, view: UsageMeterView): SummaryStat[] {
   const { meter } = view
   const { summary } = series
@@ -302,18 +298,18 @@ export function getSummaryStats(series: UsageSeries, view: UsageMeterView): Summ
   }
 
   const bucketName = series.interval === 'day' ? 'day' : 'hour'
-  const runningResources =
-    meter.hour_value && summary.hours_in_range > 0
-      ? summary.total / summary.hours_in_range / meter.hour_value
+  const runningDatabases =
+    countsRunningDatabases(meter) && summary.hours_in_range > 0
+      ? summary.total / summary.hours_in_range
       : undefined
 
   return [
     { label: 'Total in range', value: format(summary.total) },
-    ...(runningResources !== undefined
+    ...(runningDatabases !== undefined
       ? [
           {
-            label: `Average running ${RESOURCE_PLURALS[meter.resource_type]}`,
-            value: runningResources.toLocaleString('en-US', { maximumFractionDigits: 1 }),
+            label: 'Average running databases',
+            value: runningDatabases.toLocaleString('en-US', { maximumFractionDigits: 1 }),
           },
         ]
       : []),
