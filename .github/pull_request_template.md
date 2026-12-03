@@ -41,14 +41,14 @@ Optionally add any other context or screenshots.
 ## Review category (docs PRs only)
 
 <!--
-If this PR changes docs and you're on the Supabase team, select one category.
+Low is selected by default. If this docs PR needs a faster review and you're on the Supabase team, select another category and clear Low.
 PRs from forks are always reviewed as Low, so you can skip this section.
 -->
 
 - [ ] Critical: needs a review as soon as possible
 - [ ] Urgent: the feature ships soon, or it's blocking something else
 - [ ] Moderate: good to have soon, not urgent
-- [ ] Low: get to it when you can
+- [x] Low: get to it when you can
 
 ## Review instructions
 
