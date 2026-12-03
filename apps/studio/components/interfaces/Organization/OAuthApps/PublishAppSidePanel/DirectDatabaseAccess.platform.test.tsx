@@ -116,36 +116,51 @@ describe('Direct database access in OAuth app settings', () => {
   test('requires database management read access without changing either permission automatically', async () => {
     await renderApp({ app: savedApp, isTrustedPartner: true })
     const confirm = screen.getByRole('button', { name: 'Confirm' })
-    const error = screen.getByRole('alert')
-    expect(error).toBeEmptyDOMElement()
 
     await chooseAccess('Database management', 'Write')
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Direct database access requires Database management read access.'
-    )
-    expect(screen.getByRole('alert')).toBe(error)
-    expect(confirm).toBeDisabled()
+    expect(
+      screen.getByText(
+        'This permission also requires “Database management” to have at least read access.'
+      )
+    ).toBeVisible()
+    expect(confirm).toBeEnabled()
+    fireEvent.click(confirm)
+    expect(await screen.findByText('Fix the errors above to continue.')).toBeVisible()
     expect(screen.getByRole('combobox', { name: 'Direct database access' })).toHaveTextContent(
       'Read only'
     )
 
     await chooseAccess('Database management', 'Read and write')
-    expect(error).toBeEmptyDOMElement()
+    expect(
+      screen.queryByText(
+        'This permission also requires “Database management” to have at least read access.'
+      )
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText('Fix the errors above to continue.')).not.toBeInTheDocument()
     expect(confirm).toBeEnabled()
 
     await chooseAccess('Direct database access', 'No access')
     await chooseAccess('Database management', 'No access')
     await chooseAccess('Direct database access', 'Read only')
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Direct database access requires Database management read access.'
-    )
-    expect(confirm).toBeDisabled()
+    expect(
+      screen.getByText(
+        'This permission also requires “Database management” to have at least read access.'
+      )
+    ).toBeVisible()
+    expect(confirm).toBeEnabled()
+    fireEvent.click(confirm)
+    expect(await screen.findByText('Fix the errors above to continue.')).toBeVisible()
     expect(screen.getByRole('combobox', { name: 'Database management' })).toHaveTextContent(
       'No access'
     )
 
     await chooseAccess('Direct database access', 'No access')
-    expect(error).toBeEmptyDOMElement()
+    expect(
+      screen.queryByText(
+        'This permission also requires “Database management” to have at least read access.'
+      )
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText('Fix the errors above to continue.')).not.toBeInTheDocument()
     expect(confirm).toBeEnabled()
   })
 

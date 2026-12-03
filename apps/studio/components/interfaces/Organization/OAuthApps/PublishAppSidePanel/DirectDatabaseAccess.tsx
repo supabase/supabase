@@ -79,7 +79,8 @@ export function DirectDatabaseAccess({
         role="alert"
         className={cn('text-sm text-destructive sm:col-span-2', !hasScopeError && 'sr-only')}
       >
-        {hasScopeError && 'Direct database access requires Database management read access.'}
+        {hasScopeError &&
+          'This permission also requires “Database management” to have at least read access.'}
       </p>
     </div>
   )
