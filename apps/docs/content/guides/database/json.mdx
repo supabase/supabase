@@ -241,10 +241,10 @@ await supabase.from('books').insert([
 Supabase Swift provides a convenience `AnyJSON` type.
 
 ```swift
-struct Book {
-    val title: String,
-    val author: String,
-    val metadata: [String: AnyJSON]
+struct Book: Codable {
+    let title: String
+    let author: String
+    let metadata: [String: AnyJSON]
 }
 
 try await supabase.from("books")
@@ -297,6 +297,7 @@ try await supabase.from("books")
       )
     ]
   )
+  .execute()
 ```
 
 </TabPanel>
