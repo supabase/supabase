@@ -238,13 +238,13 @@ await supabase.from('books').insert([
 <$Show if="sdk:swift">
 <TabPanel id="swift" label="Swift">
 
-Supabase Swift provides a convenience `AnyJSON` type.
+Supabase Swift provides a convenience `JSONObject` type.
 
 ```swift
 struct Book: Codable {
     let title: String
     let author: String
-    let metadata: [String: AnyJSON]
+    let metadata: JSONObject
 }
 
 try await supabase.from("books")
