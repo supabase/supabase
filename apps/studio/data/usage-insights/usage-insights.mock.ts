@@ -6,8 +6,6 @@
 // The figures follow the "J · Invoice, expandable line items" mock: Team org, period
 // 16 Oct – 16 Nov 2026, total $2,254.26.
 
-import { toMeterCatalog } from './meter-catalog.adapter'
-import { MOCK_USAGE_CATALOG_RESPONSE } from './usage-catalog.mock'
 import type {
   InvoiceDetails,
   MeterBreakdown,
@@ -20,9 +18,6 @@ import type {
 import { DOCS_URL } from '@/lib/constants'
 
 const GB = 1_000_000_000
-
-/** The meter catalog the mocked usage data is built against. */
-export const MOCK_METER_CATALOG: MeterCatalog = toMeterCatalog(MOCK_USAGE_CATALOG_RESPONSE)
 
 const usageLine = (line: Omit<UsageLineItem, 'type'>): UsageLineItem => ({ type: 'usage', ...line })
 
@@ -508,23 +503,26 @@ export async function getMockInvoiceDetails(invoiceId: string): Promise<InvoiceD
   return { id: invoiceId, ...MOCK_INVOICE_DETAILS }
 }
 
-export async function getMockMeterBreakdown({
-  meter,
-  sku,
-  from,
-  to,
-  limit,
-}: {
-  meter: string
-  sku: string | null
-  from: string
-  to: string
-  limit: number
-}): Promise<MeterBreakdown> {
+export async function getMockMeterBreakdown(
+  catalog: MeterCatalog,
+  {
+    meter,
+    sku,
+    from,
+    to,
+    limit,
+  }: {
+    meter: string
+    sku: string | null
+    from: string
+    to: string
+    limit: number
+  }
+): Promise<MeterBreakdown> {
   await wait(600)
 
   const line = MOCK_USAGE_LINES.find((item) => item.meter === meter && item.sku === sku)
-  const catalogEntry = MOCK_METER_CATALOG[meter]
+  const catalogEntry = catalog[meter]
   if (!line || !catalogEntry) throw new Error(`No usage recorded for meter ${meter}`)
 
   const spec = BREAKDOWN_SPECS[line.id] ?? DEFAULT_SPEC

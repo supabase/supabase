@@ -16,9 +16,9 @@
 // Both are read up to the same watermark, 1 Dec 2026 13:00 UTC.
 
 import { getServiceGroup } from './meter-catalog.utils'
-import { MOCK_METER_CATALOG as catalog } from './usage-insights.mock'
 import type {
   FairUseStatus,
+  MeterCatalog,
   UsageCostSeries,
   UsageCostSeriesGroup,
   UsageCostSeriesRequest,
@@ -429,6 +429,7 @@ function getRunningTotal(
 }
 
 function getDailyValues(
+  catalog: MeterCatalog,
   spec: MockLineSpec,
   days: CycleDay[],
   { value, isCurrentCycle }: { value: number; isCurrentCycle: boolean }
@@ -456,7 +457,12 @@ function getDailyValues(
 }
 
 /** Previous cycles: a full cycle, somewhat lower or higher than the current one. */
-function getCycleValue(spec: MockLineSpec, cycle: UsageCycle, currentElapsedDays: number) {
+function getCycleValue(
+  catalog: MeterCatalog,
+  spec: MockLineSpec,
+  cycle: UsageCycle,
+  currentElapsedDays: number
+) {
   if (cycle.is_current) return spec.value
   const meter = catalog[spec.meter]
   const factor = 0.75 + 0.3 * hash(spec.meter, spec.sku ?? '', cycle.start)
@@ -478,6 +484,7 @@ interface MockLine {
 }
 
 function buildLine(
+  catalog: MeterCatalog,
   spec: MockLineSpec,
   {
     hint,
@@ -488,14 +495,17 @@ function buildLine(
 ): MockLine {
   const meter = catalog[spec.meter]
   const currentElapsed = sum(currentDays.map((day) => day.hours)) / 24
-  const value = getCycleValue(spec, cycle, currentElapsed)
-  const dailyValues = getDailyValues(spec, days, { value, isCurrentCycle: cycle.is_current })
+  const value = getCycleValue(catalog, spec, cycle, currentElapsed)
+  const dailyValues = getDailyValues(catalog, spec, days, {
+    value,
+    isCurrentCycle: cycle.is_current,
+  })
   const isPaid = hint.planId !== 'free'
 
   let pricing = spec.pricing
   if (pricing?.mode === 'usage' && spec.cost !== undefined) {
     // Set the rate so the current cycle costs what the spec says
-    const currentValues = getDailyValues(spec, currentDays, {
+    const currentValues = getDailyValues(catalog, spec, currentDays, {
       value: spec.value,
       isCurrentCycle: true,
     })
@@ -617,7 +627,11 @@ function filterLineByProjects({ line, dailyCosts }: MockLine, refs: Set<string>)
   }
 }
 
-function buildLines(request: UsageSummaryRequest, hint: MockOrganizationHint) {
+function buildLines(
+  catalog: MeterCatalog,
+  request: UsageSummaryRequest,
+  hint: MockOrganizationHint
+) {
   const cycle = resolveCycle(hint.planId, request.cycle_start)
   const currentCycle = resolveCycle(hint.planId, undefined)
   const days = getCycleDays(cycle, MOCK_USAGE_DATA_THROUGH)
@@ -628,7 +642,7 @@ function buildLines(request: UsageSummaryRequest, hint: MockOrganizationHint) {
 
   const lines = specs
     .filter((spec) => meters.size === 0 || meters.has(spec.meter))
-    .map((spec) => buildLine(spec, { hint, cycle, days, currentDays }))
+    .map((spec) => buildLine(catalog, spec, { hint, cycle, days, currentDays }))
     .map((line) => (refs.size === 0 ? line : filterLineByProjects(line, refs)))
     .filter((line): line is MockLine => line !== null)
 
@@ -650,11 +664,12 @@ export async function getMockUsageCycles(hint: MockOrganizationHint): Promise<Us
 }
 
 export async function getMockUsageSummary(
+  catalog: MeterCatalog,
   request: UsageSummaryRequest,
   hint: MockOrganizationHint
 ): Promise<UsageSummary> {
   await wait(400)
-  const { cycle, lines } = buildLines(request, hint)
+  const { cycle, lines } = buildLines(catalog, request, hint)
   const isPaid = hint.planId !== 'free'
   const hasProjectFilter = (request.project_ids ?? []).length > 0
   const hasComputeLines = lines.some(({ line }) => catalog[line.meter].service === 'compute')
@@ -715,11 +730,12 @@ function addToGroup(
 }
 
 export async function getMockUsageCosts(
+  catalog: MeterCatalog,
   request: UsageCostSeriesRequest,
   hint: MockOrganizationHint
 ): Promise<UsageCostSeries> {
   await wait(400)
-  const { cycle, days, lines } = buildLines(request, hint)
+  const { cycle, days, lines } = buildLines(catalog, request, hint)
   const groups = new Map<string, UsageCostSeriesGroup>()
   const unattributed = new Map<string, UsageCostSeriesGroup>()
   let unattributedProjects = 0

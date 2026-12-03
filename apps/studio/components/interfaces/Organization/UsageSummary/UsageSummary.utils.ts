@@ -309,22 +309,9 @@ export function getQuotaCardTitle(line: UsageSummaryLine, meter: MeterCatalogEnt
 /** The note under a quota card's chart. */
 export function getQuotaCardNote(line: UsageSummaryLine, meter: MeterCatalogEntry) {
   const notes: string[] = []
-  const split = line.projects
-    .map((project) => `${project.name} ${formatPercent(project.share)}`)
-    .join(', ')
 
-  if (line.quota?.scope === 'project') {
-    const others = line.projects
-      .slice(1)
-      .map(
-        (project) =>
-          `${project.name} is at ${formatMeterValue(project.value, meter)} (${formatPercent(project.quota_used ?? 0)})`
-      )
-    notes.push(...others)
-  } else if (line.quota?.used_up_at) {
-    notes.push(`Quota used up ${formatDay(line.quota.used_up_at)}${split ? ` · ${split}` : ''}`)
-  } else if (split && line.projects.length > 1) {
-    notes.push(split)
+  if (line.quota?.scope !== 'project' && line.quota?.used_up_at) {
+    notes.push(`Quota used up ${formatDay(line.quota.used_up_at)}`)
   }
 
   if (isLevelMeter(meter) && line.growth_per_day !== null && line.growth_per_day > 0) {

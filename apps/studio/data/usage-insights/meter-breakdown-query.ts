@@ -1,6 +1,7 @@
-import { queryOptions } from '@tanstack/react-query'
+import { queryOptions, type QueryClient } from '@tanstack/react-query'
 
 import { usageInsightsKeys } from './keys'
+import { ensureMeterCatalog } from './meter-catalog-query'
 import { getMockMeterBreakdown } from './usage-insights.mock'
 import type { StudioError } from '@/lib/errors/studio-errors'
 
@@ -16,14 +17,17 @@ export type MeterBreakdownVariables = {
   limit?: number
 }
 
-async function getMeterBreakdown({
-  slug,
-  meter,
-  sku = null,
-  from,
-  to,
-  limit = METER_BREAKDOWN_PROJECT_LIMIT,
-}: MeterBreakdownVariables) {
+async function getMeterBreakdown(
+  client: QueryClient,
+  {
+    slug,
+    meter,
+    sku = null,
+    from,
+    to,
+    limit = METER_BREAKDOWN_PROJECT_LIMIT,
+  }: MeterBreakdownVariables
+) {
   if (!slug) throw new Error('slug is required')
   if (!meter) throw new Error('meter is required')
   if (!from || !to) throw new Error('from and to are required')
@@ -31,7 +35,7 @@ async function getMeterBreakdown({
   // TODO(usage-insights): call the usage API breakdown endpoint once it exists:
   //   GET /v1/organizations/{slug}/usage/meters/{meter}?sku&from&to&interval=day&group_by=project&limit
   // Org totals come from `usage_org_hourly` (cheap), the project split from `usage_hourly` (expensive).
-  return getMockMeterBreakdown({ meter, sku, from, to, limit })
+  return getMockMeterBreakdown(await ensureMeterCatalog(client), { meter, sku, from, to, limit })
 }
 
 export type MeterBreakdownData = Awaited<ReturnType<typeof getMeterBreakdown>>
@@ -47,7 +51,7 @@ export const meterBreakdownQueryOptions = ({
 }: MeterBreakdownVariables) =>
   queryOptions({
     queryKey: usageInsightsKeys.meterBreakdown(slug, { meter, sku, from, to, limit }),
-    queryFn: () => getMeterBreakdown({ slug, meter, sku, from, to, limit }),
+    queryFn: ({ client }) => getMeterBreakdown(client, { slug, meter, sku, from, to, limit }),
     enabled:
       typeof slug !== 'undefined' &&
       typeof meter !== 'undefined' &&

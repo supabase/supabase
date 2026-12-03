@@ -10,8 +10,8 @@
 //   3. Monthly active users (`gauge_last`), cumulative within each month.
 // Every other catalog meter gets generic records shaped by its kind.
 
-import { MOCK_METER_CATALOG } from './usage-insights.mock'
 import type {
+  MeterCatalog,
   UsageProject,
   UsageProjectsPage,
   UsageSeries,
@@ -138,8 +138,15 @@ function getProjectSize(project: UsageProject, idx: number) {
   return PROJECT_SIZES[project.name] ?? (idx % 9 === 0 ? 'small' : 'micro')
 }
 
-const getSizeLabel = (sku: string) =>
-  MOCK_METER_CATALOG.compute_hours.skus.find((entry) => entry.sku === sku)?.display_name ?? sku
+const SIZE_LABELS: Record<string, string> = {
+  micro: 'Micro',
+  small: 'Small',
+  medium: 'Medium',
+  large: 'Large',
+  xlarge: 'XLarge',
+}
+
+const getSizeLabel = (sku: string) => SIZE_LABELS[sku] ?? sku
 
 const MOCK_RESOURCES = new Map<string, UsageResource>()
 projectList.forEach((project, idx) => {
@@ -334,8 +341,12 @@ const GENERIC_SCALE: Record<string, number> = {
 }
 
 /** Records shaped by the meter's kind, for meters without dedicated mock data. */
-function* genericRecords(meter: string, range: Range): Generator<UsageHourlyRecord> {
-  const entry = MOCK_METER_CATALOG[meter]
+function* genericRecords(
+  catalog: MeterCatalog,
+  meter: string,
+  range: Range
+): Generator<UsageHourlyRecord> {
+  const entry = catalog[meter]
   const scale = GENERIC_SCALE[meter] ?? 1_000
   const isLevel = entry.kind === 'counter' && entry.display_aggregation === 'last'
   const projectCount = entry.addon ? 1 : GENERIC_PROJECTS.length
@@ -372,14 +383,15 @@ function* genericRecords(meter: string, range: Range): Generator<UsageHourlyReco
   }
 }
 
-function* mockRecords({ from, to, meters }: Range & { meters: string[] }) {
-  for (const meter of meters) {
-    if (!MOCK_METER_CATALOG[meter]) continue
-    if (meter === 'egress') yield* egressRecords({ from, to })
-    else if (meter.endsWith('compute_hours')) yield* computeRecords(meter, { from, to })
-    else yield* genericRecords(meter, { from, to })
+const mockRecords = (catalog: MeterCatalog) =>
+  function* ({ from, to, meters }: Range & { meters: string[] }) {
+    for (const meter of meters) {
+      if (!catalog[meter]) continue
+      if (meter === 'egress') yield* egressRecords({ from, to })
+      else if (meter.endsWith('compute_hours')) yield* computeRecords(meter, { from, to })
+      else yield* genericRecords(catalog, meter, { from, to })
+    }
   }
-}
 
 // ---------------------------------------------------------------------------
 // Handlers
@@ -387,14 +399,17 @@ function* mockRecords({ from, to, meters }: Range & { meters: string[] }) {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-export async function getMockUsageSeries(request: UsageSeriesRequest): Promise<UsageSeries> {
+export async function getMockUsageSeries(
+  catalog: MeterCatalog,
+  request: UsageSeriesRequest
+): Promise<UsageSeries> {
   await wait(400)
   return buildUsageSeries(request, {
-    catalog: MOCK_METER_CATALOG,
+    catalog,
     data_through: MOCK_USAGE_DATA_THROUGH,
     projects: MOCK_PROJECTS,
     resources: MOCK_RESOURCES,
-    records: mockRecords,
+    records: mockRecords(catalog),
   })
 }
 

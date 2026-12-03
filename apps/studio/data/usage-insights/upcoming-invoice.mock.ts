@@ -22,10 +22,10 @@ import {
   sumRanges,
   type ProjectedLine,
 } from './upcoming-invoice.projection'
-import { MOCK_METER_CATALOG as catalog } from './usage-insights.mock'
 import type {
   CreditLineItem,
   FixedLineItem,
+  MeterCatalog,
   ProjectedRange,
   UpcomingBreakdownValues,
   UpcomingInvoice,
@@ -376,7 +376,7 @@ const ACME_LINES: UpcomingLineSpec[] = [
 // ---------------------------------------------------------------------------
 
 /** Summed meters and distinct counts are given per day. The projection reads running totals. */
-function toDailyValues(spec: UpcomingLineSpec, days: CycleDay[]) {
+function toDailyValues(catalog: MeterCatalog, spec: UpcomingLineSpec, days: CycleDay[]) {
   const meter = catalog[spec.meter]
   const values = spec.values(days).slice(0, days.length)
   const isGivenAsIs =
@@ -392,7 +392,11 @@ interface MockLine {
   isCapped: boolean
 }
 
-function buildLines(hint: MockOrganizationHint, dataThrough: string): MockLine[] {
+function buildLines(
+  catalog: MeterCatalog,
+  hint: MockOrganizationHint,
+  dataThrough: string
+): MockLine[] {
   const days = getCycleDays(PERIOD, dataThrough)
   return ACME_LINES.map((spec) => {
     const isCapped = hint.isSpendCapEnabled && spec.pricing.mode === 'quota'
@@ -401,7 +405,7 @@ function buildLines(hint: MockOrganizationHint, dataThrough: string): MockLine[]
       pricing: spec.pricing,
       period: PERIOD,
       dataThrough,
-      daily: toDailyValues(spec, days),
+      daily: toDailyValues(catalog, spec, days),
       running: spec.running,
       isCapped,
     })
@@ -491,12 +495,13 @@ const CREDITS: CreditLineItem[] = [
 
 /** Builds the upcoming invoice as the endpoint would. Exported for tests. */
 export function buildMockUpcomingInvoice(
+  catalog: MeterCatalog,
   hint: MockOrganizationHint,
   { dataThrough = MOCK_USAGE_DATA_THROUGH }: { dataThrough?: string } = {}
 ): UpcomingInvoice {
   if (hint.planId === 'free') throw new Error('The Free plan has no usage charges')
 
-  const lines = buildLines(hint, dataThrough)
+  const lines = buildLines(catalog, hint, dataThrough)
   const fixed = getFixedLines(hint)
   const completeDays = getCycleDays(PERIOD, dataThrough).filter((day) => day.hours === 24).length
   const fixedTotal = sum(fixed.map((item) => item.amount))
@@ -542,10 +547,13 @@ const scale = (values: UpcomingBreakdownValues, share: number): UpcomingBreakdow
 
 /** Builds a line's breakdown as the endpoint would. Exported for tests. */
 export function buildMockUpcomingLineBreakdown(
+  catalog: MeterCatalog,
   hint: MockOrganizationHint,
   { lineId, limit }: { lineId: string; limit: number }
 ): UpcomingLineBreakdown {
-  const line = buildLines(hint, MOCK_USAGE_DATA_THROUGH).find(({ spec }) => spec.id === lineId)
+  const line = buildLines(catalog, hint, MOCK_USAGE_DATA_THROUGH).find(
+    ({ spec }) => spec.id === lineId
+  )
   if (!line) throw new Error(`No usage line ${lineId} on the upcoming invoice`)
 
   const { spec, projected } = line
@@ -584,15 +592,19 @@ export function buildMockUpcomingLineBreakdown(
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-export async function getMockUpcomingInvoice(hint: MockOrganizationHint): Promise<UpcomingInvoice> {
+export async function getMockUpcomingInvoice(
+  catalog: MeterCatalog,
+  hint: MockOrganizationHint
+): Promise<UpcomingInvoice> {
   await wait(300)
-  return buildMockUpcomingInvoice(hint)
+  return buildMockUpcomingInvoice(catalog, hint)
 }
 
 export async function getMockUpcomingLineBreakdown(
+  catalog: MeterCatalog,
   request: { lineId: string; limit: number },
   hint: MockOrganizationHint
 ): Promise<UpcomingLineBreakdown> {
   await wait(600)
-  return buildMockUpcomingLineBreakdown(hint, request)
+  return buildMockUpcomingLineBreakdown(catalog, hint, request)
 }

@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query'
+import { queryOptions, type QueryClient } from '@tanstack/react-query'
 
 import { usageInsightsKeys } from './keys'
 import { toMeterCatalog } from './meter-catalog.adapter'
@@ -21,3 +21,7 @@ export const meterCatalogQueryOptions = () =>
     // The catalog only changes with a new catalog version, so it doesn't change within a session.
     staleTime: Infinity,
   })
+
+/** The catalog the mocked usage handlers are built against, from the real endpoint. */
+export const ensureMeterCatalog = (client: QueryClient) =>
+  client.ensureQueryData(meterCatalogQueryOptions())
