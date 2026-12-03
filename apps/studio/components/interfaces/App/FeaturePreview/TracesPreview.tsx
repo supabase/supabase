@@ -20,7 +20,7 @@ export const TracesPreview = () => {
             <InlineLink href={`/project/${ref}/logs`}>Logs</InlineLink>
           </li>
           <li>Show each span's service, duration, and status, nested by parent</li>
-          <li>Show a span's attributes and events when you select it</li>
+          <li>Show a span's attributes when you select it</li>
         </ul>
         <p className="text-sm text-foreground-light">
           Traces are in alpha. A request only has a trace when its logs carry a trace ID, and a
