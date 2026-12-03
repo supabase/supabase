@@ -47,8 +47,20 @@ The following are example use cases for public buckets:
 
 Public buckets get a better cache hit rate than private buckets, because they're [cached differently](/docs/guides/storage/cdn/fundamentals#public-vs-private-buckets).
 
+### Control access to a public bucket
+
+Public URLs and [public image transformations](/docs/guides/storage/serving/image-transformations#get-a-public-url-for-a-transformed-image) skip RLS, so clients can fetch files by URL without any `SELECT` policy on `storage.objects`.
+
+A `SELECT` policy for the `anon`, `authenticated`, or `public` role that matches the whole bucket lets those clients list every object in it. For example, `using (bucket_id = 'avatars')` matches the whole bucket, and `using (true)` matches every bucket. Add such a policy only when clients must list files. Then scope it to listing and to the user's own objects with `storage.allow_only_operation()` or `storage.allow_any_operation()`. See [Storage helper functions](/docs/guides/storage/schema/helper-functions).
+
+Uploads, overwrites, moves, and deletes stay blocked until a policy on `storage.objects` allows them. Only requests that [bypass access controls](/docs/guides/storage/security/access-control#bypassing-access-controls) can write without a policy. Add `INSERT`, `UPDATE`, or `DELETE` policies only for the roles that need them. Scope each policy to the bucket, and ideally to the user's folder or `owner_id`. A policy that doesn't check `bucket_id` applies to every bucket. For scoped upload policies, see [Policy examples](/docs/guides/storage/security/access-control#policy-examples).
+
+To limit what clients can upload, set the bucket's file size limit and allowed MIME types. See [Restricting uploads](/docs/guides/storage/buckets/creating-buckets#restricting-uploads).
+
+The [Security Advisor](/docs/guides/observability/advisors?lint=0025_public_bucket_allows_listing) flags a public bucket with a `SELECT` policy that allows listing. The bucket's page in the Supabase Dashboard shows a warning and offers to remove the policy.
+
 ## Related resources
 
 - [Creating buckets](/docs/guides/storage/buckets/creating-buckets): create a bucket and set upload restrictions.
-- [Storage access control](/docs/guides/storage/security/access-control): write the RLS policies that private buckets use.
+- [Storage access control](/docs/guides/storage/security/access-control): write the RLS policies that control file operations in your buckets.
 - [Storage CDN](/docs/guides/storage/cdn/fundamentals): how public and private buckets are cached.
