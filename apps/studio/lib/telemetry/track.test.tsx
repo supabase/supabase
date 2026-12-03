@@ -623,7 +623,7 @@ describe('useTrack', () => {
       method: 'get',
       path: '/platform/projects/:ref',
       response: async () => {
-        await delay(50)
+        await delay('infinite')
         return HttpResponse.json<ProjectDetailResponse>(
           createProjectMock({ ref: 'proj-123', organization_id: 42 })
         )
@@ -675,14 +675,19 @@ describe('useTrack', () => {
   })
 
   it('attaches organization on cold project load while AuthProvider is still hydrating', async () => {
+    let resolveSession!: () => void
+    const sessionGate = new Promise<void>((resolve) => {
+      resolveSession = resolve
+    })
     const getSessionSpy = vi.spyOn(gotrueClient, 'getSession').mockImplementation(async () => {
-      await delay(30)
+      await sessionGate
       return {
         data: { session: createMockSession({ access_token: 'hydrated-token' }) },
         error: null,
       }
     })
     onTestFinished(() => {
+      resolveSession()
       getSessionSpy.mockRestore()
     })
 
@@ -717,6 +722,9 @@ describe('useTrack', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Track' }))
     })
+    expect(telemetryRequests).toEqual([])
+
+    resolveSession()
 
     await waitFor(() => expect(telemetryRequests).toHaveLength(1))
     expect(telemetryRequests[0].groups).toEqual({
