@@ -90,7 +90,7 @@ If you plan on solely using Drizzle instead of the Supabase Data API (PostgREST)
       connectionString = url.href
     }
 
-    // Disable prepared statements, which the shared pooler doesn't support in transaction mode
+    // Disable prepared statements, which the transaction pooler doesn't support
     export const client = postgres(connectionString, { prepare: false })
     export const db = drizzle(client)
     ```
