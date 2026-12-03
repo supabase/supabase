@@ -1,14 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import {
-  Badge,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-  Button,
-} from 'ui'
-import { PageBreadcrumbs, PageBreadcrumbsActions } from 'ui-patterns/PageBreadcrumbs'
+import { Button } from 'ui'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import { GenericSkeletonLoader, ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
@@ -21,12 +12,11 @@ import { UsageSummaryFilters } from './UsageSummaryFilters'
 import { UsageSummaryHeader } from './UsageSummaryHeader'
 import { useUsageSummaryParams } from './useUsageSummaryParams'
 import { AlertError } from '@/components/ui/AlertError'
-import { DynamicLink } from '@/components/ui/DynamicLink'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { fairUseStatusQueryOptions } from '@/data/usage-insights/fair-use-status-query'
 import { meterCatalogQueryOptions } from '@/data/usage-insights/meter-catalog-query'
 import { usageCyclesQueryOptions } from '@/data/usage-insights/usage-cycles-query'
-import type { MeterCatalog, UsageSummary } from '@/data/usage-insights/usage-insights.types'
+import type { MeterCatalog } from '@/data/usage-insights/usage-insights.types'
 import { usageSummaryQueryOptions } from '@/data/usage-insights/usage-summary-query'
 import type { MockOrganizationHint } from '@/data/usage-insights/usage-summary.mock'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
@@ -38,42 +28,6 @@ const FREE_SUBTITLE =
   'Free plan includes a fixed amount of each resource per cycle. There are no usage charges.'
 
 const CONTAINER_CLASSNAME = 'flex flex-col gap-6 py-8'
-
-interface UsageSummaryBreadcrumbsProps {
-  slug: string
-  summary?: UsageSummary
-}
-
-const UsageSummaryBreadcrumbs = ({ slug, summary }: UsageSummaryBreadcrumbsProps) => {
-  const { data: organization } = useSelectedOrganizationQuery()
-  return (
-    <PageBreadcrumbs
-      actions={
-        summary && (
-          <PageBreadcrumbsActions>
-            <FreshnessIndicator
-              dataThrough={summary.data_through}
-              cadence={summary.update_cadence}
-            />
-          </PageBreadcrumbsActions>
-        )
-      }
-    >
-      <BreadcrumbList>
-        <BreadcrumbItem className="flex items-center gap-2">
-          <BreadcrumbLink asChild>
-            <DynamicLink href={`/org/${slug}`}>{organization?.name ?? slug}</DynamicLink>
-          </BreadcrumbLink>
-          {organization && <Badge variant="success">{organization.plan.name}</Badge>}
-        </BreadcrumbItem>
-        <BreadcrumbSeparator />
-        <BreadcrumbItem>
-          <BreadcrumbPage>Usage</BreadcrumbPage>
-        </BreadcrumbItem>
-      </BreadcrumbList>
-    </PageBreadcrumbs>
-  )
-}
 
 interface UsageSummaryPageProps {
   slug: string
@@ -108,7 +62,6 @@ export const UsageSummaryPage = ({ slug }: UsageSummaryPageProps) => {
 
   return (
     <>
-      <UsageSummaryBreadcrumbs slug={slug} />
       <PageContainer size="large" className={CONTAINER_CLASSNAME}>
         {isPermissionsLoaded && !canReadUsage && (
           <NoPermission resourceText="view this organization's usage" />
@@ -163,9 +116,16 @@ const UsageSummaryContent = ({
 
   return (
     <>
-      <UsageSummaryBreadcrumbs slug={slug} summary={summary} />
       <PageContainer size="large" className={CONTAINER_CLASSNAME}>
         <UsageSummaryHeader
+          freshness={
+            summary && (
+              <FreshnessIndicator
+                dataThrough={summary.data_through}
+                cadence={summary.update_cadence}
+              />
+            )
+          }
           subtitle={isFree ? FREE_SUBTITLE : undefined}
           aside={
             !isFree &&
