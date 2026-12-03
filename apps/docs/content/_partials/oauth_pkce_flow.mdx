@@ -155,7 +155,7 @@ export const GET = async (event) => {
   // Keep "next" only when it points to this site
   const target = URL.parse(url.searchParams.get('next') ?? '/', url.origin)
   const next =
-    target?.origin === url.origin && !target.pathname.startsWith('//')
+    target?.host === url.host && !target.pathname.startsWith('//')
       ? `${target.pathname}${target.search}${target.hash}`
       : '/'
 
@@ -187,7 +187,7 @@ export const GET: APIRoute = async ({ request, cookies, redirect }) => {
   // Keep "next" only when it points to this site
   const target = URL.parse(requestUrl.searchParams.get('next') || '/', requestUrl.origin)
   const next =
-    target?.origin === requestUrl.origin && !target.pathname.startsWith('//')
+    target?.host === requestUrl.host && !target.pathname.startsWith('//')
       ? `${target.pathname}${target.search}${target.hash}`
       : '/'
 
@@ -237,7 +237,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   // Keep "next" only when it points to this site
   const target = URL.parse(requestUrl.searchParams.get('next') || '/', requestUrl.origin)
   const next =
-    target?.origin === requestUrl.origin && !target.pathname.startsWith('//')
+    target?.host === requestUrl.host && !target.pathname.startsWith('//')
       ? `${target.pathname}${target.search}${target.hash}`
       : '/'
   const responseHeaders = new Headers()
@@ -284,9 +284,9 @@ app.get("/auth/callback", async function (req, res) {
   const code = req.query.code
   // Keep "next" only when it points to this site
   const site = URL.parse(`${req.protocol}://${req.get("host")}`)
-  const target = site && URL.parse(req.query.next ?? "/", site)
+  const target = site && URL.parse(typeof req.query.next === "string" ? req.query.next : "/", site)
   const next =
-    target && target.origin === site.origin && !target.pathname.startsWith("//")
+    target && target.host === site.host && !target.pathname.startsWith("//")
       ? `${target.pathname}${target.search}${target.hash}`
       : "/"
 
