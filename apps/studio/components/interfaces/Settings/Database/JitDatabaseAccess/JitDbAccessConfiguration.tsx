@@ -294,25 +294,27 @@ export const JitDbAccessConfiguration = () => {
     jitDbAccessConfiguration?.state !== 'unavailable' &&
     !jitDbAccessConfiguration.appliedSuccessfully
 
-  const projectReference = ref ? (
-    <>
-      This project <code>{ref}</code>
-    </>
-  ) : (
-    'This project'
-  )
-  const unavailableTitle =
-    unavailableReason === 'postgres_upgrade_required'
-      ? 'Postgres upgrade required'
-      : unavailableReason === 'ssl_enforcement_required'
-        ? 'SSL enforcement required'
-        : 'Database token access unavailable'
-  const unavailableDescription =
-    unavailableReason === 'postgres_upgrade_required'
-      ? 'must be upgraded to Postgres 17 or later before database token access can be enabled.'
-      : unavailableReason === 'ssl_enforcement_required'
-        ? 'must have SSL enforcement enabled before database token access can be enabled.'
-        : 'This feature is currently unavailable for this project. Contact support if you need help enabling it.'
+  const getUnavailableNotice = () => {
+    if (unavailableReason === 'postgres_upgrade_required') {
+      return {
+        title: 'Postgres upgrade required',
+        description: 'Upgrade to Postgres 17 or later to use token access.',
+      }
+    }
+    if (unavailableReason === 'ssl_enforcement_required') {
+      return {
+        title: 'SSL enforcement required',
+        description:
+          'Token access requires SSL enforcement so that database connections are encrypted.',
+      }
+    }
+    return {
+      title: 'Database token access unavailable',
+      description:
+        'This feature is currently unavailable for this project. Contact support if you need help enabling it.',
+    }
+  }
+  const unavailableNotice = getUnavailableNotice()
 
   useEffect(() => {
     if (!isLoadingConfiguration && jitDbAccessConfiguration) {
@@ -411,6 +413,52 @@ export const JitDbAccessConfiguration = () => {
               error={appsError}
             />
           )}
+          {!parentProjectRef && !isErrorJitDbAccessConfiguration && isJitDbAccessUnavailable && (
+            <Admonition
+              type="note"
+              layout="responsive"
+              title={unavailableNotice.title}
+              description={unavailableNotice.description}
+              className="mb-0 rounded-none border-x-0 border-b-0"
+              actions={
+                unavailableReason === 'postgres_upgrade_required' && ref ? (
+                  <Button asChild>
+                    <DynamicLink href={getServiceVersionsPath(ref)}>Upgrade Postgres</DynamicLink>
+                  </Button>
+                ) : unavailableReason === 'ssl_enforcement_required' && ref ? (
+                  <SSLEnforcementConfirmDialog
+                    isSubmitting={isEnablingSSLEnforcement}
+                    onConfirm={handleEnableSSLEnforcement}
+                  >
+                    <ButtonTooltip
+                      disabled={!canUpdateSSLEnforcement}
+                      loading={isEnablingSSLEnforcement}
+                      tooltip={{
+                        content: {
+                          side: 'bottom',
+                          text: 'You need additional permissions to enable SSL enforcement',
+                        },
+                      }}
+                    >
+                      Enable SSL enforcement
+                    </ButtonTooltip>
+                  </SSLEnforcementConfirmDialog>
+                ) : (
+                  <Button asChild>
+                    <SupportLink
+                      queryParams={{
+                        category: SupportCategories.PROBLEM,
+                        projectRef: ref,
+                        subject: unavailableNotice.title,
+                      }}
+                    >
+                      Contact support
+                    </SupportLink>
+                  </Button>
+                )
+              }
+            />
+          )}
         </Card>
 
         {parentProjectRef && (
@@ -436,61 +484,6 @@ export const JitDbAccessConfiguration = () => {
             subject="Failed to load database token access"
             error={jitDbAccessConfigurationError as { message: string } | null}
             showInstructions={false}
-          />
-        )}
-
-        {!parentProjectRef && !isErrorJitDbAccessConfiguration && isJitDbAccessUnavailable && (
-          <Admonition
-            type="note"
-            layout="responsive"
-            title={unavailableTitle}
-            description={
-              unavailableReason === 'postgres_upgrade_required' ||
-              unavailableReason === 'ssl_enforcement_required' ? (
-                <>
-                  {projectReference} {unavailableDescription}
-                </>
-              ) : (
-                unavailableDescription
-              )
-            }
-            actions={
-              unavailableReason === 'postgres_upgrade_required' && ref ? (
-                <Button asChild>
-                  <DynamicLink href={getServiceVersionsPath(ref)}>Upgrade Postgres</DynamicLink>
-                </Button>
-              ) : unavailableReason === 'ssl_enforcement_required' && ref ? (
-                <SSLEnforcementConfirmDialog
-                  isSubmitting={isEnablingSSLEnforcement}
-                  onConfirm={handleEnableSSLEnforcement}
-                >
-                  <ButtonTooltip
-                    disabled={!canUpdateSSLEnforcement}
-                    loading={isEnablingSSLEnforcement}
-                    tooltip={{
-                      content: {
-                        side: 'bottom',
-                        text: 'You need additional permissions to enable SSL enforcement',
-                      },
-                    }}
-                  >
-                    Enable SSL enforcement
-                  </ButtonTooltip>
-                </SSLEnforcementConfirmDialog>
-              ) : (
-                <Button asChild>
-                  <SupportLink
-                    queryParams={{
-                      category: SupportCategories.PROBLEM,
-                      projectRef: ref,
-                      subject: unavailableTitle,
-                    }}
-                  >
-                    Contact support
-                  </SupportLink>
-                </Button>
-              )
-            }
           />
         )}
       </div>
