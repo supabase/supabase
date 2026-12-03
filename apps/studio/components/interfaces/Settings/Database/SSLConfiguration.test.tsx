@@ -163,7 +163,7 @@ describe('SSLConfiguration', () => {
     }
   )
 
-  it('shows only the dependency note while token access locks SSL enforcement', async () => {
+  it('explains the locked switch in a keyboard-accessible tooltip while preserving the SSL warning', async () => {
     mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
     mockSSLEnforcement({ appliedSuccessfully: false, currentConfig: { database: true } })
     addAPIMock({
@@ -176,22 +176,22 @@ describe('SSLConfiguration', () => {
         }),
     })
 
-    customRender(
-      <>
-        <SSLConfiguration />
-        <div id="jit-db-access-configuration" />
-      </>
-    )
+    customRender(<SSLConfiguration />)
 
     const sslSwitch = await screen.findByRole('switch')
     await waitFor(() => expect(sslSwitch).toBeDisabled())
     expect(sslSwitch).toBeChecked()
-    expect(screen.getByText('SSL enforcement is required while token access is on')).toBeVisible()
-    expect(screen.getByRole('link', { name: 'token access' })).toHaveAttribute(
-      'href',
-      '#jit-db-access-configuration'
+    expect(
+      screen.queryByText('SSL enforcement is required while token access is on')
+    ).not.toBeInTheDocument()
+    expect(screen.getByText('SSL settings could not be applied')).toBeVisible()
+    const switchWrapper = sslSwitch.parentElement
+    if (!switchWrapper) throw new Error('Expected the disabled switch to have a focusable wrapper')
+    expect(switchWrapper).toHaveAttribute('tabindex', '0')
+    fireEvent.focus(switchWrapper)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Turn off database token access above before turning off SSL enforcement.'
     )
-    expect(screen.queryByText('SSL settings could not be applied')).not.toBeInTheDocument()
     await userEvent.click(sslSwitch)
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })

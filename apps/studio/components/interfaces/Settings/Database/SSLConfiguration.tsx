@@ -98,6 +98,9 @@ export const SSLConfiguration = () => {
       'You need additional permissions to update SSL enforcement for your project'
   } else if (!hasAccessToSSLEnforcement) {
     switchTooltipMessage = 'Your project does not have access to SSL enforcement'
+  } else if (isTemporaryAccessEnabled) {
+    switchTooltipMessage =
+      'Turn off database token access above before turning off SSL enforcement.'
   }
 
   let loadingAnnouncement = ''
@@ -193,24 +196,7 @@ export const SSLConfiguration = () => {
                 onConfirm={() => setSSLEnforcement(true)}
               />
             </FormLayout>
-            {isTemporaryAccessEnabled && !isHighAvailability && (
-              <Admonition
-                type="note"
-                layout="horizontal"
-                title="SSL enforcement is required while token access is on"
-                description={
-                  <>
-                    Turn off{' '}
-                    <a href="#jit-db-access-configuration" className={InlineLinkClassName}>
-                      token access
-                    </a>{' '}
-                    before turning off SSL enforcement.
-                  </>
-                }
-              />
-            )}
             {isSSLEnforcementSuccess &&
-              !isTemporaryAccessEnabled &&
               hasAccessToSSLEnforcement &&
               !sslEnforcementConfiguration.appliedSuccessfully && (
                 <Admonition
