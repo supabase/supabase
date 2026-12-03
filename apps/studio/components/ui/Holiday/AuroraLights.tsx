@@ -16,7 +16,7 @@ const FRAME_INTERVAL_MS = 1000 / TARGET_FPS
  * Ambient, behind a working dashboard: strong enough to notice, weak enough
  * that the page header stays comfortably readable over it.
  */
-const DARK_OPACITY = 0.88
+const DARK_OPACITY = 0.8
 const LIGHT_OPACITY = 0.5
 
 function compileShader(

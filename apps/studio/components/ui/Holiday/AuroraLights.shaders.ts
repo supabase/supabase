@@ -53,7 +53,9 @@ float fbm1(float x) {
   float value = 0.0;
   float amplitude = 0.5;
 
-  for (int i = 0; i < 4; i++) {
+  // Three octaves, not four: the finest one is what made the rays look etched
+  // rather than glowing.
+  for (int i = 0; i < 3; i++) {
     value += amplitude * noise1(x);
     x *= 2.07;
     amplitude *= 0.5;
@@ -109,6 +111,20 @@ float flicker(float x, float rate, float seed) {
   float b = noise1(x + (cycle + 1.0) * 13.1 + seed);
 
   return mix(a, b, smoothstep(0.0, 1.0, fract(phase)));
+}
+
+/**
+ * Ever-changing cloud for the body of each band: the chunk field, sampled
+ * through a slowly drifting warp, so shapes stretch, merge and split instead
+ * of only fading between two fixed patterns.
+ */
+float cloudField(vec2 p, float seed) {
+  vec2 warp = vec2(
+    valueNoise2(p * 0.55 + vec2(uTime * 0.045, seed)),
+    valueNoise2(p * 0.55 + vec2(seed + 3.7, -uTime * 0.038))
+  );
+
+  return chunks(p + (warp - 0.5) * 1.8, 0.085, seed);
 }
 
 /** Green at the footprint, through blue and purple, to lilac at the tips. */
@@ -169,33 +185,44 @@ float curtain(
   // The lower edge is the sheet's sharpest feature, but a hard cut makes a
   // fainter curtain behind look like a dark hill cut out of the sky. Let a
   // little glow leak below it instead.
-  float lower = exp(min(height, 0.0) / 0.04);
+  float lower = exp(min(height, 0.0) / 0.065);
 
   // Rays only rise, fading with height.
   float upper = exp(-max(height, 0.0) / localReach);
 
   // Vertical rays: noise across x only, so every column is a streak. The whole
   // field drifts slowly sideways, and each ray fades in and out on its own.
-  float drifted = x + uTime * 0.0045;
+  // Two flickers at unrelated rates and scales multiplied together give each
+  // ray an irregular rhythm rather than one shared pulse.
+  float drifted = x + uTime * 0.006;
   float rays = fbm1(drifted * rayScale + seed);
-  rays *= 0.35 + 0.95 * flicker(drifted * rayScale * 2.2, 0.11, seed + 5.0);
+  float flickerA = flicker(drifted * rayScale * 1.7, 0.2, seed + 5.0);
+  float flickerB = flicker(drifted * rayScale * 0.9 + 41.0, 0.33, seed + 11.0);
+  rays *= 0.3 + 1.05 * flickerA * (0.45 + 0.75 * flickerB);
 
   // Near the footprint a curtain is a continuous luminous sheet that the rays
   // only modulate — letting a ray drop to nothing there punches dark columns
   // through it. Higher up the sheet thins out and the rays separate into
   // distinct brushes.
   float continuous = 0.55 + 1.3 * rays;
-  float brushes = pow(rays, 1.4) * 2.9;
+  float brushes = pow(rays, 1.15) * 2.5;
   float sheet = mix(continuous, brushes, smoothstep(0.08, 0.55, rise));
 
-  // Break the sheet into cloudy chunks that form and dissolve. Measured from
-  // the footprint, so they ride the curtain as it waves. Never down to zero —
-  // a fully dark chunk punches a hole that reads as a cut-out again.
-  float cloud = chunks(vec2(x * 10.0 + seed, height * 7.0), 0.07, seed);
-  sheet *= 0.3 + 1.0 * smoothstep(0.22, 0.78, cloud);
+  // Break the sheet into cloud that keeps forming and dissolving. Measured from
+  // the footprint, so it rides the curtain as it waves. Never down to zero — a
+  // fully dark patch punches a hole that reads as a cut-out again.
+  float cloud = cloudField(vec2(x * 8.0 + seed, height * 5.5), seed);
+  float cloudy = smoothstep(0.12, 0.88, cloud);
 
-  // The bright lower edge of the sheet.
-  float edge = exp(-max(height, 0.0) / (localReach * 0.2)) * 0.45;
+  // Cloud shapes the base; higher up it gives way to the rays. The warp that
+  // keeps the cloud organic also slants it, and a slanted blob among the
+  // brushes reads as a stray diagonal streak.
+  float cloudInfluence = 1.0 - 0.6 * smoothstep(0.2, 0.7, rise);
+  sheet *= mix(1.0, 0.3 + 1.0 * cloudy, cloudInfluence);
+
+  // The bright base of the sheet, made of the same cloud, so it swells and
+  // thins along its length instead of running as one continuous line.
+  float edge = exp(-max(height, 0.0) / (localReach * 0.26)) * 0.5 * (0.15 + 1.1 * cloudy);
 
   // Where the footprint turns steeply the sheet is seen edge-on, so it looks
   // denser: real curtains show bright vertical folds there.
@@ -228,18 +255,18 @@ void main() {
   // A main curtain and a second running in counter-phase, so their footprints
   // weave around each other, plus a mirrored pair of smaller curtains on either
   // side — vaguely symmetrical, never exactly.
-  float a = curtain(x, y, 0.26, 0.13, 7.0, 0.0, 0.62, 34.0, 0.0, riseA) *
+  float a = curtain(x, y, 0.26, 0.13, 7.0, 0.0, 0.62, 26.0, 0.0, riseA) *
     span(x, 0.5, 0.62) * pulse(1.3);
 
-  float b = curtain(x, y, 0.31, 0.11, 7.0, 3.14159, 0.5, 46.0, 17.0, riseB) *
+  float b = curtain(x, y, 0.31, 0.11, 7.0, 3.14159, 0.5, 34.0, 17.0, riseB) *
     span(x, 0.5, 0.5) * pulse(9.1) * 0.85;
 
-  float c = curtain(x, y, 0.38, 0.09, 11.0, 1.2, 0.38, 52.0, 31.0, riseC) *
+  float c = curtain(x, y, 0.38, 0.09, 11.0, 1.2, 0.38, 40.0, 31.0, riseC) *
     span(x, 0.2, 0.3) * pulse(23.7) * 0.6;
 
   // Mirror of c across the middle, with its own rays.
   float mirrored = 1.0 - x;
-  float d = curtain(mirrored, y, 0.38, 0.09, 11.0, 1.2, 0.38, 52.0, 44.0, riseD) *
+  float d = curtain(mirrored, y, 0.38, 0.09, 11.0, 1.2, 0.38, 40.0, 44.0, riseD) *
     span(mirrored, 0.2, 0.3) * pulse(37.9) * 0.6;
 
   float weight = a + b + c + d;
@@ -252,7 +279,7 @@ void main() {
   // Emission adds like light, so saturate softly. A hard clamp makes overlaps
   // jump to fully opaque while a lone, fainter curtain sits at half strength,
   // and the step between them at a footprint reads as a dark hill.
-  float intensity = 1.0 - exp(-weight * 1.5);
+  float intensity = 1.0 - exp(-weight * 1.35);
 
   // Fade towards the top edge, so nothing butts against the nav, and keep the
   // bottom of the canvas clear so there is no seam where it ends.
