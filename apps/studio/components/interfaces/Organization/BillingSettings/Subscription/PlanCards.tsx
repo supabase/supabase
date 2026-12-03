@@ -1,4 +1,4 @@
-import { useRouter } from 'next/router'
+import { useParams } from 'common'
 import { plans as subscriptionsPlans } from 'shared-data/plans'
 
 import { AwsMarketplacePurchaseCallout } from './AwsMarketplacePurchaseCallout'
@@ -20,7 +20,6 @@ export interface PlanCardsProps {
   hasOrioleProjects: boolean
   selectedOrganization: Organization | undefined
   showAwsMarketplacePurchase?: boolean
-  isPlanUpdateRedesignEnabled: boolean
   onSelectTier: (tier: 'tier_free' | 'tier_pro' | 'tier_team') => void
 }
 
@@ -34,10 +33,9 @@ export function PlanCards({
   hasOrioleProjects,
   selectedOrganization,
   showAwsMarketplacePurchase = false,
-  isPlanUpdateRedesignEnabled,
   onSelectTier,
 }: PlanCardsProps) {
-  const router = useRouter()
+  const { source } = useParams()
   const track = useTrack()
 
   const currentPlanIndex = subscriptionsPlans.findIndex(
@@ -54,9 +52,6 @@ export function PlanCards({
         const isCurrentPlan = index === currentPlanIndex
         const liftedSide = getLiftedSide({ index, liftedIndex: currentPlanIndex })
 
-        const source = Array.isArray(router.query.source)
-          ? router.query.source[0]
-          : router.query.source
         const shouldHighlight = source === 'log-drains-empty-state' && plan.id === 'tier_pro'
 
         if (plan.id === 'tier_enterprise') {
@@ -66,7 +61,6 @@ export function PlanCards({
               plan={plan}
               isCurrentPlan={isCurrentPlan}
               liftedSide={liftedSide}
-              isPlanUpdateRedesignEnabled={isPlanUpdateRedesignEnabled}
               origin={source}
             />
           )
@@ -92,7 +86,6 @@ export function PlanCards({
               track('studio_pricing_plan_cta_clicked', {
                 selectedPlan: plan.name,
                 currentPlan: currentSubscriptionPlanName,
-                planUpdateRedesignEnabled: isPlanUpdateRedesignEnabled,
                 origin: source,
               })
             }

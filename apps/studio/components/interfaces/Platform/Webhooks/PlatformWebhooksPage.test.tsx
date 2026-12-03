@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { operations } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
@@ -215,6 +215,93 @@ describe('PlatformWebhooksPage (project scope)', () => {
     expect(requests[0].body.data.attributes).not.toHaveProperty('signing_secret')
     expect(requests[0].body.data.attributes.url).toBe(updatedUrl)
     await waitFor(() => expect(screen.getAllByText(updatedUrl).length).toBeGreaterThan(0))
+  })
+
+  describe('editing the subscribed events', () => {
+    // The event groups are accordions, and jsdom does not finish their open animation. Their
+    // contents then count as hidden, so the checkbox has no accessible name to search by. It is
+    // found through its label instead. The page behind the sheet also shows the event types in
+    // `code` elements, so only the one inside a label is used.
+    const findEventTypeCheckbox = async (eventType: string) => {
+      const codes = await screen.findAllByText(eventType, { selector: 'code' })
+      const label = codes.map((code) => code.closest('label')).find((found) => found !== null)
+      if (!label) throw new Error(`No checkbox label found for ${eventType}`)
+      // Radix renders a button and a hidden native input that mirrors it, and the button is the one
+      // the user clicks
+      const checkbox = within(label)
+        .getAllByRole('checkbox', { hidden: true })
+        .find((element) => element.tagName === 'BUTTON')
+      if (!checkbox) throw new Error(`No checkbox button found for ${eventType}`)
+      return checkbox
+    }
+
+    // The panel is kept in the URL, and the test adapter forgets URL changes on re-render unless it
+    // has memory. Without it the sheet would close as soon as the save starts re-rendering the page.
+    const renderEditablePage = () =>
+      customRender(<PlatformWebhooksPage scope="project" endpointId={ENDPOINT_ID} />, {
+        nuqs: { hasMemory: true },
+      })
+
+    // The save request is held open, so the sheet can be inspected while the save is in progress.
+    const mockHeldUpdate = (subscribedTo: Array<{ type: string }>) => {
+      const attributes = {
+        ...ENDPOINT_ATTRIBUTES,
+        event_types: subscribedTo,
+      } as EndpointResource['attributes']
+      mockEndpointsList([{ id: ENDPOINT_ID, type: 'endpoint', attributes }])
+      mockDeliveriesList([])
+
+      let releaseUpdate: () => void = () => {}
+      const updateHeld = new Promise<void>((resolve) => {
+        releaseUpdate = resolve
+      })
+      const updateRequests: unknown[] = []
+      addAPIMock({
+        method: 'patch',
+        path: '/v2/projects/:ref/webhooks/endpoints/:id',
+        response: async ({ request }) => {
+          updateRequests.push(await request.json())
+          await updateHeld
+          return HttpResponse.json<EndpointUpdateResponse>({
+            data: { id: ENDPOINT_ID, type: 'endpoint', attributes },
+          })
+        },
+      })
+
+      return { updateRequests, releaseUpdate }
+    }
+
+    test('keeps the events the user unchecked while the save is in progress', async () => {
+      const { updateRequests, releaseUpdate } = mockHeldUpdate([{ type: '*' }])
+      renderEditablePage()
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+      await userEvent.click(await findEventTypeCheckbox('v1.project.paused'))
+      expect(await findEventTypeCheckbox('v1.project.paused')).not.toBeChecked()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+      await waitFor(() => expect(updateRequests).toHaveLength(1))
+
+      expect(await findEventTypeCheckbox('v1.project.paused')).not.toBeChecked()
+      expect(await findEventTypeCheckbox('v1.project.created')).toBeChecked()
+      releaseUpdate()
+    })
+
+    test('keeps the events the user added while the save is in progress', async () => {
+      const { updateRequests, releaseUpdate } = mockHeldUpdate([{ type: 'v1.project.paused' }])
+      renderEditablePage()
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+      await userEvent.click(await findEventTypeCheckbox('v1.project.created'))
+      expect(await findEventTypeCheckbox('v1.project.created')).toBeChecked()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+      await waitFor(() => expect(updateRequests).toHaveLength(1))
+
+      expect(await findEventTypeCheckbox('v1.project.created')).toBeChecked()
+      expect(await findEventTypeCheckbox('v1.project.paused')).toBeChecked()
+      releaseUpdate()
+    })
   })
 
   test('deletes an endpoint after confirmation', async () => {
