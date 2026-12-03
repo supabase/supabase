@@ -1,5 +1,6 @@
 import { OAuthScope } from '@supabase/shared-types/out/constants'
 import { useId, type Dispatch, type SetStateAction } from 'react'
+import { cn } from 'ui'
 
 import { isDatabaseManagementReadRequired } from '../OAuthApps.utils'
 import { AccessLevelDropdown, type AccessLevel } from './AccessLevelDropdown'
@@ -73,11 +74,13 @@ export function DirectDatabaseAccess({
           onChange={handleAccessChange}
         />
       </div>
-      {hasScopeError && (
-        <p id={errorId} role="alert" className="text-sm text-destructive sm:col-span-2">
-          Direct database access requires Database management read access.
-        </p>
-      )}
+      <p
+        id={errorId}
+        role="alert"
+        className={cn('text-sm text-destructive sm:col-span-2', !hasScopeError && 'sr-only')}
+      >
+        {hasScopeError && 'Direct database access requires Database management read access.'}
+      </p>
     </div>
   )
 }

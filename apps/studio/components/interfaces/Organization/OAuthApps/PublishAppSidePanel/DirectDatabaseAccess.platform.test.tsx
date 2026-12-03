@@ -116,18 +116,21 @@ describe('Direct database access in OAuth app settings', () => {
   test('requires database management read access without changing either permission automatically', async () => {
     await renderApp({ app: savedApp, isTrustedPartner: true })
     const confirm = screen.getByRole('button', { name: 'Confirm' })
+    const error = screen.getByRole('alert')
+    expect(error).toBeEmptyDOMElement()
 
     await chooseAccess('Database management', 'Write')
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Direct database access requires Database management read access.'
     )
+    expect(screen.getByRole('alert')).toBe(error)
     expect(confirm).toBeDisabled()
     expect(screen.getByRole('combobox', { name: 'Direct database access' })).toHaveTextContent(
       'Read only'
     )
 
     await chooseAccess('Database management', 'Read and write')
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(error).toBeEmptyDOMElement()
     expect(confirm).toBeEnabled()
 
     await chooseAccess('Direct database access', 'No access')
@@ -142,7 +145,7 @@ describe('Direct database access in OAuth app settings', () => {
     )
 
     await chooseAccess('Direct database access', 'No access')
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(error).toBeEmptyDOMElement()
     expect(confirm).toBeEnabled()
   })
 
