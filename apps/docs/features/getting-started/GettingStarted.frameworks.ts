@@ -9,7 +9,6 @@ interface Framework {
   hasLightIcon?: boolean
   sdk: SdkId
   install?: string
-  isCommunity?: boolean
 }
 
 interface FrameworkGroup {
@@ -21,11 +20,11 @@ interface FrameworkGroup {
 type SdkId = 'js' | 'dart' | 'swift' | 'kotlin' | 'python' | 'postgres'
 
 // SDKs without an install command defer to the framework quickstart
-const SDKS: Record<SdkId, { install?: string; isCommunity?: boolean }> = {
+const SDKS: Record<SdkId, { install?: string }> = {
   js: { install: 'npm install @supabase/supabase-js' },
   dart: { install: 'flutter pub add supabase_flutter' },
   swift: {},
-  kotlin: { isCommunity: true },
+  kotlin: {},
   python: { install: 'pip install supabase' },
   postgres: {},
 }
@@ -69,7 +68,6 @@ export const FRAMEWORKS: Framework[] = frameworks
       install: TEMPLATE_SLUGS.includes(slug)
         ? undefined
         : (INSTALL_OVERRIDES[slug] ?? SDKS[sdk].install),
-      isCommunity: SDKS[sdk].isCommunity,
     }
   })
 

@@ -118,14 +118,7 @@
       "hooks/misc/useSchemaQueryState.ts": 1,
       "hooks/misc/useUpgradePrompt.tsx": 1,
       "lib/telemetry/track.ts": 1,
-      "pages/forgot-password-mfa.tsx": 1,
-      "pages/logout.tsx": 1,
       "routes/project/$ref/database/policies.tsx": 2,
-      "pages/project/[ref]/editor/[id].tsx": 1,
-      "pages/project/[ref]/integrations/[id]/index.tsx": 1,
-      "pages/project/[ref]/settings/jwt/legacy.tsx": 1,
-      "pages/project/[ref]/sql/examples.tsx": 1,
-      "pages/project/[ref]/sql/templates.tsx": 1,
       "routes/_app/new/index.tsx": 1,
       "state/role-impersonation-state.tsx": 1,
       "state/sidebar-manager-state.tsx": 1,
@@ -476,18 +469,6 @@
       "lib/profile.tsx": 1,
       "lib/role-impersonation.ts": 1,
       "lib/telemetry/track.ts": 1,
-      "pages/_app.tsx": 1,
-      "pages/api/ai/feedback/rate.ts": 2,
-      "pages/api/check-cname.ts": 1,
-      "pages/api/edge-functions/test.ts": 1,
-      "pages/api/platform/auth/[ref]/users/[id]/factors.ts": 1,
-      "pages/api/platform/database/[ref]/pooling.ts": 1,
-      "pages/api/platform/integrations/github/authorization.ts": 1,
-      "pages/api/platform/projects/[ref]/analytics/log-drains.ts": 1,
-      "pages/api/platform/projects/[ref]/content/count.ts": 1,
-      "pages/api/platform/projects/[ref]/content/index.ts": 1,
-      "pages/api/platform/projects/[ref]/databases.ts": 1,
-      "pages/project/[ref]/settings/log-drains.tsx": 1,
       "state/ai-assistant-state.tsx": 4,
       "state/sql-editor/sql-editor-session-state.ts": 4,
       "state/storage-explorer.tsx": 15,
@@ -495,7 +476,6 @@
       "state/table-editor.tsx": 5,
       "tests/setup/polyfills.ts": 3,
       "tests/vitestSetup.ts": 1,
-      "types/next.ts": 2,
       "types/ui.ts": 2
     },
     "no-restricted-exports": {
@@ -666,7 +646,6 @@
       "hooks/analytics/useSingleLog.tsx": 1,
       "hooks/analytics/useTimeseriesUnixToIso.ts": 1,
       "lib/pingPostgrest.ts": 1,
-      "pages/_error.jsx": 1,
       "scripts/codegen.ts": 1
     },
     "react/no-unstable-nested-components": {
@@ -811,13 +790,7 @@
       "components/ui/Charts/ReportSettings.tsx": 2,
       "components/ui/Logs/LogsExplorerHeader.tsx": 1,
       "components/ui/PasswordStrengthBar.tsx": 1,
-      "components/ui/Resource/ResourceItem.tsx": 1,
-      "pages/project/[ref]/auth/templates/[templateId].tsx": 1,
-      "pages/project/[ref]/observability/auth.tsx": 1,
-      "pages/project/[ref]/observability/edge-functions.tsx": 1,
-      "pages/project/[ref]/observability/postgrest.tsx": 1,
-      "pages/project/[ref]/observability/realtime.tsx": 1,
-      "pages/project/[ref]/observability/storage.tsx": 1
+      "components/ui/Resource/ResourceItem.tsx": 1
     },
     "jsx-a11y/label-has-associated-control": {
       "components/interfaces/Auth/EmailTemplates/TemplateEditor.tsx": 1,
@@ -951,8 +924,6 @@
       "components/ui/GlobalShortcuts/ShortcutsReferenceSheet.tsx": 1,
       "components/ui/ShortcutBadge.tsx": 1,
       "components/ui/ShortcutTooltip.tsx": 1,
-      "pages/project/[ref]/settings/infrastructure/replica/[replicaId].tsx": 1,
-      "pages/project/[ref]/settings/log-drains.tsx": 2,
       "state/shortcuts/useDynamicShortcut.tsx": 1,
       "state/shortcuts/useShortcut.tsx": 1
     },
@@ -1049,9 +1020,7 @@
       "components/ui/Forms/FormSection.tsx": 2,
       "components/ui/QueryBlock/QueryBlock.tsx": 3,
       "components/ui/ShimmerLine.tsx": 1,
-      "components/ui/Shimmers.tsx": 3,
-      "pages/project/[ref]/functions/[functionSlug]/code.tsx": 1,
-      "pages/project/[ref]/storage/vectors/buckets/[bucketId].tsx": 1
+      "components/ui/Shimmers.tsx": 3
     },
     "shadcn/no-raw-colors": {
       "components/interfaces/Advisors/AdvisorRuleItem.tsx": 1,
@@ -1354,8 +1323,6 @@
       "lib/ai/tools/execute-sql.server.ts": 1,
       "lib/ai/tools/run-notebook.server.ts": 1,
       "lib/ai/tools/tool-sql.server.ts": 1,
-      "pages/api/ai/code/complete.ts": 2,
-      "pages/api/ai/sql/generate-v4.ts": 1,
       "state/role-impersonation-state.tsx": 1
     }
   }

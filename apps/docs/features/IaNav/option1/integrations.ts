@@ -18,12 +18,36 @@ export const integrations: NavMenuConstant = {
       name: 'Build your own integration',
       items: [
         {
+          name: 'Build a Supabase Integration',
+          url: '/guides/integrations/build-a-supabase-integration',
+        },
+        {
           name: 'Supabase OAuth integration',
           items: [
             { name: 'Overview', url: '/guides/integrations/build-a-supabase-oauth-integration' },
             {
               name: 'OAuth scopes',
               url: '/guides/integrations/build-a-supabase-oauth-integration/oauth-scopes',
+            },
+            {
+              name: 'Scoped access',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/scoped-access',
+            },
+            {
+              name: 'Update your app',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/update-for-scoped-access',
+            },
+            {
+              name: 'Test on staging',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/test-scoped-access',
+            },
+            {
+              name: 'Manage app access',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access',
+            },
+            {
+              name: 'MCP with scoped access',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/mcp-scoped-access',
             },
           ],
         },
