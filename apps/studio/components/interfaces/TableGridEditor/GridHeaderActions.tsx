@@ -8,7 +8,6 @@ import {
   PlusCircleIcon,
   UnlockIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -43,6 +42,7 @@ import {
   getTablePoliciesUrl,
 } from '@/components/interfaces/TableGridEditor/TableEntity.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useDatabasePoliciesQuery } from '@/data/database-policies/database-policies-query'
 import { useIsTableRealtimeEnabled } from '@/data/database-publications/database-publications-query'
 import { useProjectLintsQuery } from '@/data/lint/lint-query'
@@ -224,9 +224,9 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
                       },
                     }}
                   >
-                    <Link passHref href={getTablePoliciesUrl(projectRef, table.schema, table.name)}>
+                    <DynamicLink href={getTablePoliciesUrl(projectRef, table.schema, table.name)}>
                       Add RLS policy
-                    </Link>
+                    </DynamicLink>
                   </ButtonTooltip>
                 ) : (
                   <Button
@@ -251,9 +251,9 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
                       )
                     }
                   >
-                    <Link passHref href={getTablePoliciesUrl(projectRef, table.schema, table.name)}>
+                    <DynamicLink href={getTablePoliciesUrl(projectRef, table.schema, table.name)}>
                       RLS {policies.length > 1 ? <span>policies</span> : <span>policy</span>}
-                    </Link>
+                    </DynamicLink>
                   </Button>
                 )}
               </>
@@ -333,7 +333,7 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
                     />
 
                     <Button asChild>
-                      <Link
+                      <DynamicLink
                         target="_blank"
                         href={
                           isIssuesInboxEnabled
@@ -342,7 +342,7 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
                         }
                       >
                         Learn more
-                      </Link>
+                      </DynamicLink>
                     </Button>
                   </div>
                 </div>
@@ -370,12 +370,13 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
 
                   <div className="mt-2">
                     <Button asChild>
-                      <Link
+                      <a
                         target="_blank"
+                        rel="noreferrer"
                         href={`${DOCS_URL}/guides/database/extensions/wrappers/overview#security`}
                       >
                         Learn more
-                      </Link>
+                      </a>
                     </Button>
                   </div>
                 </div>

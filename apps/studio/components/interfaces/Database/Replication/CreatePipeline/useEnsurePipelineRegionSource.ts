@@ -23,9 +23,12 @@ export const useEnsurePipelineRegionSource = (projectRef: string | undefined) =>
           staleTime: 0,
         }
         const { sources } = await queryClient.fetchQuery(sourceOptions)
-        if (!sources.some((source) => source.name === projectRef)) {
-          await createTenantSource({ projectRef, clusterId: targetClusterId })
-          await queryClient.fetchQuery(sourceOptions)
+        if (sources.some((source) => source.name === projectRef)) return
+
+        await createTenantSource({ projectRef, clusterId: targetClusterId })
+        const { sources: refreshedSources } = await queryClient.fetchQuery(sourceOptions)
+        if (!refreshedSources.some((source) => source.name === projectRef)) {
+          throw new Error('The project source is not available in this pipeline region yet.')
         }
       } catch (error) {
         throw classifyError(error)

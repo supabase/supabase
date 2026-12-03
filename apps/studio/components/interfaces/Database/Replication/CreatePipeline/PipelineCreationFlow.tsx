@@ -1,5 +1,5 @@
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { useRouter } from 'next/router'
 import { parseAsString, parseAsStringEnum, useQueryState } from 'nuqs'
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -43,6 +43,7 @@ import { DocsButton } from '@/components/ui/DocsButton'
 import { SteppedFlow, SteppedFlowHeader } from '@/components/ui/SteppedFlow/SteppedFlow'
 import { useReplicationSourceId } from '@/data/replication/sources-query'
 import { DOCS_URL } from '@/lib/constants'
+import { navigateToUrl } from '@/lib/navigation'
 
 const getDocsUrl = (step: string, destination: DestinationType) => {
   if (step === 'connection') return `${DOCS_URL}${DESTINATION_DOCS_PATHS[destination]}`
@@ -104,7 +105,7 @@ const PipelineCreationSteps = ({
   preferredClusterId?: string
   onRegionChange: (clusterId: string | undefined) => void
 }) => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const [step, setStep] = useQueryState('step', stepParser)
   const hasInitializedStepRef = useRef(false)
 
@@ -208,7 +209,7 @@ const PipelineCreationSteps = ({
       <PipelineCreationHeader
         onClose={handleClose}
         onNavigate={(href) => {
-          if (!isSubmitting) requestNavigation(() => void router.push(href))
+          if (!isSubmitting) requestNavigation(() => void navigateToUrl(navigate, href))
         }}
       />
       <main className="flex-1">
