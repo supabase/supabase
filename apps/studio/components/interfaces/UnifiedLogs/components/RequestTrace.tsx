@@ -143,6 +143,16 @@ export function RequestTrace({ row }: { row: ColumnSchema }) {
     )
   }
 
+  if (trace.spans.length === 0 && data.meta.partial) {
+    return (
+      <LogPanelEmptyState
+        icon={WaypointsIcon}
+        title="No spans available for this trace"
+        description="Spans may have been sampled, untagged, or are still being collected."
+      />
+    )
+  }
+
   if (trace.spans.length === 0) {
     return (
       <LogPanelEmptyState

@@ -485,6 +485,18 @@ describe('request timeline tab', () => {
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
   })
 
+  it('shows an uncertain empty state when a partial trace has no spans', async () => {
+    const user = userEvent.setup()
+    mockTrace({ data: [], meta: { partial: true } })
+    const { queryClient } = renderPanel(tracedRows)
+
+    await openTrace(user)
+
+    expect(await screen.findByText('No spans available for this trace')).toBeVisible()
+    expect(screen.queryByText('No spans recorded')).not.toBeInTheDocument()
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+  })
+
   it('keeps the Timeline free of trace UI even when a trace resolves', async () => {
     const user = userEvent.setup()
     mockTrace()
