@@ -1,6 +1,6 @@
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ChevronRightIcon, MinusIcon } from 'lucide-react'
-import { useRouter } from 'next/router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { cn, TableCell, TableRow } from 'ui'
@@ -40,7 +40,7 @@ interface DestinationRowProps {
 
 export const DestinationRow = ({ destinationId, pipelineRegion }: DestinationRowProps) => {
   const clusterId = useReplicationClusterId()
-  const router = useRouter()
+  const navigate = useNavigate()
   const { ref: projectRef } = useParams()
   const [showDeleteDestinationForm, setShowDeleteDestinationForm] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -113,7 +113,7 @@ export const DestinationRow = ({ destinationId, pipelineRegion }: DestinationRow
   const handleNavigation = pipeline
     ? createNavigationHandler(
         `/project/${projectRef}/database/pipelines/${pipeline.id}${clusterId ? `?cluster_id=${encodeURIComponent(clusterId)}` : ''}`,
-        router
+        navigate
       )
     : undefined
 

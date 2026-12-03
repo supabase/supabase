@@ -47,6 +47,7 @@ import { useDatabaseRolesQuery } from '@/data/database-roles/database-roles-quer
 import { useJitDbAccessGrantMutation } from '@/data/jit-db-access/jit-db-access-grant-mutation'
 import { useJitDbAccessMembersQuery } from '@/data/jit-db-access/jit-db-access-members-query'
 import { useProjectMembersQuery } from '@/data/projects/project-members-query'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { DOCS_URL } from '@/lib/constants'
@@ -64,7 +65,7 @@ const grantSchema = z.object({
 function createJitRuleSchema(mode: SheetMode, membersWithRules: Set<string>) {
   return z
     .object({
-      memberId: z.string().min(1, 'Select a member for this temporary access rule.'),
+      memberId: z.string().min(1, 'Select a member.'),
       grants: z.array(grantSchema),
     })
     .superRefine((data, ctx) => {
@@ -73,7 +74,7 @@ function createJitRuleSchema(mode: SheetMode, membersWithRules: Set<string>) {
           code: z.ZodIssueCode.custom,
           path: ['memberId'],
           message:
-            'This member already has a temporary access rule. Edit their existing rule from the list.',
+            'This member already has an access rule. Edit their existing rule from the list.',
         })
       }
 
@@ -129,6 +130,12 @@ export function JitDbAccessRuleSheet({
   const [isNewRule, setIsNewRule] = useQueryState('jit_new', parseAsBoolean.withDefault(false))
   const [ruleIdToEdit, setRuleIdToEdit] = useQueryState('jit_edit', parseAsString)
 
+  // [Joshen] API uses DATABASE_JIT_WRITE atm to check against read access as well
+  // Opting to stay consistent, unless API changes to use DATABASE_JIT_READ
+  const { can: canUpdateJitDbAccess } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.DATABASE_JIT_WRITE
+  )
+
   const { data: databaseRoles, isSuccess: isSuccessDatabaseRoles } = useDatabaseRolesQuery({
     projectRef,
     connectionString: project?.connectionString,
@@ -136,9 +143,10 @@ export function JitDbAccessRuleSheet({
   const roleOptions = useMemo(() => getAssignableJitRoleOptions(databaseRoles), [databaseRoles])
   const roleIds = useMemo(() => roleOptions.map((role) => role.id), [roleOptions])
 
-  const { data: jitMembers, isSuccess: isSuccessJitMembers } = useJitDbAccessMembersQuery({
-    projectRef,
-  })
+  const { data: jitMembers, isSuccess: isSuccessJitMembers } = useJitDbAccessMembersQuery(
+    { projectRef },
+    { enabled: canUpdateJitDbAccess }
+  )
   const { data: projectMembers, isSuccess: isSuccessProjectMembers } = useProjectMembersQuery({
     projectRef,
   })
@@ -179,13 +187,13 @@ export function JitDbAccessRuleSheet({
 
   const { mutate: grantUserAccess, isPending: isSubmitting } = useJitDbAccessGrantMutation({
     onSuccess: () => {
-      toast.success(
-        mode === 'edit' ? 'Successfully updated user access' : 'Successfully granted user access'
-      )
+      toast.success(mode === 'edit' ? 'Member access rule updated' : 'Member access rule created')
       onCloseSheet()
     },
     onError: (error) => {
-      toast.error(`Failed to ${mode === 'edit' ? 'update' : 'grant'} user access: ${error.message}`)
+      toast.error(
+        `Failed to ${mode === 'edit' ? 'update' : 'create'} member access rule: ${error.message}`
+      )
     },
   })
 
@@ -208,7 +216,7 @@ export function JitDbAccessRuleSheet({
 
   useEffect(() => {
     if (!!ruleIdToEdit && isDataReady && !user) {
-      toast('Access rule cannot be found')
+      toast('Member access rule could not be found')
       setRuleIdToEdit(null)
     }
   }, [isDataReady, ruleIdToEdit, setRuleIdToEdit, user])
@@ -228,10 +236,10 @@ export function JitDbAccessRuleSheet({
         >
           <SheetHeader>
             <SheetTitle>
-              {mode === 'edit' ? 'Edit temporary access rule' : 'New temporary access rule'}
+              {mode === 'edit' ? 'Edit member access rule' : 'New member access rule'}
             </SheetTitle>
             <SheetDescription className="sr-only">
-              Configure which database roles a user can request with temporary access.
+              Choose which database roles this member can use and when their access expires.
             </SheetDescription>
           </SheetHeader>
 
@@ -275,8 +283,8 @@ export function JitDbAccessRuleSheet({
 
                       {mode === 'add' && availableMembersForAddCount === 0 && (
                         <p className="mt-2 text-foreground-lighter">
-                          All project members already have temporary access rules. Edit an existing
-                          rule from the table above.
+                          All project members already have access rules. Edit an existing rule from
+                          the table above.
                         </p>
                       )}
                     </FormItemLayout>
