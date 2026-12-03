@@ -1,7 +1,7 @@
 ---
 id: 'drizzle'
-title: 'Drizzle'
-description: 'Drizzle Quickstart'
+title: 'Connect to Postgres with Drizzle'
+description: 'Install Drizzle ORM, define your tables as TypeScript models, and connect to your Supabase Postgres database through the connection pooler with Postgres.js.'
 breadcrumb: 'ORM Quickstarts'
 hideToc: true
 ---
@@ -66,7 +66,7 @@ If you plan on solely using Drizzle instead of the Supabase Data API (PostgREST)
 
     Connect to your database using the connection pooler.
 
-    From the project [**Connect** panel](/dashboard/project/_?showConnect=true&connectTab=direct&method=transaction), copy the **Transaction pooler** URI and save it as the `DATABASE_URL` environment variable. Remember to replace the password placeholder with your actual database password.
+    From the project [**Connect** panel](/dashboard/project/_?showConnect=true&connectTab=direct&method=transaction), copy the **Transaction pooler** URI and save it as the `DATABASE_URL` environment variable. Replace the password placeholder with your database password.
 
     In a local Edge Function under `supabase start`, with `DATABASE_URL` set to the function's `SUPABASE_DB_URL`, the host starts with `supabase_db_`. Postgres.js can't resolve that host, so the `db.ts` sample replaces it with `db`. Other URLs pass through unchanged. See [Reach the local Supabase services](/docs/guides/functions/development-environment#reach-the-local-supabase-services).
 
