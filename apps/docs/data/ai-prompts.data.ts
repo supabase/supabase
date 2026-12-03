@@ -144,8 +144,8 @@ REFERENCE
 https://supabase.com/docs/guides/getting-started/quickstarts/kotlin.md`,
   laravel: `Help me add Supabase to my Laravel project. Create a Supabase project at
 database.new. Then:
-1. Run \`laravel new example-app --livewire\` to scaffold the project with the
-   Livewire starter kit.
+1. Run \`laravel new example-app --livewire --npm\` to scaffold the project with
+   the Livewire starter kit and build its frontend assets.
 2. Copy the Session Pooler connection string from the Supabase Connect panel
    and set \`DB_URL\` in \`.env\`. Also set \`DB_SSLMODE=require\`.
 3. Set \`search_path\` to a custom schema (e.g. \`laravel\`) in
