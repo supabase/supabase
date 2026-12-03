@@ -1,0 +1,46 @@
+name: Blog marketing approval
+
+on:
+  pull_request:
+    branches-ignore: ['**']
+
+permissions: {}
+
+concurrency:
+  group: blog-marketing-approval-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  classify:
+    name: Identify new blog posts
+    runs-on: ubuntu-latest
+    outputs:
+      added: ${{ steps.files.outputs.added }}
+    steps:
+      - name: Inspect changed files
+        id: files
+        env:
+          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}.git
+        run: |
+          repository="$RUNNER_TEMP/blog-marketing"
+          git init --bare "$repository"
+          git -C "$repository" remote add origin "$REPOSITORY_URL"
+          git -C "$repository" fetch --no-tags --depth=2 --filter=blob:none origin "$GITHUB_SHA"
+          git -C "$repository" -c remote.origin.promisor=true diff --name-only -z --find-renames --diff-filter=A "$GITHUB_SHA^1" "$GITHUB_SHA" -- ':(top,glob)apps/www/_blog/*.mdx' > "$RUNNER_TEMP/added-blog-posts"
+          if [ -s "$RUNNER_TEMP/added-blog-posts" ]; then
+            echo 'added=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'added=false' >> "$GITHUB_OUTPUT"
+          fi
+
+  approve:
+    name: Approve new blog posts
+    needs: classify
+    if: needs.classify.outputs.added == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: blog-marketing-approval
+      deployment: false
+    steps:
+      - name: Confirm marketing approval
+        run: 'true'

@@ -21,8 +21,6 @@
 
 /apps/kb/ @supabase/knowledgebase
 
-/apps/www/ @supabase/marketing
-/apps/www/public/images/blog @supabase/marketing
 /apps/www/public/schemas/ @supabase/cli
 /apps/www/lib/redirects/
 /apps/www/data/legal/ @supabase/frontend
