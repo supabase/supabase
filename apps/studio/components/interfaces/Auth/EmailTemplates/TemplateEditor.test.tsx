@@ -17,17 +17,13 @@ import { addAPIMock } from '@/tests/lib/msw'
 
 const {
   resetTemplateMock,
-  updateAuthConfigMock,
   useAuthConfigQueryMock,
   useAuthTemplateResetMutationMock,
-  useAuthConfigUpdateMutationMock,
   useAsyncCheckPermissionsMock,
 } = vi.hoisted(() => ({
   resetTemplateMock: vi.fn(),
-  updateAuthConfigMock: vi.fn(),
   useAuthConfigQueryMock: vi.fn(),
   useAuthTemplateResetMutationMock: vi.fn(),
-  useAuthConfigUpdateMutationMock: vi.fn(),
   useAsyncCheckPermissionsMock: vi.fn(),
 }))
 
@@ -62,10 +58,6 @@ vi.mock('@/components/ui-patterns/Dialogs/PreventNavigationOnUnsavedChanges', ()
 
 vi.mock('@/data/auth/auth-config-query', () => ({
   useAuthConfigQuery: useAuthConfigQueryMock,
-}))
-
-vi.mock('@/data/auth/auth-config-update-mutation', () => ({
-  useAuthConfigUpdateMutation: useAuthConfigUpdateMutationMock,
 }))
 
 vi.mock('@/data/auth/auth-template-reset-mutation', () => ({
@@ -139,9 +131,6 @@ const renderTemplateEditor = ({
     isSuccess: true,
   })
   useAsyncCheckPermissionsMock.mockReturnValue({ can: canUpdateConfig })
-  useAuthConfigUpdateMutationMock.mockImplementation((options = {}) => ({
-    mutate: (vars: unknown, callbacks: unknown) => updateAuthConfigMock(vars, callbacks, options),
-  }))
   useAuthTemplateResetMutationMock.mockImplementation((options = {}) => ({
     mutateAsync: (vars: unknown) => resetTemplateMock(vars, options),
     isPending: false,
@@ -156,14 +145,25 @@ const renderTemplateEditor = ({
   )
 }
 
+const patchAuthConfigSpy = vi.fn()
+
 const mockSpamCheck = (
   response: Parameters<
     typeof addAPIMock<'/platform/auth/:ref/validate/spam', 'post'>
   >[0]['response']
 ) => addAPIMock({ method: 'post', path: '/platform/auth/:ref/validate/spam', response })
 
+const mockAuthConfigUpdate = (
+  response: Parameters<typeof addAPIMock<'/platform/auth/:ref/config', 'patch'>>[0]['response']
+) => addAPIMock({ method: 'patch', path: '/platform/auth/:ref/config', response })
+
 beforeEach(() => {
+  patchAuthConfigSpy.mockClear()
   mockSpamCheck({ rules: [] })
+  mockAuthConfigUpdate(async ({ params, request }) => {
+    patchAuthConfigSpy(params.ref, await request.json())
+    return HttpResponse.json(null)
+  })
 })
 
 describe('TemplateEditor reset to default', () => {
@@ -230,7 +230,7 @@ describe('TemplateEditor reset to default', () => {
     )
     expect(toast.success).toHaveBeenCalledWith('Email template reset to default')
     // Reset must not go through the auth config update payload
-    expect(updateAuthConfigMock).not.toHaveBeenCalled()
+    expect(patchAuthConfigSpy).not.toHaveBeenCalled()
 
     await waitFor(() => {
       expect(screen.getByDisplayValue('Confirm your email address')).toBeInTheDocument()
@@ -268,10 +268,6 @@ describe('TemplateEditor reset to default', () => {
 describe('TemplateEditor save', () => {
   const spamRule = { name: 'HTML_IMAGE_ONLY', desc: 'HTML has images but little text', score: 1 }
 
-  beforeEach(() => {
-    updateAuthConfigMock.mockImplementation((_vars, callbacks) => callbacks?.onSuccess?.())
-  })
-
   const saveUpdatedBody = async () => {
     const user = userEvent.setup()
     await user.clear(screen.getByLabelText('Body source'))
@@ -283,15 +279,11 @@ describe('TemplateEditor save', () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('Successfully updated email template')
     )
-    expect(updateAuthConfigMock).toHaveBeenCalledWith(
-      {
-        projectRef: 'project-ref',
-        config: expect.objectContaining({
-          MAILER_TEMPLATES_CONFIRMATION_CONTENT: '<p>Updated body</p>',
-        }),
-      },
-      expect.any(Object),
-      expect.any(Object)
+    expect(patchAuthConfigSpy).toHaveBeenCalledWith(
+      'project-ref',
+      expect.objectContaining({
+        MAILER_TEMPLATES_CONFIRMATION_CONTENT: '<p>Updated body</p>',
+      })
     )
   }
 
@@ -307,8 +299,8 @@ describe('TemplateEditor save', () => {
 
   it('clears stale spam warnings when a retry spam check fails on custom SMTP', async () => {
     mockSpamCheck({ rules: [spamRule] })
-    updateAuthConfigMock.mockImplementationOnce((_vars, _callbacks, options) =>
-      options.onError(new Error('Temporary save error'))
+    mockAuthConfigUpdate(() =>
+      HttpResponse.json({ message: 'Temporary save error' }, { status: 500 })
     )
     renderTemplateEditor({ hasCustomSmtp: true })
 
@@ -317,6 +309,10 @@ describe('TemplateEditor save', () => {
     expect(await screen.findByText(spamRule.desc)).toBeInTheDocument()
 
     mockSpamCheck(() => HttpResponse.error())
+    mockAuthConfigUpdate(async ({ params, request }) => {
+      patchAuthConfigSpy(params.ref, await request.json())
+      return HttpResponse.json(null)
+    })
     const user = userEvent.setup()
     await user.clear(screen.getByLabelText('Body source'))
     await user.paste('<p>Updated body v2</p>')
@@ -326,6 +322,12 @@ describe('TemplateEditor save', () => {
       expect(toast.success).toHaveBeenCalledWith('Successfully updated email template')
       expect(screen.queryByText(spamRule.desc)).not.toBeInTheDocument()
     })
+    expect(patchAuthConfigSpy).toHaveBeenCalledWith(
+      'project-ref',
+      expect.objectContaining({
+        MAILER_TEMPLATES_CONFIRMATION_CONTENT: '<p>Updated body v2</p>',
+      })
+    )
   })
 
   it('blocks saving on built-in SMTP when the spam check cannot be reached', async () => {
@@ -339,7 +341,7 @@ describe('TemplateEditor save', () => {
         expect.stringMatching(/^Failed to validate template: .+/)
       )
     )
-    expect(updateAuthConfigMock).not.toHaveBeenCalled()
+    expect(patchAuthConfigSpy).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled()
   })
 
@@ -363,14 +365,12 @@ describe('TemplateEditor save', () => {
         'Please rectify all spam warnings before saving while using the built-in email service'
       )
     )
-    expect(updateAuthConfigMock).not.toHaveBeenCalled()
+    expect(patchAuthConfigSpy).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled()
   })
 
   it('re-enables saving and reports the error when the update fails', async () => {
-    updateAuthConfigMock.mockImplementation((_vars, _callbacks, options) =>
-      options.onError(new Error('Update rejected'))
-    )
+    mockAuthConfigUpdate(() => HttpResponse.json({ message: 'Update rejected' }, { status: 400 }))
     renderTemplateEditor({ hasCustomSmtp: true })
 
     await saveUpdatedBody()
