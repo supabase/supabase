@@ -85,7 +85,7 @@ export function JitDbAccessRulesTable({
   return (
     <>
       <CardContent className="p-0">
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="bg flex flex-row items-center justify-between">
           <div className="flex flex-col gap-y-0.5 mb-0">
             <CardTitle>Members</CardTitle>
             <CardDescription>Members with token access to this database.</CardDescription>
