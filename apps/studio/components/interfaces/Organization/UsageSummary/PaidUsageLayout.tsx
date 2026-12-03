@@ -1,8 +1,7 @@
 import { DailyCostChart } from './DailyCostChart'
 import { FairUseStatusSection } from './FairUseStatusSection'
-import { LineItemsTable } from './LineItemsTable'
 import { PaidUsageFooterNote } from './UsageFooterNote'
-import { getCycleElapsed, hasQuotasAsText } from './UsageSummary.utils'
+import { UsageLineItemsTable } from './UsageLineItemsTable'
 import type { UsageSummaryParamsApi } from './useUsageSummaryParams'
 import type {
   FairUseStatus,
@@ -34,11 +33,7 @@ export const PaidUsageLayout = ({
   fairUse,
 }: PaidUsageLayoutProps) => {
   const { params } = paramsApi
-  const isQuotaText = hasQuotasAsText(summary.plan.id)
   const isSpendCapOn = hint.isSpendCapEnabled
-  const cycleElapsed = summary.cycle.is_current
-    ? getCycleElapsed(summary.cycle, summary.data_through)
-    : undefined
 
   return (
     <>
@@ -63,15 +58,14 @@ export const PaidUsageLayout = ({
         isCumulative={params.cum}
         onChangeCumulative={paramsApi.setCumulative}
       />
-      <LineItemsTable
+      <UsageLineItemsTable
+        variant="paid"
         slug={slug}
         summary={summary}
         catalog={catalog}
         projectRefs={params.project}
-        isQuotaText={isQuotaText}
-        isFocused={params.focus}
-        onChangeFocus={paramsApi.setFocus}
-        cycleElapsed={cycleElapsed}
+        isFocused={params.issues}
+        onChangeFocus={paramsApi.setIssues}
       />
       <PaidUsageFooterNote />
     </>

@@ -682,6 +682,7 @@ export async function getMockUsageSummary(
             id: 'compute_credits',
             service: 'compute' as const,
             name: 'Compute credits',
+            note: 'Covers one Micro instance',
             amount: -COMPUTE_CREDIT,
           },
         ]

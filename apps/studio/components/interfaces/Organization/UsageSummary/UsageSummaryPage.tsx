@@ -16,7 +16,7 @@ import { FreeUsageLayout } from './FreeUsageLayout'
 import { FreshnessIndicator } from './FreshnessIndicator'
 import { PaidUsageLayout } from './PaidUsageLayout'
 import { UsageChargesCard } from './UsageChargesCard'
-import { hasQuotasAsText, isFreePlan, isSpendCapOn } from './UsageSummary.utils'
+import { isFreePlan, isSpendCapOn } from './UsageSummary.utils'
 import { UsageSummaryFilters } from './UsageSummaryFilters'
 import { UsageSummaryHeader } from './UsageSummaryHeader'
 import { useUsageSummaryParams } from './useUsageSummaryParams'
@@ -173,7 +173,6 @@ const UsageSummaryContent = ({
               <UsageChargesCard
                 slug={slug}
                 summary={summary}
-                hasQuotaBars={!hasQuotasAsText(summary.plan.id)}
                 canShowUpcomingInvoice={canShowBilling && !isAwsMarketplace}
                 canShowInvoices={canShowBilling && canShowInvoices}
               />
@@ -216,12 +215,7 @@ const UsageSummaryContent = ({
           />
         )}
         {summary && isFree && (
-          <FreeUsageLayout
-            slug={slug}
-            summary={summary}
-            catalog={catalog}
-            projectRefs={paramsApi.params.project}
-          />
+          <FreeUsageLayout slug={slug} summary={summary} catalog={catalog} paramsApi={paramsApi} />
         )}
         {summary && !isFree && (
           <PaidUsageLayout

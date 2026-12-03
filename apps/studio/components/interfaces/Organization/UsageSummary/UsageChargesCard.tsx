@@ -8,8 +8,6 @@ import type { UsageSummary } from '@/data/usage-insights/usage-insights.types'
 interface UsageChargesCardProps {
   slug: string
   summary: UsageSummary
-  /** The line items draw quota bars, which carry the cycle's progress as a tick. */
-  hasQuotaBars: boolean
   canShowUpcomingInvoice: boolean
   canShowInvoices: boolean
 }
@@ -18,7 +16,6 @@ interface UsageChargesCardProps {
 export const UsageChargesCard = ({
   slug,
   summary,
-  hasQuotaBars,
   canShowUpcomingInvoice,
   canShowInvoices,
 }: UsageChargesCardProps) => {
@@ -52,12 +49,6 @@ export const UsageChargesCard = ({
               style={{ width: `${elapsed * 100}%` }}
             />
           </div>
-
-          {cycle.is_current && hasQuotaBars && (
-            <p className="text-xs text-foreground-light">
-              The tick on each quota bar below marks how far into the cycle you are.
-            </p>
-          )}
 
           {(hasUpcomingInvoiceLink || canShowInvoices) && (
             <div className="flex flex-wrap gap-2 pt-1">

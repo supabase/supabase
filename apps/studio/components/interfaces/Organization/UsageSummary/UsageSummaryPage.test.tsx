@@ -7,6 +7,7 @@ import type { UrlUpdateEvent } from 'nuqs/adapters/testing'
 import { describe, expect, it, vi } from 'vitest'
 
 import { UsageSummaryPage } from './UsageSummaryPage'
+import { USAGE_CATALOG_FIXTURE } from '@/data/usage-insights/usage-catalog.fixture'
 import type { ProfileContextType } from '@/lib/profile'
 import { createMockOrganizationResponse } from '@/tests/helpers'
 import { createMockAuthContext } from '@/tests/lib/auth-helpers'
@@ -72,6 +73,8 @@ const renderPage = (organization: Partial<OrganizationResponse>, searchParams = 
       HttpResponse.json<{ disabled_features: string[] }>({ disabled_features: [] })
     )
   )
+  // TODO(usage-insights): use `addAPIMock` once `/v2/usage/catalog` is in the generated types
+  mswServer.use(http.get('*/v2/usage/catalog', () => HttpResponse.json(USAGE_CATALOG_FIXTURE)))
   addAPIMock({
     method: 'get',
     path: '/platform/projects/:ref',
@@ -108,11 +111,6 @@ describe('UsageSummaryPage on paid plans', () => {
     expect(within(charges).getByText('$177.57')).toBeVisible()
     expect(within(charges).getByText('Day 16 of 30')).toBeVisible()
     expect(within(charges).getByText('+ $25 plan fee on invoice')).toBeVisible()
-    expect(
-      within(charges).getByText(
-        'The tick on each quota bar below marks how far into the cycle you are.'
-      )
-    ).toBeVisible()
     expect(getHref(within(charges).getByRole('link', { name: 'See upcoming invoice' }))).toBe(
       '/org/acme/upcoming-invoice'
     )
@@ -122,12 +120,13 @@ describe('UsageSummaryPage on paid plans', () => {
     expect(screen.getByRole('heading', { name: 'Daily estimated cost by meter' })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument()
 
-    const name = within(table).getByRole('link', { name: 'Egress (uncached)' })
+    const name = within(table).getByRole('link', { name: 'Uncached egress' })
     expect(getHref(name)).toBe(
       '/org/acme/usage/egress?sku=uncached&from=2026-11-16T00:00:00.000Z&to=2026-12-01T13:00:00.000Z'
     )
-    // Docs live on the meter page, not next to the meter link
-    expect(within(table).queryByRole('link', { name: /Docs/ })).not.toBeInTheDocument()
+    expect(within(table).getByRole('link', { name: 'Open Uncached egress' })).toBeVisible()
+    const docs = within(table).getByRole('link', { name: 'Docs: Uncached egress' })
+    expect(docs).toHaveAttribute('target', '_blank')
     expect(within(table).getByText('Compute credits')).toBeVisible()
     expect(within(table).getByText('Excludes the $25 Pro plan fee and taxes')).toBeVisible()
   })
@@ -145,13 +144,19 @@ describe('UsageSummaryPage on paid plans', () => {
       screen.getByRole('heading', { name: 'Cumulative estimated cost by meter' })
     ).toBeVisible()
 
-    await user.click(screen.getByRole('checkbox', { name: 'Only over quota or with cost' }))
-    expect(getLastUrl()?.get('focus')).toBe('true')
-    // Within-quota lines without cost are hidden
+    const toggle = screen.getByRole('button', { name: 'Only over quota or with cost' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await user.click(toggle)
+    expect(getLastUrl()?.get('issues')).toBe('1')
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    // Within-quota lines without cost are hidden, and so are the groups left empty
     expect(
       within(table).queryByRole('link', { name: 'Monthly active users' })
     ).not.toBeInTheDocument()
-    expect(within(table).getByRole('link', { name: 'Egress (uncached)' })).toBeVisible()
+    expect(
+      within(table).queryByRole('rowgroup', { name: 'Realtime & Auth' })
+    ).not.toBeInTheDocument()
+    expect(within(table).getByRole('link', { name: 'Uncached egress' })).toBeVisible()
   })
 
   it("shows the fair-use status and doesn't charge over-quota lines with the spend cap on", async () => {
@@ -161,35 +166,57 @@ describe('UsageSummaryPage on paid plans', () => {
     expect(
       await screen.findByRole('heading', { name: /grace period until 27 Dec/ }, LOAD_TIMEOUT)
     ).toBeVisible()
-    expect(screen.getAllByText('Not charged · spend cap on').length).toBe(4)
+    expect(screen.getAllByText('· not charged').length).toBe(4)
     expect(screen.getByRole('link', { name: 'Manage spend cap' })).toBeVisible()
   })
 
-  it('shows quotas as text on Enterprise, without the quota bar note', async () => {
+  it('shows the quota and the cycle chart on Enterprise too, without a progress bar', async () => {
     renderPage({ plan: { id: 'enterprise', name: 'Enterprise' }, usage_billing_enabled: true })
 
     await screen.findByRole('table', {}, LOAD_TIMEOUT)
     expect(screen.getByRole('region', { name: 'Estimated usage charges' })).toBeVisible()
     expect(screen.queryByText(/The tick on each quota bar/)).not.toBeInTheDocument()
-    expect(screen.getByText('165% of 250 GB')).toBeVisible()
+    expect(screen.getByText('165%')).toBeVisible()
+    expect(screen.getAllByText('of 250 GB').length).toBeGreaterThan(0)
+    expect(
+      screen.getByRole('img', { name: /^Uncached egress: .*165% of 250 GB after/ })
+    ).toBeVisible()
   })
 })
 
 describe('UsageSummaryPage on the Free plan', () => {
-  it('shows quota cards that open their meter, without any amount in dollars', async () => {
+  it('shows the quotas table grouped by status, without any amount in dollars', async () => {
     renderPage({ plan: { id: 'free', name: 'Free' } })
 
-    // Over quota first, then by share of quota used
+    const table = await screen.findByRole('table', { name: 'Quotas' }, LOAD_TIMEOUT)
+    // No summary cards, no chart: header, quotas table, footer
+    expect(screen.queryByRole('heading', { name: 'Quotas this cycle' })).not.toBeInTheDocument()
+    expect(screen.getByText('All projects · 2 of 2 active')).toBeVisible()
+
+    // Over, close, then within quota. Each group lists its quotas by share used.
+    const groups = within(table)
+      .getAllByRole('rowgroup')
+      .filter((group) => group.hasAttribute('aria-label'))
+    expect(groups.map((group) => group.getAttribute('aria-label'))).toEqual([
+      'Over quota',
+      'Close to quota (80% or more)',
+      'Within quota',
+    ])
+    expect(within(groups[0]).getByText('1 quota')).toBeVisible()
+    expect(within(groups[0]).getByRole('link', { name: 'Uncached egress' })).toBeVisible()
+    expect(within(groups[0]).getByText('Over quota', { selector: 'div' })).toBeVisible()
     expect(
-      await screen.findByRole('heading', { name: 'Quotas this cycle' }, LOAD_TIMEOUT)
+      within(groups[1]).getByRole('link', { name: 'Database size · habit-tracker' })
     ).toBeVisible()
-    const cards = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
-    expect(cards.slice(0, 2)).toEqual(['Egress (uncached)', 'Database size · habit-tracker'])
-    expect(getHref(screen.getByRole('link', { name: 'Egress (uncached)' }))).toBe(
+    expect(getHref(within(table).getByRole('link', { name: 'Open Uncached egress' }))).toBe(
       '/org/acme/usage/egress?sku=uncached&from=2026-11-22T00:00:00.000Z&to=2026-12-01T13:00:00.000Z'
     )
-    expect(screen.getByText('136% · over quota')).toBeVisible()
-    expect(screen.getByText('All projects · 2 of 2 active')).toBeVisible()
+    expect(within(table).getByRole('link', { name: 'Docs: Uncached egress' })).toBeVisible()
+    expect(within(table).getByText('136%')).toBeVisible()
+    expect(within(table).getAllByText('of 5 GB').length).toBeGreaterThan(0)
+    expect(
+      within(table).getByRole('img', { name: /^Uncached egress:.* after \d+ of \d+ days$/ })
+    ).toBeVisible()
 
     // The fair-use status isn't shown on Free plans for now
     expect(screen.queryByRole('heading', { name: /grace period/ })).not.toBeInTheDocument()
@@ -197,5 +224,20 @@ describe('UsageSummaryPage on the Free plan', () => {
       screen.queryByRole('region', { name: 'Estimated usage charges' })
     ).not.toBeInTheDocument()
     expect(document.body.textContent).not.toContain('$')
+  })
+
+  it('only shows quotas that are over or near, and writes the filter to the URL', async () => {
+    const user = userEvent.setup()
+    const { getLastUrl } = renderPage({ plan: { id: 'free', name: 'Free' } })
+    const table = await screen.findByRole('table', { name: 'Quotas' }, LOAD_TIMEOUT)
+    expect(within(table).getByRole('rowgroup', { name: 'Within quota' })).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Only over or near quota' }))
+    expect(getLastUrl()?.get('issues')).toBe('1')
+    expect(within(table).queryByRole('rowgroup', { name: 'Within quota' })).not.toBeInTheDocument()
+    expect(within(table).getByRole('rowgroup', { name: 'Over quota' })).toBeVisible()
+    expect(
+      within(table).getByRole('rowgroup', { name: 'Close to quota (80% or more)' })
+    ).toBeVisible()
   })
 })

@@ -36,10 +36,6 @@ export const NEAR_QUOTA = 0.8
 
 export const isFreePlan = (planId: UsagePlanId) => planId === 'free'
 
-/** Enterprise and Platform contracts make included quotas matter less: they're shown as text. */
-export const hasQuotasAsText = (planId: UsagePlanId) =>
-  planId === 'enterprise' || planId === 'platform'
-
 /** Only Pro has a spend cap. When it's on, usage over quota isn't charged. */
 export const isSpendCapOn = (planId: UsagePlanId, isUsageBillingEnabled: boolean) =>
   planId === 'pro' && !isUsageBillingEnabled
@@ -141,15 +137,6 @@ export const formatQuotaUse = (
   meter: MeterCatalogEntry
 ) => `${formatPercent(quota.used)} of ${formatMeterValue(quota.amount, meter)}`
 
-/** Status chip of a quota card: "84% · near quota". */
-export function getQuotaChipLabel(quota: Pick<UsageQuota, 'used'>) {
-  const status = getQuotaStatus(quota)
-  const percent = formatPercent(quota.used)
-  if (status === 'over') return `${percent} · over quota`
-  if (status === 'near') return `${percent} · near quota`
-  return percent
-}
-
 // ---------------------------------------------------------------------------
 // Line items
 // ---------------------------------------------------------------------------
@@ -197,9 +184,15 @@ export function getUsageQualifier(meter: MeterCatalogEntry) {
   return null
 }
 
-/** The line has something to act on: it's over its quota, or it costs something. */
-export const isLineOverOrCharged = (line: UsageSummaryLine) =>
-  getQuotaStatus(line.quota) === 'over' || (line.cost ?? 0) > 0
+/** Over or near its quota. */
+export const isLineOverOrNear = (line: Pick<UsageSummaryLine, 'quota'>) => {
+  const status = getQuotaStatus(line.quota)
+  return status === 'over' || status === 'near'
+}
+
+/** Paid plans: the line has something to act on, as it's over or near its quota, or it costs. */
+export const isLineOverNearOrCharged = (line: UsageSummaryLine) =>
+  isLineOverOrNear(line) || (line.cost ?? 0) > 0
 
 export const getLineMeterUrl = (
   slug: string,
@@ -277,63 +270,124 @@ export function getServiceGroups(
 }
 
 // ---------------------------------------------------------------------------
-// Free plan quota cards
+// Free plan quotas
 // ---------------------------------------------------------------------------
 
-/** Over quota first, then by share of quota used, highest first. */
-export function sortQuotaLines(lines: UsageSummaryLine[]) {
-  const rank = (line: UsageSummaryLine) => (getQuotaStatus(line.quota) === 'over' ? 0 : 1)
-  return lines
-    .filter((line) => line.quota !== null)
-    .slice()
-    .sort((a, b) => rank(a) - rank(b) || (b.quota?.used ?? 0) - (a.quota?.used ?? 0))
+export interface QuotaStatusGroup {
+  status: QuotaStatus
+  label: string
+  lines: UsageSummaryLine[]
 }
 
-/** What a quota card's value is, following the meter's kind. */
-export function getQuotaCardSubtitle(meter: MeterCatalogEntry, quota: Pick<UsageQuota, 'scope'>) {
+export const QUOTA_GROUP_LABELS: Record<QuotaStatus, string> = {
+  over: 'Over quota',
+  near: 'Close to quota (80% or more)',
+  within: 'Within quota',
+}
+
+/** Quota lines grouped by status (over, close, within), each sorted by share used, highest first. */
+export function getQuotaStatusGroups(
+  lines: UsageSummaryLine[],
+  catalog: MeterCatalog
+): QuotaStatusGroup[] {
+  const statuses: QuotaStatus[] = ['over', 'near', 'within']
+  return statuses.map((status) => ({
+    status,
+    label: QUOTA_GROUP_LABELS[status],
+    lines: lines
+      .filter((line) => line.quota !== null && catalog[line.meter])
+      .filter((line) => getQuotaStatus(line.quota) === status)
+      .sort((a, b) => (b.quota?.used ?? 0) - (a.quota?.used ?? 0)),
+  }))
+}
+
+/** "3 quotas". */
+export const formatQuotaCount = (count: number) => pluralize(count, 'quota')
+
+/** What a quota's value is, following the meter's kind. */
+export function getQuotaKindLabel(meter: MeterCatalogEntry, quota: Pick<UsageQuota, 'scope'>) {
   if (isLevelMeter(meter)) {
     return quota.scope === 'project' ? 'Current size, per project' : 'Current size'
   }
   if (meter.kind === 'gauge_max') return 'Highest peak this cycle'
-  if (meter.kind === 'gauge_last') return `Distinct ${meter.display_unit} this cycle`
-  return 'Running total this cycle'
+  if (meter.kind === 'gauge_last') return `Distinct ${meter.display_unit}`
+  return 'Running total'
 }
 
-export function getQuotaCardTitle(line: UsageSummaryLine, meter: MeterCatalogEntry) {
+/** "habit-tracker 91%, recipe-box 9%". */
+export const formatProjectSplit = (projects: UsageSummaryLine['projects']) =>
+  projects.map((project) => `${project.name} ${formatPercent(project.share)}`).join(', ')
+
+/** The day a `gauge_max` line reached its peak, from the daily values. */
+function getPeakDay(line: Pick<UsageSummaryLine, 'value' | 'daily'>) {
+  return line.daily.find((point) => point.value >= line.value)?.t
+}
+
+/**
+ * Context under a quota's name:
+ * - how the value is measured, then
+ * - the project split ("Running total · habit-tracker 91%, recipe-box 9%"),
+ * - the day of the peak ("Highest peak this cycle · 28 Nov"),
+ * - how fast a level grows ("Current size, per project · growing about 5 MB a day").
+ * Per-project quotas name their project in the title, so they have no split.
+ */
+export function getQuotaLineContext(line: UsageSummaryLine, meter: MeterCatalogEntry) {
+  const parts = [getQuotaKindLabel(meter, line.quota ?? { scope: 'organization' })]
+
+  if (meter.kind === 'gauge_max') {
+    const day = getPeakDay(line)
+    if (day) parts.push(formatDay(day))
+  } else if (line.quota?.scope !== 'project' && line.projects.length > 0) {
+    parts.push(formatProjectSplit(line.projects))
+  }
+
+  if (isLevelMeter(meter) && line.growth_per_day !== null && line.growth_per_day > 0) {
+    parts.push(`growing about ${formatMeterValue(line.growth_per_day, meter)} a day`)
+  }
+  return parts.join(' · ')
+}
+
+/** Per-project quotas are named after their project: "Database size · habit-tracker". */
+export function getQuotaLineTitle(line: UsageSummaryLine, meter: MeterCatalogEntry) {
   const label = getLineLabel(line, meter)
   const [project] = line.projects
   if (line.quota?.scope === 'project' && project) return `${label} · ${project.name}`
   return label
 }
 
-/** The note under a quota card's chart. */
-export function getQuotaCardNote(line: UsageSummaryLine, meter: MeterCatalogEntry) {
-  const notes: string[] = []
-
-  if (line.quota?.scope !== 'project' && line.quota?.used_up_at) {
-    notes.push(`Quota used up ${formatDay(line.quota.used_up_at)}`)
-  }
-
-  if (isLevelMeter(meter) && line.growth_per_day !== null && line.growth_per_day > 0) {
-    notes.push(`Growing about ${formatMeterValue(line.growth_per_day, meter)} a day`)
-  }
-  return notes.join(' · ')
+export interface SparklineBar {
+  idx: number
+  /** `null` for days that haven't happened yet. */
+  value: number | null
+  /** The status of the day's share of the quota. `null` without a quota, and for future days. */
+  status: QuotaStatus | null
 }
 
-/** Daily bars of a quota card: one slot per day of the whole cycle, future days empty. */
-export function getQuotaCardBars(
+/** Room above the larger of the quota and the highest value. */
+const QUOTA_HEADROOM = 1.25
+const VALUE_HEADROOM = 1.08
+
+/**
+ * The sparkline of a quota: one slot per day of the whole cycle, with the values of the days up to
+ * the watermark. Each bar takes the status of its own share of the quota (none without a quota).
+ * `max` is the value of the top of the chart, which the quota line is placed against.
+ */
+export function getQuotaSparkline(
   line: Pick<UsageSummaryLine, 'daily' | 'quota'>,
   cycle: Pick<UsageCycle, 'start' | 'end'>
 ) {
   const { days } = getCycleProgress(cycle, cycle.end)
   const quota = line.quota?.amount ?? 0
-  return Array.from({ length: days }, (_, idx) => {
+  const bars: SparklineBar[] = Array.from({ length: days }, (_, idx) => {
     const point = line.daily[idx]
     if (!point) return { idx, value: null, status: null }
     return {
       idx,
       value: point.value,
-      status: getQuotaStatus({ used: quota > 0 ? point.value / quota : 0 }),
+      status: quota > 0 ? getQuotaStatus({ used: point.value / quota }) : null,
     }
   })
+  const highest = Math.max(0, ...line.daily.map((point) => point.value))
+  const max = Math.max(quota * QUOTA_HEADROOM, highest * VALUE_HEADROOM) || 1
+  return { bars, max, quota }
 }

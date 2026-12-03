@@ -10,6 +10,8 @@ interface DocsButtonProps {
   abbrev?: boolean
   className?: string
   topic?: string
+  /** Overrides the accessible name derived from `topic`. */
+  ariaLabel?: string
   /** Custom button text, e.g. to distinguish multiple docs buttons side by side. */
   label?: string
   /** Shows only the book icon, with the label in a tooltip */
@@ -21,6 +23,7 @@ export const DocsButton = ({
   abbrev = true,
   className,
   topic,
+  ariaLabel,
   label,
   iconOnly = false,
 }: DocsButtonProps) => {
@@ -32,7 +35,7 @@ export const DocsButton = ({
   }
 
   const text = label ?? (abbrev ? 'Docs' : 'Documentation')
-  const topicLabel = topic ? `${topic} documentation (opens in new tab)` : undefined
+  const topicLabel = ariaLabel ?? (topic ? `${topic} documentation (opens in new tab)` : undefined)
 
   if (iconOnly) {
     return (

@@ -498,6 +498,8 @@ export interface UsageSummaryCredit {
   /** The service the credit applies to. Credits are never allocated to projects. */
   service: MeterService
   name: string
+  /** What the credit covers, e.g. `Covers one Micro instance`. */
+  note: string
   /** Negative. */
   amount: number
 }
