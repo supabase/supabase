@@ -226,3 +226,15 @@ withTestDatabase('enrich adds column count, and size and rows only for tables', 
   expect(table.size).toBeTruthy()
   expect(view).toMatchObject({ name: 'dye_view', columns_count: 1, size: null, bytes: null })
 })
+
+withTestDatabase('search matches % and _ literally, not as wildcards', async (db) => {
+  await db.executeQuery(`
+    create table public.lit_a_table (id int);
+    create table public."litXaXtable" (id int);
+    create table public."lit%table" (id int);
+    create table public.litzzzzzzzztable (id int);
+  `)
+
+  expect(await listEntities(db, 'lit_a_')).toEqual(['lit_a_table r'])
+  expect(await listEntities(db, 'lit%')).toEqual(['lit%table r'])
+})
