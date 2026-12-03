@@ -1,10 +1,11 @@
+import { DOCS_GUIDES_URL_PREFIX } from './resolve-docs-scope.ts'
+
 // The sitemap's formatter can wrap a long tag as `<loc\n  >url</loc\n>`
 const LOC_RE = /<loc\s*>\s*([^<]+?)\s*<\/loc\s*>/g
-const DOCS_GUIDES_PREFIX = '/docs/guides/'
 const SITEMAP_TIMEOUT_MS = 30_000
 
 // More pages than this missing from production points to a broken sitemap, not a deploy lag
-export const MAX_NOT_ON_PRODUCTION_SHARE = 0.1
+const MAX_NOT_ON_PRODUCTION_SHARE = 0.1
 
 export function sitemapGuidePaths(xml: string): Set<string> {
   const paths = new Set<string>()
@@ -15,7 +16,7 @@ export function sitemapGuidePaths(xml: string): Set<string> {
     } catch {
       continue
     }
-    if (pathname.startsWith(DOCS_GUIDES_PREFIX)) paths.add(pathname.replace(/\/+$/, ''))
+    if (pathname.startsWith(DOCS_GUIDES_URL_PREFIX)) paths.add(pathname.replace(/\/+$/, ''))
   }
   return paths
 }
@@ -27,7 +28,7 @@ export function splitByProduction(pages: string[], production: Set<string>): Pro
   const notOnProduction = pages.filter((page) => !production.has(page))
   if (notOnProduction.length > pages.length * MAX_NOT_ON_PRODUCTION_SHARE) {
     throw new Error(
-      `${notOnProduction.length} of ${pages.length} guides are missing from the production ` +
+      `${notOnProduction.length} of ${pages.length} guides are missing from the ` +
         `sitemap, more than a deploy lag explains. Check that the sitemap is complete.`
     )
   }
@@ -48,6 +49,10 @@ export async function onlyProductionPages(pages: string[], sitemapUrl: string): 
   if (production.size === 0) throw new Error(`${sitemapUrl} lists no docs guides.`)
 
   const { live, notOnProduction } = splitByProduction(pages, production)
-  for (const page of notOnProduction) console.error(`Skipping ${page}: not on production yet.`)
+  // A GitHub Actions warning shows on the run page even when the scan passes
+  const prefix = process.env.GITHUB_ACTIONS ? '::warning::' : ''
+  for (const page of notOnProduction) {
+    console.log(`${prefix}Skipping ${page}: not in ${sitemapUrl}.`)
+  }
   return live
 }

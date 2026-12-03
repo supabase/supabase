@@ -128,13 +128,13 @@ Run this against a deployed site, not the local dev server — see
 [Local docs server](#local-docs-server) for why local runs are unreliable for
 pages linking into reference docs or server-side auth guides.
 
-To test only the guides a deployed site serves, set `DOCS_E2E_SITEMAP_URL` to
-its sitemap. Guides missing from the sitemap, such as ones merged since the last
-deploy, are skipped and listed in the output:
+To test only the guides a deployed site serves, set `DOCS_E2E_DEPLOYED_ONLY=1`.
+The suite reads the site's `/docs/sitemap.xml` and skips each guide missing from
+it, such as a guide merged after the last deploy. The output lists each skipped
+guide, and GitHub Actions also shows it as a warning:
 
 ```bash
-PLAYWRIGHT_BASE_URL=https://supabase.com \
-  DOCS_E2E_SITEMAP_URL=https://supabase.com/docs/sitemap.xml pnpm e2e:docs:all
+PLAYWRIGHT_BASE_URL=https://supabase.com DOCS_E2E_DEPLOYED_ONLY=1 pnpm e2e:docs:all
 ```
 
 The run fails instead when the sitemap can't be read, or when more than a tenth
@@ -188,10 +188,10 @@ reports WCAG 2.1 A/AA violations in the main article, and fails on the rules in
 `ENFORCED_RULES` in `utils/axe-rules.ts`, which it checks across the whole page.
 The scans are slow, so Docs E2E runs skip them. Instead, the Docs Accessibility
 Scan workflow (`.github/workflows/docs-a11y-scan.yml`) scans every MDX guide
-that production serves daily at 05:17 UTC. A guide merged since the last
-production deploy is scanned once it's deployed, as described in
-[Run every in-scope page](#run-every-in-scope-page). To start it by hand, run
-`gh workflow run docs-a11y-scan.yml`.
+that production serves, daily at 05:17 UTC. The scan skips each guide merged
+after the last production deploy, as
+[Run every in-scope page](#run-every-in-scope-page) describes. To start the scan
+by hand, run `gh workflow run docs-a11y-scan.yml`.
 
 When the daily scan finds a new failure or a fix, it posts to the docs alerts
 channel in Slack. See [Failure alerts](#failure-alerts).
