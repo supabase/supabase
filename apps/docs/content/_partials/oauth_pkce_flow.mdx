@@ -320,10 +320,14 @@ app.get("/auth/callback", async function (req, res) {
       },
     },
   })
-    await supabase.auth.exchangeCodeForSession(code)
+    const { error } = await supabase.auth.exchangeCodeForSession(code)
+    if (!error) {
+      return res.redirect(303, next)
+    }
   }
 
-  res.redirect(303, next)
+  // return the user to an error page with instructions
+  res.redirect(303, '/auth/auth-code-error')
 })
 ```
 
