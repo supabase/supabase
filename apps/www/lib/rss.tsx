@@ -18,7 +18,7 @@ const generateRssItem = (post: any): string => {
   const encodedTitle = xmlEncodeRss(post.title)
   const encodedPath = xmlEncodeRss(post.path)
   const encodedDescription = xmlEncodeRss(post.description)
-  const formattedDate = formatRssDate(post.date, { startOfDay: true })
+  const formattedDate = formatRssDate(post.date)
 
   return `<item>
   <guid>https://supabase.com${encodedPath}</guid>

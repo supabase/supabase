@@ -14,6 +14,6 @@ describe('generateRss', () => {
     const xml = generateRss([post])
 
     expect(xml).toContain('<lastBuildDate>Fri, 18 Jul 2025 00:00:00 +0000</lastBuildDate>')
-    expect(xml).toContain('<pubDate>Fri, 18 Jul 2025 00:00:00 +0000</pubDate>')
+    expect(xml).toContain('<pubDate>Fri, 18 Jul 2025 15:00:00 +0000</pubDate>')
   })
 })
