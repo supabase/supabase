@@ -2321,18 +2321,6 @@ export interface StudioPricingPlanChangeCompletedEvent {
 }
 
 /**
- * User clicks on grafana banner in studio Reports page.
- *
- * @group Events
- * @source studio
- * @page /reports/database
- */
-export interface ReportsDatabaseGrafanaBannerClickedEvent {
-  action: 'reports_database_grafana_banner_clicked'
-  groups: TelemetryGroups
-}
-
-/**
  * User clicked the enable button for Index Advisor, either from the banner or the confirmation dialog.
  *
  * @group Events
@@ -3727,42 +3715,6 @@ export interface TableRlsEnabledEvent {
     table_name?: string
   }
   groups: Partial<TelemetryGroups>
-}
-
-/**
- * User clicked the generate policies button in the table editor.
- *
- * @group Events
- * @source studio
- * @page /dashboard/project/{ref}/editor
- */
-export interface RlsGeneratePoliciesClickedEvent {
-  action: 'rls_generate_policies_clicked'
-  groups: TelemetryGroups
-}
-
-/**
- * User removed a generated policy from the table editor.
- *
- * @group Events
- * @source studio
- * @page /dashboard/project/{ref}/editor
- */
-export interface RlsGeneratedPolicyRemovedEvent {
-  action: 'rls_generated_policy_removed'
-  groups: TelemetryGroups
-}
-
-/**
- * User successfully created generated RLS policies for a table.
- *
- * @group Events
- * @source studio
- * @page /dashboard/project/{ref}/editor
- */
-export interface RlsGeneratedPoliciesCreatedEvent {
-  action: 'rls_generated_policies_created'
-  groups: TelemetryGroups
 }
 
 /**
@@ -5925,7 +5877,6 @@ export type TelemetryEvent =
   | StudioPricingPlanChangeDocsLinkClickedEvent
   | StudioPricingPlanChangeConfirmClickedEvent
   | StudioPricingPlanChangeCompletedEvent
-  | ReportsDatabaseGrafanaBannerClickedEvent
   | IndexAdvisorEnableButtonClickedEvent
   | IndexAdvisorBannerDismissButtonClickedEvent
   | IndexAdvisorTabClickedEvent
@@ -6003,9 +5954,6 @@ export type TelemetryEvent =
   | TableCreatedEvent
   | TableDataAddedEvent
   | TableRlsEnabledEvent
-  | RlsGeneratePoliciesClickedEvent
-  | RlsGeneratedPolicyRemovedEvent
-  | RlsGeneratedPoliciesCreatedEvent
   | TableEditorSchemaSelectorUpdatedEvent
   | TableEditorNewItemClickedEvent
   | TableEditorTableSearchSubmittedEvent
