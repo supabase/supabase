@@ -11,13 +11,14 @@ type Redirect = { source: string; destination: string }
 
 /**
  * A destination on this site gets a generated `.md` variant, so it must be a plain `/kb/` path
- * (no query, fragment, or trailing slash). Any other destination, such as a path on another app
+ * (no whitespace, query, fragment, or trailing slash). Any other destination, such as a path on another app
  * (`/docs/...`) or an `https://` URL, only needs to be well formed.
  */
 const isValidDestination = (destination: string) =>
-  destination.startsWith('/kb/')
+  !/\s/.test(destination) &&
+  (destination.startsWith('/kb/')
     ? /^\/kb\/[^?#]*[^/?#]$/.test(destination)
-    : /^(\/(?!\/)|https:\/\/)\S+$/.test(destination)
+    : /^(\/(?!\/)|https:\/\/)\S+$/.test(destination))
 
 /**
  * Follows each destination through the other static sources. Only static-redirects.json is
@@ -90,6 +91,7 @@ describe('isValidDestination', () => {
     'http://example.com/path',
     'https://',
     '/docs/guides/a b',
+    '/kb/troubleshooting/a b',
     '/kb/troubleshooting/foo/',
     '/kb/troubleshooting/foo#section',
     '/kb/troubleshooting/foo?x=1',
