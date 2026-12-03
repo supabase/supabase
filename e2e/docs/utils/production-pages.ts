@@ -36,7 +36,10 @@ export function splitByProduction(pages: string[], production: Set<string>): Pro
 }
 
 // Keeps the pages production serves, so a guide merged since the last deploy isn't scanned yet
-export async function onlyProductionPages(pages: string[], sitemapUrl: string): Promise<string[]> {
+export async function onlyProductionPages(
+  pages: string[],
+  sitemapUrl: string
+): Promise<ProductionSplit> {
   const response = await fetch(sitemapUrl, {
     signal: AbortSignal.timeout(SITEMAP_TIMEOUT_MS),
   }).catch((error: unknown) => {
@@ -48,11 +51,11 @@ export async function onlyProductionPages(pages: string[], sitemapUrl: string): 
   const production = sitemapGuidePaths(await response.text())
   if (production.size === 0) throw new Error(`${sitemapUrl} lists no docs guides.`)
 
-  const { live, notOnProduction } = splitByProduction(pages, production)
+  const split = splitByProduction(pages, production)
   // A GitHub Actions warning shows on the run page even when the scan passes
   const prefix = process.env.GITHUB_ACTIONS ? '::warning::' : ''
-  for (const page of notOnProduction) {
+  for (const page of split.notOnProduction) {
     console.log(`${prefix}Skipping ${page}: not in ${sitemapUrl}.`)
   }
-  return live
+  return split
 }

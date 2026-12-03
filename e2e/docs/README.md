@@ -271,6 +271,7 @@ failure.
 | A failure is fixed                                                           | Posts the fix                                                                                           |
 | The list doesn't change                                                      | Posts nothing                                                                                           |
 | A page or test times out, a page doesn't render, or a job or step is skipped | Keeps its earlier result                                                                                |
+| A guide isn't in production's sitemap, so the scan skips it                  | Keeps its earlier result                                                                                |
 | A page returns an error status, such as 404                                  | Counts a failure for that status in place of any earlier one, and keeps the page's earlier scan results |
 | No smoke test passes and some time out                                       | Counts one failure for the run                                                                          |
 | A run fails before it reports results                                        | Posts that the run failed, and keeps the list as it was                                                 |

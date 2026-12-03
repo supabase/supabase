@@ -8,6 +8,10 @@ import { resolveAllDocsPages, resolveDocsScope } from '../utils/resolve-docs-sco
 
 const DEFAULT_BASE_URL = 'http://localhost:3001'
 
+// Playwright inherits this, so the a11y failures reporter lists the guides it skipped as unchecked.
+// Cleared first, so a value from the shell can't mark scanned guides unchecked.
+process.env.DOCS_E2E_SKIPPED_PAGES = ''
+
 runSuite({
   root: join(dirname(fileURLToPath(import.meta.url)), '..'),
   label: 'docs',
@@ -20,7 +24,12 @@ runSuite({
     const pages = await resolveAllDocsPages(repoRoot)
     if (!process.env.DOCS_E2E_DEPLOYED_ONLY) return pages
     const baseUrl = process.env.PLAYWRIGHT_BASE_URL?.trim() || DEFAULT_BASE_URL
-    return onlyProductionPages(pages, new URL('/docs/sitemap.xml', baseUrl).href)
+    const { live, notOnProduction } = await onlyProductionPages(
+      pages,
+      new URL('/docs/sitemap.xml', baseUrl).href
+    )
+    process.env.DOCS_E2E_SKIPPED_PAGES = notOnProduction.join(',')
+    return live
   },
 }).catch((error) => {
   console.error(error instanceof Error ? error.message : error)
