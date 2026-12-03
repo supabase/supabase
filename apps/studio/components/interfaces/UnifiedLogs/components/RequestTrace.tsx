@@ -64,6 +64,13 @@ function useRequestTraceId(row: ColumnSchema, projectRef: string | undefined) {
   }
 }
 
+// Stays mounted across states so screen readers hear the result when loading ends
+const LiveStatus = ({ message }: { message: string }) => (
+  <span aria-live="polite" className="sr-only">
+    {message}
+  </span>
+)
+
 export function RequestTrace({ row }: { row: ColumnSchema }) {
   const { ref: projectRef } = useParams()
   const formatDateTime = useFormatDateTime()
@@ -78,67 +85,85 @@ export function RequestTrace({ row }: { row: ColumnSchema }) {
 
   if (isResolving || spansGrant.status === 'loading' || isLoading) {
     return (
-      <div className="flex flex-col gap-3 p-4" aria-label="Loading trace">
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-9 w-full" />
-        ))}
-      </div>
+      <>
+        <LiveStatus message="" />
+        <div className="flex flex-col gap-3 p-4" aria-label="Loading trace">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-9 w-full" />
+          ))}
+        </div>
+      </>
     )
   }
 
   if (isResolvingError) {
     return (
-      <AlertError
-        error={resolvingError}
-        subject="Couldn't load the trace"
-        projectRef={projectRef}
-        className="m-4"
-      />
+      <>
+        <LiveStatus message="" />
+        <AlertError
+          error={resolvingError}
+          subject="Couldn't load the trace"
+          projectRef={projectRef}
+          className="m-4"
+        />
+      </>
     )
   }
 
   if (spansGrant.status === 'error') {
     return (
-      <AlertError
-        error={spansGrant.error}
-        subject="Couldn't load the trace"
-        projectRef={projectRef}
-        className="m-4"
-      />
+      <>
+        <LiveStatus message="" />
+        <AlertError
+          error={spansGrant.error}
+          subject="Couldn't load the trace"
+          projectRef={projectRef}
+          className="m-4"
+        />
+      </>
     )
   }
 
   if (spansGrant.status === 'denied') {
     return (
-      <LogPanelEmptyState
-        icon={LockIcon}
-        title="No access to traces"
-        description={
-          getWriteGrantTooltip('denied', 'view', 'traces') ??
-          'You need additional permissions to view traces'
-        }
-      />
+      <>
+        <LiveStatus message="" />
+        <LogPanelEmptyState
+          icon={LockIcon}
+          title="No access to traces"
+          description={
+            getWriteGrantTooltip('denied', 'view', 'traces') ??
+            'You need additional permissions to view traces'
+          }
+        />
+      </>
     )
   }
 
   if (traceId === undefined) {
     return (
-      <LogPanelEmptyState
-        icon={WaypointsIcon}
-        title="No trace for this request"
-        description="A trace appears here when the request's logs carry a trace ID."
-      />
+      <>
+        <LiveStatus message="No trace for this request" />
+        <LogPanelEmptyState
+          icon={WaypointsIcon}
+          title="No trace for this request"
+          description="A trace appears here when the request's logs carry a trace ID."
+        />
+      </>
     )
   }
 
   if (isError) {
     return (
-      <AlertError
-        error={error}
-        subject="Failed to retrieve trace"
-        projectRef={projectRef}
-        className="m-4"
-      />
+      <>
+        <LiveStatus message="" />
+        <AlertError
+          error={error}
+          subject="Failed to retrieve trace"
+          projectRef={projectRef}
+          className="m-4"
+        />
+      </>
     )
   }
 
@@ -147,102 +172,118 @@ export function RequestTrace({ row }: { row: ColumnSchema }) {
   const { trace, unplacedCount } = toTraceData(traceId, data)
 
   if (trace.spans.length === 0 && unplacedCount > 0) {
+    const title =
+      unplacedCount === 1 ? "Couldn't display this span" : "Couldn't display these spans"
     return (
-      <LogPanelEmptyState
-        icon={WaypointsIcon}
-        title={unplacedCount === 1 ? "Couldn't display this span" : "Couldn't display these spans"}
-        description="Start time is missing or invalid."
-      />
+      <>
+        <LiveStatus message={title} />
+        <LogPanelEmptyState
+          icon={WaypointsIcon}
+          title={title}
+          description="Start time is missing or invalid."
+        />
+      </>
     )
   }
 
   if (trace.spans.length === 0 && data.meta.partial) {
     return (
-      <LogPanelEmptyState
-        icon={WaypointsIcon}
-        title="No spans available for this trace"
-        description="Spans may have been sampled, untagged, or are still being collected."
-      />
+      <>
+        <LiveStatus message="No spans available for this trace" />
+        <LogPanelEmptyState
+          icon={WaypointsIcon}
+          title="No spans available for this trace"
+          description="Spans may have been sampled, untagged, or are still being collected."
+        />
+      </>
     )
   }
 
   if (trace.spans.length === 0) {
     return (
-      <LogPanelEmptyState
-        icon={WaypointsIcon}
-        title="No spans recorded"
-        description="The request carries a trace ID, but nothing was recorded against it."
-      />
+      <>
+        <LiveStatus message="No spans recorded" />
+        <LogPanelEmptyState
+          icon={WaypointsIcon}
+          title="No spans recorded"
+          description="The request carries a trace ID, but nothing was recorded against it."
+        />
+      </>
     )
   }
 
   const services = getTraceServices(data.data)
   const startMs = getTraceStartMs(trace)
+  const spanCount = trace.spans.length
+  const resultMessage = `Trace loaded with ${spanCount} ${spanCount === 1 ? 'span' : 'spans'} across ${services.length} ${services.length === 1 ? 'service' : 'services'}`
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden">
-      <Trace.Root trace={trace}>
-        <Trace.Header className="px-4 py-2 mt-2.5 gap-y-0.5">
-          <WaypointsIcon size={14} className="shrink-0 text-foreground-lighter" />
-          <Trace.Title />
-          <Trace.Status />
-          {unplacedCount > 0 && (
-            <span className="text-xs text-foreground-muted">
-              {unplacedCount === 1
-                ? '1 span has no start time and is not shown'
-                : `${unplacedCount} spans have no start time and are not shown`}
-            </span>
-          )}
-          <span className="ml-auto flex items-center gap-2 text-xs text-foreground-lighter">
-            <span className="font-mono">{traceId}</span>
-            {data.meta.partial && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Badge variant="warning">Partial</Badge>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" className="max-w-64">
-                  This trace may be incomplete. Spans are still being collected, or some services
-                  did not report them.
-                </TooltipContent>
-              </Tooltip>
+    <>
+      <LiveStatus message={resultMessage} />
+      <div className="flex h-full min-h-0 flex-col overflow-hidden">
+        <Trace.Root trace={trace}>
+          <Trace.Header className="px-4 py-2 mt-2.5 gap-y-0.5">
+            <WaypointsIcon size={14} className="shrink-0 text-foreground-lighter" />
+            <Trace.Title />
+            <Trace.Status />
+            {unplacedCount > 0 && (
+              <span className="text-xs text-foreground-muted">
+                {unplacedCount === 1
+                  ? '1 span has no start time and is not shown'
+                  : `${unplacedCount} spans have no start time and are not shown`}
+              </span>
             )}
-          </span>
-        </Trace.Header>
-        <Trace.Summary>
-          {startMs !== null && (
-            <Trace.SummaryItem label="Trace Start">{formatDateTime(startMs)}</Trace.SummaryItem>
-          )}
-          <Trace.SummaryItem label="Duration">
-            <Trace.TotalDuration />
-          </Trace.SummaryItem>
-          <Trace.SummaryItem label="Services">{services.length}</Trace.SummaryItem>
-          <Trace.SummaryItem label="Depth">
-            <Trace.Depth />
-          </Trace.SummaryItem>
-          <Trace.SummaryItem label="Total Spans">
-            <Trace.SpanCount />
-          </Trace.SummaryItem>
-        </Trace.Summary>
-        <Trace.Waterfall treeWidth={220} className="min-h-0 flex-1" minimap={<Trace.Minimap />}>
-          <Trace.Ruler>
-            <Trace.CollapseAll />
-            <Trace.ResetZoom />
-          </Trace.Ruler>
-          <Trace.Grid />
-          <Trace.Cursor />
-          <Trace.Scrubber />
-          <Trace.Rows>
-            <Trace.Cell />
-            <Trace.Lane>
-              <Trace.Bar />
-              <Trace.Timing />
-              <Trace.CollapsedChildren />
-              <Trace.Markers />
-            </Trace.Lane>
-          </Trace.Rows>
-        </Trace.Waterfall>
-        <Trace.Inspector />
-      </Trace.Root>
-    </div>
+            <span className="ml-auto flex items-center gap-2 text-xs text-foreground-lighter">
+              <span className="font-mono">{traceId}</span>
+              {data.meta.partial && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Badge variant="warning">Partial</Badge>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="max-w-64">
+                    This trace may be incomplete. Spans are still being collected, or some services
+                    did not report them.
+                  </TooltipContent>
+                </Tooltip>
+              )}
+            </span>
+          </Trace.Header>
+          <Trace.Summary>
+            {startMs !== null && (
+              <Trace.SummaryItem label="Trace Start">{formatDateTime(startMs)}</Trace.SummaryItem>
+            )}
+            <Trace.SummaryItem label="Duration">
+              <Trace.TotalDuration />
+            </Trace.SummaryItem>
+            <Trace.SummaryItem label="Services">{services.length}</Trace.SummaryItem>
+            <Trace.SummaryItem label="Depth">
+              <Trace.Depth />
+            </Trace.SummaryItem>
+            <Trace.SummaryItem label="Total Spans">
+              <Trace.SpanCount />
+            </Trace.SummaryItem>
+          </Trace.Summary>
+          <Trace.Waterfall treeWidth={220} className="min-h-0 flex-1" minimap={<Trace.Minimap />}>
+            <Trace.Ruler>
+              <Trace.CollapseAll />
+              <Trace.ResetZoom />
+            </Trace.Ruler>
+            <Trace.Grid />
+            <Trace.Cursor />
+            <Trace.Scrubber />
+            <Trace.Rows>
+              <Trace.Cell />
+              <Trace.Lane>
+                <Trace.Bar />
+                <Trace.Timing />
+                <Trace.CollapsedChildren />
+                <Trace.Markers />
+              </Trace.Lane>
+            </Trace.Rows>
+          </Trace.Waterfall>
+          <Trace.Inspector />
+        </Trace.Root>
+      </div>
+    </>
   )
 }

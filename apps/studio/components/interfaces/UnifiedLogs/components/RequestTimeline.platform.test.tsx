@@ -409,7 +409,11 @@ describe('request timeline tab', () => {
 
     await openTrace(user)
 
-    expect(await screen.findByText('No trace for this request')).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'No trace for this request' })).toBeVisible()
+    // Announced through a live region, since the empty state replaces the loader silently
+    expect(
+      screen.getByText('No trace for this request', { selector: '[aria-live="polite"]' })
+    ).toBeInTheDocument()
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
   })
 
@@ -427,6 +431,12 @@ describe('request timeline tab', () => {
       screen.getByText((_, element) => element?.textContent?.trim() === 'Services 2')
     ).toBeVisible()
     expect(screen.getByText('Partial')).toBeVisible()
+    // Announced through the same live region that covers the other trace results
+    expect(
+      screen.getByText('Trace loaded with 2 spans across 2 services', {
+        selector: '[aria-live="polite"]',
+      })
+    ).toBeInTheDocument()
     // The waterfall virtualises its rows against a measured viewport, which jsdom never lays
     // out, so individual span rows can't be asserted here — only that the tree mounted.
     expect(screen.getByRole('tree')).toBeInTheDocument()
@@ -486,7 +496,7 @@ describe('request timeline tab', () => {
 
     await openTrace(user)
 
-    expect(await screen.findByText('No spans recorded')).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'No spans recorded' })).toBeVisible()
     expect(screen.queryByText('Partial')).not.toBeInTheDocument()
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
   })
@@ -498,7 +508,9 @@ describe('request timeline tab', () => {
 
     await openTrace(user)
 
-    expect(await screen.findByText('No spans available for this trace')).toBeVisible()
+    expect(
+      await screen.findByRole('heading', { name: 'No spans available for this trace' })
+    ).toBeVisible()
     expect(screen.queryByText('No spans recorded')).not.toBeInTheDocument()
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
   })
