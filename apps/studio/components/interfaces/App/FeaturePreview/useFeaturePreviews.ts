@@ -149,7 +149,7 @@ export const useFeaturePreviews = (): FeaturePreview[] => {
         key: LOCAL_STORAGE_KEYS.UI_PREVIEW_STORAGE_VERSIONING,
         name: 'Storage object versioning',
         category: 'storage',
-        discussionsUrl: undefined,
+        discussionsUrl: 'https://github.com/orgs/supabase/discussions/54551',
         isNew: true,
         isPlatformOnly: false,
         isDefaultOptIn: true,
