@@ -337,7 +337,11 @@ test.describe('Database', () => {
       // validate table update — the toBeVisible assertion below already waits
       // for the list to refetch, so no racy post-mutation waitForResponse here.
       await updateTableWait
-      await expect(page.getByText(databaseTableNameUpdated, { exact: true })).toBeVisible()
+      await expect(
+        page
+          .getByRole('row')
+          .filter({ has: page.getByText(databaseTableNameUpdated, { exact: true }) })
+      ).toBeVisible()
       await expect(
         page.getByText(`Successfully updated ${databaseTableNameUpdated}!`)
       ).toBeVisible()
@@ -359,7 +363,11 @@ test.describe('Database', () => {
       // validate table duplicate — the toBeVisible assertion below already
       // waits for the list to refetch, so no racy post-mutation wait here.
       await duplicateTableWait
-      await expect(page.getByText(databaseTableNameDuplicate, { exact: true })).toBeVisible()
+      await expect(
+        page
+          .getByRole('row')
+          .filter({ has: page.getByText(databaseTableNameDuplicate, { exact: true }) })
+      ).toBeVisible()
       await expect(
         page.getByText(
           `Table ${databaseTableNameUpdated} has been successfully duplicated into ${databaseTableNameDuplicate}!`
