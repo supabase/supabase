@@ -313,12 +313,12 @@ describe('Temporary access confirmations', () => {
     {
       state: 'disabled',
       description:
-        'Allow database connections using access tokens. No members currently have active access rules.',
+        'Members with access rules and approved apps will be able to connect using access tokens.',
     },
     {
       state: 'enabled',
       description:
-        'Block new database connections using access tokens. Existing connections stay open.',
+        'Members and apps will no longer be able to connect using access tokens. Existing connections will stay open.',
     },
   ] as const)(
     'explains the change when token access is $state and all rules have expired',
@@ -344,7 +344,7 @@ describe('Temporary access confirmations', () => {
     fireEvent.click(toggle)
     const dialog = await screen.findByRole('alertdialog')
     expect(dialog).toHaveTextContent('1 member')
-    expect(dialog).toHaveTextContent('Existing connections stay open.')
+    expect(dialog).toHaveTextContent('Existing connections will stay open.')
     expect(update).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     expect(toggle).toBeChecked()
