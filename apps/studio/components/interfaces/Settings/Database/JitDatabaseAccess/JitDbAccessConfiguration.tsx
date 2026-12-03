@@ -419,7 +419,7 @@ export const JitDbAccessConfiguration = () => {
               layout="responsive"
               title={unavailableNotice.title}
               description={unavailableNotice.description}
-              className="mb-0 rounded-none border-x-0 border-b-0"
+              className="mb-0 rounded-none border-0"
               actions={
                 unavailableReason === 'postgres_upgrade_required' && ref ? (
                   <Button asChild>

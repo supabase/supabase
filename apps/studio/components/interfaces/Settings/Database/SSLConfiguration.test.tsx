@@ -147,6 +147,47 @@ describe('SSLConfiguration', () => {
     expect(sslEnforcementRequests.count).toBe(1)
   })
 
+  it.each([true, false])(
+    'keeps the fetched SSL state (%s) when the latest update did not apply',
+    async (database) => {
+      mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
+      mockSSLEnforcement({ appliedSuccessfully: false, currentConfig: { database } })
+
+      customRender(<SSLConfiguration />)
+
+      const sslSwitch = await screen.findByRole('switch')
+      if (database) expect(sslSwitch).toBeChecked()
+      else expect(sslSwitch).not.toBeChecked()
+      expect(await screen.findByText('SSL settings could not be applied')).toBeVisible()
+      expect(screen.queryByText(/Please try updating again/)).not.toBeInTheDocument()
+    }
+  )
+
+  it('explains the token access dependency without hiding the current SSL state', async () => {
+    mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
+    mockSSLEnforcement({ appliedSuccessfully: false, currentConfig: { database: true } })
+    addAPIMock({
+      method: 'get',
+      path: '/v1/projects/:ref/jit-access',
+      response: () =>
+        HttpResponse.json<JitAccessConfigResponse>({ state: 'enabled', appliedSuccessfully: true }),
+    })
+
+    customRender(<SSLConfiguration />)
+
+    const sslSwitch = await screen.findByRole('switch')
+    await waitFor(() => expect(sslSwitch).toBeDisabled())
+    expect(sslSwitch).toBeChecked()
+    expect(screen.getByText(/SSL enforcement is required while token access is on/)).toBeVisible()
+    expect(screen.getByRole('link', { name: 'token access' })).toHaveAttribute(
+      'href',
+      '#jit-db-access-configuration'
+    )
+    expect(screen.getByText('SSL settings could not be applied')).toBeVisible()
+    await userEvent.click(sslSwitch)
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
   it('opens the confirm dialog from the switch and leaves it unchanged on cancel', async () => {
     mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
     mockSSLEnforcement({ appliedSuccessfully: true, currentConfig: { database: false } })

@@ -69,9 +69,7 @@ export const SSLConfiguration = () => {
   // would only resync on the initial load.
   const isEnforced =
     isHighAvailability ||
-    (isSSLEnforcementSuccess &&
-      sslEnforcementConfiguration.appliedSuccessfully &&
-      sslEnforcementConfiguration.currentConfig.database)
+    (isSSLEnforcementSuccess && sslEnforcementConfiguration.currentConfig.database)
 
   const hasAccessToSSLEnforcement = !(
     sslEnforcementConfiguration !== undefined &&
@@ -101,8 +99,7 @@ export const SSLConfiguration = () => {
   } else if (!hasAccessToSSLEnforcement) {
     switchTooltipMessage = 'Your project does not have access to SSL enforcement'
   } else if (isTemporaryAccessEnabled) {
-    switchTooltipMessage =
-      'Database token access must first be disabled before SSL enforcement can be disabled'
+    switchTooltipMessage = 'Turn off token access before turning off SSL enforcement'
   }
 
   let loadingAnnouncement = ''
@@ -171,6 +168,7 @@ export const SSLConfiguration = () => {
                         {/* The dialog is opened from the switch itself rather than a wrapping
                             trigger, so a disabled switch can never open it. */}
                         <Switch
+                          aria-label="Enforce SSL on incoming connections"
                           size="large"
                           checked={isEnforced}
                           disabled={isSwitchDisabled}
@@ -197,20 +195,31 @@ export const SSLConfiguration = () => {
                 onConfirm={() => setSSLEnforcement(true)}
               />
             </FormLayout>
-            {isSSLEnforcementSuccess && !sslEnforcementConfiguration.appliedSuccessfully && (
-              <Admonition
-                type="warning"
-                layout="horizontal"
-                title="SSL enforcement was not updated successfully"
-                description={
-                  <>
-                    Please try updating again, or contact{' '}
-                    <SupportLink className={InlineLinkClassName}>support</SupportLink> if this error
-                    persists
-                  </>
-                }
-              />
+            {isTemporaryAccessEnabled && !isHighAvailability && (
+              <p className="text-sm text-foreground-light">
+                SSL enforcement is required while token access is on. Turn off{' '}
+                <a href="#jit-db-access-configuration" className={InlineLinkClassName}>
+                  token access
+                </a>{' '}
+                before turning off SSL enforcement.
+              </p>
             )}
+            {isSSLEnforcementSuccess &&
+              hasAccessToSSLEnforcement &&
+              !sslEnforcementConfiguration.appliedSuccessfully && (
+                <Admonition
+                  type="warning"
+                  layout="horizontal"
+                  title="SSL settings could not be applied"
+                  description={
+                    <>
+                      Your latest change could not be applied. Contact{' '}
+                      <SupportLink className={InlineLinkClassName}>support</SupportLink> if the
+                      problem persists.
+                    </>
+                  }
+                />
+              )}
           </CardContent>
           <CardContent>
             <FormLayout
