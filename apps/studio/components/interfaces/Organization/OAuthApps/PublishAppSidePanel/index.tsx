@@ -34,7 +34,7 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import { AuthorizeRequesterDetails } from '../AuthorizeRequesterDetails'
 import { OAuthAppId } from '../OAuthAppId'
-import { hasDirectDatabaseAccess } from '../OAuthApps.utils'
+import { hasDirectDatabaseAccess, isDatabaseManagementReadRequired } from '../OAuthApps.utils'
 import { OAuthSecrets } from '../OAuthSecrets/OAuthSecrets'
 import { AuthorizationSection } from './Authorization'
 import {
@@ -171,6 +171,7 @@ export const PublishAppSidePanel = ({
   const [iconFile, setIconFile] = useState<File>()
   const [iconUrl, setIconUrl] = useState<string>()
   const [scopes, setScopes] = useState<OAuthScope[]>([])
+  const hasScopeError = isDatabaseManagementReadRequired(scopes)
   const [valuesPendingConfirmation, setValuesPendingConfirmation] =
     useState<FormSchemaWithOAuthAppScopedGrants>()
 
@@ -206,6 +207,7 @@ export const PublishAppSidePanel = ({
   }
 
   const saveApp = async (values: FormSchema | FormSchemaWithOAuthAppScopedGrants) => {
+    if (hasScopeError) return
     if (!slug) return console.error('Slug is required')
     if (isSaving) return
 
@@ -290,6 +292,7 @@ export const PublishAppSidePanel = ({
   const onSubmit: SubmitHandler<FormSchema | FormSchemaWithOAuthAppScopedGrants> = async (
     values
   ) => {
+    if (hasScopeError) return
     if (isFormValuesWithOAuthAppScopedGrants(values, areOAuthAppScopedGrantsEnabled)) {
       const changes = getAuthorizationChanges(savedAuthorizationValues, values)
       if (hasAuthorizationChanges(changes)) {
@@ -315,7 +318,8 @@ export const PublishAppSidePanel = ({
     ),
   })
   const { reset } = form
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, submitCount } = form.formState
+  const showSubmitError = submitCount > 0 && (hasScopeError || Object.keys(errors).length > 0)
   const isSaving = isSubmitting || isSavingApp || isCreating || isUpdating
 
   useEffect(() => {
@@ -349,33 +353,38 @@ export const PublishAppSidePanel = ({
       }
       onCancel={() => onClose()}
       customFooter={
-        <div className="flex items-center justify-between w-full px-4 sm:px-6 py-4 border-t bg-overlay">
-          <Button
-            onClick={() => setShowPreview(true)}
-            disabled={name.length === 0 || website.length === 0}
-          >
-            Preview consent for users
-          </Button>
-          <div className="flex items-center space-x-2">
-            <Button disabled={isSaving} onClick={() => onClose()}>
-              Cancel
-            </Button>
-            <Shortcut
-              id={SHORTCUT_IDS.ORG_OAUTH_APPS_SUBMIT}
-              onTrigger={() => form.handleSubmit(onSubmit)()}
-              options={{ enabled: visible && !isSaving }}
-              side="top"
+        <div className="w-full px-4 sm:px-6 py-4 border-t bg-overlay">
+          <p role="alert" className="text-sm text-destructive empty:hidden mb-2">
+            {showSubmitError ? 'Fix the errors above to continue.' : null}
+          </p>
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              onClick={() => setShowPreview(true)}
+              disabled={name.length === 0 || website.length === 0}
             >
-              <Button
-                variant="primary"
-                type="submit"
-                form={FORM_ID}
-                loading={isSaving}
-                disabled={isSaving}
-              >
-                Confirm
+              Preview consent for users
+            </Button>
+            <div className="flex items-center space-x-2">
+              <Button disabled={isSaving} onClick={() => onClose()}>
+                Cancel
               </Button>
-            </Shortcut>
+              <Shortcut
+                id={SHORTCUT_IDS.ORG_OAUTH_APPS_SUBMIT}
+                onTrigger={() => form.handleSubmit(onSubmit)()}
+                options={{ enabled: visible && !isSaving }}
+                side="top"
+              >
+                <Button
+                  variant="primary"
+                  type="submit"
+                  form={FORM_ID}
+                  loading={isSaving}
+                  disabled={isSaving}
+                >
+                  Confirm
+                </Button>
+              </Shortcut>
+            </div>
           </div>
         </div>
       }

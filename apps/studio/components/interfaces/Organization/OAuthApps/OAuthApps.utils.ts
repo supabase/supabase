@@ -5,6 +5,9 @@ export const hasDirectDatabaseAccess = (scopes: readonly string[]) =>
   scopes.includes(OAuthScope.DATABASE_TOKEN_ACCESS_READ) ||
   scopes.includes(OAuthScope.DATABASE_TOKEN_ACCESS_WRITE)
 
+export const isDatabaseManagementReadRequired = (scopes: readonly string[]) =>
+  hasDirectDatabaseAccess(scopes) && !scopes.includes(OAuthScope.DATABASE_READ)
+
 export function getDatabaseTokenAccess(scopes: readonly string[] | undefined) {
   if (scopes?.includes(OAuthScope.DATABASE_TOKEN_ACCESS_WRITE)) return 'write'
   if (scopes?.includes(OAuthScope.DATABASE_TOKEN_ACCESS_READ)) return 'read'
