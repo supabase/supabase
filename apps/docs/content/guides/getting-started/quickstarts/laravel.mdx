@@ -12,36 +12,27 @@ Save your database password securely. You need it for the connection string.
 
 <Admonition type="note">
 
-This guide uses Laravel's own database tables (via Breeze and Eloquent), not the shared `instruments` sample table used by other quickstarts.
+This guide uses Laravel's own database tables (via a starter kit and Eloquent), not the shared `instruments` sample table used by other quickstarts.
 
 </Admonition>
 
 ## 2. Create a Laravel project
 
-Make sure your PHP and Composer versions are up to date, then use `composer create-project` to scaffold a new Laravel project.
+Make sure your PHP and Composer versions are up to date, then use the [Laravel installer](https://laravel.com/framework/docs/installation#installing-php) to scaffold a new Laravel project.
+
+When prompted, choose to use a [starter kit](https://laravel.com/framework/docs/starter-kits) and select a frontend stack such as React or Livewire. Starter kits include the routes, controllers, and views for Laravel's [authentication features](https://laravel.com/framework/docs/authentication).
 
 See the [Laravel docs](https://laravel.com/framework/docs/installation#creating-a-laravel-project) for more details.
 
 ```bash
-composer create-project laravel/laravel example-app
+laravel new example-app
 ```
 
 ## 3. Set up AI tooling (optional)
 
 <$Partial path="quickstart_ai_tooling.mdx" />
 
-## 4. Install the authentication template
-
-Install [Laravel Breeze](https://github.com/laravel/breeze), a basic implementation of all of Laravel's [authentication features](https://laravel.com/framework/docs/authentication). It ships the migrations that the next step runs against your [Supabase database](/docs/guides/database/overview).
-
-```bash
-composer require laravel/breeze --dev
-php artisan breeze:install blade
-```
-
-Pass a stack name such as `blade`, `react`, or `vue` when prompted. The example above uses Blade templates.
-
-## 5. Set up the Postgres connection details
+## 4. Set up the Postgres connection details
 
 <$Partial path="quickstart_connection_string.mdx" />
 
@@ -53,7 +44,7 @@ DB_SSLMODE=require
 
 The generated `config/database.php` reads `sslmode` from `DB_SSLMODE`, which defaults to `prefer`.
 
-## 6. Change the default schema
+## 5. Change the default schema
 
 By default Laravel uses the `public` schema. We recommend changing this as Supabase exposes the `public` schema as a [data API](/docs/guides/api).
 
@@ -78,7 +69,7 @@ The schema you specify in `search_path` has to exist on Supabase. You can create
 ],
 ```
 
-## 7. Run the database migrations
+## 6. Run the database migrations
 
 Laravel ships with database migration files that set up the required tables for Laravel Authentication and User Management.
 
@@ -92,7 +83,7 @@ Laravel implements its own authentication system rather than using Supabase Auth
 php artisan migrate
 ```
 
-## 8. Start the app
+## 7. Start the app
 
 Run the development server. Go to http://127.0.0.1:8000 in a browser to see your application. You can also navigate to http://127.0.0.1:8000/register and http://127.0.0.1:8000/login to register and sign in users.
 
