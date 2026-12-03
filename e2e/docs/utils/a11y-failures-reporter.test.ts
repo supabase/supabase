@@ -19,7 +19,7 @@ const scanTest = (page: string, scan: object, outcome: string) =>
     ],
   }) as unknown as TestCase
 
-test('fails a page that returned an error status and leaves its axe rules unchecked', () => {
+test('fails a page that returned an error status, and leaves unchecked what no run observed', () => {
   const outputFile = join(mkdtempSync(join(tmpdir(), 'a11y-reporter-')), 'failures.json')
   const reporter = new A11yFailuresReporter({ outputFile })
   const tests = [
@@ -33,6 +33,11 @@ test('fails a page that returned an error status and leaves its axe rules unchec
       { loaded: true, status: 200, elementCount: 50, violations: [{ id: 'heading-order' }] },
       'unexpected'
     ),
+    scanTest(
+      '/docs/guides/c',
+      { loaded: false, status: null, elementCount: 0, violations: [] },
+      'unexpected'
+    ),
   ]
   reporter.onBegin({} as never, { allTests: () => tests } as unknown as Suite)
   reporter.onEnd()
@@ -42,6 +47,6 @@ test('fails a page that returned an error status and leaves its axe rules unchec
       { key: '/docs/guides/a: http-503', page: '/docs/guides/a' },
       { key: '/docs/guides/b: heading-order', page: '/docs/guides/b' },
     ],
-    unchecked: ['/docs/guides/a'],
+    unchecked: ['/docs/guides/a', '/docs/guides/c: http', '/docs/guides/c'],
   })
 })

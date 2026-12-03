@@ -147,12 +147,27 @@ export function compareFailures(
 
 const STEP_SEPARATOR = ' › '
 
-// The names a run uses when it can't check a failure: the page for the scan, the test otherwise.
-// A step is also unchecked when its whole job is, since a skipped job can list no steps.
+// A page's status is checked apart from its axe rules, since an error page has a status but no scan
+export function statusCheckKey(page: string): string {
+  return `${page}: http`
+}
+
+export function httpFailureKey(page: string, status: number): string {
+  return `${page}: http-${status}`
+}
+
+function jobOf(key: string): string | null {
+  const [job] = key.split(STEP_SEPARATOR)
+  return job === key ? null : job
+}
+
+// The names a run uses when it can't check a failure: the page's status or scan, the test, or the
+// step. A step is also unchecked when its whole job is, since a skipped job can list no steps.
 function checkKeys(failure: Failure): string[] {
-  if (failure.page) return [failure.page]
-  const [job] = failure.key.split(STEP_SEPARATOR)
-  return job === failure.key ? [failure.key] : [failure.key, job]
+  const { key, page } = failure
+  if (page) return [key.startsWith(`${page}: http-`) ? statusCheckKey(page) : page]
+  const job = jobOf(key)
+  return job ? [key, job] : [key]
 }
 
 export function nextLastChecked(
@@ -160,8 +175,19 @@ export function nextLastChecked(
   unchecked: string[],
   lastRun: RunRef | null
 ): Record<string, RunRef | null> {
+  const skipped = new Set(unchecked)
   const next: Record<string, RunRef | null> = {}
-  for (const key of unchecked) next[key] = key in previous ? previous[key] : lastRun
+  for (const key of unchecked) {
+    const job = jobOf(key)
+    if (key in previous) next[key] = previous[key]
+    else if (job !== null && job in previous) next[key] = previous[job]
+    else next[key] = lastRun
+  }
+  // A step keeps its own baseline while its whole job is skipped
+  for (const [key, run] of Object.entries(previous)) {
+    const job = jobOf(key)
+    if (job !== null && skipped.has(job) && !(key in next)) next[key] = run
+  }
   return next
 }
 

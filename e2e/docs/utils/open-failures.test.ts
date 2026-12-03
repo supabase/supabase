@@ -198,6 +198,28 @@ test('lists steps and jobs that never ran as unchecked', () => {
   assert.deepEqual(result.unchecked, ['update › Refresh Management API docs', 'publish'])
 })
 
+test('retires an old error status when the page returns a new one, and keeps its axe failures', () => {
+  const page = '/docs/guides/a'
+  const notFound = open(`${page}: http-404`, page)
+  const headingOrder = open(`${page}: heading-order`, page)
+  const result = compareFailures([notFound, headingOrder], {
+    failures: [{ key: `${page}: http-503`, page }],
+    unchecked: [page],
+  })
+  assert.deepEqual(result.fixed, [notFound])
+  assert.deepEqual(result.stillOpen, [headingOrder])
+})
+
+test('keeps an error status open when the page timed out', () => {
+  const page = '/docs/guides/a'
+  const notFound = open(`${page}: http-404`, page)
+  const result = compareFailures([notFound], {
+    failures: [],
+    unchecked: [`${page}: http`, page],
+  })
+  assert.deepEqual(result.stillOpen, [notFound])
+})
+
 test('keeps a step failure open when its whole job was skipped', () => {
   const step = open('publish › Upload')
   const result = compareFailures([step], { failures: [], unchecked: ['publish'] })
@@ -216,6 +238,22 @@ test('measures a step failure from the last run that ran its job', () => {
   }
   assert.equal(baselineFor({ key: 'publish › Upload' }, state), ran)
   assert.equal(baselineFor({ key: 'build › Upload' }, state), skippedJob)
+})
+
+test('keeps a step baseline when its job is skipped after the step was', () => {
+  const [r1, r2, r3] = [runRef(1), runRef(2), runRef(3)]
+  const afterStepSkipped = nextLastChecked({}, ['publish › Upload'], r1)
+  const afterJobSkipped = nextLastChecked(afterStepSkipped, ['publish'], r2)
+  const state: FailureState = { version: 1, lastRun: r3, open: [], lastChecked: afterJobSkipped }
+  assert.equal(baselineFor({ key: 'publish › Upload' }, state), r1)
+})
+
+test('takes the job baseline when a step is skipped after its job was', () => {
+  const [r1, r2, r3] = [runRef(1), runRef(2), runRef(3)]
+  const afterJobSkipped = nextLastChecked({}, ['publish'], r1)
+  const afterStepSkipped = nextLastChecked(afterJobSkipped, ['publish › Upload'], r2)
+  const state: FailureState = { version: 1, lastRun: r3, open: [], lastChecked: afterStepSkipped }
+  assert.equal(baselineFor({ key: 'publish › Upload' }, state), r1)
 })
 
 test('counts a smoke run where no test passed and some timed out as one failure', () => {
