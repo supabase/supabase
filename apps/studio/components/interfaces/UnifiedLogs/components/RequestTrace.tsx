@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'common'
-import { WaypointsIcon } from 'lucide-react'
+import { LockIcon, WaypointsIcon } from 'lucide-react'
 import { Badge, Skeleton, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { Trace } from 'ui-patterns/Trace'
 
@@ -13,7 +13,7 @@ import { AlertError } from '@/components/ui/AlertError'
 import { unifiedLogRequestTimelineQueryOptions } from '@/data/logs/unified-log-request-timeline-query'
 import { unifiedLogTraceSpansQueryOptions } from '@/data/logs/unified-log-trace-spans-query'
 import { useFormatDateTime } from '@/lib/datetime'
-import { useGrant } from '@/lib/grants'
+import { getWriteGrantTooltip, useGrant } from '@/lib/grants'
 
 /**
  * The trace id comes from the request's correlated logs, which the Timeline tab already fetches,
@@ -104,6 +104,19 @@ export function RequestTrace({ row }: { row: ColumnSchema }) {
         subject="Couldn't load the trace"
         projectRef={projectRef}
         className="m-4"
+      />
+    )
+  }
+
+  if (spansGrant.status === 'denied') {
+    return (
+      <LogPanelEmptyState
+        icon={LockIcon}
+        title="No access to traces"
+        description={
+          getWriteGrantTooltip('denied', 'view', 'traces') ??
+          'You need additional permissions to view traces'
+        }
       />
     )
   }

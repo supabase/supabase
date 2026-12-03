@@ -29,7 +29,11 @@ import { createMockAuthContext } from '@/tests/lib/auth-helpers'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer } from '@/tests/lib/msw'
 import { mockPermissions } from '@/tests/lib/msw-permissions'
-import { allPermissionsFor } from '@/tests/lib/permissions-fixtures'
+import {
+  allPermissionsFor,
+  NO_PERMISSIONS,
+  type PermissionsV2Response,
+} from '@/tests/lib/permissions-fixtures'
 
 type LogsResponse = platformComponents['schemas']['AnalyticsResponse_Output']
 type OrganizationResponse = platformComponents['schemas']['OrganizationResponse_Output']
@@ -162,6 +166,7 @@ function renderPanel(
     attributesReady,
     ownTraceId,
     timelineFails,
+    permissions = allPermissionsFor(['default-org']),
   }: {
     scope?: UnifiedLogsScope
     flag?: boolean | null
@@ -173,10 +178,11 @@ function renderPanel(
     attributesReady?: Promise<void>
     ownTraceId?: string
     timelineFails?: boolean
+    permissions?: PermissionsV2Response
   } = {}
 ) {
   const queries: string[] = []
-  mockPermissions(allPermissionsFor(['default-org']))
+  mockPermissions(permissions)
   addAPIMock({
     method: 'get',
     path: '/platform/organizations',
@@ -524,6 +530,18 @@ describe('request timeline tab', () => {
 
     await screen.findByRole('tab', { name: 'Timeline' })
     expect(screen.queryByRole('tab', { name: 'Trace' })).not.toBeInTheDocument()
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+  })
+
+  it('tells a user without trace permission why the tab is empty, instead of showing nothing', async () => {
+    const user = userEvent.setup()
+    mockTrace()
+    const { queryClient } = renderPanel(tracedRows, { permissions: NO_PERMISSIONS })
+
+    await openTrace(user)
+
+    expect(await screen.findByText('No access to traces')).toBeVisible()
+    expect(screen.getByText('You need additional permissions to view traces')).toBeVisible()
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
   })
 
