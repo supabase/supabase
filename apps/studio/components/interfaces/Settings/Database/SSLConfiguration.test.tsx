@@ -33,7 +33,7 @@ vi.mock('@/hooks/misc/useSelectedProject', () => ({
   useSelectedProjectQuery: mockUseSelectedProjectQuery,
 }))
 
-const HA_TOOLTIP = 'SSL is always enforced on High Availability projects'
+const HA_TOOLTIP = 'SSL is always enforced on High Availability projects.'
 
 function mockProjectSettings() {
   addAPIMock({
