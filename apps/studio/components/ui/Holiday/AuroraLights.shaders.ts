@@ -5,9 +5,13 @@
  * effect is decoration and should run everywhere rather than look slightly
  * better on newer hardware.
  *
- * The shape follows a real aurora: each band is a soft horizontal core with
- * vertical brushes rising off it and dissolving as they go, and a few bands
- * sit at different heights and strengths rather than one even wash.
+ * Modelled on how aurora is actually rendered (Baranoski et al. 2000; Lawlor
+ * and Genetti, "Interactive volume rendering aurora on the GPU", 2011): each
+ * curtain is an emissive sheet hanging above a wavy footprint line. Emission
+ * is brightest at that line and fades with height, the fine structure is
+ * vertical rays, and colour follows altitude — green low, through blue and
+ * purple, to lilac at the tips. This is a 2D screen-space take on that, not a
+ * volume render.
  */
 
 export const AURORA_VERTEX_SHADER = /* glsl */ `
@@ -19,9 +23,8 @@ void main() {
 `
 
 export const AURORA_FRAGMENT_SHADER = /* glsl */ `
-// The hash below multiplies by ~43758 before taking a fraction, which mediump
-// cannot represent — it quantises to garbage and the mask collapses to near
-// zero. Use highp where the hardware has it.
+// The hash multiplies by ~43758 before taking a fraction, which mediump cannot
+// represent. Use highp where the hardware has it.
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -34,177 +37,171 @@ uniform float uOpacity;
 /** 1.0 in dark mode, 0.0 in light. */
 uniform float uIsDark;
 
-mat2 rotate(float a) {
-  float c = cos(a);
-  float s = sin(a);
-  return mat2(c, s, -s, c);
+float hash1(float n) {
+  return fract(sin(n) * 43758.5453123);
 }
 
-float tri(float x) {
-  return clamp(abs(fract(x) - 0.5), 0.01, 0.49);
+/** Smooth 1D value noise. */
+float noise1(float x) {
+  float i = floor(x);
+  float f = fract(x);
+  float u = f * f * (3.0 - 2.0 * f);
+  return mix(hash1(i), hash1(i + 1.0), u);
 }
 
-vec2 tri2(vec2 p) {
-  return vec2(tri(p.x) + tri(p.y), tri(p.y + tri(p.x)));
-}
+float fbm1(float x) {
+  float value = 0.0;
+  float amplitude = 0.5;
 
-/**
- * Layered triangle-wave noise. Each octave displaces the next and rotates with
- * time, so the result flows along itself instead of simply scrolling.
- */
-float triNoise2d(vec2 p, float speed) {
-  float z = 1.8;
-  float z2 = 2.5;
-  float result = 0.0;
-
-  p *= rotate(p.x * 0.06);
-  vec2 base = p;
-
-  for (int i = 0; i < 3; i++) {
-    vec2 displacement = tri2(base * 1.85) * 0.75;
-    displacement *= rotate(uTime * speed);
-    p -= displacement / z2;
-
-    base *= 1.3;
-    z2 *= 0.45;
-    z *= 0.42;
-    p *= 1.21 + (result - 1.0) * 0.02;
-
-    result += tri(p.x + tri(p.y)) * z;
-    p *= -rotate(uTime * speed);
+  for (int i = 0; i < 4; i++) {
+    value += amplitude * noise1(x);
+    x *= 2.07;
+    amplitude *= 0.5;
   }
 
-  return clamp(1.0 / pow(result * 29.0, 1.3), 0.0, 0.55);
+  return value;
 }
 
-float hash(vec2 p) {
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-}
-
-/** Smooth value noise, for the drape of each band and the slow mask. */
-float valueNoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-
-  return mix(
-    mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-    u.y
-  );
-}
-
-/** Fluorescent green at the dense base, through blue and purple, to lilac tips. */
+/** Green at the footprint, through blue and purple, to lilac at the tips. */
 vec3 auroraRamp(float t) {
-  vec3 fluoGreen = mix(vec3(0.04, 0.54, 0.26), vec3(0.18, 1.00, 0.45), uIsDark);
-  vec3 blue = mix(vec3(0.04, 0.38, 0.60), vec3(0.16, 0.70, 0.98), uIsDark);
-  vec3 purple = mix(vec3(0.28, 0.18, 0.58), vec3(0.44, 0.32, 0.96), uIsDark);
-  vec3 lilac = mix(vec3(0.44, 0.34, 0.62), vec3(0.78, 0.62, 0.98), uIsDark);
+  vec3 fluoGreen = mix(vec3(0.04, 0.54, 0.26), vec3(0.20, 1.00, 0.46), uIsDark);
+  vec3 blue = mix(vec3(0.04, 0.38, 0.60), vec3(0.18, 0.66, 1.00), uIsDark);
+  vec3 purple = mix(vec3(0.28, 0.18, 0.58), vec3(0.46, 0.32, 0.98), uIsDark);
+  vec3 lilac = mix(vec3(0.44, 0.34, 0.62), vec3(0.80, 0.62, 1.00), uIsDark);
 
-  vec3 color = mix(fluoGreen, blue, smoothstep(0.05, 0.45, t));
-  color = mix(color, purple, smoothstep(0.40, 0.78, t));
+  vec3 color = mix(fluoGreen, blue, smoothstep(0.12, 0.45, t));
+  color = mix(color, purple, smoothstep(0.4, 0.75, t));
 
   // Averaging the whole ramp cancels towards grey. Over a dark page the bright
   // greens dominate anyway, but on a light page grey is all that survives — so
   // hold most of the cool end back for dark.
-  return mix(color, lilac, smoothstep(0.72, 1.0, t) * mix(0.3, 1.0, uIsDark));
+  return mix(color, lilac, smoothstep(0.7, 1.0, t) * mix(0.3, 1.0, uIsDark));
 }
 
 /**
- * Vertical brushes rising off a base line.
- *
- * \`along\` is the distance from that line in the direction the brushes travel.
- * Sampling x far more finely than \`along\` is what makes the noise read as
- * rays rather than cloud, and the exponent eases off with distance so the tips
- * dissolve instead of ending.
+ * Height of a curtain's footprint at x: two slow sines and a little noise, so
+ * it snakes across the sky instead of lying level.
  */
-float brushes(float x, float along, float xScale, float xSeed, float speed) {
-  float sampled = triNoise2d(vec2(x * xScale + xSeed, along * 0.5), speed);
+float footprint(float x, float center, float amplitude, float frequency, float phase, float seed) {
+  float t = uTime;
 
-  // Gentle exponents: sharpening hard turns soft brushes into needles.
-  float sharpness = mix(1.5, 0.8, clamp(along * 2.0, 0.0, 1.0));
-
-  return pow(clamp(sampled * 2.4, 0.0, 1.0), sharpness);
+  return center +
+    amplitude * sin(x * frequency + phase + t * 0.035) +
+    amplitude * 0.45 * sin(x * frequency * 2.3 - phase * 1.7 - t * 0.022) +
+    amplitude * 0.5 * (noise1(x * 2.6 + seed + t * 0.018) - 0.5);
 }
 
 /**
- * One aurora band: a soft horizontal core with brushes rising off it.
+ * Emission from one curtain at (x, y), y measured up from the bottom.
  *
- * Reports how far up a brush the pixel sits in \`rise\`, so the caller can
- * colour the tips differently from the core.
+ * Reports the pixel's height up the curtain, 0 at the footprint and 1 at the
+ * tips, in \`rise\` so the caller can colour by altitude.
  */
-float auroraBand(
+float curtain(
   float x,
-  float depth,
-  float baseDepth,
-  float coreHeight,
+  float y,
+  float center,
+  float amplitude,
+  float frequency,
+  float phase,
   float reach,
-  float xScale,
-  float xSeed,
-  float speed,
-  float waveAmount,
+  float rayScale,
+  float seed,
   out float rise
 ) {
-  // A real band drapes across the sky. A perfectly flat core reads as a laser
-  // line, which is the strongest tell that this is not a photograph.
-  float wave = (valueNoise(vec2(x * 1.6 + xSeed, uTime * 0.006 + xSeed)) - 0.5) * waveAmount;
-  float base = baseDepth + wave;
+  float base = footprint(x, center, amplitude, frequency, phase, seed);
+  float height = y - base;
 
-  // Positive above the base line, i.e. in the direction the brushes rise.
-  float along = base - depth;
-  rise = clamp(along / reach, 0.0, 1.0);
+  // Rays differ in length, so the top edge is ragged rather than ruled. A
+  // wide spread here turns the tips into pointed flames.
+  float localReach = reach * (0.7 + 0.5 * noise1(x * rayScale * 0.3 + seed + 7.0));
+  rise = clamp(height / localReach, 0.0, 1.0);
 
-  // A soft glow rather than a hairline, cutting off quickly below the base,
-  // which is the band's bright lower edge.
-  float core = exp(-pow(max(along, 0.0) / coreHeight, 2.0));
-  core *= smoothstep(-coreHeight * 2.2, -coreHeight * 0.2, along);
+  // The lower edge is the sheet's sharpest feature, but a hard cut makes a
+  // fainter curtain behind look like a dark hill cut out of the sky. Let a
+  // little glow leak below it instead.
+  float lower = exp(min(height, 0.0) / 0.04);
 
-  float fade =
-    exp(-max(along, 0.0) / reach) * smoothstep(-coreHeight * 0.8, coreHeight * 0.6, along);
+  // Rays only rise, fading with height.
+  float upper = exp(-max(height, 0.0) / localReach);
 
-  return core * 0.7 + brushes(x, max(along, 0.0), xScale, xSeed, speed) * fade * 1.5;
+  // Vertical rays: noise across x only, so every column is a streak. Broad
+  // clumps with finer rays sliding slowly through them.
+  float rays = fbm1(x * rayScale + seed + uTime * 0.03);
+  rays *= 0.6 + 0.6 * noise1(x * rayScale * 3.3 - uTime * 0.05 + seed * 2.0);
+
+  // Near the footprint a curtain is a continuous luminous sheet that the rays
+  // only modulate — letting a ray drop to nothing there punches dark columns
+  // through it. Higher up the sheet thins out and the rays separate into
+  // distinct brushes.
+  float continuous = 0.55 + 1.3 * rays;
+  float brushes = pow(rays, 1.4) * 2.9;
+  float sheet = mix(continuous, brushes, smoothstep(0.08, 0.55, rise));
+
+  // The bright lower edge of the sheet.
+  float edge = exp(-max(height, 0.0) / (localReach * 0.2)) * 0.45;
+
+  // Where the footprint turns steeply the sheet is seen edge-on, so it looks
+  // denser: real curtains show bright vertical folds there.
+  float slope = abs(footprint(x + 0.004, center, amplitude, frequency, phase, seed) - base) / 0.004;
+  float fold = 1.0 + clamp(slope * 0.12, 0.0, 1.0);
+
+  return (sheet * upper + edge) * lower * fold;
+}
+
+/** 1 in the middle of a curtain's span, easing to 0 at its ends. */
+float span(float x, float center, float halfWidth) {
+  return 1.0 - smoothstep(halfWidth * 0.35, halfWidth, abs(x - center));
+}
+
+/** Slow, independent brightening and dimming for each curtain. */
+float pulse(float seed) {
+  return 0.62 + 0.38 * noise1(uTime * 0.02 + seed);
 }
 
 void main() {
   vec2 uv = gl_FragCoord.xy / uResolution;
-
-  // 0 at the top edge, under the nav; 1 at the bottom of the band.
-  float depth = 1.0 - uv.y;
+  float x = uv.x;
+  float y = uv.y;
 
   float riseA;
   float riseB;
   float riseC;
+  float riseD;
 
-  // Three groups at different heights and strengths, so the sky is not one
-  // even wash. The brightest sits lowest and reaches furthest.
-  float bandA = auroraBand(uv.x, depth, 0.54, 0.10, 0.46, 4.5, 0.0, 0.007, 0.10, riseA);
-  float bandB = auroraBand(uv.x, depth, 0.36, 0.075, 0.32, 6.5, 13.7, 0.005, 0.08, riseB);
-  float bandC = auroraBand(uv.x, depth, 0.70, 0.06, 0.24, 9.0, 27.3, 0.009, 0.06, riseC);
+  // A main curtain and a second running in counter-phase, so their footprints
+  // weave around each other, plus a mirrored pair of smaller curtains on either
+  // side — vaguely symmetrical, never exactly.
+  float a = curtain(x, y, 0.26, 0.13, 7.0, 0.0, 0.62, 34.0, 0.0, riseA) *
+    span(x, 0.5, 0.62) * pulse(1.3);
 
-  float a = bandA;
-  float b = bandB * 0.6;
-  float c = bandC * 0.4;
-  float weight = a + b + c;
+  float b = curtain(x, y, 0.31, 0.11, 7.0, 3.14159, 0.5, 46.0, 17.0, riseB) *
+    span(x, 0.5, 0.5) * pulse(9.1) * 0.85;
 
-  // Offsetting each group along the ramp keeps one greener and another closer
-  // to purple, rather than three copies of the same gradient.
-  vec3 color = (auroraRamp(riseA * 0.85) * a +
-    auroraRamp(riseB * 0.7 + 0.28) * b +
-    auroraRamp(riseC * 0.6 + 0.45) * c) / max(weight, 0.0001);
+  float c = curtain(x, y, 0.38, 0.09, 11.0, 1.2, 0.38, 52.0, 31.0, riseC) *
+    span(x, 0.2, 0.3) * pulse(23.7) * 0.6;
 
-  // Slow mask, so groups drift in and out rather than holding one strength.
-  // Time is the second noise coordinate, so the pattern walks through the
-  // field; x spans several cells or the mask collapses to a few lattice values.
-  float broadMask = valueNoise(vec2(uv.x * 2.2, uTime * 0.012));
-  float fineMask = valueNoise(vec2(uv.x * 4.6 + 19.0, uTime * 0.009 + 7.0));
-  float mask = smoothstep(0.18, 0.86, broadMask * 0.6 + fineMask * 0.4 + 0.18);
+  // Mirror of c across the middle, with its own rays.
+  float mirrored = 1.0 - x;
+  float d = curtain(mirrored, y, 0.38, 0.09, 11.0, 1.2, 0.38, 52.0, 44.0, riseD) *
+    span(mirrored, 0.2, 0.3) * pulse(37.9) * 0.6;
 
-  float intensity = clamp(weight * 1.5 * mask, 0.0, 1.0);
+  float weight = a + b + c + d;
 
-  // Nothing clings to either edge: no hard stripe butted against the nav, and
-  // no seam where the canvas ends.
-  intensity *= smoothstep(0.0, 0.1, depth);
-  intensity *= smoothstep(1.0, 0.78, depth);
+  vec3 color = (auroraRamp(riseA) * a +
+    auroraRamp(riseB * 0.9 + 0.08) * b +
+    auroraRamp(riseC * 0.8 + 0.15) * c +
+    auroraRamp(riseD * 0.8 + 0.15) * d) / max(weight, 0.0001);
+
+  // Emission adds like light, so saturate softly. A hard clamp makes overlaps
+  // jump to fully opaque while a lone, fainter curtain sits at half strength,
+  // and the step between them at a footprint reads as a dark hill.
+  float intensity = 1.0 - exp(-weight * 1.5);
+
+  // Fade towards the top edge, so nothing butts against the nav, and keep the
+  // bottom of the canvas clear so there is no seam where it ends.
+  intensity *= smoothstep(1.0, 0.82, y);
+  intensity *= smoothstep(0.0, 0.08, y);
 
   gl_FragColor = vec4(color, intensity * uOpacity);
 }
