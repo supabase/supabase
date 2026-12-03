@@ -118,6 +118,7 @@ export const LOCAL_STORAGE_KEYS = {
   PROJECT_INTEGRATION_BANNER_DISMISSED: (ref: string, integrationSource: string) =>
     `project-integration-banner-dismissed-${ref}-${integrationSource}`,
   EXPLORER_BANNER_DISMISSED: `explorer-banner-dismissed`,
+  EXPLORER_BANNER_EXPOSED_AT: `explorer-banner-exposed-at`,
   STORAGE_VERSIONING_PREVIEW_BANNER_DISMISSED: (ref: string) =>
     `storage-versioning-preview-banner-dismissed-${ref}`,
 

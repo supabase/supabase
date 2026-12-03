@@ -2392,8 +2392,7 @@ export interface DatabaseConnectionsLiveModeClickedEvent {
 
 /**
  * The Explorer feature preview banner was rendered in studio project pages, fired at most once
- * per page load. Acts as the denominator for the banner's dismiss and CTA rates; dedupe per
- * session or per user at query time.
+ * per browser per week. Acts as the weekly denominator for the banner's dismiss and CTA rates.
  *
  * @group Events
  * @source studio
