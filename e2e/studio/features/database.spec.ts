@@ -229,12 +229,7 @@ test.describe('Database', () => {
           await dropTable(databaseTableName)
         }
       )
-      const wait = createApiResponseWaiter(
-        page,
-        'pg-meta',
-        ref,
-        'query?key=project:default-schema:public-infinite_tables'
-      )
+      const wait = createApiResponseWaiter(page, 'pg-meta', ref, 'query?key=entity-types-public-')
       await page.goto(toUrl(`/project/${env.PROJECT_REF}/database/tables?schema=public`))
       await wait
 
@@ -257,7 +252,7 @@ test.describe('Database', () => {
         page,
         'pg-meta',
         ref,
-        'query?key=project:default-schema:auth-infinite_tables'
+        'query?key=entity-types-auth-'
       )
       await page.getByRole('option', { name: 'auth' }).click()
       await authSchemaWait
@@ -294,7 +289,7 @@ test.describe('Database', () => {
         page,
         'pg-meta',
         ref,
-        'query?key=project:default-schema:public-infinite_tables'
+        'query?key=entity-types-public-'
       )
       await page.goto(toUrl(`/project/${env.PROJECT_REF}/database/tables?schema=public`))
       // Wait for database tables to be populated
@@ -435,7 +430,7 @@ test.describe('Database', () => {
         page,
         'pg-meta',
         ref,
-        'query?key=project:default-schema:public-infinite_tables'
+        'query?key=entity-types-public-'
       )
       await page.goto(toUrl(`/project/${env.PROJECT_REF}/database/tables?schema=public`))
 
