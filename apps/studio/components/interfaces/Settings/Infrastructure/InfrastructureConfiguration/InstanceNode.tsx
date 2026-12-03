@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { Handle, Node, NodeProps, Position } from '@xyflow/react'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
@@ -8,7 +9,6 @@ import {
   Loader2Icon,
   MoreVerticalIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsBoolean, parseAsString, useQueryStates } from 'nuqs'
 import { toast } from 'sonner'
 import {
@@ -81,7 +81,11 @@ export const LoadBalancerNode = ({ data }: NodeProps<Node<LoadBalancerData>>) =>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-40" side="bottom" align="end">
               <DropdownMenuItem asChild className="gap-x-2">
-                <Link href={`/project/${ref}/integrations/data_api/overview?source=load-balancer`}>
+                <Link
+                  to="/project/$ref/integrations/$id/$pageId"
+                  params={{ ref: ref ?? '_', id: 'data_api', pageId: 'overview' }}
+                  search={{ source: 'load-balancer' }}
+                >
                   View API URL
                 </Link>
               </DropdownMenuItem>
@@ -369,7 +373,7 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="gap-x-2" asChild>
-              <Link href={getReadReplicaPath(ref, id)}>Manage replica</Link>
+              <Link to={getReadReplicaPath(ref, id)}>Manage replica</Link>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

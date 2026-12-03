@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import type { components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
-import { ReactNode, useRef, type AnchorHTMLAttributes } from 'react'
+import { ReactNode, useRef } from 'react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { ReplicationPipelineLayout } from './ReplicationPipelineLayout'
@@ -27,22 +27,6 @@ const routeParams = vi.hoisted(() => ({ ref: 'default', pipelineId: '42' }))
 vi.mock('common', async (importOriginal) => ({
   ...(await importOriginal<typeof import('common')>()),
   useParams: () => routeParams,
-}))
-
-vi.mock('next/router', () => ({
-  useRouter: () => ({ push: vi.fn() }),
-}))
-
-vi.mock('next/link', () => ({
-  default: ({
-    href,
-    children,
-    ...props
-  }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
-  ),
 }))
 
 const renderLayout = (children?: ReactNode, queryClient?: QueryClient) =>
