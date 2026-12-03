@@ -19,6 +19,7 @@ import {
   parseRunFailures,
   pushCandidates,
   stateFromPassingRun,
+  titleOf,
   type ActionsJob,
   type ActionsRun,
   type Attribution,
@@ -66,6 +67,7 @@ type WorkflowRun = ActionsRun & {
   path: string
   event: string
   run_started_at: string
+  updated_at: string
   html_url: string
   workflow_id: number
 }
@@ -149,6 +151,7 @@ async function baselineFromApi(run: WorkflowRun): Promise<FailureState | null> {
   )
   const previous = runs.find(
     (candidate) =>
+      candidate.event !== 'pull_request' &&
       candidate.run_number < run.run_number &&
       (candidate.conclusion === 'success' || candidate.conclusion === 'failure')
   )
@@ -258,7 +261,7 @@ async function compareRange(base: string, head: string): Promise<CommitRange> {
   return {
     commits: commits.map((commit) => ({
       sha: commit.sha,
-      title: commit.commit.message.split('\n')[0],
+      title: titleOf(commit.commit.message),
     })),
     total: first.total_commits,
   }
@@ -323,7 +326,8 @@ async function attributeNew(
       attributions.set(failure.key, NEVER_CHECKED)
       continue
     }
-    const range = deployedCommitsBetween(history, baseline.startedAt, run.run_started_at)
+    // The run's end, since a commit that deploys mid-scan reaches the pages scanned after it
+    const range = deployedCommitsBetween(history, baseline.startedAt, run.updated_at)
     if (range === null) {
       attributions.set(failure.key, {
         kind: 'none',

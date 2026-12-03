@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -49,4 +49,13 @@ test('fails a page that returned an error status, and leaves unchecked what no r
     ],
     unchecked: ['/docs/guides/a', '/docs/guides/c: http', '/docs/guides/c'],
   })
+})
+
+test('writes no file when no @a11y test ran, such as when a spec fails to load', () => {
+  const outputFile = join(mkdtempSync(join(tmpdir(), 'a11y-reporter-')), 'failures.json')
+  const reporter = new A11yFailuresReporter({ outputFile })
+  reporter.onBegin({} as never, { allTests: () => [] } as unknown as Suite)
+  reporter.onEnd()
+
+  assert.equal(existsSync(outputFile), false)
 })

@@ -128,10 +128,11 @@ function jobOutcome(
   let observed: Record<string, Observation>
   if (steps === 'skipped' || steps === 'empty') {
     const listed = steps === 'skipped'
+    const failed = jobConclusion === 'failure'
     jobs = [
       {
         name: 'publish',
-        conclusion: 'skipped',
+        conclusion: failed ? 'failure' : 'skipped',
         steps: listed
           ? [
               { name: 'Upload', conclusion: 'skipped' },
@@ -140,7 +141,11 @@ function jobOutcome(
           : [],
       },
     ]
-    observed = { [UPLOAD]: 'unchecked', [BUILD]: 'unchecked', publish: 'unchecked' }
+    observed = {
+      [UPLOAD]: 'unchecked',
+      [BUILD]: 'unchecked',
+      publish: failed ? 'fail' : 'unchecked',
+    }
   } else {
     const [upload, build] = steps
     const conclusion = jobConclusion ?? (steps.includes('failure') ? 'failure' : 'success')
@@ -169,6 +174,7 @@ function jobOutcome(
 
 const JOB_OUTCOMES: Outcome[] = [
   jobOutcome('job skipped, no steps', 'empty'),
+  jobOutcome('job failed, no steps', 'empty', 'failure'),
   jobOutcome('job skipped', 'skipped'),
   jobOutcome('pass', ['success', 'success']),
   jobOutcome('upload fails', ['failure', 'skipped']),

@@ -28,7 +28,8 @@ export type FailureState = {
 
 export type RunFailures = {
   failures: Failure[]
-  // pages or tests that timed out or never loaded, so this run can't say whether they still fail
+  // keys this run couldn't check, such as a page that timed out or a skipped step, so they keep
+  // their earlier result
   unchecked: string[]
 }
 
@@ -226,7 +227,7 @@ function unconfirmed(commits: Commit[], reason: string, total = commits.length):
   }
 }
 
-function titleOf(message: string): string {
+export function titleOf(message: string): string {
   return message.split('\n')[0]
 }
 
@@ -298,7 +299,8 @@ export function deployedCommitsBetween(
 const FAILED = new Set(['failure', 'timed_out'])
 
 // A job or step ran only when it passed or failed. Any other conclusion, such as skipped after a
-// failed step, cancelled, or null, leaves it unchecked.
+// failed step, cancelled, or null, leaves it unchecked. A job that lists no steps, even a failed
+// one, is unchecked too, so its steps keep their earlier results.
 export function failuresFromJobs(jobs: ActionsJob[]): RunFailures {
   const failures: Failure[] = []
   const unchecked: string[] = []
@@ -306,7 +308,7 @@ export function failuresFromJobs(jobs: ActionsJob[]): RunFailures {
     conclusion !== 'success' && !FAILED.has(conclusion ?? '')
 
   for (const job of jobs) {
-    if (notRun(job.conclusion)) unchecked.push(job.name)
+    if (notRun(job.conclusion) || (job.steps ?? []).length === 0) unchecked.push(job.name)
     for (const step of job.steps ?? []) {
       if (notRun(step.conclusion)) unchecked.push(`${job.name}${PARENT_SEPARATOR}${step.name}`)
     }
@@ -321,9 +323,11 @@ export function failuresFromJobs(jobs: ActionsJob[]): RunFailures {
 // Reads Vitest's JSON report, keying each test as `<file> › <test>`. A test file that failed with no
 // failing test, such as an import error, counts as one failure for the file and leaves its tests
 // unchecked. A skipped test is unchecked. When no test passed and some timed out, production is
-// likely down, so that counts as one failure too.
+// likely down, so that counts as one failure too. A report with no test files, such as after global
+// setup crashes, counts as no results.
 export function failuresFromVitest(report: unknown): RunFailures | null {
   if (!isObject(report) || !Array.isArray(report.testResults)) return null
+  if (report.testResults.length === 0) return null
 
   const failures: Failure[] = []
   const unchecked: string[] = []
@@ -374,7 +378,7 @@ export function stateFromPassingRun(run: RunRef, unchecked: string[]): FailureSt
   }
 }
 
-export function shortSha(sha: string): string {
+function shortSha(sha: string): string {
   return sha.slice(0, 7)
 }
 

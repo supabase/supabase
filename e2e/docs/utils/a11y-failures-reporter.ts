@@ -16,7 +16,7 @@ function scanResult(test: TestCase): A11yScanResult | null {
 // Writes the pages and axe rules that failed, for docs-master-alert.yml. A page that returned an
 // error status fails as http-<status>, and its axe rules stay unchecked. A page whose status or
 // scan is missing, empty, or skipped is listed as unchecked, so a flaky run doesn't count as a new
-// failure or a fix.
+// failure or a fix. A run with no @a11y tests, such as when a spec fails to load, writes no file.
 export default class A11yFailuresReporter implements Reporter {
   private suite: Suite | undefined
   private outputFile: string
@@ -33,8 +33,9 @@ export default class A11yFailuresReporter implements Reporter {
     const failures: Failure[] = []
     const unchecked: string[] = []
 
-    for (const test of this.suite?.allTests() ?? []) {
-      if (!test.tags.includes('@a11y')) continue
+    const tests = (this.suite?.allTests() ?? []).filter((test) => test.tags.includes('@a11y'))
+    if (tests.length === 0) return
+    for (const test of tests) {
       const page = test.title.split(' ')[0]
       const result = scanResult(test)
       if (result?.status == null) unchecked.push(statusCheckKey(page))

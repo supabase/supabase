@@ -1,5 +1,5 @@
 # Scans every docs guide on production for accessibility violations, daily.
-# docs-master-alert.yml posts failures to Slack.
+# docs-master-alert.yml posts to Slack when its list of failures changes.
 
 name: Docs Accessibility Scan
 

@@ -333,6 +333,8 @@ test('counts a smoke test file that failed to run as a failure', () => {
 
 test('rejects a results file that is not a Vitest report', () => {
   assert.equal(failuresFromVitest({ failures: [] }), null)
+  // What Vitest writes when global setup crashes or no test file matches
+  assert.equal(failuresFromVitest({ success: false, testResults: [] }), null)
   assert.equal(parseRunFailures({ failures: [{ page: 'no key' }], unchecked: [] }), null)
 })
 
