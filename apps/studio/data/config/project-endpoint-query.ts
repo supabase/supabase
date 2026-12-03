@@ -18,8 +18,6 @@ export const useProjectApiUrl = (
     isSuccess: isSuccessCustomDomains,
     isError: isErrorCustomDomains,
   } = useCustomDomainsQuery({ projectRef }, { enabled })
-  // The hostname reports `active` from `4_origin_setup_completed`, but services only accept
-  // requests on the custom domain once activation reaches `5_services_reconfigured`.
   const isCustomDomainsActive = customDomainData?.status === '5_services_reconfigured'
   const customEndpoint =
     hasCustomDomainsAddon && isCustomDomainsActive
