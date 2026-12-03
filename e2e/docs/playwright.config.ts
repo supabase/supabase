@@ -1,6 +1,12 @@
 import { defineConfig } from '@playwright/test'
 
+import { parsePagePaths } from '../shared/paths.ts'
+
 const IS_CI = !!process.env.CI
+
+const PAGE_COUNT = parsePagePaths(process.env.DOCS_E2E_PAGE_PATHS).length
+
+const A11Y_FAILURES_FILE = process.env.DOCS_A11Y_FAILURES_FILE
 
 export default defineConfig({
   testDir: './features',
@@ -8,12 +14,11 @@ export default defineConfig({
   timeout: 60_000,
   forbidOnly: IS_CI,
   retries: IS_CI ? 2 : 0,
-  maxFailures: 3,
   expect: {
     timeout: 15_000,
   },
   fullyParallel: false,
-  workers: 1,
+  workers: PAGE_COUNT > 20 ? 3 : 1,
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3001',
     browserName: 'chromium',
@@ -39,12 +44,13 @@ export default defineConfig({
       },
     },
   ],
-  reporter: IS_CI
-    ? [['list'], ['html', { open: 'never', outputFolder: './playwright-report' }]]
-    : [
-        ['list'],
-        ['html', { open: 'never', outputFolder: './playwright-report' }],
-        ['json', { outputFile: './test-results/test-results.json' }],
-      ],
+  reporter: [
+    ['list'],
+    ['html', { open: 'never', outputFolder: './playwright-report' }],
+    ...(IS_CI ? [] : [['json', { outputFile: './test-results/test-results.json' }] as const]),
+    ...(A11Y_FAILURES_FILE
+      ? [['./utils/a11y-failures-reporter.ts', { outputFile: A11Y_FAILURES_FILE }] as const]
+      : []),
+  ],
   outputDir: './test-results',
 })
