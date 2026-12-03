@@ -43,11 +43,12 @@ pipeline. A lookup page in the guides, such as a table of limits, follows the
 Pick the one template that matches the page, and follow only that one. Each template
 answers a reader question and names its Information Type.
 
-| Page purpose                | Reader question                   | Information type | Template                                         |
-| --------------------------- | --------------------------------- | ---------------- | ------------------------------------------------ |
-| Learn a topic (explainer)   | What is it, and when do I use it? | Concept          | [`explainer.md`](./templates/explainer.md)       |
-| Finish one task (guide)     | How do I do one task?             | Procedure        | [`how-to-guide.md`](./templates/how-to-guide.md) |
-| Look up a value (reference) | What is the value or limit?       | Fact             | [`reference.md`](./templates/reference.md)       |
+| Page purpose                    | Reader question                        | Information type | Template                                         |
+| ------------------------------- | -------------------------------------- | ---------------- | ------------------------------------------------ |
+| Learn a topic (explainer)       | What is it, and when do I use it?      | Concept          | [`explainer.md`](./templates/explainer.md)       |
+| Finish one task (guide)         | How do I do one task?                  | Procedure        | [`how-to-guide.md`](./templates/how-to-guide.md) |
+| Set up a framework (quickstart) | How do I get set up with my framework? | Procedure        | [`quickstart.md`](./templates/quickstart.md)     |
+| Look up a value (reference)     | What is the value or limit?            | Fact             | [`reference.md`](./templates/reference.md)       |
 
 If no row fits the page, say so and ask the requester. Don't invent a structure.
 

@@ -9,6 +9,7 @@ import { OAuthAppsAuthorizeRequestData } from '@/data/oauth-apps/oauth-apps-auth
 import { OAuthAppsPreflightValidationData } from '@/data/oauth-apps/oauth-apps-preflight-validation-query'
 import { OrgProject, OrgProjectsResponse } from '@/data/projects/org-projects-infinite-query'
 import { ProjectDetail } from '@/data/projects/project-detail-query'
+import { mockConsent } from '@/tests/components/OAuthApps/consent-fixtures'
 import { createMockOrganization } from '@/tests/helpers'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
@@ -22,10 +23,14 @@ type RenderScreenOptions = {
   projectRef?: string
 }
 
-function renderScreen({ organizationSlug, projectRef }: RenderScreenOptions = {}) {
+function renderScreen({
+  organizationSlug,
+  projectRef,
+  authId = 'authId',
+}: RenderScreenOptions = {}) {
   return customRender(
     <OAuthAppsAuthorizeScreen
-      authId="authId"
+      authId={authId}
       organizationSlug={organizationSlug}
       projectRef={projectRef}
     />,
@@ -43,13 +48,13 @@ async function enabledAuthorizeButton(name = /Authorize Vercel/) {
   return button
 }
 
-async function toggleProject(projectName: string) {
+async function toggleProject(projectName: string | RegExp) {
   // Needed because of a rerender in MultiSelector
   await new Promise((resolve) => setTimeout(resolve, 50))
   fireEvent.click(await screen.findByRole('option', { name: projectName }))
 }
 
-async function selectProject(projectName: string) {
+async function selectProject(projectName: string | RegExp) {
   fireEvent.click(await screen.findByRole('combobox', { name: 'Projects' }))
   await toggleProject(projectName)
 }
@@ -916,6 +921,29 @@ describe('OAuthAppsAuthorizeScreen', () => {
     expect(await screen.findByText('Vercel is connected')).toBeInTheDocument()
     expect(screen.getByText('All projects, including ones created later')).toBeInTheDocument()
     expect(screen.queryByText(/northwind-storefront/)).not.toBeInTheDocument()
+  })
+
+  test('resolves the organization that owns the project_ref when none is given', async () => {
+    mockConsent()
+    renderScreen({
+      projectRef: 'northwindcms1',
+    })
+
+    expect(await screen.findByText('northwind-cms')).toBeInTheDocument()
+    expect(screen.getByText('Northwind Traders')).toBeInTheDocument()
+  })
+
+  test('the existing grant wins over the project_ref param', async () => {
+    mockConsent({ existingProjectRefs: ['northwindstorefront1'] })
+    renderScreen({
+      organizationSlug: 'northwind-traders',
+      projectRef: 'northwindcms1',
+    })
+
+    expect(await screen.findByText('northwind-storefront')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Projects' })).not.toHaveTextContent(
+      'northwind-cms'
+    )
   })
 
   test('reconsent groups added, removed, and unchanged permissions by access level', async () => {

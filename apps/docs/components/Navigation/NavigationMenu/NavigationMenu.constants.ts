@@ -2905,8 +2905,8 @@ export const platform: NavMenuConstant = {
           url: '/guides/platform/network-restrictions' as `/${string}`,
         },
         {
-          name: 'Temporary Access',
-          url: '/guides/platform/temporary-access' as `/${string}`,
+          name: 'Database token access',
+          url: '/guides/platform/token-access' as `/${string}`,
         },
         {
           name: 'Map team members to Postgres roles',
@@ -3403,6 +3403,26 @@ export const integrations: NavMenuConstant = {
             {
               name: 'OAuth scopes',
               url: '/guides/integrations/build-a-supabase-oauth-integration/oauth-scopes',
+            },
+            {
+              name: 'Scoped access',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/scoped-access',
+            },
+            {
+              name: 'Update your app',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/update-for-scoped-access',
+            },
+            {
+              name: 'Test on staging',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/test-scoped-access',
+            },
+            {
+              name: 'Manage app access',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access',
+            },
+            {
+              name: 'MCP with scoped access',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/mcp-scoped-access',
             },
           ],
         },
