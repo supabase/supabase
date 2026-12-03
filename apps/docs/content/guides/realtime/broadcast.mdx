@@ -1286,8 +1286,6 @@ Realtime keeps messages for 72 hours. It stores them in daily partitions and dro
 
 Broadcast from the Database doesn't support `ttl`, so its messages have no `expires_at`. Replay returns them until Realtime drops their partition.
 
-## Broadcast replay
-
 ### Get earlier messages
 
 Pass the `replay` option when the client joins the channel. Replay returns messages from Broadcast from the Database and messages sent with `persist`.
