@@ -62,6 +62,55 @@ float fbm1(float x) {
   return value;
 }
 
+float hash2(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+}
+
+float valueNoise2(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+
+  return mix(
+    mix(hash2(i), hash2(i + vec2(1.0, 0.0)), u.x),
+    mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+
+/**
+ * Cloudy chunks that swell and dissolve in place rather than scrolling.
+ *
+ * Cross-fades between two noise fields, stepping to a fresh field each cycle.
+ * The step lands exactly where the previous fade finished, so it is seamless,
+ * and offsetting the cycle across space means chunks do not all turn over at
+ * once.
+ */
+float chunks(vec2 p, float rate, float seed) {
+  float phase = uTime * rate + valueNoise2(p * 0.35 + seed) * 2.5;
+  float cycle = floor(phase);
+  float blend = smoothstep(0.0, 1.0, fract(phase));
+
+  vec2 offsetA = vec2(cycle * 7.31, cycle * 3.17);
+  vec2 offsetB = vec2((cycle + 1.0) * 7.31, (cycle + 1.0) * 3.17);
+
+  float a = valueNoise2(p + offsetA) * 0.65 + valueNoise2(p * 2.1 + offsetA) * 0.35;
+  float b = valueNoise2(p + offsetB) * 0.65 + valueNoise2(p * 2.1 + offsetB) * 0.35;
+
+  return mix(a, b, blend);
+}
+
+/** The same idea in one dimension: each ray column fades in and out on its own clock. */
+float flicker(float x, float rate, float seed) {
+  float phase = uTime * rate + noise1(x * 0.23 + seed) * 3.0;
+  float cycle = floor(phase);
+
+  float a = noise1(x + cycle * 13.1 + seed);
+  float b = noise1(x + (cycle + 1.0) * 13.1 + seed);
+
+  return mix(a, b, smoothstep(0.0, 1.0, fract(phase)));
+}
+
 /** Green at the footprint, through blue and purple, to lilac at the tips. */
 vec3 auroraRamp(float t) {
   vec3 fluoGreen = mix(vec3(0.04, 0.54, 0.26), vec3(0.20, 1.00, 0.46), uIsDark);
@@ -86,9 +135,9 @@ float footprint(float x, float center, float amplitude, float frequency, float p
   float t = uTime;
 
   return center +
-    amplitude * sin(x * frequency + phase + t * 0.035) +
-    amplitude * 0.45 * sin(x * frequency * 2.3 - phase * 1.7 - t * 0.022) +
-    amplitude * 0.5 * (noise1(x * 2.6 + seed + t * 0.018) - 0.5);
+    amplitude * sin(x * frequency + phase + t * 0.075) +
+    amplitude * 0.45 * sin(x * frequency * 2.3 - phase * 1.7 - t * 0.05) +
+    amplitude * 0.5 * (noise1(x * 2.6 + seed + t * 0.04) - 0.5);
 }
 
 /**
@@ -125,10 +174,11 @@ float curtain(
   // Rays only rise, fading with height.
   float upper = exp(-max(height, 0.0) / localReach);
 
-  // Vertical rays: noise across x only, so every column is a streak. Broad
-  // clumps with finer rays sliding slowly through them.
-  float rays = fbm1(x * rayScale + seed + uTime * 0.03);
-  rays *= 0.6 + 0.6 * noise1(x * rayScale * 3.3 - uTime * 0.05 + seed * 2.0);
+  // Vertical rays: noise across x only, so every column is a streak. The whole
+  // field drifts slowly sideways, and each ray fades in and out on its own.
+  float drifted = x + uTime * 0.0045;
+  float rays = fbm1(drifted * rayScale + seed);
+  rays *= 0.35 + 0.95 * flicker(drifted * rayScale * 2.2, 0.11, seed + 5.0);
 
   // Near the footprint a curtain is a continuous luminous sheet that the rays
   // only modulate — letting a ray drop to nothing there punches dark columns
@@ -137,6 +187,12 @@ float curtain(
   float continuous = 0.55 + 1.3 * rays;
   float brushes = pow(rays, 1.4) * 2.9;
   float sheet = mix(continuous, brushes, smoothstep(0.08, 0.55, rise));
+
+  // Break the sheet into cloudy chunks that form and dissolve. Measured from
+  // the footprint, so they ride the curtain as it waves. Never down to zero —
+  // a fully dark chunk punches a hole that reads as a cut-out again.
+  float cloud = chunks(vec2(x * 10.0 + seed, height * 7.0), 0.07, seed);
+  sheet *= 0.3 + 1.0 * smoothstep(0.22, 0.78, cloud);
 
   // The bright lower edge of the sheet.
   float edge = exp(-max(height, 0.0) / (localReach * 0.2)) * 0.45;
