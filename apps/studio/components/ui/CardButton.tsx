@@ -1,7 +1,8 @@
 import { ChevronRightIcon, LoaderIcon } from 'lucide-react'
-import Link from 'next/link'
 import React, { cloneElement, PropsWithChildren } from 'react'
 import { cn } from 'ui'
+
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 interface CardButtonProps {
   title?: string | React.ReactNode
@@ -64,7 +65,7 @@ const CardButton = ({
 }: PropsWithChildren<CardButtonProps & ContainerProps>) => {
   const isLink = url || linkHref || props.onClick
 
-  let Container: React.ElementType
+  let Container: React.ElementType = 'div'
   let containerProps: ContainerProps = {}
 
   const ContainerComponentOverride =
@@ -76,7 +77,7 @@ const CardButton = ({
     Container = ContainerComponentOverride ?? 'button'
     containerProps = props
   } else if (linkHref) {
-    Container = ContainerComponentOverride ?? Link
+    Container = ContainerComponentOverride ?? DynamicLink
     containerProps = {
       href: linkHref,
       ...props,

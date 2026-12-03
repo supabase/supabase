@@ -1,8 +1,6 @@
 import { useParams } from 'common'
 import { ChevronRightIcon, ExternalLinkIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import Image from 'next/image'
-import Link from 'next/link'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { pricing } from 'shared-data/pricing'
 import { toast } from 'sonner'
@@ -149,13 +147,13 @@ export const SpendCapSidePanel = () => {
         <SheetHeader className="flex items-center justify-between w-full">
           <SheetTitle>Spend cap</SheetTitle>
           <Button asChild icon={<ExternalLinkIcon strokeWidth={1.5} />}>
-            <Link
+            <a
               href={`${DOCS_URL}/guides/platform/cost-control#spend-cap`}
               target="_blank"
-              rel="noreferrer"
+              rel="noreferrer noopener"
             >
               About spend cap
-            </Link>
+            </a>
           </Button>
         </SheetHeader>
 
@@ -256,8 +254,9 @@ export const SpendCapSidePanel = () => {
                       )}
                       onClick={() => !isFreePlan && setSelectedOption(option.value)}
                     >
-                      <Image
-                        alt="Spend Cap"
+                      <img
+                        alt=""
+                        aria-hidden="true"
                         className={cn(
                           'relative rounded-xl transition border bg-no-repeat bg-center bg-cover w-[160px] h-[96px]',
                           isSelected

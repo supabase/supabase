@@ -63,5 +63,13 @@
       "Realtime broadcast persistence is now enabled: clients can store private-channel broadcast messages for replay if an RLS policy on realtime.messages allows it. Review your realtime.messages policies if they are broad.",
       "HTML and SVG files opened directly in the browser from /storage/v1/, /rest/v1/ or /functions/v1/ can no longer run scripts or load other resources: the API gateway now adds a Content-Security-Policy to these routes. If you serve web pages from Storage or Edge Functions, host them elsewhere."
     ]
+  },
+  "0.8.6": {
+    "breaking": false,
+    "gate": null,
+    "migration_guide_url": null,
+    "requires": [
+      "With the logs override (docker-compose.logs.yml), Analytics (Logflare) database migrations in this release are one-way: its job tables are now created in the _analytics schema (the old ones in public are left in place), and going back to an older Logflare image isn't tested. Back up your database before running 'docker compose up'."
+    ]
   }
 }

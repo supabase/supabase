@@ -108,6 +108,25 @@ describe('next.config.mjs', () => {
     )
   })
 
+  it('proxies Builder Day with its basePath prefix intact', async () => {
+    const { default: config } = (await import('./next.config.mjs')) as { default: NextConfig }
+    const rewrites = await config.rewrites?.()
+    const afterFiles = (rewrites && 'afterFiles' in rewrites && rewrites.afterFiles) || []
+
+    expect(afterFiles).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          source: '/builderday',
+          destination: 'https://builderday.vercel.app/builderday',
+        }),
+        expect.objectContaining({
+          source: '/builderday/:path*',
+          destination: 'https://builderday.vercel.app/builderday/:path*',
+        }),
+      ])
+    )
+  })
+
   it('forwards zone prefetches as the page path, so each zone adds the rsc suffix once', async () => {
     // later tests must not get the production rewrites from the module cache
     onTestFinished(() => {
@@ -211,6 +230,21 @@ describe('next.config.mjs', () => {
       ])
     )
     expect(getPathMatch('/index')('/index.md')).toBe(false)
+  })
+
+  it('permanently redirects /docs.md to the docs markdown sitemap', async () => {
+    const { default: config } = (await import('./next.config.mjs')) as { default: NextConfig }
+    const redirects = (await config.redirects?.()) || []
+
+    expect(redirects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          source: '/docs.md',
+          destination: '/docs/markdown/sitemap.md',
+          permanent: true,
+        }),
+      ])
+    )
   })
 
   it('preserves the filename when redirecting legacy customer logos', async () => {
