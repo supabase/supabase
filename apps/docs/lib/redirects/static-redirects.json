@@ -1390,11 +1390,6 @@
     "permanent": true
   },
   {
-    "source": "/docs/guides/integrations/build-a-supabase-integration",
-    "destination": "/docs/guides/integrations/build-a-supabase-oauth-integration",
-    "permanent": true
-  },
-  {
     "source": "/docs/guides/integrations/build-a-supabase-integration/oauth-scopes",
     "destination": "/docs/guides/integrations/build-a-supabase-oauth-integration",
     "permanent": true
@@ -1948,6 +1943,11 @@
     "source": "/docs/guides/platform/spend-cap",
     "destination": "/docs/guides/platform/cost-control#spend-cap",
     "permanent": false
+  },
+  {
+    "source": "/docs/guides/platform/temporary-access",
+    "destination": "/docs/guides/platform/token-access",
+    "permanent": true
   },
   {
     "source": "/docs/guides/platform/terraform",
