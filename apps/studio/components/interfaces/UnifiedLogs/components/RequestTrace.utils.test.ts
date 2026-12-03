@@ -128,6 +128,21 @@ describe('toTraceData', () => {
     expect(parents.filter((p) => p !== null)).toHaveLength(1)
   })
 
+  test('cuts the cycle itself, leaving a span upstream of it untouched', () => {
+    const { trace } = toTraceData(
+      't',
+      response([
+        span({ id: 's', parent_span_id: 'x' }),
+        span({ id: 'x', parent_span_id: 'y' }),
+        span({ id: 'y', parent_span_id: 'x' }),
+      ])
+    )
+    const parentById = new Map(trace.spans.map((s) => [s.id, s.parentId]))
+    expect(parentById.get('s')).toBe('x')
+    expect(parentById.get('y')).toBe('x')
+    expect(parentById.get('x')).toBe(null)
+  })
+
   test('keeps a genuine tree intact', () => {
     const { trace } = toTraceData(
       't',

@@ -106,7 +106,7 @@ function breakCycles(spans: Span[]): Span[] {
     let current = parentOf.get(span.id) ?? null
     while (current !== null) {
       if (seen.has(current)) {
-        parentOf.set(span.id, null)
+        parentOf.set(current, null)
         break
       }
       seen.add(current)

@@ -19,6 +19,7 @@ import { generateDynamicColumns } from './Columns'
 import { FeaturePreviewContextProvider } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { DataTableProvider } from '@/components/ui/DataTable/providers/DataTableProvider'
 import type { User } from '@/data/auth/users-infinite-query'
+import type { UnifiedLogTraceSpansData } from '@/data/logs/unified-log-trace-spans-query'
 import type { UnifiedLogsQueryRow } from '@/data/logs/unified-logs.utils'
 import { miscKeys } from '@/data/misc/keys'
 import { API_URL } from '@/lib/constants'
@@ -27,7 +28,7 @@ import type { ProfileContextType } from '@/lib/profile'
 import { createMockOrganizationResponse } from '@/tests/helpers'
 import { createMockAuthContext } from '@/tests/lib/auth-helpers'
 import { customRender } from '@/tests/lib/custom-render'
-import { addAPIMock, mswServer } from '@/tests/lib/msw'
+import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
 import { mockPermissions } from '@/tests/lib/msw-permissions'
 import {
   allPermissionsFor,
@@ -220,7 +221,8 @@ function renderPanel(
     response: async ({ request }) => {
       const { sql } = requestSchema.parse(await request.json())
       queries.push(sql)
-      if (timelineFails) return HttpResponse.json({ message: 'Unavailable' }, { status: 500 })
+      if (timelineFails)
+        return HttpResponse.json<APIErrorBody>({ message: 'Unavailable' }, { status: 500 })
       if (sql.includes('SELECT source, log_attributes')) {
         await attributesReady
         return HttpResponse.json<LogsResponse>({
@@ -361,7 +363,12 @@ describe('request timeline tab', () => {
     ...row,
     metadata: { ...row.metadata, trace_id: TRACE_ID },
   }))
-  const spanResponse = {
+  // The generated schema types `meta.partial` as the literal `true`, but the API really sends a
+  // boolean (the mocks below exercise `false` too), so the fixture type widens just that field.
+  type TraceSpansResponse = Omit<UnifiedLogTraceSpansData, 'meta'> & {
+    meta: { partial: boolean }
+  }
+  const spanResponse: TraceSpansResponse = {
     data: [
       {
         type: 'span',
@@ -392,10 +399,10 @@ describe('request timeline tab', () => {
     ],
     meta: { partial: true },
   }
-  const mockTrace = (response: typeof spanResponse = spanResponse) =>
+  const mockTrace = (response: TraceSpansResponse = spanResponse) =>
     mswServer.use(
       http.get(`${API_URL}/v2/projects/:ref/analytics/traces/:traceId`, () =>
-        HttpResponse.json(response)
+        HttpResponse.json<TraceSpansResponse>(response)
       )
     )
 
@@ -479,7 +486,7 @@ describe('request timeline tab', () => {
     const user = userEvent.setup()
     mswServer.use(
       http.get(`${API_URL}/v2/projects/:ref/analytics/traces/:traceId`, () =>
-        HttpResponse.json({ message: 'Not found' }, { status: 404 })
+        HttpResponse.json<APIErrorBody>({ message: 'Not found' }, { status: 404 })
       )
     )
     renderPanel(tracedRows)
