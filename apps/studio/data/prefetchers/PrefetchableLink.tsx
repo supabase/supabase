@@ -1,16 +1,18 @@
-import Link from 'next/link'
-import { ComponentProps, forwardRef, useRef } from 'react'
+import { forwardRef, useRef } from 'react'
 
-type LinkProps = ComponentProps<typeof Link>
+import { DynamicLink, type DynamicLinkProps } from '@/components/ui/DynamicLink'
 
-export interface PrefetchableLinkProps extends Omit<LinkProps, 'onMouseEnter' | 'onMouseLeave'> {
+export interface PrefetchableLinkProps extends Omit<
+  DynamicLinkProps,
+  'onMouseEnter' | 'onMouseLeave'
+> {
   prefetcher: () => void
 }
 
 const DELAY = 75
 
 const PrefetchableLink = forwardRef<HTMLAnchorElement, PrefetchableLinkProps>(
-  function PrefetchableLink({ prefetcher, children, ...props }, ref) {
+  function PrefetchableLink({ prefetcher, href, replace, preload, children, ...props }, ref) {
     const mouseOverStartRef = useRef<number | null>(null)
     const prefetchTimeoutRef = useRef<number | null>(null)
 
@@ -37,9 +39,17 @@ const PrefetchableLink = forwardRef<HTMLAnchorElement, PrefetchableLinkProps>(
     }
 
     return (
-      <Link ref={ref} {...props} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
+      <DynamicLink
+        ref={ref}
+        href={href}
+        replace={replace}
+        preload={preload}
+        {...props}
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
+      >
         {children}
-      </Link>
+      </DynamicLink>
     )
   }
 )

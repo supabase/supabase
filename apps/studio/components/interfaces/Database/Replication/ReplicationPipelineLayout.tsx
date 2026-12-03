@@ -61,6 +61,7 @@ import { UpdateVersionModal } from './UpdateVersionModal'
 import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useDeleteDestinationPipelineMutation } from '@/data/replication/delete-destination-pipeline-mutation'
 import { useReplicationDestinationByIdQuery } from '@/data/replication/destination-by-id-query'
 import { useReplicationPipelineByIdQuery } from '@/data/replication/pipeline-by-id-query'
@@ -71,7 +72,6 @@ import { useStartPipelineMutation } from '@/data/replication/start-pipeline-muta
 import { useStopPipelineMutation } from '@/data/replication/stop-pipeline-mutation'
 import { DOCS_URL } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
-import { splitInternalUrl } from '@/lib/internal-url'
 import {
   PipelineStatusRequestStatus,
   usePipelineRequestStatus,
@@ -253,7 +253,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
             <PageBreadcrumbsActions>
               <DocsButton href={`${DOCS_URL}/guides/database/replication/pipelines`} />
               <Button asChild variant="default">
-                <Link {...splitInternalUrl(logsUrl)}>View logs</Link>
+                <DynamicLink href={logsUrl}>View logs</DynamicLink>
               </Button>
             </PageBreadcrumbsActions>
           }
