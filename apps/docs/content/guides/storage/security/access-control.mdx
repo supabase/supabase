@@ -43,7 +43,7 @@ The [JavaScript Storage reference](/docs/reference/javascript/file-buckets-creat
 
 For example, the only RLS policy required for [uploading](/docs/reference/javascript/file-buckets-upload) objects is to grant the `INSERT` permission to the `storage.objects` table.
 
-To allow overwriting files using the `upsert` functionality you will need to additionally grant `SELECT` and `UPDATE` permissions.
+To let users overwrite files with `upsert`, also grant the `SELECT` and `UPDATE` permissions.
 
 ## Policy examples
 
