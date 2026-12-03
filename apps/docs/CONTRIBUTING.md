@@ -15,7 +15,7 @@ The Docs team (`@supabase/docs`) reviews every docs pull request (PR). How a PR 
 
 ### Pick a review category
 
-Branch PRs need a review category. In the **Review category** section of the PR template, select the category that fits your change.
+Every branch PR has a review category. In the **Review category** section of the PR template, Low is selected by default. If your change needs a faster review, select the category that fits it and clear Low.
 
 | Category | Use it when                                                  |
 | -------- | ------------------------------------------------------------ |
@@ -24,8 +24,6 @@ Branch PRs need a review category. In the **Review category** section of the PR 
 | Moderate | The change is good to have soon, but not urgent              |
 | Low      | The change can wait until a reviewer has time                |
 
-A check fails until a branch PR has a category, and the PR can't merge while the check fails.
-
 Fork PRs don't need a category. They're always reviewed as Low.
 
 ### Keep blocked PRs as drafts
@@ -33,7 +31,7 @@ Fork PRs don't need a category. They're always reviewed as Low.
 If your PR depends on another PR or on a feature that hasn't shipped, keep it as a draft until the blocker is resolved. Start the PR description with a callout that names the blocker:
 
 ```markdown
-> [!WARNING]
+> [!IMPORTANT]
 > This PR relies on #000 being merged first.
 ```
 
