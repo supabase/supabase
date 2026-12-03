@@ -163,58 +163,38 @@ describe('SSLConfiguration', () => {
     }
   )
 
-  it.each([false, true])(
-    'shows only the dependency note and scrolls to token access (reduced motion: %s)',
-    async (reducedMotion) => {
-      mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
-      mockSSLEnforcement({ appliedSuccessfully: false, currentConfig: { database: true } })
-      addAPIMock({
-        method: 'get',
-        path: '/v1/projects/:ref/jit-access',
-        response: () =>
-          HttpResponse.json<JitAccessConfigResponse>({
-            state: 'enabled',
-            appliedSuccessfully: true,
-          }),
-      })
+  it('shows only the dependency note while token access locks SSL enforcement', async () => {
+    mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
+    mockSSLEnforcement({ appliedSuccessfully: false, currentConfig: { database: true } })
+    addAPIMock({
+      method: 'get',
+      path: '/v1/projects/:ref/jit-access',
+      response: () =>
+        HttpResponse.json<JitAccessConfigResponse>({
+          state: 'enabled',
+          appliedSuccessfully: true,
+        }),
+    })
 
-      vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
-        media: query,
-        matches: query === '(prefers-reduced-motion: reduce)' && reducedMotion,
-        onchange: null,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-        dispatchEvent: vi.fn(),
-      }))
-      const scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView')
-      customRender(
-        <>
-          <SSLConfiguration />
-          <div id="jit-db-access-configuration" />
-        </>
-      )
+    customRender(
+      <>
+        <SSLConfiguration />
+        <div id="jit-db-access-configuration" />
+      </>
+    )
 
-      const sslSwitch = await screen.findByRole('switch')
-      await waitFor(() => expect(sslSwitch).toBeDisabled())
-      expect(sslSwitch).toBeChecked()
-      expect(screen.getByText('SSL enforcement is required while token access is on')).toBeVisible()
-      expect(screen.getByRole('link', { name: 'token access' })).toHaveAttribute(
-        'href',
-        '#jit-db-access-configuration'
-      )
-      expect(screen.queryByText('SSL settings could not be applied')).not.toBeInTheDocument()
-      scrollIntoView.mockClear()
-      await userEvent.click(screen.getByRole('link', { name: 'token access' }))
-      expect(scrollIntoView).toHaveBeenCalledWith({
-        behavior: reducedMotion ? 'instant' : 'smooth',
-        block: 'start',
-      })
-      await userEvent.click(sslSwitch)
-      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    }
-  )
+    const sslSwitch = await screen.findByRole('switch')
+    await waitFor(() => expect(sslSwitch).toBeDisabled())
+    expect(sslSwitch).toBeChecked()
+    expect(screen.getByText('SSL enforcement is required while token access is on')).toBeVisible()
+    expect(screen.getByRole('link', { name: 'token access' })).toHaveAttribute(
+      'href',
+      '#jit-db-access-configuration'
+    )
+    expect(screen.queryByText('SSL settings could not be applied')).not.toBeInTheDocument()
+    await userEvent.click(sslSwitch)
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
 
   it('opens the confirm dialog from the switch and leaves it unchanged on cancel', async () => {
     mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })

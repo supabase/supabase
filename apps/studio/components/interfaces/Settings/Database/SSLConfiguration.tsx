@@ -1,7 +1,7 @@
 import { useParams } from 'common'
 import { template } from 'lodash'
 import { DownloadIcon, Loader2Icon } from 'lucide-react'
-import { type MouseEvent, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, Card, CardContent, Switch, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -117,22 +117,6 @@ export const SSLConfiguration = () => {
     [sslCertificateUrlTemplate, env]
   )
 
-  const handleTokenAccessLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-      return
-    const target = document.getElementById('jit-db-access-configuration')
-    if (!target) return
-
-    event.preventDefault()
-    target.scrollIntoView({
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'instant'
-        : 'smooth',
-      block: 'start',
-    })
-    window.history.replaceState(window.history.state, '', '#jit-db-access-configuration')
-  }
-
   const setSSLEnforcement = (isTargetEnforced: boolean) => {
     if (!ref) return console.error('Project ref is required')
     updateSSLEnforcement({ projectRef: ref, requestedConfig: { database: isTargetEnforced } })
@@ -217,11 +201,7 @@ export const SSLConfiguration = () => {
                 description={
                   <>
                     Turn off{' '}
-                    <a
-                      href="#jit-db-access-configuration"
-                      className={InlineLinkClassName}
-                      onClick={handleTokenAccessLinkClick}
-                    >
+                    <a href="#jit-db-access-configuration" className={InlineLinkClassName}>
                       token access
                     </a>{' '}
                     before turning off SSL enforcement.
