@@ -52,6 +52,9 @@ interface FilterPopoverProps<T, ValueType extends keyof T = keyof T> {
 
   // Support for custom label rendering (e.g., for tooltips)
   renderLabel?: (option: T, value: string) => React.ReactNode
+
+  // Replaces the trigger's default "{name}: {selection}" label
+  triggerLabel?: React.ReactNode
 }
 
 // [Joshen] Known issue currently that FilterPopover trigger label will not show selected options properly
@@ -86,6 +89,7 @@ export const FilterPopover = <T extends Record<string, any>, ValueType extends k
   fetchNextPage = noop,
   groups,
   renderLabel,
+  triggerLabel,
 }: FilterPopoverProps<T, ValueType>) => {
   const [open, setOpen] = useState(false)
   const [selectedOptions, setSelectedOptions] = useState<Array<T[ValueType]>>([])
@@ -196,23 +200,27 @@ export const FilterPopover = <T extends Record<string, any>, ValueType extends k
           className={variant === 'rounded' ? 'rounded-full' : ''}
           iconRight={<ChevronDownIcon />}
         >
-          <div>
-            <span>{name}</span>
-            {activeOptions.length > 0 && (
-              <>
-                <span className="mr-1">:</span>
-                {isMinimized ? (
-                  <span>{activeOptions.length}</span>
-                ) : activeOptions.length >= 3 ? (
-                  <span>
-                    {formattedOptions[0]} and {activeOptions.length - 1} others
-                  </span>
-                ) : (
-                  <span>{formattedOptions.join(', ')}</span>
-                )}
-              </>
-            )}
-          </div>
+          {triggerLabel !== undefined ? (
+            <span>{triggerLabel}</span>
+          ) : (
+            <div>
+              <span>{name}</span>
+              {activeOptions.length > 0 && (
+                <>
+                  <span className="mr-1">:</span>
+                  {isMinimized ? (
+                    <span>{activeOptions.length}</span>
+                  ) : activeOptions.length >= 3 ? (
+                    <span>
+                      {formattedOptions[0]} and {activeOptions.length - 1} others
+                    </span>
+                  ) : (
+                    <span>{formattedOptions.join(', ')}</span>
+                  )}
+                </>
+              )}
+            </div>
+          )}
         </Button>
       </PopoverTrigger>
       <PopoverContent

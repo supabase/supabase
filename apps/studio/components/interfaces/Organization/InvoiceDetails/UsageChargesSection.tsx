@@ -1,7 +1,6 @@
-import { ChevronRightIcon } from 'lucide-react'
 import { useId, useState } from 'react'
-import { Button, cn } from 'ui'
 
+import { ExpandButton } from './ExpandButton'
 import {
   formatAmount,
   formatMeterQuantityText,
@@ -85,20 +84,11 @@ const WithinQuotaRow = ({
     <div>
       <LineItemRow
         leading={
-          <Button
-            variant="default"
-            size="tiny"
-            className="h-6 w-6 p-0"
-            aria-expanded={isExpanded}
-            aria-controls={panelId}
-            aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${label}`}
-            onClick={() => setIsExpanded((value) => !value)}
-            icon={
-              <ChevronRightIcon
-                className={cn('transition-transform', isExpanded && 'rotate-90')}
-                aria-hidden="true"
-              />
-            }
+          <ExpandButton
+            isExpanded={isExpanded}
+            controls={panelId}
+            label={label}
+            onToggle={() => setIsExpanded((value) => !value)}
           />
         }
         name={

@@ -101,7 +101,7 @@ import { Route as AppOrgSlugIntegrationsRouteImport } from './routes/_app/org/$s
 import { Route as AppOrgSlugSecurityRouteImport } from './routes/_app/org/$slug/security'
 import { Route as AppOrgSlugSsoRouteImport } from './routes/_app/org/$slug/sso'
 import { Route as AppOrgSlugTeamRouteImport } from './routes/_app/org/$slug/team'
-import { Route as AppOrgSlugUsageRouteImport } from './routes/_app/org/$slug/usage'
+import { Route as AppOrgSlugUpcomingInvoiceRouteImport } from './routes/_app/org/$slug/upcoming-invoice'
 import { Route as ApiAiCodeCompleteRouteImport } from './routes/api/ai/code/complete'
 import { Route as ApiAiFeedbackClassifyRouteImport } from './routes/api/ai/feedback/classify'
 import { Route as ApiAiFeedbackRateRouteImport } from './routes/api/ai/feedback/rate'
@@ -212,6 +212,8 @@ import { Route as ProjectRefStorageS3RouteImport } from './routes/project/$ref/s
 import { Route as ProjectRefStorageSigningKeysRouteImport } from './routes/project/$ref/storage/signing-keys'
 import { Route as AppOrgSlugBillingIndexRouteImport } from './routes/_app/org/$slug/billing/index'
 import { Route as AppOrgSlugPrivateAppsIndexRouteImport } from './routes/_app/org/$slug/private-apps/index'
+import { Route as AppOrgSlugUsageIndexRouteImport } from './routes/_app/org/$slug/usage/index'
+import { Route as AppOrgSlugUsageMeterRouteImport } from './routes/_app/org/$slug/usage/$meter'
 import { Route as AppOrgSlugWebhooksIndexRouteImport } from './routes/_app/org/$slug/webhooks/index'
 import { Route as AppOrgSlugWebhooksEndpointIdRouteImport } from './routes/_app/org/$slug/webhooks/$endpointId'
 import { Route as AuthPartnersStripeProjectsLoginRouteImport } from './routes/_auth/partners/stripe/projects/login'
@@ -787,11 +789,12 @@ const AppOrgSlugTeamRoute = AppOrgSlugTeamRouteImport.update({
   path: '/$slug/team',
   getParentRoute: () => AppOrgRoute,
 } as any)
-const AppOrgSlugUsageRoute = AppOrgSlugUsageRouteImport.update({
-  id: '/$slug/usage',
-  path: '/$slug/usage',
-  getParentRoute: () => AppOrgRoute,
-} as any)
+const AppOrgSlugUpcomingInvoiceRoute =
+  AppOrgSlugUpcomingInvoiceRouteImport.update({
+    id: '/$slug/upcoming-invoice',
+    path: '/$slug/upcoming-invoice',
+    getParentRoute: () => AppOrgRoute,
+  } as any)
 const ApiAiCodeCompleteRoute = ApiAiCodeCompleteRouteImport.update({
   id: '/api/ai/code/complete',
   path: '/api/ai/code/complete',
@@ -1408,6 +1411,16 @@ const AppOrgSlugPrivateAppsIndexRoute =
     path: '/$slug/private-apps/',
     getParentRoute: () => AppOrgRoute,
   } as any)
+const AppOrgSlugUsageIndexRoute = AppOrgSlugUsageIndexRouteImport.update({
+  id: '/$slug/usage/',
+  path: '/$slug/usage/',
+  getParentRoute: () => AppOrgRoute,
+} as any)
+const AppOrgSlugUsageMeterRoute = AppOrgSlugUsageMeterRouteImport.update({
+  id: '/$slug/usage/$meter',
+  path: '/$slug/usage/$meter',
+  getParentRoute: () => AppOrgRoute,
+} as any)
 const AppOrgSlugWebhooksIndexRoute = AppOrgSlugWebhooksIndexRouteImport.update({
   id: '/$slug/webhooks/',
   path: '/$slug/webhooks/',
@@ -2131,7 +2144,7 @@ export interface FileRoutesByFullPath {
   '/org/$slug/security': typeof AppOrgSlugSecurityRoute
   '/org/$slug/sso': typeof AppOrgSlugSsoRoute
   '/org/$slug/team': typeof AppOrgSlugTeamRoute
-  '/org/$slug/usage': typeof AppOrgSlugUsageRoute
+  '/org/$slug/upcoming-invoice': typeof AppOrgSlugUpcomingInvoiceRoute
   '/api/ai/code/complete': typeof ApiAiCodeCompleteRoute
   '/api/ai/feedback/classify': typeof ApiAiFeedbackClassifyRoute
   '/api/ai/feedback/rate': typeof ApiAiFeedbackRateRoute
@@ -2242,6 +2255,7 @@ export interface FileRoutesByFullPath {
   '/project/$ref/logs/': typeof ProjectRefLogsIndexRoute
   '/project/$ref/observability/': typeof ProjectRefObservabilityIndexRoute
   '/project/$ref/sql/': typeof ProjectRefSqlIndexRoute
+  '/org/$slug/usage/$meter': typeof AppOrgSlugUsageMeterRoute
   '/org/$slug/webhooks/$endpointId': typeof AppOrgSlugWebhooksEndpointIdRoute
   '/partners/stripe/projects/login': typeof AuthPartnersStripeProjectsLoginRoute
   '/api/platform/auth/$ref/invite': typeof ApiPlatformAuthRefInviteRoute
@@ -2286,6 +2300,7 @@ export interface FileRoutesByFullPath {
   '/project/$ref/storage/files/settings': typeof ProjectRefStorageFilesSettingsRoute
   '/org/$slug/billing/': typeof AppOrgSlugBillingIndexRoute
   '/org/$slug/private-apps/': typeof AppOrgSlugPrivateAppsIndexRoute
+  '/org/$slug/usage/': typeof AppOrgSlugUsageIndexRoute
   '/org/$slug/webhooks/': typeof AppOrgSlugWebhooksIndexRoute
   '/api/platform/projects/$ref/': typeof ApiPlatformProjectsRefIndexRoute
   '/project/$ref/auth/templates/': typeof ProjectRefAuthTemplatesIndexRoute
@@ -2428,7 +2443,7 @@ export interface FileRoutesByTo {
   '/org/$slug/security': typeof AppOrgSlugSecurityRoute
   '/org/$slug/sso': typeof AppOrgSlugSsoRoute
   '/org/$slug/team': typeof AppOrgSlugTeamRoute
-  '/org/$slug/usage': typeof AppOrgSlugUsageRoute
+  '/org/$slug/upcoming-invoice': typeof AppOrgSlugUpcomingInvoiceRoute
   '/api/ai/code/complete': typeof ApiAiCodeCompleteRoute
   '/api/ai/feedback/classify': typeof ApiAiFeedbackClassifyRoute
   '/api/ai/feedback/rate': typeof ApiAiFeedbackRateRoute
@@ -2535,6 +2550,7 @@ export interface FileRoutesByTo {
   '/project/$ref/logs': typeof ProjectRefLogsIndexRoute
   '/project/$ref/observability': typeof ProjectRefObservabilityIndexRoute
   '/project/$ref/sql': typeof ProjectRefSqlIndexRoute
+  '/org/$slug/usage/$meter': typeof AppOrgSlugUsageMeterRoute
   '/org/$slug/webhooks/$endpointId': typeof AppOrgSlugWebhooksEndpointIdRoute
   '/partners/stripe/projects/login': typeof AuthPartnersStripeProjectsLoginRoute
   '/api/platform/auth/$ref/invite': typeof ApiPlatformAuthRefInviteRoute
@@ -2579,6 +2595,7 @@ export interface FileRoutesByTo {
   '/project/$ref/storage/files/settings': typeof ProjectRefStorageFilesSettingsRoute
   '/org/$slug/billing': typeof AppOrgSlugBillingIndexRoute
   '/org/$slug/private-apps': typeof AppOrgSlugPrivateAppsIndexRoute
+  '/org/$slug/usage': typeof AppOrgSlugUsageIndexRoute
   '/org/$slug/webhooks': typeof AppOrgSlugWebhooksIndexRoute
   '/api/platform/projects/$ref': typeof ApiPlatformProjectsRefIndexRoute
   '/project/$ref/auth/templates': typeof ProjectRefAuthTemplatesIndexRoute
@@ -2736,7 +2753,7 @@ export interface FileRoutesById {
   '/_app/org/$slug/security': typeof AppOrgSlugSecurityRoute
   '/_app/org/$slug/sso': typeof AppOrgSlugSsoRoute
   '/_app/org/$slug/team': typeof AppOrgSlugTeamRoute
-  '/_app/org/$slug/usage': typeof AppOrgSlugUsageRoute
+  '/_app/org/$slug/upcoming-invoice': typeof AppOrgSlugUpcomingInvoiceRoute
   '/api/ai/code/complete': typeof ApiAiCodeCompleteRoute
   '/api/ai/feedback/classify': typeof ApiAiFeedbackClassifyRoute
   '/api/ai/feedback/rate': typeof ApiAiFeedbackRateRoute
@@ -2847,6 +2864,7 @@ export interface FileRoutesById {
   '/project/$ref/logs/': typeof ProjectRefLogsIndexRoute
   '/project/$ref/observability/': typeof ProjectRefObservabilityIndexRoute
   '/project/$ref/sql/': typeof ProjectRefSqlIndexRoute
+  '/_app/org/$slug/usage/$meter': typeof AppOrgSlugUsageMeterRoute
   '/_app/org/$slug/webhooks/$endpointId': typeof AppOrgSlugWebhooksEndpointIdRoute
   '/_auth/partners/stripe/projects/login': typeof AuthPartnersStripeProjectsLoginRoute
   '/api/platform/auth/$ref/invite': typeof ApiPlatformAuthRefInviteRoute
@@ -2891,6 +2909,7 @@ export interface FileRoutesById {
   '/project/$ref/storage/files/settings': typeof ProjectRefStorageFilesSettingsRoute
   '/_app/org/$slug/billing/': typeof AppOrgSlugBillingIndexRoute
   '/_app/org/$slug/private-apps/': typeof AppOrgSlugPrivateAppsIndexRoute
+  '/_app/org/$slug/usage/': typeof AppOrgSlugUsageIndexRoute
   '/_app/org/$slug/webhooks/': typeof AppOrgSlugWebhooksIndexRoute
   '/api/platform/projects/$ref/': typeof ApiPlatformProjectsRefIndexRoute
   '/project/$ref/auth/templates/': typeof ProjectRefAuthTemplatesIndexRoute
@@ -3047,7 +3066,7 @@ export interface FileRouteTypes {
     | '/org/$slug/security'
     | '/org/$slug/sso'
     | '/org/$slug/team'
-    | '/org/$slug/usage'
+    | '/org/$slug/upcoming-invoice'
     | '/api/ai/code/complete'
     | '/api/ai/feedback/classify'
     | '/api/ai/feedback/rate'
@@ -3158,6 +3177,7 @@ export interface FileRouteTypes {
     | '/project/$ref/logs/'
     | '/project/$ref/observability/'
     | '/project/$ref/sql/'
+    | '/org/$slug/usage/$meter'
     | '/org/$slug/webhooks/$endpointId'
     | '/partners/stripe/projects/login'
     | '/api/platform/auth/$ref/invite'
@@ -3202,6 +3222,7 @@ export interface FileRouteTypes {
     | '/project/$ref/storage/files/settings'
     | '/org/$slug/billing/'
     | '/org/$slug/private-apps/'
+    | '/org/$slug/usage/'
     | '/org/$slug/webhooks/'
     | '/api/platform/projects/$ref/'
     | '/project/$ref/auth/templates/'
@@ -3344,7 +3365,7 @@ export interface FileRouteTypes {
     | '/org/$slug/security'
     | '/org/$slug/sso'
     | '/org/$slug/team'
-    | '/org/$slug/usage'
+    | '/org/$slug/upcoming-invoice'
     | '/api/ai/code/complete'
     | '/api/ai/feedback/classify'
     | '/api/ai/feedback/rate'
@@ -3451,6 +3472,7 @@ export interface FileRouteTypes {
     | '/project/$ref/logs'
     | '/project/$ref/observability'
     | '/project/$ref/sql'
+    | '/org/$slug/usage/$meter'
     | '/org/$slug/webhooks/$endpointId'
     | '/partners/stripe/projects/login'
     | '/api/platform/auth/$ref/invite'
@@ -3495,6 +3517,7 @@ export interface FileRouteTypes {
     | '/project/$ref/storage/files/settings'
     | '/org/$slug/billing'
     | '/org/$slug/private-apps'
+    | '/org/$slug/usage'
     | '/org/$slug/webhooks'
     | '/api/platform/projects/$ref'
     | '/project/$ref/auth/templates'
@@ -3651,7 +3674,7 @@ export interface FileRouteTypes {
     | '/_app/org/$slug/security'
     | '/_app/org/$slug/sso'
     | '/_app/org/$slug/team'
-    | '/_app/org/$slug/usage'
+    | '/_app/org/$slug/upcoming-invoice'
     | '/api/ai/code/complete'
     | '/api/ai/feedback/classify'
     | '/api/ai/feedback/rate'
@@ -3762,6 +3785,7 @@ export interface FileRouteTypes {
     | '/project/$ref/logs/'
     | '/project/$ref/observability/'
     | '/project/$ref/sql/'
+    | '/_app/org/$slug/usage/$meter'
     | '/_app/org/$slug/webhooks/$endpointId'
     | '/_auth/partners/stripe/projects/login'
     | '/api/platform/auth/$ref/invite'
@@ -3806,6 +3830,7 @@ export interface FileRouteTypes {
     | '/project/$ref/storage/files/settings'
     | '/_app/org/$slug/billing/'
     | '/_app/org/$slug/private-apps/'
+    | '/_app/org/$slug/usage/'
     | '/_app/org/$slug/webhooks/'
     | '/api/platform/projects/$ref/'
     | '/project/$ref/auth/templates/'
@@ -4623,11 +4648,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrgSlugTeamRouteImport
       parentRoute: typeof AppOrgRoute
     }
-    '/_app/org/$slug/usage': {
-      id: '/_app/org/$slug/usage'
-      path: '/$slug/usage'
-      fullPath: '/org/$slug/usage'
-      preLoaderRoute: typeof AppOrgSlugUsageRouteImport
+    '/_app/org/$slug/upcoming-invoice': {
+      id: '/_app/org/$slug/upcoming-invoice'
+      path: '/$slug/upcoming-invoice'
+      fullPath: '/org/$slug/upcoming-invoice'
+      preLoaderRoute: typeof AppOrgSlugUpcomingInvoiceRouteImport
       parentRoute: typeof AppOrgRoute
     }
     '/api/ai/code/complete': {
@@ -5398,6 +5423,20 @@ declare module '@tanstack/react-router' {
       path: '/$slug/private-apps'
       fullPath: '/org/$slug/private-apps/'
       preLoaderRoute: typeof AppOrgSlugPrivateAppsIndexRouteImport
+      parentRoute: typeof AppOrgRoute
+    }
+    '/_app/org/$slug/usage/': {
+      id: '/_app/org/$slug/usage/'
+      path: '/$slug/usage'
+      fullPath: '/org/$slug/usage/'
+      preLoaderRoute: typeof AppOrgSlugUsageIndexRouteImport
+      parentRoute: typeof AppOrgRoute
+    }
+    '/_app/org/$slug/usage/$meter': {
+      id: '/_app/org/$slug/usage/$meter'
+      path: '/$slug/usage/$meter'
+      fullPath: '/org/$slug/usage/$meter'
+      preLoaderRoute: typeof AppOrgSlugUsageMeterRouteImport
       parentRoute: typeof AppOrgRoute
     }
     '/_app/org/$slug/webhooks/': {
@@ -6178,11 +6217,13 @@ interface AppOrgRouteChildren {
   AppOrgSlugSecurityRoute: typeof AppOrgSlugSecurityRoute
   AppOrgSlugSsoRoute: typeof AppOrgSlugSsoRoute
   AppOrgSlugTeamRoute: typeof AppOrgSlugTeamRoute
-  AppOrgSlugUsageRoute: typeof AppOrgSlugUsageRoute
+  AppOrgSlugUpcomingInvoiceRoute: typeof AppOrgSlugUpcomingInvoiceRoute
   AppOrgSlugIndexRoute: typeof AppOrgSlugIndexRoute
+  AppOrgSlugUsageMeterRoute: typeof AppOrgSlugUsageMeterRoute
   AppOrgSlugWebhooksEndpointIdRoute: typeof AppOrgSlugWebhooksEndpointIdRoute
   AppOrgSlugBillingIndexRoute: typeof AppOrgSlugBillingIndexRoute
   AppOrgSlugPrivateAppsIndexRoute: typeof AppOrgSlugPrivateAppsIndexRoute
+  AppOrgSlugUsageIndexRoute: typeof AppOrgSlugUsageIndexRoute
   AppOrgSlugWebhooksIndexRoute: typeof AppOrgSlugWebhooksIndexRoute
   AppOrgSlugBillingInvoicesInvoiceIdRoute: typeof AppOrgSlugBillingInvoicesInvoiceIdRoute
 }
@@ -6198,11 +6239,13 @@ const AppOrgRouteChildren: AppOrgRouteChildren = {
   AppOrgSlugSecurityRoute: AppOrgSlugSecurityRoute,
   AppOrgSlugSsoRoute: AppOrgSlugSsoRoute,
   AppOrgSlugTeamRoute: AppOrgSlugTeamRoute,
-  AppOrgSlugUsageRoute: AppOrgSlugUsageRoute,
+  AppOrgSlugUpcomingInvoiceRoute: AppOrgSlugUpcomingInvoiceRoute,
   AppOrgSlugIndexRoute: AppOrgSlugIndexRoute,
+  AppOrgSlugUsageMeterRoute: AppOrgSlugUsageMeterRoute,
   AppOrgSlugWebhooksEndpointIdRoute: AppOrgSlugWebhooksEndpointIdRoute,
   AppOrgSlugBillingIndexRoute: AppOrgSlugBillingIndexRoute,
   AppOrgSlugPrivateAppsIndexRoute: AppOrgSlugPrivateAppsIndexRoute,
+  AppOrgSlugUsageIndexRoute: AppOrgSlugUsageIndexRoute,
   AppOrgSlugWebhooksIndexRoute: AppOrgSlugWebhooksIndexRoute,
   AppOrgSlugBillingInvoicesInvoiceIdRoute:
     AppOrgSlugBillingInvoicesInvoiceIdRoute,

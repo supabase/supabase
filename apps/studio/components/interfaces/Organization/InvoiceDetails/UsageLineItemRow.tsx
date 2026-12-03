@@ -1,14 +1,14 @@
-import { ChevronRightIcon } from 'lucide-react'
 import { useId, useState } from 'react'
-import { Badge, Button, cn } from 'ui'
+import { Badge } from 'ui'
 
+import { ExpandButton } from './ExpandButton'
 import {
   formatAmount,
   formatMeterQuantityText,
   getCalculationLine,
   getIncludedLabel,
   getMeterPageUrl,
-  getServiceLabel,
+  getLineServiceLabel,
   isOverIncludedQuota,
   type BillingPeriod,
 } from './InvoiceDetails.utils'
@@ -37,7 +37,7 @@ export const UsageLineItemRow = ({
   const panelId = useId()
 
   const isExpandable = canExpand && meter !== undefined
-  const serviceLabel = getServiceLabel(line, meter)
+  const serviceLabel = getLineServiceLabel(line, meter)
   const quantityText = meter
     ? formatMeterQuantityText(line.quantity, meter, line.quantity_basis)
     : line.quantity.toLocaleString('en-US')
@@ -49,20 +49,11 @@ export const UsageLineItemRow = ({
       <LineItemRow
         leading={
           isExpandable && (
-            <Button
-              variant="default"
-              size="tiny"
-              className="h-6 w-6 p-0"
-              aria-expanded={isExpanded}
-              aria-controls={panelId}
-              aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${line.name}`}
-              onClick={() => setIsExpanded((value) => !value)}
-              icon={
-                <ChevronRightIcon
-                  className={cn('transition-transform', isExpanded && 'rotate-90')}
-                  aria-hidden="true"
-                />
-              }
+            <ExpandButton
+              isExpanded={isExpanded}
+              controls={panelId}
+              label={line.name}
+              onToggle={() => setIsExpanded((value) => !value)}
             />
           )
         }

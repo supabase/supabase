@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react'
+import { cn } from 'ui'
+
 import {
   formatAmount,
   formatBillingPeriodShort,
@@ -12,64 +15,41 @@ import type {
   UsageLineItem,
 } from '@/data/usage-insights/usage-insights.types'
 
-interface ContributingProjectsPanelProps {
-  slug: string
-  line: UsageLineItem
-  breakdown: MeterBreakdown
-  meter: MeterCatalogEntry
-  period: BillingPeriod
-}
-
 const SWATCH_COLORS = Array.from({ length: 8 }, (_, idx) => `var(--chart-${idx + 1})`)
 const OTHERS_SWATCH_COLOR = 'var(--chart-muted)'
 
-type ProjectEntry = {
+/** Swatch color of the project at `idx`, or of the "Others" entry. */
+export const getProjectSwatchColor = (idx: number | 'others') =>
+  idx === 'others' ? OTHERS_SWATCH_COLOR : SWATCH_COLORS[idx % SWATCH_COLORS.length]
+
+export type ContributingProjectEntry = {
   key: string
   name: string
-  subLabel: string
-  usage: number
-  cost: number
+  /** Muted line under the name, e.g. "Branch of web-app". */
+  detail: string
+  /** In the share bar. Any unit, entries are compared with each other. */
+  weight: number
   swatchColor: string
+  /** One per column, right-aligned. The last one is emphasized. */
+  values: string[]
 }
 
-function getProjectEntries(breakdown: MeterBreakdown): ProjectEntry[] {
-  const entries: ProjectEntry[] = breakdown.projects.map((project, idx) => ({
-    key: project.ref,
-    name: project.name,
-    // Branches are always listed on their own, never rolled into the parent project
-    subLabel: project.parent ? `Branch of ${project.parent.name}` : 'Project',
-    usage: project.usage,
-    cost: project.cost,
-    swatchColor: SWATCH_COLORS[idx % SWATCH_COLORS.length],
-  }))
-
-  if (breakdown.others) {
-    entries.push({
-      key: 'others',
-      name: `Others (${breakdown.others.count})`,
-      subLabel: `${breakdown.others.count} more projects`,
-      usage: breakdown.others.usage,
-      cost: breakdown.others.cost,
-      swatchColor: OTHERS_SWATCH_COLOR,
-    })
-  }
-
-  return entries
+interface ContributingProjectsListProps {
+  entries: ContributingProjectEntry[]
+  /** Column headings for `values`. Omitted: no heading row. */
+  columns?: string[]
+  note: string
+  link?: ReactNode
 }
 
-export const ContributingProjectsPanel = ({
-  slug,
-  line,
-  breakdown,
-  meter,
-  period,
-}: ContributingProjectsPanelProps) => {
-  const entries = getProjectEntries(breakdown)
-  const totalUsage = entries.reduce((sum, entry) => sum + entry.usage, 0)
-  const allocationNote =
-    breakdown.included_quantity !== undefined
-      ? "Cost split by each project's share of usage. Included quota is shared by the organization."
-      : 'Cost per project at its own instance size and hours.'
+/** Projects contributing to a line item, with a share bar. Branches are separate entries. */
+export const ContributingProjectsList = ({
+  entries,
+  columns,
+  note,
+  link,
+}: ContributingProjectsListProps) => {
+  const totalWeight = entries.reduce((sum, entry) => sum + entry.weight, 0)
 
   return (
     <section
@@ -84,12 +64,23 @@ export const ContributingProjectsPanel = ({
             key={entry.key}
             className="h-full"
             style={{
-              width: `${totalUsage > 0 ? (entry.usage / totalUsage) * 100 : 0}%`,
+              width: `${totalWeight > 0 ? (entry.weight / totalWeight) * 100 : 0}%`,
               backgroundColor: entry.swatchColor,
             }}
           />
         ))}
       </div>
+
+      {columns && (
+        <div className="flex items-center gap-3 font-mono text-xs uppercase tracking-wide text-foreground-lighter">
+          <span className="flex-1 pl-5">Project</span>
+          {columns.map((column) => (
+            <span key={column} className="w-20 shrink-0 text-right">
+              {column}
+            </span>
+          ))}
+        </div>
+      )}
 
       <ul className="flex max-h-80 flex-col gap-2 overflow-y-auto">
         {entries.map((entry) => (
@@ -101,28 +92,94 @@ export const ContributingProjectsPanel = ({
             />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm text-foreground">{entry.name}</p>
-              <p className="truncate text-xs text-foreground-lighter">{entry.subLabel}</p>
+              <p className="truncate text-xs text-foreground-lighter">{entry.detail}</p>
             </div>
-            <span className="shrink-0 font-mono text-xs text-foreground-light">
-              {formatMeterQuantityText(entry.usage, meter)}
-            </span>
-            <span className="w-16 shrink-0 text-right font-mono text-xs text-foreground">
-              {formatAmount(entry.cost)}
-            </span>
+            {entry.values.map((value, idx) => (
+              <span
+                key={idx}
+                className={cn(
+                  'shrink-0 text-right font-mono text-xs',
+                  columns && 'w-20',
+                  idx === entry.values.length - 1 ? 'text-foreground' : 'text-foreground-light'
+                )}
+              >
+                {value}
+              </span>
+            ))}
           </li>
         ))}
       </ul>
 
-      <p className="text-xs text-foreground-lighter">{allocationNote}</p>
+      <p className="text-xs text-foreground-lighter">{note}</p>
 
-      {line.meter && (
+      {link}
+    </section>
+  )
+}
+
+interface ContributingProjectsPanelProps {
+  slug: string
+  line: UsageLineItem
+  breakdown: MeterBreakdown
+  meter: MeterCatalogEntry
+  period: BillingPeriod
+}
+
+function getProjectEntries(
+  breakdown: MeterBreakdown,
+  meter: MeterCatalogEntry
+): ContributingProjectEntry[] {
+  const entries: ContributingProjectEntry[] = breakdown.projects.map((project, idx) => ({
+    key: project.ref,
+    name: project.name,
+    // Branches are always listed on their own, never rolled into the parent project
+    detail: project.parent ? `Branch of ${project.parent.name}` : 'Project',
+    weight: project.usage,
+    swatchColor: getProjectSwatchColor(idx),
+    values: [formatMeterQuantityText(project.usage, meter), formatAmount(project.cost)],
+  }))
+
+  if (breakdown.others) {
+    entries.push({
+      key: 'others',
+      name: `Others (${breakdown.others.count})`,
+      detail: `${breakdown.others.count} more projects`,
+      weight: breakdown.others.usage,
+      swatchColor: getProjectSwatchColor('others'),
+      values: [
+        formatMeterQuantityText(breakdown.others.usage, meter),
+        formatAmount(breakdown.others.cost),
+      ],
+    })
+  }
+
+  return entries
+}
+
+/** Contributing projects of a closed or open invoice's usage line. */
+export const ContributingProjectsPanel = ({
+  slug,
+  line,
+  breakdown,
+  meter,
+  period,
+}: ContributingProjectsPanelProps) => (
+  <ContributingProjectsList
+    entries={getProjectEntries(breakdown, meter)}
+    note={
+      breakdown.included_quantity !== undefined
+        ? "Cost split by each project's share of usage. Included quota is shared by the organization."
+        : 'Cost per project at its own instance size and hours.'
+    }
+    link={
+      line.meter && (
         <InlineLink
           href={getMeterPageUrl(slug, { meter: line.meter, sku: line.sku, period })}
           className="text-sm"
         >
           Open in meter page, {formatBillingPeriodShort(period)}
         </InlineLink>
-      )}
-    </section>
-  )
-}
+      )
+    }
+  />
+)

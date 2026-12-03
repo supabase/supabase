@@ -1,12 +1,13 @@
 import dayjs from 'dayjs'
 
+import { getUsageMeterUrl } from '@/components/interfaces/Organization/UsageMeter/UsageMeter.params'
+import { getServiceLabel } from '@/data/usage-insights/meter-catalog.utils'
 import type {
   InvoiceDetails,
   InvoiceLineItem,
   MeterBreakdown,
   MeterCatalog,
   MeterCatalogEntry,
-  MeterService,
   UsageLineItem,
 } from '@/data/usage-insights/usage-insights.types'
 import { formatCurrency } from '@/lib/helpers'
@@ -98,6 +99,10 @@ const getPriceUnitSuffix = (line: UsageLineItem, meter: MeterCatalogEntry) => {
   return ` per ${formatMeterQuantityText(priceUnitQuantity, meter)}`
 }
 
+/** A line's unit price with its price unit when that isn't one display unit, e.g. `$2.00 per 1 M`. */
+export const formatLinePrice = (line: UsageLineItem, meter: MeterCatalogEntry) =>
+  `${formatUnitPrice(line.unit_price)}${getPriceUnitSuffix(line, meter)}`
+
 /**
  * The monospace calculation shown when a usage line is expanded, built only from the values the
  * invoice API returns, e.g. `(1,412 − 250 GB included) × $0.09`.
@@ -111,7 +116,7 @@ export function getCalculationLine(line: UsageLineItem, meter: MeterCatalogEntry
     return `${quantityText} across ${formatNumber(resource_count)} ${resource_label}, priced by ${sku_label}`
   }
 
-  const price = `${formatUnitPrice(line.unit_price)}${getPriceUnitSuffix(line, meter)}`
+  const price = formatLinePrice(line, meter)
   const note = line.pricing_note ? ` (${line.pricing_note})` : ''
 
   if (line.included_quantity !== undefined) {
@@ -136,23 +141,10 @@ export function getIncludedLabel(line: UsageLineItem, meter: MeterCatalogEntry |
   return 'No included quota'
 }
 
-const SERVICE_LABELS: Record<MeterService, string> = {
-  compute: 'Compute',
-  database: 'Database',
-  storage: 'Storage',
-  realtime: 'Realtime',
-  functions: 'Edge Functions',
-  auth: 'Auth',
-  networking: 'Networking',
-  etl: 'ETL',
-  logs: 'Logs',
-  backups: 'Backups',
-}
-
-export function getServiceLabel(line: UsageLineItem, meter: MeterCatalogEntry | undefined) {
+export function getLineServiceLabel(line: UsageLineItem, meter: MeterCatalogEntry | undefined) {
   if (!meter) return undefined
-  if (meter.addon) return `Add-on · ${line.project?.name ?? SERVICE_LABELS[meter.service]}`
-  return SERVICE_LABELS[meter.service]
+  if (meter.addon) return `Add-on · ${line.project?.name ?? getServiceLabel(meter.service)}`
+  return getServiceLabel(meter.service)
 }
 
 /**
@@ -237,16 +229,10 @@ export function getUsagePeriodUrl(slug: string, period: BillingPeriod) {
 }
 
 /** Single-meter page, with the meter (and SKU) preselected over the invoice's billing period. */
-export function getMeterPageUrl(
+export const getMeterPageUrl = (
   slug: string,
   { meter, sku, period }: { meter: string; sku: string | null; period: BillingPeriod }
-) {
-  const params = new URLSearchParams()
-  if (sku) params.set('sku', sku)
-  params.set('from', toDateParam(period.start))
-  params.set('to', toDateParam(period.end))
-  return `/org/${slug}/usage/meters/${encodeURIComponent(meter)}?${params.toString()}`
-}
+) => getUsageMeterUrl(slug, meter, { sku: sku ? [sku] : [], from: period.start, to: period.end })
 
 // ---------------------------------------------------------------------------
 // Breakdown chart

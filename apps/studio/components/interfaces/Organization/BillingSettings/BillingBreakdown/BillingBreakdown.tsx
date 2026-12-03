@@ -17,6 +17,7 @@ import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-q
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { useUsageInsightsRevamped } from '@/hooks/misc/useUsageInsightsRevamped'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 
 const BillingBreakdown = () => {
@@ -34,6 +35,9 @@ const BillingBreakdown = () => {
   )
 
   const invoiceFeatureEnabled = useIsFeatureEnabled('billing:invoices')
+  const { isEnabled: isUsageInsightsRevamped } = useUsageInsightsRevamped()
+  const isAwsMarketplace = selectedOrganization?.managed_by === MANAGED_BY.AWS_MARKETPLACE
+  const canShowProjectionLink = isUsageInsightsRevamped && !isAwsMarketplace
 
   const billingCycleStart = dayjs.unix(subscription?.current_period_start ?? 0).utc()
   const billingCycleEnd = dayjs.unix(subscription?.current_period_end ?? 0).utc()
@@ -84,6 +88,14 @@ const BillingBreakdown = () => {
               </p>
             )}
             <p>Add-on changes or new projects may take up to an hour to appear.</p>
+            {canShowProjectionLink && (
+              <p>
+                <InlineLink href={`/org/${orgSlug}/upcoming-invoice`}>
+                  See upcoming invoice
+                </InlineLink>{' '}
+                with every line item and a projection to the end of the cycle.
+              </p>
+            )}
           </PageSectionDescription>
         </PageSectionSummary>
       </PageSectionMeta>

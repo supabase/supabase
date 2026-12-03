@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Button } from 'ui'
 
 import { BreakdownChartPanel } from './BreakdownChartPanel'
+import { BreakdownSkeleton } from './BreakdownSkeleton'
 import { ContributingProjectsPanel } from './ContributingProjectsPanel'
 import { getBillingPeriodDays, type BillingPeriod } from './InvoiceDetails.utils'
 import { AlertError } from '@/components/ui/AlertError'
@@ -14,11 +15,6 @@ interface UsageLineItemBreakdownProps {
   meter: MeterCatalogEntry
   period: BillingPeriod
 }
-
-const SKELETON_BAR_HEIGHTS = Array.from(
-  { length: 31 },
-  (_, idx) => 20 + ((idx * 37) % 60) + idx * 0.6
-)
 
 /**
  * Mounted only while its row is expanded, so the breakdown starts loading on expand. Loaded
@@ -48,22 +44,7 @@ export const UsageLineItemBreakdown = ({
 
   return (
     <div aria-live="polite">
-      {isLoading && (
-        <div className="flex flex-col gap-3 rounded-md border p-4" aria-busy="true">
-          <p className="text-sm text-foreground-light">
-            Loading {dayCount} days of hourly usage...
-          </p>
-          <div className="flex h-36 items-end gap-1" aria-hidden="true">
-            {SKELETON_BAR_HEIGHTS.map((height, idx) => (
-              <div
-                key={idx}
-                className="flex-1 animate-pulse rounded-sm bg-surface-300"
-                style={{ height: `${height}%` }}
-              />
-            ))}
-          </div>
-        </div>
-      )}
+      {isLoading && <BreakdownSkeleton message={`Loading ${dayCount} days of hourly usage...`} />}
 
       {hasFailed && (
         <AlertError

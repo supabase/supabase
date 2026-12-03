@@ -18,10 +18,33 @@ export type MeterService =
   | 'logs'
   | 'backups'
 
+/** What a meter's usage records are attributed to below the project level. */
+export type MeterResourceType = 'project' | 'database'
+
+/** A priced variant of a meter. Every meter has at least one (`default` when it has none). */
+export interface MeterSku {
+  sku: string
+  display_name: string
+}
+
+/** An optional split of a meter's quantity that doesn't affect price. Only `counter` meters have one. */
+export interface MeterBreakdownDefinition {
+  /** e.g. `egress_source`. */
+  name: string
+  keys: string[]
+  description: string
+  /**
+   * TODO(usage-insights): stubbed catalog field. Display names for keys that don't humanize well
+   * (`rest` → `REST`). Keys without an entry are humanized from their id.
+   */
+  key_display_names?: Record<string, string>
+}
+
 /** One entry of the Meter Catalog, as served by the usage API catalog endpoint. */
 export interface MeterCatalogEntry {
   meter: string
   display_name: string
+  description: string
   service: MeterService
   addon?: boolean
   kind: MeterKind
@@ -33,7 +56,30 @@ export interface MeterCatalogEntry {
   cycle_display_unit?: string
   cycle_aggregation: MeterAggregation
   display_aggregation: MeterAggregation
+  /**
+   * Quantity one running resource records per hour, e.g. `1` for compute hours. When set, the
+   * meter page shows the average number of running resources (total ÷ hours in range ÷ this).
+   */
+  hour_value?: number
+  resource_type: MeterResourceType
+  skus: MeterSku[]
+  /**
+   * TODO(usage-insights): stubbed catalog field. `true` when the SKUs form an ordered scale,
+   * listed smallest first (e.g. compute instance sizes), so charts order and color them by size.
+   */
+  skus_ordinal?: boolean
+  breakdown?: MeterBreakdownDefinition
+  /**
+   * TODO(usage-insights): stubbed catalog field. `true` for resources billed for every hour they
+   * exist (compute, add-ons, disk size), which the upcoming invoice projects at the rate running
+   * at the watermark. Ephemeral resources such as preview branches are projected from typical days.
+   */
+  billed_while_running?: boolean
+  /** e.g. "Hourly · up to 90 min delay". */
+  freshness: string
   docs_url: string
+  /** Short advice on reducing the meter's usage. */
+  reduce_hint?: string
 }
 
 export type MeterCatalog = Record<string, MeterCatalogEntry>
@@ -158,4 +204,430 @@ export interface MeterBreakdown {
   included_quantity?: number
   unit_price?: number
   price_unit_quantity?: number
+}
+
+// ---------------------------------------------------------------------------
+// Usage series (single-meter page)
+// ---------------------------------------------------------------------------
+
+export type UsageGroupBy = 'project' | 'sku' | 'breakdown' | 'meter' | 'resource'
+export type UsageInterval = 'hour' | 'day'
+
+/**
+ * What table values and shares are measured against:
+ * - `range_total`: the total over the range (`counter` summed meters),
+ * - `latest`: the latest value in the range (levels and `gauge_last`),
+ * - `peak_hour`: the value at the org's peak hour (`gauge_max`).
+ */
+export type UsageShareBasis = 'range_total' | 'latest' | 'peak_hour'
+
+export interface UsageSeriesPoint {
+  /** Bucket start, ISO timestamp (UTC). */
+  t: string
+  /** In the meter's base unit. */
+  value: number
+}
+
+export interface UsageSeriesGroup {
+  /** Projects: ref. SKUs: `{meter}:{sku}`. Breakdown: key. Meters: meter. Databases: resource id. */
+  key: string
+  label: string
+  sub_label: string
+  points: UsageSeriesPoint[]
+}
+
+export interface UsageTableRow {
+  key: string
+  label: string
+  sub_label: string
+  /** In the meter's base unit, measured on the response's `share_basis`. */
+  value: number
+  /** 0–1. */
+  share: number
+}
+
+export interface UsageSeriesSummary {
+  /** Sum over the range. Only meaningful for `counter` meters summed over time. */
+  total: number
+  /**
+   * Summed meters: average per bucket. Levels: average hourly level. `gauge_max`: average daily
+   * peak. Not meaningful for `gauge_last`.
+   */
+  average: number
+  /** Peak bucket. For levels and `gauge_max`, the peak hour. */
+  peak: UsageSeriesPoint | null
+  /** Latest hour with data. */
+  latest: UsageSeriesPoint | null
+  /** Hours in the (watermark-clamped) range. */
+  hours_in_range: number
+}
+
+/** Parameters of `GET /v1/organizations/{slug}/usage/series`. */
+export interface UsageSeriesRequest {
+  meters: string[]
+  /** `{meter}:{sku}`. Empty means every SKU. */
+  skus?: string[]
+  /** Empty means the whole quantity. Otherwise `sum(breakdown[key])` over the keys. */
+  breakdown_keys?: string[]
+  /** Project refs. Empty means every project. */
+  project_ids?: string[]
+  /** ISO timestamps. Default: the 30 days up to the watermark. `to` is exclusive. */
+  from?: string
+  to?: string
+  interval: UsageInterval
+  group_by: UsageGroupBy
+  /** Table rows. Default: every group. */
+  limit?: number
+  /** Chart series. Default: 8. */
+  series_limit?: number
+}
+
+/** Response of `GET /v1/organizations/{slug}/usage/series`. */
+export interface UsageSeries {
+  /** Freshness watermark: data is complete up to (excluding) this hour. ISO timestamp. */
+  data_through: string
+  /** The resolved range. `to` is exclusive and clamped to `data_through`. */
+  from: string
+  to: string
+  interval: UsageInterval
+  group_by: UsageGroupBy
+  share_basis: UsageShareBasis
+  /** Top groups, largest first. */
+  series: UsageSeriesGroup[]
+  /** Every group beyond the top series, rolled up and aggregated as one group. */
+  other: (UsageSeriesGroup & { count: number }) | null
+  /** Org total per bucket. For `gauge_max`, the max over hours of the summed hourly value. */
+  total: UsageSeriesPoint[]
+  /** Up to `limit` groups, largest first. */
+  table: UsageTableRow[]
+  table_other: { count: number; value: number; share: number } | null
+  summary: UsageSeriesSummary
+}
+
+/** A project (or branch) with usage in the organization, including deleted ones. */
+export interface UsageProject {
+  ref: string
+  name: string
+  parent?: { ref: string; name: string }
+}
+
+/** Response of `GET /v1/organizations/{slug}/usage/projects`. */
+export interface UsageProjectsPage {
+  projects: UsageProject[]
+  next_cursor: string | null
+  /**
+   * How many projects and branches match the search, for the filter's "All projects 5" label.
+   * TODO(usage-insights): stubbed, confirm the usage API returns it.
+   */
+  total_count: number
+}
+
+// ---------------------------------------------------------------------------
+// Usage summary (org usage page)
+// ---------------------------------------------------------------------------
+
+export type UsagePlanId = 'free' | 'pro' | 'team' | 'enterprise' | 'platform'
+
+/** A billing cycle. ISO timestamps, `end` is exclusive. */
+export interface UsageCycle {
+  start: string
+  end: string
+  is_current: boolean
+}
+
+/** Response of `GET /v1/organizations/{slug}/usage/cycles`, newest first. */
+export interface UsageCycles {
+  cycles: UsageCycle[]
+}
+
+/** Parameters of `GET /v1/organizations/{slug}/usage/summary`. */
+export interface UsageSummaryRequest {
+  /** Start of the cycle. Default: the current cycle. */
+  cycle_start?: string
+  /** Project refs. Empty means every project. */
+  project_ids?: string[]
+  /** Empty means every meter. */
+  meters?: string[]
+}
+
+export interface UsageQuota {
+  /** In the meter's base unit. */
+  amount: number
+  /**
+   * `organization`: one quota for the whole organization (egress).
+   * `project`: each project has its own quota (Free plan database size). The line then reports
+   * the project closest to its quota.
+   */
+  scope: 'organization' | 'project'
+  /** Share of the quota used, `1` is 100%. Always for the whole organization (or the project). */
+  used: number
+  /** The hour the quota was used up this cycle, or `null`. ISO timestamp. */
+  used_up_at: string | null
+}
+
+export interface UsageSummaryProject {
+  ref: string
+  name: string
+  parent?: { ref: string; name: string }
+  /** In the meter's base unit, read the same way as the line's `value`. */
+  value: number
+  /** 0–1 of the line's value. */
+  share: number
+  /** Share of the project's own quota, for `project`-scoped quotas. */
+  quota_used?: number
+}
+
+/** One `(meter, sku)` line of the cycle, read the way the catalog says (`cycle_aggregation`). */
+export interface UsageSummaryLine {
+  meter: string
+  /** `null` when the line covers every SKU of the meter (e.g. compute, priced by instance size). */
+  sku: string | null
+  /** SKUs with usage on this line, smallest first for ordinal SKUs. */
+  skus_in_use: string[]
+  /**
+   * In the meter's base unit: the cycle-to-date total for summed meters, the current level for
+   * levels (`display_aggregation: last`), the cycle peak for `gauge_max`, and the latest value
+   * for `gauge_last`.
+   */
+  value: number
+  quota: UsageQuota | null
+  /** How the line is billed when it has no organization-level quota, e.g. "Billed hourly by instance size". */
+  quota_note: string | null
+  /** Estimated cost so far, after quotas and the spend cap. `null` on the Free plan. */
+  cost: number | null
+  /** Set when usage over the quota isn't charged. */
+  not_charged_reason: 'spend_cap' | null
+  project_count: number
+  /** Top projects, largest first. Branches are separate entries. */
+  projects: UsageSummaryProject[]
+  /** The breakdown key with the largest share, for meters with a breakdown. */
+  top_breakdown: { key: string; share: number } | null
+  /**
+   * One point per day of the cycle up to the watermark, read the same way as `value`: the running
+   * total (summed meters), the day's level (levels), the day's peak (`gauge_max`) or the
+   * cumulative value (`gauge_last`). For `project`-scoped quotas, the reported project's days.
+   */
+  daily: UsageSeriesPoint[]
+  /** Levels only: average growth per day this cycle, in the base unit. */
+  growth_per_day: number | null
+}
+
+export interface UsageSummaryCredit {
+  id: string
+  /** The service the credit applies to. Credits are never allocated to projects. */
+  service: MeterService
+  name: string
+  /** Negative. */
+  amount: number
+}
+
+/** Response of `GET /v1/organizations/{slug}/usage/summary`. */
+export interface UsageSummary {
+  /** Freshness watermark: data is complete up to (excluding) this hour. ISO timestamp. */
+  data_through: string
+  /** How often usage data refreshes, e.g. `hourly`. */
+  update_cadence: string
+  cycle: UsageCycle
+  plan: {
+    id: UsagePlanId
+    name: string
+    /** Label only, e.g. `$25`. `null` when the plan fee is custom. */
+    fee_label: string | null
+  }
+  spend_cap_enabled: boolean
+  lines: UsageSummaryLine[]
+  credits: UsageSummaryCredit[]
+  /** `null` on the Free plan. */
+  totals: { before_credits: number; credits: number; total: number } | null
+  /** Projects counted against the plan's limit of active projects. */
+  projects: { active: number; limit: number | null; list: UsageProject[] }
+}
+
+export type UsageCostGroupBy = 'service' | 'project' | 'meter'
+
+/** Parameters of `GET /v1/organizations/{slug}/usage/costs`. */
+export interface UsageCostSeriesRequest extends UsageSummaryRequest {
+  group_by: UsageCostGroupBy
+  /** Default: 8. */
+  series_limit?: number
+}
+
+export interface UsageCostPoint {
+  /** Day start, ISO timestamp (UTC). */
+  t: string
+  /** Estimated cost added that day, before credits. */
+  cost: number
+}
+
+export interface UsageCostSeriesGroup {
+  /** Service, project ref or meter. */
+  key: string
+  label: string
+  sub_label: string
+  /** Cycle total, before credits. */
+  total: number
+  points: UsageCostPoint[]
+}
+
+/** Response of `GET /v1/organizations/{slug}/usage/costs`. */
+export interface UsageCostSeries {
+  data_through: string
+  cycle: UsageCycle
+  group_by: UsageCostGroupBy
+  /** Largest first. */
+  series: UsageCostSeriesGroup[]
+  other: (UsageCostSeriesGroup & { count: number }) | null
+}
+
+export type FairUseState = 'within_quota' | 'grace_period' | 'watch_period' | 'restricted'
+
+/** Response of `GET /v1/organizations/{slug}/usage/fair-use`. */
+export interface FairUseStatus {
+  state: FairUseState
+  /** The quota that started the grace period. `null` while within quota. */
+  trigger: { meter: string; sku: string | null; quota: number; exceeded_at: string } | null
+  grace_period: { start: string; end: string } | null
+  watch_period: { start: string; end: string } | null
+  /** When projects were restricted, and when the restriction lifts (the next cycle start). */
+  restriction: { start: string; end: string } | null
+  /** How often quotas are checked, e.g. `daily`. */
+  check_cadence: string
+}
+
+// ---------------------------------------------------------------------------
+// Upcoming invoice (projections)
+// ---------------------------------------------------------------------------
+
+/** A projected value: the point estimate and the likely range around it. */
+export interface ProjectedRange {
+  point: number
+  low: number
+  high: number
+}
+
+/**
+ * How a line is projected to the end of the billing period:
+ * - `running_rate`: resources billed for every hour they run (compute, add-ons, disk). The rate of
+ *   the resources running at the watermark, with no range.
+ * - `daily_median`: variable summed meters. The median complete day, with the 25th–75th
+ *   percentile days as the range.
+ * - `increment_median`: distinct counts (`gauge_last`). The median daily increment of the
+ *   cumulative value, with percentiles as the range.
+ * - `level_change`: current levels (storage size). The median daily change of the level.
+ * - `peak`: `gauge_max`. The peak so far, with no growth and no range.
+ */
+export type ProjectionMethod =
+  | 'running_rate'
+  | 'daily_median'
+  | 'increment_median'
+  | 'level_change'
+  | 'peak'
+
+export interface UsageLineProjection {
+  method: ProjectionMethod
+  /** What the projection assumes per day, in the base unit: usage added, or the level's change. */
+  daily_rate: ProjectedRange
+  /** Usage at the end of the period, read the same way as the line's `quantity`. */
+  usage: ProjectedRange
+  /** Cost for the whole period, after included quantities and the spend cap. */
+  cost: ProjectedRange
+  /** When the included quantity is projected to be used up, if it hasn't been already. ISO. */
+  quota_used_up_at: string | null
+}
+
+export interface UpcomingDailyCost {
+  /** Day start, ISO timestamp (UTC). */
+  t: string
+  /** Cost added that day up to the watermark. */
+  actual: number
+  /** Cost the projection adds that day after the watermark. Zero before today. */
+  projected: ProjectedRange
+}
+
+/** A usage line of the upcoming invoice. `quantity` and `amount` are so far, up to the watermark. */
+export interface UpcomingUsageLineItem extends UsageLineItem {
+  /** SKUs with usage on the line, smallest first for ordinal SKUs. */
+  skus_in_use: string[]
+  /** When the included quantity was used up, if it has been. ISO timestamp. */
+  quota_used_up_at: string | null
+  /** `null` when there isn't enough data to project yet. */
+  projection: UsageLineProjection | null
+  /** Set when usage over the included quantity isn't charged. */
+  not_charged_reason: 'spend_cap' | null
+  /** One entry per day of the billing period. Empty for lines without a meter mapping. */
+  daily: UpcomingDailyCost[]
+}
+
+export type UpcomingInvoiceLineItem = FixedLineItem | UpcomingUsageLineItem | CreditLineItem
+
+/** Response of `GET /v1/organizations/{slug}/usage/upcoming`. */
+export interface UpcomingInvoice {
+  /** Freshness watermark: data is complete up to (excluding) this hour. ISO timestamp. */
+  data_through: string
+  /** How often usage data refreshes, e.g. `hourly`. */
+  update_cadence: string
+  /** ISO timestamps. `period_end` is exclusive. */
+  period_start: string
+  period_end: string
+  /** When the invoice is issued. */
+  invoice_date: string
+  plan: { id: UsagePlanId; name: string }
+  spend_cap_enabled: boolean
+  /** Complete days recorded in the period. Projections need at least `min_complete_days`. */
+  complete_days: number
+  min_complete_days: number
+  line_items: UpcomingInvoiceLineItem[]
+  totals: {
+    fixed: number
+    usage: number
+    /** Negative. Credits stay at organization level. */
+    credits: number
+    /** Fixed charges, usage and credits so far. Tax is added on the invoice. */
+    total: number
+    /** `null` without enough data. Fixed charges and credits don't change, so only usage does. */
+    projected: { usage: ProjectedRange; total: ProjectedRange } | null
+  }
+}
+
+export interface UpcomingBreakdownDay {
+  /** Day start, ISO timestamp (UTC). */
+  t: string
+  /**
+   * Running total (levels: the level, `gauge_max`: the running peak) and running cost at the end
+   * of the day, or at the watermark for today. `null` for later days.
+   */
+  actual: { usage: number; cost: number } | null
+  /** The projected path at the end of the day. `null` for days before today. */
+  projected: { usage: ProjectedRange; cost: ProjectedRange } | null
+}
+
+export interface UpcomingBreakdownValues {
+  usage: number
+  cost: number
+}
+
+export interface UpcomingBreakdownProject {
+  ref: string
+  name: string
+  /** Set for branches. Branches are always listed separately from their parent. */
+  parent?: { ref: string; name: string }
+  so_far: UpcomingBreakdownValues
+  /** `null` without enough data to project. */
+  projected: UpcomingBreakdownValues | null
+}
+
+/** Response of `GET /v1/organizations/{slug}/usage/upcoming/lines/{line_id}`. */
+export interface UpcomingLineBreakdown {
+  line_id: string
+  data_through: string
+  /** One entry per day of the billing period. */
+  days: UpcomingBreakdownDay[]
+  /** Top projects by usage so far, largest first. */
+  projects: UpcomingBreakdownProject[]
+  /** Aggregate of the projects beyond `limit`. `null` when every project is listed. */
+  others: {
+    count: number
+    so_far: UpcomingBreakdownValues
+    projected: UpcomingBreakdownValues | null
+  } | null
 }

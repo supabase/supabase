@@ -10,7 +10,7 @@ import {
   getIncludedLabel,
   getMeterPageUrl,
   getQuotaCrossingDate,
-  getServiceLabel,
+  getLineServiceLabel,
   getUsagePeriodUrl,
   groupLineItems,
   isOverIncludedQuota,
@@ -105,8 +105,10 @@ describe('line item labels', () => {
   })
 
   it('labels add-ons with their project', () => {
-    expect(getServiceLabel(usageLine('li_pitr'), catalog.pitr_hours)).toBe('Add-on · checkout-api')
-    expect(getServiceLabel(usageLine('li_egress_uncached'), catalog.egress)).toBe('Networking')
+    expect(getLineServiceLabel(usageLine('li_pitr'), catalog.pitr_hours)).toBe(
+      'Add-on · checkout-api'
+    )
+    expect(getLineServiceLabel(usageLine('li_egress_uncached'), catalog.egress)).toBe('Networking')
   })
 })
 
@@ -246,10 +248,10 @@ describe('links', () => {
 
   it('carries the meter, sku and period to the meter page', () => {
     expect(getMeterPageUrl('acme', { meter: 'egress', sku: 'uncached', period })).toBe(
-      '/org/acme/usage/meters/egress?sku=uncached&from=2026-10-16&to=2026-11-16'
+      '/org/acme/usage/egress?sku=uncached&from=2026-10-16T00:00:00Z&to=2026-11-16T00:00:00Z'
     )
     expect(getMeterPageUrl('acme', { meter: 'compute_hours', sku: null, period })).toBe(
-      '/org/acme/usage/meters/compute_hours?from=2026-10-16&to=2026-11-16'
+      '/org/acme/usage/compute_hours?from=2026-10-16T00:00:00Z&to=2026-11-16T00:00:00Z'
     )
   })
 
