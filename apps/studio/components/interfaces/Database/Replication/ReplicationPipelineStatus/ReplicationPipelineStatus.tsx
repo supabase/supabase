@@ -1,6 +1,5 @@
 import { useParams } from 'common'
 import { ActivityIcon, ChevronDownIcon, RotateCcwIcon, SearchIcon, XIcon } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
 import {
@@ -48,6 +47,7 @@ import { getDisabledStateConfig } from './ReplicationPipelineStatus.utils'
 import { TableReplicationRow } from './TableReplicationRow'
 import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { AlertError } from '@/components/ui/AlertError'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { useReplicationPipelineByIdQuery } from '@/data/replication/pipeline-by-id-query'
 import {
@@ -271,7 +271,7 @@ export const ReplicationPipelineStatus = () => {
                 actions={
                   stateNotice.showLogsLink ? (
                     <Button asChild variant="default">
-                      <Link href={logsUrl}>View logs</Link>
+                      <DynamicLink href={logsUrl}>View logs</DynamicLink>
                     </Button>
                   ) : undefined
                 }

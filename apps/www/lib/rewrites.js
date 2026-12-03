@@ -13,6 +13,19 @@ const zoneRewrites = (basePath, url) => [
   { source: `${basePath}/:path*`, destination: `${url}/:path*` },
 ]
 
+// Launch Week 16 runs as its own app under /launch-week. The pages of past launch weeks stay on
+// www, and keep the www security headers
+const LAUNCH_WEEK_16 = 'https://launch-week-16.vercel.app/launch-week'
+// these pages stay on www, with everything under them
+const PAST_LAUNCH_WEEKS = ['6', '7', '8', '12', '13', '14', '15', 'x', 'tickets']
+// this page stays on www, but not what is under it: the card editor of Launch Week 16 is at
+// /launch-week/ticket/create/<step>
+const PAST_LAUNCH_WEEK_PAGES = ['ticket']
+const notPastLaunchWeek = [
+  ...PAST_LAUNCH_WEEKS.map((path) => `${path}(?:/|$)`),
+  ...PAST_LAUNCH_WEEK_PAGES.map((path) => `${path}$`),
+].join('|')
+
 const rewrites = [
   {
     source: '/:path*',
@@ -60,6 +73,18 @@ const rewrites = [
   {
     source: '/migrate/instantdb/:path*',
     destination: 'https://instantdb-to-supabase.vercel.app/migrate/instantdb/:path*',
+  },
+  // Builder Day: the event site runs as its own Next.js app with basePath '/builderday'
+  ...zoneRewrites('/builderday', 'https://builderday.vercel.app/builderday'),
+  // Launch Week 16. www removes the trailing slash and the app adds it, so the root targets
+  // '/launch-week/'
+  {
+    source: '/launch-week',
+    destination: `${LAUNCH_WEEK_16}/`,
+  },
+  {
+    source: `/launch-week/:path((?!${notPastLaunchWeek}).+)`,
+    destination: `${LAUNCH_WEEK_16}/:path`,
   },
 
   {

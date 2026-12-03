@@ -1,10 +1,4 @@
 import { QueryClient } from '@tanstack/react-query'
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterContextProvider,
-} from '@tanstack/react-router'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
@@ -14,9 +8,8 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { Destinations } from './Destinations'
 import { replicationKeys } from '@/data/replication/keys'
-import { parseSearch, stringifySearch } from '@/lib/router-search-params'
 import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
-import { customRender, CustomWrapper } from '@/tests/lib/custom-render'
+import { createTestRouter, customRender, CustomWrapper } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
 
 mockAnimationsApi()
@@ -160,23 +153,15 @@ beforeEach(() => {
   })
 })
 const listPath = '/project/default/database/pipelines'
-const createListRouter = () =>
-  createRouter({
-    routeTree: createRootRoute(),
-    history: createMemoryHistory({ initialEntries: [listPath] }),
-    parseSearch,
-    stringifySearch,
-  })
+const createListRouter = () => createTestRouter(listPath)
 const mountList = (router: ReturnType<typeof createListRouter>) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, retryDelay: 0 } },
   })
   const view = customRender(<Destinations />, {
     wrapper: ({ children }) => (
-      <CustomWrapper queryClient={queryClient} nuqs={{ hasMemory: true }}>
-        <RouterContextProvider router={router}>
-          <PipelineRequestStatusProvider>{children}</PipelineRequestStatusProvider>
-        </RouterContextProvider>
+      <CustomWrapper queryClient={queryClient} router={router} nuqs={{ hasMemory: true }}>
+        <PipelineRequestStatusProvider>{children}</PipelineRequestStatusProvider>
       </CustomWrapper>
     ),
   })

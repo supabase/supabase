@@ -1,13 +1,12 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse, type JsonBodyType } from 'msw'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 
 import { CsatSurvey } from './CsatSurvey'
 import { API_URL } from '@/lib/constants'
 import { customRender } from '@/tests/lib/custom-render'
 import { mswServer } from '@/tests/lib/msw'
-import { routerMock } from '@/tests/lib/route-mock'
 
 // The global test setup stubs useParams; restore the real one so the URL query drives the page.
 vi.mock('common', async (importOriginal) => {
@@ -35,15 +34,11 @@ const submitForm = () => {
   fireEvent.submit(form)
 }
 
+const DEFAULT_CSAT_URL = '/support/csat?conversation_id=cnv_1abc2&helpful=yes'
+
 describe('CsatSurvey', () => {
-  beforeEach(() => {
-    routerMock.setCurrentUrl('/support/csat?conversation_id=cnv_1abc2&helpful=yes')
-  })
-
   test('shows the ticket error when the link has no ticket reference', () => {
-    routerMock.setCurrentUrl('/support/csat')
-
-    customRender(<CsatSurvey />)
+    customRender(<CsatSurvey />, { initialUrl: '/support/csat' })
 
     expect(screen.getByText('Invalid or mismatched ticket')).toBeInTheDocument()
   })
@@ -51,7 +46,7 @@ describe('CsatSurvey', () => {
   test('preselects the answer from the link and submits it with a comment', async () => {
     const requests = mockSubmit(200)
 
-    customRender(<CsatSurvey />)
+    customRender(<CsatSurvey />, { initialUrl: DEFAULT_CSAT_URL })
 
     expect(screen.getByRole('button', { name: 'Yes' })).toHaveAttribute('aria-pressed', 'true')
     await userEvent.type(screen.getByLabelText(/add a comment/i), 'Quick and helpful')
@@ -68,7 +63,7 @@ describe('CsatSurvey', () => {
   test('lets the customer change the answer before submitting', async () => {
     const requests = mockSubmit(200)
 
-    customRender(<CsatSurvey />)
+    customRender(<CsatSurvey />, { initialUrl: DEFAULT_CSAT_URL })
 
     await userEvent.click(screen.getByRole('button', { name: 'No' }))
     submitForm()
@@ -80,7 +75,7 @@ describe('CsatSurvey', () => {
   test('shows the already-submitted error on a 409', async () => {
     mockSubmit(409, { message: 'This survey has already been answered' })
 
-    customRender(<CsatSurvey />)
+    customRender(<CsatSurvey />, { initialUrl: DEFAULT_CSAT_URL })
 
     submitForm()
 
@@ -90,7 +85,7 @@ describe('CsatSurvey', () => {
   test('shows the ticket error on a 404', async () => {
     mockSubmit(404, { message: 'No survey was sent for this conversation' })
 
-    customRender(<CsatSurvey />)
+    customRender(<CsatSurvey />, { initialUrl: DEFAULT_CSAT_URL })
 
     submitForm()
 
@@ -100,7 +95,7 @@ describe('CsatSurvey', () => {
   test('keeps the form and shows the error on other failures', async () => {
     mockSubmit(500, { message: 'Failed to record survey response' })
 
-    customRender(<CsatSurvey />)
+    customRender(<CsatSurvey />, { initialUrl: DEFAULT_CSAT_URL })
 
     submitForm()
 
