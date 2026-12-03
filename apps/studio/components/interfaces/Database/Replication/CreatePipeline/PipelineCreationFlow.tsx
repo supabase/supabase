@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { parseAsString, parseAsStringEnum, useQueryState } from 'nuqs'
+import { parseAsStringEnum, useQueryState } from 'nuqs'
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button, Form, Separator } from 'ui'
@@ -36,7 +36,6 @@ import { usePipelineCreationSubmission } from './usePipelineCreationSubmission'
 import { usePipelineDataValidation } from './usePipelineDataValidation'
 import { usePipelineNavigationGuard } from './usePipelineNavigationGuard'
 import { usePipelineReviewCosts } from './usePipelineReviewCosts'
-import { toRequestClusterId } from '@/components/interfaces/Database/Replication/PipelineClusterScope.utils'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
@@ -61,50 +60,18 @@ type PipelineCreationFlowProps = {
   onClose: () => void
 }
 
-export const PipelineCreationFlow = (props: PipelineCreationFlowProps) => {
-  const [urlClusterId, setClusterId] = useQueryState(
-    'cluster_id',
-    parseAsString.withOptions({ history: 'replace' })
-  )
-  const preferred = usePreferredPipelineClusterId()
-  const defaultClusterId = preferred.clusters?.default_cluster_id
-  const requestedCluster = preferred.clusters?.regions.find(
-    ({ cluster_id }) => cluster_id === urlClusterId
-  )
-  const clusterId = requestedCluster
-    ? toRequestClusterId(requestedCluster.cluster_id, defaultClusterId)
-    : preferred.clusterId
-
-  useEffect(() => {
-    if (!requestedCluster && preferred.isReady && defaultClusterId !== undefined) {
-      void setClusterId(preferred.clusterId ?? defaultClusterId)
-    }
-  }, [requestedCluster, preferred.isReady, preferred.clusterId, defaultClusterId, setClusterId])
-
-  return (
-    <PipelineCreationSteps
-      {...props}
-      clusterId={clusterId}
-      preferredClusterId={preferred.clusterId}
-      isRegionReady={preferred.isReady}
-      onRegionChange={(id) => void setClusterId(id ?? defaultClusterId ?? null)}
-    />
-  )
-}
-
-const PipelineCreationSteps = ({
-  clusterId,
+export const PipelineCreationFlow = ({
   availableDestinations,
   onClose,
-  isRegionReady,
-  preferredClusterId,
-  onRegionChange,
-}: PipelineCreationFlowProps & {
-  clusterId: string | undefined
-  isRegionReady: boolean
-  preferredClusterId?: string
-  onRegionChange: (clusterId: string | undefined) => void
-}) => {
+}: PipelineCreationFlowProps) => {
+  const preferred = usePreferredPipelineClusterId()
+  const [placement, setPlacement] = useState<{
+    clusterId: string | undefined
+    databaseRegion: string | undefined
+  }>()
+  const clusterId = placement ? placement.clusterId : preferred.clusterId
+  const databaseRegion = placement ? placement.databaseRegion : preferred.databaseRegion
+  const isRegionReady = placement !== undefined || preferred.isReady
   const navigate = useNavigate()
   const [step, setStep] = useQueryState('step', stepParser)
   const hasInitializedStepRef = useRef(false)
@@ -127,12 +94,14 @@ const PipelineCreationSteps = ({
   const { ref: projectRef } = useParams()
   const { validateConnection, resetValidation, isValidating, isConnectionVerified, failures } =
     usePipelineConnectionValidation({ projectRef, clusterId, type, form })
-  const sourceId = useReplicationSourceId({ projectRef, clusterId })
+  const sourceId = useReplicationSourceId({
+    projectRef: isRegionReady ? projectRef : undefined,
+    clusterId,
+  })
   const {
     ensureRegionSource,
     isCreatingSource,
     error: regionError,
-    reset: resetRegionError,
   } = useEnsurePipelineRegionSource(projectRef)
   const {
     validateData,
@@ -180,13 +149,12 @@ const PipelineCreationSteps = ({
     enabled: accessibleStep === 'review',
   })
   const handleNext = async () => {
-    if (
-      accessibleStep === 'connection' &&
-      (!isRegionReady || !(await ensureRegionSource(clusterId)))
-    )
-      return
-    if (accessibleStep === 'connection' && !isConnectionVerified && !(await validateConnection()))
-      return
+    if (accessibleStep === 'connection') {
+      if (!isRegionReady) return
+      if (!placement) setPlacement({ clusterId, databaseRegion })
+      if (!(await ensureRegionSource(clusterId))) return
+      if (!isConnectionVerified && !(await validateConnection())) return
+    }
     if (accessibleStep === 'data' && !(await validateData())) return
     const next = steps[steps.findIndex(({ id }) => id === accessibleStep) + 1]
     if (next) void setStep(next.id)
@@ -265,17 +233,17 @@ const PipelineCreationSteps = ({
                     revealInvalidSettings
                     regionField={
                       <>
-                        <PipelineRegionField
-                          clusterId={clusterId}
-                          destinationType={type}
-                          preferredClusterId={preferredClusterId}
-                          onRegionChange={(clusterId) => {
-                            onRegionChange(clusterId)
-                            resetValidation()
-                            resetRegionError()
-                          }}
-                          disabled={isBusy || !isRegionReady}
-                        />
+                        {isRegionReady ? (
+                          <PipelineRegionField
+                            clusterId={clusterId}
+                            destinationType={type}
+                            databaseRegion={databaseRegion}
+                          />
+                        ) : (
+                          <p role="status" className="text-sm text-foreground-light">
+                            Finding your pipeline region…
+                          </p>
+                        )}
                         {regionError && (
                           <AlertError
                             error={regionError}

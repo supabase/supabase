@@ -75,5 +75,5 @@ export const usePipelineCreationSourceAvailability = ({
   const retry = () =>
     discoveryError ? refetch() : Promise.all(failedSources.map(({ refetch }) => refetch()))
 
-  return { hasSource, clusterId, isPending, error, retry }
+  return { hasSource, isPending, error, retry }
 }
