@@ -188,12 +188,10 @@ export const GET: APIRoute = async ({ request, cookies, redirect }) => {
       {
         cookies: {
           getAll() {
-            return parseCookieHeader(Astro.request.headers.get('Cookie') ?? '')
+            return parseCookieHeader(request.headers.get('Cookie') ?? '')
           },
           setAll(cookiesToSet, _headers) {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              Astro.cookies.set(name, value, options)
-            )
+            cookiesToSet.forEach(({ name, value, options }) => cookies.set(name, value, options))
           },
         },
       }
