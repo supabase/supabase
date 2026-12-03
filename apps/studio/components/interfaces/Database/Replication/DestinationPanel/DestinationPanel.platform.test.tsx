@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { components } from 'api-types'
 import { FeatureFlagContext } from 'common'
@@ -10,7 +10,6 @@ import { expect, test } from 'vitest'
 import { DestinationPanel } from './DestinationPanel'
 import { organizationKeys } from '@/data/organizations/keys'
 import type { OrganizationsData } from '@/data/organizations/organizations-query'
-import type { ReplicationCostEstimateData } from '@/data/replication/cost-estimate-query'
 import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
@@ -139,11 +138,10 @@ const renderPanel = (clusterId?: string) => {
   )
 }
 
-const findRegionSelector = () => screen.findByRole('combobox', { name: 'Pipeline region' })
-
-const choosePublication = async (name: string) => {
-  await userEvent.click(await screen.findByText('Select publication'))
-  await userEvent.click(await screen.findByText(name))
+const expectRegion = async (region: typeof SINGAPORE) => {
+  const displayedRegion = await screen.findByText(region.region_name)
+  expect(displayedRegion.closest('[aria-live="polite"]')).toHaveTextContent(region.region_code)
+  expect(screen.queryByRole('combobox', { name: 'Pipeline region' })).not.toBeInTheDocument()
 }
 
 test.each(['regions', 'sources'])(
@@ -176,136 +174,45 @@ test('opens the panel with a source only in a non-default region', async () => {
   mockPanelResources(new Set([FRANKFURT.cluster_id]))
   renderPanel()
 
-  expect(await findRegionSelector()).toHaveTextContent('Frankfurt (eu-central-1)')
+  await expectRegion(FRANKFURT)
 })
 
-test('prepares the environment default from a non-default region context', async () => {
-  mockRegions()
-  mockProject(FRANKFURT.region_code)
-  const enabledClusters = new Set<string | null>([FRANKFURT.cluster_id])
-  mockPanelResources(enabledClusters)
-  const writes: (string | null)[] = []
-  addAPIMock({
-    method: 'post',
-    path: '/platform/replication/:ref/tenants-sources',
-    response: ({ request }) => {
-      const cluster = clusterFrom(request)
-      writes.push(cluster)
-      enabledClusters.add(cluster)
-      return HttpResponse.json<components['schemas']['CreateTenantSourceResponse_Output']>({
-        tenant_id: 'default',
-        source_id: 1,
-      })
-    },
-  })
-  renderPanel(FRANKFURT.cluster_id)
-
-  const selector = await findRegionSelector()
-  expect(selector).toHaveTextContent('Frankfurt (eu-central-1)')
-  await waitFor(() => expect(selector).toBeEnabled())
-  await userEvent.click(selector)
-  const options = within(await screen.findByRole('listbox')).getAllByRole('option')
-  expect(options.map((option) => option.textContent)).toEqual([
-    'Frankfurt (eu-central-1)',
-    'Singapore (ap-southeast-1)',
-  ])
-  await userEvent.click(options[1])
-  await waitFor(() => expect(selector).toBeEnabled())
-  await userEvent.click(await screen.findByText('Select publication'))
-  expect(await screen.findByText('singapore')).toBeVisible()
-  expect(selector).toHaveTextContent('Singapore (ap-southeast-1)')
-  expect(writes).toEqual([null])
-})
-
-test('keeps region selection available when the project region lookup fails', async () => {
-  mockRegions()
-  mockProject()
-  mockPanelResources(new Set([null]))
-  renderPanel()
-
-  const selector = await findRegionSelector()
-  expect(selector).toHaveTextContent('Singapore (ap-southeast-1)')
-  await waitFor(() => expect(selector).toBeEnabled())
-})
-
-test('locks the region selector while saving the pipeline', async () => {
-  mockRegions()
-  mockProject(SINGAPORE.region_code)
-  mockPanelResources(new Set([null]))
-  addAPIMock({
-    method: 'get',
-    path: '/platform/replication/v2/:ref/sources/:source_id/publications/:publication_name',
-    response: {
-      name: 'singapore',
-      config: {
-        type: 'tables',
-        tables: [],
-        operations: ['insert'],
-        publish_via_partition_root: false,
+test.each(['eu-west-1', undefined])(
+  'uses the API default from a different cluster context for database region %s',
+  async (region) => {
+    mockRegions()
+    mockProject(region)
+    const enabledClusters = new Set<string | null>([FRANKFURT.cluster_id])
+    mockPanelResources(enabledClusters)
+    const writes: (string | null)[] = []
+    addAPIMock({
+      method: 'post',
+      path: '/platform/replication/:ref/tenants-sources',
+      response: ({ request }) => {
+        const cluster = clusterFrom(request)
+        writes.push(cluster)
+        enabledClusters.add(cluster)
+        return HttpResponse.json<components['schemas']['CreateTenantSourceResponse_Output']>({
+          tenant_id: 'default',
+          source_id: 1,
+        })
       },
-      tables: [],
-    },
-  })
-  addAPIMock({
-    method: 'get',
-    path: '/platform/replication/:ref/sources/:source_id/publications/:publication_name/cost-estimate',
-    response: () =>
-      HttpResponse.json<ReplicationCostEstimateData>({
-        currency: 'usd',
-        pipeline: { hourly_cost: 0.05, monthly_cost: 36.5 },
-        streaming: { rate_per_gb: 3 },
-        table_copy: { rate_per_gb: 0.6, total_bytes: 0, total_cost: 0, tables: [] },
-      }),
-  })
-  addAPIMock({
-    method: 'post',
-    path: '/platform/replication/:ref/destinations/validate',
-    response: { validation_failures: [] },
-  })
-  addAPIMock({
-    method: 'post',
-    path: '/platform/replication/:ref/pipelines/validate',
-    response: { validation_failures: [] },
-  })
-  const pendingSave = Promise.withResolvers<void>()
-  const saveRequested = Promise.withResolvers<void>()
-  addAPIMock({
-    method: 'post',
-    path: '/platform/replication/:ref/destinations-pipelines',
-    response: async () => {
-      saveRequested.resolve()
-      await pendingSave.promise
-      return HttpResponse.json<APIErrorBody>({ message: 'Create failed' }, { status: 500 })
-    },
-  })
-  renderPanel()
+    })
+    renderPanel(FRANKFURT.cluster_id)
 
-  try {
-    const selector = await findRegionSelector()
-    await choosePublication('singapore')
-    const fields = {
-      'Pipeline name': 'Warehouse',
-      'Project ID': 'my-project',
-      'Dataset ID': 'dataset',
-      'Service account key': '{}',
+    await expectRegion(SINGAPORE)
+    if (region) {
+      expect(
+        screen.getByText(
+          `Pipelines are not yet available in your database region (${region}). Choose a nearby BigQuery dataset where possible.`
+        )
+      ).toBeVisible()
     }
-    for (const [name, value] of Object.entries(fields)) {
-      fireEvent.change(screen.getByLabelText(name), { target: { value } })
-    }
-    const submit = screen.getByRole('button', { name: 'Start pipeline' })
-    await waitFor(() => expect(submit).toBeEnabled())
-    fireEvent.click(submit)
-    const confirm = await screen.findByRole('button', { name: 'Create and start pipeline' })
-    await waitFor(() => expect(confirm).toBeEnabled())
-    await userEvent.click(confirm)
-    await saveRequested.promise
-    await waitFor(() => expect(selector).toBeDisabled())
-    pendingSave.resolve()
-    await waitFor(() => expect(selector).toBeEnabled())
-  } finally {
-    pendingSave.resolve()
+    await userEvent.click(await screen.findByText('Select publication'))
+    expect(await screen.findByText('singapore')).toBeVisible()
+    expect(writes).toEqual([null])
   }
-})
+)
 
 test.each(['success', 'creation failure', 'refresh failure'])(
   'prepares the preferred region and loads publications after %s',
@@ -339,7 +246,7 @@ test.each(['success', 'creation failure', 'refresh failure'])(
     })
     renderPanel()
 
-    expect(await findRegionSelector()).toHaveTextContent('Frankfurt (eu-central-1)')
+    await expectRegion(FRANKFURT)
     if (shouldFail) {
       expect(await screen.findByText('Failed to prepare pipeline region')).toBeVisible()
       expect(screen.getByRole('button', { name: 'Start pipeline' })).toBeDisabled()
@@ -359,31 +266,3 @@ test.each(['success', 'creation failure', 'refresh failure'])(
     )
   }
 )
-
-test('allows another region after preparation fails while keeping submission blocked', async () => {
-  mockRegions()
-  mockProject(FRANKFURT.region_code)
-  mockPanelResources(new Set([null]))
-  addAPIMock({
-    method: 'post',
-    path: '/platform/replication/:ref/tenants-sources',
-    response: () =>
-      HttpResponse.json<APIErrorBody>({ message: 'Source creation unavailable' }, { status: 503 }),
-  })
-  renderPanel()
-
-  expect(await screen.findByText('Failed to prepare pipeline region')).toBeVisible()
-  expect(screen.getByRole('button', { name: 'Start pipeline' })).toBeDisabled()
-  const selector = await findRegionSelector()
-  expect(selector).toBeEnabled()
-  await userEvent.click(selector)
-  await userEvent.click(
-    within(await screen.findByRole('listbox')).getByRole('option', { name: /Singapore/ })
-  )
-  await waitFor(() =>
-    expect(screen.queryByText('Failed to prepare pipeline region')).not.toBeInTheDocument()
-  )
-  await userEvent.click(await screen.findByText('Select publication'))
-  expect(await screen.findByText('singapore')).toBeVisible()
-  expect(selector).toHaveTextContent('Singapore (ap-southeast-1)')
-})

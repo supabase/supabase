@@ -126,51 +126,36 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
 
   const checkIsDirtyRef = useRef<() => boolean>(() => false)
 
-  // `null` until creation initializes a region. `undefined` is the API default.
-  const [chosenClusterId, setChosenClusterId] = useState<string | undefined | null>(null)
-  const creationClusterId = chosenClusterId === null ? preferredCluster.clusterId : chosenClusterId
+  const [placement, setPlacement] = useState<{ clusterId: string | undefined }>()
+  const creationClusterId = placement ? placement.clusterId : preferredCluster.clusterId
   const {
     ensureRegionSource,
     isCreatingSource,
     error: regionSourceError,
     reset: resetRegionSource,
   } = useEnsurePipelineRegionSource(projectRef)
-  const handleRegionChange = (clusterId: string | undefined) => {
-    setChosenClusterId(clusterId)
-    resetRegionSource()
-    void ensureRegionSource(clusterId)
-  }
 
-  // A preselected region may need the project's source, just like an explicit pick.
-  const attemptedPreferredClusterRef = useRef<string | undefined | null>(null)
+  const canPrepareRegion = showDestinationForm && !editMode
+  const attemptedPlacementRef = useRef(false)
   useEffect(() => {
-    const clusterId = preferredCluster.clusterId
-    if (!visible || editMode || !showDestinationForm || chosenClusterId !== null) return
-    if (!preferredCluster.isReady || attemptedPreferredClusterRef.current === clusterId) return
-    attemptedPreferredClusterRef.current = clusterId
-    setChosenClusterId(clusterId)
-    void ensureRegionSource(clusterId)
-  }, [
-    visible,
-    editMode,
-    showDestinationForm,
-    chosenClusterId,
-    preferredCluster.clusterId,
-    preferredCluster.isReady,
-    ensureRegionSource,
-  ])
+    if (!canPrepareRegion || attemptedPlacementRef.current) return
+    attemptedPlacementRef.current = true
+    setPlacement({ clusterId: preferredCluster.clusterId })
+    void ensureRegionSource(preferredCluster.clusterId)
+  }, [canPrepareRegion, preferredCluster.clusterId, ensureRegionSource])
 
+  const isPreparingRegion = canPrepareRegion && (!placement || isCreatingSource)
   let sourceStatus = ''
   if (isSourceAvailabilityPending) sourceStatus = 'Checking pipeline sources'
-  else if (isCreatingSource) sourceStatus = 'Preparing pipeline region'
-  else if (chosenClusterId !== null && !regionSourceError) sourceStatus = 'Pipeline region is ready'
+  else if (isPreparingRegion) sourceStatus = 'Preparing pipeline region'
+  else if (canPrepareRegion && !regionSourceError) sourceStatus = 'Pipeline region is ready'
 
   const onClose = () => {
     checkIsDirtyRef.current = () => false
     setDestinationType(null)
     setEdit(null)
-    setChosenClusterId(null)
-    attemptedPreferredClusterRef.current = null
+    setPlacement(undefined)
+    attemptedPlacementRef.current = false
     resetRegionSource()
   }
 
@@ -308,9 +293,8 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
                   checkIsDirtyRef={checkIsDirtyRef}
                   onClose={onClose}
                   onCancel={confirmOnClose}
-                  preferredClusterId={preferredCluster.clusterId}
-                  onRegionChange={handleRegionChange}
-                  isPreparingRegion={isCreatingSource}
+                  databaseRegion={editMode ? undefined : preferredCluster.databaseRegion}
+                  isPreparingRegion={isPreparingRegion}
                   hasRegionPreparationError={regionSourceError !== null}
                 />
               </>
