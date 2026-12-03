@@ -13,22 +13,24 @@ The Docs team (`@supabase/docs`) reviews every docs pull request (PR). How a PR 
 - **Branch PRs** come from a branch in the `supabase/supabase` repository. Most Supabase team members open these.
 - **Fork PRs** come from a fork of the repository. Most community contributors open these.
 
-### Pick a review category
+### Pick a review priority
 
-Every branch PR has a review category. In the **Review category** section of the PR template, Low is selected by default. If your change needs a faster review, select the category that fits it and clear Low.
+Every branch PR has a review priority. In the **Review priority** section of the PR template, Low is selected by default. If your change needs a faster review, select the priority that fits it. When more than one priority is selected, the PR is reviewed at the highest one.
 
-| Category | Use it when                                                  |
+| Priority | Use it when                                                  |
 | -------- | ------------------------------------------------------------ |
 | Critical | The change needs a review as soon as possible                |
 | Urgent   | The feature ships soon, or the change is blocking other work |
 | Moderate | The change is good to have soon, but not urgent              |
 | Low      | The change can wait until a reviewer has time                |
 
-Fork PRs don't need a category. They're always reviewed as Low.
+Fork PRs don't need a priority. They're always reviewed at Low priority.
 
-### Keep blocked PRs as drafts
+### Keep PRs that aren't ready as drafts
 
-If your PR depends on another PR or on a feature that hasn't shipped, keep it as a draft until the blocker is resolved. Start the PR description with a callout that names the blocker:
+The Docs team reviews every PR that isn't a draft. If your PR is still in progress, or depends on another PR or on a feature that hasn't shipped, keep it as a draft until it's ready for review. Drafts don't get inactivity reminders, so they can wait as long as they need to.
+
+If your PR is blocked, start the PR description with a callout that names the blocker:
 
 ```markdown
 > [!IMPORTANT]
@@ -48,7 +50,7 @@ Who merges depends on the type of PR:
 - **Branch PRs:** the author merges their own PR after a Docs team member approves it.
 - **Fork PRs:** the Docs team member who approves the PR merges it, because fork authors can't merge.
 
-Approvals from community reviewers outside the Docs team don't replace a Docs review. A Docs team member still claims, approves, and merges those PRs.
+Approvals from community reviewers still need a Docs team member to claim, approve, and merge the PR.
 
 If an approved PR has passing checks and no activity for 3 days, a bot comment reminds the person who needs to merge it.
 
@@ -61,8 +63,6 @@ A PR that's ready for review gets reminders when it has no activity, and then cl
 | 15                    | A comment reminds the author that the PR closes at 60 days |
 | 30                    | A comment warns that the PR closes on a specific date      |
 | 60                    | The PR closes                                              |
-
-Any activity, such as a commit, comment, or review, resets the count. Drafts are exempt, so blocked PRs can wait as long as they need to.
 
 ## Style guide
 
