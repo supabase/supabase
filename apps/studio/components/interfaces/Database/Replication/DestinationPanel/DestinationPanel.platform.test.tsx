@@ -1,10 +1,12 @@
 import { QueryClient } from '@tanstack/react-query'
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { components } from 'api-types'
 import { FeatureFlagContext } from 'common'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
+import { NuqsAdapter } from 'nuqs/adapters/react'
+import { Fragment } from 'react'
 import { expect, test } from 'vitest'
 
 import { DestinationPanel } from './DestinationPanel'
@@ -114,9 +116,11 @@ const mockPanelResources = (
 
 const renderPanel = (
   clusterId?: string,
-  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  useBrowserHistory = false
 ) => {
   queryClient.setQueryData<OrganizationsData>(organizationKeys.list(), [])
+  const Adapter = useBrowserHistory ? NuqsAdapter : Fragment
   customRender(
     <FeatureFlagContext.Provider
       value={{
@@ -132,7 +136,9 @@ const renderPanel = (
       }}
     >
       <PipelineRequestStatusProvider>
-        <DestinationPanel clusterId={clusterId} />
+        <Adapter>
+          <DestinationPanel clusterId={clusterId} />
+        </Adapter>
       </PipelineRequestStatusProvider>
     </FeatureFlagContext.Provider>,
     { queryClient, nuqs: { hasMemory: true, searchParams: '?destinationType=BigQuery' } }
@@ -224,6 +230,38 @@ test('keeps the form open when preparation cannot refresh its only enabled sourc
   await userEvent.click(await screen.findByText('Select publication'))
   expect(await screen.findByText('frankfurt')).toBeVisible()
   expect(screen.getByLabelText('Pipeline name')).toHaveValue('Warehouse')
+})
+
+test('prepares the region again when browser history reopens a failed sheet', async () => {
+  const path = '/project/default/database/pipelines'
+  window.history.replaceState(null, '', path)
+  window.history.pushState(null, '', path + '?destinationType=BigQuery')
+  mockRegions()
+  mockProject(FRANKFURT.region_code)
+  let regionalReads = 0
+  let shouldFail = true
+  mockPanelResources(
+    new Set([FRANKFURT.cluster_id]),
+    (cluster) => cluster === FRANKFURT.cluster_id && shouldFail && ++regionalReads > 1
+  )
+  renderPanel(undefined, undefined, true)
+  expect(await screen.findByText('Failed to prepare pipeline region')).toBeVisible()
+
+  const moveInHistory = (delta: number) =>
+    act(
+      () =>
+        new Promise<void>((resolve) => {
+          window.addEventListener('popstate', () => resolve(), { once: true })
+          window.history.go(delta)
+        })
+    )
+
+  await moveInHistory(-1)
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  shouldFail = false
+  await moveInHistory(1)
+  expect(await screen.findByText('Pipeline region is ready')).toBeInTheDocument()
+  expect(screen.queryByText('Failed to prepare pipeline region')).not.toBeInTheDocument()
 })
 
 test.each(['eu-west-1', undefined])(
