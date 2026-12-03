@@ -489,6 +489,7 @@ export const DestinationForm = ({
   const regionField = (
     <PipelineRegionField
       clusterId={clusterId}
+      destinationType={selectedType}
       databaseRegion={databaseRegion}
     />
   )
