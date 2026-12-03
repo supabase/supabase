@@ -1,7 +1,8 @@
 import type { PGTable } from '@supabase/pg-meta'
 import { isEmpty, noop, partition } from 'lodash'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { Label, SidePanel, Switch } from 'ui'
+import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { ActionBar } from '../ActionBar'
 import { formatForeignKeys } from '../ForeignKeySelector/ForeignKeySelector.utils'
@@ -26,8 +27,10 @@ import { TextEditor } from './TextEditor'
 import { useCopiedLargeValues } from './useCopiedLargeValues'
 import { getStableRowIdentifiers } from '@/components/grid/utils/queueOperationUtils'
 import { useIsQueueOperationsEnabled } from '@/components/interfaces/Account/Preferences/useDashboardSettings'
+import { AlertError } from '@/components/ui/AlertError'
 import { useForeignKeyConstraintsQuery } from '@/data/database/foreign-key-constraints-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import type { RoleImpersonationState } from '@/lib/role-impersonation'
 import { useTrack } from '@/lib/telemetry/track'
 import type { Dictionary } from '@/types'
 
@@ -38,12 +41,13 @@ export interface RowEditorProps {
   selectedTable: PGTable
   visible: boolean
   editable?: boolean
+  applyButtonLabel?: string
+  roleImpersonationState?: RoleImpersonationState
+  loadState?: { status: 'loading' } | { status: 'error'; error: { message: string } }
   closePanel: () => void
   saveChanges: (payload: any, isNewRecord: boolean, configuration: any, resolve: () => void) => void
   updateEditorDirty: () => void
 }
-
-const formId = 'row-editor-panel'
 
 export const RowEditor = ({
   row,
@@ -51,11 +55,14 @@ export const RowEditor = ({
   selectedTable,
   visible = false,
   editable = true,
+  applyButtonLabel,
+  roleImpersonationState,
+  loadState,
   closePanel = noop,
   saveChanges = noop,
   updateEditorDirty = noop,
 }: RowEditorProps) => {
-  const track = useTrack()
+  const formId = useId()
   const { data: project } = useSelectedProjectQuery()
   const isQueueOperationsEnabled = useIsQueueOperationsEnabled()
   const applyChangesLabel = isQueueOperationsEnabled ? 'Queue changes' : 'Save'
@@ -65,11 +72,23 @@ export const RowEditor = ({
 
   const [selectedValueForTextEdit, setSelectedValueForTextEdit] = useState<EditValue>()
   const [selectedValueForJsonEdit, setSelectedValueForJsonEdit] = useState<EditValue>()
+  const track = useTrack()
+
+  const handleOpenJsonEditor = (value: EditValue) => {
+    track('table_editor_cell_editor_opened', { editorType: 'json' })
+    setSelectedValueForJsonEdit(value)
+  }
+
+  const handleOpenTextEditor = (value: EditValue) => {
+    track('table_editor_cell_editor_opened', { editorType: 'text' })
+    setSelectedValueForTextEdit(value)
+  }
 
   const [isSelectingForeignKey, setIsSelectingForeignKey] = useState<boolean>(false)
   const [referenceRow, setReferenceRow] = useState<RowField>()
 
-  const isNewRecord = row === undefined
+  const isReady = visible && !loadState
+  const isNewRecord = row === undefined && !loadState
   const isEditingText = selectedValueForTextEdit !== undefined
   const isEditingJson = selectedValueForJsonEdit !== undefined
 
@@ -110,7 +129,7 @@ export const RowEditor = ({
   )
 
   useEffect(() => {
-    if (!visible) {
+    if (!isReady) {
       copiedLargeValues.reset()
       return
     }
@@ -133,7 +152,7 @@ export const RowEditor = ({
       columns: getTruncatedFieldNames(sourceFields),
       pkMatch: getPrimaryKeyMatch({ row: duplicateFrom, table: selectedTable }),
     })
-  }, [visible])
+  }, [isReady])
 
   const onUpdateField = (changes: Dictionary<any>) => {
     const updatedProperties = Object.keys(changes)
@@ -146,16 +165,6 @@ export const RowEditor = ({
     })
     setRowFields(updatedFields)
     updateEditorDirty()
-  }
-
-  const handleOpenJsonEditor = (value: EditValue) => {
-    track('table_editor_cell_editor_opened', { editorType: 'json' })
-    setSelectedValueForJsonEdit(value)
-  }
-
-  const handleOpenTextEditor = (value: EditValue) => {
-    track('table_editor_cell_editor_opened', { editorType: 'text' })
-    setSelectedValueForTextEdit(value)
   }
 
   const onOpenForeignRowSelector = async (row: RowField) => {
@@ -174,6 +183,7 @@ export const RowEditor = ({
 
   const onSaveChanges = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (!isReady) return
     // Saving before the full values arrive would save blanks where values were expected
     if (copiedLargeValues.isLoading) return
 
@@ -240,9 +250,9 @@ export const RowEditor = ({
           loading={loading}
           formId={formId}
           backButtonLabel="Cancel"
-          applyButtonLabel={applyChangesLabel}
+          applyButtonLabel={applyButtonLabel ?? applyChangesLabel}
           closePanel={closePanel}
-          hideApply={!editable}
+          hideApply={!editable || !isReady}
           disableApply={copiedLargeValues.isLoading}
           visible={visible}
         >
@@ -263,7 +273,19 @@ export const RowEditor = ({
         </ActionBar>
       }
     >
-      <form id={formId} onSubmit={(e) => onSaveChanges(e)} className="h-full">
+      {loadState && (
+        <SidePanel.Content className="py-4 sm:py-6">
+          {loadState.status === 'loading' && (
+            <div role="status" aria-label="Loading row">
+              <GenericSkeletonLoader />
+            </div>
+          )}
+          {loadState.status === 'error' && (
+            <AlertError error={loadState.error} subject="Failed to load row" />
+          )}
+        </SidePanel.Content>
+      )}
+      <form id={formId} onSubmit={(e) => onSaveChanges(e)} className="h-full" hidden={!isReady}>
         <div className="flex h-full flex-col">
           <div className="flex grow flex-col">
             {requiredFields.length > 0 && (
@@ -283,7 +305,7 @@ export const RowEditor = ({
                         isEditable={
                           editable && copiedLargeValues.statuses[field.name] !== 'loading'
                         }
-                        isNewRow={isNewRecord || '__tempId' in row}
+                        isNewRow={isNewRecord || (row !== undefined && '__tempId' in row)}
                       />
                     )
                   })}
@@ -315,7 +337,7 @@ export const RowEditor = ({
                           isEditable={
                             editable && copiedLargeValues.statuses[field.name] !== 'loading'
                           }
-                          isNewRow={isNewRecord || '__tempId' in row}
+                          isNewRow={isNewRecord || (row !== undefined && '__tempId' in row)}
                         />
                       )
                     })}
@@ -325,6 +347,8 @@ export const RowEditor = ({
             )}
 
             <TextEditor
+              tableId={selectedTable.id}
+              roleImpersonationState={roleImpersonationState}
               visible={isEditingText}
               row={editedRow}
               column={selectedValueForTextEdit?.column ?? ''}
@@ -336,6 +360,8 @@ export const RowEditor = ({
               readOnly={!editable}
             />
             <JsonEditor
+              tableId={selectedTable.id}
+              roleImpersonationState={roleImpersonationState}
               visible={isEditingJson}
               row={editedRow}
               column={selectedValueForJsonEdit?.column ?? ''}
@@ -351,6 +377,8 @@ export const RowEditor = ({
       </form>
 
       <ForeignRowSelector
+        sourceTableId={selectedTable.id}
+        roleImpersonationState={roleImpersonationState}
         key={`foreign-row-selector-${foreignKey?.id ?? 'null'}`}
         visible={isSelectingForeignKey}
         foreignKey={foreignKey}

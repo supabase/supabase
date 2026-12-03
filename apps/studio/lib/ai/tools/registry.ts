@@ -23,6 +23,7 @@ import { contract as listTablesRemote } from './list-tables.remote'
 import { contract as loadKnowledge } from './load-knowledge'
 import { contract as queryLogs } from './query-logs'
 import { contract as renameChat } from './rename-chat'
+import { contract as renderPage } from './render-page'
 import { contract as resolveSupportConversation } from './resolve-support-conversation'
 import { contract as runNotebook } from './run-notebook'
 import { contract as searchDocs } from './search-docs'
@@ -60,6 +61,7 @@ export const TOOL_CONTRACTS = {
   list_tables: listTables,
   load_knowledge: loadKnowledge,
   rename_chat: renameChat,
+  render_page: renderPage,
   resolve_support_conversation: resolveSupportConversation,
   run_notebook: runNotebook,
   update_notebook: updateNotebook,

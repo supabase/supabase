@@ -1,7 +1,9 @@
 import { act } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { useCreateChat, useCreateQuery } from '../hooks'
+import { AUTH_USERS_ENTITY, entityQueryId } from '../entityQuery.utils'
+import { useCreateChat, useCreateQuery, useOpenUser } from '../hooks'
+import { explorerQueryState } from '@/state/explorer-query'
 import { createTestRouter, customRenderHook } from '@/tests/lib/custom-render'
 
 const { mockCreateChat, mockCreateDraft, mockSelectChat, mockSetContext, mockWhenInitialized } =
@@ -24,7 +26,8 @@ vi.mock('@/hooks/misc/useSelectedOrganization', () => ({
 vi.mock('@/lib/api/snippets.browser', () => ({
   generateUuid: () => 'query-new',
 }))
-vi.mock('@/state/explorer-query', () => ({
+vi.mock('@/state/explorer-query', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/state/explorer-query')>()),
   useExplorerQueryStateSnapshot: () => ({ createDraft: mockCreateDraft }),
 }))
 vi.mock('@/state/ai-assistant-state', () => ({
@@ -182,6 +185,67 @@ describe('useCreateQuery', () => {
       sql: 'select 1',
       name: undefined,
       autoRun: true,
+    })
+  })
+})
+
+describe('useOpenUser', () => {
+  const usersId = entityQueryId(AUTH_USERS_ENTITY)
+
+  beforeEach(() => explorerQueryState.removeDraft({ id: usersId, projectRef: 'default' }))
+
+  it("opens Users on just that user, so they're there however many users there are", () => {
+    const router = createTestRouter('/project/default/explorer')
+    const navigateSpy = vi.spyOn(router, 'navigate')
+    const { result } = customRenderHook(() => useOpenUser(), { router })
+
+    act(() => {
+      result.current.openUser('user-1')
+    })
+
+    const draft = explorerQueryState.drafts[usersId]
+    expect(draft).toMatchObject({
+      _tag: 'database',
+      entity: AUTH_USERS_ENTITY,
+      tableView: { filters: [{ column: 'id', operator: '=', value: 'user-1' }], sorts: [] },
+      // The tab opens their details once the row arrives.
+      pendingOpenRow: { id: 'user-1' },
+    })
+    expect(navigateSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: '/project/$ref/explorer/query/$id',
+        params: { ref: 'default', id: usersId },
+      })
+    )
+  })
+
+  it("replaces the Users tab's filters, which may hide the user, but keeps its sort", () => {
+    explorerQueryState.createDraft({
+      id: usersId,
+      projectRef: 'default',
+      sql: 'select 1',
+      entity: AUTH_USERS_ENTITY,
+    })
+    explorerQueryState.setTableView({
+      id: usersId,
+      tableView: {
+        filters: [{ column: 'email', operator: '=', value: 'someone-else@example.com' }],
+        sorts: [{ table: 'users', column: 'email', ascending: true }],
+      },
+    })
+    const { result } = customRenderHook(() => useOpenUser(), {
+      initialUrl: '/project/default/explorer',
+    })
+
+    act(() => {
+      result.current.openUser('user-1')
+    })
+
+    expect(explorerQueryState.drafts[usersId]).toMatchObject({
+      tableView: {
+        filters: [{ column: 'id', operator: '=', value: 'user-1' }],
+        sorts: [{ table: 'users', column: 'email', ascending: true }],
+      },
     })
   })
 })

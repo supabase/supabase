@@ -112,6 +112,7 @@ interface MessageProps {
   isLastMessage?: boolean
   onRate?: (id: string, rating: 'positive' | 'negative', reason?: string) => void
   rating?: 'positive' | 'negative' | null
+  onSendMessage?: (text: string) => void
 }
 
 export const Message = memo(function Message(props: MessageProps) {
@@ -153,6 +154,7 @@ export const Message = memo(function Message(props: MessageProps) {
       onBranch: props.onBranch,
       onCancelEdit: props.onCancelEdit,
       onRate: props.onRate,
+      onSendMessage: props.onSendMessage,
     }),
     [
       props.addToolApprovalResponse,
@@ -161,6 +163,7 @@ export const Message = memo(function Message(props: MessageProps) {
       props.onBranch,
       props.onCancelEdit,
       props.onRate,
+      props.onSendMessage,
     ]
   )
 

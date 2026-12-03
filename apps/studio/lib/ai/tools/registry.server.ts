@@ -22,6 +22,7 @@ import {
   type ToolRequest,
 } from './registry'
 import { createTool as createRenameChat } from './rename-chat.server'
+import { createTool as createRenderPage } from './render-page.server'
 import { createTool as createResolveSupportConversation } from './resolve-support-conversation.server'
 import { createTool as createRunNotebook } from './run-notebook.server'
 import type { ToolContext, ToolFactory } from './types'
@@ -49,6 +50,7 @@ export const TOOL_FACTORIES = {
   list_tables: createListTables,
   load_knowledge: createLoadKnowledge,
   rename_chat: createRenameChat,
+  render_page: createRenderPage,
   resolve_support_conversation: createResolveSupportConversation,
   run_notebook: createRunNotebook,
   update_notebook: createUpdateNotebook,

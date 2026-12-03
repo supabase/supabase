@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { ExplorerResourceType } from './ExplorerLayout.constants'
+import type { ExplorerNavLevel } from './ExplorerLayout.constants'
 import { ExplorerNavHeader } from './ExplorerNavHeader'
 import { ProductMenuBar } from '@/components/layouts/Navigation/ProductMenuBar'
 import { customRender } from '@/tests/lib/custom-render'
@@ -14,14 +14,14 @@ vi.mock('@/components/interfaces/Explorer/hooks', () => ({
   useCreateChat: () => ({ createChat }),
 }))
 
-function renderHeader(section?: ExplorerResourceType) {
+function renderHeader(level: ExplorerNavLevel | undefined) {
   const onBack = vi.fn()
   customRender(
     <ProductMenuBar
       title="Explorer"
       header={
         <ExplorerNavHeader
-          section={section}
+          level={level}
           onBack={onBack}
           rootAction={<span>Explorer preferences</span>}
         />
@@ -35,19 +35,21 @@ describe('Explorer sidebar header', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('shows the root title with the preferences action and no breadcrumb', () => {
-    renderHeader()
+    renderHeader(undefined)
     expect(screen.getAllByText('Explorer')).toHaveLength(1)
     expect(screen.getByText('Explorer preferences')).toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it.each([
-    { section: 'notebook', parent: 'Explorer', current: 'Notebooks' },
-    { section: 'chat', parent: 'Explorer', current: 'Chats' },
-  ] satisfies { section: ExplorerResourceType; parent: string; current: string }[])(
-    'shows only $parent → $current and returns via the parent breadcrumb',
-    async ({ section, parent, current }) => {
-      const { onBack } = renderHeader(section)
+    { level: 'notebook', current: 'Notebooks' },
+    { level: 'chat', current: 'Chats' },
+    { level: 'tables', current: 'Tables' },
+  ] satisfies { level: ExplorerNavLevel; current: string }[])(
+    'shows only Explorer → $current and returns via the parent breadcrumb',
+    async ({ level, current }) => {
+      const parent = 'Explorer'
+      const { onBack } = renderHeader(level)
       const breadcrumb = screen.getByRole('navigation', { name: 'Explorer navigation' })
       expect(within(breadcrumb).getByRole('button', { name: parent })).toBeInTheDocument()
       expect(within(breadcrumb).getByRole('link', { name: current })).toHaveAttribute(

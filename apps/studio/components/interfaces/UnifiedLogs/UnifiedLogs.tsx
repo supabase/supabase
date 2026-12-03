@@ -22,7 +22,15 @@ import {
 } from 'lucide-react'
 import { useQueryStates } from 'nuqs'
 import { VisuallyHidden } from 'radix-ui'
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { toast } from 'sonner'
 import {
   Button,
@@ -73,7 +81,7 @@ import {
 } from './UnifiedLogs.hooks'
 import { isUserFilterUnreachable } from './UnifiedLogs.queries'
 import { ColumnSchema } from './UnifiedLogs.schema'
-import { UnifiedLogsScope } from './UnifiedLogs.types'
+import type { UnifiedLogsScope, UnifiedLogsToolbarSlots } from './UnifiedLogs.types'
 import {
   gateLogTypeFilters,
   gateLogTypeOptions,
@@ -137,13 +145,19 @@ interface UnifiedLogsProps {
   hasFilterSideBar?: boolean
   offeredFilters?: readonly string[]
   columnPreferencesKey?: string
+  /** Lays out the filter bar and actions in place of the default toolbar row. */
+  renderToolbar?: (slots: UnifiedLogsToolbarSlots) => ReactNode
+  /** Opens a log's user in place of linking to Authentication. */
+  onOpenUser?: (userId: string) => void
 }
 
 export const UnifiedLogs = ({
   scope,
   hasFilterSideBar = true,
   offeredFilters,
+  renderToolbar,
   columnPreferencesKey,
+  onOpenUser,
 }: UnifiedLogsProps) => {
   useResetFocus()
 
@@ -860,7 +874,11 @@ export const UnifiedLogs = ({
               id="panel-right"
               className="flex max-w-full flex-1 flex-col overflow-hidden"
             >
-              <div ref={topBarRef} className="top-0 z-10 flex flex-col bg-background">
+              {/* A host that lays out the toolbar also owns the surface, so it paints the background. */}
+              <div
+                ref={topBarRef}
+                className={cn('top-0 z-10 flex flex-col', !renderToolbar && 'bg-background')}
+              >
                 {isError && flatData.length > 0 && (
                   <AlertError
                     error={error}
@@ -868,93 +886,105 @@ export const UnifiedLogs = ({
                     projectRef={projectRef}
                   />
                 )}
-                <div className="flex flex-wrap items-center gap-0 border-b px-0 sm:gap-2 sm:px-2">
-                  {hasFilterSideBar && (
-                    <>
-                      <ShortcutTooltip
-                        shortcutId={SHORTCUT_IDS.DATA_TABLE_TOGGLE_FILTERS}
-                        side="bottom"
-                      >
-                        <Button
-                          size="tiny"
-                          variant="text"
-                          icon={isFilterBarOpen ? <PanelLeftCloseIcon /> : <PanelLeftOpenIcon />}
-                          onClick={() => setIsFilterBarOpen((prev) => !prev)}
-                          className="hidden w-[26px] sm:flex"
-                          aria-label={isFilterBarOpen ? 'Hide filters' : 'Show filters'}
-                        />
-                      </ShortcutTooltip>
-
-                      <div className="hidden h-full border-r sm:block" />
-                    </>
-                  )}
-
-                  <div className="order-first w-full min-w-0 px-2 py-2 sm:order-none sm:w-auto sm:flex-1 sm:px-0">
-                    <LogsFilterBar offeredFilters={offeredFilters} />
-                  </div>
-
-                  <div className="order-last flex w-full items-center justify-end gap-x-2 border-t px-2 pt-2 pb-2 sm:order-none sm:ml-auto sm:w-auto sm:justify-start sm:border-t-0 sm:px-0 sm:pt-0 sm:pb-0">
+                {renderToolbar ? (
+                  renderToolbar({
+                    filterBar: <LogsFilterBar offeredFilters={offeredFilters} />,
+                    isRefreshing: isRefetchingData,
+                    onRefresh: refetchAllData,
+                    searchParameters,
+                    fetchPreviousPage,
+                  })
+                ) : (
+                  <div className="flex flex-wrap items-center gap-0 border-b px-0 sm:gap-2 sm:px-2">
                     {hasFilterSideBar && (
-                      <div className="mr-auto flex items-center gap-x-1 sm:hidden">
-                        <DataTableFilterControlsDrawer />
-                        {showSavedViews && (
-                          <Drawer
-                            open={isMobileViewsDrawerOpen}
-                            onOpenChange={(open) => {
-                              if (open)
-                                track('unified_logs_views_panel_opened', {
-                                  surface: 'mobile_drawer',
-                                })
-                              setIsMobileViewsDrawerOpen(open)
-                            }}
-                          >
-                            <DrawerTrigger asChild>
-                              <Button
-                                size="tiny"
-                                variant="text"
-                                className="w-[26px]"
-                                icon={<Layers2Icon className={savedViewsIconClassName} />}
-                                aria-label={getSavedViewsTooltip()}
-                              />
-                            </DrawerTrigger>
-                            <DrawerContent className="max-h-[calc(100dvh-4rem)]">
-                              <DrawerHeader className="flex flex-row items-center justify-between">
-                                <DrawerTitle>Views</DrawerTitle>
-                                <VisuallyHidden.VisuallyHidden>
-                                  <DrawerDescription>Apply or manage saved views</DrawerDescription>
-                                </VisuallyHidden.VisuallyHidden>
-                                {saveViewAction}
-                              </DrawerHeader>
-                              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-                                {mobileViewsPanel}
-                              </div>
-                              <DrawerFooter>
-                                <DrawerClose asChild>
-                                  <Button variant="outline" className="w-full">
-                                    Close
-                                  </Button>
-                                </DrawerClose>
-                              </DrawerFooter>
-                            </DrawerContent>
-                          </Drawer>
-                        )}
-                      </div>
+                      <>
+                        <ShortcutTooltip
+                          shortcutId={SHORTCUT_IDS.DATA_TABLE_TOGGLE_FILTERS}
+                          side="bottom"
+                        >
+                          <Button
+                            size="tiny"
+                            variant="text"
+                            icon={isFilterBarOpen ? <PanelLeftCloseIcon /> : <PanelLeftOpenIcon />}
+                            onClick={() => setIsFilterBarOpen((prev) => !prev)}
+                            className="hidden w-[26px] sm:flex"
+                            aria-label={isFilterBarOpen ? 'Hide filters' : 'Show filters'}
+                          />
+                        </ShortcutTooltip>
+
+                        <div className="hidden h-full border-r sm:block" />
+                      </>
                     )}
-                    <RefreshButton
-                      isLoading={isRefetchingData}
-                      onRefresh={refetchAllData}
-                      shortcutId={SHORTCUT_IDS.UNIFIED_LOGS_REFRESH}
-                    />
-                    <DataTableViewOptions />
-                    <DownloadLogsButton searchParameters={searchParameters} />
-                    {fetchPreviousPage ? (
-                      <LiveButton
-                        fetchPreviousPage={fetchPreviousPage}
-                        searchParamsParser={SEARCH_PARAMS_PARSER}
+
+                    <div className="order-first w-full min-w-0 px-2 py-2 sm:order-none sm:w-auto sm:flex-1 sm:px-0">
+                      <LogsFilterBar offeredFilters={offeredFilters} />
+                    </div>
+
+                    <div className="order-last flex w-full items-center justify-end gap-x-2 border-t px-2 pt-2 pb-2 sm:order-none sm:ml-auto sm:w-auto sm:justify-start sm:border-t-0 sm:px-0 sm:pt-0 sm:pb-0">
+                      {hasFilterSideBar && (
+                        <div className="mr-auto flex items-center gap-x-1 sm:hidden">
+                          <DataTableFilterControlsDrawer />
+                          {showSavedViews && (
+                            <Drawer
+                              open={isMobileViewsDrawerOpen}
+                              onOpenChange={(open) => {
+                                if (open)
+                                  track('unified_logs_views_panel_opened', {
+                                    surface: 'mobile_drawer',
+                                  })
+                                setIsMobileViewsDrawerOpen(open)
+                              }}
+                            >
+                              <DrawerTrigger asChild>
+                                <Button
+                                  size="tiny"
+                                  variant="text"
+                                  className="w-[26px]"
+                                  icon={<Layers2Icon className={savedViewsIconClassName} />}
+                                  aria-label={getSavedViewsTooltip()}
+                                />
+                              </DrawerTrigger>
+                              <DrawerContent className="max-h-[calc(100dvh-4rem)]">
+                                <DrawerHeader className="flex flex-row items-center justify-between">
+                                  <DrawerTitle>Views</DrawerTitle>
+                                  <VisuallyHidden.VisuallyHidden>
+                                    <DrawerDescription>
+                                      Apply or manage saved views
+                                    </DrawerDescription>
+                                  </VisuallyHidden.VisuallyHidden>
+                                  {saveViewAction}
+                                </DrawerHeader>
+                                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                                  {mobileViewsPanel}
+                                </div>
+                                <DrawerFooter>
+                                  <DrawerClose asChild>
+                                    <Button variant="outline" className="w-full">
+                                      Close
+                                    </Button>
+                                  </DrawerClose>
+                                </DrawerFooter>
+                              </DrawerContent>
+                            </Drawer>
+                          )}
+                        </div>
+                      )}
+                      <RefreshButton
+                        isLoading={isRefetchingData}
+                        onRefresh={refetchAllData}
+                        shortcutId={SHORTCUT_IDS.UNIFIED_LOGS_REFRESH}
                       />
-                    ) : null}
+                      <DataTableViewOptions />
+                      <DownloadLogsButton searchParameters={searchParameters} />
+                      {fetchPreviousPage ? (
+                        <LiveButton
+                          fetchPreviousPage={fetchPreviousPage}
+                          searchParamsParser={SEARCH_PARAMS_PARSER}
+                        />
+                      ) : null}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {isLoading ? (
                   <div className="h-[60px] flex items-center justify-center">
@@ -990,7 +1020,7 @@ export const UnifiedLogs = ({
                   defaultSize="100"
                   minSize="10"
                   className={cn(
-                    'bg',
+                    !renderToolbar && 'bg',
                     isFetchingButNotPaginating && 'opacity-60 transition-opacity duration-150'
                   )}
                 >
@@ -1024,6 +1054,7 @@ export const UnifiedLogs = ({
                       setDock={setDock}
                       selectedRows={selectedRows.map((row) => row.original)}
                       searchParameters={searchParameters}
+                      onOpenUser={onOpenUser}
                     />
                   </>
                 )}

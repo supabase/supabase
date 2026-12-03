@@ -1,5 +1,7 @@
 import { type SqlSnippetSource } from '../SQLEditor/querySource'
 import { type ChartConfig } from '@/data/content/notebooks/notebook-schema'
+import type { PendingCellEdit } from '@/lib/query-result-editing'
+import type { RoleImpersonationState } from '@/lib/role-impersonation'
 
 export type QueryResult = {
   rows?: readonly Record<string, unknown>[]
@@ -8,6 +10,19 @@ export type QueryResult = {
   /** The query that was submitted to produce this result, snapshotted at run time. */
   sql?: string
   source?: SqlSnippetSource
+  /** Execution context belongs to the result, even if the editor's source or role changes. */
+  editingContext?: {
+    projectRef: string
+    databaseIdentifier?: string
+    roleImpersonationState?: RoleImpersonationState
+  }
+  /**
+   * Cell edits made in these results and not yet saved. They identify rows by primary key
+   * and are carried over when the query runs again, so refining a query doesn't lose them.
+   */
+  pendingEdits?: readonly PendingCellEdit[]
+  /** The run filled its auto row limit, so more rows may follow. */
+  canLoadMore?: boolean
 }
 
 /**

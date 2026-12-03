@@ -115,6 +115,7 @@ export function getLogRowClassName(
 
 export const buildUnifiedLogsUrl = ({
   projectRef,
+  pathname = `/project/${projectRef}/logs`,
   logType,
   user,
   start,
@@ -123,6 +124,8 @@ export const buildUnifiedLogsUrl = ({
   filters = [],
 }: {
   projectRef: string
+  /** Where the logs open, such as Explorer's Logs tab. Defaults to the Logs page. */
+  pathname?: string
   logType?: UnifiedLogType
   /** Pre-applies the cross-cutting "filter by user" (?user=) — an id or email. */
   user?: string
@@ -133,7 +136,7 @@ export const buildUnifiedLogsUrl = ({
 }) => {
   const urlFilters = logsFiltersToUrlParams(filters)
   if (logType) urlFilters.unshift(`log_type:eq:${logType}`)
-  return serializeUnifiedLogsSearchParams(`/project/${projectRef}/logs`, {
+  return serializeUnifiedLogsSearchParams(pathname, {
     filter: urlFilters.length > 0 ? urlFilters : null,
     user: user ?? null,
     date: start && end ? [new Date(start), new Date(end)] : null,

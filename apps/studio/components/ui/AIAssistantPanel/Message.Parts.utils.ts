@@ -123,6 +123,7 @@ const BLOCK_TOOLS = new Set([
   'delete_notebook',
   'run_notebook',
   'update_opt_in_level',
+  'render_page',
 ])
 
 /** Lookups get a compact row. Studio's own tools need a label; any MCP tool gets a generic one. */

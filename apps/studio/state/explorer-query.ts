@@ -3,6 +3,12 @@ import { LOCAL_STORAGE_KEYS, safeLocalStorage } from 'common'
 import { proxy, ref, snapshot, useSnapshot } from 'valtio'
 import { z } from 'zod'
 
+import {
+  queryEntityBindingSchema,
+  tableViewSchema,
+  type QueryEntityBinding,
+  type TableView,
+} from '@/components/interfaces/Explorer/entityQuery.utils'
 import { DEFAULT_CELL_ROW_LIMIT } from '@/components/interfaces/Explorer/QueryCell/QueryCell.utils'
 import { type QueryDisplay, type QueryResult } from '@/components/interfaces/Explorer/types'
 import { ROWS_PER_PAGE_OPTIONS } from '@/components/interfaces/SQLEditor/SQLEditor.constants'
@@ -42,6 +48,14 @@ export type DatabaseQueryDraft = ExplorerQueryDraftBase &
     uncheckedSql: UntrustedSqlFragment
     rowLimit: number
     role?: ImpersonationRole
+    entity?: QueryEntityBinding
+    /** A table tab's filters and sorts, kept with the draft so they survive switching tabs. */
+    tableView?: TableView
+    /**
+     * A row to open in the details once the table's rows load, named by primary key, such as
+     * a user opened from a log. Cleared once the rows arrive, whether or not they include it.
+     */
+    pendingOpenRow?: Record<string, unknown>
   }
 
 export type LogsQueryDraft = ExplorerQueryDraftBase &
@@ -68,6 +82,8 @@ type PersistedExplorerQueryDraft = {
   updatedAt: number
   rowLimit?: number
   role?: ImpersonationRole
+  entity?: QueryEntityBinding
+  tableView?: TableView
 } & QueryDisplay
 
 type PersistedExplorerQueryDrafts = Record<string, PersistedExplorerQueryDraft>
@@ -85,6 +101,8 @@ const persistedDraftSchema = z.object({
   source: z.unknown().optional(),
   rowLimit: z.unknown().optional(),
   role: z.unknown().optional(),
+  entity: z.unknown().optional(),
+  tableView: tableViewSchema.optional().catch(undefined),
   view: z.unknown().optional(),
   chart: z.unknown().optional(),
 })
@@ -143,6 +161,9 @@ const toDraft = ({
     uncheckedSql: untrustedSql(persisted.sql),
     rowLimit: persisted.rowLimit ?? DEFAULT_CELL_ROW_LIMIT,
     role: persisted.role,
+    entity: persisted.entity,
+    // Filters and sorts only mean something on a table's draft.
+    tableView: persisted.entity ? persisted.tableView : undefined,
   }
 }
 
@@ -171,6 +192,8 @@ const readPersistedDrafts = (storage: StorageLike, projectRef: string) => {
         const view = parsedView.success ? parsedView.data : 'table'
         const parsedChart = chartConfigSchema.safeParse(draft.data.chart)
         const chart = parsedChart.success ? parsedChart.data : undefined
+        const parsedEntity = queryEntityBindingSchema.safeParse(draft.data.entity)
+        const entity = parsedEntity.success ? parsedEntity.data : undefined
 
         return [
           [
@@ -184,6 +207,8 @@ const readPersistedDrafts = (storage: StorageLike, projectRef: string) => {
               rowLimit,
               view,
               chart,
+              entity,
+              tableView: draft.data.tableView,
             },
           ],
         ]
@@ -210,6 +235,16 @@ const writePersistedDrafts = (
   else storage.setItem(key, JSON.stringify(retainedDrafts))
 }
 
+/**
+ * Whether closing a draft would actually lose something. A table's draft never is: its SQL is
+ * generated, and at most narrowed by a short prompt the user can ask again. Only an ad-hoc
+ * query with any content at all is worth a discard prompt.
+ */
+export const hasDiscardableContent = (draft: ExplorerQueryDraft) => {
+  if (draft.uncheckedSql.trim().length === 0) return false
+  return draft._tag !== 'database' || draft.entity === undefined
+}
+
 export const createExplorerQueryState = (storage: StorageLike = safeLocalStorage) => {
   const pendingPersistence = new Map<
     string,
@@ -225,6 +260,8 @@ export const createExplorerQueryState = (storage: StorageLike = safeLocalStorage
       updatedAt: draft.updatedAt,
       rowLimit: draft._tag === 'database' ? draft.rowLimit : undefined,
       role: draft._tag === 'database' ? draft.role : undefined,
+      entity: draft._tag === 'database' ? draft.entity : undefined,
+      tableView: draft._tag === 'database' ? draft.tableView : undefined,
       view: draft.view,
       chart: draft.chart,
     }
@@ -233,7 +270,7 @@ export const createExplorerQueryState = (storage: StorageLike = safeLocalStorage
 
   const state = proxy({
     drafts: {} as Record<string, ExplorerQueryDraft>,
-    results: {} as Record<string, ExplorerQueryResult>,
+    results: {} as Record<string, ReturnType<typeof ref<ExplorerQueryResult>>>,
 
     createDraft: ({
       id,
@@ -242,6 +279,7 @@ export const createExplorerQueryState = (storage: StorageLike = safeLocalStorage
       sql = '',
       source = createDefaultSourceBinding('database'),
       rowLimit = DEFAULT_CELL_ROW_LIMIT,
+      entity,
       autoRun = false,
     }: {
       id: string
@@ -250,6 +288,7 @@ export const createExplorerQueryState = (storage: StorageLike = safeLocalStorage
       sql?: string
       source?: QuerySourceBinding
       rowLimit?: number
+      entity?: QueryEntityBinding
       autoRun?: boolean
     }) => {
       const draft = toDraft({
@@ -261,6 +300,7 @@ export const createExplorerQueryState = (storage: StorageLike = safeLocalStorage
           sql,
           updatedAt: Date.now(),
           rowLimit,
+          entity,
           view: 'table',
         },
       })
@@ -320,6 +360,8 @@ export const createExplorerQueryState = (storage: StorageLike = safeLocalStorage
 
       const currentRowLimit = draft._tag === 'database' ? draft.rowLimit : undefined
       const currentRole = draft._tag === 'database' ? draft.role : undefined
+      const currentEntity = draft._tag === 'database' ? draft.entity : undefined
+      const currentTableView = draft._tag === 'database' ? draft.tableView : undefined
 
       state.drafts[id] = toDraft({
         id,
@@ -331,6 +373,8 @@ export const createExplorerQueryState = (storage: StorageLike = safeLocalStorage
           updatedAt: Date.now(),
           rowLimit: rowLimit ?? currentRowLimit,
           role: currentRole,
+          entity: currentEntity,
+          tableView: currentTableView,
           view: draft.view,
           chart: draft.chart,
         },
@@ -354,6 +398,33 @@ export const createExplorerQueryState = (storage: StorageLike = safeLocalStorage
         const timeout = setTimeout(persist, EXPLORER_QUERY_PERSIST_DELAY)
         pendingPersistence.set(id, { timeout, persist })
       }
+    },
+
+    /** Sets a table tab's filters and sorts. Only a table's draft has them. */
+    setTableView: ({ id, tableView }: { id: string; tableView: TableView }) => {
+      const draft = state.drafts[id]
+      if (draft?._tag !== 'database' || !draft.entity) return
+
+      state.drafts[id] = { ...draft, tableView, updatedAt: Date.now() }
+      persistDraft(state.drafts[id])
+    },
+
+    /** Asks a table tab to open a row in its details once its rows load. Not persisted. */
+    setPendingOpenRow: ({
+      id,
+      rowIdentifiers,
+    }: {
+      id: string
+      rowIdentifiers: Record<string, unknown>
+    }) => {
+      const draft = state.drafts[id]
+      if (draft?._tag !== 'database' || !draft.entity) return
+      draft.pendingOpenRow = rowIdentifiers
+    },
+
+    clearPendingOpenRow: ({ id }: { id: string }) => {
+      const draft = state.drafts[id]
+      if (draft?._tag === 'database') draft.pendingOpenRow = undefined
     },
 
     flushPendingPersistence: ({ projectRef }: { projectRef?: string } = {}) => {

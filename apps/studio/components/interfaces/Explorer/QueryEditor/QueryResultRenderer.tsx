@@ -6,6 +6,8 @@ import { type SqlSnippetSource } from '../../SQLEditor/querySource'
 import { type QueryResult } from '../types'
 import { QueryResultChart } from './QueryResultChart'
 import { QueryResultError } from './QueryResultError'
+import { QueryResultTable, type ResultRowSelection } from './QueryResultTable'
+import type { QueryResultEditing } from './useQueryResultEditing'
 import { DataGridResults } from '@/components/ui/DataGridResults'
 import { type ChartConfig } from '@/data/content/notebooks/notebook-schema'
 
@@ -22,6 +24,9 @@ interface QueryResultRendererProps {
   sql?: string
   source?: SqlSnippetSource
   onDebug?: (prompt: string) => void
+  /** Present when the surface lets results be edited in place. */
+  editing?: QueryResultEditing
+  rowSelection?: ResultRowSelection
 }
 
 interface QueryResultStateProps extends ComponentProps<'div'> {
@@ -77,6 +82,8 @@ const QueryResultContent = ({
   sql,
   source,
   onDebug,
+  editing,
+  rowSelection,
 }: QueryResultRendererProps) => {
   const { rows, error, autoLimit } = result ?? {}
   const hasRows = rows !== undefined && rows.length > 0
@@ -113,7 +120,12 @@ const QueryResultContent = ({
 
   const rowsContent = (
     <>
-      {view === 'table' && <DataGridResults rows={rows} />}
+      {view === 'table' &&
+        (editing ? (
+          <QueryResultTable result={result} editing={editing} rowSelection={rowSelection} />
+        ) : (
+          <DataGridResults rows={rows} />
+        ))}
       {view === 'chart' && <QueryResultChart chart={chart} result={result} />}
     </>
   )

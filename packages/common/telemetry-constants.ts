@@ -3682,7 +3682,7 @@ export interface TableCreatedEvent {
  *
  * @group Events
  * @source studio
- * @page /dashboard/project/{ref}/editor or /dashboard/project/{ref}/sql
+ * @page /dashboard/project/{ref}/editor, /dashboard/project/{ref}/sql, or /dashboard/project/{ref}/explorer/query/{id} (Add row in the details sidebar)
  */
 export interface TableDataAddedEvent {
   action: 'table_data_added'
@@ -3690,7 +3690,7 @@ export interface TableDataAddedEvent {
     /**
      * Method used to insert data
      */
-    method: 'sql_editor' | 'table_editor' | 'spreadsheet_import'
+    method: 'sql_editor' | 'table_editor' | 'spreadsheet_import' | 'explorer'
     /**
      * Schema of the table
      */
@@ -3708,7 +3708,7 @@ export interface TableDataAddedEvent {
  *
  * @group Events
  * @source studio
- * @page /dashboard/project/{ref}/editor or /dashboard/project/{ref}/sql
+ * @page /dashboard/project/{ref}/editor, /dashboard/project/{ref}/sql, or /dashboard/project/{ref}/explorer/query/{id} (query details panel)
  */
 export interface TableRlsEnabledEvent {
   action: 'table_rls_enabled'
@@ -3716,7 +3716,7 @@ export interface TableRlsEnabledEvent {
     /**
      * Method used to enable RLS
      */
-    method: 'sql_editor' | 'table_editor'
+    method: 'sql_editor' | 'table_editor' | 'explorer'
     /**
      * Schema of the table
      */

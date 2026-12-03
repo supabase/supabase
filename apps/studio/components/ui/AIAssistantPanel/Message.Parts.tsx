@@ -11,6 +11,7 @@ import { getManualToolApprovalHandlers } from './Confirm.utils'
 import { EdgeFunctionRenderer } from './EdgeFunctionRenderer'
 import { Tool } from './elements/Tool'
 import { ToolGroup } from './elements/ToolGroup'
+import { GeneratedPageRenderer } from './GeneratedPageRenderer'
 import { useMessageActionsContext, useMessageInfoContext } from './Message.Context'
 import {
   areMessagePartsEqual,
@@ -296,6 +297,35 @@ function MessagePartUpdateOptInLevel({ toolPart }: { toolPart: ToolUIPart }) {
   )
 }
 
+function MessagePartGeneratedPage({ toolPart }: { toolPart: ToolUIPart }) {
+  const { state, input: submittedInput } = toolPart
+  const input = state === 'output-error' ? (submittedInput ?? toolPart.rawInput) : submittedInput
+  const { addToolApprovalResponse, onSendMessage } = useMessageActionsContext()
+  const { isLoading } = useMessageInfoContext()
+
+  if (state === 'input-streaming') return <ToolDisplayExecuteSqlLoading label="Writing page..." />
+
+  const { confirmState, onApprove, onDeny } = getManualToolApprovalHandlers({
+    state,
+    approval: toolPart.approval,
+    addToolApprovalResponse,
+  })
+
+  // `output` is deliberately not forwarded: `render_page` only ever returns
+  // `{ status: 'ready' }`, and the page's own results never travel through the tool part.
+  return (
+    <GeneratedPageRenderer
+      state={state}
+      input={input}
+      confirmState={confirmState}
+      onApprove={onApprove}
+      onDeny={onDeny}
+      onSendMessage={onSendMessage}
+      isChatBusy={isLoading}
+    />
+  )
+}
+
 const MessagePart = {
   Text: MessagePartText,
   Compact: MessagePartCompact,
@@ -305,24 +335,17 @@ const MessagePart = {
   NotebookProposal: MessagePartNotebookProposal,
   NotebookRun: MessagePartNotebookRun,
   UpdateOptInLevel: MessagePartUpdateOptInLevel,
+  GeneratedPage: MessagePartGeneratedPage,
 } as const
 
 // Wide parts share the default width for now; the split stays so a part can diverge again.
 const MESSAGE_PART_WIDTH = 'max-w-3xl'
 const WIDE_MESSAGE_PART_WIDTH = 'max-w-3xl'
+// Generated pages lay out dashboards and tables, so they get more room than the conversation.
+const GENERATED_PAGE_PART_WIDTH = 'max-w-6xl'
 
-function MessagePartContainer({
-  children,
-  isWide = false,
-}: {
-  children: ReactNode
-  isWide?: boolean
-}) {
-  return (
-    <div className={cn('w-full mx-auto', isWide ? WIDE_MESSAGE_PART_WIDTH : MESSAGE_PART_WIDTH)}>
-      {children}
-    </div>
-  )
+function MessagePartContainer({ children, width }: { children: ReactNode; width: string }) {
+  return <div className={cn('w-full mx-auto', width)}>{children}</div>
 }
 
 const isWideMessagePart = (part: NonNullable<VercelMessage['parts']>[number]) =>
@@ -335,6 +358,11 @@ const isWideMessagePart = (part: NonNullable<VercelMessage['parts']>[number]) =>
   (part.type === 'dynamic-tool' && part.toolName === 'query_logs') ||
   // Unlabelled code fences resolve to SQL in MessageMarkdown, too.
   (part.type === 'text' && /```(?:sql)?(?:\s|$)/i.test(part.text))
+
+function getMessagePartWidth(part: NonNullable<VercelMessage['parts']>[number]) {
+  if (part.type === 'tool-render_page') return GENERATED_PAGE_PART_WIDTH
+  return isWideMessagePart(part) ? WIDE_MESSAGE_PART_WIDTH : MESSAGE_PART_WIDTH
+}
 
 export const MessagePartSwitcher = memo(
   function MessagePartSwitcher({
@@ -408,6 +436,9 @@ export const MessagePartSwitcher = memo(
         case 'tool-update_opt_in_level': {
           return <MessagePart.UpdateOptInLevel toolPart={part} />
         }
+        case 'tool-render_page': {
+          return <MessagePart.GeneratedPage toolPart={part} />
+        }
 
         case 'source-url':
         case 'source-document':
@@ -418,7 +449,7 @@ export const MessagePartSwitcher = memo(
     })()
 
     if (content === null) return null
-    return <MessagePartContainer isWide={isWideMessagePart(part)}>{content}</MessagePartContainer>
+    return <MessagePartContainer width={getMessagePartWidth(part)}>{content}</MessagePartContainer>
   },
   (previous, next) =>
     previous.isActive === next.isActive && areMessagePartsEqual(previous.part, next.part)

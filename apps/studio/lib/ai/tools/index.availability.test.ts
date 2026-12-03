@@ -51,6 +51,7 @@ const EXPLORER = [
   'delete_notebook',
   'get_notebook',
   'list_notebooks',
+  'render_page',
   'run_notebook',
   'update_notebook',
 ]

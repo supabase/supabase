@@ -1,3 +1,4 @@
+import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import {
   HomeIcon,
   MessageCirclePlusIcon,
@@ -6,7 +7,7 @@ import {
   SquareCodeIcon,
 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ComponentProps, ReactNode, useEffect, useEffectEvent, useState } from 'react'
+import { ComponentProps, ReactNode, useEffect, useEffectEvent } from 'react'
 import {
   cn,
   DropdownMenu,
@@ -18,14 +19,17 @@ import {
 
 import { ProjectLayoutWithAuth } from '../ProjectLayout'
 import { EditorTabs } from '../Tabs/Tabs'
-import { type ExplorerResourceType } from './ExplorerLayout.constants'
+import { explorerNavLevelSchema } from './ExplorerLayout.constants'
 import { ExplorerNavChats } from './ExplorerNavChats'
 import { ExplorerNavHeader } from './ExplorerNavHeader'
 import { ExplorerNavHome } from './ExplorerNavHome'
+import { ExplorerNavLogs } from './ExplorerNavLogs'
 import { ExplorerNavNotebooks } from './ExplorerNavNotebooks'
+import { ExplorerNavTables } from './ExplorerNavTables'
 import { ExplorerPreferencesDropdown } from './ExplorerPreferencesDropdown'
 import { ExplorerProvider } from './ExplorerProvider'
 import { useExplorerPreferences } from '@/components/interfaces/Account/Preferences/useExplorerPreferences'
+import { ExplorerGeneratedPageTabCoordinator } from '@/components/interfaces/Explorer/ExplorerGeneratedPageTabCoordinator'
 import { ExplorerNotebookTabCoordinator } from '@/components/interfaces/Explorer/ExplorerNotebookTabCoordinator'
 import { ExplorerQueryTabCoordinator } from '@/components/interfaces/Explorer/ExplorerQueryTabCoordinator'
 import {
@@ -34,6 +38,7 @@ import {
   useCreateQuery,
 } from '@/components/interfaces/Explorer/hooks'
 import { useDashboardHistory } from '@/hooks/misc/useDashboardHistory'
+import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import {
   editorEntityTypes,
   EXPLORER_HOME_TAB,
@@ -53,7 +58,17 @@ export const ExplorerLayout = ({ browserTitle, children, title }: ExplorerLayout
   const { home, hasCompletedOnboarding, isReady } = useExplorerPreferences()
   const shouldShowHomeTab = isReady && (!hasCompletedOnboarding || home === 'home')
 
-  const [section, setSection] = useState<ExplorerResourceType>()
+  // Remembered per project, so someone who lives in the table list reopens Explorer on it
+  // rather than drilling in again from the root.
+  const { ref } = useParams()
+  const [storedLevel, setStoredLevel, { isSuccess, isError }] = useLocalStorageQuery<unknown>(
+    LOCAL_STORAGE_KEYS.EXPLORER_NAV_LEVEL(ref ?? ''),
+    null
+  )
+  // An unreadable stored value falls back to the root rather than leaving the sidebar empty.
+  const isNavLevelReady = isSuccess || isError
+  const levelResult = explorerNavLevelSchema.safeParse(storedLevel)
+  const level = levelResult.success ? levelResult.data : undefined
 
   const activeTab = tabs.activeTab ? tabs.tabsMap[tabs.activeTab] : undefined
   const isActiveExplorerTab =
@@ -77,24 +92,33 @@ export const ExplorerLayout = ({ browserTitle, children, title }: ExplorerLayout
         browserTitle={mergedBrowserTitle}
         productMenuHeader={
           <ExplorerNavHeader
-            section={section}
-            onBack={() => setSection(undefined)}
+            level={level}
+            onBack={() => setStoredLevel(null)}
             rootAction={<ExplorerPreferencesDropdown />}
           />
         }
         productMenu={
           <div className="relative h-full overflow-hidden">
-            <AnimatePresence mode="wait">
-              {section === undefined && <ExplorerNavHome key="home" onSelectSection={setSection} />}
-              {section === 'notebook' && <ExplorerNavNotebooks key="notebooks" />}
-              {section === 'chat' && <ExplorerNavChats key="chats" />}
-            </AnimatePresence>
+            {/* Waits for the stored level so a remembered panel doesn't slide in over the root. */}
+            {isNavLevelReady && (
+              <AnimatePresence initial={false} mode="wait">
+                {level === undefined && (
+                  <ExplorerNavHome key="home" onSelectLevel={setStoredLevel} />
+                )}
+                {level === 'tables' && <ExplorerNavTables key="tables" />}
+                {level === 'logs' && <ExplorerNavLogs key="logs" />}
+                {level === 'notebook' && <ExplorerNavNotebooks key="notebooks" />}
+                {level === 'chat' && <ExplorerNavChats key="chats" />}
+              </AnimatePresence>
+            )}
           </div>
         }
       >
         <ExplorerQueryTabCoordinator />
 
         <ExplorerNotebookTabCoordinator />
+
+        <ExplorerGeneratedPageTabCoordinator />
 
         <div className="flex flex-col h-full">
           <div className={cn('h-10 md:min-h-(--header-height) flex items-center bg-surface-100')}>

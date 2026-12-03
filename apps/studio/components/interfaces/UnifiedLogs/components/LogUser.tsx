@@ -22,9 +22,12 @@ import { BASE_PATH } from '@/lib/constants'
 export function LogUser({
   row,
   searchParameters,
+  onOpenUser,
 }: {
   row: ColumnSchema
   searchParameters: QuerySearchParamsType
+  /** Opens the user in place of linking to Authentication, such as Explorer's Users tab. */
+  onOpenUser?: (userId: string) => void
 }) {
   const { ref: projectRef } = useParams()
   const isOtel = useUnifiedLogsBackend(searchParameters)
@@ -86,10 +89,16 @@ export function LogUser({
     )
   }
 
-  return <SupabaseUser userId={requestUser.userId} />
+  return <SupabaseUser userId={requestUser.userId} onOpenUser={onOpenUser} />
 }
 
-function SupabaseUser({ userId }: { userId: string }) {
+function SupabaseUser({
+  userId,
+  onOpenUser,
+}: {
+  userId: string
+  onOpenUser?: (userId: string) => void
+}) {
   const { ref: projectRef } = useParams()
   const { data: project } = useSelectedProjectQuery()
   const [, setUserFilter] = useQueryState('user', parseAsString)
@@ -103,6 +112,13 @@ function SupabaseUser({ userId }: { userId: string }) {
     connectionString: project?.connectionString,
     userId,
   })
+
+  const userLink = onOpenUser
+    ? { onOpen: () => onOpenUser(userId), linkLabel: 'Open in Users' }
+    : {
+        href: `${BASE_PATH}/project/${projectRef}/auth/users?show=${userId}`,
+        linkLabel: 'Open in Authentication',
+      }
 
   if (isPending) return <LogUserSkeleton />
 
@@ -133,13 +149,7 @@ function SupabaseUser({ userId }: { userId: string }) {
 
   return (
     <>
-      <UserCard
-        user={user}
-        variant="outline"
-        href={`${BASE_PATH}/project/${projectRef}/auth/users?show=${userId}`}
-        linkLabel="Open in Authentication"
-        className="mx-4 mb-1 mt-3"
-      />
+      <UserCard user={user} variant="outline" {...userLink} className="mx-4 mb-1 mt-3" />
       <UserFields user={user} onFilterByUser={() => setUserFilter(userId)} actionsMode="hover" />
     </>
   )

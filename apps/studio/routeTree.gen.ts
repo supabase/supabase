@@ -43,6 +43,7 @@ import { Route as ApiGetDeploymentCommitRouteImport } from './routes/api/get-dep
 import { Route as ApiGetIpAddressRouteImport } from './routes/api/get-ip-address'
 import { Route as ApiGetS3KeysRouteImport } from './routes/api/get-s3-keys'
 import { Route as ApiGetUtcTimeRouteImport } from './routes/api/get-utc-time'
+import { Route as ApiParseQueryRouteImport } from './routes/api/parse-query'
 import { Route as ApiScopedAccessTokenPermissionsRouteImport } from './routes/api/scoped-access-token-permissions'
 import { Route as ApiStatusPageRouteImport } from './routes/api/status-page'
 import { Route as IntegrationsVercelRouteImport } from './routes/integrations/vercel'
@@ -158,6 +159,7 @@ import { Route as ProjectRefEditorIndexRouteImport } from './routes/project/$ref
 import { Route as ProjectRefEditorIdRouteImport } from './routes/project/$ref/editor/$id'
 import { Route as ProjectRefEditorNewRouteImport } from './routes/project/$ref/editor/new'
 import { Route as ProjectRefExplorerIndexRouteImport } from './routes/project/$ref/explorer/index'
+import { Route as ProjectRefExplorerSchemaRouteImport } from './routes/project/$ref/explorer/schema'
 import { Route as ProjectRefFunctionsIndexRouteImport } from './routes/project/$ref/functions/index'
 import { Route as ProjectRefFunctionsFunctionSlugRouteImport } from './routes/project/$ref/functions/$functionSlug'
 import { Route as ProjectRefFunctionsNewRouteImport } from './routes/project/$ref/functions/new'
@@ -248,7 +250,9 @@ import { Route as ProjectRefDatabaseTriggersIndexRouteImport } from './routes/pr
 import { Route as ProjectRefDatabaseTriggersDataRouteImport } from './routes/project/$ref/database/triggers/data'
 import { Route as ProjectRefDatabaseTriggersEventRouteImport } from './routes/project/$ref/database/triggers/event'
 import { Route as ProjectRefExplorerChatIdRouteImport } from './routes/project/$ref/explorer/chat/$id'
+import { Route as ProjectRefExplorerLogsIndexRouteImport } from './routes/project/$ref/explorer/logs/index'
 import { Route as ProjectRefExplorerNotebookIdRouteImport } from './routes/project/$ref/explorer/notebook/$id'
+import { Route as ProjectRefExplorerPageIdRouteImport } from './routes/project/$ref/explorer/page/$id'
 import { Route as ProjectRefExplorerQueryIdRouteImport } from './routes/project/$ref/explorer/query/$id'
 import { Route as ProjectRefFunctionsFunctionSlugIndexRouteImport } from './routes/project/$ref/functions/$functionSlug/index'
 import { Route as ProjectRefFunctionsFunctionSlugCodeRouteImport } from './routes/project/$ref/functions/$functionSlug/code'
@@ -487,6 +491,11 @@ const ApiGetS3KeysRoute = ApiGetS3KeysRouteImport.update({
 const ApiGetUtcTimeRoute = ApiGetUtcTimeRouteImport.update({
   id: '/api/get-utc-time',
   path: '/api/get-utc-time',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiParseQueryRoute = ApiParseQueryRouteImport.update({
+  id: '/api/parse-query',
+  path: '/api/parse-query',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiScopedAccessTokenPermissionsRoute =
@@ -1096,6 +1105,12 @@ const ProjectRefExplorerIndexRoute = ProjectRefExplorerIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ProjectRefExplorerRoute,
 } as any)
+const ProjectRefExplorerSchemaRoute =
+  ProjectRefExplorerSchemaRouteImport.update({
+    id: '/schema',
+    path: '/schema',
+    getParentRoute: () => ProjectRefExplorerRoute,
+  } as any)
 const ProjectRefFunctionsIndexRoute =
   ProjectRefFunctionsIndexRouteImport.update({
     id: '/',
@@ -1620,10 +1635,22 @@ const ProjectRefExplorerChatIdRoute =
     path: '/chat/$id',
     getParentRoute: () => ProjectRefExplorerRoute,
   } as any)
+const ProjectRefExplorerLogsIndexRoute =
+  ProjectRefExplorerLogsIndexRouteImport.update({
+    id: '/logs/',
+    path: '/logs/',
+    getParentRoute: () => ProjectRefExplorerRoute,
+  } as any)
 const ProjectRefExplorerNotebookIdRoute =
   ProjectRefExplorerNotebookIdRouteImport.update({
     id: '/notebook/$id',
     path: '/notebook/$id',
+    getParentRoute: () => ProjectRefExplorerRoute,
+  } as any)
+const ProjectRefExplorerPageIdRoute =
+  ProjectRefExplorerPageIdRouteImport.update({
+    id: '/page/$id',
+    path: '/page/$id',
     getParentRoute: () => ProjectRefExplorerRoute,
   } as any)
 const ProjectRefExplorerQueryIdRoute =
@@ -2068,6 +2095,7 @@ export interface FileRoutesByFullPath {
   '/api/get-ip-address': typeof ApiGetIpAddressRoute
   '/api/get-s3-keys': typeof ApiGetS3KeysRoute
   '/api/get-utc-time': typeof ApiGetUtcTimeRoute
+  '/api/parse-query': typeof ApiParseQueryRoute
   '/api/scoped-access-token-permissions': typeof ApiScopedAccessTokenPermissionsRoute
   '/api/status-page': typeof ApiStatusPageRoute
   '/integrations/vercel': typeof IntegrationsVercelRouteWithChildren
@@ -2173,6 +2201,7 @@ export interface FileRoutesByFullPath {
   '/project/$ref/database/types': typeof ProjectRefDatabaseTypesRoute
   '/project/$ref/editor/$id': typeof ProjectRefEditorIdRoute
   '/project/$ref/editor/new': typeof ProjectRefEditorNewRoute
+  '/project/$ref/explorer/schema': typeof ProjectRefExplorerSchemaRoute
   '/project/$ref/functions/$functionSlug': typeof ProjectRefFunctionsFunctionSlugRouteWithChildren
   '/project/$ref/functions/new': typeof ProjectRefFunctionsNewRoute
   '/project/$ref/functions/secrets': typeof ProjectRefFunctionsSecretsRoute
@@ -2266,6 +2295,7 @@ export interface FileRoutesByFullPath {
   '/project/$ref/database/triggers/event': typeof ProjectRefDatabaseTriggersEventRoute
   '/project/$ref/explorer/chat/$id': typeof ProjectRefExplorerChatIdRoute
   '/project/$ref/explorer/notebook/$id': typeof ProjectRefExplorerNotebookIdRoute
+  '/project/$ref/explorer/page/$id': typeof ProjectRefExplorerPageIdRoute
   '/project/$ref/explorer/query/$id': typeof ProjectRefExplorerQueryIdRoute
   '/project/$ref/functions/$functionSlug/code': typeof ProjectRefFunctionsFunctionSlugCodeRoute
   '/project/$ref/functions/$functionSlug/details': typeof ProjectRefFunctionsFunctionSlugDetailsRoute
@@ -2286,6 +2316,7 @@ export interface FileRoutesByFullPath {
   '/project/$ref/database/publications/': typeof ProjectRefDatabasePublicationsIndexRoute
   '/project/$ref/database/tables/': typeof ProjectRefDatabaseTablesIndexRoute
   '/project/$ref/database/triggers/': typeof ProjectRefDatabaseTriggersIndexRoute
+  '/project/$ref/explorer/logs/': typeof ProjectRefExplorerLogsIndexRoute
   '/project/$ref/functions/$functionSlug/': typeof ProjectRefFunctionsFunctionSlugIndexRoute
   '/project/$ref/integrations/$id/': typeof ProjectRefIntegrationsIdIndexRoute
   '/project/$ref/logs/explorer/': typeof ProjectRefLogsExplorerIndexRoute
@@ -2375,6 +2406,7 @@ export interface FileRoutesByTo {
   '/api/get-ip-address': typeof ApiGetIpAddressRoute
   '/api/get-s3-keys': typeof ApiGetS3KeysRoute
   '/api/get-utc-time': typeof ApiGetUtcTimeRoute
+  '/api/parse-query': typeof ApiParseQueryRoute
   '/api/scoped-access-token-permissions': typeof ApiScopedAccessTokenPermissionsRoute
   '/api/status-page': typeof ApiStatusPageRoute
   '/integrations/vercel': typeof IntegrationsVercelRouteWithChildren
@@ -2467,6 +2499,7 @@ export interface FileRoutesByTo {
   '/project/$ref/database/types': typeof ProjectRefDatabaseTypesRoute
   '/project/$ref/editor/$id': typeof ProjectRefEditorIdRoute
   '/project/$ref/editor/new': typeof ProjectRefEditorNewRoute
+  '/project/$ref/explorer/schema': typeof ProjectRefExplorerSchemaRoute
   '/project/$ref/functions/new': typeof ProjectRefFunctionsNewRoute
   '/project/$ref/functions/secrets': typeof ProjectRefFunctionsSecretsRoute
   '/project/$ref/issues/$id': typeof ProjectRefIssuesIdRoute
@@ -2558,6 +2591,7 @@ export interface FileRoutesByTo {
   '/project/$ref/database/triggers/event': typeof ProjectRefDatabaseTriggersEventRoute
   '/project/$ref/explorer/chat/$id': typeof ProjectRefExplorerChatIdRoute
   '/project/$ref/explorer/notebook/$id': typeof ProjectRefExplorerNotebookIdRoute
+  '/project/$ref/explorer/page/$id': typeof ProjectRefExplorerPageIdRoute
   '/project/$ref/explorer/query/$id': typeof ProjectRefExplorerQueryIdRoute
   '/project/$ref/functions/$functionSlug/code': typeof ProjectRefFunctionsFunctionSlugCodeRoute
   '/project/$ref/functions/$functionSlug/details': typeof ProjectRefFunctionsFunctionSlugDetailsRoute
@@ -2578,6 +2612,7 @@ export interface FileRoutesByTo {
   '/project/$ref/database/publications': typeof ProjectRefDatabasePublicationsIndexRoute
   '/project/$ref/database/tables': typeof ProjectRefDatabaseTablesIndexRoute
   '/project/$ref/database/triggers': typeof ProjectRefDatabaseTriggersIndexRoute
+  '/project/$ref/explorer/logs': typeof ProjectRefExplorerLogsIndexRoute
   '/project/$ref/functions/$functionSlug': typeof ProjectRefFunctionsFunctionSlugIndexRoute
   '/project/$ref/integrations/$id': typeof ProjectRefIntegrationsIdIndexRoute
   '/project/$ref/logs/explorer': typeof ProjectRefLogsExplorerIndexRoute
@@ -2671,6 +2706,7 @@ export interface FileRoutesById {
   '/api/get-ip-address': typeof ApiGetIpAddressRoute
   '/api/get-s3-keys': typeof ApiGetS3KeysRoute
   '/api/get-utc-time': typeof ApiGetUtcTimeRoute
+  '/api/parse-query': typeof ApiParseQueryRoute
   '/api/scoped-access-token-permissions': typeof ApiScopedAccessTokenPermissionsRoute
   '/api/status-page': typeof ApiStatusPageRoute
   '/integrations/vercel': typeof IntegrationsVercelRouteWithChildren
@@ -2776,6 +2812,7 @@ export interface FileRoutesById {
   '/project/$ref/database/types': typeof ProjectRefDatabaseTypesRoute
   '/project/$ref/editor/$id': typeof ProjectRefEditorIdRoute
   '/project/$ref/editor/new': typeof ProjectRefEditorNewRoute
+  '/project/$ref/explorer/schema': typeof ProjectRefExplorerSchemaRoute
   '/project/$ref/functions/$functionSlug': typeof ProjectRefFunctionsFunctionSlugRouteWithChildren
   '/project/$ref/functions/new': typeof ProjectRefFunctionsNewRoute
   '/project/$ref/functions/secrets': typeof ProjectRefFunctionsSecretsRoute
@@ -2869,6 +2906,7 @@ export interface FileRoutesById {
   '/project/$ref/database/triggers/event': typeof ProjectRefDatabaseTriggersEventRoute
   '/project/$ref/explorer/chat/$id': typeof ProjectRefExplorerChatIdRoute
   '/project/$ref/explorer/notebook/$id': typeof ProjectRefExplorerNotebookIdRoute
+  '/project/$ref/explorer/page/$id': typeof ProjectRefExplorerPageIdRoute
   '/project/$ref/explorer/query/$id': typeof ProjectRefExplorerQueryIdRoute
   '/project/$ref/functions/$functionSlug/code': typeof ProjectRefFunctionsFunctionSlugCodeRoute
   '/project/$ref/functions/$functionSlug/details': typeof ProjectRefFunctionsFunctionSlugDetailsRoute
@@ -2889,6 +2927,7 @@ export interface FileRoutesById {
   '/project/$ref/database/publications/': typeof ProjectRefDatabasePublicationsIndexRoute
   '/project/$ref/database/tables/': typeof ProjectRefDatabaseTablesIndexRoute
   '/project/$ref/database/triggers/': typeof ProjectRefDatabaseTriggersIndexRoute
+  '/project/$ref/explorer/logs/': typeof ProjectRefExplorerLogsIndexRoute
   '/project/$ref/functions/$functionSlug/': typeof ProjectRefFunctionsFunctionSlugIndexRoute
   '/project/$ref/integrations/$id/': typeof ProjectRefIntegrationsIdIndexRoute
   '/project/$ref/logs/explorer/': typeof ProjectRefLogsExplorerIndexRoute
@@ -2981,6 +3020,7 @@ export interface FileRouteTypes {
     | '/api/get-ip-address'
     | '/api/get-s3-keys'
     | '/api/get-utc-time'
+    | '/api/parse-query'
     | '/api/scoped-access-token-permissions'
     | '/api/status-page'
     | '/integrations/vercel'
@@ -3086,6 +3126,7 @@ export interface FileRouteTypes {
     | '/project/$ref/database/types'
     | '/project/$ref/editor/$id'
     | '/project/$ref/editor/new'
+    | '/project/$ref/explorer/schema'
     | '/project/$ref/functions/$functionSlug'
     | '/project/$ref/functions/new'
     | '/project/$ref/functions/secrets'
@@ -3179,6 +3220,7 @@ export interface FileRouteTypes {
     | '/project/$ref/database/triggers/event'
     | '/project/$ref/explorer/chat/$id'
     | '/project/$ref/explorer/notebook/$id'
+    | '/project/$ref/explorer/page/$id'
     | '/project/$ref/explorer/query/$id'
     | '/project/$ref/functions/$functionSlug/code'
     | '/project/$ref/functions/$functionSlug/details'
@@ -3199,6 +3241,7 @@ export interface FileRouteTypes {
     | '/project/$ref/database/publications/'
     | '/project/$ref/database/tables/'
     | '/project/$ref/database/triggers/'
+    | '/project/$ref/explorer/logs/'
     | '/project/$ref/functions/$functionSlug/'
     | '/project/$ref/integrations/$id/'
     | '/project/$ref/logs/explorer/'
@@ -3288,6 +3331,7 @@ export interface FileRouteTypes {
     | '/api/get-ip-address'
     | '/api/get-s3-keys'
     | '/api/get-utc-time'
+    | '/api/parse-query'
     | '/api/scoped-access-token-permissions'
     | '/api/status-page'
     | '/integrations/vercel'
@@ -3380,6 +3424,7 @@ export interface FileRouteTypes {
     | '/project/$ref/database/types'
     | '/project/$ref/editor/$id'
     | '/project/$ref/editor/new'
+    | '/project/$ref/explorer/schema'
     | '/project/$ref/functions/new'
     | '/project/$ref/functions/secrets'
     | '/project/$ref/issues/$id'
@@ -3471,6 +3516,7 @@ export interface FileRouteTypes {
     | '/project/$ref/database/triggers/event'
     | '/project/$ref/explorer/chat/$id'
     | '/project/$ref/explorer/notebook/$id'
+    | '/project/$ref/explorer/page/$id'
     | '/project/$ref/explorer/query/$id'
     | '/project/$ref/functions/$functionSlug/code'
     | '/project/$ref/functions/$functionSlug/details'
@@ -3491,6 +3537,7 @@ export interface FileRouteTypes {
     | '/project/$ref/database/publications'
     | '/project/$ref/database/tables'
     | '/project/$ref/database/triggers'
+    | '/project/$ref/explorer/logs'
     | '/project/$ref/functions/$functionSlug'
     | '/project/$ref/integrations/$id'
     | '/project/$ref/logs/explorer'
@@ -3583,6 +3630,7 @@ export interface FileRouteTypes {
     | '/api/get-ip-address'
     | '/api/get-s3-keys'
     | '/api/get-utc-time'
+    | '/api/parse-query'
     | '/api/scoped-access-token-permissions'
     | '/api/status-page'
     | '/integrations/vercel'
@@ -3688,6 +3736,7 @@ export interface FileRouteTypes {
     | '/project/$ref/database/types'
     | '/project/$ref/editor/$id'
     | '/project/$ref/editor/new'
+    | '/project/$ref/explorer/schema'
     | '/project/$ref/functions/$functionSlug'
     | '/project/$ref/functions/new'
     | '/project/$ref/functions/secrets'
@@ -3781,6 +3830,7 @@ export interface FileRouteTypes {
     | '/project/$ref/database/triggers/event'
     | '/project/$ref/explorer/chat/$id'
     | '/project/$ref/explorer/notebook/$id'
+    | '/project/$ref/explorer/page/$id'
     | '/project/$ref/explorer/query/$id'
     | '/project/$ref/functions/$functionSlug/code'
     | '/project/$ref/functions/$functionSlug/details'
@@ -3801,6 +3851,7 @@ export interface FileRouteTypes {
     | '/project/$ref/database/publications/'
     | '/project/$ref/database/tables/'
     | '/project/$ref/database/triggers/'
+    | '/project/$ref/explorer/logs/'
     | '/project/$ref/functions/$functionSlug/'
     | '/project/$ref/integrations/$id/'
     | '/project/$ref/logs/explorer/'
@@ -3882,6 +3933,7 @@ export interface RootRouteChildren {
   ApiGetIpAddressRoute: typeof ApiGetIpAddressRoute
   ApiGetS3KeysRoute: typeof ApiGetS3KeysRoute
   ApiGetUtcTimeRoute: typeof ApiGetUtcTimeRoute
+  ApiParseQueryRoute: typeof ApiParseQueryRoute
   ApiScopedAccessTokenPermissionsRoute: typeof ApiScopedAccessTokenPermissionsRoute
   ApiStatusPageRoute: typeof ApiStatusPageRoute
   IntegrationsVercelRoute: typeof IntegrationsVercelRouteWithChildren
@@ -4202,6 +4254,13 @@ declare module '@tanstack/react-router' {
       path: '/api/get-utc-time'
       fullPath: '/api/get-utc-time'
       preLoaderRoute: typeof ApiGetUtcTimeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/parse-query': {
+      id: '/api/parse-query'
+      path: '/api/parse-query'
+      fullPath: '/api/parse-query'
+      preLoaderRoute: typeof ApiParseQueryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/scoped-access-token-permissions': {
@@ -5009,6 +5068,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectRefExplorerIndexRouteImport
       parentRoute: typeof ProjectRefExplorerRoute
     }
+    '/project/$ref/explorer/schema': {
+      id: '/project/$ref/explorer/schema'
+      path: '/schema'
+      fullPath: '/project/$ref/explorer/schema'
+      preLoaderRoute: typeof ProjectRefExplorerSchemaRouteImport
+      parentRoute: typeof ProjectRefExplorerRoute
+    }
     '/project/$ref/functions/': {
       id: '/project/$ref/functions/'
       path: '/'
@@ -5639,11 +5705,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectRefExplorerChatIdRouteImport
       parentRoute: typeof ProjectRefExplorerRoute
     }
+    '/project/$ref/explorer/logs/': {
+      id: '/project/$ref/explorer/logs/'
+      path: '/logs'
+      fullPath: '/project/$ref/explorer/logs/'
+      preLoaderRoute: typeof ProjectRefExplorerLogsIndexRouteImport
+      parentRoute: typeof ProjectRefExplorerRoute
+    }
     '/project/$ref/explorer/notebook/$id': {
       id: '/project/$ref/explorer/notebook/$id'
       path: '/notebook/$id'
       fullPath: '/project/$ref/explorer/notebook/$id'
       preLoaderRoute: typeof ProjectRefExplorerNotebookIdRouteImport
+      parentRoute: typeof ProjectRefExplorerRoute
+    }
+    '/project/$ref/explorer/page/$id': {
+      id: '/project/$ref/explorer/page/$id'
+      path: '/page/$id'
+      fullPath: '/project/$ref/explorer/page/$id'
+      preLoaderRoute: typeof ProjectRefExplorerPageIdRouteImport
       parentRoute: typeof ProjectRefExplorerRoute
     }
     '/project/$ref/explorer/query/$id': {
@@ -6481,17 +6561,23 @@ const ProjectRefEditorRouteWithChildren =
   ProjectRefEditorRoute._addFileChildren(ProjectRefEditorRouteChildren)
 
 interface ProjectRefExplorerRouteChildren {
+  ProjectRefExplorerSchemaRoute: typeof ProjectRefExplorerSchemaRoute
   ProjectRefExplorerIndexRoute: typeof ProjectRefExplorerIndexRoute
   ProjectRefExplorerChatIdRoute: typeof ProjectRefExplorerChatIdRoute
   ProjectRefExplorerNotebookIdRoute: typeof ProjectRefExplorerNotebookIdRoute
+  ProjectRefExplorerPageIdRoute: typeof ProjectRefExplorerPageIdRoute
   ProjectRefExplorerQueryIdRoute: typeof ProjectRefExplorerQueryIdRoute
+  ProjectRefExplorerLogsIndexRoute: typeof ProjectRefExplorerLogsIndexRoute
 }
 
 const ProjectRefExplorerRouteChildren: ProjectRefExplorerRouteChildren = {
+  ProjectRefExplorerSchemaRoute: ProjectRefExplorerSchemaRoute,
   ProjectRefExplorerIndexRoute: ProjectRefExplorerIndexRoute,
   ProjectRefExplorerChatIdRoute: ProjectRefExplorerChatIdRoute,
   ProjectRefExplorerNotebookIdRoute: ProjectRefExplorerNotebookIdRoute,
+  ProjectRefExplorerPageIdRoute: ProjectRefExplorerPageIdRoute,
   ProjectRefExplorerQueryIdRoute: ProjectRefExplorerQueryIdRoute,
+  ProjectRefExplorerLogsIndexRoute: ProjectRefExplorerLogsIndexRoute,
 }
 
 const ProjectRefExplorerRouteWithChildren =
@@ -6904,6 +6990,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiGetIpAddressRoute: ApiGetIpAddressRoute,
   ApiGetS3KeysRoute: ApiGetS3KeysRoute,
   ApiGetUtcTimeRoute: ApiGetUtcTimeRoute,
+  ApiParseQueryRoute: ApiParseQueryRoute,
   ApiScopedAccessTokenPermissionsRoute: ApiScopedAccessTokenPermissionsRoute,
   ApiStatusPageRoute: ApiStatusPageRoute,
   IntegrationsVercelRoute: IntegrationsVercelRouteWithChildren,

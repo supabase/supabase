@@ -132,6 +132,23 @@ describe('useTableEditorTabsCleanUp', () => {
     return renderHook(() => useTableEditorTabsCleanUp(), { wrapper }).result.current
   }
 
+  it('preserves schema visualizer tabs and recents while removing deleted tables', async () => {
+    const store = createTabsState('default')
+    store.addTab({
+      id: 'schema-public',
+      type: 'schema',
+      metadata: { schema: 'public' },
+      isPreview: false,
+    })
+    store.addTab(tableTab(1, 'dropped'))
+
+    const cleanup = renderTableCleanup(store)
+    await act(() => cleanup({ schemas: ['public'], entities: [] }))
+
+    expect(store.openTabs).toEqual(['schema-public'])
+    expect(store.recentItems.map((item) => item.id)).toEqual(['schema-public'])
+  })
+
   it('keeps tabs missing from the list when the entity still exists', async () => {
     const store = createTabsState('default')
     store.addTab(tableTab(1, 'plain'))

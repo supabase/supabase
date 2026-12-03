@@ -1,28 +1,40 @@
 import { PlusIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import { EXPLORER_SECTIONS, type ExplorerResourceType } from './ExplorerLayout.constants'
+import {
+  EXPLORER_SECTIONS,
+  type ExplorerNavLevel,
+  type ExplorerResourceType,
+} from './ExplorerLayout.constants'
 import { useCreateChat, useCreateNotebook } from '@/components/interfaces/Explorer/hooks'
 import { SidebarBreadcrumb } from '@/components/layouts/Navigation/SidebarBreadcrumb'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 
+const ROOT_LABEL = 'Explorer'
+
 export const ExplorerNavHeader = ({
-  section,
+  level,
   onBack,
   rootAction,
 }: {
-  section: ExplorerResourceType | undefined
+  /** The open section, or `undefined` at the root. */
+  level: ExplorerNavLevel | undefined
   onBack: () => void
   rootAction?: ReactNode
 }) => {
-  const label = EXPLORER_SECTIONS.find((entry) => entry.type === section)?.label ?? 'Explorer'
+  const label = EXPLORER_SECTIONS.find((section) => section.level === level)?.label ?? ROOT_LABEL
+  let action = rootAction
+  if (level !== undefined) {
+    action =
+      level === 'notebook' || level === 'chat' ? <ExplorerResourceAction type={level} /> : undefined
+  }
 
   return (
     <SidebarBreadcrumb
       aria-label="Explorer navigation"
       label={label}
-      parent={section ? { label: 'Explorer', onClick: onBack } : undefined}
-      action={section ? <ExplorerResourceAction type={section} /> : rootAction}
+      parent={level !== undefined ? { label: ROOT_LABEL, onClick: onBack } : undefined}
+      action={action}
     />
   )
 }

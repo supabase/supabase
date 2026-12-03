@@ -1,8 +1,14 @@
 import { useMonaco } from '@monaco-editor/react'
-import { acceptUntrustedSql, untrustedSql, type UntrustedSqlFragment } from '@supabase/pg-meta'
-import { useQuery } from '@tanstack/react-query'
+import {
+  acceptUntrustedSql,
+  untrustedSql,
+  type SafeSqlFragment,
+  type UntrustedSqlFragment,
+} from '@supabase/pg-meta'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useFlag } from 'common'
 import type { ExplorerQueryLocation } from 'common/telemetry-constants'
+import { cloneDeep } from 'lodash'
 import { CodeSquareIcon, EyeIcon, EyeOffIcon } from 'lucide-react'
 import type { editor as monacoEditor, Selection } from 'monaco-editor'
 import {
@@ -34,6 +40,12 @@ import { type QueryDisplay, type QueryResult } from '../types'
 import { DisplaySettingsButton } from './DisplaySettingsButton'
 import { QueryResultFooter } from './QueryResultFooter'
 import { QueryResultRenderer } from './QueryResultRenderer'
+import {
+  QueryResultsDetailsToggle,
+  QueryResultsPrimaryActions,
+  QueryResultsWorkspace,
+  useQueryResultsWorkspace,
+} from './QueryResultsWorkspace'
 import { QueryRunButton } from './QueryRunButton'
 import { QuerySourceMenu } from './QuerySourceMenu'
 import { useQueryEditorAi } from './useQueryEditorAi'
@@ -70,11 +82,14 @@ import {
 } from '@/data/query-sources/query-source-registry'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { useExecuteSqlMutation } from '@/data/sql/execute-sql-mutation'
+import { parsedQueryQueryOptions } from '@/data/sql/parsed-query-query'
 import { applyAutoLimit } from '@/data/sql/utils'
+import { useDebouncedValue } from '@/hooks/misc/useDebouncedValue'
 import { useLatest } from '@/hooks/misc/useLatest'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useGrant } from '@/lib/grants'
 import { detectOS } from '@/lib/helpers'
+import { getQueryLabel } from '@/lib/query-relations'
 import { wrapWithRoleImpersonation } from '@/lib/role-impersonation'
 import { useTrack } from '@/lib/telemetry/track'
 import {
@@ -192,6 +207,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
   const sql = query.uncheckedSql
   const sqlRef = useLatest<string>(sql)
   const onSqlCommitRef = useLatest(onSqlCommit)
+  const resultRef = useLatest(result)
 
   const isOtelLogsEnabled = useFlag('otelLegacyLogs')
   const { data: project, isPending: isLoadingProject } = useSelectedProjectQuery()
@@ -246,7 +262,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
     )
   )
 
-  const { mutateAsync: executeSql, isPending: isExecutingSql } = useExecuteSqlMutation({
+  const { mutateAsync: runSql, isPending: isExecutingSql } = useExecuteSqlMutation({
     onError: () => {},
   })
 
@@ -258,6 +274,74 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
     databaseIdentifier !== undefined && databaseIdentifier !== project?.ref && isLoadingDatabases
   const isExecuting = isExecutingSql || isExecutingLogs || isExternallyExecuting
   const isBusy = isLoadingProject || isResolvingDatabase || isExecuting
+
+  // The sidebar describes database objects and reviews result edits, and needs the width a
+  // full tab gives it.
+  const workspace = useQueryResultsWorkspace({
+    result,
+    onResultChange,
+    isEditingEnabled: !isReadOnly && !isRunDisabled && !isBusy,
+    roleImpersonationState: roleImpersonationState
+      ? { role: roleImpersonationState.role, claims: roleImpersonationState.claims }
+      : undefined,
+    hasSidebar: variant === 'viewport' && query._tag === 'database',
+  })
+
+  /** Runs SQL a run gesture in `handleRunQuery` has promoted past the untrusted boundary. */
+  const executeDatabaseSql = async (
+    executableSql: SafeSqlFragment,
+    querySnapshot: { sql: string; source: 'database' | 'logs' },
+    onSettled?: (failureReason?: 'connection_unavailable' | 'execution_error') => void
+  ) => {
+    if (!project) return
+
+    const editingContext = {
+      projectRef: project.ref,
+      databaseIdentifier,
+      roleImpersonationState: roleImpersonationState
+        ? cloneDeep({ role: roleImpersonationState.role, claims: roleImpersonationState.claims })
+        : undefined,
+    }
+    const limitedSql = applyAutoLimit(executableSql, rowLimit)
+    // Edits name their rows by primary key, so they still apply to a refined re-run.
+    const pendingEdits = resultRef.current?.pendingEdits
+
+    if (!isValidConnString(connectionString)) {
+      onSettled?.('connection_unavailable')
+      onResultChange({
+        error: { message: 'Unable to run query: Connection string is missing' },
+        ...querySnapshot,
+        pendingEdits,
+      })
+      return
+    }
+
+    await runSql({
+      projectRef: project.ref,
+      connectionString,
+      sql: wrapWithRoleImpersonation(limitedSql.sql, roleImpersonationState),
+      sqlOrigin: 'user',
+      autoLimit: limitedSql.appendAutoLimit ? rowLimit : undefined,
+      contextualInvalidation: true,
+      isStatementTimeoutDisabled: true,
+      isRoleImpersonationEnabled: isRoleImpersonationEnabled(roleImpersonationState?.role),
+      grant: unguarded.migrating,
+    }).then(
+      (data) => {
+        onSettled?.()
+        onResultChange({
+          rows: data.result,
+          ...querySnapshot,
+          editingContext,
+          pendingEdits,
+        })
+      },
+      (error) => {
+        onSettled?.('execution_error')
+        onResultChange({ error, ...querySnapshot, pendingEdits })
+      }
+    )
+  }
 
   const handleRunQuery = async ({
     rawSql = sql,
@@ -332,37 +416,10 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
       return
     }
 
-    const safeSql = acceptUntrustedSql(untrustedSql(rawSql))
-    const limitedSql = applyAutoLimit(safeSql, rowLimit)
-
-    if (!isValidConnString(connectionString)) {
-      trackRunResult('connection_unavailable')
-      onResultChange({
-        error: { message: 'Unable to run query: Connection string is missing' },
-        ...querySnapshot,
-      })
-      return
-    }
-
-    await executeSql({
-      projectRef: project.ref,
-      connectionString,
-      sql: wrapWithRoleImpersonation(limitedSql.sql, roleImpersonationState),
-      sqlOrigin: 'user',
-      autoLimit: limitedSql.appendAutoLimit ? rowLimit : undefined,
-      contextualInvalidation: true,
-      isStatementTimeoutDisabled: true,
-      isRoleImpersonationEnabled: isRoleImpersonationEnabled(roleImpersonationState?.role),
-      grant: unguarded.migrating,
-    }).then(
-      (data) => {
-        trackRunResult()
-        onResultChange({ rows: data.result, ...querySnapshot })
-      },
-      (error) => {
-        trackRunResult('execution_error')
-        onResultChange({ error, ...querySnapshot })
-      }
+    await executeDatabaseSql(
+      acceptUntrustedSql(untrustedSql(rawSql)),
+      querySnapshot,
+      trackRunResult
     )
   }
 
@@ -420,6 +477,15 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
   const Shell = variant === 'viewport' ? ExplorerQueryViewport : ExplorerQuery
   const isResizableSplit = variant === 'viewport' && showQuery
 
+  // A full tab is titled for what its query does, read from the editor once typing pauses.
+  const labelSql = useDebouncedValue(sql, 500).trim()
+  const canLabelQuery = variant === 'viewport' && query._tag === 'database' && labelSql.length > 0
+  const { data: parsedQuery } = useQuery({
+    ...parsedQueryQueryOptions({ sql: canLabelQuery ? labelSql : undefined }),
+    placeholderData: keepPreviousData,
+  })
+  const queryLabel = canLabelQuery && parsedQuery ? getQueryLabel(parsedQuery) : undefined
+
   const handlePrettify = async () => {
     if (pendingProposalRef.current) return
 
@@ -454,6 +520,8 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
         sql={result?.sql}
         source={result?.source}
         onDebug={onDebug}
+        editing={workspace.editing}
+        rowSelection={workspace.rowSelection}
       />
     </ExplorerQueryResults>
   )
@@ -586,6 +654,27 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
     </>
   ) : null
 
+  const queryBody = (
+    <>
+      {isResizableSplit ? (
+        <ResizablePanelGroup orientation="vertical" className="relative h-0 min-h-0 flex-1">
+          <ResizablePanel defaultSize="40" maxSize="70">
+            <div className="flex h-full min-h-0 flex-col overflow-hidden">{querySql}</div>
+          </ResizablePanel>
+          <ResizableHandle withHandle />
+          <ResizablePanel defaultSize="60" maxSize="70">
+            <div className="flex h-full min-h-0 flex-col overflow-hidden">{queryResults}</div>
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      ) : (
+        <>
+          {querySql}
+          {queryResults}
+        </>
+      )}
+    </>
+  )
+
   return (
     <>
       <Shell className={className}>
@@ -593,11 +682,14 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
           <ExplorerToolbarIcon>
             <CodeSquareIcon size={16} strokeWidth={2} />
           </ExplorerToolbarIcon>
-          {variant === 'viewport' ? (
-            <ExplorerToolbarTitle className="text-muted text-xs italic">
-              Run SQL
+          {variant === 'viewport' && (
+            <ExplorerToolbarTitle
+              className={cn('text-xs', queryLabel ? 'text-foreground-light' : 'text-muted italic')}
+            >
+              {queryLabel ?? 'Run SQL'}
             </ExplorerToolbarTitle>
-          ) : (
+          )}
+          {variant !== 'viewport' && (
             <ExplorerToolbarTitle onSaveTitle={onTitleChange}>{title}</ExplorerToolbarTitle>
           )}
           <ExplorerToolbarActions>
@@ -632,12 +724,20 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
                   <EyeIcon size={16} strokeWidth={2} />
                 )
               }
+              aria-label={showQuery ? 'Hide query' : 'Show query'}
               disabled={pendingProposal !== null}
               tooltip={showQuery ? 'Hide query' : 'Show query'}
               onClick={() => onShowQueryChange(!showQuery)}
             />
 
+            <QueryResultsDetailsToggle workspace={workspace} />
+
             {toolbarActions}
+
+            <QueryResultsPrimaryActions
+              workspace={workspace}
+              canAddRow={!isReadOnly && !isRunDisabled && !pendingProposal}
+            />
 
             {!isRunDisabled && (
               <QueryRunButton
@@ -655,29 +755,21 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
           </ExplorerToolbarActions>
         </ExplorerToolbar>
 
-        {isResizableSplit ? (
-          <ResizablePanelGroup orientation="vertical" className="relative h-0 min-h-0 flex-1">
-            <ResizablePanel defaultSize="40" maxSize="70">
-              <div className="flex h-full min-h-0 flex-col overflow-hidden">{querySql}</div>
-            </ResizablePanel>
-            <ResizableHandle withHandle />
-            <ResizablePanel defaultSize="60" maxSize="70">
-              <div className="flex h-full min-h-0 flex-col overflow-hidden">{queryResults}</div>
-            </ResizablePanel>
-          </ResizablePanelGroup>
-        ) : (
-          <>
-            {querySql}
-            {queryResults}
-          </>
-        )}
-
-        <QueryResultFooter
-          results={result?.rows}
-          count={resultsRowCount}
-          rowLimit={rowLimit}
-          fileName={title}
-        />
+        <QueryResultsWorkspace
+          workspace={workspace}
+          detailsSql={result?.source === 'database' ? result.sql : undefined}
+          isShortcutEnabled={variant === 'viewport'}
+          footer={
+            <QueryResultFooter
+              results={result?.rows}
+              count={resultsRowCount}
+              rowLimit={rowLimit}
+              fileName={title}
+            />
+          }
+        >
+          {queryBody}
+        </QueryResultsWorkspace>
       </Shell>
 
       {query._tag === 'database' && (

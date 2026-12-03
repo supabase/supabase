@@ -18,7 +18,14 @@ const MAX_ROWS = 10
 const USER_LOGS_WINDOW_MS = 24 * 60 * 60 * 1000
 const COLUMN_PREFERENCES_KEY = 'auth-user'
 
-export function UserRecentLogs({ userId }: { userId: string }) {
+export function UserRecentLogs({
+  userId,
+  logsPathname,
+}: {
+  userId: string
+  /** Where the user's logs open, such as Explorer's Logs tab. Defaults to the Logs page. */
+  logsPathname?: string
+}) {
   const navigate = useNavigate()
   const { ref: projectRef } = useParams()
   const [[start, end]] = useState<[Date, Date]>(() => {
@@ -39,6 +46,7 @@ export function UserRecentLogs({ userId }: { userId: string }) {
     const logMs = log ? getRowTimestampMs(log) : null
     return buildUnifiedLogsUrl({
       projectRef: projectRef ?? '',
+      pathname: logsPathname,
       user: userId,
       start,
       end: logMs ? new Date(logMs + 1000) : end,

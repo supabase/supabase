@@ -1,9 +1,8 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'common'
-import { FilterIcon, PlusIcon } from 'lucide-react'
+import { PlusIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Button, Checkbox, Label, Popover, PopoverContent, PopoverTrigger } from 'ui'
 import {
   InnerSideBarEmptyPanel,
   InnerSideBarFilters,
@@ -29,6 +28,7 @@ import {
 } from '@/components/layouts/ExplorerLayout/ExplorerLayout.constants'
 import { EditorMenuListSkeleton } from '@/components/layouts/TableEditorLayout/EditorMenuListSkeleton'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { ALL_ENTITY_TYPES, EntityTypeFilter } from '@/components/ui/EntityTypeFilter'
 import { InfiniteListDefault, LoaderForIconMenuItems } from '@/components/ui/InfiniteList'
 import { SchemaSelector } from '@/components/ui/SchemaSelector'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
@@ -67,7 +67,7 @@ export const TableEditorMenu = () => {
   const searchTrackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [isSchemaDropdownOpen, setIsSchemaDropdownOpen] = useState(false)
   const [tableToExport, setTableToExport] = useState<SupaTable>()
-  const [visibleTypes, setVisibleTypes] = useState<string[]>(Object.values(ENTITY_TYPE))
+  const [visibleTypes, setVisibleTypes] = useState<ENTITY_TYPE[]>(ALL_ENTITY_TYPES)
   const [sort, setSort] = useLocalStorage<Sort>('table-editor-sort', 'alphabetical')
   const [partitionParentId, setPartitionParentId] = useState<number>()
 
@@ -201,7 +201,7 @@ export const TableEditorMenu = () => {
     }
   }
 
-  const handleVisibleTypesChange = (nextVisibleTypes: string[]) => {
+  const handleVisibleTypesChange = (nextVisibleTypes: ENTITY_TYPE[]) => {
     const isUnchanged =
       nextVisibleTypes.length === visibleTypes.length &&
       nextVisibleTypes.every((type) => visibleTypes.includes(type))
@@ -254,8 +254,6 @@ export const TableEditorMenu = () => {
   )
 
   const slideOffset = partitionParentId === undefined ? -LEVEL_OFFSET : LEVEL_OFFSET
-
-  const hasFiltersApplied = visibleTypes.length !== 5
 
   // Sync the partition view to each newly selected table: a partition shows its parent's list,
   // anything else shows the main list (unless it is the table whose partitions are open)
@@ -395,62 +393,15 @@ export const TableEditorMenu = () => {
                       </InnerSideBarFilterSortDropdown>
                     </InnerSideBarFilterSearchInput>
 
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <ButtonTooltip
-                          className="h-[32px] md:h-[28px] px-1.5"
-                          variant={hasFiltersApplied ? 'default' : 'dashed'}
-                          icon={<FilterIcon />}
-                          aria-label="Filter"
-                          tooltip={{ content: { side: 'bottom', text: 'Filter' } }}
-                        />
-                      </PopoverTrigger>
-                      <PopoverContent className="p-0 w-60" side="bottom" align="center">
-                        <div className="px-3 pt-3 pb-2 flex flex-col gap-y-2">
-                          <p className="text-xs">Filter entity types</p>
-                          <div className="flex flex-col">
-                            {Object.entries(ENTITY_TYPE).map(([key, value]) => (
-                              <div
-                                key={key}
-                                className="group flex items-center justify-between py-0.5"
-                              >
-                                <div className="flex items-center gap-x-2">
-                                  <Checkbox
-                                    id={key}
-                                    name={key}
-                                    checked={visibleTypes.includes(value)}
-                                    onCheckedChange={() => {
-                                      if (visibleTypes.includes(value)) {
-                                        handleVisibleTypesChange(
-                                          visibleTypes.filter((y) => y !== value)
-                                        )
-                                      } else {
-                                        handleVisibleTypesChange(visibleTypes.concat([value]))
-                                      }
-                                    }}
-                                  />
-                                  <Label htmlFor={key} className="capitalize text-xs">
-                                    {key.toLowerCase().replace('_', ' ')}
-                                  </Label>
-                                </div>
-                                <Button
-                                  size="tiny"
-                                  onClick={() => handleVisibleTypesChange([value])}
-                                  className="transition opacity-0 group-hover:opacity-100 h-auto px-1 py-0.5"
-                                >
-                                  Select only
-                                </Button>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      </PopoverContent>
-                    </Popover>
+                    <EntityTypeFilter
+                      visibleTypes={visibleTypes}
+                      onVisibleTypesChange={handleVisibleTypesChange}
+                    />
                   </InnerSideBarFilters>
 
                   {visibleTypes.length === 0 && (
                     <TableMenuFilterEmptyState
-                      onResetFilters={() => handleVisibleTypesChange(Object.values(ENTITY_TYPE))}
+                      onResetFilters={() => handleVisibleTypesChange(ALL_ENTITY_TYPES)}
                     />
                   )}
 

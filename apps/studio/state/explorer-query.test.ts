@@ -4,8 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   createExplorerQueryState,
   EXPLORER_QUERY_PERSIST_DELAY,
+  hasDiscardableContent,
   MAX_PERSISTED_EXPLORER_QUERY_DRAFTS,
 } from './explorer-query'
+import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
 
 const createMemoryStorage = () => {
   const values = new Map<string, string>()
@@ -416,5 +418,112 @@ describe('explorer query drafts', () => {
     expect(state.drafts['query-1']).toBeUndefined()
     expect(state.results['query-1']).toBeUndefined()
     expect(storage.getItem(LOCAL_STORAGE_KEYS.EXPLORER_QUERY_DRAFTS('project-a'))).toBeNull()
+  })
+
+  it('persists and restores the entity a draft was opened from', () => {
+    const storage = createMemoryStorage()
+    const firstState = createExplorerQueryState(storage)
+
+    firstState.createDraft({
+      id: 'entity-1',
+      projectRef: 'project-a',
+      name: 'public.users',
+      sql: 'select * from public.users',
+      entity: { schema: 'public', name: 'users', type: ENTITY_TYPE.TABLE },
+    })
+    firstState.updateDraft({ id: 'entity-1', sql: 'select id from public.users' })
+    firstState.flushPendingPersistence()
+
+    const secondState = createExplorerQueryState(storage)
+    secondState.restoreDraft({ id: 'entity-1', projectRef: 'project-a' })
+
+    expect(secondState.drafts['entity-1']).toMatchObject({
+      uncheckedSql: 'select id from public.users',
+      entity: { schema: 'public', name: 'users', type: ENTITY_TYPE.TABLE },
+    })
+  })
+
+  it('drops a malformed persisted entity rather than failing to restore the draft', () => {
+    const storage = createMemoryStorage()
+    storage.setItem(
+      LOCAL_STORAGE_KEYS.EXPLORER_QUERY_DRAFTS('project-a'),
+      JSON.stringify({
+        'entity-1': {
+          name: 'public.users',
+          sql: 'select * from public.users',
+          updatedAt: 1,
+          entity: { schema: 'public' },
+        },
+      })
+    )
+
+    const state = createExplorerQueryState(storage)
+
+    expect(state.restoreDraft({ id: 'entity-1', projectRef: 'project-a' })).toBe(true)
+    expect(state.drafts['entity-1']).toMatchObject({ entity: undefined })
+  })
+})
+
+describe('hasDiscardableContent', () => {
+  const entity = { schema: 'public', name: 'users', type: ENTITY_TYPE.TABLE }
+
+  const draftWith = ({ sql, withEntity }: { sql: string; withEntity: boolean }) => {
+    const state = createExplorerQueryState(createMemoryStorage())
+    state.createDraft({
+      id: 'draft',
+      projectRef: 'project-a',
+      sql,
+      entity: withEntity ? entity : undefined,
+    })
+    return state.drafts['draft']!
+  }
+
+  it('treats an empty draft as nothing to discard', () => {
+    expect(hasDiscardableContent(draftWith({ sql: '  ', withEntity: false }))).toBe(false)
+  })
+
+  it('treats any ad-hoc query with content as discardable', () => {
+    expect(hasDiscardableContent(draftWith({ sql: 'select 1', withEntity: false }))).toBe(true)
+  })
+
+  it('treats an unedited entity draft as reproducible, so closing it needs no prompt', () => {
+    expect(
+      hasDiscardableContent(draftWith({ sql: 'select * from public.users', withEntity: true }))
+    ).toBe(false)
+  })
+
+  it('treats any table tab as reproducible, since reopening the table rebuilds it', () => {
+    expect(
+      hasDiscardableContent(draftWith({ sql: 'select id from public.users', withEntity: true }))
+    ).toBe(false)
+  })
+})
+
+describe('setTableView', () => {
+  const entity = { schema: 'public', name: 'users', type: ENTITY_TYPE.TABLE }
+  const tableView = {
+    filters: [{ column: 'email', operator: '=' as const, value: 'ada@example.com' }],
+    sorts: [{ table: 'users', column: 'created_at', ascending: false }],
+  }
+
+  it("keeps a table tab's filters and sorts across a reload", () => {
+    const storage = createMemoryStorage()
+    const firstState = createExplorerQueryState(storage)
+    firstState.createDraft({ id: 'table-1', projectRef: 'project-a', entity })
+    firstState.setTableView({ id: 'table-1', tableView })
+
+    const secondState = createExplorerQueryState(storage)
+    secondState.restoreDraft({ id: 'table-1', projectRef: 'project-a' })
+
+    expect(secondState.drafts['table-1']).toMatchObject({ tableView })
+  })
+
+  it('leaves an ad-hoc query alone, since only a table has filters and sorts', () => {
+    const state = createExplorerQueryState(createMemoryStorage())
+    state.createDraft({ id: 'query-1', projectRef: 'project-a', sql: 'select 1' })
+
+    state.setTableView({ id: 'query-1', tableView })
+
+    expect(state.drafts['query-1']).toMatchObject({ tableView: undefined })
   })
 })

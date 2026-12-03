@@ -144,6 +144,16 @@ describe('groupMessageParts', () => {
     ])
   })
 
+  it('keeps a generated page out of tool groups so it stays visible in the conversation', () => {
+    const parts = [reasoning(), tool('render_page'), reasoning()]
+
+    expect(groupMessageParts(parts)).toEqual([
+      { type: 'tool-group', parts: [parts[0]], groupIndex: 0 },
+      { type: 'part', part: parts[1], partIndex: 1 },
+      { type: 'tool-group', parts: [parts[2]], groupIndex: 1 },
+    ])
+  })
+
   it('drops parts that render nothing so they do not split a group', () => {
     const [first, second, third] = [reasoning(), tool('search_docs'), reasoning()]
     const parts = [

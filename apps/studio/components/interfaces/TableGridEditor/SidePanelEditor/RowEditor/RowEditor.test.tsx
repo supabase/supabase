@@ -224,7 +224,7 @@ describe('RowEditor', () => {
       expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
 
       // Submitting the form another way (e.g. pressing Enter) must not save a blank either
-      fireEvent.submit(document.getElementById('row-editor-panel')!)
+      fireEvent.submit(document.querySelector('form')!)
       expect(saveChanges).not.toHaveBeenCalled()
 
       release()

@@ -1,6 +1,8 @@
 import {
   EyeIcon,
-  GitBranchIcon,
+  LayoutDashboardIcon,
+  ListIcon,
+  MapIcon,
   MessageSquareIcon,
   NotebookTextIcon,
   ScrollTextIcon,
@@ -46,25 +48,44 @@ interface EntityTypeIconProps {
     | 'notebook'
     | 'query'
     | 'chat'
+    | 'generated-page'
+    | 'logs'
     | 'explorer-home'
   size?: number
   strokeWidth?: number
   isActive?: boolean
   sqlSource?: SqlSnippetSource
+  /** For a `query`, the database object it was opened from, if any. */
+  entityType?: ENTITY_TYPE
   isPartition?: boolean
   className?: string
 }
 
 export const EntityTypeIcon = ({
-  type: entityType,
+  type: rawType,
   size = 15,
   strokeWidth = 1.5,
   isActive,
   sqlSource,
+  entityType,
   isPartition = false,
   className,
 }: EntityTypeIconProps) => {
-  const type = isPartition ? ENTITY_TYPE.PARTITIONED_TABLE : entityType
+  // A query opened from a database object reads as that object, not as a generic query.
+  if (rawType === 'query' && entityType !== undefined) {
+    return (
+      <EntityTypeIcon
+        type={entityType}
+        size={size}
+        strokeWidth={strokeWidth}
+        isActive={isActive}
+        isPartition={isPartition}
+        className={className}
+      />
+    )
+  }
+
+  const type = isPartition ? ENTITY_TYPE.PARTITIONED_TABLE : rawType
 
   if (type === 'sql' && sqlSource === 'logs') {
     return (
@@ -113,7 +134,11 @@ export const EntityTypeIcon = ({
   }
 
   if (type === 'schema') {
-    return <GitBranchIcon size={size} strokeWidth={strokeWidth} />
+    return <MapIcon size={size} strokeWidth={strokeWidth} />
+  }
+
+  if (type === 'logs') {
+    return <ListIcon size={size} strokeWidth={strokeWidth} />
   }
 
   if (type === ENTITY_TYPE.VIEW) {
@@ -141,6 +166,10 @@ export const EntityTypeIcon = ({
 
   if (type === 'chat') {
     return <MessageSquareIcon size={size} strokeWidth={strokeWidth} />
+  }
+
+  if (type === 'generated-page') {
+    return <LayoutDashboardIcon size={size} strokeWidth={strokeWidth} />
   }
 
   return (
