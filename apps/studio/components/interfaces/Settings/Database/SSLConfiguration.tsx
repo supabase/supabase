@@ -92,12 +92,12 @@ export const SSLConfiguration = () => {
 
   let switchTooltipMessage: string | undefined
   if (isHighAvailability) {
-    switchTooltipMessage = 'SSL is always enforced on High Availability projects'
+    switchTooltipMessage = 'SSL is always enforced on High Availability projects.'
   } else if (!canUpdateSSLEnforcement) {
     switchTooltipMessage =
-      'You need additional permissions to update SSL enforcement for your project'
+      'You need additional permissions to update SSL enforcement for your project.'
   } else if (!hasAccessToSSLEnforcement) {
-    switchTooltipMessage = 'Your project does not have access to SSL enforcement'
+    switchTooltipMessage = 'Your project does not have access to SSL enforcement.'
   } else if (isTemporaryAccessEnabled) {
     switchTooltipMessage = 'Database token access requires SSL enforcement.'
   }
