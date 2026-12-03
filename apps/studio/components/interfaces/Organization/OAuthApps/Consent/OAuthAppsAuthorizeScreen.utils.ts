@@ -1,8 +1,9 @@
 import { capitalize } from 'lodash'
 
-import { OAuthAppsPreflightValidationData } from '@/data/oauth-apps/oauth-apps-preflight-validation-query'
 import { OAuthScope, OAuthScopeValidationResult } from '@/data/oauth-apps/types'
 import { OrgProject } from '@/data/projects/org-projects-infinite-query'
+
+const DATABASE_TOKEN_ACCESS = 'database_token_access'
 
 export function groupScopesByLevel(scopes: string[]) {
   const read = new Set<string>()
@@ -11,7 +12,7 @@ export function groupScopesByLevel(scopes: string[]) {
 
   for (const scope of scopes) {
     const [permission, level] = scope.split(':')
-    if (level === 'read') {
+    if (level === 'read' || (permission === DATABASE_TOKEN_ACCESS && level === 'write')) {
       read.add(permission)
     }
     if (level === 'write') {
@@ -36,6 +37,7 @@ export function groupScopesByLevel(scopes: string[]) {
 
 export function formatPermissionName(name: string) {
   if (name === 'database') return 'Database management'
+  if (name === DATABASE_TOKEN_ACCESS) return 'Direct database access'
   return name
     .split('_')
     .map((part) => capitalize(part))
@@ -62,7 +64,9 @@ type DiffScopeGroup = {
   removed: DiffScopePermission[]
 }
 
-type ScopePermission = OAuthScope extends `${infer Permission}:${string}` ? Permission : never
+type ScopePermission =
+  | (OAuthScope extends `${infer Permission}:${string}` ? Permission : never)
+  | typeof DATABASE_TOKEN_ACCESS
 type ScopeLevel = OAuthScope extends `${string}:${infer Level}` ? Level : never
 
 export const getDiffBetweenScopes = ({
@@ -119,6 +123,11 @@ export const getPermissionsWithLevel = (scopes: string[]) => {
   for (const scope of scopes) {
     const [permission, level] = extractPermissionAndLevelFromScope(scope)
 
+    if (permission === DATABASE_TOKEN_ACCESS && level === 'write') {
+      scopesWithLevel[permission] = 'read-write'
+      continue
+    }
+
     if (!scopesWithLevel[permission]) {
       scopesWithLevel[permission] = level
     }
@@ -159,19 +168,13 @@ export function getFailedProjects(
 }
 
 export function getPreselectedProjectRefs({
-  existingGrant,
-  projectRef,
+  projectRefs,
   liveProjects,
 }: {
-  existingGrant: OAuthAppsPreflightValidationData['existing_grant']
-  projectRef: string | undefined
-  liveProjects: OrgProject[]
+  projectRefs: string[] | undefined
+  liveProjects: Pick<OrgProject, 'ref'>[]
 }): string[] {
   const liveRefs = new Set(liveProjects.map((project) => project.ref))
-  const candidates = existingGrant?.project_refs?.length
-    ? existingGrant.project_refs
-    : projectRef
-      ? [projectRef]
-      : []
+  const candidates = projectRefs?.length ? projectRefs : []
   return candidates.filter((ref) => liveRefs.has(ref))
 }

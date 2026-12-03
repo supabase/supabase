@@ -38,12 +38,6 @@ export function initSentryTanStackClient(router: AnyRouter) {
   // everything when !IS_PLATFORM regardless.
   Sentry.init(
     buildSentryClientOptions({
-      // The Vite build doesn't run a Sentry bundler plugin, so stack frames
-      // carry no `supabase-studio` applicationKey metadata. Without the
-      // metadata the integration would tag EVERY event third_party_code=true
-      // and beforeSend would drop them all. Leave it off until the Vite build
-      // annotates frames (@sentry/vite-plugin moduleMetadata).
-      includeThirdPartyErrorFilter: false,
       extraIntegrations: [
         Sentry.tanstackRouterBrowserTracingIntegration(router, {
           // Skip the per-asset resource-timing spans. The Vite/Rolldown build

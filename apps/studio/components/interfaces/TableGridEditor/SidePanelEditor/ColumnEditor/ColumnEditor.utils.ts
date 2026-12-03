@@ -174,9 +174,7 @@ export const generateUpdateColumnPayload = (
 
   // Only append the properties which are getting updated
   const name = field.name.trim()
-  const comment = encodeSensitiveComment(field.comment?.trim(), field.isSensitiveData ?? false) as
-    | string
-    | undefined
+  const comment = encodeSensitiveComment(field.comment?.trim(), field.isSensitiveData ?? false)
   const check = trimSafeSqlFragment(field.check) ?? undefined
 
   const payload: Partial<UpdateColumnPayload> = {}
@@ -185,8 +183,8 @@ export const generateUpdateColumnPayload = (
   if (originalColumn.name.trim() !== name) {
     payload.name = name
   }
-  if (originalColumn.comment?.trim() !== comment) {
-    payload.comment = comment
+  if ((originalColumn.comment?.trim() || null) !== comment) {
+    payload.comment = comment as string | undefined
   }
   if (originalColumn.check?.trim() !== check) {
     payload.check = check

@@ -1,10 +1,4 @@
 import { QueryClient } from '@tanstack/react-query'
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterContextProvider,
-} from '@tanstack/react-router'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import type { components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
@@ -14,9 +8,8 @@ import { beforeEach, expect, test, vi } from 'vitest'
 
 import { Destinations } from './Destinations'
 import { replicationKeys } from '@/data/replication/keys'
-import { parseSearch, stringifySearch } from '@/lib/router-search-params'
 import { ReplicationClusterProvider } from '@/state/replication-cluster'
-import { customRender, CustomWrapper } from '@/tests/lib/custom-render'
+import { createTestRouter, customRender, CustomWrapper } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
 
 mockAnimationsApi()
@@ -142,19 +135,12 @@ beforeEach(() => {
 const listPath = '/project/default/database/pipelines'
 const renderList = async (waitForSources = true, clusterId?: string) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const router = createRouter({
-    routeTree: createRootRoute(),
-    history: createMemoryHistory({ initialEntries: [listPath] }),
-    parseSearch,
-    stringifySearch,
-  })
+  const router = createTestRouter(listPath)
   await router.load()
   const view = customRender(<Destinations />, {
     wrapper: ({ children }) => (
-      <CustomWrapper queryClient={queryClient} nuqs={{ hasMemory: true }}>
-        <RouterContextProvider router={router}>
-          <ReplicationClusterProvider clusterId={clusterId}>{children}</ReplicationClusterProvider>
-        </RouterContextProvider>
+      <CustomWrapper queryClient={queryClient} router={router} nuqs={{ hasMemory: true }}>
+        <ReplicationClusterProvider clusterId={clusterId}>{children}</ReplicationClusterProvider>
       </CustomWrapper>
     ),
   })
