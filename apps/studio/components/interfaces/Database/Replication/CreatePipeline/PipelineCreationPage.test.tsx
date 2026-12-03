@@ -314,7 +314,7 @@ it('rechecks cached enablement before allowing direct entry', async () => {
 })
 
 it('shows a lookup error when a cached source cannot be confirmed on entry', async () => {
-  const queryClient = new QueryClient()
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
   queryClient.setQueryData(replicationKeys.sources('default'), {
     sources: [{ id: 42, name: 'default' }],
   })
