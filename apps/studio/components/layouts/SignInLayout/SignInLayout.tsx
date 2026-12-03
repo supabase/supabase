@@ -1,27 +1,30 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { getAccessToken, useFlag } from 'common'
-import { useTheme } from 'next-themes'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
+import { useNavigate } from '@tanstack/react-router'
+import { getAccessToken } from 'common'
 import { PropsWithChildren, useEffect, useState } from 'react'
 import { tweets } from 'shared-data'
 import { cn } from 'ui'
 
+import { useStatusBanner } from '@/components/layouts/AppLayout/useStatusBanner'
 import {
   DestinationLogo,
   InterstitialLayout,
   LogoPair,
   SupabaseLogo,
 } from '@/components/layouts/InterstitialLayout'
+import { DisabledUntilHydrated } from '@/components/ui/DisabledUntilHydrated'
 import { DocsButton } from '@/components/ui/DocsButton'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { IdentityProviderIcon } from '@/components/ui/ProviderIcon'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { useInboundBranding } from '@/hooks/misc/useInboundBranding'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { BASE_PATH, DOCS_URL } from '@/lib/constants'
 import { getProviderDisplay } from '@/lib/external-identity-providers'
 import { auth, buildPathWithParams, getReturnToPath } from '@/lib/gotrue'
+import { navigateToUrl } from '@/lib/navigation'
 
 type Quote = {
   text: string
@@ -41,6 +44,12 @@ type SignInLayoutProps = {
    * ("Sign in" vs "Sign up").
    */
   inboundFlow?: 'sign-in' | 'sign-up'
+  /**
+   * Set only on pages wrapped in `AuthenticationLayout`, which is the only place that actually
+   * mounts the status banner above this layout. Elsewhere there's nothing rendered to reserve
+   * space for, so the nav shouldn't shift down even if an incident is ongoing.
+   */
+  hasStatusBanner?: boolean
 }
 
 const TermsText = () => (
@@ -58,19 +67,19 @@ export const SignInLayout = ({
   showDisclaimer = true,
   logoLinkToMarketingSite = false,
   inboundFlow,
+  hasStatusBanner = false,
   children,
 }: PropsWithChildren<SignInLayoutProps>) => {
-  const router = useRouter()
-  const { resolvedTheme } = useTheme()
+  const navigate = useNavigate()
+  const routePattern = useRoutePattern()
   const queryClient = useQueryClient()
-  const ongoingIncident = useFlag('ongoingIncident')
+  const statusBanner = useStatusBanner({ signedOut: true })
+  const showIncidentBanner = hasStatusBanner && statusBanner.type !== 'hidden'
 
   const { destination, focusProvider } = useInboundBranding(inboundFlow)
   const { dashboardAuthLogoLinkUrl } = useCustomContent(['dashboard_auth:logo_link_url'])
   const marketingSiteUrl = dashboardAuthLogoLinkUrl ?? 'https://supabase.com'
 
-  // Addresses hydration issue with `resolvedTheme` as its undefined during SSR and the first (hydrating) client render
-  const [mounted, setMounted] = useState(false)
   const [quote, setQuote] = useState<Quote | null>(null)
 
   const verb = inboundFlow === 'sign-up' ? 'Sign up' : 'Sign in'
@@ -87,6 +96,8 @@ export const SignInLayout = ({
 
   // This useEffect redirects the user to MFA if they're already halfway signed in
   useEffect(() => {
+    let isUnmounted = false
+
     auth
       .initialize()
       .then(async ({ error }) => {
@@ -103,33 +114,36 @@ export const SignInLayout = ({
             // if there was a problem signing in via the url, don't redirect
             return
           }
+          if (isUnmounted) return
 
           if (data) {
             // we're already where we need to be
-            if (router.pathname === '/sign-in-recovery-code') {
+            if (routePattern === '/sign-in-recovery-code') {
               return
             }
             // we're already where we need to be
-            if (router.pathname === '/sign-in-mfa') {
+            if (routePattern === '/sign-in-mfa') {
               return
             }
             if (data.currentLevel !== data.nextLevel) {
               const redirectTo = buildPathWithParams('/sign-in-mfa')
-              router.replace(redirectTo)
+              void navigateToUrl(navigate, redirectTo, { replace: true })
               return
             }
           }
 
           await queryClient.resetQueries()
-          router.push(getReturnToPath())
+          if (!isUnmounted) void navigateToUrl(navigate, getReturnToPath())
         }
       })
       .catch(() => {}) // catch all errors thrown by auth methods
+
+    return () => {
+      isUnmounted = true
+    }
   }, [])
 
   useEffect(() => {
-    setMounted(true)
-
     // Weighted random selection
     // Calculate total weight (default weight is fallbackWeight for tweets without weight specified)
     const fallbackWeight = 1
@@ -188,7 +202,9 @@ export const SignInLayout = ({
           ) : undefined
         }
       >
-        <div className="px-6 pb-6">{children}</div>
+        <div className="px-6 pb-6">
+          <DisabledUntilHydrated>{children}</DisabledUntilHydrated>
+        </div>
       </InterstitialLayout>
     )
   }
@@ -205,23 +221,24 @@ export const SignInLayout = ({
         <div
           className={cn(
             'absolute top-0 w-full px-8 mx-auto sm:px-6 lg:px-8',
-            ongoingIncident ? 'mt-14' : 'mt-6'
+            showIncidentBanner ? 'mt-14' : 'mt-6'
           )}
         >
           <nav className="relative flex items-center justify-between sm:h-10">
             <div className="flex items-center grow shrink-0 lg:grow-0">
               <div className="flex items-center justify-between w-full md:w-auto">
-                <Link href={logoLinkToMarketingSite ? marketingSiteUrl : '/organizations'}>
+                <DynamicLink href={logoLinkToMarketingSite ? marketingSiteUrl : '/organizations'}>
                   <img
-                    src={
-                      mounted && resolvedTheme?.includes('dark')
-                        ? `${BASE_PATH}/img/supabase-dark.svg`
-                        : `${BASE_PATH}/img/supabase-light.svg`
-                    }
+                    src={`${BASE_PATH}/img/supabase-light.svg`}
                     alt="Supabase Logo"
-                    className={largeLogo ? 'h-[48px]' : 'h-[24px]'}
+                    className={cn('dark:hidden', largeLogo ? 'h-[48px]' : 'h-[24px]')}
                   />
-                </Link>
+                  <img
+                    src={`${BASE_PATH}/img/supabase-dark.svg`}
+                    alt="Supabase Logo"
+                    className={cn('hidden dark:block', largeLogo ? 'h-[48px]' : 'h-[24px]')}
+                  />
+                </DynamicLink>
               </div>
             </div>
 
@@ -254,7 +271,7 @@ export const SignInLayout = ({
                 </div>
               )}
 
-              {children}
+              <DisabledUntilHydrated>{children}</DisabledUntilHydrated>
             </div>
 
             {showDisclaimer && showTos && (

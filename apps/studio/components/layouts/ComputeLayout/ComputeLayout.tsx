@@ -1,6 +1,5 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { useNavigate } from '@tanstack/react-router'
 import { FeatureFlagContext, useFlag, useParams } from 'common'
-import { useRouter } from 'next/router'
 import { useContext, useEffect, useMemo, type PropsWithChildren } from 'react'
 import { Badge } from 'ui'
 
@@ -8,7 +7,8 @@ import { ProjectLayout } from '../ProjectLayout'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { ProductMenu } from '@/components/ui/ProductMenu'
 import type { ProductMenuGroup } from '@/components/ui/ProductMenu/ProductMenu.types'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { withAuth } from '@/hooks/misc/withAuth'
 import { PRODUCT_NAME } from '@/lib/constants/compute'
 
@@ -22,7 +22,7 @@ const useGenerateComputeMenu = (): ProductMenuGroup[] => {
           {
             name: PRODUCT_NAME,
             key: 'main',
-            pages: ['', '[name]'],
+            pages: ['', '$name'],
             url: `/project/${projectRef}/compute`,
             items: [],
           },
@@ -40,8 +40,8 @@ const useGenerateComputeMenu = (): ProductMenuGroup[] => {
 }
 
 export const ComputeProductMenu = () => {
-  const router = useRouter()
-  const page = router.pathname.split('/')[4]
+  const routePattern = useRoutePattern()
+  const page = routePattern.split('/')[4]
   const menu = useGenerateComputeMenu()
   return <ProductMenu page={page} menu={menu} />
 }
@@ -51,22 +51,21 @@ interface ComputeLayoutProps {
 }
 
 const ComputeLayoutContent = ({ children, title }: PropsWithChildren<ComputeLayoutProps>) => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { ref: projectRef } = useParams()
   const { hasLoaded } = useContext(FeatureFlagContext)
   const computeEnabled = useFlag('compute')
   // The v2 compute routes require the FGA workers_read permission, which shared-types does not
   // expose yet; they reuse the Edge Functions OAuth scope, so gate on the same product here.
-  const { isLoading: isLoadingPermissions, can: canReadCompute } = useAsyncCheckPermissions(
-    PermissionAction.FUNCTIONS_READ,
-    '*'
+  const { isLoading: isLoadingPermissions, can: canReadCompute } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.WORKERS_READ
   )
 
   useEffect(() => {
-    if (hasLoaded && !computeEnabled) {
-      router.replace(`/project/${projectRef}`)
+    if (hasLoaded && !computeEnabled && projectRef) {
+      void navigate({ to: '/project/$ref', params: { ref: projectRef }, replace: true })
     }
-  }, [router, hasLoaded, computeEnabled, projectRef])
+  }, [navigate, hasLoaded, computeEnabled, projectRef])
 
   if (!computeEnabled) return null
 

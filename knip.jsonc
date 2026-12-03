@@ -28,26 +28,21 @@
         // it is traced already.
         "router.tsx",
         "start.ts",
-        // Route modules are real entry points. Keeping them as entries (not
-        // ignores) means components reachable only from the TanStack tree stay
-        // traced as the Next `pages/**` tree is dismantled.
+        // Route modules are real entry points.
         "routes/**/*.{ts,tsx}",
-        // Next.js compat shims. Reached only through the `nextShims` aliases in
-        // vite.config.ts (`next/link` -> compat/next/link.tsx), which knip
-        // cannot resolve, so they need to be entries in their own right.
-        "compat/**/*.{ts,tsx}",
       ],
       "ignore": [
         "public/**",
         // one-off build/codegen scripts, run by hand or from package.json
         "scripts/**",
         // dynamically imported
-        "components/interfaces/ConnectSheet/content/**",
         "components/interfaces/ConnectSheet/DirectConnectionExamples.tsx",
         // data layer templates, copied when adding a new query/mutation
         "data/__templates/**",
         // evals are run from a GitHub action, not from the app
         "evals/**",
+        // used from #54393 — delete this entry there
+        "data/logs/unified-log-trace-spans-query.ts",
       ],
       // Narrowly scoped suppressions: one issue type, one path. Preferred over
       // `ignore` (which drops the file from the project entirely, hiding the
@@ -65,13 +60,6 @@
         // read are documentation of the valid values, not dead code. Scoped to
         // this file so `enumMembers` keeps working everywhere else.
         "data/database/constraints-query.ts": ["enumMembers"],
-        // Data contracts and mock hooks for the OAuth authorization
-        // interstitial, landed ahead of the UI that consumes them. `exports`
-        // and `types` cover the contract types that only gain consumers in the
-        // consent-screen PR.
-        // TODO(PROD-625): drop every oauth-apps knip exception in the
-        // consent-screen PR, once the interstitial route imports them.
-        "data/oauth-apps/**": ["files", "exports", "types"],
         "hooks/misc/useTrackExperimentExposure.ts": ["files"],
         // Staging-only pinned Postgres image + FDW request payload for creating
         // Warehouse test projects by hand. Nothing imports it yet — it's kept
@@ -88,16 +76,16 @@
         // vite.config.ts resolves 'lodash-es/package.json' by string via
         // createRequire to build the SSR lodash -> lodash-es alias
         "lodash-es",
-        // named as a webpack/turbopack loader string in next.config.ts
-        // (`loaders: ['raw-loader']`)
-        "raw-loader",
-        // runtime hooks for @sentry/nextjs / OpenTelemetry Node
+        // runtime hooks for Sentry / OpenTelemetry Node
         // instrumentation. Must be direct deps under pnpm's strict isolation
         // (#35030).
         "import-in-the-middle",
         "require-in-the-middle",
         // deliberate dependency-resolution pin (#45876), never imported
         "@babel/core",
+        // provides the `tsc` binary; the typecheck script runs it through
+        // `maybe-turbo`, so knip can't see the usage
+        "@typescript/native",
       ],
     },
   },

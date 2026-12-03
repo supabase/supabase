@@ -6,6 +6,8 @@ Deploying your app makes it live and accessible to users. Most apps have at leas
 
 Supabase provides flexible options for deployment workflows of various complexity.
 
+If you're getting ready to launch, work through the [production checklist](/docs/guides/deployment/going-into-prod) and the [production security checklist](/docs/guides/security/production-checklist) first. The rest of this page covers how changes reach your production project.
+
 ## Recommended workflow
 
 You can deploy your Supabase project with GitHub:
@@ -16,7 +18,7 @@ You can deploy your Supabase project with GitHub:
 
 This workflow works on all plans and does not require branching.
 
-If you have branching enabled (on the Pro Plan), you can extend this workflow with preview environments for pull requests.
+If you have branching enabled (on the Pro Plan), you can extend this workflow with preview environments for pull requests. If you host your app on Vercel and want to point preview deployments at those preview environments, see [Preview branches on Vercel](/docs/guides/integrations/vercel-preview-branches).
 
 ## Environment management
 
@@ -49,11 +51,11 @@ No. The GitHub integration and CLI-based deployments work on all plans. Branchin
 
 ### What gets deployed?
 
-Database migrations in your `supabase/` directory, plus Edge Functions and Storage buckets that are declared in `supabase/config.toml`. If you use [declarative schemas](/docs/guides/local-development/declarative-database-schemas), only the generated migrations are deployed and not the `supabase/schemas/` files themselves. On preview branches, `config.toml` settings such as `[api]` and `[auth]` are also applied to the branch project by default. On persistent branches, including your production branch, those settings are skipped unless you opt in with a `[remotes]` block for that project. See the [local development guide](/docs/guides/local-development) for details on the directory structure.
+Database migrations in your `supabase/` directory, plus [Edge Functions](/docs/guides/functions) and Storage buckets that are declared in your config file (`supabase/config.toml` or `supabase/config.jsonc`). If you use [declarative schemas](/docs/guides/local-development/declarative-database-schemas), only the generated migrations are deployed and not the `supabase/schemas/` files themselves. On preview branches, config file settings such as `api` and `auth` are also applied to the branch project by default. On persistent branches, including your production branch, those settings are skipped unless you opt in with a `remotes` entry for that project. See the [local development guide](/docs/guides/local-development) for details on the directory structure.
 
 ### Can you use your own CI/CD pipeline?
 
-Yes. You can use the [Supabase CLI](/docs/guides/local-development) or the [Terraform provider](/docs/guides/deployment/terraform) in any CI/CD system (GitHub Actions, GitLab CI, CircleCI, etc.).
+Yes. You can use the [Supabase CLI](/docs/guides/local-development) or the [Terraform provider](/docs/guides/deployment/terraform) in any CI/CD system ([GitHub Actions](/docs/guides/functions/examples/github-actions), GitLab CI, CircleCI, etc.).
 
 ### How does collaboration with other developers work?
 

@@ -102,10 +102,7 @@ export function FilterCondition({
     setLocalOperator(conditionOperator)
     handleInputBlur()
   })
-  const handleValueBlur = useDeferredBlur(
-    wrapperRef as React.RefObject<HTMLElement>,
-    handleInputBlur
-  )
+  const handleValueBlur = useDeferredBlur(valueRef, () => handleInputBlur(true))
 
   useEffect(() => {
     if (!isPropertyActive) setPropertySearchText('')
@@ -117,8 +114,9 @@ export function FilterCondition({
         filterProperties,
         currentPropertyName: condition.propertyName,
         inputValue: propertySearchText,
+        isNested: path.length > 1,
       }),
-    [filterProperties, condition.propertyName, propertySearchText]
+    [filterProperties, condition.propertyName, propertySearchText, path.length]
   )
 
   const {
