@@ -1,0 +1,19 @@
+.dot {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dot {
+    animation: dot-drift 4s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes dot-drift {
+  from {
+    transform: scale(0.6);
+  }
+  to {
+    transform: scale(1.3);
+  }
+}
