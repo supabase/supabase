@@ -15,7 +15,7 @@ import {
   type ReplicationState,
 } from '@/components/ui/ReactFlow/EdgeVisual'
 import { RegionFlag } from '@/components/ui/RegionFlag'
-import type { ReplicationRegion } from '@/data/replication/clusters-query'
+import type { ReplicationClustersData } from '@/data/replication/clusters-query'
 import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-status-query'
 import { useReplicationPipelinesQuery } from '@/data/replication/pipelines-query'
 import {
@@ -26,7 +26,7 @@ import {
 type EdgeData = {
   destinationId: number
   clusterId: string | undefined
-  region?: ReplicationRegion
+  region?: ReplicationClustersData['regions'][number]
   shiftEdgeEnd: boolean
 }
 
