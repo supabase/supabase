@@ -1003,7 +1003,7 @@ ${FEATURE_CTA_MARKER}
 
 ## When to use Replay
 
-- **Catch up after a disconnect.** A phone goes offline, a browser tab sleeps, or a network drops. When the client joins again, it replays what it missed. Each message keeps its \`id\`, so the client can skip the ones it already has.
+- **Catch up after a disconnect.** A phone goes offline, a browser tab sleeps, or a network drops. When the client joins again, it replays up to 100 of the most recent stored messages it missed. Each message keeps its \`id\`, so the client can skip the ones it already has.
 - **Give late joiners context.** A user who joins a chat room, a live event feed, or a dashboard gets the most recent messages first.
 - **Show what is new right now.** Store news items, scores, or status updates with a short \`ttl\`. Replay stops returning each one after its \`ttl\` passes.
 - **Replay a session.** Store each step of a chat, a game, or an AI agent run. A new viewer replays the most recent steps, in the order each sender sent them.
@@ -1024,7 +1024,7 @@ Add RLS policies on \`realtime.messages\` that let users join the channel and st
     blogUrl: 'https://supabase.com/blog/realtime-broadcast-replay',
     slug: 'realtime-replay',
     status: {
-      stage: PRODUCT_STAGES.PUBLIC_ALPHA,
+      stage: PRODUCT_STAGES.GA,
       availableOnSelfHosted: true,
     },
   },

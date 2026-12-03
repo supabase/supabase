@@ -1248,6 +1248,10 @@ Send to the [single message endpoint](#broadcast-using-the-rest-api) with `priva
     Pass `persist` to `httpSend()`. You don't need to subscribe to the channel.
 
     ```js
+    import { createClient } from '@supabase/supabase-js'
+    const supabase = createClient('your_project_url', 'your_supabase_api_key')
+
+    // ---cut---
     const channel = supabase.channel('room:1', { config: { private: true } })
 
     const result = await channel.httpSend(
@@ -1261,14 +1265,16 @@ Send to the [single message endpoint](#broadcast-using-the-rest-api) with `priva
   </TabPanel>
   <TabPanel id="curl" label="cURL">
 
+    Replace `YOUR_PROJECT_REF` with your project reference, `YOUR_API_KEY` with your project's publishable key, and `YOUR_USER_JWT` with the sender's access token.
+
     {/* prettier-ignore */}
     ```bash
     curl -v --globoff \
-    -H 'apikey: <SUPABASE_TOKEN>' \
-    -H 'Authorization: Bearer <USER_JWT>' \
+    -H 'apikey: YOUR_API_KEY' \
+    -H 'Authorization: Bearer YOUR_USER_JWT' \
     -H 'Content-Type: application/json' \
     --data-raw '{ "text": "Hello" }' \
-    'https://<PROJECT_REF>.supabase.co/realtime/v1/api/broadcast/room:1/events/message?private=true&persist[ttl]=3600'
+    'https://YOUR_PROJECT_REF.supabase.co/realtime/v1/api/broadcast/room:1/events/message?private=true&persist[ttl]=3600'
     ```
 
   </TabPanel>
