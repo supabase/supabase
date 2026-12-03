@@ -1,4 +1,5 @@
 import { useQueries } from '@tanstack/react-query'
+import { useState } from 'react'
 
 import { useReplicationClusters } from '@/components/interfaces/Database/Replication/useReplicationClusters'
 import { replicationSourcesQueryOptions } from '@/data/replication/sources-query'
@@ -19,7 +20,7 @@ export const usePipelineCreationSourceAvailability = ({
     refetch,
   } = useReplicationClusters({ enabled: canQuerySources })
   const sources = useQueries({
-    queries: clusters.map(({ clusterId, isDefault }) => ({
+    queries: (canQuerySources ? clusters : []).map(({ clusterId, isDefault }) => ({
       ...replicationSourcesQueryOptions({
         projectRef,
         clusterId: isDefault ? undefined : clusterId,
@@ -29,13 +30,35 @@ export const usePipelineCreationSourceAvailability = ({
       staleTime: 0,
     })),
   })
-  const sourceIndex = sources.findIndex(
-    ({ data, isSuccess, isFetchedAfterMount }) =>
-      isSuccess && isFetchedAfterMount && data.sources.some((source) => source.name === projectRef)
-  )
+  const [confirmedSource, setConfirmedSource] = useState<{
+    projectRef: string
+    clusterId?: string
+  } | null>(null)
+  const sourceIndex = sources.findIndex((query, index) => {
+    const cluster = clusters[index]
+    const clusterId = cluster.isDefault ? undefined : cluster.clusterId
+    const wasConfirmed =
+      confirmedSource !== null &&
+      confirmedSource.projectRef === projectRef &&
+      confirmedSource.clusterId === clusterId
+    return (
+      query.isFetchedAfterMount &&
+      (query.isSuccess || wasConfirmed) &&
+      query.data?.sources.some((source) => source.name === projectRef)
+    )
+  })
   const hasSource = canQuerySources && sourceIndex !== -1
   const cluster = clusters[sourceIndex]
   const clusterId = cluster?.isDefault ? undefined : cluster?.clusterId
+  // Keep the open form available if a background refresh of its verified source fails.
+  if (
+    hasSource &&
+    (confirmedSource?.projectRef !== projectRef || confirmedSource.clusterId !== clusterId)
+  ) {
+    setConfirmedSource({ projectRef, clusterId })
+  } else if (!hasSource && confirmedSource !== null) {
+    setConfirmedSource(null)
+  }
   const isPending =
     canQuerySources &&
     !hasSource &&
@@ -52,5 +75,5 @@ export const usePipelineCreationSourceAvailability = ({
   const retry = () =>
     discoveryError ? refetch() : Promise.all(failedSources.map(({ refetch }) => refetch()))
 
-  return { hasSource, clusterId, isPending, error, retry }
+  return { hasSource, isPending, error, retry }
 }

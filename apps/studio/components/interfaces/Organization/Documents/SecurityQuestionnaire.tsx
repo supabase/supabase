@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { DownloadIcon } from 'lucide-react'
-import Link from 'next/link'
 import { toast } from 'sonner'
 import { Button } from 'ui'
 import {
@@ -74,7 +74,9 @@ export const SecurityQuestionnaire = () => {
           <div className="@lg:flex items-center justify-center h-full">
             <Button asChild>
               <Link
-                href={`/org/${slug}/billing?panel=subscriptionPlan&source=securityQuestionnaire`}
+                to="/org/$slug/billing"
+                params={{ slug: slug ?? '_' }}
+                search={{ panel: 'subscriptionPlan', source: 'securityQuestionnaire' }}
               >
                 Upgrade to Team
               </Link>
