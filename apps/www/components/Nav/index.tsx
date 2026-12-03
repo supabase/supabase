@@ -86,7 +86,11 @@ const Nav = ({ hideNavbar, stickyNavbar = true }: Props) => {
 
   return (
     <>
-      {!open && !hideLaunchWeekBanner && <LaunchWeek16Banner />}
+      {!hideLaunchWeekBanner && (
+        <div className={cn(open && 'hidden')}>
+          <LaunchWeek16Banner />
+        </div>
+      )}
       <div
         className={cn(
           'sticky top-0 z-40 transform',
