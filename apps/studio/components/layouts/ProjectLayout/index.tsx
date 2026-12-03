@@ -1,177 +1,346 @@
-import Head from 'next/head'
-import { useRouter } from 'next/router'
-import { forwardRef, Fragment, PropsWithChildren, ReactNode, useEffect } from 'react'
+import { useLocation, useNavigate } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS, mergeRefs, useFlag, useParams } from 'common'
+import { XIcon } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import {
+  forwardRef,
+  Fragment,
+  isValidElement,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type PropsWithChildren,
+  type ReactNode,
+} from 'react'
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+  cn,
+  LogoLoader,
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+  useIsMobile,
+  usePanelRef,
+} from 'ui'
 
-import { mergeRefs, useParams } from 'common'
-import { CreateBranchModal } from 'components/interfaces/BranchManagement/CreateBranchModal'
-import { ProjectAPIDocs } from 'components/interfaces/ProjectAPIDocs/ProjectAPIDocs'
-import { ResourceExhaustionWarningBanner } from 'components/ui/ResourceExhaustionWarningBanner/ResourceExhaustionWarningBanner'
-import { AnimatePresence, motion } from 'framer-motion'
-import { useCustomContent } from 'hooks/custom-content/useCustomContent'
-import { useSelectedOrganizationQuery } from 'hooks/misc/useSelectedOrganization'
-import { useSelectedProjectQuery } from 'hooks/misc/useSelectedProject'
-import { withAuth } from 'hooks/misc/withAuth'
-import { usePHFlag } from 'hooks/ui/useFlag'
-import { PROJECT_STATUS } from 'lib/constants'
-import { useAppStateSnapshot } from 'state/app-state'
-import { useDatabaseSelectorStateSnapshot } from 'state/database-selector'
-import { cn, LogoLoader, ResizableHandle, ResizablePanel, ResizablePanelGroup } from 'ui'
-import MobileSheetNav from 'ui-patterns/MobileSheetNav/MobileSheetNav'
 import { useEditorType } from '../editors/EditorsLayout.hooks'
-import { useSetMainScrollContainer } from '../MainScrollContainerContext'
+import { useMainScrollContainer, useSetMainScrollContainer } from '../MainScrollContainerContext'
+import { useMobileSheet } from '../Navigation/NavigationBar/MobileSheetContext'
+import { ProductMenuBar } from '../Navigation/ProductMenuBar'
 import BuildingState from './BuildingState'
 import ConnectingState from './ConnectingState'
-import { LoadingState } from './LoadingState'
+import { getSectionKeyFromPathname, MobileMenuContent } from './LayoutHeader/MobileMenuContent'
 import { ProjectPausedState } from './PausedState/ProjectPausedState'
 import { PauseFailedState } from './PauseFailedState'
 import { PausingState } from './PausingState'
-import ProductMenuBar from './ProductMenuBar'
 import { ResizingState } from './ResizingState'
 import RestartingState from './RestartingState'
 import { RestoreFailedState } from './RestoreFailedState'
-import RestoringState from './RestoringState'
+import { RestoringState } from './RestoringState'
+import { UnhealthyState } from './UnhealthyState'
 import { UpgradingState } from './UpgradingState'
+import { CreateBranchModal } from '@/components/interfaces/BranchManagement/CreateBranchModal'
+import { ProjectAPIDocs } from '@/components/interfaces/ProjectAPIDocs/ProjectAPIDocs'
+import { isEligibleForFreeMicroUpgrade } from '@/components/interfaces/Support/FreeMicroUpgradeSuggestion.utils'
+import { BannerExplorer } from '@/components/ui/BannerStack/Banners/BannerExplorer'
+import { BannerFreeMicroUpgrade } from '@/components/ui/BannerStack/Banners/BannerFreeMicroUpgrade'
+import { isFreeMicroUpgradeBannerSnoozed } from '@/components/ui/BannerStack/Banners/BannerFreeMicroUpgrade.utils'
+import { BANNER_ID, useBannerStack } from '@/components/ui/BannerStack/BannerStackProvider'
+import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import PartnerIcon from '@/components/ui/PartnerIcon'
+import { ResourceExhaustionWarningBanner } from '@/components/ui/ResourceExhaustionWarningBanner/ResourceExhaustionWarningBanner'
+import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
+import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
+import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
+import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { withAuth } from '@/hooks/misc/withAuth'
+import { PROJECT_STATUS } from '@/lib/constants'
+import { MANAGED_BY } from '@/lib/constants/infrastructure'
+import { buildStudioPageTitle } from '@/lib/page-title'
+import { useAppStateSnapshot } from '@/state/app-state'
+import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 
 // [Joshen] This is temporary while we unblock users from managing their project
 // if their project is not responding well for any reason. Eventually needs a bit of an overhaul
 const routesToIgnoreProjectDetailsRequest = [
-  '/project/[ref]/settings/general',
-  '/project/[ref]/database/settings',
-  '/project/[ref]/storage/settings',
-  '/project/[ref]/settings/infrastructure',
-  '/project/[ref]/settings/addons',
+  '/project/$ref/settings/infrastructure',
+  '/project/$ref/settings/addons',
+  '/project/$ref/settings/general',
+  '/project/$ref/database/settings',
+  '/project/$ref/storage/settings',
 ]
 
 const routesToIgnoreDBConnection = [
-  '/project/[ref]/branches',
-  '/project/[ref]/database/backups/scheduled',
-  '/project/[ref]/database/backups/pitr',
-  '/project/[ref]/settings/addons',
-  '/project/[ref]/functions',
+  '/project/$ref/branches',
+  '/project/$ref/database/backups',
+  '/project/$ref/settings',
+  '/project/$ref/functions',
+  '/project/$ref/logs',
 ]
 
 const routesToIgnorePostgrestConnection = [
-  '/project/[ref]/reports',
-  '/project/[ref]/settings/general',
-  '/project/[ref]/database/settings',
-  '/project/[ref]/settings/infrastructure',
-  '/project/[ref]/settings/addons',
+  '/project/$ref/settings/general',
+  '/project/$ref/settings/infrastructure',
+  '/project/$ref/settings/addons',
+  '/project/$ref/database/settings',
+  '/project/$ref/reports',
 ]
 
+const DEFAULT_PROJECT_INTEGRATION_BANNER_DISMISS_KEY =
+  LOCAL_STORAGE_KEYS.PROJECT_INTEGRATION_BANNER_DISMISSED('unknown', 'unknown')
+
+function getProjectIntegrationBannerDismissKey({
+  projectRef,
+  integrationSource,
+}: {
+  projectRef?: string
+  integrationSource?: string | null
+}) {
+  if (!projectRef || !integrationSource) return DEFAULT_PROJECT_INTEGRATION_BANNER_DISMISS_KEY
+
+  return LOCAL_STORAGE_KEYS.PROJECT_INTEGRATION_BANNER_DISMISSED(projectRef, integrationSource)
+}
+
 export interface ProjectLayoutProps {
-  title?: string
   isLoading?: boolean
   isBlocking?: boolean
   product?: string
+  productMenuBadge?: ReactNode
+  productMenuHeader?: ReactNode
   productMenu?: ReactNode
+  browserTitle?: {
+    entity?: string
+    section?: string
+    override?: string
+  }
+  // Deprecated: use browserTitle.entity instead. Kept for backwards compatibility.
   selectedTable?: string
   resizableSidebar?: boolean
+  /** Starting width of the product menu in pixels, for menus that list more than links */
+  productMenuDefaultSize?: number
   productMenuClassName?: string
 }
 
 export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<ProjectLayoutProps>>(
   (
     {
-      title,
       isLoading = false,
       isBlocking = true,
       product = '',
+      productMenuBadge,
+      productMenuHeader,
       productMenu,
+      browserTitle,
       children,
       selectedTable,
       resizableSidebar = false,
-
+      productMenuDefaultSize = 256,
       productMenuClassName,
     },
     ref
   ) => {
-    const router = useRouter()
+    const pathname = useLocation({ select: (location) => location.pathname })
+    const routePattern = useRoutePattern()
     const { data: selectedOrganization } = useSelectedOrganizationQuery()
     const { data: selectedProject } = useSelectedProjectQuery()
-    const { mobileMenuOpen, showSidebar, setMobileMenuOpen } = useAppStateSnapshot()
+    const { addBanner, dismissBanner } = useBannerStack()
 
+    const showUpgradeBanner =
+      selectedProject?.status === 'ACTIVE_HEALTHY' &&
+      isEligibleForFreeMicroUpgrade({
+        planId: selectedOrganization?.plan?.id,
+        computeSize: selectedProject?.infra_compute_size,
+      })
+
+    const isExplorerEnabled = useFlag('explorer')
+
+    const [freeMicroUpgradeBannerDismissedAt] = useLocalStorageQuery<string | null>(
+      LOCAL_STORAGE_KEYS.FREE_MICRO_UPGRADE_BANNER_DISMISSED_AT(selectedProject?.ref ?? ''),
+      null
+    )
+    const isFreeMicroUpgradeBannerDismissed = isFreeMicroUpgradeBannerSnoozed(
+      freeMicroUpgradeBannerDismissedAt
+    )
+    const [isProjectIntegrationBannerDismissed, setIsProjectIntegrationBannerDismissed] =
+      useLocalStorageQuery(
+        getProjectIntegrationBannerDismissKey({
+          projectRef: selectedProject?.ref,
+          integrationSource: selectedProject?.integration_source,
+        }),
+        false
+      )
+    const [isExplorerBannerDismissed, , { isSuccess: isLocalStorageReady }] = useLocalStorageQuery(
+      LOCAL_STORAGE_KEYS.EXPLORER_BANNER_DISMISSED,
+      false
+    )
+
+    const { showSidebar } = useAppStateSnapshot()
+    const {
+      content: mobileSheetContent,
+      setContent: setMobileSheetContent,
+      registerOpenMenu,
+    } = useMobileSheet()
+
+    const isIssuesInboxEnabled = useFlag('issuesInbox')
+    const sectionKey = getSectionKeyFromPathname(pathname)
+    const currentSectionKey =
+      sectionKey === 'advisors' && isIssuesInboxEnabled ? 'issues' : sectionKey
+
+    const mainScrollContainer = useMainScrollContainer()
     const setMainScrollContainer = useSetMainScrollContainer()
     const combinedRef = mergeRefs(ref, setMainScrollContainer)
 
     const { appTitle } = useCustomContent(['app:title'])
-    const titleSuffix = appTitle || 'Supabase'
+    const brandTitle = appTitle || 'Supabase'
+
+    const isMobile = useIsMobile()
 
     const editor = useEditorType()
     const forceShowProductMenu = editor === undefined
-    const sideBarIsOpen = forceShowProductMenu || showSidebar
+    const sideBarIsOpen = (forceShowProductMenu || showSidebar) && !isMobile
+
+    const panelRef = usePanelRef()
 
     const projectName = selectedProject?.name
     const organizationName = selectedOrganization?.name
+    const pageTitle =
+      browserTitle?.override ||
+      buildStudioPageTitle({
+        entity: browserTitle?.entity ?? selectedTable,
+        section: browserTitle?.section,
+        surface: product,
+        project: projectName,
+        org: organizationName,
+        brand: brandTitle,
+      }) ||
+      brandTitle
 
     const isPaused = selectedProject?.status === PROJECT_STATUS.INACTIVE
 
     const ignorePausedState =
-      router.pathname === '/project/[ref]' ||
-      router.pathname.includes('/project/[ref]/settings') ||
-      router.pathname.includes('/project/[ref]/functions')
+      routePattern === '/project/$ref' ||
+      routePattern.includes('/project/$ref/branches') ||
+      routePattern.includes('/project/$ref/settings') ||
+      routePattern.includes('/project/$ref/functions') ||
+      routePattern.includes('/project/$ref/logs')
     const showPausedState = isPaused && !ignorePausedState
+    const showStripeProjectBanner =
+      selectedProject?.integration_source === 'stripe_projects' &&
+      !isProjectIntegrationBannerDismissed
 
-    const sidebarMinSizePercentage = 1
-    const sidebarDefaultSizePercentage = 15
-    const sidebarMaxSizePercentage = 33
+    useEffect(() => {
+      if (!selectedProject?.ref) return
+      const isProjectHomepage = routePattern === '/project/$ref'
+      if (isProjectHomepage && showUpgradeBanner && !isFreeMicroUpgradeBannerDismissed) {
+        addBanner({
+          id: BANNER_ID.FREE_MICRO_UPGRADE,
+          isDismissed: false,
+          content: <BannerFreeMicroUpgrade />,
+          priority: 2,
+        })
+      } else {
+        dismissBanner(BANNER_ID.FREE_MICRO_UPGRADE)
+      }
+    }, [
+      routePattern,
+      selectedProject?.ref,
+      showUpgradeBanner,
+      isFreeMicroUpgradeBannerDismissed,
+      addBanner,
+      dismissBanner,
+    ])
+
+    useEffect(() => {
+      if (!isExplorerEnabled || !isLocalStorageReady || isExplorerBannerDismissed) return
+
+      addBanner({
+        id: 'explorer-banner',
+        priority: 2,
+        isDismissed: false,
+        content: <BannerExplorer />,
+      })
+    }, [addBanner, isExplorerEnabled, isExplorerBannerDismissed, isLocalStorageReady])
+
+    const mobileSheetContentRef = useRef(mobileSheetContent)
+    useLayoutEffect(() => {
+      mobileSheetContentRef.current = mobileSheetContent
+    }, [mobileSheetContent])
+
+    useLayoutEffect(() => {
+      const menu = (
+        <MobileMenuContent
+          currentProductMenu={productMenu ?? null}
+          currentProductMenuHeader={productMenuHeader}
+          currentProduct={product}
+          currentSectionKey={currentSectionKey}
+          onCloseSheet={() => setMobileSheetContent(null)}
+        />
+      )
+      const unregister = registerOpenMenu(() => setMobileSheetContent(menu))
+      // Keep resource navigation in an already open sheet in sync with the layout.
+      const currentContent = mobileSheetContentRef.current
+      if (isValidElement(currentContent) && currentContent.type === MobileMenuContent) {
+        setMobileSheetContent(menu)
+      }
+      return unregister
+    }, [
+      registerOpenMenu,
+      productMenu,
+      productMenuHeader,
+      product,
+      currentSectionKey,
+      setMobileSheetContent,
+    ])
+
+    useLayoutEffect(() => {
+      // `HashScrollController` scrolls to a `#section` that's on the page; don't undo it
+      const hash = window.location.hash.slice(1)
+      if (hash && document.getElementById(hash)) return
+      mainScrollContainer?.scrollTo({ top: 0, left: 0 })
+    }, [pathname, mainScrollContainer])
 
     return (
       <>
-        <Head>
-          <title>
-            {title
-              ? `${title} | ${titleSuffix}`
-              : selectedTable
-                ? `${selectedTable} | ${projectName} | ${organizationName} | ${titleSuffix}`
-                : projectName
-                  ? `${projectName} | ${organizationName} | ${titleSuffix}`
-                  : organizationName
-                    ? `${organizationName} | ${titleSuffix}`
-                    : titleSuffix}
-          </title>
-          <meta name="description" content="Supabase Studio" />
-        </Head>
+        <title>{pageTitle}</title>
+        <meta name="description" content="Supabase Studio" />
         <div className="flex flex-row h-full w-full">
-          {/*  autoSaveId="project-layout" */}
-          <ResizablePanelGroup direction="horizontal">
-            {productMenu && (
+          <ResizablePanelGroup orientation="horizontal">
+            {productMenu && sideBarIsOpen && (
               <ResizablePanel
-                order={1}
-                minSize={sidebarMinSizePercentage}
-                maxSize={sidebarMaxSizePercentage}
-                defaultSize={sidebarDefaultSizePercentage}
+                panelRef={panelRef}
+                minSize="256px"
+                maxSize={resizableSidebar ? '512px' : '256px'}
+                defaultSize={`${productMenuDefaultSize}px`}
+                groupResizeBehavior="preserve-pixel-size"
                 id="panel-left"
-                className={cn(
-                  'hidden md:block',
-                  'transition-all duration-[120ms]',
-                  sideBarIsOpen
-                    ? resizableSidebar
-                      ? 'min-w-64 max-w-[32rem]'
-                      : 'min-w-64 max-w-64'
-                    : 'w-0 flex-shrink-0 max-w-0'
-                )}
               >
-                {sideBarIsOpen && (
-                  <AnimatePresence initial={false}>
-                    <motion.div
-                      initial={{ width: 0, opacity: 0, height: '100%' }}
-                      animate={{ width: 'auto', opacity: 1, height: '100%' }}
-                      exit={{ width: 0, opacity: 0, height: '100%' }}
-                      className="h-full"
-                      transition={{ duration: 0.12 }}
+                <AnimatePresence initial={false}>
+                  <motion.div
+                    initial={{ width: 0, opacity: 0, height: '100%' }}
+                    animate={{ width: 'auto', opacity: 1, height: '100%' }}
+                    exit={{ width: 0, opacity: 0, height: '100%' }}
+                    className="h-full"
+                    transition={{ duration: 0.12 }}
+                  >
+                    <MenuBarWrapper
+                      isLoading={isLoading}
+                      isBlocking={isBlocking}
+                      productMenu={productMenu}
                     >
-                      <MenuBarWrapper
-                        isLoading={isLoading}
-                        isBlocking={isBlocking}
-                        productMenu={productMenu}
+                      <ProductMenuBar
+                        title={product}
+                        titleBadge={productMenuBadge}
+                        header={productMenuHeader}
+                        className={productMenuClassName}
                       >
-                        <ProductMenuBar title={product} className={productMenuClassName}>
-                          {productMenu}
-                        </ProductMenuBar>
-                      </MenuBarWrapper>
-                    </motion.div>
-                  </AnimatePresence>
-                )}
+                        {productMenu}
+                      </ProductMenuBar>
+                    </MenuBarWrapper>
+                  </motion.div>
+                </AnimatePresence>
               </ResizablePanel>
             )}
             {productMenu && sideBarIsOpen && (
@@ -182,25 +351,47 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
               />
             )}
             <ResizablePanel
-              order={2}
-              minSize={100 - sidebarMaxSizePercentage}
-              maxSize={100 - sidebarMinSizePercentage}
-              defaultSize={100 - sidebarDefaultSizePercentage}
-              id="panel-project-content"
               className={cn('h-full flex flex-col w-full xl:min-w-[600px] bg-dash-sidebar')}
+              id="panel-project-content"
             >
               <main
                 className="h-full flex flex-col flex-1 w-full overflow-y-auto overflow-x-hidden @container"
                 ref={combinedRef}
               >
+                {showStripeProjectBanner && (
+                  <Alert
+                    variant="default"
+                    className="flex items-center gap-4 border-t-0 border-x-0 rounded-none"
+                  >
+                    <PartnerIcon
+                      organization={{ managed_by: MANAGED_BY.STRIPE_PROJECTS }}
+                      showTooltip={false}
+                      size="medium"
+                    />
+                    <div className="flex-1">
+                      <AlertTitle>This project is connected to Stripe</AlertTitle>
+                      <AlertDescription>
+                        Changes made here may affect your connected Stripe project.
+                      </AlertDescription>
+                    </div>
+                    <ButtonTooltip
+                      variant="text"
+                      icon={<XIcon size={14} />}
+                      className="h-7 w-7 p-0"
+                      onClick={() => setIsProjectIntegrationBannerDismissed(true)}
+                      aria-label="Dismiss project integration banner"
+                      tooltip={{ content: { text: 'Dismiss' } }}
+                    />
+                  </Alert>
+                )}
                 {showPausedState ? (
-                  <div className="mx-auto my-16 w-full h-full max-w-7xl flex items-center">
+                  <div className="mx-auto my-16 w-full h-full max-w-7xl flex items-center px-4">
                     <div className="w-full">
                       <ProjectPausedState product={product} />
                     </div>
                   </div>
                 ) : (
-                  <ContentWrapper isLoading={isLoading} isBlocking={isBlocking}>
+                  <ContentWrapper>
                     <ResourceExhaustionWarningBanner />
                     {children}
                   </ContentWrapper>
@@ -211,9 +402,6 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
         </div>
         <CreateBranchModal />
         <ProjectAPIDocs />
-        <MobileSheetNav open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-          {productMenu}
-        </MobileSheetNav>
       </>
     )
   }
@@ -236,9 +424,9 @@ const MenuBarWrapper = ({
   productMenu,
   children,
 }: MenuBarWrapperProps) => {
-  const router = useRouter()
+  const routePattern = useRoutePattern()
   const { data: selectedProject } = useSelectedProjectQuery()
-  const requiresProjectDetails = !routesToIgnoreProjectDetailsRequest.includes(router.pathname)
+  const requiresProjectDetails = !routesToIgnoreProjectDetailsRequest.includes(routePattern)
 
   if (!isBlocking) {
     return children
@@ -251,8 +439,6 @@ const MenuBarWrapper = ({
 }
 
 interface ContentWrapperProps {
-  isLoading: boolean
-  isBlocking?: boolean
   children: ReactNode
 }
 
@@ -268,27 +454,17 @@ interface ContentWrapperProps {
  *
  * [TODO] Next iteration should scrape long polling and just listen to the project's status
  */
-const ContentWrapper = ({ isLoading, isBlocking = true, children }: ContentWrapperProps) => {
-  const router = useRouter()
+const ContentWrapper = ({ children }: ContentWrapperProps) => {
+  const navigate = useNavigate()
+  const routePattern = useRoutePattern()
   const { ref } = useParams()
   const state = useDatabaseSelectorStateSnapshot()
   const { data: selectedProject } = useSelectedProjectQuery()
-  const isHomeNew = usePHFlag('homeNew') === 'new-home'
+  const isBackupsPage = routePattern.includes('/project/$ref/database/backups')
+  const isHomePage = routePattern === '/project/$ref'
 
-  const isBranchesPage = router.pathname.includes('/project/[ref]/branches')
-  const isSettingsPages = router.pathname.includes('/project/[ref]/settings')
-  const isEdgeFunctionPages = router.pathname.includes('/project/[ref]/functions')
-  const isVaultPage = router.pathname === '/project/[ref]/settings/vault'
-  const isBackupsPage = router.pathname.includes('/project/[ref]/database/backups')
-  const isHomePage = router.pathname === '/project/[ref]'
-
-  const requiresDbConnection: boolean =
-    (!isEdgeFunctionPages &&
-      !isSettingsPages &&
-      !routesToIgnoreDBConnection.includes(router.pathname)) ||
-    isVaultPage
-  const requiresPostgrestConnection = !routesToIgnorePostgrestConnection.includes(router.pathname)
-  const requiresProjectDetails = !routesToIgnoreProjectDetailsRequest.includes(router.pathname)
+  const requiresDbConnection = !routesToIgnoreDBConnection.some((x) => routePattern.includes(x))
+  const requiresPostgrestConnection = !routesToIgnorePostgrestConnection.includes(routePattern)
 
   const isRestarting = selectedProject?.status === PROJECT_STATUS.RESTARTING
   const isResizing = selectedProject?.status === PROJECT_STATUS.RESIZING
@@ -300,29 +476,28 @@ const ContentWrapper = ({ isLoading, isBlocking = true, children }: ContentWrapp
     selectedProject?.status === PROJECT_STATUS.UNKNOWN
   const isProjectPausing = selectedProject?.status === PROJECT_STATUS.PAUSING
   const isProjectPauseFailed = selectedProject?.status === PROJECT_STATUS.PAUSE_FAILED
+  const isProjectUnhealthy = selectedProject?.status === PROJECT_STATUS.ACTIVE_UNHEALTHY
   const isProjectOffline = selectedProject?.postgrestStatus === 'OFFLINE'
 
-  // handle redirect to home for building state
-  const shouldRedirectToHomeForBuilding =
-    isHomeNew && requiresDbConnection && isProjectBuilding && !isBranchesPage && !isHomePage
+  const ignoreUnhealthyState =
+    isHomePage ||
+    routePattern.includes('/project/$ref/settings') ||
+    routePattern.includes('/project/$ref/logs')
 
-  // We won't be showing the building state with the new home page
-  const shouldShowBuildingState =
-    requiresDbConnection && isProjectBuilding && !isBranchesPage && !(isHomeNew && isHomePage)
+  const shouldRedirectToHomeForBuilding = isProjectBuilding && requiresDbConnection && !isHomePage
+
+  // Don't show building state on the home page — it handles building state inline
+  const shouldShowBuildingState = isProjectBuilding && requiresDbConnection && !isHomePage
 
   useEffect(() => {
     if (shouldRedirectToHomeForBuilding && ref) {
-      router.replace(`/project/${ref}`)
+      void navigate({ to: '/project/$ref', params: { ref }, replace: true })
     }
-  }, [shouldRedirectToHomeForBuilding, ref, router])
+  }, [shouldRedirectToHomeForBuilding, ref, navigate])
 
   useEffect(() => {
     if (ref) state.setSelectedDatabaseId(ref)
   }, [ref])
-
-  if (isBlocking && (isLoading || (requiresProjectDetails && selectedProject === undefined))) {
-    return router.pathname.endsWith('[ref]') ? <LoadingState /> : <LogoLoader />
-  }
 
   if (isRestarting && !isBackupsPage) {
     return <RestartingState />
@@ -344,6 +519,10 @@ const ContentWrapper = ({ isLoading, isBlocking = true, children }: ContentWrapp
     return <PauseFailedState />
   }
 
+  if (isProjectUnhealthy && !ignoreUnhealthyState) {
+    return <UnhealthyState />
+  }
+
   if (requiresPostgrestConnection && isProjectOffline) {
     return <ConnectingState project={selectedProject} />
   }
@@ -352,7 +531,7 @@ const ContentWrapper = ({ isLoading, isBlocking = true, children }: ContentWrapp
     return <RestoringState />
   }
 
-  if (isProjectRestoreFailed && !isBackupsPage && !isEdgeFunctionPages) {
+  if (requiresDbConnection && isProjectRestoreFailed) {
     return <RestoreFailedState />
   }
 

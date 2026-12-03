@@ -1,13 +1,16 @@
+import { getImportForeignSchemaSql, type SafeSqlFragment } from '@supabase/pg-meta'
+import { wrapWithTransaction } from '@supabase/pg-meta/src/query'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { entityTypeKeys } from 'data/entity-types/keys'
-import { foreignTableKeys } from 'data/foreign-tables/keys'
-import { executeSql } from 'data/sql/execute-sql-query'
-import { wrapWithTransaction } from 'data/sql/utils/transaction'
-import { vaultSecretsKeys } from 'data/vault/keys'
 import { toast } from 'sonner'
-import type { ResponseError, UseCustomMutationOptions } from 'types'
 
 import { fdwKeys } from './keys'
+import { entityTypeKeys } from '@/data/entity-types/keys'
+import { unguarded } from '@/data/fetchers'
+import { foreignTableKeys } from '@/data/foreign-tables/keys'
+import { executeSql } from '@/data/sql/execute-sql-mutation'
+import { vaultSecretsKeys } from '@/data/vault/keys'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 export type FDWImportForeignSchemaVariables = {
   projectRef?: string
@@ -15,22 +18,7 @@ export type FDWImportForeignSchemaVariables = {
   serverName: string
   sourceSchema: string
   targetSchema: string
-  schemaOptions?: string[]
-}
-
-export function getImportForeignSchemaSql({
-  serverName,
-  sourceSchema,
-  targetSchema,
-  schemaOptions = [],
-}: Omit<FDWImportForeignSchemaVariables, 'projectRef' | 'connectionString'>) {
-  const options = [...schemaOptions, "strict 'true'"].join(', ')
-
-  const sql = /* SQL */ `
-  import foreign schema "${sourceSchema}" from server ${serverName} into ${targetSchema} options (${options});
-`
-
-  return sql
+  schemaOptions?: SafeSqlFragment[]
 }
 
 export async function importForeignSchema({
@@ -39,7 +27,14 @@ export async function importForeignSchema({
   ...rest
 }: FDWImportForeignSchemaVariables) {
   const sql = wrapWithTransaction(getImportForeignSchemaSql(rest))
-  const { result } = await executeSql({ projectRef, connectionString, sql })
+  const { result } = await executeSql({
+    projectRef,
+    connectionString,
+    sqlOrigin: 'studio',
+    queryName: 'fdw-import-foreign-schema',
+    sql,
+    grant: unguarded.migrating,
+  })
   return result
 }
 
@@ -50,12 +45,12 @@ export const useFDWImportForeignSchemaMutation = ({
   onError,
   ...options
 }: Omit<
-  UseCustomMutationOptions<ImportForeignSchemaData, ResponseError, FDWImportForeignSchemaVariables>,
+  UseCustomMutationOptions<ImportForeignSchemaData, StudioError, FDWImportForeignSchemaVariables>,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<ImportForeignSchemaData, ResponseError, FDWImportForeignSchemaVariables>({
+  return useMutation<ImportForeignSchemaData, StudioError, FDWImportForeignSchemaVariables>({
     mutationFn: (vars) => importForeignSchema(vars),
     async onSuccess(data, variables, context) {
       const { projectRef } = variables

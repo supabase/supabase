@@ -1,14 +1,14 @@
+import { useLocation } from '@tanstack/react-router'
 import dayjs from 'dayjs'
-import { Github } from 'lucide-react'
-import { useRouter } from 'next/router'
 import { PropsWithChildren, ReactNode } from 'react'
-
-import { ButtonTooltip } from 'components/ui/ButtonTooltip'
-import type { Branch } from 'data/branches/branches-query'
-import Link from 'next/link'
-import { Tooltip, TooltipContent, TooltipTrigger } from 'ui'
+import { GithubIcon, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
+import { TimestampInfo } from 'ui-patterns/TimestampInfo'
+
 import { WorkflowLogs } from './WorkflowLogs'
+import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { DynamicLink } from '@/components/ui/DynamicLink'
+import type { Branch } from '@/data/branches/branches-query'
 
 interface BranchManagementSectionProps {
   header: string | ReactNode
@@ -22,10 +22,10 @@ export const BranchManagementSection = ({
 }: PropsWithChildren<BranchManagementSectionProps>) => {
   return (
     <div className="border rounded-lg overflow-hidden">
-      <div className="bg-surface-100 shadow-sm flex justify-between items-center px-4 py-3 rounded-t-lg text-xs font-mono uppercase">
+      <div className="bg-surface-100 shadow-xs flex justify-between items-center px-4 py-3 rounded-t-lg text-xs font-mono uppercase">
         {typeof header === 'string' ? <span>{header}</span> : header}
       </div>
-      <div className="bg-surface border-t shadow-sm rounded-b-lg text-sm divide-y">{children}</div>
+      <div className="bg-surface border-t shadow-xs rounded-b-lg text-sm divide-y">{children}</div>
       {footer !== undefined && <div className="bg-surface-100 px-6 py-1 border-t">{footer}</div>}
     </div>
   )
@@ -77,8 +77,8 @@ export const BranchRow = ({
   external = false,
   rowActions,
 }: BranchRowProps) => {
-  const router = useRouter()
-  const page = router.pathname.split('/').pop()
+  const pathname = useLocation({ select: (location) => location.pathname })
+  const page = pathname.split('/').pop()
 
   const daysFromNow = dayjs().diff(dayjs(branch.updated_at), 'day')
   const willBeDeletedIn = branch.deletion_scheduled_at
@@ -86,7 +86,6 @@ export const BranchRow = ({
     : null
   const isDeletionPending = willBeDeletedIn !== null && willBeDeletedIn < 0
   const formattedTimeFromNow = dayjs(branch.updated_at).fromNow()
-  const formattedUpdatedAt = dayjs(branch.updated_at).format('DD MMM YYYY, HH:mm:ss (ZZ)')
 
   const navigateUrl = rowLink ?? `/project/${branch.project_ref}`
 
@@ -96,7 +95,6 @@ export const BranchRow = ({
         {branch.git_branch && isGithubConnected && (
           <ButtonTooltip
             asChild
-            type="default"
             className="px-1.5"
             tooltip={{ content: { side: 'bottom', text: 'View branch on GitHub' } }}
           >
@@ -105,25 +103,25 @@ export const BranchRow = ({
               rel="noreferrer noopener"
               href={`https://github.com/${repo}/tree/${branch.git_branch}`}
             >
-              <Github size={14} className="text-foreground-light" />
+              <GithubIcon size={14} className="text-foreground-light" />
             </a>
           </ButtonTooltip>
         )}
         <Tooltip>
           <TooltipTrigger>
-            <Link
+            <DynamicLink
+              href={navigateUrl}
               target={external ? '_blank' : '_self'}
               rel={external ? 'noopener noreferrer' : undefined}
-              href={navigateUrl}
               className="flex items-center"
             >
               {label || branch.name}
-            </Link>
+            </DynamicLink>
           </TooltipTrigger>
           {((page === 'branches' && !branch.is_default) || page === 'merge-requests') && (
             <TooltipContent side="bottom">
-              {page === 'branches' && !branch.is_default && 'Switch to branch'}
-              {page === 'merge-requests' && 'View merge request'}
+              {page === 'branches' && !branch.is_default && <span>Switch to branch</span>}
+              {page === 'merge-requests' && <span>View merge request</span>}
             </TooltipContent>
           )}
         </Tooltip>
@@ -137,12 +135,14 @@ export const BranchRow = ({
           </p>
         ) : (
           <p className="text-xs text-foreground-lighter">
-            {daysFromNow > 1
-              ? `Updated on ${formattedUpdatedAt}`
-              : `Updated ${formattedTimeFromNow}`}
+            {daysFromNow > 1 ? <span>Updated on</span> : <span>Updated</span>}{' '}
+            <TimestampInfo
+              utcTimestamp={branch.updated_at}
+              label={daysFromNow <= 1 ? formattedTimeFromNow : undefined}
+            />
           </p>
         )}
-        <WorkflowLogs projectRef={branch.project_ref} status={branch.status} />
+        <WorkflowLogs branch={branch} />
         {rowActions}
       </div>
     </div>

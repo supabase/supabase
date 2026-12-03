@@ -1,10 +1,12 @@
+import { getCreateEnumeratedTypeSQL } from '@supabase/pg-meta'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import { executeSql } from 'data/sql/execute-sql-query'
-import { wrapWithTransaction } from 'data/sql/utils/transaction'
-import type { ResponseError, UseCustomMutationOptions } from 'types'
 import { enumeratedTypesKeys } from './keys'
+import { unguarded } from '@/data/fetchers'
+import { executeSql } from '@/data/sql/execute-sql-mutation'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 export type EnumeratedTypeCreateVariables = {
   projectRef: string
@@ -23,13 +25,15 @@ export async function createEnumeratedType({
   description,
   values,
 }: EnumeratedTypeCreateVariables) {
-  const createSql = `create type "${schema}"."${name}" as enum (${values
-    .map((x) => `'${x}'`)
-    .join(', ')});`
-  const commentSql =
-    description !== undefined ? `comment on type "${schema}"."${name}" is '${description}';` : ''
-  const sql = wrapWithTransaction(`${createSql} ${commentSql}`)
-  const { result } = await executeSql({ projectRef, connectionString, sql })
+  const sql = getCreateEnumeratedTypeSQL({ schema, name, values, description })
+  const { result } = await executeSql({
+    projectRef,
+    connectionString,
+    sqlOrigin: 'studio',
+    queryName: 'enumerated-type-create',
+    sql,
+    grant: unguarded.migrating,
+  })
   return result
 }
 
@@ -40,12 +44,12 @@ export const useEnumeratedTypeCreateMutation = ({
   onError,
   ...options
 }: Omit<
-  UseCustomMutationOptions<EnumeratedTypeCreateData, ResponseError, EnumeratedTypeCreateVariables>,
+  UseCustomMutationOptions<EnumeratedTypeCreateData, StudioError, EnumeratedTypeCreateVariables>,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<EnumeratedTypeCreateData, ResponseError, EnumeratedTypeCreateVariables>({
+  return useMutation<EnumeratedTypeCreateData, StudioError, EnumeratedTypeCreateVariables>({
     mutationFn: (vars) => createEnumeratedType(vars),
     async onSuccess(data, variables, context) {
       const { projectRef } = variables

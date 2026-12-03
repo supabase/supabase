@@ -19,6 +19,34 @@
     "type": "function"
   },
   {
+    "id": "third-party-auth",
+    "title": "Third-party auth",
+    "slug": "third-party-auth",
+    "product": "auth",
+    "type": "function"
+  },
+  {
+    "id": "access-token-callback",
+    "title": "Access token callback",
+    "slug": "access-token-callback",
+    "product": "auth",
+    "type": "function"
+  },
+  {
+    "id": "request-timeout",
+    "title": "Set a request timeout",
+    "slug": "db-request-timeout",
+    "product": "database",
+    "type": "function"
+  },
+  {
+    "id": "third-party-access-token",
+    "title": "Supply an access token from a callback",
+    "slug": "third-party-access-token",
+    "product": "database",
+    "type": "function"
+  },
+  {
     "title": "TypeScript support",
     "id": "typescript-support",
     "slug": "typescript-support",
@@ -30,11 +58,14 @@
       "reference_python_v2",
       "reference_csharp_v0",
       "reference_csharp_v1",
+      "reference_csharp_v8",
       "reference_swift_v1",
       "reference_swift_v2",
+      "reference_swift_v3",
       "reference_kotlin_v1",
       "reference_kotlin_v2",
-      "reference_kotlin_v3"
+      "reference_kotlin_v3",
+      "reference_kotlin_v4"
     ]
   },
   {
@@ -48,6 +79,7 @@
       "reference_python_v2",
       "reference_csharp_v0",
       "reference_csharp_v1",
+      "reference_csharp_v8",
       "reference_swift_v1",
       "reference_swift_v2",
       "reference_kotlin_v1",
@@ -91,6 +123,13 @@
         "id": "delete",
         "title": "Delete data",
         "slug": "delete",
+        "product": "database",
+        "type": "function"
+      },
+      {
+        "id": "max-affected",
+        "title": "Limit the rows an update or delete affects",
+        "slug": "db-max-affected",
         "product": "database",
         "type": "function"
       },
@@ -185,6 +224,14 @@
             "id": "in",
             "title": "Column is in an array",
             "slug": "in",
+            "product": "database",
+            "parent": "filters",
+            "type": "function"
+          },
+          {
+            "id": "notin",
+            "title": "Column is not in an array",
+            "slug": "notin",
             "product": "database",
             "parent": "filters",
             "type": "function"
@@ -353,6 +400,14 @@
             "type": "function"
           },
           {
+            "id": "single-or-throw",
+            "title": "Retrieve exactly one row of data",
+            "slug": "db-single-or-throw",
+            "product": "database",
+            "parent": "modifiers",
+            "type": "function"
+          },
+          {
             "id": "maybe-single",
             "title": "Retrieve zero or one row of data",
             "slug": "maybesingle",
@@ -364,6 +419,14 @@
             "id": "csv",
             "title": "Retrieve as a CSV",
             "slug": "db-csv",
+            "product": "database",
+            "parent": "modifiers",
+            "type": "function"
+          },
+          {
+            "id": "strip-nulls",
+            "title": "Strip null values",
+            "slug": "db-strip-nulls",
             "product": "database",
             "parent": "modifiers",
             "type": "function"
@@ -391,6 +454,14 @@
             "product": "database",
             "parent": "modifiers",
             "type": "function"
+          },
+          {
+            "id": "dry-run",
+            "title": "Test a mutation without committing it",
+            "slug": "dryrun",
+            "product": "database",
+            "parent": "modifiers",
+            "type": "function"
           }
         ]
       }
@@ -414,9 +485,23 @@
         "type": "function"
       },
       {
+        "id": "sign-up-async",
+        "title": "SignUpAsync()",
+        "slug": "auth-signupasync",
+        "product": "auth",
+        "type": "function"
+      },
+      {
         "id": "on-auth-state-change",
         "title": "Listen to auth events",
         "slug": "auth-onauthstatechange",
+        "product": "auth",
+        "type": "function"
+      },
+      {
+        "id": "sign-out-reason",
+        "title": "SignOutReason",
+        "slug": "auth-signoutreason",
         "product": "auth",
         "type": "function"
       },
@@ -445,6 +530,13 @@
         "id": "sign-in-with-password",
         "title": "Sign in a user",
         "slug": "auth-signinwithpassword",
+        "product": "auth",
+        "type": "function"
+      },
+      {
+        "id": "sign-in-with-password-options",
+        "title": "SignInWithPassword() with options",
+        "slug": "auth-signinwithpassword-options",
         "product": "auth",
         "type": "function"
       },
@@ -494,6 +586,20 @@
         "id": "sign-in-with-web3",
         "title": "Sign in a user through Web3 (Solana, Ethereum)",
         "slug": "auth-signinwithweb3",
+        "product": "auth",
+        "type": "function"
+      },
+      {
+        "id": "sign-in-with-passkey",
+        "title": "Sign in with a passkey",
+        "slug": "auth-signinwithpasskey",
+        "product": "auth",
+        "type": "function"
+      },
+      {
+        "id": "register-passkey",
+        "title": "Register a passkey",
+        "slug": "auth-registerpasskey",
         "product": "auth",
         "type": "function"
       },
@@ -666,6 +772,20 @@
         "type": "function"
       },
       {
+        "id": "auth-flow-type",
+        "title": "AuthFlowType",
+        "slug": "auth-flowtype",
+        "product": "auth",
+        "type": "function"
+      },
+      {
+        "id": "session-persistence-disabled",
+        "title": "SessionPersistence.Disabled",
+        "slug": "auth-sessionpersistence-disabled",
+        "product": "auth",
+        "type": "function"
+      },
+      {
         "id": "auth-mfa-api",
         "title": "Auth MFA",
         "slug": "auth-mfa-api",
@@ -717,6 +837,100 @@
             "id": "auth-js-gotruemfaapi-listfactors",
             "title": "List all factors for current user",
             "slug": "auth-mfa-listfactors",
+            "product": "auth",
+            "type": "function"
+          },
+          {
+            "id": "mfa-get-recovery-codes-status",
+            "title": "GetRecoveryCodesStatusAsync()",
+            "slug": "auth-mfa-getrecoverycodesstatus",
+            "product": "auth",
+            "type": "function"
+          },
+          {
+            "id": "mfa-generate-recovery-codes",
+            "title": "GenerateRecoveryCodesAsync()",
+            "slug": "auth-mfa-generaterecoverycodes",
+            "product": "auth",
+            "type": "function"
+          },
+          {
+            "id": "mfa-regenerate-recovery-codes",
+            "title": "RegenerateRecoveryCodesAsync()",
+            "slug": "auth-mfa-regeneraterecoverycodes",
+            "product": "auth",
+            "type": "function"
+          },
+          {
+            "id": "mfa-verify-recovery-code",
+            "title": "VerifyRecoveryCodeAsync()",
+            "slug": "auth-mfa-verifyrecoverycode",
+            "product": "auth",
+            "type": "function"
+          },
+          {
+            "id": "mfa-unenroll-recovery-codes",
+            "title": "UnenrollRecoveryCodesAsync()",
+            "slug": "auth-mfa-unenrollrecoverycodes",
+            "product": "auth",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "id": "passkey-api",
+        "isFunc": false,
+        "title": "Auth Passkey",
+        "slug": "auth-passkey-api",
+        "product": "auth",
+        "type": "function",
+        "items": [
+          {
+            "id": "passkey-list",
+            "title": "List passkeys",
+            "slug": "auth-passkey-list",
+            "product": "auth",
+            "type": "function"
+          },
+          {
+            "id": "passkey-update",
+            "title": "Update a passkey",
+            "slug": "auth-passkey-update",
+            "product": "auth",
+            "type": "function"
+          },
+          {
+            "id": "passkey-delete",
+            "title": "Delete a passkey",
+            "slug": "auth-passkey-delete",
+            "product": "auth",
+            "type": "function"
+          },
+          {
+            "id": "passkey-start-registration",
+            "title": "Start passkey registration",
+            "slug": "auth-passkey-startregistration",
+            "product": "auth",
+            "type": "function"
+          },
+          {
+            "id": "passkey-verify-registration",
+            "title": "Verify passkey registration",
+            "slug": "auth-passkey-verifyregistration",
+            "product": "auth",
+            "type": "function"
+          },
+          {
+            "id": "passkey-start-authentication",
+            "title": "Start passkey authentication",
+            "slug": "auth-passkey-startauthentication",
+            "product": "auth",
+            "type": "function"
+          },
+          {
+            "id": "passkey-verify-authentication",
+            "title": "Verify passkey authentication",
+            "slug": "auth-passkey-verifyauthentication",
             "product": "auth",
             "type": "function"
           }
@@ -843,7 +1057,107 @@
             "product": "auth-admin",
             "type": "function"
           },
-
+          {
+            "id": "admin-update-factor",
+            "title": "AdminAuth().UpdateFactorAsync()",
+            "slug": "auth-admin-mfa-updatefactor",
+            "product": "auth-admin",
+            "type": "function"
+          },
+          {
+            "id": "admin-passkey-api",
+            "isFunc": false,
+            "title": "Passkey Admin",
+            "slug": "auth-admin-passkey-api",
+            "product": "auth-admin",
+            "type": "function",
+            "items": [
+              {
+                "id": "admin-list-passkeys",
+                "title": "List passkeys for a user",
+                "slug": "auth-admin-passkey-listpasskeys",
+                "product": "auth-admin",
+                "type": "function"
+              },
+              {
+                "id": "admin-delete-passkey",
+                "title": "Delete a passkey",
+                "slug": "auth-admin-passkey-deletepasskey",
+                "product": "auth-admin",
+                "type": "function"
+              }
+            ]
+          },
+          {
+            "id": "admin-create-custom-provider",
+            "title": "AdminAuth().CreateCustomProviderAsync()",
+            "slug": "auth-admin-customprovider-create",
+            "product": "auth-admin",
+            "type": "function"
+          },
+          {
+            "id": "admin-get-custom-provider",
+            "title": "AdminAuth().GetCustomProviderAsync()",
+            "slug": "auth-admin-customprovider-get",
+            "product": "auth-admin",
+            "type": "function"
+          },
+          {
+            "id": "admin-list-custom-providers",
+            "title": "AdminAuth().ListCustomProvidersAsync()",
+            "slug": "auth-admin-customprovider-list",
+            "product": "auth-admin",
+            "type": "function"
+          },
+          {
+            "id": "admin-update-custom-provider",
+            "title": "AdminAuth().UpdateCustomProviderAsync()",
+            "slug": "auth-admin-customprovider-update",
+            "product": "auth-admin",
+            "type": "function"
+          },
+          {
+            "id": "admin-delete-custom-provider",
+            "title": "AdminAuth().DeleteCustomProviderAsync()",
+            "slug": "auth-admin-customprovider-delete",
+            "product": "auth-admin",
+            "type": "function"
+          },
+          {
+            "id": "admin-create-sso-provider",
+            "title": "AdminAuth().CreateSsoProviderAsync()",
+            "slug": "auth-admin-ssoprovider-create",
+            "product": "auth-admin",
+            "type": "function"
+          },
+          {
+            "id": "admin-get-sso-provider",
+            "title": "AdminAuth().GetSsoProviderAsync()",
+            "slug": "auth-admin-ssoprovider-get",
+            "product": "auth-admin",
+            "type": "function"
+          },
+          {
+            "id": "admin-list-sso-providers",
+            "title": "AdminAuth().ListSsoProvidersAsync()",
+            "slug": "auth-admin-ssoprovider-list",
+            "product": "auth-admin",
+            "type": "function"
+          },
+          {
+            "id": "admin-update-sso-provider",
+            "title": "AdminAuth().UpdateSsoProviderAsync()",
+            "slug": "auth-admin-ssoprovider-update",
+            "product": "auth-admin",
+            "type": "function"
+          },
+          {
+            "id": "admin-delete-sso-provider",
+            "title": "AdminAuth().DeleteSsoProviderAsync()",
+            "slug": "auth-admin-ssoprovider-delete",
+            "product": "auth-admin",
+            "type": "function"
+          },
           {
             "id": "oauth-admin-api",
             "isFunc": false,
@@ -893,6 +1207,48 @@
                 "slug": "auth-admin-oauth-regenerateclientsecret",
                 "product": "auth-admin",
                 "type": "function"
+              },
+              {
+                "id": "admin-oauth-list-clients",
+                "title": "List OAuth clients",
+                "slug": "auth-admin-oauth-listclients",
+                "product": "auth-admin",
+                "type": "function"
+              },
+              {
+                "id": "admin-oauth-create-client",
+                "title": "Create OAuth client",
+                "slug": "auth-admin-oauth-createclient",
+                "product": "auth-admin",
+                "type": "function"
+              },
+              {
+                "id": "admin-oauth-get-client",
+                "title": "Get OAuth client",
+                "slug": "auth-admin-oauth-getclient",
+                "product": "auth-admin",
+                "type": "function"
+              },
+              {
+                "id": "admin-oauth-update-client",
+                "title": "Update OAuth client",
+                "slug": "auth-admin-oauth-updateclient",
+                "product": "auth-admin",
+                "type": "function"
+              },
+              {
+                "id": "admin-oauth-delete-client",
+                "title": "Delete OAuth client",
+                "slug": "auth-admin-oauth-deleteclient",
+                "product": "auth-admin",
+                "type": "function"
+              },
+              {
+                "id": "admin-oauth-regenerate-client-secret",
+                "title": "Regenerate client secret",
+                "slug": "auth-admin-oauth-regenerateclientsecret",
+                "product": "auth-admin",
+                "type": "function"
               }
             ]
           }
@@ -908,6 +1264,13 @@
         "id": "invoke",
         "title": "Invokes a Supabase Edge Function.",
         "slug": "functions-invoke",
+        "product": "functions",
+        "type": "function"
+      },
+      {
+        "id": "invoke-stream",
+        "title": "Invoke a Supabase Edge Function and stream the response",
+        "slug": "functions-invoke-stream",
         "product": "functions",
         "type": "function"
       },
@@ -948,6 +1311,27 @@
         "id": "subscribe",
         "title": "Subscribe to channel",
         "slug": "subscribe",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
+        "id": "realtime-private-channel",
+        "title": "Private channel",
+        "slug": "realtime-privatechannel",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
+        "id": "realtime-presence-options",
+        "title": "Presence options",
+        "slug": "realtime-presenceoptions",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
+        "id": "realtime-presence-join-leave",
+        "title": "Presence join and leave handlers",
+        "slug": "realtime-presencejoinleave",
         "product": "realtime",
         "type": "function"
       },
@@ -994,6 +1378,34 @@
         "type": "function"
       },
       {
+        "id": "realtime-connection-state",
+        "title": "Connection state",
+        "slug": "realtime-connectionstate",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
+        "id": "realtime-heartbeat-handlers",
+        "title": "Heartbeat handlers",
+        "slug": "realtime-heartbeat",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
+        "id": "realtime-probe-connection",
+        "title": "Probe the connection",
+        "slug": "realtime-probeconnection",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
+        "id": "realtime-disconnect-when-empty",
+        "title": "Disconnect when idle",
+        "slug": "realtime-disconnectwhenempty",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
         "id": "broadcast-message",
         "title": "Broadcast a message",
         "slug": "broadcastmessage",
@@ -1004,6 +1416,13 @@
         "id": "realtime-setauth",
         "title": "Set authentication token",
         "slug": "realtime-setauth",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
+        "id": "realtime-access-token-callback",
+        "title": "Realtime access token callback",
+        "slug": "realtime-accesstokencallback",
         "product": "realtime",
         "type": "function"
       }
@@ -1352,7 +1771,8 @@
       "reference_python_v2",
       "reference_swift_v1",
       "reference_swift_v2",
-      "reference_kotlin_v3"
+      "reference_kotlin_v3",
+      "reference_kotlin_v4"
     ],
     "items": [
       {

@@ -1,8 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { del, handleError } from 'data/fetchers'
 import { toast } from 'sonner'
-import type { ResponseError, UseCustomMutationOptions } from 'types'
+
 import { organizationKeys } from './keys'
+import { del, handleError } from '@/data/fetchers'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 export type OrganizationPaymentMethodDeleteVariables = {
   slug: string
@@ -37,7 +39,7 @@ export const useOrganizationPaymentMethodDeleteMutation = ({
 }: Omit<
   UseCustomMutationOptions<
     OrganizationPaymentMethodDeleteData,
-    ResponseError,
+    StudioError,
     OrganizationPaymentMethodDeleteVariables
   >,
   'mutationFn'
@@ -46,7 +48,7 @@ export const useOrganizationPaymentMethodDeleteMutation = ({
 
   return useMutation<
     OrganizationPaymentMethodDeleteData,
-    ResponseError,
+    StudioError,
     OrganizationPaymentMethodDeleteVariables
   >({
     mutationFn: (vars) => deletePaymentMethod(vars),

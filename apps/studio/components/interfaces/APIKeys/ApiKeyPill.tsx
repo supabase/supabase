@@ -1,112 +1,97 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
-import { useQueryClient } from '@tanstack/react-query'
-import { Eye, EyeOff } from 'lucide-react'
+import { useParams } from 'common'
+import { EyeIcon, EyeOffIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { Button, cn, InputVariants, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
-import { InputVariants } from '@ui/components/shadcn/ui/input'
-import { useParams } from 'common'
-import CopyButton from 'components/ui/CopyButton'
-import { useAPIKeyIdQuery } from 'data/api-keys/api-key-id-query'
-import { APIKeysData } from 'data/api-keys/api-keys-query'
-import { apiKeysKeys } from 'data/api-keys/keys'
-import { useAsyncCheckPermissions } from 'hooks/misc/useCheckPermissions'
-import { Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
+import { useRevealedSecret } from './useRevealedSecret'
+import CopyButton from '@/components/ui/CopyButton'
+import { APIKeysData } from '@/data/api-keys/api-keys-query'
+import { useTrack } from '@/lib/telemetry/track'
 
 export function ApiKeyPill({
   apiKey,
 }: {
   apiKey: Extract<APIKeysData[number], { type: 'secret' | 'publishable' }>
 }) {
-  const queryClient = useQueryClient()
   const { ref: projectRef } = useParams()
-
-  // State that controls whether to show the full API key
-  const [show, setShowState] = useState(false)
+  const track = useTrack()
+  const [show, setShow] = useState(false)
 
   const isSecret = apiKey.type === 'secret'
 
-  // Permission check for revealing/copying secret API keys
-  const { can: canManageSecretKeys, isLoading: isLoadingPermission } = useAsyncCheckPermissions(
-    PermissionAction.READ,
-    'service_api_keys'
-  )
-
-  // This query only runs when show=true (enabled: show)
-  // It fetches the fully revealed API key when needed
   const {
-    data,
-    error,
-    isPending: isLoading,
-    refetch: refetchApiKey,
-  } = useAPIKeyIdQuery(
-    {
-      projectRef,
-      id: apiKey.id as string,
-      reveal: true, // Request the unmasked key
-    },
-    {
-      enabled: show, // Only run query when show is true
-      staleTime: 0, // Always consider data stale
-      gcTime: 0, // Don't cache the key data
-    }
-  )
+    data: revealedKey,
+    isLoading,
+    reveal,
+    clear,
+    revealGrant,
+  } = useRevealedSecret({
+    projectRef,
+    id: apiKey.id as string,
+  })
+
+  // Publishable keys are shown as-is, so only secret keys depend on the reveal grant
+  const isLoadingPermission = isSecret && revealGrant.status === 'loading'
+  const canManageSecretKeys = revealGrant.status === 'granted'
 
   // Auto-hide timer for the API key (security feature)
   useEffect(() => {
-    if (show && data?.api_key) {
-      // Auto-hide the key after 10 seconds
+    if (show && revealedKey) {
       const timer = setTimeout(() => {
-        setShowState(false)
-        // Clear the cached key from memory
-        queryClient.removeQueries({
-          queryKey: apiKeysKeys.single(projectRef, apiKey.id as string),
-          exact: true,
-        })
-      }, 10000) // Hide after 10 seconds
+        setShow(false)
+        clear()
+      }, 10000)
 
       return () => clearTimeout(timer)
     }
-  }, [show, data?.api_key, projectRef, queryClient, apiKey.id])
+  }, [show, revealedKey, clear])
 
-  async function onSubmitToggle() {
-    // Don't reveal key if not allowed or loading
+  async function onToggleShow() {
     if (isSecret && !canManageSecretKeys) return
     if (isLoadingPermission) return
 
-    // Toggle the show state
-    setShowState(!show)
+    if (show) {
+      setShow(false)
+      clear()
+    } else {
+      track('api_key_reveal_clicked', { keyType: 'secret' })
+      setShow(true)
+      try {
+        await reveal()
+      } catch {
+        toast.error('Failed to reveal secret API key')
+        setShow(false)
+      }
+    }
   }
 
   async function onCopy() {
-    // If key is already revealed, use that value
-    if (data?.api_key) return data?.api_key ?? ''
+    if (!isSecret) return apiKey.api_key
+    if (revealedKey) return revealedKey
 
     try {
-      // Fetch full key and immediately clear from cache after copying
-      const result = await refetchApiKey()
-      queryClient.removeQueries({
-        queryKey: apiKeysKeys.single(projectRef, apiKey.id as string),
-        exact: true,
-      })
-
-      if (result.isSuccess) return result.data.api_key ?? ''
-
-      if (error) {
-        toast.error('Failed to copy secret API key')
-        return ''
-      }
-    } catch (error) {
-      console.error('Failed to fetch API key:', error)
+      const key = await reveal()
+      clear()
+      return key ?? ''
+    } catch {
+      toast.error('Failed to copy secret API key')
       return ''
     }
-
-    // Fallback to the masked version if fetch fails
-    return apiKey.api_key
   }
 
-  // States for disabling buttons/showing tooltips
-  const isRestricted = isSecret && !canManageSecretKeys
+  // Fires after the clipboard write succeeds, so failed writes aren't recorded. A failed reveal
+  // copies an empty string, which isn't a copied key either. Each copy carries its own text, so
+  // overlapping copies can't affect each other.
+  function onCopied(copiedText: string) {
+    if (copiedText) track('api_key_copied', { keyType: apiKey.type })
+  }
+
+  const isRestricted = isSecret && !isLoadingPermission && !canManageSecretKeys
+  const restrictedReason = (action: 'reveal' | 'copy') =>
+    revealGrant.status === 'error'
+      ? `Failed to check permissions to ${action} secret API keys`
+      : `You need additional permissions to ${action} secret API keys`
 
   return (
     <>
@@ -115,7 +100,7 @@ export function ApiKeyPill({
           InputVariants({ size: 'tiny' }),
           'w-[100px] sm:w-[140px] md:w-[180px] lg:w-[340px] gap-0 font-mono rounded-full',
           isSecret ? 'overflow-hidden' : '',
-          show ? 'ring-1 ring-foreground-lighter ring-opacity-50' : 'ring-0 ring-opacity-0',
+          show ? 'ring-1 ring-foreground-lighter/50' : 'ring-0 ring-foreground-lighter/0',
           'transition-all cursor-text relative'
         )}
         style={{ userSelect: 'all' }}
@@ -123,7 +108,7 @@ export function ApiKeyPill({
         {isSecret ? (
           <>
             <span>{apiKey?.api_key.slice(0, 15)}</span>
-            <span>{show && data?.api_key ? data?.api_key.slice(15) : '••••••••••••••••'}</span>
+            <span>{show && revealedKey ? revealedKey.slice(15) : '••••••••••••••••'}</span>
           </>
         ) : (
           <span title={apiKey.api_key} className="truncate">
@@ -137,17 +122,18 @@ export function ApiKeyPill({
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
-              type="outline"
+              variant="outline"
+              aria-label={show ? 'Hide API key' : 'Reveal API key'}
               className="rounded-full px-2 pointer-events-auto"
               loading={show && isLoading}
-              icon={show ? <EyeOff strokeWidth={2} /> : <Eye strokeWidth={2} />}
-              onClick={onSubmitToggle}
-              disabled={isRestricted}
+              icon={show ? <EyeOffIcon strokeWidth={2} /> : <EyeIcon strokeWidth={2} />}
+              onClick={onToggleShow}
+              disabled={isRestricted || isLoadingPermission}
             />
           </TooltipTrigger>
           <TooltipContent side="bottom">
             {isRestricted
-              ? 'You need additional permissions to reveal secret API keys'
+              ? restrictedReason('reveal')
               : isLoadingPermission
                 ? 'Loading permissions...'
                 : show
@@ -160,8 +146,10 @@ export function ApiKeyPill({
       <Tooltip>
         <TooltipTrigger asChild>
           <CopyButton
-            type="default"
+            variant="default"
+            aria-label="Copy API key"
             asyncText={onCopy}
+            onCopied={onCopied}
             iconOnly
             className="rounded-full px-2 pointer-events-auto"
             disabled={isRestricted || isLoadingPermission}
@@ -169,7 +157,7 @@ export function ApiKeyPill({
         </TooltipTrigger>
         <TooltipContent side="bottom">
           {isRestricted
-            ? 'You need additional permissions to copy secret API keys'
+            ? restrictedReason('copy')
             : isLoadingPermission
               ? 'Loading permissions...'
               : 'Copy API key'}

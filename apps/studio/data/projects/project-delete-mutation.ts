@@ -1,11 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import { del, handleError } from 'data/fetchers'
-import { organizationKeys } from 'data/organizations/keys'
-import type { ResponseError, UseCustomMutationOptions } from 'types'
 import { projectKeys } from './keys'
 import { useInvalidateProjectsInfiniteQuery } from './org-projects-infinite-query'
+import { del, handleError } from '@/data/fetchers'
+import { useInvalidateFreeProjectLimitChecks } from '@/data/organizations/free-project-limit-check-query'
+import { organizationKeys } from '@/data/organizations/keys'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 export type ProjectDeleteVariables = {
   projectRef: string
@@ -28,25 +30,26 @@ export const useProjectDeleteMutation = ({
   onError,
   ...options
 }: Omit<
-  UseCustomMutationOptions<ProjectDeleteData, ResponseError, ProjectDeleteVariables>,
+  UseCustomMutationOptions<ProjectDeleteData, StudioError, ProjectDeleteVariables>,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
   const { invalidateProjectsQuery } = useInvalidateProjectsInfiniteQuery()
+  const { invalidateFreeProjectLimitChecks } = useInvalidateFreeProjectLimitChecks()
 
-  return useMutation<ProjectDeleteData, ResponseError, ProjectDeleteVariables>({
+  return useMutation<ProjectDeleteData, StudioError, ProjectDeleteVariables>({
     mutationFn: (vars) => deleteProject(vars),
     async onSuccess(data, variables, context) {
-      await Promise.all([queryClient.invalidateQueries({ queryKey: projectKeys.detail(data.ref) })])
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: projectKeys.detail(data.ref) }),
+        invalidateFreeProjectLimitChecks(),
+      ])
 
       if (variables.organizationSlug) {
         await Promise.all([
           invalidateProjectsQuery(),
           queryClient.invalidateQueries({
             queryKey: organizationKeys.detail(variables.organizationSlug),
-          }),
-          queryClient.invalidateQueries({
-            queryKey: organizationKeys.freeProjectLimitCheck(variables.organizationSlug),
           }),
         ])
       }

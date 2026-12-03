@@ -1,12 +1,7 @@
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { SIDEBAR_KEYS } from 'components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
-import { useSendEventMutation } from 'data/telemetry/send-event-mutation'
-import { useSelectedOrganizationQuery } from 'hooks/misc/useSelectedOrganization'
-import { ChevronDown, Code, Terminal } from 'lucide-react'
-import { useRouter } from 'next/router'
+import { ChevronDownIcon, CodeIcon, TerminalIcon } from 'lucide-react'
 import { parseAsString, useQueryState } from 'nuqs'
-import { useAiAssistantStateSnapshot } from 'state/ai-assistant-state'
-import { useSidebarManagerSnapshot } from 'state/sidebar-manager-state'
 import {
   AiIconAnimation,
   DropdownMenu,
@@ -15,18 +10,19 @@ import {
   DropdownMenuTrigger,
 } from 'ui'
 
+import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useIsProjectActive } from '@/hooks/misc/useSelectedProject'
+import { useTrack } from '@/lib/telemetry/track'
+import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
+import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
 export const DeployEdgeFunctionButton = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { ref } = useParams()
-  const { data: org } = useSelectedOrganizationQuery()
-
   const snap = useAiAssistantStateSnapshot()
   const { openSidebar } = useSidebarManagerSnapshot()
-
-  const { mutate: sendEvent } = useSendEventMutation()
+  const track = useTrack()
   const [, setCreateMethod] = useQueryState('create', parseAsString)
 
   const isProjectActive = useIsProjectActive()
@@ -35,9 +31,9 @@ export const DeployEdgeFunctionButton = () => {
     <DropdownMenu>
       <DropdownMenuTrigger asChild disabled={!isProjectActive}>
         <ButtonTooltip
-          type="primary"
+          variant="primary"
           disabled={!isProjectActive}
-          iconRight={<ChevronDown className="w-4 h-4" strokeWidth={1.5} />}
+          iconRight={<ChevronDownIcon className="w-4 h-4" strokeWidth={1.5} />}
           tooltip={{
             content: {
               side: 'bottom',
@@ -53,16 +49,12 @@ export const DeployEdgeFunctionButton = () => {
       <DropdownMenuContent align="end" className="w-80">
         <DropdownMenuItem
           onSelect={() => {
-            router.push(`/project/${ref}/functions/new`)
-            sendEvent({
-              action: 'edge_function_via_editor_button_clicked',
-              properties: { origin: 'secondary_action' },
-              groups: { project: ref ?? 'Unknown', organization: org?.slug ?? 'Unknown' },
-            })
+            if (ref) void navigate({ to: '/project/$ref/functions/new', params: { ref } })
+            track('edge_function_via_editor_button_clicked', { origin: 'secondary_action' })
           }}
           className="gap-4"
         >
-          <Code className="shrink-0" size={16} strokeWidth={1.5} />
+          <CodeIcon className="shrink-0" size={16} strokeWidth={1.5} />
           <div>
             <span className="text-foreground">Via Editor</span>
             <p>Write and deploy in the browser</p>
@@ -72,14 +64,10 @@ export const DeployEdgeFunctionButton = () => {
           className="gap-4"
           onSelect={() => {
             setCreateMethod('cli')
-            sendEvent({
-              action: 'edge_function_via_cli_button_clicked',
-              properties: { origin: 'secondary_action' },
-              groups: { project: ref ?? 'Unknown', organization: org?.slug ?? 'Unknown' },
-            })
+            track('edge_function_via_cli_button_clicked', { origin: 'secondary_action' })
           }}
         >
-          <Terminal className="shrink-0" size={16} strokeWidth={1.5} />
+          <TerminalIcon className="shrink-0" size={16} strokeWidth={1.5} />
           <div>
             <span className="text-foreground">Via CLI</span>
             <p>Write locally, deploy with the CLI</p>
@@ -112,11 +100,7 @@ export const DeployEdgeFunctionButton = () => {
                 ],
               },
             })
-            sendEvent({
-              action: 'edge_function_ai_assistant_button_clicked',
-              properties: { origin: 'secondary_action' },
-              groups: { project: ref ?? 'Unknown', organization: org?.slug ?? 'Unknown' },
-            })
+            track('edge_function_ai_assistant_button_clicked', { origin: 'secondary_action' })
           }}
         >
           <AiIconAnimation className="shrink-0" size={16} />

@@ -1,8 +1,8 @@
-import { ChevronRight, Loader } from 'lucide-react'
-import Link from 'next/link'
+import { ChevronRightIcon, LoaderIcon } from 'lucide-react'
 import React, { cloneElement, PropsWithChildren } from 'react'
-
 import { cn } from 'ui'
+
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 interface CardButtonProps {
   title?: string | React.ReactNode
@@ -33,8 +33,10 @@ interface UrlContainerProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorEl
 
 interface NonLinkContainerProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {}
 
-interface ButtonContainerProps
-  extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'title'> {}
+interface ButtonContainerProps extends Omit<
+  React.ButtonHTMLAttributes<HTMLButtonElement>,
+  'title'
+> {}
 
 // Union of all container props
 type ContainerProps =
@@ -63,7 +65,7 @@ const CardButton = ({
 }: PropsWithChildren<CardButtonProps & ContainerProps>) => {
   const isLink = url || linkHref || props.onClick
 
-  let Container: React.ElementType
+  let Container: React.ElementType = 'div'
   let containerProps: ContainerProps = {}
 
   const ContainerComponentOverride =
@@ -75,7 +77,7 @@ const CardButton = ({
     Container = ContainerComponentOverride ?? 'button'
     containerProps = props
   } else if (linkHref) {
-    Container = ContainerComponentOverride ?? Link
+    Container = ContainerComponentOverride ?? DynamicLink
     containerProps = {
       href: linkHref,
       ...props,
@@ -144,7 +146,7 @@ const CardButton = ({
             <div className="w-full">{children && children}</div>
           </div>
         )}
-        {footer && <div className="w-full !mt-auto">{footer}</div>}
+        {footer && <div className="w-full mt-auto!">{footer}</div>}
       </div>
       {isLink && (
         <div
@@ -159,7 +161,13 @@ const CardButton = ({
           group-hover:text-foreground
         "
         >
-          {loading ? <Loader className="animate-spin" /> : !hideChevron ? <ChevronRight /> : <></>}
+          {loading ? (
+            <LoaderIcon className="animate-spin" />
+          ) : !hideChevron ? (
+            <ChevronRightIcon />
+          ) : (
+            <></>
+          )}
         </div>
       )}
     </>

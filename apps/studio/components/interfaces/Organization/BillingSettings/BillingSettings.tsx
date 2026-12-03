@@ -1,21 +1,24 @@
+import { cn, Separator } from 'ui'
+import { PageContainer } from 'ui-patterns/PageContainer'
 import {
-  ScaffoldContainer,
-  ScaffoldContainerLegacy,
-  ScaffoldDivider,
-  ScaffoldTitle,
-} from 'components/layouts/Scaffold'
-import { useOrgSubscriptionQuery } from 'data/subscriptions/org-subscription-query'
-import { useIsFeatureEnabled } from 'hooks/misc/useIsFeatureEnabled'
-import { useSelectedOrganizationQuery } from 'hooks/misc/useSelectedOrganization'
-import { cn } from 'ui'
+  PageHeader,
+  PageHeaderMeta,
+  PageHeaderSummary,
+  PageHeaderTitle,
+} from 'ui-patterns/PageHeader'
+
 import PaymentMethods from '../../Billing/Payment/PaymentMethods/PaymentMethods'
 import { InvoicesSection } from '../InvoicesSettings/InvoicesSection'
 import BillingBreakdown from './BillingBreakdown/BillingBreakdown'
 import { BillingCustomerData } from './BillingCustomerData/BillingCustomerData'
 import BillingEmail from './BillingEmail'
-import CostControl from './CostControl/CostControl'
+import { CostControl } from './CostControl/CostControl'
 import CreditBalance from './CreditBalance'
 import Subscription from './Subscription/Subscription'
+import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
+import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { MANAGED_BY } from '@/lib/constants/infrastructure'
 
 export const BillingSettings = () => {
   const {
@@ -33,78 +36,83 @@ export const BillingSettings = () => {
   const { data: org } = useSelectedOrganizationQuery()
   const { data: subscription } = useOrgSubscriptionQuery({ orgSlug: org?.slug })
   const isNotOrgWithPartnerBilling = !subscription?.billing_via_partner
+  const isStripeOrg = org?.managed_by === MANAGED_BY.STRIPE_PROJECTS
 
   const billingAccountDataEnabled =
     isBillingAccountDataEnabledOnProfileLevel && isNotOrgWithPartnerBilling
   const billingPaymentMethodsEnabled =
-    isBillingPaymentMethodsEnabledOnProfileLevel && isNotOrgWithPartnerBilling
+    isBillingPaymentMethodsEnabledOnProfileLevel && (isNotOrgWithPartnerBilling || isStripeOrg)
 
   return (
     <>
-      <ScaffoldContainerLegacy>
-        <ScaffoldTitle>Billing</ScaffoldTitle>
-      </ScaffoldContainerLegacy>
+      <PageHeader>
+        <PageHeaderMeta>
+          <PageHeaderSummary>
+            <PageHeaderTitle>Billing</PageHeaderTitle>
+          </PageHeaderSummary>
+        </PageHeaderMeta>
+      </PageHeader>
 
-      <ScaffoldContainer id="subscription" className={cn('[&>div]:!pt-0')}>
+      <PageContainer id="subscription" className={cn('[&>div]:pt-0!')}>
         <Subscription />
-      </ScaffoldContainer>
+      </PageContainer>
 
-      <ScaffoldDivider />
+      <Separator />
 
-      <ScaffoldContainer id="cost-control">
+      <PageContainer id="cost-control">
         <CostControl />
-      </ScaffoldContainer>
+      </PageContainer>
 
-      <ScaffoldDivider />
+      <Separator />
 
       {org && org.plan.id !== 'free' && (
-        <ScaffoldContainer id="breakdown">
+        <PageContainer id="breakdown">
           <BillingBreakdown />
-        </ScaffoldContainer>
+        </PageContainer>
       )}
 
       {isBillingInvoicesEnabledOnProfileLevel && (
         <>
-          <ScaffoldDivider />
-          <ScaffoldContainer id="invoices">
+          <Separator />
+          <PageContainer id="invoices">
             <InvoicesSection />
-          </ScaffoldContainer>
+          </PageContainer>
         </>
       )}
 
       {billingPaymentMethodsEnabled && (
         <>
-          <ScaffoldDivider />
+          <Separator />
 
-          <ScaffoldContainer id="payment-methods">
+          <PageContainer id="payment-methods">
             <PaymentMethods />
-          </ScaffoldContainer>
+          </PageContainer>
         </>
       )}
 
       {isBillingCreditsEnabledOnProfileLevel && (
         <>
-          <ScaffoldDivider />
+          <Separator />
 
-          <ScaffoldContainer id="credits-balance">
+          <PageContainer id="credits-balance">
             <CreditBalance />
-          </ScaffoldContainer>
+          </PageContainer>
         </>
       )}
 
       {billingAccountDataEnabled && (
         <>
-          <ScaffoldDivider />
+          <Separator />
 
-          <ScaffoldContainer id="email">
+          <PageContainer id="email">
             <BillingEmail />
-          </ScaffoldContainer>
+          </PageContainer>
 
-          <ScaffoldDivider />
+          <Separator />
 
-          <ScaffoldContainer id="address">
+          <PageContainer id="address">
             <BillingCustomerData />
-          </ScaffoldContainer>
+          </PageContainer>
         </>
       )}
     </>

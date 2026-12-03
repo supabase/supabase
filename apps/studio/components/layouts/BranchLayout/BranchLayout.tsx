@@ -1,17 +1,17 @@
-import { useRouter } from 'next/router'
+import { useLocation } from '@tanstack/react-router'
+import { useParams } from 'common'
 import { PropsWithChildren } from 'react'
 
-import { useParams } from 'common'
-import { GitHubStatus } from 'components/interfaces/Settings/Integrations/GithubIntegration/GitHubStatus'
-import { ProductMenu } from 'components/ui/ProductMenu'
-import { withAuth } from 'hooks/misc/withAuth'
 import { ProjectLayout } from '../ProjectLayout'
 import { generateBranchMenu } from './BranchLayout.utils'
+import { GitHubStatus } from '@/components/interfaces/Settings/Integrations/GithubIntegration/GitHubStatus'
+import { ProductMenu } from '@/components/ui/ProductMenu'
+import { withAuth } from '@/hooks/misc/withAuth'
 
 const BranchProductMenu = () => {
-  const router = useRouter()
+  const pathname = useLocation({ select: (location) => location.pathname })
   const { ref: projectRef = 'default' } = useParams()
-  const page = router.pathname.split('/')[4] ?? 'branches'
+  const page = pathname.split('/')[4] ?? 'branches'
 
   return (
     <>
@@ -26,12 +26,7 @@ const BranchProductMenu = () => {
 
 const BranchLayout = ({ children }: PropsWithChildren<{}>) => {
   return (
-    <ProjectLayout
-      title="Branching"
-      product="Branching"
-      productMenu={<BranchProductMenu />}
-      isBlocking={false}
-    >
+    <ProjectLayout product="Branching" productMenu={<BranchProductMenu />} isBlocking={false}>
       {children}
     </ProjectLayout>
   )

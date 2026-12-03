@@ -1,9 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { BoxPlus } from 'icons'
-import { Plus } from 'lucide-react'
-import Link from 'next/link'
-
-import { useIsFeatureEnabled } from 'hooks/misc/useIsFeatureEnabled'
-import { BASE_PATH } from 'lib/constants'
+import { PlusIcon } from 'lucide-react'
 import {
   Button,
   Card,
@@ -15,22 +12,16 @@ import {
   TableHeader,
   TableRow,
 } from 'ui'
-import { EmptyStatePresentational } from 'ui-patterns'
+import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
+
 import { ShimmeringCard } from './ShimmeringCard'
+import { HomeIcon } from '@/components/layouts/Navigation/LayoutHeader/HomeIcon'
+import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 
 export const Header = () => {
   return (
-    <div className="border-default border-b p-3">
-      <div className="flex items-center space-x-2">
-        <Link href="/projects">
-          <img
-            src={`${BASE_PATH}/img/supabase-logo.svg`}
-            alt="Supabase"
-            className="border-default rounded border p-1 hover:border-white"
-            style={{ height: 24 }}
-          />
-        </Link>
-      </div>
+    <div className="flex items-center border-default border-b px-4 py-3.5">
+      <HomeIcon />
     </div>
   )
 }
@@ -93,8 +84,10 @@ export const NoProjectsState = ({ slug }: { slug: string }) => {
       description="Launch a complete backend built on Postgres."
     >
       {projectCreationEnabled && (
-        <Button size="tiny" type="default" asChild icon={<Plus />}>
-          <Link href={`/new/${slug}`}>New project</Link>
+        <Button size="tiny" asChild icon={<PlusIcon />}>
+          <Link to="/new/$slug" params={{ slug: slug ?? '_' }}>
+            New project
+          </Link>
         </Button>
       )}
     </EmptyStatePresentational>
@@ -107,8 +100,8 @@ export const NoOrganizationsState = () => {
       title="Create an organization"
       description="Manage your team and projects in one place."
     >
-      <Button size="tiny" type="primary" asChild icon={<Plus />}>
-        <Link href="/new">New organization</Link>
+      <Button size="tiny" variant="primary" asChild icon={<PlusIcon />}>
+        <Link to="/new">New organization</Link>
       </Button>
     </EmptyStatePresentational>
   )

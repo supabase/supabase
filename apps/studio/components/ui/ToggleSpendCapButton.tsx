@@ -1,19 +1,19 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import { PropsWithChildren } from 'react'
-
-import { SupportLink } from 'components/interfaces/Support/SupportLink'
-import { useIsFeatureEnabled } from 'hooks/misc/useIsFeatureEnabled'
-import { useSelectedOrganizationQuery } from 'hooks/misc/useSelectedOrganization'
 import { Button } from 'ui'
+
+import { SupportLink } from '@/components/interfaces/Support/SupportLink'
+import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 
 interface ToggleSpendCapButtonProps {
   action?: 'disable' | 'enable'
-  type?: 'default' | 'primary'
+  variant?: 'default' | 'primary'
 }
 
 export const ToggleSpendCapButton = ({
   action = 'disable',
-  type = 'default',
+  variant = 'default',
   children,
 }: PropsWithChildren<ToggleSpendCapButtonProps>) => {
   const { data: organization } = useSelectedOrganizationQuery()
@@ -24,10 +24,14 @@ export const ToggleSpendCapButton = ({
   const subject = `Enquiry to ${action} spend cap for organization`
   const message = `Name: ${organization?.name}\nSlug: ${organization?.slug}`
 
-  const href = billingAll ? `/org/${slug}/billing?panel=costControl` : ''
   const linkChildren = children || `${action} spend cap`
   const link = billingAll ? (
-    <Link href={href} className="capitalize">
+    <Link
+      to="/org/$slug/billing"
+      params={{ slug }}
+      search={{ panel: 'costControl' }}
+      className="capitalize"
+    >
       {linkChildren}
     </Link>
   ) : (
@@ -37,7 +41,7 @@ export const ToggleSpendCapButton = ({
   )
 
   return (
-    <Button type={type} asChild>
+    <Button variant={variant} asChild>
       {link}
     </Button>
   )

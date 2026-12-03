@@ -1,29 +1,27 @@
 import { useIntersectionObserver } from '@uidotdev/usehooks'
 import { noop } from 'lodash'
-import { X } from 'lucide-react'
+import { ChevronDownIcon, XIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-
 import {
   Button,
-  Checkbox_Shadcn_,
+  Checkbox,
   cn,
-  Label_Shadcn_,
-  Popover_Shadcn_,
-  PopoverContent_Shadcn_,
-  PopoverTrigger_Shadcn_,
+  Label,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   ScrollArea,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
 } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
-interface FilterPopoverProps<T> {
+import { EMPTY_ARR } from '@/lib/void'
+
+interface FilterPopoverProps<T, ValueType extends keyof T = keyof T> {
   title?: string
   options: T[]
-  activeOptions: string[]
-  valueKey: keyof T
+  activeOptions: Array<T[ValueType]>
+  valueKey: ValueType
   labelKey: keyof T
   iconKey?: string
   name: string
@@ -35,11 +33,13 @@ interface FilterPopoverProps<T> {
   clearButtonText?: string
   className?: string
   isMinimized?: boolean
-  onSaveFilters: (options: string[]) => void
+  showOnlyButton?: boolean
+  onSaveFilters: (options: Array<T[ValueType]>) => void
 
   // [Joshen] These props are to support async data with infinite loading if applicable
   search?: string
   setSearch?: (value: string) => void
+  searchPlaceholder?: string
   hasNextPage?: boolean
   isLoading?: boolean
   isFetching?: boolean
@@ -57,10 +57,10 @@ interface FilterPopoverProps<T> {
 // [Joshen] Known issue currently that FilterPopover trigger label will not show selected options properly
 // for async data with infinite loading. Thinking this requires quite a bit of change that I'd rather do in
 // a separate PR
-export const FilterPopover = <T extends Record<string, any>>({
+export const FilterPopover = <T extends Record<string, any>, ValueType extends keyof T = keyof T>({
   title,
-  options = [],
-  activeOptions = [],
+  options = EMPTY_ARR,
+  activeOptions = EMPTY_ARR,
   valueKey,
   labelKey,
   iconKey = 'icon',
@@ -73,10 +73,12 @@ export const FilterPopover = <T extends Record<string, any>>({
   maxHeightClass = 'h-[205px]',
   clearButtonText = 'Clear',
   isMinimized = false,
+  showOnlyButton = true,
   onSaveFilters,
 
   search,
   setSearch = noop,
+  searchPlaceholder = 'Search for an option...',
   hasNextPage = false,
   isLoading = false,
   isFetching = false,
@@ -84,9 +86,9 @@ export const FilterPopover = <T extends Record<string, any>>({
   fetchNextPage = noop,
   groups,
   renderLabel,
-}: FilterPopoverProps<T>) => {
+}: FilterPopoverProps<T, ValueType>) => {
   const [open, setOpen] = useState(false)
-  const [selectedOptions, setSelectedOptions] = useState<string[]>([])
+  const [selectedOptions, setSelectedOptions] = useState<Array<T[ValueType]>>([])
 
   // Helper function to render an option
   const renderOption = (option: T) => {
@@ -94,7 +96,7 @@ export const FilterPopover = <T extends Record<string, any>>({
     const icon = iconKey ? option[iconKey] : undefined
 
     const defaultLabel = (
-      <Label_Shadcn_
+      <Label
         htmlFor={option[valueKey]}
         className={cn('flex items-center gap-x-2 text-xs cursor-pointer', labelClass)}
       >
@@ -102,14 +104,14 @@ export const FilterPopover = <T extends Record<string, any>>({
           <img src={icon} alt={option[labelKey]} className={cn('w-4 h-4', option.iconClass)} />
         )}
         <span>{option[labelKey]}</span>
-      </Label_Shadcn_>
+      </Label>
     )
 
     const label = renderLabel ? renderLabel(option, value) : defaultLabel
 
     return (
       <div key={value} className="group flex items-center gap-x-2">
-        <Checkbox_Shadcn_
+        <Checkbox
           id={value}
           checked={selectedOptions.includes(value)}
           onCheckedChange={() => {
@@ -121,15 +123,18 @@ export const FilterPopover = <T extends Record<string, any>>({
           }}
         />
         <div className="flex-1">{label}</div>
-        <button
-          className="text-xs text-foreground-lighter hover:text-foreground-muted opacity-0 group-hover:opacity-100 transition-opacity"
-          onClick={(e) => {
-            e.preventDefault()
-            setSelectedOptions([value])
-          }}
-        >
-          Only
-        </button>
+        {showOnlyButton && (
+          <button
+            tabIndex={0}
+            className="text-xs text-foreground-lighter hover:text-foreground-muted opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+            onClick={(e) => {
+              e.preventDefault()
+              setSelectedOptions([value])
+            }}
+          >
+            Only
+          </button>
+        )}
       </div>
     )
   }
@@ -150,8 +155,14 @@ export const FilterPopover = <T extends Record<string, any>>({
   })
 
   useEffect(() => {
-    if (!open) setSelectedOptions(activeOptions)
-    if (!open) setSearch('')
+    if (!open) {
+      setSelectedOptions((prev) =>
+        prev.length === activeOptions.length && prev.every((item, i) => item === activeOptions[i])
+          ? prev
+          : activeOptions
+      )
+      setSearch('')
+    }
   }, [open, activeOptions])
 
   useEffect(() => {
@@ -163,7 +174,6 @@ export const FilterPopover = <T extends Record<string, any>>({
       !isFetching &&
       !isFetchingNextPage
     ) {
-      console.log('Fetch next page')
       fetchNextPage()
     }
   }, [
@@ -177,14 +187,14 @@ export const FilterPopover = <T extends Record<string, any>>({
   ])
 
   return (
-    <Popover_Shadcn_ open={open} onOpenChange={setOpen}>
-      <PopoverTrigger_Shadcn_ asChild>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
         <Button
-          asChild
           disabled={disabled}
-          type={buttonType ?? (activeOptions.length > 0 ? 'default' : 'dashed')}
+          variant={buttonType ?? (activeOptions.length > 0 ? 'default' : 'dashed')}
           onClick={() => setOpen(false)}
           className={variant === 'rounded' ? 'rounded-full' : ''}
+          iconRight={<ChevronDownIcon />}
         >
           <div>
             <span>{name}</span>
@@ -204,8 +214,8 @@ export const FilterPopover = <T extends Record<string, any>>({
             )}
           </div>
         </Button>
-      </PopoverTrigger_Shadcn_>
-      <PopoverContent_Shadcn_
+      </PopoverTrigger>
+      <PopoverContent
         className={cn('p-0', search !== undefined ? 'w-64' : 'w-44', className)}
         align="start"
       >
@@ -222,10 +232,10 @@ export const FilterPopover = <T extends Record<string, any>>({
               if (!!setSearch) setSearch(e.target.value)
             }}
             className="rounded-none border-x-0 border-t-0 bg-surface-100 px-3"
-            placeholder="Search for a project..."
+            placeholder={searchPlaceholder}
             actions={
               (search ?? '').length > 0 ? (
-                <X size={14} className="cursor-pointer mr-1" onClick={() => setSearch('')} />
+                <XIcon size={14} className="cursor-pointer mr-1" onClick={() => setSearch('')} />
               ) : null
             }
           />
@@ -259,16 +269,17 @@ export const FilterPopover = <T extends Record<string, any>>({
             )}
           </div>
           <div ref={sentinelRef} className="h-1 -mt-1" />
-          {hasNextPage && (
+          {hasNextPage ? (
             <div className="px-3 py-2">
               <ShimmeringLoader className="py-2" />
             </div>
+          ) : (
+            <div className="py-1.5" />
           )}
         </ScrollArea>
         <div className="flex items-center justify-end gap-2 border-t border-overlay bg-surface-200 py-2 px-3">
           <Button
             size="tiny"
-            type="default"
             onClick={() => {
               onSaveFilters([])
               setSelectedOptions([])
@@ -278,10 +289,10 @@ export const FilterPopover = <T extends Record<string, any>>({
             {clearButtonText}
           </Button>
           <Button
-            type="primary"
+            variant="primary"
             onClick={() => {
               // Order the selection based on the options provided
-              const sortingOrder = options.map((option) => option[valueKey]) as string[]
+              const sortingOrder = options.map((option) => option[valueKey])
               const sortedSelection = selectedOptions.sort(
                 (a, b) => sortingOrder.indexOf(a) - sortingOrder.indexOf(b)
               )
@@ -292,7 +303,7 @@ export const FilterPopover = <T extends Record<string, any>>({
             Save
           </Button>
         </div>
-      </PopoverContent_Shadcn_>
-    </Popover_Shadcn_>
+      </PopoverContent>
+    </Popover>
   )
 }

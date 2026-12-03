@@ -1,246 +1,122 @@
 'use client'
 
 import { components } from 'api-types'
-import { useRouter } from 'next/compat/router'
-import { usePathname } from 'next/navigation'
-import Script from 'next/script'
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLatest } from 'react-use'
 
 import { useUser } from './auth'
-import { hasConsented } from './consent-state'
-import { IS_PLATFORM, IS_PROD, LOCAL_STORAGE_KEYS } from './constants'
+import { hasConsented, useConsentState } from './consent-state'
+import { createConsentedUrlCookieSync } from './consented-url-cookie'
+import { IS_PLATFORM } from './constants'
 import { useFeatureFlags } from './feature-flags'
 import { post } from './fetchWrappers'
+import { parseFirstReferrerCookie, parseMwDiagCookie } from './first-referrer-cookie'
+import { useFramework, useHasFrameworkProvider } from './framework'
 import { ensurePlatformSuffix, isBrowser } from './helpers'
-import { useParams, useTelemetryCookie } from './hooks'
-import { posthogClient, type ClientTelemetryEvent } from './posthog-client'
-import { TelemetryEvent } from './telemetry-constants'
+import { useFirstTouchStore, useParams } from './hooks'
+import { handlePageLeaveTelemetry, handlePageTelemetry } from './page-telemetry'
 import {
-  clearTelemetryDataCookie,
-  getSharedTelemetryData,
-  getTelemetryCookieOptions,
-} from './telemetry-utils'
+  buildSessionRecordingConfig,
+  posthogClient,
+  type CapturedNetworkRequest,
+  type ClientTelemetryEvent,
+  type SessionRecordingOptions,
+} from './posthog-client'
+import { TelemetryEvent } from './telemetry-constants'
+import { buildTelemetryEventRequest } from './telemetry-event'
+import { clearFirstTouchData, getFirstTouchData } from './telemetry-first-touch-store'
+import { redactUrlKeywords, setTelemetryPlatform, type TelemetryPlatform } from './telemetry-utils'
 
-export { posthogClient, type ClientTelemetryEvent }
+export { handlePageLeaveTelemetry }
 
-const { TELEMETRY_DATA } = LOCAL_STORAGE_KEYS
+export {
+  buildSessionRecordingConfig,
+  posthogClient,
+  type CapturedNetworkRequest,
+  type ClientTelemetryEvent,
+  type SessionRecordingOptions,
+}
 
-// Reexports GoogleTagManager with the right API key set
+const GTM_SCRIPT_ID = 'consent'
+const GTM_INLINE_SCRIPT = `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;j.src="https://ss.supabase.com/4icgbaujh.js?"+i;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','60a389s=aWQ9R1RNLVdDVlJMTU43&page=2');`
+
 export const TelemetryTagManager = () => {
-  const isGTMEnabled = Boolean(IS_PLATFORM && process.env.NEXT_PUBLIC_GOOGLE_TAG_MANAGER_ID)
+  const { hasAccepted } = useConsentState()
+  const [syncCookie] = useState(createConsentedUrlCookieSync)
 
-  if (!isGTMEnabled) {
-    return
-  }
-
-  return (
-    <Script
-      id="consent"
-      strategy="afterInteractive"
-      dangerouslySetInnerHTML={{
-        __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;j.src="https://ss.supabase.com/4icgbaujh.js?"+i;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','60a389s=aWQ9R1RNLVdDVlJMTU43&page=2');`,
-      }}
-    />
+  const isGTMEnabled = Boolean(
+    IS_PLATFORM && process.env.NEXT_PUBLIC_GOOGLE_TAG_MANAGER_ID && hasAccepted
   )
-}
 
-//---
-// PAGE TELEMETRY
-//---
-type SharedTelemetryData = ReturnType<typeof getSharedTelemetryData>
+  // Ad attribution capture is independent of GTM, so this runs even when the
+  // container is not configured.
+  useEffect(() => {
+    syncCookie(hasAccepted)
+  }, [hasAccepted, syncCookie])
 
-function getFirstTouchAttributionProps(telemetryData: SharedTelemetryData) {
-  const urlString = telemetryData.page_url
+  useEffect(() => {
+    if (!isGTMEnabled || document.getElementById(GTM_SCRIPT_ID)) return
 
-  try {
-    const url = new URL(urlString)
-    url.hash = ''
-    const params = url.searchParams
+    const script = document.createElement('script')
+    script.id = GTM_SCRIPT_ID
+    script.textContent = GTM_INLINE_SCRIPT
+    document.body.appendChild(script)
+  }, [isGTMEnabled])
 
-    const getParam = (key: string) => {
-      const value = params.get(key)
-      return value && value.length > 0 ? value : undefined
-    }
-
-    const utmProps = {
-      ...(getParam('utm_source') && { $utm_source: getParam('utm_source') }),
-      ...(getParam('utm_medium') && { $utm_medium: getParam('utm_medium') }),
-      ...(getParam('utm_campaign') && { $utm_campaign: getParam('utm_campaign') }),
-      ...(getParam('utm_content') && { $utm_content: getParam('utm_content') }),
-      ...(getParam('utm_term') && { $utm_term: getParam('utm_term') }),
-    }
-
-    // Ad network click IDs (first-touch attribution)
-    const clickIdProps = {
-      ...(getParam('gclid') && { gclid: getParam('gclid') }), // Google Ads
-      ...(getParam('gbraid') && { gbraid: getParam('gbraid') }), // Google Ads (iOS)
-      ...(getParam('wbraid') && { wbraid: getParam('wbraid') }), // Google Ads (iOS)
-      ...(getParam('msclkid') && { msclkid: getParam('msclkid') }), // Microsoft Ads (Bing)
-      ...(getParam('fbclid') && { fbclid: getParam('fbclid') }), // Meta (Facebook/Instagram)
-      ...(getParam('rdt_cid') && { rdt_cid: getParam('rdt_cid') }), // Reddit Ads
-      ...(getParam('ttclid') && { ttclid: getParam('ttclid') }), // TikTok Ads
-      ...(getParam('twclid') && { twclid: getParam('twclid') }), // X Ads (Twitter)
-      ...(getParam('li_fat_id') && { li_fat_id: getParam('li_fat_id') }), // LinkedIn Ads
-    }
-
-    return {
-      ...utmProps,
-      ...clickIdProps,
-      first_touch_url: url.href,
-      first_touch_pathname: url.pathname,
-      ...(url.search && { first_touch_search: url.search }),
-    }
-  } catch {
-    return {}
-  }
-}
-
-function isExternalReferrer(referrer: string) {
-  try {
-    const hostname = new URL(referrer).hostname
-    return hostname !== 'supabase.com' && !hostname.endsWith('.supabase.com')
-  } catch {
-    return false
-  }
-}
-
-function handlePageTelemetry(
-  API_URL: string,
-  pathname?: string,
-  featureFlags?: {
-    [key: string]: unknown
-  },
-  slug?: string,
-  ref?: string,
-  telemetryDataOverride?: SharedTelemetryData
-) {
-  // Send to PostHog client-side (only in browser)
-  if (typeof window !== 'undefined') {
-    const livePageData = getSharedTelemetryData(pathname)
-    const liveReferrer = livePageData.ph.referrer
-    const cookieReferrer = telemetryDataOverride?.ph?.referrer
-
-    const shouldUseCookieReferrer = Boolean(
-      cookieReferrer && isExternalReferrer(cookieReferrer) && !isExternalReferrer(liveReferrer)
-    )
-
-    const pageData = telemetryDataOverride
-      ? {
-          ...livePageData,
-          ph: {
-            ...livePageData.ph,
-            referrer: shouldUseCookieReferrer ? cookieReferrer! : liveReferrer,
-          },
-        }
-      : livePageData
-    const firstTouchAttributionProps = telemetryDataOverride
-      ? getFirstTouchAttributionProps(telemetryDataOverride)
-      : {}
-
-    const $referrer = pageData.ph.referrer
-    const $referring_domain = (() => {
-      if (!$referrer) return undefined
-      try {
-        return new URL($referrer).hostname
-      } catch {
-        return undefined
-      }
-    })()
-
-    // Align frontend and backend session IDs for correlation
-    if (pageData.session_id) {
-      document.cookie = `session_id=${pageData.session_id}; ${getTelemetryCookieOptions()}`
-    }
-
-    posthogClient.capturePageView({
-      $current_url: pageData.page_url,
-      $pathname: pageData.pathname,
-      $host: new URL(pageData.page_url).hostname,
-      ...($referrer && { $referrer }),
-      ...($referring_domain && { $referring_domain }),
-      ...firstTouchAttributionProps,
-      $groups: {
-        ...(slug ? { organization: slug } : {}),
-        ...(ref ? { project: ref } : {}),
-      },
-      page_title: pageData.page_title,
-      ...(pageData.session_id && { $session_id: pageData.session_id }),
-      ...pageData.ph,
-      ...Object.fromEntries(
-        Object.entries(featureFlags || {}).map(([k, v]) => [`$feature/${k}`, v])
-      ),
-    })
-  }
-
-  return Promise.resolve()
-}
-
-export function handlePageLeaveTelemetry(
-  API_URL: string,
-  pathname: string,
-  featureFlags?: {
-    [key: string]: unknown
-  },
-  slug?: string,
-  ref?: string
-) {
-  // Send to PostHog client-side (only in browser)
-  if (typeof window !== 'undefined') {
-    const pageData = getSharedTelemetryData(pathname)
-    posthogClient.capturePageLeave({
-      $current_url: pageData.page_url,
-      $pathname: pageData.pathname,
-      page_title: pageData.page_title,
-      ...(pageData.session_id && { $session_id: pageData.session_id }),
-    })
-  }
-
-  return Promise.resolve()
+  return null
 }
 
 export const PageTelemetry = ({
   API_URL,
+  platform,
   hasAcceptedConsent,
   enabled = true,
   organizationSlug,
   projectRef,
+  sessionReplay,
 }: {
   API_URL: string
+  platform: TelemetryPlatform
   hasAcceptedConsent: boolean
   enabled?: boolean
   organizationSlug?: string
   projectRef?: string
+  /** Masking policy for session replay. Omit to disable recording. */
+  sessionReplay?: SessionRecordingOptions
 }) => {
-  const router = useRouter()
+  setTelemetryPlatform(platform)
 
-  const pagesPathname = router?.pathname
-  const appPathname = usePathname()
+  const { pathname: frameworkPathname, asPath, isReady = true } = useFramework()
+  // Without a provider nothing re-renders this on client-side navigation, so only the landing
+  // pageview would be sent.
+  const hasFrameworkProvider = useHasFrameworkProvider()
+  if (process.env.NODE_ENV !== 'production' && !hasFrameworkProvider) {
+    throw new Error('PageTelemetry must be rendered inside a FrameworkProvider')
+  }
 
-  // Get from props or try to extract from URL params
   const params = useParams()
   const slug = organizationSlug || params.slug
   const ref = projectRef || params.ref
 
   const featureFlags = useFeatureFlags()
 
-  useTelemetryCookie({ enabled: enabled && IS_PLATFORM })
+  useFirstTouchStore({ enabled: enabled && IS_PLATFORM })
 
-  const pathname =
-    pagesPathname ?? appPathname ?? (isBrowser ? window.location.pathname : undefined)
+  const pathname = frameworkPathname ?? (isBrowser ? window.location.pathname : undefined)
+  const routeKey = asPath ?? pathname
   const pathnameRef = useLatest(pathname)
   const featureFlagsRef = useLatest(featureFlags.posthog)
 
   const sendPageTelemetry = useCallback(() => {
     if (!(enabled && hasAcceptedConsent)) return Promise.resolve()
 
-    return handlePageTelemetry(
-      API_URL,
-      pathnameRef.current,
-      featureFlagsRef.current,
+    return handlePageTelemetry({
+      apiUrl: API_URL,
+      pathname: pathnameRef.current,
+      featureFlags: featureFlagsRef.current,
       slug,
-      ref
-    ).catch((e) => {
+      ref,
+    }).catch((e) => {
       console.error('Problem sending telemetry page:', e)
     })
   }, [API_URL, enabled, hasAcceptedConsent, slug, ref])
@@ -261,98 +137,60 @@ export const PageTelemetry = ({
     })
   }, [API_URL, enabled, hasAcceptedConsent, slug, ref])
 
-  // Handle initial page telemetry event
   const hasSentInitialPageTelemetryRef = useRef(false)
+  const lastSentUrlRef = useRef<string | null>(null)
+  const previousRouteKeyRef = useRef<string | null>(null)
 
-  // Track previous pathname for App Router to detect actual changes
-  const previousAppPathnameRef = useRef<string | null>(null)
-
-  // Initialize PostHog client when consent is accepted
   useEffect(() => {
     if (hasAcceptedConsent && IS_PLATFORM) {
-      posthogClient.init(true)
+      posthogClient.init({ sessionReplay })
     }
-  }, [hasAcceptedConsent, IS_PLATFORM])
+  }, [hasAcceptedConsent, IS_PLATFORM, sessionReplay])
 
+  // Waiting for isReady before sending to avoid dynamic route placeholders
   useEffect(() => {
-    // Send page telemetry on first page load
-    // Waiting for router ready before sending page_view
-    // if not the path will be dynamic route instead of the browser url
-    if (
-      (router?.isReady ?? true) &&
-      hasAcceptedConsent &&
-      !hasSentInitialPageTelemetryRef.current
-    ) {
-      const cookies = document.cookie.split(';')
-      const telemetryCookieValue = cookies
-        .map((cookie) => cookie.trim())
-        .find((cookie) => cookie.startsWith(`${TELEMETRY_DATA}=`))
-        ?.slice(`${TELEMETRY_DATA}=`.length)
+    if (isReady && enabled && hasAcceptedConsent && !hasSentInitialPageTelemetryRef.current) {
+      const cookieHeader = document.cookie
+      const firstReferrerData = parseFirstReferrerCookie(cookieHeader)
+      const mwDiagData = parseMwDiagCookie(cookieHeader)
+      const firstTouchData = getFirstTouchData()
 
-      if (telemetryCookieValue) {
-        try {
-          const telemetryData = JSON.parse(
-            decodeURIComponent(telemetryCookieValue)
-          ) as SharedTelemetryData
-          handlePageTelemetry(
-            API_URL,
-            pathnameRef.current,
-            featureFlagsRef.current,
-            slug,
-            ref,
-            telemetryData
-          )
-        } catch (error) {
-          if (!IS_PROD) {
-            console.warn('Invalid telemetry cookie data:', error)
-          }
-          handlePageTelemetry(API_URL, pathnameRef.current, featureFlagsRef.current, slug, ref)
-        } finally {
-          clearTelemetryDataCookie()
-        }
-      } else {
-        handlePageTelemetry(API_URL, pathnameRef.current, featureFlagsRef.current, slug, ref)
+      try {
+        handlePageTelemetry({
+          apiUrl: API_URL,
+          pathname: pathnameRef.current,
+          featureFlags: featureFlagsRef.current,
+          slug,
+          ref,
+          ...(firstTouchData && { telemetryDataOverride: firstTouchData }),
+          firstReferrerData,
+          mwDiagData,
+        })
+      } finally {
+        clearFirstTouchData()
+        hasSentInitialPageTelemetryRef.current = true
+        lastSentUrlRef.current = redactUrlKeywords(
+          window.location.pathname + window.location.search
+        )
       }
-
-      hasSentInitialPageTelemetryRef.current = true
     }
-  }, [router?.isReady, hasAcceptedConsent, slug, ref])
+  }, [isReady, enabled, hasAcceptedConsent, slug, ref])
 
   useEffect(() => {
-    // For pages router
-    if (router === null) return
+    const currentRouteKey = routeKey ?? null
+    const previousRouteKey = previousRouteKeyRef.current
+    previousRouteKeyRef.current = currentRouteKey
 
-    function handleRouteChange() {
-      // Wait until we've sent the initial page telemetry event
-      if (!hasSentInitialPageTelemetryRef.current) return
+    if (!hasSentInitialPageTelemetryRef.current) return
+    if (previousRouteKey === null || previousRouteKey === currentRouteKey) return
 
-      sendPageTelemetry()
-    }
-
-    // Listen for page changes after a navigation or when the query changes
-    router.events.on('routeChangeComplete', handleRouteChange)
-
-    return () => {
-      router.events.off('routeChangeComplete', handleRouteChange)
-    }
-  }, [router])
-
-  useEffect(() => {
-    // For app router
-    if (router !== null) return
-
-    // Only track if pathname actually changed (not initial mount)
-    if (
-      appPathname &&
-      previousAppPathnameRef.current !== null &&
-      previousAppPathnameRef.current !== appPathname
-    ) {
-      sendPageTelemetry()
-    }
-
-    // Update previous pathname
-    previousAppPathnameRef.current = appPathname
-  }, [appPathname, router, sendPageTelemetry])
+    // Skip changes that leave the sent URL the same: `$current_url` drops the hash and carries
+    // redacted query values.
+    const url = redactUrlKeywords(window.location.pathname + window.location.search)
+    if (url === lastSentUrlRef.current) return
+    lastSentUrlRef.current = url
+    sendPageTelemetry()
+  }, [routeKey, sendPageTelemetry])
 
   useEffect(() => {
     if (!enabled) return
@@ -363,38 +201,50 @@ export const PageTelemetry = ({
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, [enabled, sendPageLeaveTelemetry])
 
-  // Identify the user
+  useEffect(() => {
+    if (!enabled) return
+
+    const handleExampleLinkClick = (event: MouseEvent) => {
+      const anchor = event.target instanceof Element ? event.target.closest('a') : null
+      if (!(anchor instanceof HTMLAnchorElement)) return
+
+      const examplePath = anchor.href.match(EXAMPLE_LINK_PATTERN)?.[1].replace(/\/$/, '')
+      if (!examplePath) return
+
+      sendTelemetryEvent(
+        API_URL,
+        { action: 'example_link_clicked', properties: { examplePath } },
+        pathnameRef.current
+      )
+    }
+
+    document.addEventListener('click', handleExampleLinkClick, { capture: true })
+    return () => document.removeEventListener('click', handleExampleLinkClick, { capture: true })
+  }, [API_URL, enabled])
+
   useTelemetryIdentify(API_URL)
 
   return null
 }
 
-// ---
-// EVENT TELEMETRY
-// ---
-
-type EventBody = components['schemas']['TelemetryEventBodyV2']
+const EXAMPLE_LINK_PATTERN =
+  /^https:\/\/github\.com\/supabase\/supabase\/(?:tree|blob)\/[^/]+\/examples\/([^?#]+)/
 
 export function sendTelemetryEvent(API_URL: string, event: TelemetryEvent, pathname?: string) {
-  const consent = hasConsented()
-  if (!consent) return
+  const request = buildTelemetryEventRequest(API_URL, event, pathname)
+  if (!request) return
 
-  const body: EventBody = {
-    ...getSharedTelemetryData(pathname),
-    action: event.action,
-    custom_properties: 'properties' in event ? event.properties : {},
-    groups: 'groups' in event ? { ...event.groups } : {},
-  }
-
-  if (body.groups?.project === 'Unknown') {
-    delete body.groups.project
-    if (body.groups?.organization === 'Unknown') {
-      delete body.groups
-    }
-  }
-
-  return post(`${ensurePlatformSuffix(API_URL)}/telemetry/event`, body, {
+  // keepalive lets the request survive a navigation that starts right after
+  // the event (the OAuth redirect after sign_in_submitted, a plain-link click
+  // into the dashboard), but keepalive requests share a ~64KB in-flight quota
+  // page-wide, so it stays scoped to those events. Callers like useTrack
+  // fire-and-forget, so rejections are handled here rather than surfacing
+  // as unhandled promise rejections.
+  return post(request.url, request.body, {
     headers: { Version: '2' },
+    keepalive: request.keepalive,
+  }).catch((error) => {
+    console.error('Problem sending telemetry event:', error)
   })
 }
 
@@ -426,7 +276,13 @@ export function useTelemetryIdentify(API_URL: string) {
         ...(anonymousId && { anonymous_id: anonymousId }),
       })
 
-      posthogClient.identify(user.id, { gotrue_id: user.id })
+      // user.created_at is gotrue's immutable signup timestamp — safe to $set on
+      // every identify because the value never changes per user. Lets flag
+      // targeting distinguish brand-new signups from returning single-org users.
+      posthogClient.identify(user.id, {
+        gotrue_id: user.id,
+        ...(user.created_at && { signup_timestamp: user.created_at }),
+      })
     }
   }, [API_URL, user?.id])
 }

@@ -1,10 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import { LogDrainType } from 'components/interfaces/LogDrains/LogDrains.constants'
-import { handleError, post } from 'data/fetchers'
-import type { ResponseError, UseCustomMutationOptions } from 'types'
+import { subscriptionKeys } from '../subscriptions/keys'
 import { logDrainsKeys } from './keys'
+import { LogDrainType } from '@/components/interfaces/LogDrains/LogDrains.constants'
+import { handleError, post } from '@/data/fetchers'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 export type LogDrainCreateVariables = {
   projectRef: string
@@ -36,17 +38,20 @@ export const useCreateLogDrainMutation = ({
   onError,
   ...options
 }: Omit<
-  UseCustomMutationOptions<LogDrainCreateData, ResponseError, LogDrainCreateVariables>,
+  UseCustomMutationOptions<LogDrainCreateData, StudioError, LogDrainCreateVariables>,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<LogDrainCreateData, ResponseError, LogDrainCreateVariables>({
+  return useMutation<LogDrainCreateData, StudioError, LogDrainCreateVariables>({
     mutationFn: (vars) => createLogDrain(vars),
     async onSuccess(data, variables, context) {
       const { projectRef } = variables
 
-      await queryClient.invalidateQueries({ queryKey: logDrainsKeys.list(projectRef) })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: logDrainsKeys.list(projectRef) }),
+        queryClient.invalidateQueries({ queryKey: subscriptionKeys.addons(projectRef) }),
+      ])
 
       await onSuccess?.(data, variables, context)
     },

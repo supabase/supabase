@@ -30,7 +30,7 @@ transforms:
     inputs:
       - project_logs
     route:
-      kong: '.appname == "supabase-kong"'
+      kong: '.appname == "supabase-kong" || .appname == "supabase-envoy"'
       auth: '.appname == "supabase-auth"'
       rest: '.appname == "supabase-rest"'
       realtime: '.appname == "realtime-dev.supabase-realtime"'
@@ -49,10 +49,13 @@ transforms:
           .metadata.request.headers.referer = req.referer
           .metadata.request.headers.user_agent = req.agent
           .metadata.request.headers.cf_connecting_ip = req.client
-          .metadata.request.method = req.method
-          .metadata.request.path = req.path
-          .metadata.request.protocol = req.protocol
           .metadata.response.status_code = req.status
+          url, split_err = split(req.request, " ")
+          if split_err == null {
+              .metadata.request.method = url[0]
+              .metadata.request.path = url[1]
+              .metadata.request.protocol = url[2]
+          }
       }
       if err != null {
         abort
@@ -101,7 +104,7 @@ transforms:
       parsed, err = parse_regex(.event_message, r'^(?P<time>.*): (?P<msg>.*)$')
       if err == null {
           .event_message = parsed.msg
-          .timestamp = to_timestamp!(parsed.time)
+          .timestamp = parse_timestamp!(value: parsed.time,format: "%d/%b/%Y:%H:%M:%S %z")
           .metadata.host = .project
       }
   # Filter out healthcheck logs from Realtime
@@ -123,13 +126,64 @@ transforms:
           .event_message = parsed.msg
           .metadata.level = parsed.level
       }
-  # Function logs are unstructured messages on stderr
+  # Structured requests and runtime events share container output with diagnostics.
   functions_logs:
     type: remap
     inputs:
       - router.functions
     source: |-
       .metadata.project_ref = del(.project)
+      parsed, err = parse_json(.event_message)
+      if err == null && is_object(parsed) {
+        if parsed.schema == "supabase.edge.logs.v1" &&
+           (parsed.stream == "request" || parsed.stream == "runtime" || parsed.stream == "internal") &&
+           is_object(parsed.metadata) && is_string(parsed.msg) {
+          event_timestamp, timestamp_err = parse_timestamp(parsed.timestamp, format: "%+")
+          if timestamp_err == null {
+            .timestamp = event_timestamp
+          }
+          .function_log_stream = parsed.stream
+          .event_message = parsed.msg
+          if parsed.stream == "internal" {
+            .metadata.level = parsed.metadata.level
+            .metadata.component = parsed.metadata.component
+            if exists(parsed.metadata.error) {
+              .metadata.error = parsed.metadata.error
+            }
+          } else {
+            .metadata.function_id = parsed.metadata.function_id
+            .metadata.execution_id = parsed.metadata.execution_id
+            if parsed.stream == "request" {
+              .metadata.request_id = parsed.metadata.request_id
+              .metadata.request = parsed.metadata.request
+              .metadata.response = parsed.metadata.response
+              .metadata.execution_time_ms = parsed.metadata.execution_time_ms
+            } else {
+              .metadata.event_type = parsed.metadata.event_type
+              .metadata.level = parsed.metadata.level
+              .metadata.boot_time = parsed.metadata.boot_time
+              .metadata.reason = parsed.metadata.reason
+              .metadata.cpu_time_used = parsed.metadata.cpu_time_used
+              .metadata.memory_used = parsed.metadata.memory_used
+              .metadata.dropped_count = parsed.metadata.dropped_count
+              .metadata.synthetic = parsed.metadata.synthetic
+            }
+          }
+        }
+      }
+  functions_router:
+    type: route
+    inputs: [functions_logs]
+    route:
+      runtime: '.function_log_stream == "runtime"'
+  functions_requests:
+    type: remap
+    inputs: [functions_router._unmatched]
+    source: 'del(.function_log_stream)'
+  functions_runtime:
+    type: remap
+    inputs: [functions_router.runtime]
+    source: 'del(.function_log_stream)'
   # Storage logs may contain json objects so we parse them for completeness
   storage_logs:
     type: remap
@@ -177,7 +231,8 @@ sinks:
       codec: 'json'
     method: 'post'
     request:
-      retry_max_duration_secs: 10
+      retry_max_duration_secs: 30
+      retry_initial_backoff_secs: 1
       headers:
         x-api-key: ${LOGFLARE_PUBLIC_ACCESS_TOKEN?LOGFLARE_PUBLIC_ACCESS_TOKEN is required}
     uri: 'http://analytics:4000/api/logs?source_name=gotrue.logs.prod'
@@ -189,7 +244,8 @@ sinks:
       codec: 'json'
     method: 'post'
     request:
-      retry_max_duration_secs: 10
+      retry_max_duration_secs: 30
+      retry_initial_backoff_secs: 1
       headers:
         x-api-key: ${LOGFLARE_PUBLIC_ACCESS_TOKEN?LOGFLARE_PUBLIC_ACCESS_TOKEN is required}
     uri: 'http://analytics:4000/api/logs?source_name=realtime.logs.prod'
@@ -201,7 +257,8 @@ sinks:
       codec: 'json'
     method: 'post'
     request:
-      retry_max_duration_secs: 10
+      retry_max_duration_secs: 30
+      retry_initial_backoff_secs: 1
       headers:
         x-api-key: ${LOGFLARE_PUBLIC_ACCESS_TOKEN?LOGFLARE_PUBLIC_ACCESS_TOKEN is required}
     uri: 'http://analytics:4000/api/logs?source_name=postgREST.logs.prod'
@@ -213,25 +270,39 @@ sinks:
       codec: 'json'
     method: 'post'
     request:
-      retry_max_duration_secs: 10
+      retry_max_duration_secs: 30
+      retry_initial_backoff_secs: 1
       headers:
         x-api-key: ${LOGFLARE_PUBLIC_ACCESS_TOKEN?LOGFLARE_PUBLIC_ACCESS_TOKEN is required}
-    # We must route the sink through kong because ingesting logs before logflare is fully initialised will
-    # lead to broken queries from studio. This works by the assumption that containers are started in the
-    # following order: vector > db > logflare > kong
-    uri: 'http://kong:8000/analytics/v1/api/logs?source_name=postgres.logs'
+    # Route directly to analytics like other sinks. Retry handles the startup
+    # race where analytics may not be ready yet when early DB logs arrive.
+    uri: 'http://analytics:4000/api/logs?source_name=postgres.logs'
   logflare_functions:
     type: 'http'
     inputs:
-      - functions_logs
+      - functions_requests
     encoding:
       codec: 'json'
     method: 'post'
     request:
-      retry_max_duration_secs: 10
+      retry_max_duration_secs: 30
+      retry_initial_backoff_secs: 1
       headers:
         x-api-key: ${LOGFLARE_PUBLIC_ACCESS_TOKEN?LOGFLARE_PUBLIC_ACCESS_TOKEN is required}
     uri: 'http://analytics:4000/api/logs?source_name=deno-relay-logs'
+  logflare_function_events:
+    type: 'http'
+    inputs:
+      - functions_runtime
+    encoding:
+      codec: 'json'
+    method: 'post'
+    request:
+      retry_max_duration_secs: 30
+      retry_initial_backoff_secs: 1
+      headers:
+        x-api-key: ${LOGFLARE_PUBLIC_ACCESS_TOKEN?LOGFLARE_PUBLIC_ACCESS_TOKEN is required}
+    uri: 'http://analytics:4000/api/logs?source_name=deno-subhosting-events'
   logflare_storage:
     type: 'http'
     inputs:
@@ -240,7 +311,8 @@ sinks:
       codec: 'json'
     method: 'post'
     request:
-      retry_max_duration_secs: 10
+      retry_max_duration_secs: 30
+      retry_initial_backoff_secs: 1
       headers:
         x-api-key: ${LOGFLARE_PUBLIC_ACCESS_TOKEN?LOGFLARE_PUBLIC_ACCESS_TOKEN is required}
     uri: 'http://analytics:4000/api/logs?source_name=storage.logs.prod.2'
@@ -253,7 +325,8 @@ sinks:
       codec: 'json'
     method: 'post'
     request:
-      retry_max_duration_secs: 10
+      retry_max_duration_secs: 30
+      retry_initial_backoff_secs: 1
       headers:
         x-api-key: ${LOGFLARE_PUBLIC_ACCESS_TOKEN?LOGFLARE_PUBLIC_ACCESS_TOKEN is required}
     uri: 'http://analytics:4000/api/logs?source_name=cloudflare.logs.prod'

@@ -1,15 +1,19 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import type { components } from 'data/api'
-import { handleError, patch } from 'data/fetchers'
-import { lintKeys } from 'data/lint/keys'
-import type { ResponseError, UseCustomMutationOptions } from 'types'
+import { configKeys } from '../config/keys'
 import { authKeys } from './keys'
+import type { components } from '@/data/api'
+import { handleError, patch } from '@/data/fetchers'
+import { lintKeys } from '@/data/lint/keys'
+import { subscriptionKeys } from '@/data/subscriptions/keys'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 export type AuthConfigUpdateVariables = {
   projectRef: string
   config: Partial<components['schemas']['UpdateGoTrueConfigBody']>
+  skipInvalidation?: boolean
 }
 
 export async function updateAuthConfig({ projectRef, config }: AuthConfigUpdateVariables) {
@@ -33,20 +37,36 @@ export const useAuthConfigUpdateMutation = ({
   onError,
   ...options
 }: Omit<
-  UseCustomMutationOptions<AuthConfigUpdateData, ResponseError, AuthConfigUpdateVariables>,
+  UseCustomMutationOptions<AuthConfigUpdateData, StudioError, AuthConfigUpdateVariables>,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<AuthConfigUpdateData, ResponseError, AuthConfigUpdateVariables>({
+  return useMutation<AuthConfigUpdateData, StudioError, AuthConfigUpdateVariables>({
     mutationFn: (vars) => updateAuthConfig(vars),
     async onSuccess(data, variables, context) {
-      const { projectRef } = variables
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: authKeys.authConfig(projectRef) }),
-        queryClient.invalidateQueries({ queryKey: lintKeys.lint(projectRef) }),
-      ])
+      const { projectRef, skipInvalidation = false } = variables
+
+      if (!skipInvalidation) {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: authKeys.authConfig(projectRef) }),
+          queryClient.invalidateQueries({ queryKey: subscriptionKeys.addons(projectRef) }),
+        ])
+      }
+
       await onSuccess?.(data, variables, context)
+
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: lintKeys.lint(projectRef) }),
+        queryClient.invalidateQueries({ queryKey: configKeys.projectConfig(projectRef) }),
+      ])
+        .then(() =>
+          queryClient.refetchQueries({
+            queryKey: lintKeys.lint(projectRef),
+            type: 'active',
+          })
+        )
+        .catch(() => undefined)
     },
     async onError(data, variables, context) {
       if (onError === undefined) {

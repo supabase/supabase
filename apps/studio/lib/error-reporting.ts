@@ -1,6 +1,7 @@
-import * as Sentry from '@sentry/nextjs'
+import * as Sentry from '@sentry/react'
 
-import { ResponseError } from 'types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import { isStudioError } from '@/lib/errors/studio-errors'
 
 type CaptureMessageOptions = {
   context: string
@@ -29,29 +30,21 @@ const WHITELIST_ERRORS = [
 ]
 
 /**
- * Captures a critical error message to Sentry, filtering out whitelisted errors.
+ * Captures a critical error to Sentry, filtering out whitelisted errors.
  *
- * @param error - The error object (ResponseError, Error, or any object with a message property)
+ * @param error - The error object (StudioError, Error, or any object with a message property)
  * @param context - The context/action that failed (e.g., 'reset password', 'sign up', 'create project')
- *
- * @example
- * captureCriticalError(error, 'reset password')
- * // Captures: '[CRITICAL][reset password] Failed: <error.message>'
- *
- * @example
- * captureCriticalError(error, 'sign up')
- * // Captures: '[CRITICAL][sign up] Failed: <error.message>'
+ *   Attached as the `context` tag on the Sentry event.
  */
 export function captureCriticalError(
-  error: ResponseError | Error | { message: string },
+  error: StudioError | Error | { message: string },
   context: string
 ): void {
-  const errorMessage = error instanceof Error ? error.message : error.message
-  if (!errorMessage) {
+  if (!error.message) {
     return
   }
 
-  if (error instanceof ResponseError) {
+  if (isStudioError(error)) {
     handleResponseError(error, context)
     return
   }
@@ -60,14 +53,14 @@ export function captureCriticalError(
     return
   }
 
-  handleUnknownError(error, context)
+  handleUnknownAPIResponseError(error, context)
 }
 
-function handleResponseError(error: ResponseError, context: string) {
-  const { code, message, requestPathname } = error
-  if (!requestPathname || !code) {
+function handleResponseError(error: StudioError, context: string) {
+  const { code, message, endpoint } = error
+  if (!endpoint || !code) {
     captureMessage({
-      message: `Response Error (no code or requestPathname) w/ message: ${error.message}`,
+      message: `Response Error (no code or endpoint) w/ message: ${error.message}`,
       context,
     })
     return
@@ -77,25 +70,24 @@ function handleResponseError(error: ResponseError, context: string) {
     // Only capture 5XX errors as critical errors
     captureMessage({
       context,
-      message: `requestPathname ${requestPathname} w/ message: ${message}`,
+      message: `endpoint ${endpoint} w/ message: ${message}`,
     })
     return
   }
 }
 
 function handleError(error: Error, context: string) {
-  const message = error.message
-  if (!message) {
+  if (!error.message) {
     return
   }
 
   captureMessage({
-    message,
+    message: error.message,
     context,
   })
 }
 
-function handleUnknownError(error: unknown, context: string) {
+function handleUnknownAPIResponseError(error: unknown, context: string) {
   if (
     error &&
     typeof error === 'object' &&
@@ -113,5 +105,14 @@ function captureMessage({ message, context }: CaptureMessageOptions) {
   if (WHITELIST_ERRORS.some((whitelisted) => message.includes(whitelisted))) {
     return
   }
-  Sentry.captureMessage(`[CRITICAL][${context}] Failed: ${message}`)
+  // Use captureException (vs captureMessage) so these appear as exceptions in Sentry
+  // and can have dedicated alert rules. Grouping is still by message since all
+  // CriticalErrors share the same synthetic stack trace.
+  Sentry.withScope((scope) => {
+    scope.setTag('critical', 'true')
+    scope.setTag('context', context)
+    const error = new Error(message)
+    error.name = `CriticalError`
+    Sentry.captureException(error)
+  })
 }

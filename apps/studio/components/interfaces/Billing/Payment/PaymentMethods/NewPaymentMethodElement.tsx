@@ -5,46 +5,54 @@
  */
 import { zodResolver } from '@hookform/resolvers/zod'
 import { AddressElement, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
-import type { PaymentMethod } from '@stripe/stripe-js'
 import {
+  type PaymentMethod,
   StripeAddressElementChangeEvent,
   StripeAddressElementOptions,
   type SetupIntent,
+  StripeError,
 } from '@stripe/stripe-js'
-import { Check, ChevronsUpDown } from 'lucide-react'
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { CheckIcon, ChevronsUpDownIcon, HelpCircleIcon } from 'lucide-react'
+import { forwardRef, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
-import { z } from 'zod'
-
-import { Form } from '@ui/components/shadcn/ui/form'
-import { TAX_IDS } from 'components/interfaces/Organization/BillingSettings/BillingCustomerData/TaxID.constants'
-import type { CustomerAddress, CustomerTaxId } from 'data/organizations/types'
-import { getURL } from 'lib/helpers'
 import {
   Button,
-  Checkbox_Shadcn_,
+  Checkbox,
   cn,
-  Command_Shadcn_ as Command,
-  CommandEmpty_Shadcn_ as CommandEmpty,
-  CommandGroup_Shadcn_ as CommandGroup,
-  CommandInput_Shadcn_ as CommandInput,
-  CommandItem_Shadcn_ as CommandItem,
-  CommandList_Shadcn_ as CommandList,
-  FormControl_Shadcn_ as FormControl,
-  FormField_Shadcn_ as FormField,
-  FormItem_Shadcn_,
-  FormMessage_Shadcn_ as FormMessage,
-  Input_Shadcn_ as Input,
-  Popover_Shadcn_ as Popover,
-  PopoverContent_Shadcn_ as PopoverContent,
-  PopoverTrigger_Shadcn_ as PopoverTrigger,
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormMessage,
+  Input,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from 'ui'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
+import { z } from 'zod'
+
+import { TAX_IDS } from '@/components/interfaces/Organization/BillingSettings/BillingCustomerData/TaxID.constants'
+import {
+  getEffectiveTaxCountry,
+  resolveStoredTaxId,
+} from '@/components/interfaces/Organization/BillingSettings/BillingCustomerData/TaxID.utils'
+import type { CustomerAddress, CustomerTaxId } from '@/data/organizations/types'
+import { getURL } from '@/lib/helpers'
 
 export const BillingCustomerDataSchema = z.object({
   tax_id_type: z.string(),
-  tax_id_value: z.string().min(2, {
+  tax_id_value: z.string().trim().min(2, {
     message: 'Tax ID needs to be set.',
   }),
   tax_id_name: z.string(),
@@ -71,6 +79,48 @@ export type PaymentMethodElementRef = {
       }
     | undefined
   >
+  getFormValues: () => Promise<
+    | {
+        address: CustomerAddress
+        customerName: string
+        taxId: CustomerTaxId | null
+      }
+    | undefined
+  >
+}
+
+export function failureReason(cardError: StripeError): string | undefined {
+  const code = cardError.decline_code
+  if (!code) {
+    return cardError?.message
+  }
+
+  const internationalChargeInUsdHint = `Make sure to allow international payments in USD out of Singapore.`
+
+  switch (code) {
+    case 'do_not_honor':
+    case 'transaction_not_allowed':
+    case 'generic_decline':
+    case 'stolen_card':
+    case 'lost_card':
+      return `Your card has been declined by your card issuer. Please contact your card issuer or try a different card. ${internationalChargeInUsdHint}`
+    case 'expired_card':
+      return 'Your card has expired. Please use a different card.'
+    case 'insufficient_funds':
+      return 'Your card has insufficient funds. Please make sure your account has sufficient funds or try a different card. Contact your card issuer if you believe this is an error.'
+    case 'processing_error':
+      return `There was an error processing the payment. Please try again later or use a different card. ${internationalChargeInUsdHint}`
+    case 'card_velocity_exceeded':
+      return `Your card has exceeded its transaction- or credit-limit. Please use a different card or contact your card issuer. ${internationalChargeInUsdHint}`
+    case 'incorrect_cvc':
+      return 'Your CVC was incorrect. Please try again or contact your card issuer if it persists.'
+    case 'incorrect_number':
+      return 'Your card number was incorrect. Please try again or contact your card issuer if it persists.'
+    case 'card_not_supported':
+      return 'Card not supported. Contact your card issuer to make sure your card can be used to make this type of purchase.'
+  }
+
+  return cardError?.message
 }
 
 export const NewPaymentMethodElement = forwardRef(
@@ -81,12 +131,18 @@ export const NewPaymentMethodElement = forwardRef(
       currentAddress,
       currentTaxId,
       customerName,
+      onAddressChange,
+      onAddressIncomplete,
+      onTaxIdChange,
     }: {
       email?: string | null | undefined
       readOnly: boolean
       currentAddress?: CustomerAddress | null
       currentTaxId?: CustomerTaxId | null
       customerName?: string | undefined
+      onAddressChange?: (address: CustomerAddress) => void
+      onAddressIncomplete?: () => void
+      onTaxIdChange?: (taxId: CustomerTaxId | null) => void
     },
     ref
   ) => {
@@ -97,10 +153,8 @@ export const NewPaymentMethodElement = forwardRef(
       resolver: zodResolver(BillingCustomerDataSchema),
       defaultValues: {
         tax_id_name: currentTaxId
-          ? TAX_IDS.find(
-              (option) =>
-                option.type === currentTaxId.type && option.countryIso2 === currentTaxId.country
-            )?.name || ''
+          ? (resolveStoredTaxId(currentTaxId.type, currentTaxId.country, currentAddress?.country)
+              ?.name ?? '')
           : '',
         tax_id_type: currentTaxId ? currentTaxId.type : '',
         tax_id_value: currentTaxId ? currentTaxId.value : '',
@@ -111,6 +165,7 @@ export const NewPaymentMethodElement = forwardRef(
     const [fullyLoaded, setFullyLoaded] = useState(false)
 
     const [showTaxIDsPopover, setShowTaxIDsPopover] = useState(false)
+    const taxIdListboxId = useId()
 
     const onSelectTaxIdType = (name: string) => {
       const selectedTaxIdOption = TAX_IDS.find((option) => option.name === name)
@@ -120,29 +175,50 @@ export const NewPaymentMethodElement = forwardRef(
       form.setValue('tax_id_name', name)
     }
 
-    const { tax_id_name } = form.watch()
+    const [tax_id_name, rawTaxIdValue] = useWatch({
+      control: form.control,
+      name: ['tax_id_name', 'tax_id_value'],
+    })
+    const taxIdValue = rawTaxIdValue?.trim() ?? ''
     const selectedTaxId = TAX_IDS.find((option) => option.name === tax_id_name)
 
     const [purchasingAsBusiness, setPurchasingAsBusiness] = useState(currentTaxId != null)
     const [stripeAddress, setStripeAddress] = useState<
       StripeAddressElementChangeEvent['value'] | undefined
     >(undefined)
+    useEffect(() => {
+      if (!onTaxIdChange) return
+      if (purchasingAsBusiness && selectedTaxId && taxIdValue) {
+        onTaxIdChange({
+          country: getEffectiveTaxCountry(selectedTaxId),
+          type: selectedTaxId.type,
+          value: taxIdValue,
+        })
+      } else {
+        onTaxIdChange(null)
+      }
+    }, [purchasingAsBusiness, selectedTaxId, taxIdValue, onTaxIdChange])
 
+    const addressCountry = stripeAddress?.address.country
     const availableTaxIds = useMemo(() => {
-      const country = stripeAddress?.address.country || null
+      const country = addressCountry || null
 
       return TAX_IDS.filter((taxId) => country == null || taxId.countryIso2 === country).sort(
         (a, b) => a.country.localeCompare(b.country)
       )
-    }, [stripeAddress])
+    }, [addressCountry])
 
     const createPaymentMethod = async (): ReturnType<
       PaymentMethodElementRef['createPaymentMethod']
     > => {
       if (!stripe || !elements) return
-      await form.trigger()
+      const isValid = await form.trigger()
 
-      if (purchasingAsBusiness && availableTaxIds.length > 0 && !form.getValues('tax_id_value')) {
+      if (
+        purchasingAsBusiness &&
+        availableTaxIds.length > 0 &&
+        (!isValid || !form.getValues('tax_id_value'))
+      ) {
         return
       }
 
@@ -153,7 +229,11 @@ export const NewPaymentMethodElement = forwardRef(
         elements,
       })
       if (error || paymentMethod == null) {
-        toast.error(error?.message ?? ' Failed to process card details')
+        toast.error(failureReason(error) ?? ' Failed to process card details', {
+          dismissible: true,
+          position: 'bottom-center',
+          duration: 10_000,
+        })
         return
       }
 
@@ -170,11 +250,12 @@ export const NewPaymentMethodElement = forwardRef(
     }
 
     function getConfiguredTaxId(): CustomerTaxId | null {
-      return purchasingAsBusiness && selectedTaxId
+      const isValidForCountry = selectedTaxId && availableTaxIds.includes(selectedTaxId)
+      return purchasingAsBusiness && isValidForCountry
         ? {
-            country: selectedTaxId.countryIso2,
+            country: getEffectiveTaxCountry(selectedTaxId),
             type: selectedTaxId.type,
-            value: form.getValues('tax_id_value'),
+            value: form.getValues('tax_id_value').trim(),
           }
         : null
     }
@@ -191,7 +272,12 @@ export const NewPaymentMethodElement = forwardRef(
       })
 
       if (error || setupIntent == null) {
-        toast.error(error?.message ?? ' Failed to process card details')
+        toast.error(failureReason(error) ?? ' Failed to process card details', {
+          dismissible: true,
+          position: 'bottom-center',
+          duration: 10_000,
+        })
+
         return
       }
 
@@ -207,9 +293,37 @@ export const NewPaymentMethodElement = forwardRef(
       }
     }
 
+    const getFormValues = async (): ReturnType<PaymentMethodElementRef['getFormValues']> => {
+      if (!elements) return
+
+      const isValid = await form.trigger()
+      if (
+        purchasingAsBusiness &&
+        availableTaxIds.length > 0 &&
+        (!isValid || !form.getValues('tax_id_value'))
+      ) {
+        return
+      }
+
+      const { error: submitError } = await elements.submit()
+      if (submitError) return
+
+      const addressElement = await elements.getElement('address')!.getValue()
+
+      return {
+        address: {
+          ...addressElement.value.address,
+          line2: addressElement.value.address.line2 || undefined,
+        },
+        customerName: addressElement.value.name,
+        taxId: getConfiguredTaxId(),
+      }
+    }
+
     useImperativeHandle(ref, () => ({
       createPaymentMethod,
       confirmSetup,
+      getFormValues,
     }))
 
     const addressOptions: StripeAddressElementOptions = useMemo(
@@ -220,56 +334,112 @@ export const NewPaymentMethodElement = forwardRef(
           mode: 'google_maps_api',
         },
         display: { name: purchasingAsBusiness ? 'organization' : 'full' },
+        // Use live form state (stripeAddress) so the address survives remounts triggered
+        // by the purchasingAsBusiness toggle (which changes the key prop). Without this,
+        // the element resets to the original currentAddress prop, causing the country to
+        // revert and the tax ID selector to fall out of sync.
         defaultValues: {
-          address: currentAddress ?? undefined,
-          name: customerName,
+          address: stripeAddress?.address ?? currentAddress ?? undefined,
+          name: stripeAddress?.name ?? customerName,
         },
       }),
       [purchasingAsBusiness]
     )
 
-    // Preselect tax id if there is no more than 2 available tax ids (even if there are two options, first one in the list is likely to be it)
+    // Reset tax ID fields when the billing country changes and preselect the
+    // first available tax ID for the new country.
+    const prevCountryRef = useRef(addressCountry)
     useEffect(() => {
-      if (availableTaxIds.length && stripeAddress?.address.country && !currentTaxId) {
-        const taxIdOption = availableTaxIds[0]
-        form.setValue('tax_id_type', taxIdOption.type)
-        form.setValue('tax_id_value', '')
-        form.setValue('tax_id_name', taxIdOption.name)
+      if (!addressCountry) return
+
+      const isCountryChange =
+        prevCountryRef.current !== undefined && prevCountryRef.current !== addressCountry
+      prevCountryRef.current = addressCountry
+
+      // On country change: always reset to the new country's default
+      // On initial load: only preselect if there's no existing tax id
+      if (isCountryChange || !currentTaxId) {
+        if (availableTaxIds.length) {
+          const taxIdOption = availableTaxIds[0]
+          form.setValue('tax_id_type', taxIdOption.type)
+          form.setValue('tax_id_value', '')
+          form.setValue('tax_id_name', taxIdOption.name)
+        } else {
+          form.setValue('tax_id_type', '')
+          form.setValue('tax_id_value', '')
+          form.setValue('tax_id_name', '')
+        }
       }
-    }, [availableTaxIds, stripeAddress])
+    }, [availableTaxIds, addressCountry, currentTaxId, form])
 
     return (
       <div className="space-y-2">
         <p className="text-sm text-foreground-lighter">
-          Please ensure CVC and postal codes match what’s on file for your card.
+          Ensure CVC and postal code match your card’s records.
         </p>
 
         <PaymentElement
           options={{
             layout: 'tabs',
+            wallets: { link: 'never' }, // prevent Stripe Link from auto-registering
             defaultValues: { billingDetails: { email: email ?? undefined } },
             readOnly,
           }}
         />
 
         {fullyLoaded && (
-          <div className="flex items-center space-x-2 py-4">
-            <Checkbox_Shadcn_
+          <div className="flex items-center space-x-2 py-2 mt-4">
+            <Checkbox
               id="business"
               checked={purchasingAsBusiness}
               onCheckedChange={() => setPurchasingAsBusiness(!purchasingAsBusiness)}
             />
-            <label htmlFor="business" className="text-foreground text-sm leading-none">
+            <label htmlFor="business" className="text-foreground text-xs leading-none">
               I’m purchasing as a business
             </label>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <HelpCircleIcon
+                  size={14}
+                  className="text-foreground-lighter hover:text-foreground transition"
+                />
+              </TooltipTrigger>
+              <TooltipContent side="top" className="w-72">
+                Check this only if you need a tax ID (e.g. US EIN, VAT, GST) on your invoice. You’ll
+                be asked to enter it, and it’ll appear on a compliant business invoice. If you don’t
+                have a tax ID, or don’t need one shown, leave this unchecked. You’ll still receive a
+                receipt.
+              </TooltipContent>
+            </Tooltip>
           </div>
+        )}
+
+        {/*
+          Stripe renders the AddressElement's "Full name" label inside its iframe and exposes
+          no option to reword it (display.name only toggles full/split/organization), so the
+          business-name case is spelled out here instead.
+        */}
+        {!purchasingAsBusiness && (
+          <p className="text-sm text-foreground-lighter">
+            Enter your full name or your business name
+          </p>
         )}
 
         <AddressElement
           options={addressOptions}
           // Force reload after changing purchasingAsBusiness setting, it seems like the element does not reload otherwise
           key={`address-elements-${purchasingAsBusiness}`}
-          onChange={(evt) => setStripeAddress(evt.value)}
+          onChange={(evt) => {
+            setStripeAddress(evt.value)
+            if (evt.complete) {
+              onAddressChange?.({
+                ...evt.value.address,
+                line2: evt.value.address.line2 || undefined,
+              })
+            } else {
+              onAddressIncomplete?.()
+            }
+          }}
           onReady={() => setFullyLoaded(true)}
         />
 
@@ -279,21 +449,22 @@ export const NewPaymentMethodElement = forwardRef(
               <FormField
                 name="tax_id_name"
                 control={form.control}
-                render={({ field }) => (
+                render={() => (
                   <FormItemLayout hideMessage layout="vertical">
                     <Popover open={showTaxIDsPopover} onOpenChange={setShowTaxIDsPopover}>
                       <PopoverTrigger asChild>
                         <FormControl>
                           <Button
-                            type="default"
                             role="combobox"
                             size="medium"
+                            aria-expanded={showTaxIDsPopover}
+                            aria-controls={taxIdListboxId}
                             className={cn(
                               'w-full justify-between h-[34px]',
                               !selectedTaxId && 'text-muted'
                             )}
                             iconRight={
-                              <ChevronsUpDown
+                              <ChevronsUpDownIcon
                                 className="ml-2 h-4 w-4 shrink-0 opacity-50"
                                 strokeWidth={1.5}
                               />
@@ -305,7 +476,12 @@ export const NewPaymentMethodElement = forwardRef(
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
-                      <PopoverContent sameWidthAsTrigger className="p-0" align="start">
+                      <PopoverContent
+                        id={taxIdListboxId}
+                        sameWidthAsTrigger
+                        className="p-0"
+                        align="start"
+                      >
                         <Command>
                           <CommandInput placeholder="Search tax ID..." />
                           <CommandList>
@@ -320,7 +496,7 @@ export const NewPaymentMethodElement = forwardRef(
                                     setShowTaxIDsPopover(false)
                                   }}
                                 >
-                                  <Check
+                                  <CheckIcon
                                     className={cn(
                                       'mr-2 h-4 w-4',
                                       selectedTaxId?.name === option.name
@@ -346,12 +522,12 @@ export const NewPaymentMethodElement = forwardRef(
                   name="tax_id_value"
                   control={form.control}
                   render={({ field }) => (
-                    <FormItem_Shadcn_>
+                    <FormItem>
                       <FormControl>
                         <Input {...field} placeholder={selectedTaxId?.placeholder} />
                       </FormControl>
                       <FormMessage />
-                    </FormItem_Shadcn_>
+                    </FormItem>
                   )}
                 />
               )}

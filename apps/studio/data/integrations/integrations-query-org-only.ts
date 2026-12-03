@@ -1,15 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { get, handleError } from 'data/fetchers'
-import type { ResponseError, UseCustomQueryOptions } from 'types'
 import { Integration } from './integrations.types'
 import { integrationKeys } from './keys'
+import { get, handleError } from '@/data/fetchers'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomQueryOptions } from '@/types'
 
 type IntegrationsVariables = {
   orgSlug?: string
 }
 
-export async function getIntegrations({ orgSlug }: IntegrationsVariables, signal?: AbortSignal) {
+export async function getIntegrations({ orgSlug }: IntegrationsVariables) {
   if (!orgSlug) throw new Error('orgSlug is required')
 
   const { data, error } = await get('/platform/integrations/{slug}', {
@@ -21,7 +22,7 @@ export async function getIntegrations({ orgSlug }: IntegrationsVariables, signal
 
 export type IntegrationsData = Awaited<ReturnType<typeof getIntegrations>>
 export type ProjectIntegrationConnectionsData = Awaited<ReturnType<typeof getIntegrations>>
-export type IntegrationsError = ResponseError
+export type IntegrationsError = StudioError
 
 export const useOrgIntegrationsQuery = <TData = IntegrationsData>(
   { orgSlug }: IntegrationsVariables,
@@ -32,7 +33,7 @@ export const useOrgIntegrationsQuery = <TData = IntegrationsData>(
 ) =>
   useQuery<IntegrationsData, IntegrationsError, TData>({
     queryKey: integrationKeys.integrationsListWithOrg(orgSlug),
-    queryFn: ({ signal }) => getIntegrations({ orgSlug }, signal),
+    queryFn: () => getIntegrations({ orgSlug }),
     enabled: enabled && typeof orgSlug !== 'undefined',
     staleTime: 30 * 60 * 1000,
     ...options,

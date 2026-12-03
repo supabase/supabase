@@ -1,4 +1,8 @@
-import type { ResponseError } from 'types'
+import type { SafeSqlFragment } from '@supabase/pg-meta'
+
+import type { SafeLogSqlFragment } from '@/data/logs/safe-analytics-sql'
+import type { Granularity } from '@/data/reports/report.utils'
+import type { StudioError } from '@/lib/errors/studio-errors'
 
 export enum Presets {
   API = 'api',
@@ -8,7 +12,7 @@ export enum Presets {
   DATABASE = 'database',
 }
 
-export type MetaQueryResponse = any & { error: ResponseError }
+export type MetaQueryResponse = any & { error: StudioError }
 
 export type BaseReportParams = { iso_timestamp_start: string; iso_timestamp_end: string } & {
   sql?: string
@@ -19,18 +23,36 @@ export interface PresetConfig {
 }
 export type BaseQueries<Keys extends string> = Record<Keys, ReportQuery>
 
-export interface ReportQuery {
-  queryType: ReportQueryType
-  sql: (
+export interface ReportQueryLogs {
+  queryType: 'logs'
+  safeSql: (
     filters: ReportFilterItem[],
     where?: string,
     orderBy?: string,
     runIndexAdvisor?: boolean,
-    filterIndexAdvisor?: boolean
-  ) => string
+    filterIndexAdvisor?: boolean,
+    page?: number,
+    pageSize?: number
+  ) => SafeLogSqlFragment
+  safeSqlOtel?: (filters: ReportFilterItem[], granularity?: Granularity) => SafeLogSqlFragment
 }
 
-export type ReportQueryType = 'db' | 'logs'
+export interface ReportQueryDb {
+  queryType: 'db'
+  safeSql: (
+    filters: ReportFilterItem[],
+    where?: SafeSqlFragment,
+    orderBy?: SafeSqlFragment,
+    runIndexAdvisor?: boolean,
+    filterIndexAdvisor?: boolean,
+    page?: number,
+    pageSize?: number
+  ) => SafeSqlFragment
+}
+
+export type ReportQuery = ReportQueryLogs | ReportQueryDb
+
+export type ReportQueryType = ReportQuery['queryType']
 
 export interface StatusCodesDatum {
   timestamp: number

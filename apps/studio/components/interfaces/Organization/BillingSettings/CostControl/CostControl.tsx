@@ -1,44 +1,45 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
-import { ExternalLink } from 'lucide-react'
-import { useTheme } from 'next-themes'
-import Image from 'next/image'
-import Link from 'next/link'
-
+import { Link } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
+import { ExternalLinkIcon } from 'lucide-react'
+import { useTheme } from 'next-themes'
+import { Alert, AlertTitle, Button } from 'ui'
+import { Admonition } from 'ui-patterns/Admonition'
 import {
-  ScaffoldSection,
-  ScaffoldSectionContent,
-  ScaffoldSectionDetail,
-} from 'components/layouts/Scaffold'
-import AlertError from 'components/ui/AlertError'
-import NoPermission from 'components/ui/NoPermission'
-import PartnerIcon from 'components/ui/PartnerIcon'
-import { PARTNER_TO_NAME } from 'components/ui/PartnerManagedResource'
-import { useOrgSubscriptionQuery } from 'data/subscriptions/org-subscription-query'
-import { useAsyncCheckPermissions } from 'hooks/misc/useCheckPermissions'
-import { useSelectedOrganizationQuery } from 'hooks/misc/useSelectedOrganization'
-import { BASE_PATH, DOCS_URL } from 'lib/constants'
-import { MANAGED_BY } from 'lib/constants/infrastructure'
-import { useOrgSettingsPageStateSnapshot } from 'state/organization-settings'
-import { Alert, AlertTitle_Shadcn_, Alert_Shadcn_, Button } from 'ui'
+  PageSection,
+  PageSectionContent,
+  PageSectionDescription,
+  PageSectionMeta,
+  PageSectionSummary,
+  PageSectionTitle,
+} from 'ui-patterns/PageSection'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
-import ProjectUpdateDisabledTooltip from '../ProjectUpdateDisabledTooltip'
-import SpendCapSidePanel from './SpendCapSidePanel'
 
-export interface CostControlProps {}
+import { ProjectUpdateDisabledTooltip } from '../ProjectUpdateDisabledTooltip'
+import { useOrgSettingsPanel } from '../useOrgSettingsPanel'
+import { SpendCapSidePanel } from './SpendCapSidePanel'
+import { AlertError } from '@/components/ui/AlertError'
+import { InlineLink } from '@/components/ui/InlineLink'
+import { NoPermission } from '@/components/ui/NoPermission'
+import PartnerIcon from '@/components/ui/PartnerIcon'
+import { PARTNER_TO_NAME } from '@/components/ui/PartnerManagedResource'
+import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { BASE_PATH, DOCS_URL } from '@/lib/constants'
+import { MANAGED_BY } from '@/lib/constants/infrastructure'
 
-const CostControl = ({}: CostControlProps) => {
+export const CostControl = () => {
   const { slug } = useParams()
   const { resolvedTheme } = useTheme()
+  const { setPanel } = useOrgSettingsPanel()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
 
-  const { isSuccess: isPermissionsLoaded, can: canReadSubscriptions } = useAsyncCheckPermissions(
-    PermissionAction.BILLING_READ,
-    'stripe.subscriptions'
+  const projectUpdateDisabled = useFlag('disableProjectCreationAndUpdate')
+
+  const { isSuccess: isPermissionsLoaded, can: canReadSubscriptions } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.ORGANIZATION.BILLING_READ
   )
 
-  const snap = useOrgSettingsPageStateSnapshot()
-  const projectUpdateDisabled = useFlag('disableProjectCreationAndUpdate')
   const {
     data: subscription,
     error,
@@ -57,40 +58,31 @@ const CostControl = ({}: CostControlProps) => {
 
   return (
     <>
-      <ScaffoldSection>
-        <ScaffoldSectionDetail>
-          <div className="sticky space-y-6 top-12">
-            <div className="space-y-2">
-              <p className="text-foreground text-base m-0">Cost Control</p>
-              <p className="text-sm text-foreground-light m-0">
+      <PageSection orientation="horizontal">
+        <PageSectionMeta>
+          <PageSectionSummary className="gap-6">
+            <div className="flex flex-col gap-1">
+              <PageSectionTitle>Cost Control</PageSectionTitle>
+              <PageSectionDescription>
                 Allow scaling beyond your plan's{' '}
-                <Link
-                  href={`/org/${slug}/usage`}
-                  className="text-green-900 transition hover:text-green-1000"
-                >
-                  included quota
-                </Link>
-                .
-              </p>
+                <InlineLink href={`/org/${slug}/usage`}>included quota</InlineLink>.
+              </PageSectionDescription>
             </div>
             <div className="space-y-2">
               <p className="text-sm text-foreground-light m-0">More information</p>
-              <div>
-                <Link
-                  href={`${DOCS_URL}/guides/platform/cost-control#spend-cap`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <div className="flex items-center space-x-2 opacity-50 hover:opacity-100 transition">
-                    <p className="text-sm m-0">Spend cap</p>
-                    <ExternalLink size={16} strokeWidth={1.5} />
-                  </div>
-                </Link>
-              </div>
+              <a
+                href={`${DOCS_URL}/guides/platform/cost-control#spend-cap`}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="flex items-center space-x-2 opacity-50 hover:opacity-100 transition"
+              >
+                <span className="text-sm">Spend cap</span>
+                <ExternalLinkIcon size={16} strokeWidth={1.5} />
+              </a>
             </div>
-          </div>
-        </ScaffoldSectionDetail>
-        <ScaffoldSectionContent>
+          </PageSectionSummary>
+        </PageSectionMeta>
+        <PageSectionContent className="flex flex-col gap-6">
           {isPermissionsLoaded && !canReadSubscriptions ? (
             <NoPermission resourceText="update this organization's cost control" />
           ) : (
@@ -106,40 +98,49 @@ const CostControl = ({}: CostControlProps) => {
               {isError && <AlertError subject="Failed to retrieve subscription" error={error} />}
 
               {isSuccess && costControlDisabled && (
-                <Alert_Shadcn_ className="flex flex-col items-center gap-y-2 border-0 rounded-none">
+                <Alert className="flex flex-col items-center gap-y-2 border-0 rounded-none">
                   <PartnerIcon
                     organization={{ managed_by: selectedOrganization?.managed_by }}
                     showTooltip={false}
                     size="large"
                   />
 
-                  <AlertTitle_Shadcn_ className="text-sm">
+                  <AlertTitle className="text-sm">
                     The Spend Cap is not available for organizations managed by{' '}
                     {PARTNER_TO_NAME[selectedOrganization?.managed_by]}.
-                  </AlertTitle_Shadcn_>
-                </Alert_Shadcn_>
+                  </AlertTitle>
+                </Alert>
               )}
 
               {isSuccess && !costControlDisabled && (
                 <div className="space-y-6">
                   {['team', 'enterprise', 'platform'].includes(currentPlan?.id || '') ? (
-                    <Alert
-                      withIcon
-                      variant="info"
-                      title={`You will be charged for any additional usage on the ${
-                        currentPlan?.name || ''
-                      } plan`}
-                    >
-                      {currentPlan?.name || ''} plan requires you to have spend cap off at all
-                      times. Your projects will never become unresponsive. Only when your{' '}
-                      <Link
-                        href={`/org/${slug}/usage`}
-                        className="text-green-900 transition hover:text-green-1000"
-                      >
-                        included usage
-                      </Link>{' '}
-                      is exceeded will you be charged for any additional usage.
-                    </Alert>
+                    <>
+                      <Admonition
+                        type="default"
+                        layout="horizontal"
+                        title={`You will be charged for any additional usage on the ${
+                          currentPlan?.name || ''
+                        } plan`}
+                        description={
+                          <>
+                            {currentPlan?.name || ''}{' '}
+                            <span>
+                              plan requires you to have spend cap off at all times. Your projects
+                              will never become unresponsive. Only when your
+                            </span>{' '}
+                            <Link
+                              to="/org/$slug/usage"
+                              params={{ slug: slug ?? '_' }}
+                              className="text-green-900 transition hover:text-green-1000"
+                            >
+                              included usage
+                            </Link>{' '}
+                            <span>is exceeded will you be charged for any additional usage.</span>
+                          </>
+                        }
+                      />
+                    </>
                   ) : (
                     <p className="text-sm text-foreground-light">
                       If you need to go beyond the included quota, simply switch off your spend cap
@@ -149,9 +150,10 @@ const CostControl = ({}: CostControlProps) => {
 
                   <div className="flex flex-col md:flex-row gap-6">
                     <div>
-                      <div className="rounded-md bg-surface-200 w-[160px] h-[96px] shadow">
-                        <Image
-                          alt="Spend Cap"
+                      <div className="rounded-md bg-surface-200 w-[160px] h-[96px] shadow-sm">
+                        <img
+                          alt=""
+                          aria-hidden="true"
                           width={160}
                           height={96}
                           src={
@@ -168,7 +170,8 @@ const CostControl = ({}: CostControlProps) => {
                     </div>
                     <div>
                       <p className="mb-1">
-                        Spend cap is {isUsageBillingEnabled ? 'disabled' : 'enabled'}
+                        Spend cap is{' '}
+                        {isUsageBillingEnabled ? <span>disabled</span> : <span>enabled</span>}
                       </p>
                       <p className="text-sm text-foreground-light">
                         {isUsageBillingEnabled ? (
@@ -183,10 +186,9 @@ const CostControl = ({}: CostControlProps) => {
                       </p>
                       <ProjectUpdateDisabledTooltip projectUpdateDisabled={projectUpdateDisabled}>
                         <Button
-                          type="default"
                           className="mt-4 pointer-events-auto"
                           disabled={!canChangeTier}
-                          onClick={() => snap.setPanelKey('costControl')}
+                          onClick={() => setPanel('costControl')}
                         >
                           Change spend cap
                         </Button>
@@ -197,11 +199,9 @@ const CostControl = ({}: CostControlProps) => {
               )}
             </>
           )}
-        </ScaffoldSectionContent>
-      </ScaffoldSection>
+        </PageSectionContent>
+      </PageSection>
       <SpendCapSidePanel />
     </>
   )
 }
-
-export default CostControl

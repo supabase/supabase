@@ -1,17 +1,18 @@
-import {
-  SUPABASE_TARGET_SCHEMA_OPTION,
-  WRAPPERS,
-} from 'components/interfaces/Integrations/Wrappers/Wrappers.constants'
-import {
-  convertKVStringArrayToJson,
-  wrapperMetaComparator,
-} from 'components/interfaces/Integrations/Wrappers/Wrappers.utils'
-import { useFDWsQuery } from 'data/fdw/fdws-query'
+import { QUEUES_SCHEMA } from '@supabase/pg-meta'
+import type { DatabaseSchemaType } from 'common/telemetry-constants'
 import { uniq, uniqBy } from 'lodash'
 import { useMemo } from 'react'
 
 import { useSelectedProjectQuery } from './misc/useSelectedProject'
-import { QUEUES_SCHEMA } from '@/data/database-queues/database-queues-toggle-postgrest-mutation'
+import {
+  SUPABASE_TARGET_SCHEMA_OPTION,
+  WRAPPERS,
+} from '@/components/interfaces/Integrations/Wrappers/Wrappers.constants'
+import {
+  convertKVStringArrayToJson,
+  wrapperMetaComparator,
+} from '@/components/interfaces/Integrations/Wrappers/Wrappers.utils'
+import { useFDWsQuery } from '@/data/fdw/fdws-query'
 
 /**
  * A list of system schemas that users should not interact with
@@ -29,6 +30,9 @@ export const INTERNAL_SCHEMAS = [
   'pgtle',
   'pgmq',
   'realtime',
+  // Self-hosted Realtime's own internal bookkeeping schema (docker/volumes/db/realtime.sql)
+  // is created as `_realtime`, distinct from the `realtime` schema name above.
+  '_realtime',
   'storage',
   'supabase_functions',
   'supabase_migrations',
@@ -37,6 +41,18 @@ export const INTERNAL_SCHEMAS = [
   'graphql_public',
   QUEUES_SCHEMA,
 ]
+
+/**
+ * Classifies a schema for telemetry without sending its name.
+ */
+export const getDatabaseSchemaType = (
+  name: string,
+  protectedSchemas: ReadonlyArray<{ name: string }>
+): DatabaseSchemaType => {
+  if (name === 'public') return 'public'
+  if (protectedSchemas.some((schema) => schema.name === name)) return 'protected'
+  return 'custom'
+}
 
 /**
  * Get the list of schemas used by FDWs like Iceberg, S3 Vectors, etc.

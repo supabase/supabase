@@ -1,17 +1,21 @@
+import { FrameworkLink, type FrameworkLinkProps } from 'common'
 import { ChevronRight, ChevronsDown, Loader2, Search } from 'lucide-react'
-import Link from 'next/link'
+// Required to avoid issues:
+// The inferred type of InnerSideMenuCollapsible cannot be named without a reference to CollapsibleProps
+// The inferred type of InnerSideBarFilterSortDropdown cannot be named without a reference to DropdownMenuProps
+import { Collapsible as _RadixCollapsible, DropdownMenu as _RadixDropdownMenu } from 'radix-ui'
 import { ElementRef, forwardRef } from 'react'
 import {
   cn,
-  Collapsible_Shadcn_,
-  CollapsibleContent_Shadcn_,
-  CollapsibleTrigger_Shadcn_,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
-  Input_Shadcn_,
+  Input,
   Skeleton,
   Tooltip,
   TooltipContent,
@@ -38,24 +42,18 @@ const InnerSideBarTitle = forwardRef<HTMLSpanElement, React.ComponentPropsWithou
 )
 
 const InnerSideMenuCollapsible = forwardRef<
-  ElementRef<typeof Collapsible_Shadcn_>,
-  React.ComponentPropsWithoutRef<typeof Collapsible_Shadcn_>
+  ElementRef<typeof Collapsible>,
+  React.ComponentPropsWithoutRef<typeof Collapsible>
 >(({ ...props }, ref) => {
-  return (
-    <Collapsible_Shadcn_
-      ref={ref}
-      {...props}
-      className={cn('w-full px-2 group', props.className)}
-    />
-  )
+  return <Collapsible ref={ref} {...props} className={cn('w-full px-2 group', props.className)} />
 })
 
 const InnerSideMenuCollapsibleTrigger = forwardRef<
-  ElementRef<typeof CollapsibleTrigger_Shadcn_>,
-  React.ComponentPropsWithoutRef<typeof CollapsibleTrigger_Shadcn_>
+  ElementRef<typeof CollapsibleTrigger>,
+  React.ComponentPropsWithoutRef<typeof CollapsibleTrigger>
 >(({ ...props }, ref) => {
   return (
-    <CollapsibleTrigger_Shadcn_
+    <CollapsibleTrigger
       ref={ref}
       {...props}
       className={cn(
@@ -69,16 +67,16 @@ const InnerSideMenuCollapsibleTrigger = forwardRef<
         strokeWidth={1.5}
       />
       <span className="group-hover:not-disabled:text-foreground">{props.title}</span>
-    </CollapsibleTrigger_Shadcn_>
+    </CollapsibleTrigger>
   )
 })
 
 const InnerSideMenuCollapsibleContent = forwardRef<
-  ElementRef<typeof CollapsibleContent_Shadcn_>,
-  React.ComponentPropsWithoutRef<typeof CollapsibleContent_Shadcn_>
+  ElementRef<typeof CollapsibleContent>,
+  React.ComponentPropsWithoutRef<typeof CollapsibleContent>
 >(({ ...props }, ref) => {
   return (
-    <CollapsibleContent_Shadcn_
+    <CollapsibleContent
       ref={ref}
       {...props}
       className={cn('w-full flex flex-col gap-0', props.className)}
@@ -93,14 +91,14 @@ const InnerSideMenuSeparator = forwardRef<HTMLDivElement, React.ComponentPropsWi
 )
 
 const InnerSideMenuItem = forwardRef<
-  ElementRef<typeof Link>,
-  React.ComponentPropsWithoutRef<typeof Link> & {
+  HTMLAnchorElement,
+  FrameworkLinkProps & {
     isActive?: boolean
     forceHoverState?: boolean | null
   }
 >(({ className, isActive, forceHoverState, ...props }, ref) => {
   return (
-    <Link
+    <FrameworkLink
       ref={ref}
       {...props}
       aria-current={isActive}
@@ -118,8 +116,8 @@ const InnerSideMenuItem = forwardRef<
 })
 
 const InnerSideMenuDataItem = forwardRef<
-  ElementRef<typeof Link>,
-  React.ComponentPropsWithoutRef<typeof Link> & {
+  HTMLAnchorElement,
+  FrameworkLinkProps & {
     isActive?: boolean
     forceHoverState?: boolean | null
     isPreview?: boolean
@@ -127,7 +125,7 @@ const InnerSideMenuDataItem = forwardRef<
   }
 >(({ isActive = true, forceHoverState, isPreview, isOpened = true, ...props }, ref) => {
   return (
-    <Link
+    <FrameworkLink
       ref={ref}
       {...props}
       aria-current={isActive}
@@ -144,7 +142,7 @@ const InnerSideMenuDataItem = forwardRef<
     >
       {!isPreview && isActive && <div className="absolute left-0 h-full w-0.5 bg-foreground" />}
       {props.children}
-    </Link>
+    </FrameworkLink>
   )
 })
 
@@ -169,7 +167,7 @@ const InnerSideBarFilters = forwardRef<HTMLDivElement, React.ComponentPropsWitho
 
 const InnerSideBarFilterSearchInput = forwardRef<
   HTMLInputElement,
-  React.ComponentPropsWithoutRef<typeof Input_Shadcn_> & {
+  React.ComponentPropsWithoutRef<typeof Input> & {
     'aria-labelledby': string
     name: string
     isLoading?: boolean
@@ -178,7 +176,7 @@ const InnerSideBarFilterSearchInput = forwardRef<
   return (
     <label htmlFor={props.name} className="relative w-full">
       <span className="sr-only">{props['aria-labelledby']}</span>
-      <Input_Shadcn_
+      <Input
         ref={ref}
         type="text"
         className={cn(
@@ -187,7 +185,7 @@ const InnerSideBarFilterSearchInput = forwardRef<
           'pl-7',
           'pr-7',
           'w-full',
-          'rounded',
+          'rounded-sm',
           // 'bg-transparent',
           // 'border',
           // 'border-control',
@@ -222,7 +220,7 @@ const InnerSideBarFilterSortDropdown = forwardRef<
     contentClassName?: string
     triggerClassName?: string
   }
->(({ value, onValueChange, contentClassName, triggerClassName, ...props }, ref) => {
+>(({ value, onValueChange, contentClassName, triggerClassName, ...props }, _ref) => {
   return (
     <DropdownMenu modal={false}>
       <Tooltip delayDuration={0}>

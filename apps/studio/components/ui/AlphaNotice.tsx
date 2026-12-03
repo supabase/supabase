@@ -1,10 +1,9 @@
-import { ExternalLink } from 'lucide-react'
-import Link from 'next/link'
-
-import { BASE_PATH } from 'lib/constants'
+import { ExternalLinkIcon } from 'lucide-react'
 import { PropsWithChildren } from 'react'
 import { Badge, Button } from 'ui'
-import { Admonition } from 'ui-patterns'
+import { Admonition } from 'ui-patterns/Admonition'
+
+import { BASE_PATH } from '@/lib/constants'
 
 interface AlphaNoticeProps {
   entity: string
@@ -21,13 +20,13 @@ export const AlphaNotice = ({
   return (
     <Admonition
       showIcon={false}
-      type="tip"
+      type="note"
       layout="horizontal"
       actions={
-        <Button asChild type="default" icon={<ExternalLink strokeWidth={1.5} />} className="mt-2">
-          <Link target="_blank" rel="noopener noreferrer" href={feedbackUrl}>
+        <Button asChild icon={<ExternalLinkIcon strokeWidth={1.5} />} className="mt-2">
+          <a target="_blank" rel="noopener noreferrer" href={feedbackUrl}>
             Share feedback
-          </Link>
+          </a>
         </Button>
       }
       className={className}
@@ -44,7 +43,7 @@ export const AlphaNotice = ({
           alt="Supabase Grafana"
           className="w-full h-full object-cover object-right dark:hidden"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-background-alternative to-transparent" />
+        <div className="absolute inset-0 bg-linear-to-r from-background-alternative to-transparent" />
       </div>
 
       {/* Content */}
@@ -57,9 +56,11 @@ export const AlphaNotice = ({
             <p className="text-sm font-medium">Introducing {entity.toLocaleLowerCase()}</p>
           </div>
           <p className="text-sm text-foreground-lighter text-balance">
-            {entity} {entity.endsWith('s') ? 'are' : 'is'} now in private alpha. Expect rapid
-            changes, limited features, and possible breaking updates. Please share feedback as we
-            refine the experience and expand access.
+            {entity} {entity.endsWith('s') ? <span>are</span> : <span>is</span>}{' '}
+            <span>
+              now in private alpha. Expect rapid changes, limited features, and possible breaking
+              updates. Please share feedback as we refine the experience and expand access.
+            </span>
           </p>
           {children}
         </div>

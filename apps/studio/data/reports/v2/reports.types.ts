@@ -1,5 +1,7 @@
-import { AnalyticsInterval } from 'data/analytics/constants'
 import { YAxisProps } from 'recharts'
+
+import type { ChartHeaderProps } from '@/components/ui/Charts/ChartHeader'
+import { AnalyticsInterval } from '@/data/analytics/constants'
 
 export type ReportDataProviderAttribute = {
   attribute: string
@@ -40,10 +42,14 @@ export interface ReportConfig<FiltersType = any> {
   hideChartType: boolean
   defaultChartStyle: string
   titleTooltip: string
-  availableIn: string[]
+  /** Set member value to check against the `observability.dashboard_advanced_metrics` set entitlement. If undefined, chart is available to all plans. */
+  entitlement?: string
+  requiredPlan?: string
   format?: (value: unknown) => string
   YAxisProps?: YAxisProps
   xAxisKey?: string
   yAxisKey?: string
   showNewBadge?: boolean
+  /** Extra stats (e.g. warning and error counts) shown beside the chart's total */
+  getHeaderStats?: ChartHeaderProps['getHeaderStats']
 }

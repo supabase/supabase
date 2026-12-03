@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import { handleError } from 'data/fetchers'
-import { createProjectSupabaseClient } from 'lib/project-supabase-client'
-import type { ResponseError, UseCustomMutationOptions } from 'types'
 import { oauthServerAppKeys } from './keys'
+import { handleError } from '@/data/fetchers'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import { createProjectSupabaseClient } from '@/lib/project-supabase-client'
+import type { UseCustomMutationOptions } from '@/types'
 
 export type OAuthServerAppDeleteVariables = {
   clientId: string | undefined
@@ -22,7 +23,7 @@ export async function deleteOAuthServerApp({
   if (!clientId) throw new Error('Client ID is required')
 
   const supabaseClient = await createProjectSupabaseClient(projectRef, clientEndpoint)
-  const { data, error } = await supabaseClient.auth.admin.oauth.deleteClient(clientId)
+  const { error } = await supabaseClient.auth.admin.oauth.deleteClient(clientId)
 
   if (error) return handleError(error)
   return null
@@ -35,12 +36,12 @@ export const useOAuthServerAppDeleteMutation = ({
   onError,
   ...options
 }: Omit<
-  UseCustomMutationOptions<OAuthAppDeleteData, ResponseError, OAuthServerAppDeleteVariables>,
+  UseCustomMutationOptions<OAuthAppDeleteData, StudioError, OAuthServerAppDeleteVariables>,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<OAuthAppDeleteData, ResponseError, OAuthServerAppDeleteVariables>({
+  return useMutation<OAuthAppDeleteData, StudioError, OAuthServerAppDeleteVariables>({
     mutationFn: (vars) => deleteOAuthServerApp(vars),
     onSuccess: async (data, variables, context) => {
       const { projectRef, clientEndpoint } = variables

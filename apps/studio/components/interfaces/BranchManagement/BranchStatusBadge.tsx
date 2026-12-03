@@ -1,7 +1,7 @@
-import type { BranchData } from 'data/branches/branch-query'
-import type { Branch } from 'data/branches/branches-query'
-import { Badge } from 'ui'
-import { StatusIcon } from 'ui'
+import { Badge, StatusIcon } from 'ui'
+
+import type { BranchData } from '@/data/branches/branch-query'
+import type { Branch } from '@/data/branches/branches-query'
 
 type Status = Branch['status'] | BranchData['status']
 
@@ -38,6 +38,8 @@ const STATUS_TO_LABEL: Record<Status, string> = {
   RESTORING: 'Restoring',
   UPGRADING: 'Upgrading',
   RESIZING: 'Resizing',
+  RIGHTSIZING: 'Rightsizing',
+  PROMOTING: 'Promoting',
   CREATING_PROJECT: 'Creating project',
   RUNNING_MIGRATIONS: 'Running migrations',
   MIGRATIONS_FAILED: 'Migrations failed',

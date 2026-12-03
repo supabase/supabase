@@ -1,10 +1,9 @@
-import Image from 'next/image'
 import { PropsWithChildren, ReactNode } from 'react'
-
-import { UserDropdown } from 'components/interfaces/UserDropdown'
-import { FeedbackDropdown } from 'components/layouts/ProjectLayout/LayoutHeader/FeedbackDropdown/FeedbackDropdown'
-import { BASE_PATH } from 'lib/constants'
 import { cn, Separator } from 'ui'
+
+import { UserDropdown } from '@/components/interfaces/UserDropdown'
+import { FeedbackDropdown } from '@/components/layouts/Navigation/LayoutHeader/FeedbackDropdown/FeedbackDropdown'
+import { BASE_PATH } from '@/lib/constants'
 
 export const ProjectClaimLayout = ({
   children,
@@ -19,7 +18,7 @@ export const ProjectClaimLayout = ({
       <div className="flex flex-row justify-between mx-auto w-full h-[52px] items-center px-4">
         <div className="flex items-center gap-2">
           <span className="sr-only">Supabase</span>
-          <Image
+          <img
             src={`${BASE_PATH}/img/supabase-logo.svg`}
             alt="Supabase Logo"
             height={20}
@@ -35,7 +34,7 @@ export const ProjectClaimLayout = ({
       <Separator />
       <div
         className={cn(
-          'overflow-y-auto max-h-[calc(100vh-70px)] flex justify-center flex-grow',
+          'overflow-y-auto max-h-[calc(100vh-70px)] flex justify-center grow',
           className
         )}
       >

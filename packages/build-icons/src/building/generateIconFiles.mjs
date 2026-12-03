@@ -1,6 +1,6 @@
 import fs from 'fs'
 import path from 'path'
-import prettier from 'prettier'
+import { format } from 'oxfmt'
 import { readSvg, toPascalCase } from '../utils/helpers.mjs'
 
 export default ({
@@ -49,23 +49,45 @@ export const Index: Record<string, any> = [`
 
     const componentName = toPascalCase(iconName)
 
-    let { children } = iconNodes[iconName]
+    let { children, attributes: rootAttributes } = iconNodes[iconName]
     children = children.map(({ name, attributes }) => [name, attributes])
+
+    const STYLE_ATTRS = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin']
+    const svgAttributes = {}
+    for (const attr of STYLE_ATTRS) {
+      if (attr in rootAttributes) {
+        const camelKey = attr.replace(/-([a-z])/g, (_, l) => l.toUpperCase())
+        svgAttributes[camelKey] = rootAttributes[attr]
+      }
+    }
 
     const svgContent = readSvg(`${iconName}.svg`, iconsDir)
     const getSvg = () => svgContent
     // const { deprecated = false } = iconMetaData[iconName]
     const deprecated = false
 
-    const elementTemplate = template({ componentName, iconName, children, getSvg, deprecated })
-    const output = pretty
-      ? await prettier.format(elementTemplate, {
+    const elementTemplate = template({
+      componentName,
+      iconName,
+      children,
+      getSvg,
+      deprecated,
+      svgAttributes,
+    })
+    let output = elementTemplate
+    if (pretty) {
+      const { code, errors } = await format(`${iconName}${iconFileExtension}`, elementTemplate, {
         singleQuote: true,
         trailingComma: 'all',
         printWidth: 100,
-        parser: 'babel',
       })
-      : elementTemplate
+      if (errors.length > 0) {
+        throw new Error(
+          `Failed to format icon ${iconName}: ${errors.map((e) => e.message).join('; ')}`
+        )
+      }
+      output = code
+    }
 
     const rawSvg = JSON.stringify(readSvg(`${iconName}.svg`, iconsDir))
 

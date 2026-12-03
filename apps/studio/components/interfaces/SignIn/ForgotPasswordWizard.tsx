@@ -1,17 +1,17 @@
 import HCaptcha from '@hcaptcha/react-hcaptcha'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useRouter } from 'next/router'
+import { useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
+import { Button, Form, FormControl, FormField, Input } from 'ui'
+import { Admonition } from 'ui-patterns/Admonition'
+import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import * as z from 'zod'
 
-import { useResetPasswordMutation } from 'data/misc/reset-password-mutation'
-import { BASE_PATH } from 'lib/constants'
-import { auth } from 'lib/gotrue'
-import { Button, Form_Shadcn_, FormControl_Shadcn_, FormField_Shadcn_, Input_Shadcn_ } from 'ui'
-import { Admonition } from 'ui-patterns'
-import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
+import { useResetPasswordMutation } from '@/data/misc/reset-password-mutation'
+import { BASE_PATH } from '@/lib/constants'
+import { auth } from '@/lib/gotrue'
 
 const forgotPasswordSchema = z.object({
   email: z.string().min(1, 'Please provide an email address').email('Must be a valid email'),
@@ -35,7 +35,7 @@ export const ForgotPasswordWizard = () => {
 }
 
 const ConfirmResetCodeForm = ({ email }: { email: string }) => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const [isLoading, setIsLoading] = useState(false)
 
   const codeForm = useForm<CodeFormData>({
@@ -58,24 +58,18 @@ const ConfirmResetCodeForm = ({ email }: { email: string }) => {
       setIsLoading(false)
       toast.error(`Failed to verify code: ${error.message}`)
     } else {
-      if (user?.factors?.length) {
-        await router.push({
-          pathname: '/forgot-password-mfa',
-          query: router.query,
-        })
-      } else {
-        await router.push({
-          pathname: '/reset-password',
-          query: router.query,
-        })
-      }
+      await navigate({
+        to: user?.factors?.length ? '/forgot-password-mfa' : '/reset-password',
+        search: true,
+      })
     }
   }
 
   return (
-    <Form_Shadcn_ {...codeForm}>
+    <Form {...codeForm}>
       <form
         id="code-input-form"
+        method="POST"
         className="flex flex-col pt-4 space-y-4"
         onSubmit={codeForm.handleSubmit(onCodeEntered)}
       >
@@ -84,30 +78,32 @@ const ConfirmResetCodeForm = ({ email }: { email: string }) => {
           title="Check your email for a reset code"
           description="You'll receive an email if an account associated with the email address exists"
         />
-        <FormField_Shadcn_
+        <FormField
           control={codeForm.control}
           name="code"
           render={({ field }) => (
             <FormItemLayout label="Code">
-              <FormControl_Shadcn_>
-                <Input_Shadcn_
-                  {...field}
-                  placeholder="123456"
-                  autoComplete="off"
-                  disabled={isLoading}
-                />
-              </FormControl_Shadcn_>
+              <FormControl>
+                <Input {...field} placeholder="123456" autoComplete="off" disabled={isLoading} />
+              </FormControl>
             </FormItemLayout>
           )}
         />
 
         <div className="border-t border-overlay-border" />
 
-        <Button block form="code-input-form" htmlType="submit" size="medium" loading={isLoading}>
+        <Button
+          variant="primary"
+          block
+          form="code-input-form"
+          type="submit"
+          size="medium"
+          loading={isLoading}
+        >
           Confirm reset code
         </Button>
       </form>
-    </Form_Shadcn_>
+    </Form>
   )
 }
 
@@ -150,26 +146,27 @@ const ForgotPasswordForm = ({ onSuccess }: { onSuccess: (email: string) => void 
   }
 
   return (
-    <Form_Shadcn_ {...forgotPasswordForm}>
+    <Form {...forgotPasswordForm}>
       <form
         id="forgot-password-form"
+        method="POST"
         className="flex flex-col pt-4 space-y-4"
         onSubmit={forgotPasswordForm.handleSubmit(onForgotPassword)}
       >
-        <FormField_Shadcn_
+        <FormField
           control={forgotPasswordForm.control}
           name="email"
           render={({ field }) => (
             <FormItemLayout label="Email">
-              <FormControl_Shadcn_>
-                <Input_Shadcn_
+              <FormControl>
+                <Input
                   {...field}
                   type="email"
                   placeholder="you@example.com"
                   disabled={isPending}
                   autoComplete="email"
                 />
-              </FormControl_Shadcn_>
+              </FormControl>
             </FormItemLayout>
           )}
         />
@@ -191,9 +188,10 @@ const ForgotPasswordForm = ({ onSuccess }: { onSuccess: (email: string) => void 
         <div className="border-t border-overlay-border" />
 
         <Button
+          variant="primary"
           block
           form="forgot-password-form"
-          htmlType="submit"
+          type="submit"
           size="medium"
           disabled={isPending}
           loading={isPending}
@@ -201,6 +199,6 @@ const ForgotPasswordForm = ({ onSuccess }: { onSuccess: (email: string) => void 
           Send reset code
         </Button>
       </form>
-    </Form_Shadcn_>
+    </Form>
   )
 }

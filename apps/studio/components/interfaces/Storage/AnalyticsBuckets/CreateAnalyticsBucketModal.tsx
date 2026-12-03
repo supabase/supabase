@@ -1,4 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogSectionSeparator, DialogTitle } from 'ui'
+
 import { BUCKET_TYPES } from '../Storage.constants'
 import { CreateAnalyticsBucketForm } from './CreateAnalyticsBucketForm'
 
@@ -20,7 +21,7 @@ export const CreateAnalyticsBucketModal = ({
           <DialogTitle>Create {config.singularName} bucket</DialogTitle>
         </DialogHeader>
         <DialogSectionSeparator />
-        <CreateAnalyticsBucketForm type="dialog" onOpenChange={onOpenChange} />
+        <CreateAnalyticsBucketForm onOpenChange={onOpenChange} />
       </DialogContent>
     </Dialog>
   )

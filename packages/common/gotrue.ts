@@ -1,6 +1,32 @@
-import { AuthClient, navigatorLock, User } from '@supabase/auth-js'
+import { AuthClient, navigatorLock, type User } from '@supabase/auth-js'
+
+import { isBrowser } from './helpers'
+import { safeLocalStorage } from './safe-storage'
+
+interface StoredUser {
+  user?: { user_metadata?: { avatar_url?: unknown } }
+}
 
 export const STORAGE_KEY = process.env.NEXT_PUBLIC_STORAGE_KEY || 'supabase.dashboard.auth.token'
+
+// the page inlines this function's source, so it must not use anything outside its own body
+const markSignedIn = (sessionKey: string) => {
+  try {
+    if (!localStorage.getItem(sessionKey)) return
+    const root = document.documentElement
+    root.setAttribute('data-signed-in', '')
+    const stored: StoredUser | null = JSON.parse(
+      localStorage.getItem(`${sessionKey}-user`) ?? 'null'
+    )
+    const avatarUrl = stored?.user?.user_metadata?.avatar_url
+    if (typeof avatarUrl === 'string' && avatarUrl) {
+      root.style.setProperty('--signed-in-avatar', `url(${JSON.stringify(avatarUrl)})`)
+    }
+  } catch {}
+}
+
+// auth loads after hydration, so this marks the page and its avatar before first paint
+export const SIGNED_IN_HINT_SCRIPT = `(${markSignedIn.toString()})(${JSON.stringify(STORAGE_KEY)})`
 export const AUTH_DEBUG_KEY =
   process.env.NEXT_PUBLIC_AUTH_DEBUG_KEY || 'supabase.dashboard.auth.debug'
 export const AUTH_DEBUG_PERSISTED_KEY =
@@ -9,28 +35,17 @@ export const AUTH_NAVIGATOR_LOCK_DISABLED_KEY =
   process.env.NEXT_PUBLIC_AUTH_NAVIGATOR_LOCK_KEY ||
   'supabase.dashboard.auth.navigatorLock.disabled'
 
-/**
- * Catches errors thrown when accessing localStorage. Safari with certain
- * security settings throws when localStorage is accessed.
- */
-function safeGetLocalStorage(key: string) {
-  try {
-    return globalThis?.localStorage?.getItem(key)
-  } catch {
-    return null
-  }
-}
-
 const debug =
-  process.env.NEXT_PUBLIC_IS_PLATFORM === 'true' && safeGetLocalStorage(AUTH_DEBUG_KEY) === 'true'
+  process.env.NEXT_PUBLIC_IS_PLATFORM === 'true' &&
+  safeLocalStorage.getItem(AUTH_DEBUG_KEY) === 'true'
 
 const persistedDebug =
   process.env.NEXT_PUBLIC_IS_PLATFORM === 'true' &&
-  safeGetLocalStorage(AUTH_DEBUG_PERSISTED_KEY) === 'true'
+  safeLocalStorage.getItem(AUTH_DEBUG_PERSISTED_KEY) === 'true'
 
 const shouldEnableNavigatorLock =
   process.env.NEXT_PUBLIC_IS_PLATFORM === 'true' &&
-  !(safeGetLocalStorage(AUTH_NAVIGATOR_LOCK_DISABLED_KEY) === 'true')
+  !(safeLocalStorage.getItem(AUTH_NAVIGATOR_LOCK_DISABLED_KEY) === 'true')
 
 const shouldDetectSessionInUrl = process.env.NEXT_PUBLIC_AUTH_DETECT_SESSION_IN_URL
   ? process.env.NEXT_PUBLIC_AUTH_DETECT_SESSION_IN_URL === 'true'
@@ -38,7 +53,7 @@ const shouldDetectSessionInUrl = process.env.NEXT_PUBLIC_AUTH_DETECT_SESSION_IN_
 
 const navigatorLockEnabled = !!(shouldEnableNavigatorLock && globalThis?.navigator?.locks)
 
-if (shouldEnableNavigatorLock && !globalThis?.navigator?.locks) {
+if (isBrowser && shouldEnableNavigatorLock && !globalThis?.navigator?.locks) {
   console.warn('This browser does not support the Navigator Locks API. Please update it.')
 }
 
@@ -147,32 +162,10 @@ async function debuggableNavigatorLock<R>(
       }
 
       console.error(
-        `Waited for over 10s to acquire an Auth client lock, will steal the lock to unblock`,
+        `Waited for over 10s to acquire an Auth client lock`,
         await navigator.locks.query(),
         stackException
       )
-
-      // quickly steal the lock and release it so that others can acquire it,
-      // while leaving the code that was holding it to continue running
-      navigator.locks
-        .request(
-          name,
-          {
-            steal: true,
-          },
-          async () => {
-            await new Promise((accept) => {
-              setTimeout(accept, 0)
-            })
-
-            console.error('Lock was stolen and now released', stackException)
-          }
-        )
-        .catch((e: any) => {
-          if (captureException) {
-            captureException(e)
-          }
-        })
     })()
   }, 10000)
 
@@ -200,14 +193,28 @@ async function debuggableNavigatorLock<R>(
   }
 }
 
+/**
+ * Catches errors thrown when accessing localStorage. Safari with certain
+ * security settings throws when localStorage is accessed.
+ */
+const browserLocalStorage = (() => {
+  try {
+    return globalThis.localStorage
+  } catch {
+    return undefined
+  }
+})()
+
 export const gotrueClient = new AuthClient({
   url: process.env.NEXT_PUBLIC_GOTRUE_URL,
   storageKey: STORAGE_KEY,
   detectSessionInUrl: shouldDetectSessionInUrl,
   debug: debug ? (persistedDebug ? logIndexedDB : true) : false,
   lock: navigatorLockEnabled ? debuggableNavigatorLock : undefined,
-  ...('localStorage' in globalThis
-    ? { storage: globalThis.localStorage, userStorage: globalThis.localStorage }
+  // TODO: Should this be enabled with a feature flag?
+  experimental: { recoveryCodes: true },
+  ...(browserLocalStorage
+    ? { storage: browserLocalStorage, userStorage: browserLocalStorage }
     : null),
 })
 

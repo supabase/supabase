@@ -1,16 +1,12 @@
+import { getLargestSizeLimitBucketsSqlUnoptimized, getLiveTupleEstimate } from '@supabase/pg-meta'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 
-import type { ConnectionVars } from 'data/common.types'
-import { executeSql } from 'data/sql/execute-sql-query'
-import {
-  getLargestSizeLimitBucketsKey,
-  getLargestSizeLimitBucketsSqlUnoptimized,
-} from 'data/sql/queries/get-largest-size-limit-buckets'
-import {
-  getLiveTupleEstimate,
-  getLiveTupleEstimateKey,
-} from 'data/sql/queries/get-live-tuple-stats'
+import type { ConnectionVars } from '@/data/common.types'
+import { getLiveTupleEstimateKey } from '@/data/database/keys'
+import { unguarded } from '@/data/fetchers'
+import { executeSql } from '@/data/sql/execute-sql-mutation'
+import { sqlKeys } from '@/data/sql/keys'
 
 export const THRESHOLD_FOR_AUTO_QUERYING_BUCKET_LIMITS = 10_000
 
@@ -31,7 +27,10 @@ export const getBucketNumberEstimate = async ({
       projectRef,
       connectionString,
       queryKey,
+      sqlOrigin: 'studio',
+      queryName: 'buckets-max-size-limit-estimate',
       sql,
+      grant: unguarded.migrating,
     })
     return result[0]?.live_tuple_estimate
   } catch {
@@ -52,14 +51,17 @@ const getBucketsWithLargestSizeLimit = async ({
   if (!projectRef) throw new Error('Project reference is required')
   if (!connectionString) throw new Error('Connection string is required')
 
-  const key = getLargestSizeLimitBucketsKey(projectRef)
+  const key = sqlKeys.query(projectRef, ['buckets-with-largest-size-limit'])
 
   const sql = getLargestSizeLimitBucketsSqlUnoptimized
   const { result } = await executeSql<{ id: string; name: string; file_size_limit: number }[]>({
     projectRef,
     connectionString,
     queryKey: key,
+    sqlOrigin: 'studio',
+    queryName: 'buckets-largest-size-limit',
     sql,
+    grant: unguarded.migrating,
   })
   return result
 }
@@ -99,20 +101,18 @@ export const useLargestBucketSizeLimitsCheck = ({
   const { data: estimatedRows, isPending: isEstimatePending } = useQuery<number | undefined>({
     // Query is the same even if connectionString changes, and doesn't correctly
     // track projectRef
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps
     queryKey: estimateKey,
     queryFn: () => getBucketNumberEstimate({ projectRef, connectionString }),
     enabled: !!projectRef && !!connectionString,
   })
 
-  const bucketLimitsKey = getLargestSizeLimitBucketsKey(projectRef)
+  const bucketLimitsKey = sqlKeys.query(projectRef, ['buckets-with-largest-size-limit'])
 
   const fetchLargestBucketLimits = useCallback(
     () =>
       queryClient.fetchQuery({
         // Query is the same even if connectionString changes, and doesn't correctly
         // track projectRef
-        // eslint-disable-next-line @tanstack/query/exhaustive-deps
         queryKey: bucketLimitsKey,
         queryFn: () => getBucketsWithLargestSizeLimit({ projectRef, connectionString }),
       }),

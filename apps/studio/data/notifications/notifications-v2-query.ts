@@ -1,9 +1,11 @@
 import { InfiniteData, useInfiniteQuery } from '@tanstack/react-query'
-import { get, handleError } from 'data/fetchers'
+import { useIsLoggedIn } from 'common'
 
-import type { components } from 'data/api'
-import type { ResponseError, UseCustomInfiniteQueryOptions } from 'types'
 import { notificationKeys } from './keys'
+import type { components } from '@/data/api'
+import { get, handleError } from '@/data/fetchers'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomInfiniteQueryOptions } from '@/types'
 
 const NOTIFICATIONS_PAGE_LIMIT = 10
 
@@ -12,13 +14,13 @@ export type NotificationVariables = {
   limit?: number
   status?: 'new' | 'seen' | 'archived'
   filters: {
-    priority: readonly string[]
-    organizations: readonly string[]
-    projects: readonly string[]
+    priority?: readonly string[]
+    organizations?: readonly string[]
+    projects?: readonly string[]
   }
 }
 
-export type Notification = components['schemas']['NotificationResponse']
+export type Notification = components['schemas']['NotificationResponse_Output']
 
 /**
  * Notification Data - This is not typed from the API end as it's meant to be open-ended
@@ -37,16 +39,17 @@ export type NotificationData = {
 
 export async function getNotifications(options: NotificationVariables, signal?: AbortSignal) {
   const { status, filters, page = 0, limit = NOTIFICATIONS_PAGE_LIMIT } = options
+  const { priority = [], organizations = [], projects = [] } = filters
+
   const { data, error } = await get('/platform/notifications', {
     params: {
       query: {
         offset: page * limit,
         limit,
-        // [Alaister]: 'as any' is needed because the API types don't reflect an array of strings
-        ...(status !== undefined ? { status } : { status: ['new', 'seen'].join(',') as any }),
-        ...(filters.priority.length > 0 ? { priority: filters.priority.join(',') as any } : {}),
-        ...(filters.organizations.length > 0 ? { org_slug: filters.organizations.join(',') } : {}),
-        ...(filters.projects.length > 0 ? { project_ref: filters.projects.join(',') } : {}),
+        ...(status !== undefined ? { status } : { status: ['new', 'seen'].join(',') }),
+        ...(priority.length > 0 ? { priority: priority.join(',') } : {}),
+        ...(organizations.length > 0 ? { org_slug: organizations.join(',') } : {}),
+        ...(projects.length > 0 ? { project_ref: projects.join(',') } : {}),
       },
     },
     headers: { Version: '2' },
@@ -59,7 +62,7 @@ export async function getNotifications(options: NotificationVariables, signal?: 
 }
 
 export type NotificationsData = Awaited<ReturnType<typeof getNotifications>>
-export type NotificationsError = ResponseError
+export type NotificationsError = StudioError
 
 export const useNotificationsV2Query = <TData = NotificationsData>(
   { status, filters, limit = NOTIFICATIONS_PAGE_LIMIT }: Omit<NotificationVariables, 'page'>,
@@ -74,11 +77,13 @@ export const useNotificationsV2Query = <TData = NotificationsData>(
     number | undefined
   > = {}
 ) => {
+  const isLoggedIn = useIsLoggedIn()
+
   return useInfiniteQuery({
     queryKey: notificationKeys.listV2({ status, filters, limit }),
     queryFn: ({ signal, pageParam }) =>
       getNotifications({ status, filters, limit, page: pageParam }, signal),
-    enabled: enabled,
+    enabled: (enabled ?? true) && isLoggedIn,
     initialPageParam: 0,
     getNextPageParam(lastPage, pages) {
       const page = pages.length

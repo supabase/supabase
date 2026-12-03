@@ -1,14 +1,16 @@
+import { getCronJobsMinimalSql } from '@supabase/pg-meta'
 import { InfiniteData, useInfiniteQuery } from '@tanstack/react-query'
-import { executeSql } from 'data/sql/execute-sql-query'
-import type { ResponseError, UseCustomInfiniteQueryOptions } from 'types'
 
-import { getCronJobsMinimalSql } from '../sql/queries/get-cron-jobs'
 import {
   CRON_JOBS_PAGE_LIMIT,
   CronJob,
   DatabaseCronJobRunsVariables,
 } from './database-cron-jobs-infinite-query'
 import { databaseCronJobsKeys } from './keys'
+import { unguarded } from '@/data/fetchers'
+import { executeSql } from '@/data/sql/execute-sql-mutation'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomInfiniteQueryOptions } from '@/types'
 
 export async function getDatabaseCronJobsMinimal({
   projectRef,
@@ -21,15 +23,18 @@ export async function getDatabaseCronJobsMinimal({
   const { result } = await executeSql({
     projectRef,
     connectionString,
+    sqlOrigin: 'studio',
+    queryName: 'cron-jobs-minimal',
     sql: getCronJobsMinimalSql({ searchTerm, page, limit: CRON_JOBS_PAGE_LIMIT }),
     queryKey: ['cron-jobs-minimal'],
+    grant: unguarded.migrating,
   })
 
   return result
 }
 
 type DatabaseCronJobsMinimalInfiniteData = CronJob[]
-type DatabaseCronJobsMinimalInfiniteError = ResponseError
+type DatabaseCronJobsMinimalInfiniteError = StudioError
 
 export const useCronJobsMinimalInfiniteQuery = <TData = DatabaseCronJobsMinimalInfiniteData>(
   { projectRef, connectionString, searchTerm }: DatabaseCronJobRunsVariables,

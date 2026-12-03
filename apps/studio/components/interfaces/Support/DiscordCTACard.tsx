@@ -1,11 +1,11 @@
-import { useOrganizationsQuery } from 'data/organizations/organizations-query'
-import { AnimatePresence, motion } from 'framer-motion'
-import Link from 'next/link'
-import router from 'next/router'
+import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import SVG from 'react-inlinesvg'
 import { Button } from 'ui'
+
 import { NO_ORG_MARKER } from './SupportForm.utils'
+import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
+import { BASE_PATH } from '@/lib/constants'
 
 interface DiscordCTACardProps {
   organizationSlug?: string | null
@@ -41,7 +41,7 @@ export const DiscordCTACard = ({ organizationSlug }: DiscordCTACardProps) => {
             <div
               className="absolute inset-0 opacity-20 md:opacity-30"
               style={{
-                backgroundImage: `url(${router.basePath}/img/support/discord-bg-small.jpg)`,
+                backgroundImage: `url(${BASE_PATH}/img/support/discord-bg-small.jpg)`,
                 backgroundSize: '75%',
                 backgroundPosition: '112% 50%',
                 backgroundRepeat: 'no-repeat',
@@ -59,18 +59,21 @@ export const DiscordCTACard = ({ organizationSlug }: DiscordCTACardProps) => {
                   </p>
                 </div>
 
-                <Link href="https://discord.supabase.com" target="_blank" rel="noreferrer">
+                <a
+                  href="https://discord.supabase.com"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  aria-label="Ask on Discord"
+                >
                   <Button
                     size="tiny"
-                    type="secondary"
-                    icon={
-                      <SVG src={`${router.basePath}/img/discord-icon.svg`} className="h-4 w-4" />
-                    }
+                    variant="secondary"
+                    icon={<SVG src={`${BASE_PATH}/img/discord-icon.svg`} className="h-4 w-4" />}
                     className="bg-white hover:bg-white/90" // Force white button on all color schemes
                   >
                     <span style={{ color: '#404EED' }}>Ask on Discord</span>
                   </Button>
-                </Link>
+                </a>
               </div>
             </div>
           </div>

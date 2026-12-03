@@ -1,26 +1,30 @@
+import { ident, joinSqlFragments, ROLE_IMPERSONATION_NO_RESULTS, safeSql } from '@supabase/pg-meta'
 import { Query, type QueryFilter } from '@supabase/pg-meta/src/query'
-import { getTableRowsSql } from '@supabase/pg-meta/src/query/table-row-query'
-import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query'
-import { IS_PLATFORM } from 'common'
-import { parseSupaTable } from 'components/grid/SupabaseGrid.utils'
-import { Filter, Sort, SupaRow, SupaTable } from 'components/grid/types'
-import { ENTITY_TYPE } from 'data/entity-types/entity-type-constants'
-import { prefetchTableEditor } from 'data/table-editor/table-editor-query'
-import { isMsSqlForeignTable } from 'data/table-editor/table-editor-types'
 import {
-  ROLE_IMPERSONATION_NO_RESULTS,
-  RoleImpersonationState,
-  wrapWithRoleImpersonation,
-} from 'lib/role-impersonation'
-import { isRoleImpersonationEnabled } from 'state/role-impersonation-state'
-import { ResponseError, UseCustomQueryOptions } from 'types'
+  formatPatternMatchFilterValue,
+  getTableRowsSql,
+} from '@supabase/pg-meta/src/query/table-row-query'
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { IS_PLATFORM } from 'common'
 
-import { handleError } from '../fetchers'
-import { ExecuteSqlError, executeSql } from '../sql/execute-sql-query'
 import { tableRowKeys } from './keys'
-import { formatFilterValue } from './utils'
+import { parseSupaTable } from '@/components/grid/SupabaseGrid.utils'
+import { Filter, Sort, SupaRow, SupaTable } from '@/components/grid/types'
+import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
+import { isUserFaultForValues } from '@/data/error-classification'
+import { handleError, unguarded } from '@/data/fetchers'
+import { useConnectionStringForReadOps } from '@/data/read-replicas/replicas-query'
+import { executeSql } from '@/data/sql/execute-sql-mutation'
+import { prefetchTableEditor } from '@/data/table-editor/table-editor-query'
+import { isMsSqlForeignTable } from '@/data/table-editor/table-editor-types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import { isStudioError } from '@/lib/errors/studio-errors'
+import { timeout } from '@/lib/helpers'
+import { RoleImpersonationState, wrapWithRoleImpersonation } from '@/lib/role-impersonation'
+import { isRoleImpersonationEnabled } from '@/state/role-impersonation-state'
+import { UseCustomQueryOptions } from '@/types'
 
-export interface GetTableRowsArgs {
+interface GetTableRowsArgs {
   table?: SupaTable
   filters?: Filter[]
   sorts?: Sort[]
@@ -67,15 +71,15 @@ const getPreferredOrderByColumns = (
 }
 
 function getErrorCode(error: any): number | undefined {
-  // Our custom ResponseError's use 'code' instead of 'status'
-  if (error instanceof ResponseError) {
+  // Our custom StudioError's use 'code' instead of 'status'
+  if (isStudioError(error)) {
     return error.code
   }
   return error.status
 }
 
 function getRetryAfter(error: any): number | undefined {
-  if (error instanceof ResponseError) {
+  if (isStudioError(error)) {
     return error.retryAfter
   }
 
@@ -85,10 +89,6 @@ function getRetryAfter(error: any): number | undefined {
   }
 
   return undefined
-}
-
-async function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 export async function executeWithRetry<T>(
@@ -106,7 +106,7 @@ export async function executeWithRetry<T>(
         const retryAfter = getRetryAfter(error)
         const delayMs = retryAfter ? retryAfter * 1000 : baseDelay * Math.pow(2, attempt)
 
-        await sleep(delayMs)
+        await timeout(delayMs)
         continue
       }
       throw error
@@ -124,10 +124,16 @@ export const getAllTableRowsSql = ({
   table,
   filters = [],
   sorts = [],
+  jsonColumnsAsText = false,
 }: {
   table: SupaTable
   filters?: Filter[]
   sorts?: Sort[]
+  /**
+   * Return json/jsonb columns as JSON text. Parsed values can't tell a JSON `null` from a SQL
+   * `NULL`, which matters when generating SQL.
+   */
+  jsonColumnsAsText?: boolean
 }): { sql: QueryFilter; cursorColumns: string[] | false } => {
   const query = new Query()
 
@@ -135,16 +141,29 @@ export const getAllTableRowsSql = ({
     .filter(
       (column) => (column?.enum ?? []).length > 0 && column.dataType.toLowerCase() === 'array'
     )
-    .map((column) => `"${column.name}"::text[]`)
+    .map((column) => safeSql`${ident(column.name)}::text[]`)
+
+  // Appended after `*`, so these override the parsed columns of the same name
+  const jsonTextColumns = jsonColumnsAsText
+    ? table.columns
+        .filter(
+          (column) => column.format?.includes('json') && column.dataType.toLowerCase() !== 'array'
+        )
+        .map((column) => safeSql`${ident(column.name)}::text`)
+    : []
 
   let queryChains = query
     .from(table.name, table.schema ?? undefined)
-    .select(arrayBasedColumns.length > 0 ? `*,${arrayBasedColumns.join(',')}` : '*')
+    .select(
+      arrayBasedColumns.length > 0 || jsonTextColumns.length > 0
+        ? joinSqlFragments([safeSql`*`, ...arrayBasedColumns, ...jsonTextColumns], ',')
+        : safeSql`*`
+    )
 
   filters
     .filter((filter) => filter.value && filter.value !== '')
     .forEach((filter) => {
-      const value = formatFilterValue(table, filter)
+      const value = formatPatternMatchFilterValue(filter.value, filter.operator)
       queryChains = queryChains.filter(filter.column, filter.operator, value)
     })
 
@@ -212,12 +231,14 @@ export const fetchAllTableRows = async ({
   sorts = [],
   roleImpersonationState,
   progressCallback,
+  jsonColumnsAsText,
 }: {
   projectRef: string
   connectionString?: string | null
   table: SupaTable
   filters?: Filter[]
   sorts?: Sort[]
+  jsonColumnsAsText?: boolean
   roleImpersonationState?: RoleImpersonationState
   progressCallback?: (value: number) => void
 }) => {
@@ -231,6 +252,7 @@ export const fetchAllTableRows = async ({
     table,
     sorts,
     filters,
+    jsonColumnsAsText,
   })
 
   const rowsPerPage = 500
@@ -255,7 +277,15 @@ export const fetchAllTableRows = async ({
 
       try {
         const { result } = await executeWithRetry(async () =>
-          executeSql({ projectRef, connectionString, sql: query })
+          executeSql({
+            projectRef,
+            connectionString,
+            sql: query,
+            sqlOrigin: 'studio',
+            queryName: 'table-rows-cursor',
+            isUserFaultSqlState: filters.length > 0 ? isUserFaultForValues : undefined,
+            grant: unguarded.migrating,
+          })
         )
         rows.push(...result)
         progressCallback?.(rows.length)
@@ -267,7 +297,7 @@ export const fetchAllTableRows = async ({
 
         if (result.length < rowsPerPage) break
 
-        await sleep(THROTTLE_DELAY)
+        await timeout(THROTTLE_DELAY)
       } catch (error) {
         throw new Error(
           `Error fetching all table rows: ${error instanceof Error ? error.message : 'Unknown error'}`
@@ -287,14 +317,22 @@ export const fetchAllTableRows = async ({
 
       try {
         const { result } = await executeWithRetry(async () =>
-          executeSql({ projectRef, connectionString, sql: query })
+          executeSql({
+            projectRef,
+            connectionString,
+            sql: query,
+            sqlOrigin: 'studio',
+            queryName: 'table-rows-page',
+            isUserFaultSqlState: filters.length > 0 ? isUserFaultForValues : undefined,
+            grant: unguarded.migrating,
+          })
         )
         rows.push(...result)
         progressCallback?.(rows.length)
 
         if (result.length < rowsPerPage) break
 
-        await sleep(THROTTLE_DELAY)
+        await timeout(THROTTLE_DELAY)
       } catch (error) {
         throw new Error(
           `Error fetching all table rows: ${error instanceof Error ? error.message : 'Unknown error'}`
@@ -306,19 +344,20 @@ export const fetchAllTableRows = async ({
   return rows.filter((row) => row[ROLE_IMPERSONATION_NO_RESULTS] !== 1)
 }
 
-export type TableRows = { rows: SupaRow[] }
+type TableRows = { rows: SupaRow[] }
 
-export type TableRowsVariables = Omit<GetTableRowsArgs, 'table'> & {
+type TableRowsVariables = Omit<GetTableRowsArgs, 'table'> & {
   queryClient: QueryClient
   projectRef?: string
   connectionString?: string | null
   tableId?: number
+  preflightCheck?: boolean
 }
 
 export type TableRowsData = TableRows
-export type TableRowsError = ExecuteSqlError
+type TableRowsError = StudioError
 
-export async function getTableRows(
+async function getTableRows(
   {
     queryClient,
     projectRef,
@@ -329,6 +368,7 @@ export async function getTableRows(
     sorts,
     limit,
     page,
+    preflightCheck = false,
   }: TableRowsVariables,
   signal?: AbortSignal
 ) {
@@ -372,10 +412,14 @@ export async function getTableRows(
       {
         projectRef,
         connectionString,
+        sqlOrigin: 'studio',
+        queryName: 'table-rows',
+        isUserFaultSqlState: filters?.length ? isUserFaultForValues : undefined,
         sql,
         queryKey: ['table-rows', table?.id],
         isRoleImpersonationEnabled: isRoleImpersonationEnabled(roleImpersonationState?.role),
-        preflightCheck: true,
+        preflightCheck,
+        grant: unguarded.migrating,
       },
       signal
     )
@@ -391,29 +435,52 @@ export async function getTableRows(
 }
 
 export const useTableRowsQuery = <TData = TableRowsData>(
-  { projectRef, connectionString, tableId, ...args }: Omit<TableRowsVariables, 'queryClient'>,
+  { projectRef, tableId, ...args }: Omit<TableRowsVariables, 'queryClient' | 'connectionString'>,
   { enabled = true, ...options }: UseCustomQueryOptions<TableRowsData, TableRowsError, TData> = {}
 ) => {
   const queryClient = useQueryClient()
+  const { connectionString, identifier: readReplicaIdentifier } = useConnectionStringForReadOps()
+
+  // [Ali] Exclude preflightCheck from query key — it controls how the query
+  // executes (whether an EXPLAIN guard runs first), not what data is returned.
+  const { preflightCheck, ...queryKeyArgs } = args
+
   return useQuery<TableRowsData, TableRowsError, TData>({
     queryKey: tableRowKeys.tableRows(projectRef, {
       table: { id: tableId },
-      ...args,
+      readReplicaIdentifier,
+      ...queryKeyArgs,
     }),
     queryFn: ({ signal }) =>
       getTableRows({ queryClient, projectRef, connectionString, tableId, ...args }, signal),
-    enabled: enabled && typeof projectRef !== 'undefined' && typeof tableId !== 'undefined',
+    enabled:
+      enabled &&
+      typeof projectRef !== 'undefined' &&
+      typeof tableId !== 'undefined' &&
+      (!IS_PLATFORM || typeof connectionString !== 'undefined'),
     ...options,
   })
 }
 
+type PrefetchTableRowsVariables = Omit<TableRowsVariables, 'queryClient'> & {
+  readReplicaIdentifier?: string
+}
+
 export function prefetchTableRows(
   client: QueryClient,
-  { projectRef, connectionString, tableId, ...args }: Omit<TableRowsVariables, 'queryClient'>
+  {
+    projectRef,
+    connectionString,
+    tableId,
+    readReplicaIdentifier,
+    ...args
+  }: PrefetchTableRowsVariables
 ) {
   return client.fetchQuery({
+    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- readReplicaIdentifier is used as a stable version of connectionString
     queryKey: tableRowKeys.tableRows(projectRef, {
       table: { id: tableId },
+      readReplicaIdentifier,
       ...args,
     }),
     queryFn: ({ signal }) =>

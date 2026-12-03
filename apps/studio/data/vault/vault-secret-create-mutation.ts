@@ -1,10 +1,12 @@
+import { getCreateVaultSecretSQL } from '@supabase/pg-meta'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import { executeSql } from 'data/sql/execute-sql-query'
-import { quoteLiteral } from 'lib/pg-format'
-import type { ResponseError, UseCustomMutationOptions, VaultSecret } from 'types'
 import { vaultSecretsKeys } from './keys'
+import { unguarded } from '@/data/fetchers'
+import { executeSql } from '@/data/sql/execute-sql-mutation'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions, VaultSecret } from '@/types'
 
 export type VaultSecretCreateVariables = {
   projectRef: string
@@ -17,15 +19,18 @@ export async function createVaultSecret({
   ...newSecret
 }: VaultSecretCreateVariables) {
   const { name, description, secret } = newSecret
-  const sql = /* SQL */ `
-select vault.create_secret(
-    new_secret := ${quoteLiteral(secret)}
-  ${name ? `, new_name := ${quoteLiteral(name)}` : ''}
-  ${description ? `, new_description := ${quoteLiteral(description)}` : ''}
-)
-`
 
-  const { result } = await executeSql({ projectRef, connectionString, sql })
+  if (!secret) throw new Error('Secret value is required')
+  const sql = getCreateVaultSecretSQL({ secret, name, description })
+
+  const { result } = await executeSql({
+    projectRef,
+    connectionString,
+    sqlOrigin: 'studio',
+    queryName: 'vault-secret-create',
+    sql,
+    grant: unguarded.migrating,
+  })
   return result
 }
 
@@ -36,12 +41,12 @@ export const useVaultSecretCreateMutation = ({
   onSuccess,
   ...options
 }: Omit<
-  UseCustomMutationOptions<VaultSecretCreateData, ResponseError, VaultSecretCreateVariables>,
+  UseCustomMutationOptions<VaultSecretCreateData, StudioError, VaultSecretCreateVariables>,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<VaultSecretCreateData, ResponseError, VaultSecretCreateVariables>({
+  return useMutation<VaultSecretCreateData, StudioError, VaultSecretCreateVariables>({
     mutationFn: (vars) => createVaultSecret(vars),
     async onSuccess(data, variables, context) {
       const { projectRef } = variables

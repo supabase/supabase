@@ -1,12 +1,13 @@
-import pgMeta from '@supabase/pg-meta'
-import { ident } from '@supabase/pg-meta/src/pg-format'
+import { getEnableDatabaseExtensionSQL } from '@supabase/pg-meta'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import { configKeys } from 'data/config/keys'
-import { executeSql } from 'data/sql/execute-sql-query'
-import type { ResponseError, UseCustomMutationOptions } from 'types'
 import { databaseExtensionsKeys } from './keys'
+import { configKeys } from '@/data/config/keys'
+import { unguarded } from '@/data/fetchers'
+import { executeSql } from '@/data/sql/execute-sql-mutation'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 export type DatabaseExtensionEnableVariables = {
   projectRef: string
@@ -30,12 +31,15 @@ export async function enableDatabaseExtension({
   let headers = new Headers()
   if (connectionString) headers.set('x-connection-encrypted', connectionString)
 
-  const { sql } = pgMeta.extensions.create({ schema, name, version, cascade })
+  const sql = getEnableDatabaseExtensionSQL({ schema, name, version, cascade, createSchema })
   const { result } = await executeSql({
     projectRef,
     connectionString,
-    sql: createSchema ? `create schema if not exists ${ident(schema)}; ${sql}` : sql,
+    sqlOrigin: 'studio',
+    queryName: 'extension-create',
+    sql,
     queryKey: ['extension', 'create'],
+    grant: unguarded.migrating,
   })
 
   return result
@@ -50,14 +54,14 @@ export const useDatabaseExtensionEnableMutation = ({
 }: Omit<
   UseCustomMutationOptions<
     DatabaseExtensionEnableData,
-    ResponseError,
+    StudioError,
     DatabaseExtensionEnableVariables
   >,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<DatabaseExtensionEnableData, ResponseError, DatabaseExtensionEnableVariables>({
+  return useMutation<DatabaseExtensionEnableData, StudioError, DatabaseExtensionEnableVariables>({
     mutationFn: (vars) => enableDatabaseExtension(vars),
     async onSuccess(data, variables, context) {
       const { projectRef } = variables

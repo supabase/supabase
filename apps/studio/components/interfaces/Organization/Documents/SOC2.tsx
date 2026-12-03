@@ -1,32 +1,33 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
-import { Download } from 'lucide-react'
-import Link from 'next/link'
+import { DownloadIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-
-import {
-  ScaffoldSection,
-  ScaffoldSectionContent,
-  ScaffoldSectionDetail,
-} from 'components/layouts/Scaffold'
-import NoPermission from 'components/ui/NoPermission'
-import { getDocument } from 'data/documents/document-query'
-import { useSendEventMutation } from 'data/telemetry/send-event-mutation'
-import { useCheckEntitlements } from 'hooks/misc/useCheckEntitlements'
-import { useAsyncCheckPermissions } from 'hooks/misc/useCheckPermissions'
-import { useSelectedOrganizationQuery } from 'hooks/misc/useSelectedOrganization'
 import { Button } from 'ui'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
+import {
+  PageSection,
+  PageSectionContent,
+  PageSectionDescription,
+  PageSectionMeta,
+  PageSectionSummary,
+  PageSectionTitle,
+} from 'ui-patterns/PageSection'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
+
+import { NoPermission } from '@/components/ui/NoPermission'
+import { UpgradePlanButton } from '@/components/ui/UpgradePlanButton'
+import { getDocument } from '@/data/documents/document-query'
+import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { useTrack } from '@/lib/telemetry/track'
 
 export const SOC2 = () => {
   const { data: organization } = useSelectedOrganizationQuery()
   const slug = organization?.slug
 
-  const { mutate: sendEvent } = useSendEventMutation()
-  const { can: canReadSubscriptions, isLoading: isLoadingPermissions } = useAsyncCheckPermissions(
-    PermissionAction.BILLING_READ,
-    'stripe.subscriptions'
+  const track = useTrack()
+  const { can: canReadSubscriptions, isLoading: isLoadingPermissions } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.ORGANIZATION.BILLING_READ
   )
   const { hasAccess: hasAccessToSoc2Report, isLoading: isLoadingEntitlement } =
     useCheckEntitlements('security.soc2_report')
@@ -47,25 +48,23 @@ export const SOC2 = () => {
   const handleDownloadClick = () => {
     if (!slug) return
 
-    sendEvent({
-      action: 'document_view_button_clicked',
-      properties: { documentName: 'SOC2' },
-      groups: { organization: slug },
-    })
+    track('document_view_button_clicked', { documentName: 'SOC2' })
     setIsOpen(true)
   }
 
   return (
-    <ScaffoldSection className="py-12">
-      <ScaffoldSectionDetail>
-        <h4 className="mb-5">SOC2 Type 2</h4>
-        <div className="space-y-2 text-sm text-foreground-light [&_p]:m-0">
-          <p>
-            Organizations on Team Plan or above have access to our most recent SOC2 Type 2 report.
-          </p>
-        </div>
-      </ScaffoldSectionDetail>
-      <ScaffoldSectionContent>
+    <PageSection orientation="horizontal">
+      <PageSectionMeta>
+        <PageSectionSummary>
+          <PageSectionTitle>SOC2 Type 2</PageSectionTitle>
+          <PageSectionDescription className="space-y-2">
+            <p>
+              Organizations on Team Plan or above have access to our most recent SOC2 Type 2 report.
+            </p>
+          </PageSectionDescription>
+        </PageSectionSummary>
+      </PageSectionMeta>
+      <PageSectionContent>
         {isLoadingPermissions || isLoadingEntitlement ? (
           <div className="@lg:flex items-center justify-center h-full">
             <ShimmeringLoader className="w-24" />
@@ -74,20 +73,16 @@ export const SOC2 = () => {
           <NoPermission resourceText="access our SOC2 Type 2 report" />
         ) : !hasAccessToSoc2Report ? (
           <div className="@lg:flex items-center justify-center h-full">
-            <Button asChild type="default">
-              <Link href={`/org/${slug}/billing?panel=subscriptionPlan&source=soc2`}>
-                Upgrade to Team
-              </Link>
-            </Button>
+            <UpgradePlanButton
+              variant="default"
+              plan="Team"
+              source="org-documents-soc2"
+              featureProposition="download the SOC2 Type 2report"
+            />
           </div>
         ) : (
           <div className="@lg:flex items-center justify-center h-full">
-            <Button
-              type="default"
-              icon={<Download />}
-              onClick={handleDownloadClick}
-              disabled={!slug}
-            >
+            <Button icon={<DownloadIcon />} onClick={handleDownloadClick} disabled={!slug}>
               Download SOC2 Type 2 Report
             </Button>
           </div>
@@ -135,7 +130,7 @@ export const SOC2 = () => {
             </li>
           </ol>
         </ConfirmationModal>
-      </ScaffoldSectionContent>
-    </ScaffoldSection>
+      </PageSectionContent>
+    </PageSection>
   )
 }

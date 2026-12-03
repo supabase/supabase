@@ -1,20 +1,19 @@
-import { Transition } from '@headlessui/react'
+import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { map as lodashMap, uniqBy } from 'lodash'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
-import { useState } from 'react'
-import { Button, SidePanel } from 'ui'
+import { HelpCircleIcon, TerminalIcon } from 'lucide-react'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger, Button, SidePanel } from 'ui'
+import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
 
-import ProductEmptyState from 'components/to-be-cleaned/ProductEmptyState'
-import InformationBox from 'components/ui/InformationBox'
-import SqlEditor from 'components/ui/SqlEditor'
+import { CodeEditor } from '@/components/ui/CodeEditor/CodeEditor'
+import InformationBox from '@/components/ui/InformationBox'
 import {
-  useDatabaseFunctionsQuery,
+  databaseFunctionsQueryOptions,
   type DatabaseFunction,
-} from 'data/database-functions/database-functions-query'
-import { useSelectedProjectQuery } from 'hooks/misc/useSelectedProject'
-import { ChevronDown, HelpCircle, Terminal } from 'lucide-react'
+} from '@/data/database-functions/database-functions-query'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useGrant } from '@/lib/grants'
 
 export interface ChooseFunctionFormProps {
   visible: boolean
@@ -22,13 +21,21 @@ export interface ChooseFunctionFormProps {
   onChange: (fn: DatabaseFunction) => void
 }
 
-const ChooseFunctionForm = ({ visible, onChange, setVisible }: ChooseFunctionFormProps) => {
+export const ChooseFunctionForm = ({ visible, onChange, setVisible }: ChooseFunctionFormProps) => {
   const { data: project } = useSelectedProjectQuery()
 
-  const { data = [] } = useDatabaseFunctionsQuery({
-    projectRef: project?.ref,
-    connectionString: project?.connectionString,
-  })
+  const readGrant = useGrant(
+    'POST /platform/pg-meta/{ref}/query',
+    { projectRef: project?.ref },
+    { variant: 'read' }
+  )
+  const { data = [] } = useQuery(
+    databaseFunctionsQueryOptions({
+      projectRef: project?.ref,
+      connectionString: project?.connectionString,
+      grant: readGrant.grant,
+    })
+  )
   const triggerFunctions = data.filter((fn) => fn.return_type === 'trigger')
   const hasPublicSchemaFunctions = triggerFunctions.length >= 1
   const functionSchemas = lodashMap(uniqBy(triggerFunctions, 'schema'), 'schema')
@@ -45,7 +52,6 @@ const ChooseFunctionForm = ({ visible, onChange, setVisible }: ChooseFunctionFor
       header="Pick a function"
       visible={visible}
       onCancel={() => setVisible(!visible)}
-      className="hooks-sidepanel"
     >
       <div className="py-6">
         {hasPublicSchemaFunctions ? (
@@ -61,14 +67,24 @@ const ChooseFunctionForm = ({ visible, onChange, setVisible }: ChooseFunctionFor
             ))}
           </div>
         ) : (
-          <NoFunctionsState />
+          <div className="px-6">
+            <EmptyStatePresentational
+              icon={TerminalIcon}
+              title="No trigger functions found"
+              description="You will need to create a trigger function before you can add it to your trigger."
+            >
+              <Button asChild variant="default">
+                <Link to="/project/$ref/database/functions" params={{ ref: project?.ref ?? '' }}>
+                  Create a trigger function
+                </Link>
+              </Button>
+            </EmptyStatePresentational>
+          </div>
         )}
       </div>
     </SidePanel>
   )
 }
-
-export default ChooseFunctionForm
 
 const NoticeBox = () => {
   const { ref } = useParams()
@@ -76,36 +92,18 @@ const NoticeBox = () => {
   return (
     <div className="px-6">
       <InformationBox
-        icon={<HelpCircle size="20" strokeWidth={1.5} />}
+        icon={<HelpCircleIcon size="20" strokeWidth={1.5} />}
         title="Only functions that return a trigger will be displayed below"
         description={`You can make functions by using the Database Functions`}
         button={
-          <Button asChild type="default">
-            <Link href={`/project/${ref}/database/functions`}>Go to Functions</Link>
+          <Button asChild>
+            <Link to="/project/$ref/database/functions" params={{ ref: ref ?? '_' }}>
+              Go to Functions
+            </Link>
           </Button>
         }
       />
     </div>
-  )
-}
-
-const NoFunctionsState = () => {
-  // for the empty 'no tables' state link
-  const router = useRouter()
-  const { ref } = router.query
-
-  return (
-    <ProductEmptyState
-      title="No Trigger Functions found in database"
-      ctaButtonLabel="Create a trigger function"
-      onClickCta={() => {
-        router.push(`/project/${ref}/database/functions`)
-      }}
-    >
-      <p className="text-sm text-foreground-light">
-        You will need to create a trigger based function before you can add it to your trigger.
-      </p>
-    </ProductEmptyState>
   )
 }
 
@@ -118,7 +116,7 @@ export interface SchemaFunctionGroupProps {
 const SchemaFunctionGroup = ({ schema, functions, selectFunction }: SchemaFunctionGroupProps) => {
   return (
     <div className="space-y-4">
-      <div className="sticky top-0 flex items-center space-x-1 px-6 backdrop-blur backdrop-filter">
+      <div className="sticky top-0 flex items-center space-x-1 px-6 backdrop-blur-sm backdrop-filter">
         <h5 className="text-foreground-light">schema</h5>
         <h5>{schema}</h5>
       </div>
@@ -145,40 +143,36 @@ export interface FunctionProps {
 }
 
 const Function = ({ id, completeStatement, name, onClick }: FunctionProps) => {
-  const [visible, setVisible] = useState(false)
   return (
-    <div className="cursor-pointer rounded p-3 px-6 hover:bg-studio" onClick={() => onClick(id)}>
-      <div className="flex items-center justify-between space-x-3">
-        <div className="flex items-center space-x-3">
-          <div className="flex items-center justify-center rounded bg-foreground p-1 text-background">
-            <Terminal strokeWidth={2} size={14} />
+    <div className="cursor-pointer rounded-sm p-3 px-6 hover:bg-studio" onClick={() => onClick(id)}>
+      <Accordion type="single" collapsible>
+        <AccordionItem value="definition" className="border-none">
+          <div className="flex items-center justify-between space-x-3">
+            <div className="flex items-center space-x-3">
+              <div className="flex items-center justify-center rounded-sm bg-foreground p-1 text-background">
+                <TerminalIcon strokeWidth={2} size={14} />
+              </div>
+              <p className="mb-0 text-sm">{name}</p>
+            </div>
+            <AccordionTrigger
+              onClick={(e) => e.stopPropagation()}
+              className="py-0 text-xs font-normal text-foreground-light hover:no-underline"
+            >
+              View definition
+            </AccordionTrigger>
           </div>
-          <p className="mb-0 text-sm">{name}</p>
-        </div>
-        <Button
-          type="text"
-          onClick={(e) => {
-            e.stopPropagation()
-            setVisible(!visible)
-          }}
-          icon={<ChevronDown className={visible ? 'rotate-180 transform' : 'rotate-0 transform'} />}
-        >
-          {visible ? 'Hide definition' : 'View definition'}
-        </Button>
-      </div>
-      <Transition
-        show={visible}
-        enter="transition ease-out duration-300"
-        enterFrom="transform opacity-0"
-        enterTo="transform opacity-100"
-        leave="transition ease-in duration-75"
-        leaveFrom="transform opacity-100"
-        leaveTo="transform opacity-0"
-      >
-        <div className="mt-4 h-64 border border-default">
-          <SqlEditor defaultValue={completeStatement} readOnly={true} contextmenu={false} />
-        </div>
-      </Transition>
+          <AccordionContent className="[&>div]:pb-0" onClick={(e) => e.stopPropagation()}>
+            <div className="mt-4 h-64 border border-default">
+              <CodeEditor
+                isReadOnly
+                language="pgsql"
+                defaultValue={completeStatement}
+                options={{ contextmenu: false }}
+              />
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
     </div>
   )
 }

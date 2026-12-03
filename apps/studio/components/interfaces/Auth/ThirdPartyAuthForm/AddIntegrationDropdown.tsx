@@ -1,7 +1,4 @@
-import { ChevronDown } from 'lucide-react'
-import Image from 'next/image'
-
-import { useFlag } from 'common'
+import { ChevronDownIcon } from 'lucide-react'
 import {
   Button,
   cn,
@@ -12,6 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from 'ui'
+
 import {
   getIntegrationTypeIcon,
   getIntegrationTypeLabel,
@@ -21,7 +19,9 @@ import {
 interface AddIntegrationDropdownProps {
   buttonText?: string
   align?: 'end' | 'center'
-  type?: 'primary' | 'default'
+  variant?: 'primary' | 'default'
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
   onSelectIntegrationType: (type: INTEGRATION_TYPES) => void
 }
 
@@ -41,37 +41,35 @@ const ProviderDropdownItem = ({
       className={cn('flex items-center gap-x-2 p-2', disabled && 'cursor-not-allowed')}
       disabled={disabled}
     >
-      <Image src={getIntegrationTypeIcon(type)} width={16} height={16} alt={`${type} icon`} />
+      <img src={getIntegrationTypeIcon(type)} width={16} height={16} alt="" aria-hidden="true" />
       <span>{getIntegrationTypeLabel(type)}</span>
     </DropdownMenuItem>
   )
 }
 
 export const AddIntegrationDropdown = ({
-  type = 'primary',
+  variant = 'primary',
   align = 'end',
+  open,
+  onOpenChange,
   onSelectIntegrationType,
 }: AddIntegrationDropdownProps) => {
-  const isWorkOSEnabled = useFlag('isWorkOSTPAEnabled')
-
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
-        <Button type={type} iconRight={<ChevronDown />}>
+        <Button variant={variant} iconRight={<ChevronDownIcon />}>
           Add provider
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align={align} className="w-56">
         <DropdownMenuLabel>Select provider</DropdownMenuLabel>
         <DropdownMenuSeparator />
-
         <ProviderDropdownItem type="firebase" onSelectIntegrationType={onSelectIntegrationType} />
         <ProviderDropdownItem type="clerk" onSelectIntegrationType={onSelectIntegrationType} />
-        {isWorkOSEnabled && (
-          <ProviderDropdownItem type="workos" onSelectIntegrationType={onSelectIntegrationType} />
-        )}
+        <ProviderDropdownItem type="workos" onSelectIntegrationType={onSelectIntegrationType} />
         <ProviderDropdownItem type="auth0" onSelectIntegrationType={onSelectIntegrationType} />
         <ProviderDropdownItem type="awsCognito" onSelectIntegrationType={onSelectIntegrationType} />
+        <ProviderDropdownItem type="custom" onSelectIntegrationType={onSelectIntegrationType} />
       </DropdownMenuContent>
     </DropdownMenu>
   )

@@ -1,106 +1,240 @@
-import { SupportCategories } from '@supabase/shared-types/out/constants'
+import { Link } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import {
+  CopyIcon,
+  CpuIcon,
+  GlobeIcon,
+  HardDriveIcon,
+  HistoryIcon,
+  LinkIcon,
+  MessageSquareLockIcon,
+  ScrollTextIcon,
+  WorkflowIcon,
+} from 'lucide-react'
+import { Fragment, type ReactNode } from 'react'
+import { Button } from 'ui'
+import { Admonition } from 'ui-patterns/Admonition'
+import { PageContainer } from 'ui-patterns/PageContainer'
+import {
+  PageSection,
+  PageSectionContent,
+  PageSectionMeta,
+  PageSectionSummary,
+  PageSectionTitle,
+} from 'ui-patterns/PageSection'
+import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
+
+import { AddonCategory, AddonRow, type AddonRowProps } from './AddonRow'
+import {
+  countActiveDatabases,
+  countReadReplicas,
+  formatMonthlyAddonPrice,
+  getActiveCountLabel,
+  getAdvancedDiskDetail,
+  getCustomDomainDisabledReason,
+  getIPv4DisabledReason,
+  getLowestPaidPrice,
+  getPitrAlertState,
+  getPitrDisabledReason,
+  isAdvancedDiskEnabled,
+  isComputeAddonEnabled,
+  LOG_DRAIN_PRICE_LABEL,
+  PIPELINES_PRICE_LABEL,
+  SMS_MFA_PRICE_LABEL,
+} from './Addons.utils'
+import CustomDomainSidePanel from './CustomDomainSidePanel'
+import IPv4SidePanel from './IPv4SidePanel'
+import { PitrAlert } from './PitrAlert'
+import PITRSidePanel from './PITRSidePanel'
+import {
+  countSelectedAddons,
   getAddons,
   subscriptionHasHipaaAddon,
-} from 'components/interfaces/Billing/Subscription/Subscription.utils'
-import { NoticeBar } from 'components/interfaces/DiskManagement/ui/NoticeBar'
-import ProjectUpdateDisabledTooltip from 'components/interfaces/Organization/BillingSettings/ProjectUpdateDisabledTooltip'
-import { SupportLink } from 'components/interfaces/Support/SupportLink'
+} from '@/components/interfaces/Billing/Subscription/Subscription.utils'
+import { formatRoundedCurrency } from '@/components/interfaces/Organization/BillingSettings/Subscription/PlanChangeSummary.utils'
+import { getMonthlyComputePrice } from '@/components/interfaces/Project/ResumeProjectCost.utils'
+import { AlertError } from '@/components/ui/AlertError'
+import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { HighAvailabilityDisabledSectionNotice } from '@/components/ui/HighAvailability/HighAvailabilityDisabledSectionNotice'
+import { InlineLink } from '@/components/ui/InlineLink'
+import { ResourceList } from '@/components/ui/Resource/ResourceList'
+import { HorizontalShimmerWithIcon } from '@/components/ui/Shimmers'
+import { UpgradeToPro } from '@/components/ui/UpgradeToPro'
+import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
+import { useDiskAttributesQuery } from '@/data/config/disk-attributes-query'
+import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-query'
+import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
+import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
+import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
+import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import {
-  ScaffoldContainer,
-  ScaffoldDivider,
-  ScaffoldSection,
-  ScaffoldSectionContent,
-  ScaffoldSectionDetail,
-} from 'components/layouts/Scaffold'
-import AlertError from 'components/ui/AlertError'
-import { ButtonTooltip } from 'components/ui/ButtonTooltip'
-import { mapResponseToAnalyticsData } from 'data/analytics/infra-monitoring-queries'
-import { useInfraMonitoringAttributesQuery } from 'data/analytics/infra-monitoring-query'
-import { useProjectSettingsV2Query } from 'data/config/project-settings-v2-query'
-import { useProjectDetailQuery } from 'data/projects/project-detail-query'
-import { useOrgSubscriptionQuery } from 'data/subscriptions/org-subscription-query'
-import { useProjectAddonsQuery } from 'data/subscriptions/project-addons-query'
-import type { ProjectAddonVariantMeta } from 'data/subscriptions/types'
-import dayjs from 'dayjs'
-import { useIsFeatureEnabled } from 'hooks/misc/useIsFeatureEnabled'
-import { useSelectedOrganizationQuery } from 'hooks/misc/useSelectedOrganization'
-import {
+  useIsAwsCloudProvider,
+  useIsHighAvailability,
   useIsOrioleDbInAws,
   useIsProjectActive,
   useSelectedProjectQuery,
-} from 'hooks/misc/useSelectedProject'
-import { getCloudProviderArchitecture } from 'lib/cloudprovider-utils'
-import { BASE_PATH, DOCS_URL, INSTANCE_MICRO_SPECS, INSTANCE_NANO_SPECS } from 'lib/constants'
-import { getDatabaseMajorVersion, getSemanticVersion } from 'lib/helpers'
-import { AlertCircle, ChevronRight, ExternalLink, Info } from 'lucide-react'
-import { useTheme } from 'next-themes'
-import Image from 'next/image'
-import Link from 'next/link'
-import { useMemo } from 'react'
-import { useAddonsPagePanel } from 'state/addons-page'
-import { Alert, Alert_Shadcn_, AlertDescription_Shadcn_, AlertTitle_Shadcn_, Button } from 'ui'
-import { ComputeBadge } from 'ui-patterns/ComputeBadge'
-import { GenericSkeletonLoader, ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
+} from '@/hooks/misc/useSelectedProject'
+import { getComputeSizeLabel } from '@/lib/compute-labels'
+import { DOCS_URL } from '@/lib/constants'
+import { getDatabaseMajorVersion, getSemanticVersion } from '@/lib/helpers'
+import { useAddonsPagePanel } from '@/state/addons-page'
 
-import CustomDomainSidePanel from './CustomDomainSidePanel'
-import IPv4SidePanel from './IPv4SidePanel'
-import PITRSidePanel from './PITRSidePanel'
+const ADDON_GROUPS = ['Networking', 'Database', 'Observability', 'Auth'] as const
+const FREE_PLAN_REASON = 'Upgrade to Pro to configure add-ons'
+
+type AddonGroup = (typeof ADDON_GROUPS)[number]
+
+type AddonDestination =
+  | '/project/$ref/settings/infrastructure'
+  | '/project/$ref/database/pipelines'
+  | '/project/$ref/settings/log-drains'
+  | '/project/$ref/auth/mfa'
+
+type AddonAction =
+  | { type: 'panel'; disabledReason?: string; onClick: () => void }
+  | { type: 'link'; to: AddonDestination; hash?: string }
+
+type AddonEntry = Omit<AddonRowProps, 'action'> & {
+  id: string
+  group: AddonGroup
+  action: AddonAction
+  footer?: ReactNode
+}
+
+/** Maps a query to AddonRow loading/error props. Failed reads without cached data surface as errors, not inactive. */
+const getReadState = (query: { isLoading: boolean; isError: boolean; data: unknown }) => ({
+  isLoading: query.isLoading,
+  isError: query.isError && query.data === undefined,
+})
+
+const AddonActionButton = ({
+  action,
+  isFreePlan,
+  projectRef,
+}: {
+  action: AddonAction
+  isFreePlan: boolean
+  projectRef?: string
+}) => {
+  if (action.type === 'panel') {
+    const disabledReason = isFreePlan ? FREE_PLAN_REASON : action.disabledReason
+    return (
+      <ButtonTooltip
+        size="tiny"
+        disabled={Boolean(disabledReason)}
+        onClick={action.onClick}
+        tooltip={{ content: { side: 'bottom', text: disabledReason } }}
+      >
+        Configure
+      </ButtonTooltip>
+    )
+  }
+
+  if (isFreePlan) {
+    return (
+      <ButtonTooltip
+        size="tiny"
+        disabled
+        tooltip={{ content: { side: 'bottom', text: FREE_PLAN_REASON } }}
+      >
+        Configure
+      </ButtonTooltip>
+    )
+  }
+
+  return (
+    <Button asChild size="tiny">
+      <Link to={action.to} params={{ ref: projectRef ?? '' }} hash={action.hash}>
+        Configure
+      </Link>
+    </Button>
+  )
+}
+
+const AddonsLoadingSkeleton = () => (
+  <PageSection>
+    <PageSectionContent>
+      <ResourceList>
+        {Array.from({ length: 3 }).map((_, index) => (
+          <div key={index} className="flex items-center gap-3 border-b px-4 py-3 last:border-b-0">
+            <ShimmeringLoader className="size-8 shrink-0 rounded-lg py-0" />
+            <div className="flex-1">
+              <HorizontalShimmerWithIcon />
+            </div>
+          </div>
+        ))}
+      </ResourceList>
+    </PageSectionContent>
+  </PageSection>
+)
+
+const AddonsBillingSidebar = ({
+  isFreePlan,
+  orgSlug,
+}: {
+  isFreePlan: boolean
+  orgSlug?: string
+}) => (
+  <aside aria-label="Billing" className="flex flex-col gap-3 @4xl:pt-12">
+    <div className="flex flex-col gap-1">
+      <h2 className="text-sm text-foreground">Billed by the hour</h2>
+      <p className="text-sm text-foreground-light">
+        Add-ons are charged with your plan at the end of each billing cycle. Remove one and you stop
+        paying for it.
+      </p>
+    </div>
+    {/* The upcoming invoice breakdown only renders for paid plans */}
+    <Link
+      to="/org/$slug/billing"
+      params={{ slug: orgSlug ?? '_' }}
+      hash={isFreePlan ? undefined : 'breakdown'}
+      className="text-link self-start text-sm"
+    >
+      {isFreePlan ? 'Organization billing' : 'View upcoming invoice'}
+    </Link>
+  </aside>
+)
 
 export const Addons = () => {
-  const { resolvedTheme } = useTheme()
   const { ref: projectRef } = useParams()
   const { setPanel } = useAddonsPagePanel()
+  const isAws = useIsAwsCloudProvider()
   const isProjectActive = useIsProjectActive()
-  const isOrioleDbInAws = useIsOrioleDbInAws()
+  const isOrioleDbInAws = useIsOrioleDbInAws() === true
+  const isHighAvailability = useIsHighAvailability()
 
-  const { projectSettingsCustomDomains, projectAddonsDedicatedIpv4Address } = useIsFeatureEnabled([
+  const {
+    projectSettingsCustomDomains,
+    projectAddonsDedicatedIpv4Address,
+    projectSettingsLogDrains,
+    databaseReplication,
+    infrastructureReadReplicas,
+  } = useIsFeatureEnabled([
     'project_settings:custom_domains',
     'project_addons:dedicated_ipv4_address',
+    'project_settings:log_drains',
+    'database:replication',
+    'infrastructure:read_replicas',
   ])
 
   const { data: selectedOrg } = useSelectedOrganizationQuery()
-  const { data: selectedProject, isPending: isLoadingProject } = useSelectedProjectQuery()
-  const { data: parentProject } = useProjectDetailQuery({
-    ref: selectedProject?.parent_project_ref,
-  })
-  const isBranch = parentProject !== undefined
+  const { data: selectedProject } = useSelectedProjectQuery()
+  const parentProjectRef = selectedProject?.parent_project_ref
+  const isFreePlan = selectedOrg?.plan?.id === 'free'
 
   const { data: settings } = useProjectSettingsV2Query({ projectRef })
   const { data: subscription } = useOrgSubscriptionQuery({ orgSlug: selectedOrg?.slug })
 
   const projectUpdateDisabled = useFlag('disableProjectCreationAndUpdate')
+  const hasHipaaAddon = subscriptionHasHipaaAddon(subscription) && settings?.is_sensitive === true
 
-  const hasHipaaAddon = subscriptionHasHipaaAddon(subscription) && settings?.is_sensitive
-
-  const cpuArchitecture = getCloudProviderArchitecture(selectedProject?.cloud_provider)
   // Only projects of version greater than supabase-postgrest-14.1.0.44 can use PITR
-  const sufficientPgVersion =
+  const hasSufficientPgVersion =
     // introduced as generatedSemantic version could be < 141044 even if actual version is indeed past it
     // eg. 15.1.1.2 leads to 15112
     getDatabaseMajorVersion(selectedProject?.dbVersion ?? '') > 14 ||
     getSemanticVersion(selectedProject?.dbVersion ?? '') >= 141044
-
-  // [Joshen] We could possibly look into reducing the interval to be more "realtime"
-  // I tried setting the interval to 1m but no data was returned, may need to experiment
-  const startDate = useMemo(() => dayjs().subtract(15, 'minutes').millisecond(0).toISOString(), [])
-  const endDate = useMemo(() => dayjs().millisecond(0).toISOString(), [])
-  const { data: ioBudgetData } = useInfraMonitoringAttributesQuery({
-    projectRef,
-    attributes: ['disk_io_budget'],
-    interval: '5m',
-    startDate,
-    endDate,
-  })
-  const mostRecentRemainingIOBudget = useMemo(() => {
-    if (!ioBudgetData) return undefined
-    const mapped = mapResponseToAnalyticsData(ioBudgetData, ['disk_io_budget'])
-    const data = mapped['disk_io_budget']?.data
-    if (!data?.length) return undefined
-    const lastPoint = data[data.length - 1]
-    return { disk_io_budget: lastPoint?.disk_io_budget }
-  }, [ioBudgetData])
 
   const {
     data: addons,
@@ -109,531 +243,348 @@ export const Addons = () => {
     isError,
     isSuccess,
   } = useProjectAddonsQuery({ projectRef })
+
   const selectedAddons = addons?.selected_addons ?? []
-  const { computeInstance, pitr, customDomain, ipv4 } = getAddons(selectedAddons)
+  const availableAddons = addons?.available_addons ?? []
+  const { pitr, customDomain, ipv4, computeInstance } = getAddons(selectedAddons)
 
-  const meta = useMemo(() => {
-    const computeMeta = computeInstance?.variant?.meta as ProjectAddonVariantMeta | undefined
+  // These add-ons are configured on their own pages, so we only read their state here
+  const replicasQuery = useReadReplicasQuery(
+    { projectRef },
+    { enabled: infrastructureReadReplicas }
+  )
+  const diskQuery = useDiskAttributesQuery({ projectRef }, { enabled: isAws })
+  const authConfigQuery = useAuthConfigQuery({ projectRef })
 
-    if (!computeMeta && selectedProject?.infra_compute_size === 'nano') {
-      return INSTANCE_NANO_SPECS
-    } else if (selectedProject?.infra_compute_size === 'micro') {
-      return INSTANCE_MICRO_SPECS
-    }
-
-    return computeMeta
-  }, [selectedProject, computeInstance])
+  const advancedDiskEnabled = isAdvancedDiskEnabled(diskQuery.data?.attributes)
+  const replicaCount = countReadReplicas(replicasQuery.data ?? [], projectRef)
+  // Each database, including read replicas, gets its own IPv4 address and is billed for it
+  const activeDatabaseCount = countActiveDatabases(replicasQuery.data ?? [], projectRef)
+  // Log drains and pipelines are billed per instance, so the project's add-ons carry their counts
+  const logDrainCount = countSelectedAddons(selectedAddons, 'log_drain')
+  const pipelineCount = countSelectedAddons(selectedAddons, 'etl_pipeline')
+  const computeSize = computeInstance?.variant.identifier
+  const computeEnabled = isComputeAddonEnabled(computeSize)
+  const computeDetail =
+    computeEnabled && computeInstance
+      ? `${formatRoundedCurrency(getMonthlyComputePrice(computeInstance.variant))} / month`
+      : 'from $5.00 / month'
+  const smsMfaEnabled =
+    authConfigQuery.data?.MFA_PHONE_ENROLL_ENABLED === true ||
+    authConfigQuery.data?.MFA_PHONE_VERIFY_ENABLED === true
 
   const canUpdateIPv4 = settings?.db_ip_addr_config === 'ipv6'
+  const ipv4Enabled = ipv4 !== undefined
+  const pitrEnabled = pitr !== undefined
+  const customDomainEnabled = customDomain !== undefined
+
+  // HIPAA projects must have 28-day PITR. Once enabled it is locked; until then it can be enabled.
+  const hasHipaaCompliantPitr = pitr?.variant.identifier === 'pitr_28'
+  const isPitrLockedByHipaa = hasHipaaAddon && hasHipaaCompliantPitr
+
+  const ipv4DisabledReason = getIPv4DisabledReason({
+    isAws,
+    isProjectActive,
+    projectUpdateDisabled,
+    canUpdateIPv4,
+    ipv4Enabled,
+    isHighAvailability,
+  })
+  const pitrDisabledReason = getPitrDisabledReason({
+    isProjectActive,
+    projectUpdateDisabled,
+    hasHipaaAddon: isPitrLockedByHipaa,
+    sufficientPgVersion: hasSufficientPgVersion,
+    isOrioleDbInAws,
+    isHighAvailability,
+  })
+  const customDomainDisabledReason = getCustomDomainDisabledReason({
+    isProjectActive,
+    projectUpdateDisabled,
+    isHighAvailability,
+  })
+  const pitrAlertState = getPitrAlertState({
+    hasHipaaAddon,
+    hasHipaaCompliantPitr,
+    sufficientPgVersion: hasSufficientPgVersion,
+    isOrioleDbInAws,
+  })
+
+  const lowestIpv4Price = getLowestPaidPrice(availableAddons, 'ipv4')
+  const lowestCustomDomainPrice = getLowestPaidPrice(availableAddons, 'custom_domain')
+  const lowestPitrPrice = getLowestPaidPrice(availableAddons, 'pitr')
+
+  const allEntries: Array<AddonEntry | false> = [
+    projectAddonsDedicatedIpv4Address && {
+      id: 'ipv4',
+      group: 'Networking',
+      icon: GlobeIcon,
+      title: 'Dedicated IPv4 address',
+      description: 'Reserve a dedicated IPv4 address for your project.',
+      docsUrl: `${DOCS_URL}/guides/platform/ipv4-address`,
+      isEnabled: ipv4Enabled,
+      status: ipv4Enabled ? 'Enabled' : undefined,
+      detail: ipv4Enabled
+        ? formatMonthlyAddonPrice(ipv4.variant.price * activeDatabaseCount)
+        : formatMonthlyAddonPrice(lowestIpv4Price, 'from '),
+      action: {
+        type: 'panel',
+        disabledReason: ipv4DisabledReason,
+        onClick: () => setPanel('ipv4'),
+      },
+    },
+    projectSettingsCustomDomains && {
+      id: 'custom-domain',
+      group: 'Networking',
+      icon: LinkIcon,
+      title: 'Custom domain',
+      description: 'Serve your project on your own domain name.',
+      docsUrl: `${DOCS_URL}/guides/platform/custom-domains`,
+      isEnabled: customDomainEnabled,
+      status: customDomainEnabled ? 'Enabled' : undefined,
+      detail: customDomainEnabled
+        ? formatMonthlyAddonPrice(customDomain.variant.price)
+        : formatMonthlyAddonPrice(lowestCustomDomainPrice),
+      action: {
+        type: 'panel',
+        disabledReason: customDomainDisabledReason,
+        onClick: () => setPanel('customDomain'),
+      },
+    },
+    {
+      id: 'compute',
+      group: 'Database',
+      icon: CpuIcon,
+      title: 'Compute size',
+      description: 'Choose the CPU and memory available to your database.',
+      docsUrl: `${DOCS_URL}/guides/platform/compute-and-disk`,
+      isEnabled: computeEnabled,
+      status: computeEnabled
+        ? `${getComputeSizeLabel(computeSize) ?? 'Custom'} Compute`
+        : undefined,
+      detail: computeDetail,
+      action: {
+        type: 'link',
+        to: '/project/$ref/settings/infrastructure',
+        hash: 'compute',
+      },
+    },
+    infrastructureReadReplicas && {
+      id: 'read-replicas',
+      group: 'Database',
+      icon: CopyIcon,
+      title: 'Read replicas',
+      description: 'Deploy read-only copies of your database across regions.',
+      docsUrl: `${DOCS_URL}/guides/platform/read-replicas`,
+      isEnabled: replicaCount > 0,
+      ...getReadState(replicasQuery),
+      status: replicaCount > 0 ? getActiveCountLabel(replicaCount) : undefined,
+      detail: 'Billed per replica',
+      action: {
+        type: 'link',
+        to: '/project/$ref/settings/infrastructure',
+        hash: 'read-replicas',
+      },
+    },
+    {
+      id: 'pitr',
+      group: 'Database',
+      icon: HistoryIcon,
+      title: 'Point in time recovery',
+      description: 'Restore your database to a specific moment in the past.',
+      docsUrl: `${DOCS_URL}/guides/platform/backups#point-in-time-recovery`,
+      isEnabled: pitrEnabled,
+      status: pitrEnabled ? 'Enabled' : undefined,
+      detail: pitrEnabled
+        ? formatMonthlyAddonPrice(pitr.variant.price)
+        : formatMonthlyAddonPrice(lowestPitrPrice, 'from '),
+      action: {
+        type: 'panel',
+        disabledReason: pitrDisabledReason,
+        onClick: () => setPanel('pitr'),
+      },
+      footer: (
+        <PitrAlert
+          state={pitrAlertState}
+          projectRef={projectRef}
+          disabledReason={pitrDisabledReason}
+          onEnablePitr={() => setPanel('pitr')}
+        />
+      ),
+    },
+    isAws && {
+      id: 'advanced-disk',
+      group: 'Database',
+      icon: HardDriveIcon,
+      title: 'Advanced Disk',
+      description: 'Provision IOPS and throughput, or configure a high-performance disk.',
+      docsUrl: `${DOCS_URL}/guides/platform/compute-and-disk#disk`,
+      isEnabled: advancedDiskEnabled,
+      ...getReadState(diskQuery),
+      status: advancedDiskEnabled ? 'Enabled' : undefined,
+      detail: getAdvancedDiskDetail(diskQuery.data?.attributes),
+      action: {
+        type: 'link',
+        to: '/project/$ref/settings/infrastructure',
+        hash: 'advanced',
+      },
+    },
+    databaseReplication && {
+      id: 'pipelines',
+      group: 'Database',
+      icon: WorkflowIcon,
+      title: 'Pipelines',
+      description: 'Replicate database changes to external destinations.',
+      docsUrl: `${DOCS_URL}/guides/database/replication/pipelines`,
+      isEnabled: pipelineCount > 0,
+      status: pipelineCount > 0 ? getActiveCountLabel(pipelineCount) : undefined,
+      detail: PIPELINES_PRICE_LABEL,
+      action: {
+        type: 'link',
+        to: '/project/$ref/database/pipelines',
+      },
+    },
+    projectSettingsLogDrains && {
+      id: 'log-drains',
+      group: 'Observability',
+      icon: ScrollTextIcon,
+      title: 'Log drains',
+      description: 'Send your project logs to external destinations.',
+      docsUrl: `${DOCS_URL}/guides/telemetry/log-drains`,
+      isEnabled: logDrainCount > 0,
+      status: logDrainCount > 0 ? getActiveCountLabel(logDrainCount) : undefined,
+      detail: LOG_DRAIN_PRICE_LABEL,
+      action: {
+        type: 'link',
+        to: '/project/$ref/settings/log-drains',
+      },
+    },
+    {
+      id: 'sms-mfa',
+      group: 'Auth',
+      icon: MessageSquareLockIcon,
+      title: 'Advanced Multi-Factor Auth - SMS',
+      description: 'Let users verify sign-ins with a code sent by SMS.',
+      docsUrl: `${DOCS_URL}/guides/auth/auth-mfa/phone`,
+      isEnabled: smsMfaEnabled,
+      ...getReadState(authConfigQuery),
+      status: smsMfaEnabled ? 'Enabled' : undefined,
+      detail: SMS_MFA_PRICE_LABEL,
+      action: {
+        type: 'link',
+        to: '/project/$ref/auth/mfa',
+        hash: 'sms-mfa',
+      },
+    },
+  ]
+  const entries = allEntries.filter((entry): entry is AddonEntry => entry !== false)
+
+  const activeEntries = entries.filter((entry) => entry.isEnabled)
+  const availableGroups = ADDON_GROUPS.map((group) => ({
+    group,
+    entries: entries.filter((entry) => entry.group === group && !entry.isEnabled),
+  })).filter(({ entries: groupEntries }) => groupEntries.length > 0)
+
+  const renderEntry = ({ id, group: _group, action, footer, ...rowProps }: AddonEntry) => (
+    <Fragment key={id}>
+      <AddonRow
+        {...rowProps}
+        action={
+          <AddonActionButton action={action} isFreePlan={isFreePlan} projectRef={projectRef} />
+        }
+      />
+      {footer}
+    </Fragment>
+  )
 
   return (
-    <>
-      <ScaffoldDivider />
+    <PageContainer size="default">
+      <div className="grid pb-16 @4xl:grid-cols-[minmax(0,1fr)_15rem] @4xl:gap-x-12">
+        <div className="min-w-0">
+          <div className="flex flex-col gap-4 pt-12 empty:hidden">
+            {isFreePlan && (
+              <UpgradeToPro
+                primaryText="Upgrade to Pro to use add-ons"
+                secondaryText="Add-ons aren't available on the Free plan. Upgrade to configure compute, backups, networking and more."
+                source="addons"
+              />
+            )}
+            <HighAvailabilityDisabledSectionNotice
+              title="Add-ons unavailable on High Availability projects"
+              description="We're working to bring add-ons to High Availability projects. Contact support if this is blocking your work."
+            />
+            {parentProjectRef && (
+              <Admonition
+                type="default"
+                title="You are currently on a preview branch of your project"
+              >
+                Updating add-ons here will only apply to this preview branch. To manage add-ons for
+                your main branch, please visit the{' '}
+                <InlineLink href={`/project/${parentProjectRef}/settings/addons`}>
+                  main branch
+                </InlineLink>
+                .
+              </Admonition>
+            )}
+          </div>
 
-      {isBranch && (
-        <ScaffoldContainer>
-          <Alert_Shadcn_ variant="default" className="mt-6">
-            <AlertCircle strokeWidth={2} />
-            <AlertTitle_Shadcn_>
-              You are currently on a preview branch of your project
-            </AlertTitle_Shadcn_>
-            <AlertDescription_Shadcn_>
-              Updating addons here will only apply to this preview branch. To manage your addons,
-              for your main branch, please visit the{' '}
-              <Link href={`/project/${parentProject.ref}/settings/general`} className="text-brand">
-                main branch
-              </Link>
-              .
-            </AlertDescription_Shadcn_>
-          </Alert_Shadcn_>
-        </ScaffoldContainer>
-      )}
+          {/* Always mounted so screen readers register the region before its text changes */}
+          <div role="status" aria-live="polite" className="sr-only">
+            {isSuccess &&
+              `Add-ons loaded. ${activeEntries.length} ${activeEntries.length === 1 ? 'add-on' : 'add-ons'} active.`}
+          </div>
 
-      {isLoading && (
-        <ScaffoldContainer>
-          <ScaffoldSection>
-            <div className="col-span-12">
-              <GenericSkeletonLoader />
-            </div>
-          </ScaffoldSection>
-        </ScaffoldContainer>
-      )}
+          {isLoading && <AddonsLoadingSkeleton />}
 
-      {isError && (
-        <ScaffoldContainer>
-          <ScaffoldSection>
-            <div className="col-span-12">
-              <AlertError error={error} subject="Failed to retrieve project addons" />
-            </div>
-          </ScaffoldSection>
-        </ScaffoldContainer>
-      )}
+          {isError && (
+            <PageSection>
+              <PageSectionContent>
+                <AlertError error={error} subject="Failed to retrieve project add-ons" />
+              </PageSectionContent>
+            </PageSection>
+          )}
 
-      {isSuccess && (
+          {isSuccess && activeEntries.length > 0 && (
+            <PageSection>
+              <PageSectionMeta>
+                <PageSectionSummary>
+                  <PageSectionTitle>Active</PageSectionTitle>
+                </PageSectionSummary>
+              </PageSectionMeta>
+              <PageSectionContent>
+                <ResourceList>{activeEntries.map(renderEntry)}</ResourceList>
+              </PageSectionContent>
+            </PageSection>
+          )}
+
+          {isSuccess && availableGroups.length > 0 && (
+            <PageSection>
+              <PageSectionMeta>
+                <PageSectionSummary>
+                  <PageSectionTitle>Available</PageSectionTitle>
+                </PageSectionSummary>
+              </PageSectionMeta>
+              <PageSectionContent className="flex flex-col gap-4">
+                {availableGroups.map(({ group, entries: groupEntries }) => (
+                  <AddonCategory key={group} label={group}>
+                    {groupEntries.map(renderEntry)}
+                  </AddonCategory>
+                ))}
+              </PageSectionContent>
+            </PageSection>
+          )}
+        </div>
+
+        <AddonsBillingSidebar isFreePlan={isFreePlan} orgSlug={selectedOrg?.slug} />
+      </div>
+
+      {!isHighAvailability && (
         <>
-          {selectedProject?.infra_compute_size === 'nano' && subscription?.plan.id !== 'free' && (
-            <ScaffoldContainer className="mt-4">
-              <Alert_Shadcn_ variant="default">
-                <Info strokeWidth={2} />
-                <AlertTitle_Shadcn_>Free compute upgrade to Micro</AlertTitle_Shadcn_>
-                <AlertDescription_Shadcn_>
-                  Paid Plans include a free upgrade to Micro compute. Your project is ready to
-                  upgrade for no additional charges.
-                </AlertDescription_Shadcn_>
-              </Alert_Shadcn_>
-            </ScaffoldContainer>
-          )}
-          <ScaffoldContainer>
-            <ScaffoldSection>
-              <ScaffoldSectionDetail>
-                <div className="space-y-6">
-                  <p className="m-0">Compute Size</p>
-                  <div className="space-y-2">
-                    <p className="text-sm text-foreground-light m-0">More information</p>
-                    <div>
-                      <Link
-                        href={`${DOCS_URL}/guides/platform/compute-add-ons`}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <div className="flex items-center space-x-2 opacity-50 hover:opacity-100 transition">
-                          <p className="text-sm m-0">About compute add-ons</p>
-                          <ExternalLink size={16} strokeWidth={1.5} />
-                        </div>
-                      </Link>
-                    </div>
-                    <div>
-                      <Link
-                        href={`${DOCS_URL}/guides/database/connecting-to-postgres#connection-pooler`}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <div className="flex items-center space-x-2 opacity-50 hover:opacity-100 transition">
-                          <p className="text-sm m-0">Connection Pooler</p>
-                          <ExternalLink size={16} strokeWidth={1.5} />
-                        </div>
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              </ScaffoldSectionDetail>
-              <ScaffoldSectionContent>
-                <div className="flex space-x-6">
-                  <div>
-                    <div className="rounded-md bg-surface-100 border border-muted w-[160px] h-[96px] overflow-hidden">
-                      <Image
-                        alt="Compute size"
-                        width={160}
-                        height={96}
-                        src={
-                          ['nano', 'micro'].includes(selectedProject?.infra_compute_size || 'micro')
-                            ? `${BASE_PATH}/img/optimized-compute-off${
-                                resolvedTheme?.includes('dark') ? '' : '--light'
-                              }.svg`
-                            : `${BASE_PATH}/img/optimized-compute-on${
-                                resolvedTheme?.includes('dark') ? '' : '--light'
-                              }.svg`
-                        }
-                      />
-                    </div>
-                  </div>
-                  <div className="flex-grow">
-                    <p className="text-sm text-foreground-light">Current option:</p>
-                    {isLoading || (computeInstance === undefined && isLoadingProject) ? (
-                      <ShimmeringLoader className="w-32" />
-                    ) : (
-                      <div className="flex py-3">
-                        <ComputeBadge infraComputeSize={selectedProject?.infra_compute_size} />
-                      </div>
-                    )}
-
-                    <NoticeBar
-                      visible={true}
-                      type="default"
-                      title="Compute size has moved"
-                      description="Compute size is now managed alongside Disk configuration on the new Compute and Disk page."
-                      actions={
-                        <ProjectUpdateDisabledTooltip
-                          projectUpdateDisabled={projectUpdateDisabled}
-                          projectNotActive={!isProjectActive}
-                        >
-                          <Button
-                            asChild
-                            type="default"
-                            className="pointer-events-auto"
-                            disabled={projectUpdateDisabled || !isProjectActive}
-                          >
-                            <Link href={`/project/${projectRef}/settings/compute-and-disk`}>
-                              Go to Compute and Disk
-                            </Link>
-                          </Button>
-                        </ProjectUpdateDisabledTooltip>
-                      }
-                    />
-
-                    {Number(mostRecentRemainingIOBudget?.disk_io_budget) === 0 ? (
-                      <Alert
-                        withIcon
-                        className="mt-4"
-                        variant="danger"
-                        title="Your disk IO budget has run out for today"
-                      >
-                        <p>
-                          Your workload is currently running at the baseline disk IO bandwidth at{' '}
-                          {meta?.baseline_disk_io_mbs?.toLocaleString() ?? '-'} Mbps and may suffer
-                          degradation in performance.
-                        </p>
-                        <p className="mt-1">
-                          Consider upgrading to a larger compute instance for a higher baseline
-                          throughput.
-                        </p>
-                      </Alert>
-                    ) : Number(mostRecentRemainingIOBudget?.disk_io_budget) <= 10 ? (
-                      <Alert
-                        withIcon
-                        className="mt-4"
-                        variant="warning"
-                        title="Your disk IO budget is running out for today"
-                      >
-                        <p>
-                          If the disk IO budget drops to zero, your workload will run at the
-                          baseline disk IO bandwidth at{' '}
-                          {meta?.baseline_disk_io_mbs?.toLocaleString() ?? '-'} Mbps and may suffer
-                          degradation in performance.
-                        </p>
-                        <p className="mt-1">
-                          Consider upgrading to a larger compute instance for a higher baseline
-                          throughput.
-                        </p>
-                      </Alert>
-                    ) : null}
-                    <div className="mt-2 w-full flex items-center justify-between border-b py-2">
-                      <Link href={`/project/${projectRef}/settings/infrastructure#ram`}>
-                        <div className="group flex items-center space-x-2">
-                          <p className="text-sm text-foreground-light group-hover:text-foreground transition cursor-pointer">
-                            Memory
-                          </p>
-                          <ChevronRight
-                            strokeWidth={1.5}
-                            size={16}
-                            className="transition opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0"
-                          />
-                        </div>
-                      </Link>
-                      <p className="text-sm">{meta?.memory_gb ?? '-'} GB</p>
-                    </div>
-                    <div className="w-full flex items-center justify-between border-b py-2">
-                      <Link href={`/project/${projectRef}/settings/infrastructure#cpu`}>
-                        <div className="group flex items-center space-x-2">
-                          <p className="text-sm text-foreground-light group-hover:text-foreground transition cursor-pointer">
-                            CPU
-                          </p>
-                          <ChevronRight
-                            strokeWidth={1.5}
-                            size={16}
-                            className="transition opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0"
-                          />
-                        </div>
-                      </Link>
-                      <p className="text-sm">
-                        {meta?.cpu_cores ?? '?'}-core {cpuArchitecture}{' '}
-                        {meta?.cpu_dedicated ? '(Dedicated)' : '(Shared)'}
-                      </p>
-                    </div>
-                    <div className="w-full flex items-center justify-between border-b py-2">
-                      <p className="text-sm text-foreground-light">No. of direct connections</p>
-                      <p className="text-sm">{meta?.connections_direct ?? '-'}</p>
-                    </div>
-                    <div className="w-full flex items-center justify-between border-b py-2">
-                      <p className="text-sm text-foreground-light">No. of pooler connections</p>
-                      <p className="text-sm">{meta?.connections_pooler ?? '-'}</p>
-                    </div>
-                  </div>
-                </div>
-              </ScaffoldSectionContent>
-            </ScaffoldSection>
-          </ScaffoldContainer>
-
-          {projectAddonsDedicatedIpv4Address && (
-            <>
-              <ScaffoldDivider />
-              <ScaffoldContainer>
-                <ScaffoldSection>
-                  <ScaffoldSectionDetail>
-                    <div className="space-y-6">
-                      <p className="m-0">Dedicated IPv4 address</p>
-                      <div className="space-y-2">
-                        <p className="text-sm text-foreground-light m-0">More information</p>
-                        <div>
-                          <Link
-                            href={`${DOCS_URL}/guides/platform/ipv4-address`}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            <div className="flex items-center space-x-2 opacity-50 hover:opacity-100 transition">
-                              <p className="text-sm m-0">About IPv4 deprecation</p>
-                              <ExternalLink size={16} strokeWidth={1.5} />
-                            </div>
-                          </Link>
-                        </div>
-                      </div>
-                    </div>
-                  </ScaffoldSectionDetail>
-                  <ScaffoldSectionContent>
-                    <div className="flex space-x-6">
-                      <div>
-                        <div className="rounded-md bg-surface-100 border border-muted w-[160px] h-[96px] overflow-hidden">
-                          <img
-                            alt="IPv4"
-                            width={160}
-                            height={96}
-                            src={
-                              ipv4 !== undefined
-                                ? `${BASE_PATH}/img/ipv4-on${
-                                    resolvedTheme?.includes('dark') ? '' : '--light'
-                                  }.svg?v=2`
-                                : `${BASE_PATH}/img/ipv4-off${
-                                    resolvedTheme?.includes('dark') ? '' : '--light'
-                                  }.svg?v=2`
-                            }
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <p className="text-sm text-foreground-light">Current option:</p>
-                        <p>
-                          {ipv4 !== undefined
-                            ? 'Dedicated IPv4 address is enabled'
-                            : 'Dedicated IPv4 address is not enabled'}
-                        </p>
-                        <ProjectUpdateDisabledTooltip
-                          projectUpdateDisabled={projectUpdateDisabled}
-                          projectNotActive={!isProjectActive}
-                        >
-                          <Button
-                            type="default"
-                            className="mt-2 pointer-events-auto"
-                            onClick={() => setPanel('ipv4')}
-                            disabled={
-                              !isProjectActive || projectUpdateDisabled || !(canUpdateIPv4 || ipv4)
-                            }
-                          >
-                            Change dedicated IPv4 address
-                          </Button>
-                        </ProjectUpdateDisabledTooltip>
-                      </div>
-                    </div>
-                  </ScaffoldSectionContent>
-                </ScaffoldSection>
-              </ScaffoldContainer>
-            </>
-          )}
-
-          <ScaffoldDivider />
-
-          <ScaffoldContainer>
-            <ScaffoldSection>
-              <ScaffoldSectionDetail>
-                <div className="space-y-6">
-                  <p className="m-0">Point in time recovery</p>
-                  <div className="space-y-2">
-                    <p className="text-sm text-foreground-light m-0">More information</p>
-                    <div>
-                      <Link
-                        href={`${DOCS_URL}/guides/platform/backups#point-in-time-recovery`}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <div className="flex items-center space-x-2 opacity-50 hover:opacity-100 transition">
-                          <p className="text-sm m-0">About PITR backups</p>
-                          <ExternalLink size={16} strokeWidth={1.5} />
-                        </div>
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              </ScaffoldSectionDetail>
-              <ScaffoldSectionContent>
-                {hasHipaaAddon && (
-                  <Alert_Shadcn_>
-                    <AlertTitle_Shadcn_>PITR cannot be changed with HIPAA</AlertTitle_Shadcn_>
-                    <AlertDescription_Shadcn_>
-                      All projects should have PITR enabled by default and cannot be changed with
-                      HIPAA enabled. Contact support for further assistance.
-                    </AlertDescription_Shadcn_>
-                    <div className="mt-4">
-                      <Button type="default" asChild>
-                        <SupportLink>Contact support</SupportLink>
-                      </Button>
-                    </div>
-                  </Alert_Shadcn_>
-                )}
-                <div className="flex space-x-6">
-                  <div>
-                    <div className="rounded-md bg-surface-100 border border-muted w-[160px] h-[96px] overflow-hidden">
-                      <Image
-                        alt="Point-In-Time-Recovery"
-                        width={160}
-                        height={96}
-                        src={
-                          pitr !== undefined
-                            ? `${BASE_PATH}/img/pitr-on${
-                                resolvedTheme?.includes('dark') ? '' : '--light'
-                              }.svg`
-                            : `${BASE_PATH}/img/pitr-off${
-                                resolvedTheme?.includes('dark') ? '' : '--light'
-                              }.svg`
-                        }
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <p className="text-sm text-foreground-light">Current option:</p>
-                    <p>
-                      {pitr !== undefined
-                        ? `Point in time recovery of ${(pitr.variant.meta as any)?.backup_duration_days} days is enabled`
-                        : 'Point in time recovery is not enabled'}
-                    </p>
-                    {!sufficientPgVersion ? (
-                      <Alert_Shadcn_ className="mt-2">
-                        <AlertTitle_Shadcn_>
-                          Your project is too old to enable PITR
-                        </AlertTitle_Shadcn_>
-                        <AlertDescription_Shadcn_>
-                          <p className="text-sm leading-normal mb-2">
-                            Reach out to us via support if you're interested
-                          </p>
-                          <Button asChild type="default">
-                            <SupportLink
-                              queryParams={{
-                                projectRef,
-                                category: SupportCategories.SALES_ENQUIRY,
-                                subject: 'Project too old old for PITR',
-                              }}
-                            >
-                              <a>Contact support</a>
-                            </SupportLink>
-                          </Button>
-                        </AlertDescription_Shadcn_>
-                      </Alert_Shadcn_>
-                    ) : isOrioleDbInAws ? (
-                      <ButtonTooltip
-                        disabled
-                        type="default"
-                        className="mt-2"
-                        tooltip={{
-                          content: {
-                            side: 'bottom',
-                            text: 'Point in time recovery is not supported with OrioleDB',
-                          },
-                        }}
-                      >
-                        Change point in time recovery
-                      </ButtonTooltip>
-                    ) : (
-                      <ProjectUpdateDisabledTooltip
-                        projectUpdateDisabled={projectUpdateDisabled}
-                        projectNotActive={!isProjectActive}
-                      >
-                        <Button
-                          type="default"
-                          className="mt-2 pointer-events-auto"
-                          onClick={() => setPanel('pitr')}
-                          disabled={
-                            !isProjectActive ||
-                            projectUpdateDisabled ||
-                            !sufficientPgVersion ||
-                            hasHipaaAddon
-                          }
-                        >
-                          Change point in time recovery
-                        </Button>
-                      </ProjectUpdateDisabledTooltip>
-                    )}
-                  </div>
-                </div>
-              </ScaffoldSectionContent>
-            </ScaffoldSection>
-          </ScaffoldContainer>
-
-          {projectSettingsCustomDomains && (
-            <>
-              <ScaffoldDivider />
-              <ScaffoldContainer>
-                <ScaffoldSection>
-                  <ScaffoldSectionDetail>
-                    <div className="space-y-6">
-                      <p className="m-0">Custom domain</p>
-                      <div className="space-y-2">
-                        <p className="text-sm text-foreground-light m-0">More information</p>
-                        <div>
-                          <Link
-                            href={`${DOCS_URL}/guides/platform/custom-domains`}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            <div className="flex items-center space-x-2 opacity-50 hover:opacity-100 transition">
-                              <p className="text-sm m-0">About custom domains</p>
-                              <ExternalLink size={16} strokeWidth={1.5} />
-                            </div>
-                          </Link>
-                        </div>
-                      </div>
-                    </div>
-                  </ScaffoldSectionDetail>
-                  <ScaffoldSectionContent>
-                    <div className="flex space-x-6">
-                      <div>
-                        <div className="rounded-md bg-surface-100 border border-muted w-[160px] h-[96px] overflow-hidden">
-                          <img
-                            alt="Custom Domain"
-                            width={160}
-                            height={96}
-                            src={
-                              customDomain !== undefined
-                                ? `${BASE_PATH}/img/custom-domain-on${
-                                    resolvedTheme?.includes('dark') ? '' : '--light'
-                                  }.svg`
-                                : `${BASE_PATH}/img/custom-domain-off${
-                                    resolvedTheme?.includes('dark') ? '' : '--light'
-                                  }.svg`
-                            }
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <p className="text-sm text-foreground-light">Current option:</p>
-                        <p>
-                          {customDomain !== undefined
-                            ? 'Custom domain is enabled'
-                            : 'Custom domain is not enabled'}
-                        </p>
-                        <ProjectUpdateDisabledTooltip
-                          projectUpdateDisabled={projectUpdateDisabled}
-                          projectNotActive={!isProjectActive}
-                        >
-                          <Button
-                            type="default"
-                            className="mt-2 pointer-events-auto"
-                            onClick={() => setPanel('customDomain')}
-                            disabled={!isProjectActive || projectUpdateDisabled}
-                          >
-                            Change custom domain
-                          </Button>
-                        </ProjectUpdateDisabledTooltip>
-                      </div>
-                    </div>
-                  </ScaffoldSectionContent>
-                </ScaffoldSection>
-              </ScaffoldContainer>
-            </>
-          )}
+          <PITRSidePanel />
+          <CustomDomainSidePanel />
+          <IPv4SidePanel />
         </>
       )}
-
-      <PITRSidePanel />
-      <CustomDomainSidePanel />
-      <IPv4SidePanel />
-    </>
+    </PageContainer>
   )
 }

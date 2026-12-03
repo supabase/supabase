@@ -1,21 +1,20 @@
-import { ArrowRight, Loader2 } from 'lucide-react'
-import Link from 'next/link'
-import { useEffect } from 'react'
-
 import { useParams } from 'common'
-import { ClientLibrary } from 'components/interfaces/Home/ClientLibrary'
-import { ExampleProject } from 'components/interfaces/Home/ExampleProject'
-import { EXAMPLE_PROJECTS } from 'components/interfaces/Home/Home.constants'
-import { APIKeys } from 'components/interfaces/Home/NewProjectPanel/APIKeys'
-import { SupportLink } from 'components/interfaces/Support/SupportLink'
-import { useInvalidateProjectsInfiniteQuery } from 'data/projects/org-projects-infinite-query'
-import { useInvalidateProjectDetailsQuery } from 'data/projects/project-detail-query'
-import { useProjectStatusQuery } from 'data/projects/project-status-query'
-import { useCustomContent } from 'hooks/custom-content/useCustomContent'
-import { useIsFeatureEnabled } from 'hooks/misc/useIsFeatureEnabled'
-import { useSelectedProjectQuery } from 'hooks/misc/useSelectedProject'
-import { DOCS_URL, PROJECT_STATUS } from 'lib/constants'
+import { ArrowRightIcon, Loader2Icon } from 'lucide-react'
+import { useEffect } from 'react'
 import { Badge, Button } from 'ui'
+
+import { ClientLibrary } from '@/components/interfaces/Home/ClientLibrary'
+import { ExampleProject } from '@/components/interfaces/Home/ExampleProject'
+import { EXAMPLE_PROJECTS } from '@/components/interfaces/Home/Home.constants'
+import { APIKeys } from '@/components/interfaces/Project/APIKeys'
+import { SupportLink } from '@/components/interfaces/Support/SupportLink'
+import { useInvalidateProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
+import { useInvalidateProjectDetailsQuery } from '@/data/projects/project-detail-query'
+import { useProjectStatusQuery } from '@/data/projects/project-status-query'
+import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
+import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { DOCS_URL, PROJECT_STATUS } from '@/lib/constants'
 
 const BuildingState = () => {
   const { ref } = useParams()
@@ -67,7 +66,7 @@ const BuildingState = () => {
             <h1 className="text-3xl">{project?.name}</h1>
             <Badge>
               <div className="flex items-center gap-2">
-                <Loader2 className="animate-spin" size={12} />
+                <Loader2Icon className="animate-spin" size={12} />
                 <span>
                   {project.status === PROJECT_STATUS.UNKNOWN
                     ? 'Initiating project set up'
@@ -94,14 +93,14 @@ const BuildingState = () => {
                   description={
                     <p className="text-sm text-foreground-light">
                       Browse the Supabase{' '}
-                      <Link
+                      <a
                         href={`${DOCS_URL}`}
-                        className="mb-0 text-brand transition-colors hover:text-brand-600"
+                        className="mb-0 text-primary transition-colors hover:text-primary-hover"
                         target="_blank"
                         rel="noreferrer"
                       >
                         documentation
-                      </Link>
+                      </a>
                       .
                     </p>
                   }
@@ -124,7 +123,7 @@ const BuildingState = () => {
                           If your dashboard hasn't connected within 2 minutes, you can open a
                           support ticket.
                         </p>
-                        <Button asChild type="default">
+                        <Button asChild>
                           <SupportLink>Contact support team</SupportLink>
                         </Button>
                       </>
@@ -174,7 +173,7 @@ const ChecklistItem = ({ description }: any) => {
   return (
     <li className="my-3 flex flex-wrap space-x-3">
       <div className="mt-0.5">
-        <ArrowRight className="text-foreground-lighter" size={14} />
+        <ArrowRightIcon className="text-foreground-lighter" size={14} />
       </div>
       <div className="flex-1">{description}</div>
     </li>

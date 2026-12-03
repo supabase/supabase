@@ -1,26 +1,41 @@
 'use client'
 
+import { AuthProvider, FrameworkProvider, ThemeProvider, type FrameworkContextValue } from 'common'
 import { Provider as JotaiProvider } from 'jotai'
-import { ThemeProvider as NextThemesProvider } from 'next-themes'
-import { ThemeProviderProps } from 'next-themes/dist/types'
-
-import { FrameworkProvider } from '@/context/framework-context'
-import { MobileMenuProvider } from '@/context/mobile-menu-context'
-import { AuthProvider } from 'common'
+import NextImage from 'next/image'
+import NextLink from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
+import { PropsWithChildren, useMemo } from 'react'
 import { TooltipProvider } from 'ui'
 
-export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
+import { MobileMenuProvider } from '@/context/mobile-menu-context'
+
+export function Providers({ children }: PropsWithChildren) {
+  const pathname = usePathname()
+  const router = useRouter()
+
+  const framework = useMemo<FrameworkContextValue>(
+    () => ({
+      Link: NextLink,
+      Image: NextImage,
+      pathname,
+      asPath: pathname,
+      push: (path) => router.push(path),
+    }),
+    [pathname, router]
+  )
+
   return (
-    <AuthProvider>
-      <JotaiProvider>
-        <NextThemesProvider {...props}>
-          <MobileMenuProvider>
-            <FrameworkProvider>
+    <FrameworkProvider value={framework}>
+      <AuthProvider>
+        <JotaiProvider>
+          <ThemeProvider>
+            <MobileMenuProvider>
               <TooltipProvider delayDuration={0}>{children}</TooltipProvider>
-            </FrameworkProvider>
-          </MobileMenuProvider>
-        </NextThemesProvider>
-      </JotaiProvider>
-    </AuthProvider>
+            </MobileMenuProvider>
+          </ThemeProvider>
+        </JotaiProvider>
+      </AuthProvider>
+    </FrameworkProvider>
   )
 }

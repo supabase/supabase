@@ -1,14 +1,12 @@
-import { ExternalLink, HelpCircle } from 'lucide-react'
-import Link from 'next/link'
-
-import { Alert_Shadcn_, AlertDescription_Shadcn_, AlertTitle_Shadcn_, Button } from 'ui'
+import { ExternalLinkIcon, HelpCircleIcon } from 'lucide-react'
+import { Alert, AlertDescription, AlertTitle, Button } from 'ui'
 
 export const IPV4SuggestionAlert = () => {
   return (
-    <Alert_Shadcn_ variant="default">
-      <HelpCircle strokeWidth={2} />
-      <AlertTitle_Shadcn_>Connection issues?</AlertTitle_Shadcn_>
-      <AlertDescription_Shadcn_ className="grid gap-3">
+    <Alert variant="default">
+      <HelpCircleIcon strokeWidth={2} />
+      <AlertTitle>Connection issues?</AlertTitle>
+      <AlertDescription className="grid gap-3">
         <p>
           Having trouble connecting to your project? It could be related to our migration from
           PGBouncer and IPv4.
@@ -18,17 +16,17 @@ export const IPV4SuggestionAlert = () => {
           questions.
         </p>
         <p>
-          <Button asChild type="default" icon={<ExternalLink strokeWidth={1.5} />}>
-            <Link
+          <Button asChild icon={<ExternalLinkIcon strokeWidth={1.5} />}>
+            <a
               target="_blank"
-              rel="noreferrer"
+              rel="noreferrer noopener"
               href="https://github.com/orgs/supabase/discussions/17817"
             >
               PGBouncer and IPv4 Deprecation #17817
-            </Link>
+            </a>
           </Button>
         </p>
-      </AlertDescription_Shadcn_>
-    </Alert_Shadcn_>
+      </AlertDescription>
+    </Alert>
   )
 }

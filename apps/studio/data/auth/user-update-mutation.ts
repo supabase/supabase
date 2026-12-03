@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import { handleError, patch } from 'data/fetchers'
-import type { ResponseError, UseCustomMutationOptions } from 'types'
 import { authKeys } from './keys'
+import { handleError, patch } from '@/data/fetchers'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 export type UserUpdateVariables = {
   projectRef: string
@@ -29,16 +30,19 @@ export const useUserUpdateMutation = ({
   onError,
   ...options
 }: Omit<
-  UseCustomMutationOptions<UserUpdateData, ResponseError, UserUpdateVariables>,
+  UseCustomMutationOptions<UserUpdateData, StudioError, UserUpdateVariables>,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<UserUpdateData, ResponseError, UserUpdateVariables>({
+  return useMutation<UserUpdateData, StudioError, UserUpdateVariables>({
     mutationFn: (vars) => updateUser(vars),
     async onSuccess(data, variables, context) {
-      const { projectRef } = variables
-      await queryClient.invalidateQueries({ queryKey: authKeys.usersInfinite(projectRef) })
+      const { projectRef, userId } = variables
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: authKeys.usersInfinite(projectRef) }),
+        queryClient.invalidateQueries({ queryKey: authKeys.user(projectRef, userId) }),
+      ])
       await onSuccess?.(data, variables, context)
     },
     async onError(data, variables, context) {

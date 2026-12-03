@@ -1,45 +1,71 @@
-import { FeatureFlagContext, LOCAL_STORAGE_KEYS, useFlag } from 'common'
-import { EMPTY_OBJ } from 'lib/void'
+import {
+  FeatureFlagContext,
+  LOCAL_STORAGE_KEYS,
+  safeLocalStorage,
+  useFlag,
+  useParams,
+} from 'common'
 import { noop } from 'lodash'
 import { useQueryState } from 'nuqs'
 import {
   createContext,
-  PropsWithChildren,
   useCallback,
   useContext,
   useEffect,
+  useEffectEvent,
   useMemo,
   useState,
+  type PropsWithChildren,
 } from 'react'
 
 import { useFeaturePreviews } from './useFeaturePreviews'
-import { useStaticEffectEvent } from '@/hooks/useStaticEffectEvent'
+import { useProjectStorageConfigQuery } from '@/data/config/project-storage-config-query'
+import { IS_PLATFORM } from '@/lib/constants'
+import { EMPTY_OBJ } from '@/lib/void'
 
 type FeaturePreviewContextType = {
   flags: { [key: string]: boolean }
+  isInitialized: boolean
   onUpdateFlag: (key: string, value: boolean) => void
 }
 
 const FeaturePreviewContext = createContext<FeaturePreviewContextType>({
   flags: EMPTY_OBJ,
+  isInitialized: false,
   onUpdateFlag: noop,
 })
 
 export const useFeaturePreviewContext = () => useContext(FeaturePreviewContext)
 
-export const FeaturePreviewContextProvider = ({ children }: PropsWithChildren<{}>) => {
+export const FeaturePreviewContextProvider = ({ children }: PropsWithChildren) => {
   const { hasLoaded } = useContext(FeatureFlagContext)
   const featurePreviews = useFeaturePreviews()
 
   const [flags, setFlags] = useState(() =>
     featurePreviews.reduce((a, b) => ({ ...a, [b.key]: false }), {})
   )
+  // Tracks whether `flags` reflects the loaded feature flags (vs. the pre-load
+  // defaults). Only set true once `initializeFlags` runs with `hasLoaded`.
+  const [isInitialized, setIsInitialized] = useState(false)
 
-  const initializeFlags = useStaticEffectEvent(() => {
+  const initializeFlags = useEffectEvent(() => {
     setFlags(
       featurePreviews.reduce((a, b) => {
+        // Platform-only previews can never be enabled outside the hosted platform
+        if (!IS_PLATFORM && b.isPlatformOnly) {
+          return { ...a, [b.key]: false }
+        }
+
+        // A forced preview has become the default behavior, so it's on whatever
+        // the user stored previously — including an explicit opt-out. Applied
+        // here rather than in the individual `useIsXEnabled` helpers so that the
+        // feature preview modal reflects it too.
+        if (b.isForced) {
+          return { ...a, [b.key]: true }
+        }
+
         const defaultOptIn = b.isDefaultOptIn
-        const localStorageValue = localStorage.getItem(b.key)
+        const localStorageValue = safeLocalStorage.getItem(b.key)
         return {
           ...a,
           [b.key]: !localStorageValue ? defaultOptIn : localStorageValue === 'true',
@@ -51,17 +77,18 @@ export const FeaturePreviewContextProvider = ({ children }: PropsWithChildren<{}
   useEffect(() => {
     if (typeof window !== 'undefined') {
       initializeFlags()
+      // Defer marking initialized until the underlying flags have loaded, so
+      // flag-derived defaults (e.g. default opt-in) are reflected in `flags`.
+      if (hasLoaded) setIsInitialized(true)
     }
-  }, [hasLoaded, initializeFlags])
+  }, [hasLoaded])
 
   const value = {
     flags,
+    isInitialized,
     onUpdateFlag: (key: string, value: boolean) => {
-      if (typeof window !== 'undefined') {
-        window.localStorage.setItem(key, value.toString())
-      }
-      const updatedFlags = { ...flags, [key]: value }
-      setFlags(updatedFlags)
+      safeLocalStorage.setItem(key, value ? 'true' : 'false')
+      setFlags((prevFlags) => ({ ...prevFlags, [key]: value }))
     },
   }
 
@@ -70,9 +97,16 @@ export const FeaturePreviewContextProvider = ({ children }: PropsWithChildren<{}
 
 // Helpers
 
-export const useIsAPIDocsSidePanelEnabled = () => {
-  const { flags } = useFeaturePreviewContext()
-  return flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_API_SIDE_PANEL]
+export const usePipelineCreationPreview = () => {
+  const { flags, isInitialized } = useFeaturePreviewContext()
+  const isAvailable = useFlag('pipelineCreationWizard')
+  const isEnabled =
+    IS_PLATFORM &&
+    isInitialized &&
+    isAvailable &&
+    flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_PIPELINE_CREATION] === true
+
+  return { isEnabled, isLoading: !isInitialized }
 }
 
 export const useIsColumnLevelPrivilegesEnabled = () => {
@@ -81,51 +115,79 @@ export const useIsColumnLevelPrivilegesEnabled = () => {
 }
 
 export const useUnifiedLogsPreview = () => {
-  const { flags, onUpdateFlag } = useFeaturePreviewContext()
+  const { flags, isInitialized, onUpdateFlag } = useFeaturePreviewContext()
 
-  const isEnabled = flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS]
+  const isLoading = !isInitialized
+  const isEnabled = IS_PLATFORM && flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS]
+
+  const hasToggledPreview = !!safeLocalStorage.getItem(LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS)
+  const isDefaultOptIn = IS_PLATFORM && !hasToggledPreview
 
   const enable = () => onUpdateFlag(LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS, true)
   const disable = () => onUpdateFlag(LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS, false)
 
-  return { isEnabled, enable, disable }
+  return { isEnabled, isLoading, isDefaultOptIn, enable, disable }
 }
 
-export const useIsBranching2Enabled = () => {
+export const useIsPgDeltaDiffEnabled = () => {
   const { flags } = useFeaturePreviewContext()
-  const gitlessBranchingEnabled = useFlag('gitlessBranching')
-  return gitlessBranchingEnabled && flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_BRANCHING_2_0]
+  return flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_PG_DELTA_DIFF]
 }
 
 export const useIsAdvisorRulesEnabled = () => {
   const { flags } = useFeaturePreviewContext()
-  const advisorRulesEnabled = useFlag('advisorRules')
-  return advisorRulesEnabled && flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_ADVISOR_RULES]
+  return flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_ADVISOR_RULES]
 }
 
-export const useIsQueueOperationsEnabled = () => {
+export const useIsPlatformWebhooksEnabled = () => {
   const { flags } = useFeaturePreviewContext()
-  return flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_QUEUE_OPERATIONS]
+  const platformWebhooksEnabled = useFlag('platformWebhooks')
+  return platformWebhooksEnabled && flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_PLATFORM_WEBHOOKS]
 }
 
-export const useIsTableFilterBarEnabled = () => {
+export const useIsJitDbAccessEnabled = () => {
   const { flags } = useFeaturePreviewContext()
-  return flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_TABLE_FILTER_BAR]
+  const jitDbAccessEnabled = useFlag('jitDbAccess')
+  return jitDbAccessEnabled && flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_JIT_DB_ACCESS]
 }
 
-export const useIsSystemStatusBadgeEnabled = () => {
+/**
+ * Whether the SQL Editor saves snippets only on request. True when the user
+ * opted into the preview themselves *or* the `sqlEditorManualSaveForced` rollout
+ * has reached them — the preview's `isForced` flag folds the latter into `flags`.
+ */
+export const useIsSqlEditorManualSaveEnabled = () => {
   const { flags } = useFeaturePreviewContext()
-  const isSystemStatusBadgeEnabled = useFlag('enableSystemStatusBadge')
-  return isSystemStatusBadgeEnabled && flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_SYSTEM_STATUS_BADGE]
+  return flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_SQL_EDITOR_MANUAL_SAVE]
+}
+
+export const useIsExplorerEnabled = () => {
+  const { flags } = useFeaturePreviewContext()
+  const isExplorerEnabled = useFlag('explorer')
+  return isExplorerEnabled && flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_EXPLORER]
+}
+
+/** Three gates: the ConfigCat kill switch, the project's capability, and the user's opt-in. */
+export const useIsStorageVersioningEnabled = () => {
+  const { ref } = useParams()
+  const { flags } = useFeaturePreviewContext()
+  const isStorageVersioningEnabled = useFlag('storageVersioningPrivateAlpha')
+  const { data } = useProjectStorageConfigQuery({ projectRef: ref })
+  const isObjectVersioningAvailable = !!data?.capabilities?.object_versioning
+
+  return (
+    isStorageVersioningEnabled &&
+    isObjectVersioningAvailable &&
+    flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_STORAGE_VERSIONING]
+  )
 }
 
 export const useFeaturePreviewModal = () => {
+  const featurePreviews = useFeaturePreviews()
   const [featurePreviewModal, setFeaturePreviewModal] = useQueryState('featurePreviewModal')
 
   const selectedFeatureKeyFromQuery = featurePreviewModal?.trim() ?? null
   const showFeaturePreviewModal = selectedFeatureKeyFromQuery !== null
-
-  const featurePreviews = useFeaturePreviews()
 
   const selectedFeatureKey = (
     !selectedFeatureKeyFromQuery ? featurePreviews[0].key : selectedFeatureKeyFromQuery
@@ -146,7 +208,7 @@ export const useFeaturePreviewModal = () => {
         selectFeaturePreview(selectedFeatureKey)
       }
     },
-    [selectFeaturePreview, selectedFeatureKey, setFeaturePreviewModal]
+    [selectFeaturePreview, setFeaturePreviewModal, selectedFeatureKey]
   )
 
   return useMemo(

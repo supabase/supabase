@@ -1,11 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { handleError, put } from 'data/fetchers'
 import { toast } from 'sonner'
-import type { ResponseError, UseCustomMutationOptions } from 'types'
+
 import { apiKeysKeys } from './keys'
+import { handleError, put } from '@/data/fetchers'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { GrantFor } from '@/lib/grants'
+import type { UseCustomMutationOptions } from '@/types'
+
+export type ToggleLegacyAPIKeysGrant = GrantFor<'put', '/v1/projects/{ref}/api-keys/legacy'>
 
 export type ToggleLegacyAPIKeysVariables = {
   projectRef?: string
+  grant: ToggleLegacyAPIKeysGrant
   enabled: boolean
 }
 
@@ -15,8 +21,9 @@ export async function toggleLegacyAPIKeys(payload: ToggleLegacyAPIKeysVariables)
   const { data, error } = await put('/v1/projects/{ref}/api-keys/legacy', {
     params: {
       path: { ref: payload.projectRef },
-      query: { enabled: payload.enabled },
+      query: { enabled: payload.enabled ? 'true' : 'false' },
     },
+    grant: payload.grant,
   })
 
   if (error) handleError(error)
@@ -30,12 +37,12 @@ export const useToggleLegacyAPIKeysMutation = ({
   onError,
   ...options
 }: Omit<
-  UseCustomMutationOptions<ToggleLegacyAPIKeysData, ResponseError, ToggleLegacyAPIKeysVariables>,
+  UseCustomMutationOptions<ToggleLegacyAPIKeysData, StudioError, ToggleLegacyAPIKeysVariables>,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<ToggleLegacyAPIKeysData, ResponseError, ToggleLegacyAPIKeysVariables>({
+  return useMutation<ToggleLegacyAPIKeysData, StudioError, ToggleLegacyAPIKeysVariables>({
     mutationFn: (vars) => toggleLegacyAPIKeys(vars),
     async onSuccess(data, variables, context) {
       const { projectRef } = variables

@@ -1,16 +1,7 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { useQuery } from '@tanstack/react-query'
+import { useParams } from 'common'
 import { useState } from 'react'
 import { toast } from 'sonner'
-
-import { useParams } from 'common'
-import { ButtonTooltip } from 'components/ui/ButtonTooltip'
-import { TextConfirmModal } from 'components/ui/TextConfirmModalWrapper'
-import { useToggleLegacyAPIKeysMutation } from 'data/api-keys/legacy-api-key-toggle-mutation'
-import { useLegacyAPIKeysStatusQuery } from 'data/api-keys/legacy-api-keys-status-query'
-import { useLegacyJWTSigningKeyQuery } from 'data/jwt-signing-keys/legacy-jwt-signing-key-query'
-import { useAuthorizedAppsQuery } from 'data/oauth/authorized-apps-query'
-import { useAsyncCheckPermissions } from 'hooks/misc/useCheckPermissions'
-import { useSelectedOrganizationQuery } from 'hooks/misc/useSelectedOrganization'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,7 +12,24 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from 'ui'
+
 import Panel from '../Panel'
+import { AlertError } from '@/components/ui/AlertError'
+import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { NoPermission } from '@/components/ui/NoPermission'
+import { TextConfirmModal } from '@/components/ui/TextConfirmModalWrapper'
+import { useToggleLegacyAPIKeysMutation } from '@/data/api-keys/legacy-api-key-toggle-mutation'
+import { legacyAPIKeysStatusQueryOptions } from '@/data/api-keys/legacy-api-keys-status-query'
+import { legacyJWTSigningKeyQueryOptions } from '@/data/jwt-signing-keys/legacy-jwt-signing-key-query'
+import { useAuthorizedAppsQuery } from '@/data/oauth/authorized-apps-query'
+import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import {
+  getWriteGrantToastMessage,
+  getWriteGrantTooltip,
+  useGrant,
+  type GrantResult,
+} from '@/lib/grants'
+import { useTrack } from '@/lib/telemetry/track'
 
 export const ToggleLegacyApiKeysPanel = () => {
   const { ref: projectRef } = useParams()
@@ -30,27 +38,82 @@ export const ToggleLegacyApiKeysPanel = () => {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
   const [isAppsWarningOpen, setIsAppsWarningOpen] = useState(false)
 
-  const { can: canReadAPIKeys } = useAsyncCheckPermissions(PermissionAction.SECRETS_READ, '*')
-  const { can: canUpdateAPIKeys, isSuccess: isPermissionsSuccess } = useAsyncCheckPermissions(
-    PermissionAction.SECRETS_WRITE,
-    '*'
+  const statusGrant = useGrant('GET /v1/projects/{ref}/api-keys/legacy', { projectRef })
+  const legacyJWTSecretGrant = useGrant('GET /v1/projects/{ref}/config/auth/signing-keys/legacy', {
+    projectRef,
+  })
+  const toggleGrant = useGrant('PUT /v1/projects/{ref}/api-keys/legacy', { projectRef })
+  const canUpdateAPIKeys = toggleGrant.status === 'granted'
+
+  const { data: legacyAPIKeysStatusData, isSuccess: isLegacyAPIKeysStatusSuccess } = useQuery(
+    legacyAPIKeysStatusQueryOptions({ projectRef, grant: statusGrant.grant })
   )
 
-  const { data: legacyAPIKeysStatusData, isSuccess: isLegacyAPIKeysStatusSuccess } =
-    useLegacyAPIKeysStatusQuery({ projectRef }, { enabled: canReadAPIKeys })
-
-  const { data: legacyJWTSecret } = useLegacyJWTSigningKeyQuery(
-    { projectRef },
-    { enabled: canReadAPIKeys }
+  // Only used to explain why re-enabling is blocked, so it doesn't gate the panel. A 404 resolves
+  // to `null` (not migrated); a real error leaves it undefined and the toggle stays usable.
+  const { data: legacyJWTSecret } = useQuery(
+    legacyJWTSigningKeyQueryOptions({ projectRef, grant: legacyJWTSecretGrant.grant })
   )
 
-  const { data: authorizedApps = [], isSuccess: isAuthorizedAppsSuccess } = useAuthorizedAppsQuery({
+  const { data: authorizedApps = [], isError: isAuthorizedAppsError } = useAuthorizedAppsQuery({
     slug: org?.slug,
   })
 
   const { enabled: isLegacyKeysEnabled } = legacyAPIKeysStatusData || {}
 
-  if (!(isLegacyAPIKeysStatusSuccess && isPermissionsSuccess && isAuthorizedAppsSuccess)) {
+  const oauthAppsLink = (
+    <a
+      href={`/dashboard/org/${org?.slug}/apps`}
+      target="_blank"
+      rel="noreferrer"
+      className="underline"
+    >
+      OAuth apps
+    </a>
+  )
+
+  const appsWarning = isAuthorizedAppsError
+    ? {
+        title: 'Check your OAuth apps before continuing',
+        description: (
+          <>
+            Disabling legacy API keys can break apps that integrate with Supabase. Before
+            continuing, check your organization's {oauthAppsLink} to ensure none of them depend on
+            the legacy API keys.
+          </>
+        ),
+      }
+    : {
+        title: 'Apps using Supabase may break',
+        description: (
+          <>
+            Your project uses apps that integrate with Supabase. Disabling the legacy API keys is a
+            brand new feature and the apps you're using may not have added support for this yet. It
+            can cause them to stop functioning. Check your {oauthAppsLink} before continuing.
+          </>
+        ),
+      }
+
+  if (statusGrant.status === 'denied') {
+    return (
+      <section>
+        <NoPermission resourceText="view legacy API keys settings" />
+      </section>
+    )
+  }
+
+  if (statusGrant.status === 'error') {
+    return (
+      <section>
+        <AlertError
+          error={statusGrant.error}
+          subject="Failed to check legacy API keys permissions"
+        />
+      </section>
+    )
+  }
+
+  if (!isLegacyAPIKeysStatusSuccess) {
     return null
   }
 
@@ -71,9 +134,8 @@ export const ToggleLegacyApiKeysPanel = () => {
             </div>
             <div className="flex items-center">
               <ButtonTooltip
-                type="default"
                 onClick={
-                  authorizedApps?.length
+                  isLegacyKeysEnabled && (authorizedApps?.length || isAuthorizedAppsError)
                     ? () => setIsAppsWarningOpen(true)
                     : () => setIsConfirmOpen(true)
                 }
@@ -84,11 +146,15 @@ export const ToggleLegacyApiKeysPanel = () => {
                 tooltip={{
                   content: {
                     side: 'bottom',
-                    text: !canUpdateAPIKeys
-                      ? 'You need additional permissions to enable or disable JWT-based API keys'
-                      : !isLegacyKeysEnabled && legacyJWTSecret?.status === 'revoked'
+                    text:
+                      getWriteGrantTooltip(
+                        toggleGrant.status,
+                        'enable or disable',
+                        'JWT-based API keys'
+                      ) ??
+                      (!isLegacyKeysEnabled && legacyJWTSecret?.status === 'revoked'
                         ? 'The legacy JWT secret is revoked. Re-enabling is not possible until it is at least moved to previously used.'
-                        : undefined,
+                        : undefined),
                   },
                 }}
               >
@@ -105,17 +171,14 @@ export const ToggleLegacyApiKeysPanel = () => {
         visible={isConfirmOpen}
         onClose={() => setIsConfirmOpen(false)}
         legacyAPIKeysStatusData={legacyAPIKeysStatusData}
+        toggleGrant={toggleGrant}
       />
 
       <AlertDialog open={isAppsWarningOpen} onOpenChange={(value) => setIsAppsWarningOpen(value)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Apps using Supabase may break</AlertDialogTitle>
-            <AlertDialogDescription>
-              Your project uses apps that integrate with Supabase. Disabling the legacy API keys is
-              a brand new feature and the apps you’re using may not have added support for this yet.
-              It can cause them to stop functioning. Check before continuing.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{appsWarning.title}</AlertDialogTitle>
+            <AlertDialogDescription>{appsWarning.description}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
@@ -133,22 +196,39 @@ const ToggleApiKeysModal = ({
   visible,
   onClose,
   legacyAPIKeysStatusData,
+  toggleGrant,
 }: {
   visible: boolean
   onClose: () => void
   legacyAPIKeysStatusData: { enabled: boolean }
+  toggleGrant: GrantResult<'PUT /v1/projects/{ref}/api-keys/legacy'>
 }) => {
   const { ref: projectRef } = useParams()
+  const track = useTrack()
   const { enabled: isLegacyKeysEnabled } = legacyAPIKeysStatusData || {}
 
   const { mutate: toggleLegacyAPIKey, isPending: isTogglingLegacyAPIKey } =
-    useToggleLegacyAPIKeysMutation()
+    useToggleLegacyAPIKeysMutation({
+      // Hook-level so the event still fires if the modal unmounts before the request finishes
+      onSuccess: (_data, variables) =>
+        track(
+          'legacy_api_keys_updated',
+          { enabled: variables.enabled },
+          { project: variables.projectRef }
+        ),
+    })
 
   const onToggleLegacyAPIKeysEnabled = () => {
+    if (!toggleGrant.grant) {
+      toast.error(
+        getWriteGrantToastMessage(toggleGrant.status, 'enable or disable', 'JWT-based API keys')
+      )
+      return
+    }
     const enabled = !legacyAPIKeysStatusData?.enabled
 
     toggleLegacyAPIKey(
-      { projectRef, enabled },
+      { projectRef, grant: toggleGrant.grant, enabled },
       {
         onSuccess: () => {
           toast.success(

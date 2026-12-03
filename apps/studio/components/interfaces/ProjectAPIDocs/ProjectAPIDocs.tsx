@@ -1,13 +1,8 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
-import { useState } from 'react'
-import { Button, SidePanel } from 'ui'
-
+import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'common'
-import { getKeys, useAPIKeysQuery } from 'data/api-keys/api-keys-query'
-import { useProjectSettingsV2Query } from 'data/config/project-settings-v2-query'
-import { useCustomDomainsQuery } from 'data/custom-domains/custom-domains-query'
-import { useAsyncCheckPermissions } from 'hooks/misc/useCheckPermissions'
-import { useAppStateSnapshot } from 'state/app-state'
+import { useState } from 'react'
+import { SidePanel } from 'ui'
+
 import { Bucket } from './Content/Bucket'
 import { EdgeFunction } from './Content/EdgeFunction'
 import { EdgeFunctions } from './Content/EdgeFunctions'
@@ -22,6 +17,17 @@ import { UserManagement } from './Content/UserManagement'
 import { FirstLevelNav } from './FirstLevelNav'
 import LanguageSelector from './LanguageSelector'
 import { SecondLevelNav } from './SecondLevelNav'
+import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { apiKeysQueryOptions, getKeys } from '@/data/api-keys/api-keys-query'
+import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
+import { useGrant } from '@/lib/grants'
+import { useAppStateSnapshot } from '@/state/app-state'
+
+const getShowKeysTooltip = (status: 'loading' | 'granted' | 'denied' | 'error') => {
+  if (status === 'denied') return 'You need additional permissions to view API keys'
+  if (status === 'error') return 'Failed to check API key permissions'
+  return undefined
+}
 
 /**
  * [Joshen] Reminder: when we choose to release this as a main feature
@@ -45,30 +51,25 @@ export const ProjectAPIDocs = () => {
   const [showKeys, setShowKeys] = useState(false)
   const language = snap.docsLanguage
 
-  const { can: canReadAPIKeys } = useAsyncCheckPermissions(PermissionAction.SECRETS_READ, '*')
-  const { data: apiKeys } = useAPIKeysQuery(
-    { projectRef: ref },
-    { enabled: snap.showProjectApiDocs && canReadAPIKeys }
+  const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef: ref })
+  const { data: apiKeysData } = useQuery(
+    apiKeysQueryOptions(
+      { projectRef: ref, grant: apiKeysGrant.grant },
+      { enabled: snap.showProjectApiDocs, select: getKeys }
+    )
   )
-  const { data: settings } = useProjectSettingsV2Query(
-    { projectRef: ref },
-    { enabled: snap.showProjectApiDocs }
-  )
-  const { data: customDomainData } = useCustomDomainsQuery(
+  const canShowKeys = apiKeysGrant.status === 'granted'
+  const showKeysTooltip = getShowKeysTooltip(apiKeysGrant.status)
+  const { anonKey } = apiKeysData ?? {}
+
+  const { data: endpoint } = useProjectApiUrl(
     { projectRef: ref },
     { enabled: snap.showProjectApiDocs }
   )
 
-  const { anonKey } = getKeys(apiKeys)
   const apikey = showKeys
-    ? anonKey?.api_key ?? 'SUPABASE_CLIENT_ANON_KEY'
+    ? (anonKey?.api_key ?? 'SUPABASE_CLIENT_ANON_KEY')
     : 'SUPABASE_CLIENT_ANON_KEY'
-  const protocol = settings?.app_config?.protocol ?? 'https'
-  const hostEndpoint = settings?.app_config?.endpoint
-  const endpoint =
-    customDomainData?.customDomain?.status === 'active'
-      ? `https://${customDomainData.customDomain?.hostname}`
-      : `${protocol}://${hostEndpoint ?? ''}`
 
   return (
     <SidePanel
@@ -85,9 +86,13 @@ export const ProjectAPIDocs = () => {
             <div className="flex items-center space-x-1">
               {!isEntityDocs && <LanguageSelector simplifiedVersion />}
               {isIntroduction && (
-                <Button type="default" onClick={() => setShowKeys(!showKeys)}>
+                <ButtonTooltip
+                  disabled={!canShowKeys}
+                  onClick={() => setShowKeys(!showKeys)}
+                  tooltip={{ content: { side: 'bottom', text: showKeysTooltip } }}
+                >
                   {showKeys ? 'Hide keys' : 'Show keys'}
-                </Button>
+                </ButtonTooltip>
               )}
             </div>
           </div>

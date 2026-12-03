@@ -1,8 +1,8 @@
-import { ExternalLink, Maximize2, Minimize2 } from 'lucide-react'
-import Link from 'next/link'
+import { ExternalLinkIcon, Maximize2Icon, Minimize2Icon } from 'lucide-react'
 import { forwardRef, ReactNode, useState } from 'react'
-
 import { Button } from 'ui'
+
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 interface InformationBoxProps {
   icon?: ReactNode
@@ -48,7 +48,7 @@ const InformationBox = forwardRef<HTMLDivElement, InformationBoxProps>(
           <div className="flex items-center justify-between">
             <div className="flex w-full space-x-3 items-center">
               {icon && <span className="text-foreground-lighter">{icon}</span>}
-              <div className="flex-grow">
+              <div className="grow">
                 <h5 className="text-foreground">{title}</h5>
               </div>
             </div>
@@ -58,9 +58,9 @@ const InformationBox = forwardRef<HTMLDivElement, InformationBoxProps>(
                 onClick={() => setIsExpanded(!isExpanded)}
               >
                 {isExpanded ? (
-                  <Minimize2 size={14} strokeWidth={1.5} />
+                  <Minimize2Icon size={14} strokeWidth={1.5} />
                 ) : (
-                  <Maximize2 size={14} strokeWidth={1.5} />
+                  <Maximize2Icon size={14} strokeWidth={1.5} />
                 )}
               </div>
             ) : null}
@@ -76,10 +76,10 @@ const InformationBox = forwardRef<HTMLDivElement, InformationBoxProps>(
 
               {url && (
                 <div>
-                  <Button asChild type="default" icon={<ExternalLink />}>
-                    <Link href={url} target="_blank" rel="noreferrer">
+                  <Button asChild icon={<ExternalLinkIcon />}>
+                    <DynamicLink href={url} target="_blank" rel="noreferrer">
                       {urlLabel}
-                    </Link>
+                    </DynamicLink>
                   </Button>
                 </div>
               )}

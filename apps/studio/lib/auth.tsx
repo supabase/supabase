@@ -1,16 +1,17 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { PropsWithChildren, useCallback, useEffect } from 'react'
-import { toast } from 'sonner'
-
 import {
   AuthProvider as AuthProviderInternal,
   clearLocalStorage,
   gotrueClient,
   posthogClient,
+  resetServerTelemetryCookies,
   useAuthError,
 } from 'common'
-import { useAiAssistantStateSnapshot } from 'state/ai-assistant-state'
+import { PropsWithChildren, useCallback, useEffect } from 'react'
+import { toast } from 'sonner'
+
 import { GOTRUE_ERRORS, IS_PLATFORM } from './constants'
+import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 
 const AuthErrorToaster = ({ children }: PropsWithChildren) => {
   const error = useAuthError()
@@ -45,7 +46,12 @@ export function useSignOut() {
   const { clearStorage: clearAssistantStorage } = useAiAssistantStateSnapshot()
 
   return useCallback(async () => {
+    const { data, error } = await gotrueClient.getSession()
+    const wasSignedIn = data.session !== null || error !== null
     const result = await gotrueClient.signOut()
+    // withAuth also calls this for visitors with no session, whose anonymous id cookie must
+    // survive until sign-in links it to their account
+    if (wasSignedIn) await resetServerTelemetryCookies()
     posthogClient.reset()
     clearLocalStorage()
     // Clear Assistant IndexedDB

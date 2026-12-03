@@ -1,16 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { PermissionAction } from '@supabase/shared-types/out/constants'
-import { useForm } from 'react-hook-form'
-import { z } from 'zod'
-
 import { useParams } from 'common'
-import { DocsButton } from 'components/ui/DocsButton'
-import { useProjectSettingsV2Query } from 'data/config/project-settings-v2-query'
-import { useCheckCNAMERecordMutation } from 'data/custom-domains/check-cname-mutation'
-import { useCustomDomainCreateMutation } from 'data/custom-domains/custom-domains-create-mutation'
-import { useAsyncCheckPermissions } from 'hooks/misc/useCheckPermissions'
-import { useSelectedProjectQuery } from 'hooks/misc/useSelectedProject'
-import { DOCS_URL } from 'lib/constants'
+import { useForm, useWatch } from 'react-hook-form'
 import {
   Button,
   Card,
@@ -18,35 +8,38 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-  FormControl_Shadcn_,
-  FormField_Shadcn_,
-  FormMessage_Shadcn_,
-  Form_Shadcn_,
-  Input_Shadcn_,
+  Form,
+  FormControl,
+  FormField,
+  Input,
 } from 'ui'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
+import { z } from 'zod'
+
+import CopyButton from '@/components/ui/CopyButton'
+import { DocsButton } from '@/components/ui/DocsButton'
+import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-query'
+import { useCheckCNAMERecordMutation } from '@/data/custom-domains/check-cname-mutation'
+import { useCustomDomainCreateMutation } from '@/data/custom-domains/custom-domains-create-mutation'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { DOCS_URL } from '@/lib/constants'
+import { useTrack } from '@/lib/telemetry/track'
 
 const schema = z.object({
   domain: z.string().trim().min(1, 'A value for your custom domain is required'),
 })
 
-const CustomDomainsConfigureHostname = () => {
+export const CustomDomainsConfigureHostname = () => {
   const { ref } = useParams()
-  const { data: project } = useSelectedProjectQuery()
+  const track = useTrack()
 
   const { mutate: checkCNAMERecord, isPending: isCheckingRecord } = useCheckCNAMERecordMutation()
   const { mutate: createCustomDomain, isPending: isCreating } = useCustomDomainCreateMutation()
   const { data: settings } = useProjectSettingsV2Query({ projectRef: ref })
 
   const endpoint = settings?.app_config?.endpoint
-  const { can: canConfigureCustomDomain } = useAsyncCheckPermissions(
-    PermissionAction.UPDATE,
-    'projects',
-    {
-      resource: {
-        project_id: project?.id,
-      },
-    }
+  const { can: canConfigureCustomDomain } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.CUSTOM_DOMAIN_WRITE
   )
 
   const form = useForm<z.infer<typeof schema>>({
@@ -61,6 +54,7 @@ const CustomDomainsConfigureHostname = () => {
   const onCreateCustomDomain = async (values: z.infer<typeof schema>) => {
     if (!ref) return console.error('Project ref is required')
 
+    track('custom_domain_step_submitted', { step: 'configure' })
     checkCNAMERecord(
       { domain: values.domain.trim() },
       {
@@ -71,11 +65,12 @@ const CustomDomainsConfigureHostname = () => {
     )
   }
 
-  const domain = form.watch('domain')
+  const domain = useWatch({ control: form.control, name: 'domain' })
+  const trimmedDomain = domain.trim()
   const isSubmitting = isCheckingRecord || isCreating
 
   return (
-    <Form_Shadcn_ {...form}>
+    <Form {...form}>
       <form onSubmit={form.handleSubmit(onCreateCustomDomain)}>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 gap-4">
@@ -84,7 +79,7 @@ const CustomDomainsConfigureHostname = () => {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              <FormField_Shadcn_
+              <FormField
                 control={form.control}
                 name="domain"
                 render={({ field }) => (
@@ -94,15 +89,14 @@ const CustomDomainsConfigureHostname = () => {
                     description="Enter the subdomain you want to use."
                     className="[&>div]:md:w-1/2"
                   >
-                    <FormControl_Shadcn_>
-                      <Input_Shadcn_
+                    <FormControl>
+                      <Input
                         {...field}
                         placeholder="subdomain.example.com"
                         disabled={!canConfigureCustomDomain || isSubmitting}
                         autoComplete="off"
                       />
-                    </FormControl_Shadcn_>
-                    <FormMessage_Shadcn_ />
+                    </FormControl>
                   </FormItemLayout>
                 )}
               />
@@ -112,31 +106,50 @@ const CustomDomainsConfigureHostname = () => {
             <h4 className="text-sm mb-1">Configure a CNAME record</h4>
             <p className="text-sm text-foreground-light">
               Set up a CNAME record for{' '}
-              {domain ? <code className="text-code-inline">{domain}</code> : 'your custom domain'}{' '}
-              resolving to{' '}
+              {domain ? <code>{domain}</code> : <span>your custom domain</span>}{' '}
+              <span>resolving to</span>{' '}
               {endpoint ? (
-                <code className="text-code-inline">{endpoint}</code>
+                <span className="inline-flex items-center gap-x-1">
+                  <code>{endpoint}</code>
+                  <CopyButton
+                    iconOnly
+                    variant="text"
+                    className="h-5 w-5 min-w-0 p-0 [&_svg]:h-3 [&_svg]:w-3"
+                    text={endpoint}
+                  />
+                </span>
               ) : (
-                "your project's API URL"
+                <span>your project's API URL</span>
               )}{' '}
-              with as low a TTL as possible. If you're using Cloudflare as your DNS provider,
-              disable the proxy option.
+              <span>
+                with as low a TTL as possible. If you're using Cloudflare as your DNS provider,
+                disable the proxy option.
+              </span>
+              <br />
+              {trimmedDomain.includes('.') ? (
+                <>
+                  Some DNS providers expect only the subdomain label{' '}
+                  <code>{trimmedDomain.split('.')[0]}</code>, while others accept the full hostname{' '}
+                  <code className="whitespace-nowrap">{trimmedDomain}</code>.
+                </>
+              ) : (
+                <span>
+                  Some DNS providers expect only the subdomain label, while others accept the full
+                  hostname.
+                </span>
+              )}
             </p>
           </CardContent>
 
           <CardFooter className="justify-end space-x-2">
             {form.formState.isDirty && (
-              <Button
-                type="default"
-                disabled={isSubmitting}
-                onClick={() => form.reset({ domain: '' })}
-              >
+              <Button disabled={isSubmitting} onClick={() => form.reset({ domain: '' })}>
                 Cancel
               </Button>
             )}
             <Button
-              type="primary"
-              htmlType="submit"
+              variant="primary"
+              type="submit"
               loading={isSubmitting}
               disabled={!form.formState.isDirty || isSubmitting || !canConfigureCustomDomain}
             >
@@ -151,8 +164,6 @@ const CustomDomainsConfigureHostname = () => {
           </p>
         )}
       </form>
-    </Form_Shadcn_>
+    </Form>
   )
 }
-
-export default CustomDomainsConfigureHostname

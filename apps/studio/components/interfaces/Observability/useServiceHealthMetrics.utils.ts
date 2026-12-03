@@ -1,12 +1,12 @@
 import dayjs from 'dayjs'
 
-import type { LogsBarChartDatum } from '../HomeNew/ProjectUsage.metrics'
+import type { LogsBarChartDatum } from '../ProjectHome/ProjectUsage.metrics'
 import {
   computeSuccessAndNonSuccessRates,
   sumErrors,
   sumTotal,
   sumWarnings,
-} from '../HomeNew/ProjectUsage.metrics'
+} from '../ProjectHome/ProjectUsage.metrics'
 
 /**
  * Calculates the date range for fetching service health metrics
@@ -24,10 +24,10 @@ export const calculateDateRange = (
       start = now.subtract(1, 'hour').toISOString()
       break
     case '1day':
-      start = now.subtract(1, 'day').toISOString()
+      start = now.subtract(24, 'hour').toISOString()
       break
     case '7day':
-      start = now.subtract(7, 'day').toISOString()
+      start = now.subtract(168, 'hour').toISOString()
       break
     default:
       start = now.subtract(1, 'hour').toISOString()

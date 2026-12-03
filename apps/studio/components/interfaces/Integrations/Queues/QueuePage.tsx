@@ -1,17 +1,12 @@
-import dayjs from 'dayjs'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
-
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { useQueuesQuery } from 'data/database-queues/database-queues-query'
-import { useSelectedProjectQuery } from 'hooks/misc/useSelectedProject'
-import { DATETIME_FORMAT } from 'lib/constants'
+import dayjs from 'dayjs'
 import {
-  BreadcrumbItem_Shadcn_ as BreadcrumbItem,
-  BreadcrumbLink_Shadcn_ as BreadcrumbLink,
-  BreadcrumbList_Shadcn_ as BreadcrumbList,
-  BreadcrumbPage_Shadcn_ as BreadcrumbPage,
-  BreadcrumbSeparator_Shadcn_ as BreadcrumbSeparator,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
 } from 'ui'
 import {
   PageHeader,
@@ -21,12 +16,14 @@ import {
   PageHeaderSummary,
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
+
 import { QueueTab } from './QueueTab'
+import { useQueuesQuery } from '@/data/database-queues/database-queues-query'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { DATETIME_FORMAT } from '@/lib/constants'
 
 export const QueuePage = () => {
-  const router = useRouter()
-  const { ref, id, pageId, childId } = useParams()
-  const childLabel = router?.query?.['child-label'] as string
+  const { ref, id, pageId, childId, childLabel } = useParams()
   const { data: project } = useSelectedProjectQuery()
 
   const { data: queues } = useQueuesQuery({
@@ -34,7 +31,10 @@ export const QueuePage = () => {
     connectionString: project?.connectionString,
   })
 
-  const currentQueue = queues?.find((queue) => queue.queue_name === childId)
+  // pgmq is case-insensitive when storing queue names — compare lowercased to be safe
+  const currentQueue = queues?.find(
+    (queue) => queue.queue_name.toLowerCase() === childId?.toLowerCase()
+  )
 
   const pageTitle = childLabel || childId || 'Queue'
 
@@ -54,21 +54,29 @@ export const QueuePage = () => {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link href={`/project/${ref}/integrations`}>Integrations</Link>
+                <Link to="/project/$ref/integrations" params={{ ref: ref ?? '_' }}>
+                  Integrations
+                </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link
-                  href={
-                    pageId
-                      ? `/project/${ref}/integrations/${id}/${pageId}`
-                      : `/project/${ref}/integrations/${id}`
-                  }
-                >
-                  Queues
-                </Link>
+                {pageId ? (
+                  <Link
+                    to="/project/$ref/integrations/$id/$pageId"
+                    params={{ ref: ref ?? '_', id: id ?? '', pageId }}
+                  >
+                    Queues
+                  </Link>
+                ) : (
+                  <Link
+                    to="/project/$ref/integrations/$id"
+                    params={{ ref: ref ?? '_', id: id ?? '' }}
+                  >
+                    Queues
+                  </Link>
+                )}
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />

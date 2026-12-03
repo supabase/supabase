@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import { handleError, post } from 'data/fetchers'
-import type { ResponseError, UseCustomMutationOptions } from 'types'
 import { storageCredentialsKeys } from './s3-access-key-keys'
+import { handleError, post } from '@/data/fetchers'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
-type CreateS3AccessKeyCredentialVariables = {
+export type CreateS3AccessKeyCredentialVariables = {
   description: string
   projectRef?: string
 }
@@ -25,7 +26,7 @@ const createS3AccessKeyCredential = async ({
   return data
 }
 
-type S3AccessKeyCreateData = Awaited<ReturnType<typeof createS3AccessKeyCredential>>
+export type S3AccessKeyCreateData = Awaited<ReturnType<typeof createS3AccessKeyCredential>>
 
 export function useS3AccessKeyCreateMutation({
   onSuccess,
@@ -34,14 +35,14 @@ export function useS3AccessKeyCreateMutation({
 }: Omit<
   UseCustomMutationOptions<
     S3AccessKeyCreateData,
-    ResponseError,
+    StudioError,
     CreateS3AccessKeyCredentialVariables
   >,
   'mutationFn'
 > = {}) {
   const queryClient = useQueryClient()
 
-  return useMutation<S3AccessKeyCreateData, ResponseError, CreateS3AccessKeyCredentialVariables>({
+  return useMutation<S3AccessKeyCreateData, StudioError, CreateS3AccessKeyCredentialVariables>({
     mutationFn: (vars) => createS3AccessKeyCredential(vars),
     async onSuccess(data, variables, context) {
       const { projectRef } = variables
