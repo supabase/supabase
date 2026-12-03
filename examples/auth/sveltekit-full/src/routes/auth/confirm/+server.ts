@@ -23,12 +23,6 @@ export const GET: RequestHandler = async ({ url, locals: { supabase } }) => {
     }
   }
 
-  /**
-   * Clean up the redirect URL by deleting the Auth flow parameters.
-   */
-  const redirectTo = new URL(url)
-  redirectTo.pathname = '/auth/error'
-  redirectTo.searchParams.delete('token_hash')
-  redirectTo.searchParams.delete('type')
-  redirect(303, redirectTo)
+  // return the user to an error page with some instructions
+  redirect(303, '/auth/error')
 }
