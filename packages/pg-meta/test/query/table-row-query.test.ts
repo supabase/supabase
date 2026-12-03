@@ -1352,6 +1352,42 @@ describe('Table Row Query', () => {
       expect(xItemIndex).toBeLessThan(zItemIndex)
     })
 
+    withTestDatabase(
+      'should show every row exactly once when paging a sort on a non-unique column',
+      async (db) => {
+        await db.executeQuery(`
+          CREATE TABLE test_sort_paging (
+            id INTEGER PRIMARY KEY,
+            status TEXT NOT NULL
+          );
+
+          INSERT INTO test_sort_paging (id, status)
+          SELECT g, (ARRAY['pending', 'paid', 'shipped', 'refunded'])[1 + g % 4]
+          FROM generate_series(1, 2000) g;
+        `)
+
+        const { sql: tablesSql, zod: tablesZod } = pgMeta.tables.list()
+        const tables = tablesZod.parse(await db.executeQuery(tablesSql))
+        const testTable = tables.find((table) => table.name === 'test_sort_paging')
+        expect(testTable).toBeDefined()
+
+        const sorts: Sort[] = [
+          { table: 'test_sort_paging', column: 'status', ascending: true, nullsFirst: false },
+        ]
+        const limit = 100
+        const ids: number[] = []
+        for (let page = 1; page <= 2000 / limit; page++) {
+          const rows = await db.executeQuery<{ id: number }[]>(
+            getTableRowsSql({ table: testTable!, sorts, page, limit })
+          )
+          ids.push(...rows.map((row) => row.id))
+        }
+
+        expect(ids).toHaveLength(2000)
+        expect(new Set(ids).size).toBe(2000)
+      }
+    )
+
     withTestDatabase('should generate SQL for special/quoted column names', async (db) => {
       // Create test table with quoted names and insert data
       await db.executeQuery(`
