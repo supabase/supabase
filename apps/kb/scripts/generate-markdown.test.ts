@@ -4,7 +4,6 @@ import {
   absolutizeLinks,
   getInternalLinkBaseUrl,
   parseFrontmatter,
-  parseLastEdited,
   renderMarkdown,
   renderSitemapMarkdown,
   renderTopicMarkdown,
@@ -182,26 +181,6 @@ describe('renderMarkdown', () => {
     expect(renderMarkdown(data, 'Body text.', new Date('2026-10-23'))).toBe(
       '# Sample guide\n\nA short summary.\n\nLast updated: 2026-10-23\n\nBody text.\n'
     )
-  })
-})
-
-describe('parseLastEdited', () => {
-  it('reads a YAML date string as that UTC day', () => {
-    const { data } = parseFrontmatter('---\nlastEdited: 2026-10-23\n---\nBody\n')
-
-    expect(parseLastEdited(data.lastEdited)?.toISOString()).toBe('2026-10-23T00:00:00.000Z')
-  })
-
-  it('accepts a Date', () => {
-    const date = new Date('2026-10-23')
-
-    expect(parseLastEdited(date)).toEqual(date)
-  })
-
-  it('returns undefined for a missing or invalid value', () => {
-    expect(parseLastEdited(undefined)).toBeUndefined()
-    expect(parseLastEdited(null)).toBeUndefined()
-    expect(parseLastEdited('not a date')).toBeUndefined()
   })
 })
 

@@ -13,7 +13,7 @@ import { unified } from 'unified'
 import YAML from 'yaml'
 
 import { BASE_PATH } from '../src/lib/constants.ts'
-import { toIsoDay } from '../src/lib/format-date.ts'
+import { parseDate, toIsoDay } from '../src/lib/format-date.ts'
 import { isInTopic, TOPICS, topicToSlug, type Topic } from '../src/lib/topics.ts'
 import {
   getEntryMetadataBySlug,
@@ -113,27 +113,13 @@ export function absolutizeLinks(body: string): string {
 }
 
 /**
- * Reads the frontmatter `lastEdited` date. The `yaml` parser keeps
- * `2026-10-23` as a string (Astro's loader turns it into a Date), so both
- * forms are accepted. Undefined when the value is missing or doesn't parse.
- */
-export function parseLastEdited(value: unknown): Date | undefined {
-  if (!(value instanceof Date) && typeof value !== 'string') return undefined
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? undefined : date
-}
-
-/**
- * Renders the simplified export: the frontmatter title as an h1, the
- * description as the paragraph beneath it, the last-updated date when there
- * is one (the same date the page shows), then the (link-absolutized) body.
+ * Renders the export: the title as an h1, then the description, the
+ * last-updated date, and the body.
  */
 export function renderMarkdown(data: Frontmatter, body: string, lastUpdated?: Date): string {
   const heading = data.title ? `# ${data.title}\n\n` : ''
   const lead = data.description ? `${data.description}\n\n` : ''
   const updated = lastUpdated ? `Last updated: ${toIsoDay(lastUpdated)}\n\n` : ''
-  // absolutizeLinks() already normalizes to exactly one trailing newline
-  // (remark-stringify's doing, not ours) — no extra "\n" needed here.
   return `${heading}${lead}${updated}${absolutizeLinks(body.trim())}`
 }
 
@@ -196,22 +182,25 @@ function toMdExtension(fileName: string): string {
   return fileName
 }
 
-// Strips the .md/.mdx extension off a content-relative path and turns it
-// into the full, absolute URL of that page's markdown export.
+function withoutExtension(segments: string[]): string {
+  return toMdExtension(segments.join('/')).slice(0, -'.md'.length)
+}
+
 function toMdUrl(relativePath: string): string {
-  const posixPath = relativePath.split(path.sep).join('/')
-  const withoutExt = toMdExtension(posixPath).slice(0, -'.md'.length)
-  return `${SITE_ORIGIN}${BASE_PATH}/${withoutExt}.md`
+  return `${SITE_ORIGIN}${BASE_PATH}/${withoutExtension(relativePath.split(path.sep))}.md`
+}
+
+// The first folder under src/content, e.g. guides, faqs or troubleshooting.
+function collectionOf(relativePath: string): string {
+  return relativePath.split(path.sep)[0]
+}
+
+// Matches the entry id that src/content.config.ts gives the page.
+function troubleshootingSlug(relativePath: string): string {
+  return withoutExtension(relativePath.split(path.sep).slice(1))
 }
 
 const byTitle = (a: Entry, b: Entry) => a.title.localeCompare(b.title)
-
-// The troubleshooting slug is the path under its collection folder without the
-// extension, the same id src/content.config.ts gives the entry.
-function troubleshootingSlug(relativePath: string): string {
-  const [, ...rest] = relativePath.split(path.sep)
-  return toMdExtension(rest.join('/')).slice(0, -'.md'.length)
-}
 
 async function findContentFiles(dir: string): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true })
@@ -234,11 +223,10 @@ async function writeFileEnsuringDir(outputPath: string, contents: string) {
 async function main() {
   const files = await findContentFiles(CONTENT_DIR)
 
-  // Troubleshooting dates live in the database, not the fetched frontmatter,
-  // same as on src/pages/troubleshooting/[...slug].astro.
+  // Troubleshooting dates live in the database, as on the troubleshooting page.
   const troubleshootingSlugs = files
     .map((file) => path.relative(CONTENT_DIR, file))
-    .filter((relativePath) => relativePath.split(path.sep)[0] === 'troubleshooting')
+    .filter((relativePath) => collectionOf(relativePath) === 'troubleshooting')
     .map(troubleshootingSlug)
   const troubleshootingMetadata = troubleshootingSlugs.length
     ? await getEntryMetadataBySlug(troubleshootingSlugs)
@@ -257,13 +245,12 @@ async function main() {
       const { data, body } = parseFrontmatter(raw)
       const relativePath = path.relative(CONTENT_DIR, file)
 
-      // the first folder under src/content is the collection, e.g. guides, faqs or troubleshooting
-      const collection = relativePath.split(path.sep)[0] as keyof typeof entriesByCollection
+      const collection = collectionOf(relativePath) as keyof typeof entriesByCollection
 
       const lastUpdated =
         (collection === 'troubleshooting'
           ? troubleshootingMetadata.get(troubleshootingSlug(relativePath))?.dateUpdated
-          : undefined) ?? parseLastEdited(data.lastEdited)
+          : undefined) ?? parseDate(data.lastEdited)
       const markdown = renderMarkdown(data, body, lastUpdated)
       const outputPath = path.join(OUTPUT_DIR, toMdExtension(relativePath))
       await writeFileEnsuringDir(outputPath, markdown)
