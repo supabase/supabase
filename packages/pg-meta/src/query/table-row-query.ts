@@ -187,10 +187,25 @@ export const getTableRowsSql = ({
         queryChains = queryChains.order(table.name, col)
       })
     }
-  } else {
+  } else if (sorts.length > 0) {
     sorts.forEach((x) => {
       queryChains = queryChains.order(x.table, x.column, x.ascending, x.nullsFirst)
     })
+
+    // Rows that tie on the sorted columns come back in a different order for each offset, so
+    // pages would repeat some rows and skip others without a unique tie-breaker. Large tables
+    // skip it, as it stops an index on a low-cardinality sort column from serving the limit
+    if (liveRowCount <= THRESHOLD_COUNT) {
+      const sortedColumns = new Set(
+        sorts.filter((x) => x.table === table.name).map((x) => x.column)
+      )
+      const primaryKeyColumns = (table as PGTable).primary_keys?.map((pk) => pk.name) ?? []
+      primaryKeyColumns
+        .filter((col) => !sortedColumns.has(col) && !sortExcludedColumns.includes(col))
+        .forEach((col) => {
+          queryChains = queryChains.order(table.name, col)
+        })
+    }
   }
 
   // getPagination is expecting to start from 0
