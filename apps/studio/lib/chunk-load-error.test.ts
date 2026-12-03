@@ -52,8 +52,6 @@ describe('isChunkLoadError', () => {
       new TypeError('Cross-origin script load denied by Cross-Origin Resource Sharing policy.'),
     ],
     ['Vite CSS preload', new Error('Unable to preload CSS for /dashboard/assets/a.css')],
-    ['webpack JS chunk', new Error('Loading chunk 1234 failed.\n(error: https://x/1234.js)')],
-    ['webpack CSS chunk', new Error('Loading CSS chunk 5678 failed.\n(/_next/a.css)')],
     ['ChunkLoadError name', Object.assign(new Error('something else'), { name: 'ChunkLoadError' })],
     ['plain object', { message: 'Importing a module script failed.' }],
   ])('detects %s', (_label, error) => {

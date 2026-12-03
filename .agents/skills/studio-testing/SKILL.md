@@ -109,7 +109,7 @@ Choose the appropriate environment and avoid unnecessary work in interactions.
   use `.test.tsx` rather than adding an environment directive.
 - `.platform.test.tsx` files run with `NEXT_PUBLIC_IS_PLATFORM=true`.
 
-DOM setup files (`tests/setup/dom.ts`, `tests/setup/radix.js`) no-op in node.
+The DOM setup file (`tests/setup/dom.ts`) no-ops in node.
 
 ### Never wait on real time
 
@@ -194,7 +194,7 @@ verification evidence without changing source or introducing mutations.
 | Component test examples | `apps/studio/tests/features/logs/LogsFilterPopover.test.tsx`, `apps/studio/tests/components/CopyButton.test.tsx`                                                                          |
 | Fake timers (polling)   | `apps/studio/components/layouts/ProjectLayout/RestoringState.test.tsx`                                                                                                                    |
 | Fake timers (debounce)  | `apps/studio/hooks/misc/__tests__/useTableEditorFiltersSort.navigation.test.tsx`                                                                                                          |
-| Scoped listbox queries  | `apps/studio/tests/pages/new/[slug].test.tsx`, `apps/studio/components/interfaces/Account/AccessTokens/Scoped/Form/ResourceAccessStep.test.tsx`                                           |
+| Scoped listbox queries  | `apps/studio/tests/routes/new/$slug.test.tsx`, `apps/studio/components/interfaces/Account/AccessTokens/Scoped/Form/ResourceAccessStep.test.tsx`                                           |
 | E2E test example        | `e2e/studio/features/filter-bar.spec.ts`                                                                                                                                                  |
 | E2E helpers pattern     | `e2e/studio/utils/filter-bar-helpers.ts`                                                                                                                                                  |
 | Custom render           | `apps/studio/tests/lib/custom-render.tsx`                                                                                                                                                 |

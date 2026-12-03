@@ -58,6 +58,7 @@ const STRIPE_NETWORK_URL = 'https://*.stripe.network'
 const CLOUDFLARE_URL = 'https://www.cloudflare.com'
 const VERCEL_URL = 'https://vercel.com'
 const VERCEL_INSIGHTS_URL = 'https://*.vercel-insights.com'
+const METRICS_URL = 'https://misc-functions.vercel.app'
 const GITHUB_URL = 'https://github.com'
 const GITHUB_API_URL = 'https://api.github.com'
 const GITHUB_USER_CONTENT_URL = 'https://raw.githubusercontent.com'
@@ -120,10 +121,8 @@ export function getCSP() {
     STAPE_URL,
     ...(isDevOrStaging ? [POSTHOG_URL] : []),
   ]
-  // The TanStack build renders remote images as plain <img> tags (no image
-  // optimizer proxy), so every remote image origin must be listed here
-  // explicitly — unlike the Next.js build, where the optimizer serves them
-  // from same-origin /_next/image URLs covered by 'self'.
+  // Remote images are rendered as plain <img> tags (no image optimizer proxy),
+  // so every remote image origin must be listed here explicitly.
   const IMG_SRC_URLS = [
     SUPABASE_URL,
     SUPABASE_COM_URL,
@@ -212,6 +211,7 @@ export function getCSP() {
       : []),
     PUSHER_URL_WS,
     SENTRY_URL,
+    METRICS_URL,
   ].join(' ')
 
   const cspDirectives = [
