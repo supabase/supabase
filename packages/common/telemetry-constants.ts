@@ -3489,24 +3489,6 @@ export interface HomeCustomReportBlockRemovedEvent {
 }
 
 /**
- * User copied a credential from the "Copy" popover next to the project URL on the project homepage.
- *
- * @group Events
- * @source studio
- * @page /project/{ref}
- */
-export interface HomeProjectCredentialCopiedEvent {
-  action: 'home_project_credential_copied'
-  properties: {
-    /**
-     * The kind of credential copied. The copied value itself is never sent.
-     */
-    credentialType: 'project_url' | 'publishable_key' | 'direct_connection_string' | 'cli_setup'
-  }
-  groups: TelemetryGroups
-}
-
-/**
  * User clicked the "Refresh" button of the custom report on the project homepage.
  *
  * @group Events
@@ -3538,7 +3520,7 @@ export interface HomeNotebookActionClickedEvent {
 }
 
 /**
- * Connect section was shown to the user on the project homepage.
+ * Get started section (agent prompt) was shown to the user on the project homepage.
  *
  * @group Events
  * @source studio
@@ -3550,19 +3532,37 @@ export interface HomeConnectSectionExposedEvent {
 }
 
 /**
- * User clicked a connect action tile in the Connect section on the project homepage.
+ * User copied the agent setup prompt from the Get started section on the project homepage.
  *
  * @group Events
  * @source studio
  * @page /project/{ref}
  */
-export interface HomeConnectActionClickedEvent {
-  action: 'home_connect_action_clicked'
+export interface HomeAgentPromptCopiedEvent {
+  action: 'home_agent_prompt_copied'
+  groups: TelemetryGroups
+}
+
+/**
+ * User copied a connection value from the row under the project title on the project homepage.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}
+ */
+export interface HomeConnectionValueCopiedEvent {
+  action: 'home_connection_value_copied'
   properties: {
     /**
-     * The connect action/tile that was clicked
+     * Which value was copied
      */
-    mode: 'framework' | 'direct' | 'orm' | 'mcp' | 'server' | 'warehouse' | 'api_keys'
+    valueType:
+      | 'project_url'
+      | 'publishable_key'
+      | 'session_pooler'
+      | 'direct'
+      | 'transaction_pooler'
+      | 'dedicated_pooler'
   }
   groups: TelemetryGroups
 }
@@ -5986,7 +5986,8 @@ export type TelemetryEvent =
   | BranchSelectorCreateClickedEvent
   | BranchSelectorManageClickedEvent
   | HomeConnectSectionExposedEvent
-  | HomeConnectActionClickedEvent
+  | HomeAgentPromptCopiedEvent
+  | HomeConnectionValueCopiedEvent
   | ConnectSheetOpenedEvent
   | HomeSectionRowsUpdatedEvent
   | HomeActivityStatClickedEvent
@@ -5994,7 +5995,6 @@ export type TelemetryEvent =
   | HomeProjectUsageChartClickedEvent
   | HomeCustomReportBlockAddedEvent
   | HomeCustomReportBlockRemovedEvent
-  | HomeProjectCredentialCopiedEvent
   | HomeCustomReportRefreshClickedEvent
   | HomeNotebookActionClickedEvent
   | DocumentViewButtonClickedEvent
