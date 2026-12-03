@@ -136,7 +136,7 @@ export function compareFailures(
   const stillOpen: OpenFailure[] = []
   const fixed: OpenFailure[] = []
   for (const failure of previous) {
-    const carried = unchecked.has(checkKey(failure))
+    const carried = checkKeys(failure).some((key) => unchecked.has(key))
     if (currentKeys.has(failure.key) || carried) stillOpen.push(failure)
     else fixed.push(failure)
   }
@@ -145,9 +145,14 @@ export function compareFailures(
   return { added, stillOpen, fixed }
 }
 
-// The name a run uses when it can't check a failure: the page for the scan, the test otherwise
-function checkKey(failure: Failure): string {
-  return failure.page ?? failure.key
+const STEP_SEPARATOR = ' › '
+
+// The names a run uses when it can't check a failure: the page for the scan, the test otherwise.
+// A step is also unchecked when its whole job is, since a skipped job can list no steps.
+function checkKeys(failure: Failure): string[] {
+  if (failure.page) return [failure.page]
+  const [job] = failure.key.split(STEP_SEPARATOR)
+  return job === failure.key ? [failure.key] : [failure.key, job]
 }
 
 export function nextLastChecked(
@@ -162,8 +167,8 @@ export function nextLastChecked(
 
 // The last run that checked this failure and didn't find it, or null when no run has checked it
 export function baselineFor(failure: Failure, state: FailureState): RunRef | null {
-  const key = checkKey(failure)
-  return key in state.lastChecked ? state.lastChecked[key] : state.lastRun
+  const key = checkKeys(failure).find((key) => key in state.lastChecked)
+  return key === undefined ? state.lastRun : state.lastChecked[key]
 }
 
 // total is the size of the range when only its newest commits were fetched
@@ -272,12 +277,12 @@ export function failuresFromJobs(jobs: ActionsJob[]): RunFailures {
   for (const job of jobs) {
     if (notRun(job.conclusion)) unchecked.push(job.name)
     for (const step of job.steps ?? []) {
-      if (notRun(step.conclusion)) unchecked.push(`${job.name} › ${step.name}`)
+      if (notRun(step.conclusion)) unchecked.push(`${job.name}${STEP_SEPARATOR}${step.name}`)
     }
     if (job.conclusion !== 'failure') continue
     const steps = (job.steps ?? []).filter((step) => step.conclusion === 'failure')
     if (steps.length === 0) failures.push({ key: job.name })
-    for (const step of steps) failures.push({ key: `${job.name} › ${step.name}` })
+    for (const step of steps) failures.push({ key: `${job.name}${STEP_SEPARATOR}${step.name}` })
   }
   return { failures, unchecked }
 }

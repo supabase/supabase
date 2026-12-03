@@ -198,6 +198,26 @@ test('lists steps and jobs that never ran as unchecked', () => {
   assert.deepEqual(result.unchecked, ['update › Refresh Management API docs', 'publish'])
 })
 
+test('keeps a step failure open when its whole job was skipped', () => {
+  const step = open('publish › Upload')
+  const result = compareFailures([step], { failures: [], unchecked: ['publish'] })
+  assert.deepEqual(result.stillOpen, [step])
+  assert.deepEqual(result.fixed, [])
+})
+
+test('measures a step failure from the last run that ran its job', () => {
+  const ran = runRef(1)
+  const skippedJob = runRef(2)
+  const state: FailureState = {
+    version: 1,
+    lastRun: skippedJob,
+    open: [],
+    lastChecked: nextLastChecked({}, ['publish'], ran),
+  }
+  assert.equal(baselineFor({ key: 'publish › Upload' }, state), ran)
+  assert.equal(baselineFor({ key: 'build › Upload' }, state), skippedJob)
+})
+
 test('counts a smoke run where no test passed and some timed out as one failure', () => {
   const result = failuresFromVitest({
     testResults: [

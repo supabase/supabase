@@ -128,12 +128,13 @@ async function currentFailures(run: WorkflowRun, resultsDir: string): Promise<Ru
   const results = RESULTS_WORKFLOWS[run.path]
   if (results) return results.parse(readJson(join(resultsDir, results.file)))
 
-  if (run.conclusion === 'success') return { failures: [], unchecked: [] }
+  // Read jobs on a passing run too, so a step its condition skipped keeps its earlier result
   const { jobs } = await github<{ jobs: ActionsJob[] }>(
     `/repos/${repo}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`
   )
   const fromJobs = failuresFromJobs(jobs)
-  return fromJobs.failures.length > 0 ? fromJobs : { failures: [{ key: 'run' }], unchecked: [] }
+  if (run.conclusion === 'success' || fromJobs.failures.length > 0) return fromJobs
+  return { failures: [{ key: 'run' }], unchecked: fromJobs.unchecked }
 }
 
 // With no saved list, a previous run that passed still says nothing was open

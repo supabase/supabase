@@ -251,15 +251,15 @@ of the following workflows when they run on `master`:
 For the workflows without their own results, each failed job or step is one
 failure.
 
-| When                                                                  | The alert                                                            |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| A failure is added                                                    | Posts it with the commit that introduced it, or the possible commits |
-| A failure is fixed                                                    | Posts the fix                                                        |
-| The list doesn't change                                               | Posts nothing                                                        |
-| A page or test times out, a page doesn't render, or a step is skipped | Keeps its earlier result                                             |
-| A page returns an error status, such as 404                           | Counts a failure for that page                                       |
-| No smoke test passes and some time out                                | Counts one failure for the run                                       |
-| A run fails before it reports results                                 | Posts that the run failed, and keeps the list as it was              |
+| When                                                                         | The alert                                                                 |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| A failure is added                                                           | Posts it with the commit that introduced it, or the possible commits      |
+| A failure is fixed                                                           | Posts the fix                                                             |
+| The list doesn't change                                                      | Posts nothing                                                             |
+| A page or test times out, a page doesn't render, or a job or step is skipped | Keeps its earlier result                                                  |
+| A page returns an error status, such as 404                                  | Counts a failure for that page, and keeps the page's earlier scan results |
+| No smoke test passes and some time out                                       | Counts one failure for the run                                            |
+| A run fails before it reports results                                        | Posts that the run failed, and keeps the list as it was                   |
 
 For the scan, a new failure names the deployed commit that touched the page or a
 partial it includes. When no single commit did, the alert lists the possible
