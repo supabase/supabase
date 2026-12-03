@@ -1,10 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { IS_PLATFORM } from 'common'
 
-import { HighAvailabilityDisabledEmptyState } from '@/components/ui/HighAvailability/HighAvailabilityDisabledEmptyState'
+import { UnsupportedCapabilityEmptyState } from '@/components/ui/ProjectCapability/UnsupportedCapabilityEmptyState'
 import { DisplayApiSettings } from '@/components/ui/ProjectSettings/DisplayApiSettings'
 import { ToggleLegacyApiKeysPanel } from '@/components/ui/ProjectSettings/ToggleLegacyApiKeys'
-import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
+import { useProjectCapability } from '@/hooks/misc/useProjectType'
 
 export const Route = createFileRoute('/project/$ref/settings/api-keys/legacy')({
   component: ApiKeysLegacyPage,
@@ -12,14 +12,14 @@ export const Route = createFileRoute('/project/$ref/settings/api-keys/legacy')({
 })
 
 function ApiKeysLegacyPage() {
-  const { isHighAvailability } = useHighAvailability()
+  const { isSupported: hasLegacyApiKeys } = useProjectCapability('legacyApiKeys')
 
-  if (isHighAvailability) {
+  if (!hasLegacyApiKeys) {
     return (
-      <HighAvailabilityDisabledEmptyState
+      <UnsupportedCapabilityEmptyState
+        capability="legacyApiKeys"
+        feature="Legacy API keys"
         className="max-w-full"
-        title="Legacy API keys are unavailable on High Availability projects"
-        description="High Availability projects only support publishable and secret API keys."
       />
     )
   }

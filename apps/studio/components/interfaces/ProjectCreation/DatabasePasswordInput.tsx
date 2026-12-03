@@ -13,7 +13,7 @@ interface DatabasePasswordInputProps {
   form: UseFormReturn<CreateProjectForm>
 }
 
-const updatePasswordStrength = async (form: UseFormReturn<CreateProjectForm>, value: string) => {
+export const updatePasswordStrength = async (form: UseFormReturn<CreateProjectForm>, value: string) => {
   try {
     const { warning, message, strength } = await passwordStrength(value)
     form.setValue('dbPassStrength', strength, { shouldValidate: false, shouldDirty: false })

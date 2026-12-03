@@ -22,8 +22,8 @@ vi.mock('common', async () => {
   return { ...actual, useIsLoggedIn: () => true, useParams: () => ({ ref: 'default' }) }
 })
 
-vi.mock('@/hooks/misc/useHighAvailability', () => ({
-  useHighAvailability: () => ({ isHighAvailability: false, isPending: false }),
+vi.mock('@/hooks/misc/useProjectType', () => ({
+  useProjectCapability: () => ({ isSupported: true, isPending: false }),
 }))
 
 const API_KEYS: ApiKeyResponse[] = [

@@ -4,12 +4,33 @@ import { ArrowUpRightIcon } from 'lucide-react'
 import { useIsPlatformWebhooksEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { getInfrastructurePath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM, PROJECT_STATUS } from '@/lib/constants'
+import { isCapabilityHidden, type ProjectCapability } from '@/lib/project-types/project-types'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
+const SETTINGS_KEY_CAPABILITIES: Partial<Record<string, ProjectCapability>> = {
+  infrastructure: 'infrastructure',
+  addons: 'addons',
+  'log-drains': 'logDrains',
+}
+
 export const useGenerateSettingsMenu = () => {
+  const { projectType } = useSelectedProjectType()
+  const menu = useGenerateSettingsMenuForAllTypes()
+
+  return menu.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => {
+      const capability = SETTINGS_KEY_CAPABILITIES[item.key]
+      return capability === undefined || !isCapabilityHidden(projectType.id, capability)
+    }),
+  }))
+}
+
+const useGenerateSettingsMenuForAllTypes = () => {
   const { ref } = useParams()
   const { data: project, isPending } = useSelectedProjectQuery()
   const { data: organization } = useSelectedOrganizationQuery()

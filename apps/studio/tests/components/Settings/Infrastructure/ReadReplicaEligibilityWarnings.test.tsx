@@ -33,7 +33,7 @@ const eligibility = (delta: Record<string, unknown>) => ({
   isWalgNotEnabled: false,
   isProWithSpendCapEnabled: false,
   isReachedMaxReplicas: false,
-  isHighAvailability: false,
+  readReplicasUnsupported: undefined,
   isCollationLineageCrossed: false,
   maxNumberOfReplicas: READ_REPLICAS_MAX_COUNT,
   ...delta,

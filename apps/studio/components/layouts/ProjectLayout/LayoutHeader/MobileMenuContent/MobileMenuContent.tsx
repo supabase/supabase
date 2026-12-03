@@ -14,6 +14,7 @@ import { ICON_SIZE, ICON_STROKE_WIDTH } from '@/components/interfaces/Sidebar'
 import {
   generateProductRoutes,
   generateSettingsRoutes,
+  useApplyProjectTypeToRoutes,
   useGenerateOtherRoutes,
   useGenerateToolRoutes,
 } from '@/components/layouts/Navigation/NavigationBar/NavigationBar.utils'
@@ -66,8 +67,9 @@ export function MobileMenuContent({
   const authOverviewPageEnabled = useFlag('authOverviewPage')
   const computeEnabled = useFlag('compute')
 
+  const applyProjectType = useApplyProjectTypeToRoutes()
   const toolRoutes = useGenerateToolRoutes()
-  const productRoutes = useMemo(
+  const allProductRoutes = useMemo(
     () =>
       generateProductRoutes(ref, project, {
         auth: authEnabled,
@@ -88,6 +90,7 @@ export function MobileMenuContent({
       computeEnabled,
     ]
   )
+  const productRoutes = applyProjectType(allProductRoutes)
   const otherRoutes = useGenerateOtherRoutes()
   const settingsRoutes = useMemo(() => generateSettingsRoutes(ref), [ref])
 

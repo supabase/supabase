@@ -23,9 +23,17 @@ import { useProjectIssues } from '@/data/issues/useProjectIssues'
 import { EditorIndexPageLink } from '@/data/prefetchers/project.$ref.editor'
 import type { Project } from '@/data/projects/project-detail-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM, PROJECT_STATUS } from '@/lib/constants'
 import { PRODUCT_NAME } from '@/lib/constants/compute'
+import {
+  getGraduationGains,
+  isCapabilityHidden,
+  PROJECT_TYPES,
+  type ProjectCapability,
+  type ProjectTypeId,
+} from '@/lib/project-types/project-types'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 interface RouteContext {
@@ -296,15 +304,18 @@ export const useGenerateOtherRoutes = (): Route[] => {
   const reportsEnabled = useIsFeatureEnabled('reports:all')
   const logsEnabled = useIsFeatureEnabled('logs:all')
   const { issues } = useProjectIssues({ projectRef: ref, enabled: isIssuesInboxEnabled })
+  const applyProjectType = useApplyProjectTypeToRoutes()
 
-  return generateOtherRoutes(ref, project, {
+  return applyProjectType(
+    generateOtherRoutes(ref, project, {
     issuesInbox: isIssuesInboxEnabled,
     hasIssues: issues.length > 0,
     isHealthAdvisorEnabled,
     unifiedLogs: unifiedLogsEnabled,
-    showReports: reportsEnabled,
-    showLogs: logsEnabled,
-  })
+      showReports: reportsEnabled,
+      showLogs: logsEnabled,
+    })
+  )
 }
 
 export const generateSettingsRoutes = (ref?: string): Route[] => {
@@ -318,4 +329,38 @@ export const generateSettingsRoutes = (ref?: string): Route[] => {
       shortcutId: SHORTCUT_IDS.NAV_SETTINGS,
     },
   ]
+}
+
+/** Rail entries that belong to a capability, keyed by route key */
+const ROUTE_KEY_CAPABILITIES: Partial<Record<string, ProjectCapability>> = {
+  functions: 'edgeFunctions',
+  realtime: 'realtime',
+  compute: 'compute',
+  observability: 'observability',
+}
+
+/**
+ * Drops rail entries the project type hides. Right after a project graduates, the
+ * entries it gained are marked new, so the rail visibly expands rather than silently changing.
+ */
+export function applyProjectTypeToRoutes(
+  routes: Route[],
+  typeId: ProjectTypeId,
+  justGraduatedFrom?: ProjectTypeId
+): Route[] {
+  const gained = justGraduatedFrom ? getGraduationGains(justGraduatedFrom) : []
+  return routes.flatMap((route) => {
+    const capability = ROUTE_KEY_CAPABILITIES[route.key]
+    if (capability === undefined) return [route]
+    if (isCapabilityHidden(typeId, capability)) return []
+    return [gained.includes(capability) ? { ...route, isNew: true } : route]
+  })
+}
+
+export function useApplyProjectTypeToRoutes() {
+  const { projectType, hasJustGraduated } = useSelectedProjectType()
+  const graduatedFrom = hasJustGraduated
+    ? Object.values(PROJECT_TYPES).find((type) => type.graduatesTo === projectType.id)?.id
+    : undefined
+  return (routes: Route[]) => applyProjectTypeToRoutes(routes, projectType.id, graduatedFrom)
 }

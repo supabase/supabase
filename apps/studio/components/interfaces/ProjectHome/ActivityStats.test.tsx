@@ -4,13 +4,13 @@ import { describe, expect, it } from 'vitest'
 import { BranchStatValue } from './ActivityStats'
 
 describe('BranchStatValue', () => {
-  it('shows branches as unavailable for HA projects without cached branch data', () => {
+  it('shows branches as unavailable for project types without branching, even before branch data loads', () => {
     render(
       <BranchStatValue
         currentBranch={undefined}
         isDefaultProject
         isError={false}
-        isHighAvailability
+        isUnavailable
         isLoading
         latestNonDefaultBranch={undefined}
       />

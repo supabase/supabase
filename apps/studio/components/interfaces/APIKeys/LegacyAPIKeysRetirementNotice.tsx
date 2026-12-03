@@ -4,14 +4,14 @@ import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
 import { DocsButton } from '@/components/ui/DocsButton'
-import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
+import { useProjectCapability } from '@/hooks/misc/useProjectType'
 import { DOCS_URL } from '@/lib/constants'
 
 export const LegacyAPIKeysRetirementNotice = () => {
   const { ref: projectRef } = useParams()
-  const { isHighAvailability } = useHighAvailability()
+  const { isSupported: hasLegacyApiKeys } = useProjectCapability('legacyApiKeys')
 
-  if (isHighAvailability) return null
+  if (!hasLegacyApiKeys) return null
 
   return (
     <Admonition

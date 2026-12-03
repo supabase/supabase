@@ -19,7 +19,7 @@ import {
 import { Markdown } from '@/components/interfaces/Markdown'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { useSupavisorConfigurationQuery } from '@/data/database/supavisor-configuration-query'
-import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
+import { useProjectCapability } from '@/hooks/misc/useProjectType'
 import { DOCS_URL } from '@/lib/constants'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import { useDatabaseSettingsStateSnapshot } from '@/state/database-settings'
@@ -28,11 +28,12 @@ export const PoolingModesModal = () => {
   const { ref: projectRef } = useParams()
   const snap = useDatabaseSettingsStateSnapshot()
   const state = useDatabaseSelectorStateSnapshot()
-  const { isHighAvailability, isPending: isHighAvailabilityPending } = useHighAvailability()
+  const { isSupported: isPoolingSupported, isPending: isProjectPending } =
+    useProjectCapability('connectionPooling')
 
   const { data } = useSupavisorConfigurationQuery(
     { projectRef: projectRef },
-    { enabled: !isHighAvailability && !isHighAvailabilityPending }
+    { enabled: isPoolingSupported && !isProjectPending }
   )
   const primaryConfig = data?.find((x) => x.identifier === state.selectedDatabaseId)
 
@@ -41,7 +42,7 @@ export const PoolingModesModal = () => {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
-  if (isHighAvailability) return null
+  if (!isPoolingSupported) return null
 
   return (
     <Dialog open={snap.showPoolingModeHelper} onOpenChange={snap.setShowPoolingModeHelper}>

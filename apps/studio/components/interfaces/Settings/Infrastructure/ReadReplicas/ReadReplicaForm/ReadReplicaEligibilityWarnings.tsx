@@ -57,7 +57,7 @@ export const ReadReplicaEligibilityWarnings = ({
     isBelowSmallCompute,
     isWalgNotEnabled,
     isProWithSpendCapEnabled,
-    isHighAvailability,
+    readReplicasUnsupported,
     isReachedMaxReplicas,
     isCollationLineageCrossed,
     maxNumberOfReplicas,
@@ -125,16 +125,11 @@ export const ReadReplicaEligibilityWarnings = ({
     })
   }
 
-  if (isHighAvailability) {
+  if (readReplicasUnsupported !== undefined) {
     blockers.push({
-      key: 'high-availability',
-      title: 'Read replicas are unavailable for High Availability projects',
-      body: (
-        <p>
-          We're working to bring this feature to High Availability projects. Contact support if this
-          is blocking your work.
-        </p>
-      ),
+      key: 'unsupported-project-type',
+      title: `Read replicas are unavailable for ${readReplicasUnsupported.typeLabel} projects`,
+      body: <p>{readReplicasUnsupported.reason}</p>,
     })
   }
 

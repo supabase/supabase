@@ -1,11 +1,11 @@
-import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
+import { useProjectCapability } from '@/hooks/misc/useProjectType'
 import { DOCS_URL } from '@/lib/constants'
 
 export const ObservabilityLink = () => {
-  const { isHighAvailability } = useHighAvailability()
+  const { isSupported: isObservabilitySupported } = useProjectCapability('observability')
 
-  // The Metrics API is not available for High Availability (Multigres) projects
-  if (isHighAvailability) return null
+  // The Metrics API is only available to project types with observability
+  if (!isObservabilitySupported) return null
 
   return (
     <div className="flex items-center justify-center gap-1.5 text-sm">

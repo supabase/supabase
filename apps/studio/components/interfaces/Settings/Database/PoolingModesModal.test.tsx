@@ -7,12 +7,12 @@ import { customRender } from '@/tests/lib/custom-render'
 const {
   mockUseDatabaseSelectorStateSnapshot,
   mockUseDatabaseSettingsStateSnapshot,
-  mockUseHighAvailability,
+  mockUseProjectCapability,
   mockUseSupavisorConfigurationQuery,
 } = vi.hoisted(() => ({
   mockUseDatabaseSelectorStateSnapshot: vi.fn(),
   mockUseDatabaseSettingsStateSnapshot: vi.fn(),
-  mockUseHighAvailability: vi.fn(),
+  mockUseProjectCapability: vi.fn(),
   mockUseSupavisorConfigurationQuery: vi.fn(),
 }))
 
@@ -21,8 +21,8 @@ vi.mock('common', async (importOriginal) => ({
   useParams: () => ({ ref: 'ha-project' }),
 }))
 
-vi.mock('@/hooks/misc/useHighAvailability', () => ({
-  useHighAvailability: mockUseHighAvailability,
+vi.mock('@/hooks/misc/useProjectType', () => ({
+  useProjectCapability: mockUseProjectCapability,
 }))
 
 vi.mock('@/data/database/supavisor-configuration-query', () => ({
@@ -54,8 +54,12 @@ describe('PoolingModesModal', () => {
     mockUseSupavisorConfigurationQuery.mockReturnValue({ data: undefined })
   })
 
-  it('renders nothing and skips the supavisor query for High Availability projects', () => {
-    mockUseHighAvailability.mockReturnValue({ isHighAvailability: true, isPending: false })
+  it('renders nothing and skips the supavisor query for project types without pooling settings', () => {
+    mockUseProjectCapability.mockReturnValue({
+      isSupported: false,
+      reason: 'Pooling is managed for you',
+      isPending: false,
+    })
 
     const { container } = customRender(<PoolingModesModal />)
 
@@ -63,16 +67,16 @@ describe('PoolingModesModal', () => {
     expectEveryQueryCall(mockUseSupavisorConfigurationQuery, false)
   })
 
-  it('does not fetch supavisor config while the high availability state is pending', () => {
-    mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: true })
+  it('does not fetch supavisor config while the project type is still loading', () => {
+    mockUseProjectCapability.mockReturnValue({ isSupported: true, isPending: true })
 
     customRender(<PoolingModesModal />)
 
     expectEveryQueryCall(mockUseSupavisorConfigurationQuery, false)
   })
 
-  it('renders the modal and fetches supavisor config for non high availability projects', () => {
-    mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
+  it('renders the modal and fetches supavisor config for projects with pooling settings', () => {
+    mockUseProjectCapability.mockReturnValue({ isSupported: true, isPending: false })
 
     customRender(<PoolingModesModal />)
 

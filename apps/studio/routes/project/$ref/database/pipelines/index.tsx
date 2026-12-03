@@ -17,9 +17,11 @@ import { Destinations } from '@/components/interfaces/Database/Replication/Desti
 import { ReplicationDiagram } from '@/components/interfaces/Database/Replication/ReplicationDiagram'
 import { InstanceConfiguration } from '@/components/interfaces/Settings/Infrastructure/InfrastructureConfiguration/InstanceConfiguration'
 import { DocsButton } from '@/components/ui/DocsButton'
+import { UnsupportedCapabilityEmptyState } from '@/components/ui/ProjectCapability/UnsupportedCapabilityEmptyState'
 import { UnknownInterface } from '@/components/ui/UnknownInterface'
 import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useProjectCapability } from '@/hooks/misc/useProjectType'
 import { DOCS_URL } from '@/lib/constants'
 
 export const Route = createFileRoute('/project/$ref/database/pipelines/')({
@@ -28,14 +30,16 @@ export const Route = createFileRoute('/project/$ref/database/pipelines/')({
 
 function DatabasePipelinesPage() {
   const { ref: projectRef } = useParams()
-  const { isHighAvailability, isPending } = useHighAvailability()
+  const { isHighAvailability } = useHighAvailability()
+  const { isSupported: isPipelinesSupported, isPending } = useProjectCapability('pipelines')
   const showPipelines = useIsFeatureEnabled('database:replication')
 
   if (!showPipelines) {
     return <UnknownInterface urlBack={`/project/${projectRef}/database/schemas`} />
   }
 
-  if (isHighAvailability) {
+  // High Availability projects show their cluster topology in place of pipelines
+  if (!isPipelinesSupported && isHighAvailability) {
     return (
       <>
         <PageHeader size="large">
@@ -61,6 +65,18 @@ function DatabasePipelinesPage() {
           </PageSection>
         </PageContainer>
       </>
+    )
+  }
+
+  if (!isPipelinesSupported) {
+    return (
+      <PageContainer size="large">
+        <PageSection>
+          <PageSectionContent>
+            <UnsupportedCapabilityEmptyState capability="pipelines" feature="Pipelines" />
+          </PageSectionContent>
+        </PageSection>
+      </PageContainer>
     )
   }
 

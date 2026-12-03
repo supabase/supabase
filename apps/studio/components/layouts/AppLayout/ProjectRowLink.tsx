@@ -1,8 +1,10 @@
 import { CheckIcon } from 'lucide-react'
 import { Badge, cn } from 'ui'
 
+import { ProjectTypeBadge } from '@/components/interfaces/ProjectType/ProjectTypeBadge'
 import PartnerIcon from '@/components/ui/PartnerIcon'
 import { getManagedByFromOrganizationPartner } from '@/data/organizations/managed-by-utils'
+import { useProjectTypeResolver } from '@/hooks/misc/useProjectType'
 
 export interface ProjectRowLinkProps {
   project: {
@@ -18,6 +20,7 @@ export function ProjectRowLink({ project, selectedRef }: ProjectRowLinkProps) {
   const isSelected = project.ref === selectedRef
   const isPaused = project.status === 'INACTIVE'
   const managedBy = getManagedByFromOrganizationPartner(undefined, project.integration_source)
+  const { getProjectType } = useProjectTypeResolver()
 
   return (
     <div className="w-full flex items-center justify-between p-0.5 md:p-0 text-sm md:text-xs">
@@ -28,6 +31,7 @@ export function ProjectRowLink({ project, selectedRef }: ProjectRowLinkProps) {
         )}
       >
         <span className="truncate">{project.name}</span>
+        <ProjectTypeBadge typeId={getProjectType(project).id} />
         {isPaused && <Badge className="ml-2">Paused</Badge>}
         <PartnerIcon organization={{ managed_by: managedBy }} />
       </span>

@@ -18,12 +18,9 @@ import { useSetProjectStatus } from '@/data/projects/project-detail-query'
 import { useProjectPauseMutation } from '@/data/projects/project-pause-mutation'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { useProjectCapability, useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
-import {
-  useIsHighAvailability,
-  useIsProjectActive,
-  useSelectedProjectQuery,
-} from '@/hooks/misc/useSelectedProject'
+import { useIsProjectActive, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
 
@@ -35,7 +32,8 @@ export const PauseProjectButton = () => {
   const { setProjectStatus } = useSetProjectStatus()
 
   const isProjectActive = useIsProjectActive()
-  const isHighAvailability = useIsHighAvailability()
+  const { isSupported: isPauseSupported } = useProjectCapability('pause')
+  const { projectType } = useSelectedProjectType()
   const isProjectUnhealthy = project?.status === PROJECT_STATUS.ACTIVE_UNHEALTHY
   const [isModalOpen, setIsModalOpen] = useState(false)
 
@@ -73,13 +71,13 @@ export const PauseProjectButton = () => {
     isPaused ||
     !canPauseProject ||
     !isProjectActive ||
-    isHighAvailability
+    !isPauseSupported
 
   function getTooltipText() {
     if (isPaused) {
       return `Your ${entityLabel} is already paused`
-    } else if (isHighAvailability) {
-      return 'Pausing is unavailable on High Availability projects'
+    } else if (!isPauseSupported) {
+      return `Pausing is unavailable on ${projectType.label} projects`
     } else if (!canPauseProject) {
       return `You need additional permissions to pause this ${entityLabel}`
     } else if (isProjectUnhealthy) {

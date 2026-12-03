@@ -43,6 +43,8 @@ import { UnhealthyState } from './UnhealthyState'
 import { UpgradingState } from './UpgradingState'
 import { CreateBranchModal } from '@/components/interfaces/BranchManagement/CreateBranchModal'
 import { ProjectAPIDocs } from '@/components/interfaces/ProjectAPIDocs/ProjectAPIDocs'
+import { UnsupportedRouteState } from '@/components/interfaces/ProjectType/UnsupportedRouteState'
+import { UpgradeProjectDialog } from '@/components/interfaces/ProjectType/UpgradeProjectDialog'
 import { isEligibleForFreeMicroUpgrade } from '@/components/interfaces/Support/FreeMicroUpgradeSuggestion.utils'
 import { BannerExplorer } from '@/components/ui/BannerStack/Banners/BannerExplorer'
 import { BannerFreeMicroUpgrade } from '@/components/ui/BannerStack/Banners/BannerFreeMicroUpgrade'
@@ -53,6 +55,7 @@ import PartnerIcon from '@/components/ui/PartnerIcon'
 import { ResourceExhaustionWarningBanner } from '@/components/ui/ResourceExhaustionWarningBanner/ResourceExhaustionWarningBanner'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
+import { useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -60,6 +63,7 @@ import { withAuth } from '@/hooks/misc/withAuth'
 import { PROJECT_STATUS } from '@/lib/constants'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { buildStudioPageTitle } from '@/lib/page-title'
+import { getRouteCapability, isCapabilityHidden } from '@/lib/project-types/project-types'
 import { useAppStateSnapshot } from '@/state/app-state'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 
@@ -402,6 +406,7 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
         </div>
         <CreateBranchModal />
         <ProjectAPIDocs />
+        <UpgradeProjectDialog />
       </>
     )
   }
@@ -456,7 +461,10 @@ interface ContentWrapperProps {
  */
 const ContentWrapper = ({ children }: ContentWrapperProps) => {
   const navigate = useNavigate()
+  const pathname = useLocation({ select: (location) => location.pathname })
   const routePattern = useRoutePattern()
+  const { projectType } = useSelectedProjectType()
+  const routeCapability = getRouteCapability(pathname)
   const { ref } = useParams()
   const state = useDatabaseSelectorStateSnapshot()
   const { data: selectedProject } = useSelectedProjectQuery()
@@ -541,6 +549,10 @@ const ContentWrapper = ({ children }: ContentWrapperProps) => {
 
   if (shouldShowBuildingState) {
     return <BuildingState />
+  }
+
+  if (routeCapability !== undefined && isCapabilityHidden(projectType.id, routeCapability)) {
+    return <UnsupportedRouteState capability={routeCapability} />
   }
 
   return <Fragment key={selectedProject?.ref}>{children}</Fragment>

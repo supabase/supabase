@@ -4,8 +4,10 @@ import { IS_PLATFORM } from 'common'
 import { BannedIPKeys } from './keys'
 import { handleError, post, unguarded } from '@/data/fetchers'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
+import { useProjectTypeResolver } from '@/hooks/misc/useProjectType'
 import { PROVIDERS } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
+import { isCapabilitySupported } from '@/lib/project-types/project-types'
 import type { UseCustomQueryOptions } from '@/types'
 
 type BannedIPVariables = { projectRef?: string }
@@ -34,8 +36,11 @@ export const useBannedIPsQuery = <TData = IPData>(
     { ref: projectRef },
     { enabled: enabled && IS_PLATFORM }
   )
+  const { getProjectType } = useProjectTypeResolver()
   const isSupported =
-    !!project && !project.high_availability && project.cloud_provider !== PROVIDERS.AWS_K8S.id
+    !!project &&
+    isCapabilitySupported(getProjectType(project).id, 'networkBans') &&
+    project.cloud_provider !== PROVIDERS.AWS_K8S.id
 
   return useQuery<IPData, IPError, TData>({
     queryKey: BannedIPKeys.list(projectRef),

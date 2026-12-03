@@ -17,16 +17,13 @@ import { BackupsList } from '@/components/interfaces/Database/Backups/BackupsLis
 import DatabaseBackupsNav from '@/components/interfaces/Database/Backups/DatabaseBackupsNav'
 import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
-import { HighAvailabilityDisabledEmptyState } from '@/components/ui/HighAvailability/HighAvailabilityDisabledEmptyState'
 import InformationBox from '@/components/ui/InformationBox'
 import { NoPermission } from '@/components/ui/NoPermission'
+import { UnsupportedCapabilityEmptyState } from '@/components/ui/ProjectCapability/UnsupportedCapabilityEmptyState'
 import { useBackupsQuery } from '@/data/database/backups-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
-import {
-  useIsHighAvailability,
-  useIsOrioleDbInAws,
-  useOrioleDbReleaseStage,
-} from '@/hooks/misc/useSelectedProject'
+import { useProjectCapability } from '@/hooks/misc/useProjectType'
+import { useIsOrioleDbInAws, useOrioleDbReleaseStage } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 
 export const Route = createFileRoute('/project/$ref/database/backups/scheduled')({
@@ -71,7 +68,7 @@ const ScheduledBackups = () => {
     isSuccess,
   } = useBackupsQuery({ projectRef })
 
-  const isHighAvailability = useIsHighAvailability()
+  const { isSupported: isScheduledBackupsSupported } = useProjectCapability('scheduledBackups')
   const isOrioleDbInAws = useIsOrioleDbInAws()
   const orioleDbReleaseStage = useOrioleDbReleaseStage()
   const isPitrEnabled = backups?.pitr_enabled
@@ -91,12 +88,12 @@ const ScheduledBackups = () => {
     )
   }
 
-  if (isHighAvailability) {
+  if (!isScheduledBackupsSupported) {
     return (
-      <HighAvailabilityDisabledEmptyState
+      <UnsupportedCapabilityEmptyState
+        capability="scheduledBackups"
         icon={DatabaseBackupIcon}
-        title="Scheduled backups unavailable on High Availability projects"
-        description="We're working to bring scheduled backups to High Availability projects. Contact support if this is blocking your work."
+        feature="Scheduled backups"
         className="max-w-none mx-0"
       />
     )

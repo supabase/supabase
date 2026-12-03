@@ -6,6 +6,7 @@ import { useQueryStates } from 'nuqs'
 import { useMemo, useState } from 'react'
 import { Button, cn, CommandGroup, CommandItem } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
+import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
   PageHeader,
@@ -30,7 +31,6 @@ import { UsageBranchFilter } from './UsageBranchFilter'
 import { UsageFilterNotice } from './UsageFilterNotice'
 import { AlertError } from '@/components/ui/AlertError'
 import { DateRangePicker } from '@/components/ui/DateRangePicker'
-import { HighAvailabilityDisabledEmptyState } from '@/components/ui/HighAvailability/HighAvailabilityDisabledEmptyState'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { OrganizationProjectSelector } from '@/components/ui/OrganizationProjectSelector'
 import { useOrgDailyStatsQuery } from '@/data/analytics/org-daily-stats-query'
@@ -38,9 +38,10 @@ import { branchesQueryOptions } from '@/data/branches/branches-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
-import { resolveHighAvailability } from '@/hooks/misc/useHighAvailability'
+import { useProjectTypeResolver } from '@/hooks/misc/useProjectType'
 import { TIME_PERIODS_BILLING, TIME_PERIODS_REPORTS } from '@/lib/constants/metrics'
 import { useGrant } from '@/lib/grants'
+import { getCapability, isCapabilitySupported } from '@/lib/project-types/project-types'
 
 export const Usage = () => {
   const { slug } = useParams()
@@ -73,12 +74,19 @@ export const Usage = () => {
   const isErrorSelectedProject =
     isErrorRequestedProject || (!!parentProjectRef && isErrorParentProject)
   const selectedProjectError = requestedProjectError ?? parentProjectError
-  const isHighAvailability = resolveHighAvailability(selectedProject)
+  // The filtered project comes from the URL rather than the route, so resolve its type directly
+  const { getProjectType } = useProjectTypeResolver()
+  const selectedProjectType = getProjectType(selectedProject)
+  const usageCapability = getCapability(selectedProjectType.id, 'usageInsights')
+  const isUsageUnsupported = !usageCapability.isSupported
   const canLoadProjectUsage =
     !selectedProjectRef ||
-    (!isLoadingSelectedProject && !isErrorSelectedProject && !isHighAvailability)
+    (!isLoadingSelectedProject && !isErrorSelectedProject && !isUsageUnsupported)
 
-  const isBranchesQueryEnabled = !!selectedProject && !isHighAvailability
+  const isBranchesQueryEnabled =
+    !!selectedProject &&
+    !isUsageUnsupported &&
+    isCapabilitySupported(selectedProjectType.id, 'branching')
   const branchesGrant = useGrant('GET /v1/projects/{ref}/branches', {
     projectRef: selectedProjectRef ?? undefined,
   })
@@ -140,7 +148,7 @@ export const Usage = () => {
     isSuccess: isSuccessSubscription,
   } = useOrgSubscriptionQuery(
     { orgSlug: slug },
-    { enabled: canReadSubscriptions && !isHighAvailability }
+    { enabled: canReadSubscriptions && !isUsageUnsupported }
   )
 
   const billingCycleStart = useMemo(() => {
@@ -201,13 +209,14 @@ export const Usage = () => {
     { enabled: canLoadUsage }
   )
 
-  if (isHighAvailability) {
+  if (!usageCapability.isSupported) {
     return (
       <div className="flex flex-1 items-center justify-center p-6">
-        <HighAvailabilityDisabledEmptyState
+        <EmptyStatePresentational
           icon={ChartAreaIcon}
-          title="Usage unavailable on High Availability projects"
-          description="Usage insights for High Availability projects are coming soon."
+          title={`Usage unavailable on ${selectedProjectType.label} projects`}
+          description={usageCapability.reason}
+          className="w-full max-w-md mx-auto"
         />
       </div>
     )

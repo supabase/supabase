@@ -40,6 +40,7 @@ import { Route } from '../ui/ui.types'
 import {
   generateProductRoutes,
   generateSettingsRoutes,
+  useApplyProjectTypeToRoutes,
   useGenerateOtherRoutes,
   useGenerateToolRoutes,
 } from '@/components/layouts/Navigation/NavigationBar/NavigationBar.utils'
@@ -290,15 +291,18 @@ const ProjectLinks = () => {
   const authOverviewPageEnabled = useFlag('authOverviewPage')
   const computeEnabled = useFlag('compute')
 
+  const applyProjectType = useApplyProjectTypeToRoutes()
   const toolRoutes = useGenerateToolRoutes()
-  const productRoutes = generateProductRoutes(ref, project, {
-    auth: authEnabled,
-    edgeFunctions: edgeFunctionsEnabled,
-    storage: storageEnabled,
-    realtime: realtimeEnabled,
-    authOverviewPage: authOverviewPageEnabled,
-    compute: computeEnabled,
-  })
+  const productRoutes = applyProjectType(
+    generateProductRoutes(ref, project, {
+      auth: authEnabled,
+      edgeFunctions: edgeFunctionsEnabled,
+      storage: storageEnabled,
+      realtime: realtimeEnabled,
+      authOverviewPage: authOverviewPageEnabled,
+      compute: computeEnabled,
+    })
+  )
   const otherRoutes = useGenerateOtherRoutes()
   const settingsRoutes = generateSettingsRoutes(ref)
 

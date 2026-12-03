@@ -53,9 +53,10 @@ import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
+import { useProjectCapability, useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDateRange'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
-import { useIsHighAvailability, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 import { useFormatDateTime } from '@/lib/datetime'
 import { formatBytes } from '@/lib/helpers'
@@ -85,7 +86,8 @@ const DatabaseUsage = () => {
   const { db, chart, ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
   const { data: org } = useSelectedOrganizationQuery()
-  const isHighAvailability = useIsHighAvailability()
+  const { isSupported: isDiskManagementSupported } = useProjectCapability('diskManagement')
+  const { projectType } = useSelectedProjectType()
 
   const {
     selectedDateRange,
@@ -384,21 +386,21 @@ const DatabaseUsage = () => {
                       [Joshen] TODO: Check if this check is still relevant
                       The DiskSizeConfigurationModal is old and might be obsolete
                      */}
-                    {project?.cloud_provider === 'AWS' && !isHighAvailability ? (
+                    {project?.cloud_provider === 'AWS' && isDiskManagementSupported ? (
                       <Button asChild>
                         <Link to={getInfrastructurePath(ref)}>Increase disk size</Link>
                       </Button>
                     ) : (
                       <ButtonTooltip
-                        disabled={!canUpdateDiskSizeConfig || isHighAvailability}
+                        disabled={!canUpdateDiskSizeConfig || !isDiskManagementSupported}
                         onClick={() => setshowIncreaseDiskSizeModal(true)}
                         tooltip={{
                           content: {
                             side: 'bottom',
                             text: !canUpdateDiskSizeConfig
                               ? 'You need additional permissions to increase the disk size'
-                              : isHighAvailability
-                                ? 'Disk size management is unavailable for High Availability projects'
+                              : !isDiskManagementSupported
+                                ? `Disk size management is unavailable for ${projectType.label} projects`
                                 : undefined,
                           },
                         }}

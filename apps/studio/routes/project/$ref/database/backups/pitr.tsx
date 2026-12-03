@@ -19,13 +19,13 @@ import { PITRNotice } from '@/components/interfaces/Database/Backups/PITR/PITRNo
 import { PITRSelection } from '@/components/interfaces/Database/Backups/PITR/PITRSelection'
 import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
-import { HighAvailabilityDisabledEmptyState } from '@/components/ui/HighAvailability/HighAvailabilityDisabledEmptyState'
 import { NoPermission } from '@/components/ui/NoPermission'
+import { UnsupportedCapabilityEmptyState } from '@/components/ui/ProjectCapability/UnsupportedCapabilityEmptyState'
 import { UpgradeToPro } from '@/components/ui/UpgradeToPro'
 import { useBackupsQuery } from '@/data/database/backups-query'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
-import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
+import { useProjectCapability } from '@/hooks/misc/useProjectType'
 import {
   useIsOrioleDbInAws,
   useOrioleDbReleaseStage,
@@ -69,7 +69,7 @@ function DatabasePhysicalBackups() {
 const PITR = () => {
   const { ref: projectRef } = useParams()
   const { data: project, isPending: isProjectPending } = useSelectedProjectQuery()
-  const { isHighAvailability } = useHighAvailability()
+  const { isSupported: isPitrSupported } = useProjectCapability('pitr')
   const { hasAccess: hasAccessToPitr, isLoading: isLoadingEntitlements } =
     useCheckEntitlements('pitr.available_variants')
   const isOrioleDbInAws = useIsOrioleDbInAws()
@@ -109,12 +109,12 @@ const PITR = () => {
     return <GenericSkeletonLoader />
   }
 
-  if (isHighAvailability) {
+  if (!isPitrSupported) {
     return (
-      <HighAvailabilityDisabledEmptyState
+      <UnsupportedCapabilityEmptyState
+        capability="pitr"
         icon={DatabaseBackupIcon}
-        title="Point-in-Time Recovery unavailable on High Availability projects"
-        description="We're working to bring point-in-time recovery to High Availability projects. Contact support if this is blocking your work."
+        feature="Point-in-Time Recovery"
         className="max-w-none mx-0"
       />
     )

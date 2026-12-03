@@ -13,22 +13,17 @@ type SslEnforcementResponse = components['schemas']['SslEnforcementResponse_Outp
 type JitAccessConfigResponse =
   paths['/v1/projects/{ref}/jit-access']['get']['responses'][200]['content']['application/json']
 
-const { mockUseAsyncCheckPermissions, mockUseHighAvailability, mockUseSelectedProjectQuery } =
-  vi.hoisted(() => ({
-    mockUseAsyncCheckPermissions: vi.fn(),
-    mockUseHighAvailability: vi.fn(),
-    mockUseSelectedProjectQuery: vi.fn(),
-  }))
+const { mockUseAsyncCheckPermissions, mockUseSelectedProjectQuery } = vi.hoisted(() => ({
+  mockUseAsyncCheckPermissions: vi.fn(),
+  mockUseSelectedProjectQuery: vi.fn(),
+}))
 
 vi.mock('@/hooks/misc/useCheckPermissionsV2', () => ({
   useAsyncCheckPermissionsV2: mockUseAsyncCheckPermissions,
   FGA_PERMISSIONS: { PROJECT: { DATABASE_SSL_CONFIG_WRITE: 'database_ssl_config_write' } },
 }))
 
-vi.mock('@/hooks/misc/useHighAvailability', () => ({
-  useHighAvailability: mockUseHighAvailability,
-}))
-
+// The real project-type adapter reads `high_availability` from this mocked project
 vi.mock('@/hooks/misc/useSelectedProject', () => ({
   useSelectedProjectQuery: mockUseSelectedProjectQuery,
 }))
@@ -95,7 +90,9 @@ describe('SSLConfiguration', () => {
   })
 
   it('shows SSL enforcement as always on for High Availability projects', async () => {
-    mockUseHighAvailability.mockReturnValue({ isHighAvailability: true, isPending: false })
+    mockUseSelectedProjectQuery.mockReturnValue({
+      data: { id: 1, ref: 'default', high_availability: true },
+    })
     const sslEnforcementRequests = mockSSLEnforcement({
       appliedSuccessfully: true,
       currentConfig: { database: false },
@@ -118,7 +115,9 @@ describe('SSLConfiguration', () => {
   })
 
   it('does not open the confirm dialog around a disabled switch on High Availability projects', async () => {
-    mockUseHighAvailability.mockReturnValue({ isHighAvailability: true, isPending: false })
+    mockUseSelectedProjectQuery.mockReturnValue({
+      data: { id: 1, ref: 'default', high_availability: true },
+    })
     mockSSLEnforcement({ appliedSuccessfully: true, currentConfig: { database: false } })
 
     customRender(<SSLConfiguration />)
@@ -132,7 +131,6 @@ describe('SSLConfiguration', () => {
   })
 
   it('reflects the fetched SSL enforcement config for other projects', async () => {
-    mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
     const sslEnforcementRequests = mockSSLEnforcement({
       appliedSuccessfully: true,
       currentConfig: { database: false },
@@ -148,7 +146,6 @@ describe('SSLConfiguration', () => {
   })
 
   it('opens the confirm dialog from the switch and leaves it unchanged on cancel', async () => {
-    mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
     mockSSLEnforcement({ appliedSuccessfully: true, currentConfig: { database: false } })
 
     customRender(<SSLConfiguration />)
@@ -171,7 +168,6 @@ describe('SSLConfiguration', () => {
   })
 
   it('disables SSL enforcement without a confirm dialog', async () => {
-    mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
     mockSSLEnforcement({ appliedSuccessfully: true, currentConfig: { database: true } })
     const updateRequests: unknown[] = []
     addAPIMock({

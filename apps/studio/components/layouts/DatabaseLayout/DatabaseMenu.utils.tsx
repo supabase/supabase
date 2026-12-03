@@ -8,8 +8,10 @@ import type {
 } from '@/components/ui/ProductMenu/ProductMenu.types'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
+import { isCapabilityHidden } from '@/lib/project-types/project-types'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export const useGenerateDatabaseMenu = (): ProductMenuGroup[] => {
@@ -27,6 +29,11 @@ export const useGenerateDatabaseMenu = (): ProductMenuGroup[] => {
   const pitrEnabled = addons?.selected_addons.some((addon) => addon.type === 'pitr') ?? false
   const columnLevelPrivileges = useIsColumnLevelPrivilegesEnabled()
   const hasPipelinesDestinationAccess = useIsPipelinesEnabled()
+  const { projectType } = useSelectedProjectType()
+  const isPipelinesHidden = isCapabilityHidden(projectType.id, 'pipelines')
+  const isBackupsHidden =
+    isCapabilityHidden(projectType.id, 'scheduledBackups') &&
+    isCapabilityHidden(projectType.id, 'pitr')
 
   const getDatabaseURL = (path: string) => `/project/${ref}/database/${path}`
 
@@ -122,15 +129,17 @@ export const useGenerateDatabaseMenu = (): ProductMenuGroup[] => {
       title: 'Platform',
       items: [
         IS_PLATFORM &&
-          showPipelines && {
+          showPipelines &&
+          !isPipelinesHidden && {
             name: 'Pipelines',
             key: 'pipelines',
             url: getDatabaseURL('pipelines'),
             label: hasPipelinesDestinationAccess ? 'New' : undefined,
             shortcutId: SHORTCUT_IDS.NAV_DATABASE_REPLICATION,
           },
-        IS_PLATFORM && {
-          name: 'Backups',
+        IS_PLATFORM &&
+          !isBackupsHidden && {
+            name: 'Backups',
           key: 'backups',
           url: pitrEnabled ? getDatabaseURL('backups/pitr') : getDatabaseURL('backups/scheduled'),
           shortcutId: SHORTCUT_IDS.NAV_DATABASE_BACKUPS,

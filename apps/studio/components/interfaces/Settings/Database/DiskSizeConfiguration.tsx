@@ -22,10 +22,10 @@ import { useDatabaseSizeQuery } from '@/data/database/database-size-query'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useProjectCapability, useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import {
   useIsAwsNimbusCloudProvider,
-  useIsHighAvailability,
   useSelectedProjectQuery,
 } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
@@ -41,7 +41,8 @@ export const DiskSizeConfiguration = ({ disabled = false }: DiskSizeConfiguratio
   const { data: organization } = useSelectedOrganizationQuery()
 
   const isAwsNimbus = useIsAwsNimbusCloudProvider()
-  const isHighAvailability = useIsHighAvailability()
+  const { isSupported: isDiskManagementSupported } = useProjectCapability('diskManagement')
+  const { projectType } = useSelectedProjectType()
   const { reportsAll } = useIsFeatureEnabled(['reports:all'])
 
   const [showIncreaseDiskSizeModal, setShowIncreaseDiskSizeModal] = useQueryState(
@@ -101,15 +102,17 @@ export const DiskSizeConfiguration = ({ disabled = false }: DiskSizeConfiguratio
                         {!isAwsNimbus && (
                           <ButtonTooltip
                             className="w-min ml-auto"
-                            disabled={!canUpdateDiskSizeConfig || isHighAvailability || disabled}
+                            disabled={
+                              !canUpdateDiskSizeConfig || !isDiskManagementSupported || disabled
+                            }
                             onClick={() => setShowIncreaseDiskSizeModal(true)}
                             tooltip={{
                               content: {
                                 side: 'bottom',
                                 text: !canUpdateDiskSizeConfig
                                   ? 'You need additional permissions to increase the disk size'
-                                  : isHighAvailability
-                                    ? 'Disk size management is unavailable for High Availability projects'
+                                  : !isDiskManagementSupported
+                                    ? `Disk size management is unavailable for ${projectType.label} projects`
                                     : undefined,
                               },
                             }}
@@ -213,7 +216,7 @@ Read more about [disk management](${DOCS_URL}/guides/platform/database-size#disk
         </PageSectionContent>
       </PageSection>
 
-      {!isHighAvailability && (
+      {isDiskManagementSupported && (
         <DiskSizeConfigurationModal
           visible={showIncreaseDiskSizeModal}
           loading={isUpdatingDiskSize}

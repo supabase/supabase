@@ -54,12 +54,12 @@ import { useResourceWarningsQuery } from '@/data/usage/resource-warnings-query'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
+import { useProjectCapability } from '@/hooks/misc/useProjectType'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import {
   useIsAwsCloudProvider,
   useIsAwsK8sCloudProvider,
   useIsAwsNimbusCloudProvider,
-  useIsHighAvailability,
   useSelectedProjectQuery,
 } from '@/hooks/misc/useSelectedProject'
 import { GB, PROJECT_STATUS } from '@/lib/constants'
@@ -101,7 +101,8 @@ export function DiskManagementForm({
   const isAws = useIsAwsCloudProvider()
   const isAwsK8s = useIsAwsK8sCloudProvider()
   const isAwsNimbus = useIsAwsNimbusCloudProvider()
-  const isHighAvailability = useIsHighAvailability()
+  const { isSupported: isDiskManagementSupported } = useProjectCapability('diskManagement')
+  const { isSupported: isComputeSizeSupported } = useProjectCapability('computeSize')
 
   const { can: canUpdateDiskConfiguration, isSuccess: isPermissionsLoaded } =
     useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.INFRA_DISK_CONFIG_WRITE)
@@ -207,7 +208,7 @@ export function DiskManagementForm({
   const usedPercentage = (usedSize / totalSize) * 100
 
   const disableIopsThroughputConfig =
-    isHighAvailability ||
+    !isDiskManagementSupported ||
     (modifiedComputeSize &&
       !isSpendCapEnabled &&
       RESTRICTED_COMPUTE_FOR_THROUGHPUT_ON_GP3.includes(modifiedComputeSize))
@@ -230,14 +231,14 @@ export function DiskManagementForm({
     isRequestingChanges ||
     isPlanUpgradeRequired ||
     isWithinCooldownWindow ||
-    isHighAvailability ||
+    !isDiskManagementSupported ||
     !canUpdateDiskConfiguration ||
     !isAws
 
-  const disableDiskInputs = disableDiskSizeInput || isSpendCapEnabled || isHighAvailability
+  const disableDiskInputs = disableDiskSizeInput || isSpendCapEnabled || !isDiskManagementSupported
 
-  // Compute resizing is not supported for High Availability projects during Alpha
-  const disableComputeInputs = isPlanUpgradeRequired || isHighAvailability
+  // Some project types (High Availability during Alpha) run on a fixed compute size
+  const disableComputeInputs = isPlanUpgradeRequired || !isComputeSizeSupported
   const isDirty = !!Object.keys(form.formState.dirtyFields).length
   const isProjectResizing = project?.status === PROJECT_STATUS.RESIZING
   const isProjectRequestingDiskChanges = isRequestingChanges && !isProjectResizing
@@ -310,7 +311,7 @@ export function DiskManagementForm({
       }
 
       if (
-        !isHighAvailability &&
+        isComputeSizeSupported &&
         payload.computeSize !== form.formState.defaultValues?.computeSize
       ) {
         await updateSubscriptionAddon({
@@ -373,20 +374,21 @@ export function DiskManagementForm({
 
   useEffect(() => {
     // Initialize field values properly when data has been loaded, preserving any user changes.
-    // Disk attribute queries never run for High Availability projects (non-AWS cloud provider),
-    // so the project loading is the initialization signal there.
-    if (isDiskAttributesSuccess || isSuccess || isHighAvailability) {
+    // Disk attribute queries never run for project types without disk management (High
+    // Availability runs on a non-AWS cloud provider), so the project loading is the
+    // initialization signal there.
+    if (isDiskAttributesSuccess || isSuccess || !isDiskManagementSupported) {
       form.reset(defaultValues, {})
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isSuccess, isDiskAttributesSuccess, isHighAvailability])
+  }, [isSuccess, isDiskAttributesSuccess, isDiskManagementSupported])
 
   // Apply the recommendation only after the sheet's close lifecycle has completed.
   useEffect(() => {
     // The compute add-on supplies the option. Keep the recommendation pending
     // until disk attributes have initialised the form, so a later reset cannot
     // overwrite it. Other infrastructure requests are unrelated to this handoff.
-    if (!recommendedCompute || !isAddonsSuccess || isHighAvailability) return
+    if (!recommendedCompute || !isAddonsSuccess || !isComputeSizeSupported) return
 
     form.setValue('computeSize', recommendedCompute, {
       shouldDirty: true,
@@ -418,8 +420,8 @@ export function DiskManagementForm({
   }, [
     form,
     isAddonsSuccess,
+    isComputeSizeSupported,
     isDiskAttributesSuccess,
-    isHighAvailability,
     mainScrollContainer,
     onRecommendedComputeApplied,
     recommendedCompute,

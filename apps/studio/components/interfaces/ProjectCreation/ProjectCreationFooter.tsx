@@ -40,6 +40,9 @@ interface ProjectCreationFooterProps {
   isSuccessNewProject: boolean
   isLoadingAvailableRegions?: boolean
   cancelAction?: ProjectCreationCancelAction
+  submitLabel?: string
+  /** Leaves out compute costs, for project types that don't pick a compute size */
+  hideComputeCosts?: boolean
 }
 
 export const ProjectCreationFooter = ({
@@ -52,6 +55,8 @@ export const ProjectCreationFooter = ({
   isSuccessNewProject,
   isLoadingAvailableRegions = false,
   cancelAction = 'studio',
+  submitLabel = 'Create new project',
+  hideComputeCosts = false,
 }: ProjectCreationFooterProps) => {
   const navigate = useNavigate()
   const { data: currentOrg } = useSelectedOrganizationQuery()
@@ -67,7 +72,11 @@ export const ProjectCreationFooter = ({
     : monthlyInstancePrice(instanceSize) - availableComputeCredits
 
   const showAdditionalCosts =
-    !isFreePlan && !projectCreationDisabled && canCreateProject && additionalMonthlySpend > 0
+    !hideComputeCosts &&
+    !isFreePlan &&
+    !projectCreationDisabled &&
+    canCreateProject &&
+    additionalMonthlySpend > 0
 
   // High availability is free during Alpha, so the new project costs $0 and is excluded from
   // the totals below — the tooltip table still shows the usual compute price struck through.
@@ -252,7 +261,7 @@ export const ProjectCreationFooter = ({
           loading={isCreatingNewProject || isSuccessNewProject}
           disabled={!canCreateProject || isLoadingAvailableRegions}
         >
-          Create new project
+          {submitLabel}
         </Button>
       </div>
     </div>

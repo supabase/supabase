@@ -10,7 +10,8 @@ export interface IPv4DisabledReasonOptions {
   projectUpdateDisabled: boolean
   canUpdateIPv4: boolean
   ipv4Enabled: boolean
-  isHighAvailability: boolean
+  /** The project type's label when the type doesn't support this add-on */
+  unsupportedOn?: string
 }
 
 export const getIPv4DisabledReason = ({
@@ -19,10 +20,10 @@ export const getIPv4DisabledReason = ({
   projectUpdateDisabled,
   canUpdateIPv4,
   ipv4Enabled,
-  isHighAvailability,
+  unsupportedOn,
 }: IPv4DisabledReasonOptions) => {
-  if (isHighAvailability) {
-    return 'Dedicated IPv4 address is unavailable on High Availability projects'
+  if (unsupportedOn !== undefined) {
+    return `Dedicated IPv4 address is unavailable on ${unsupportedOn} projects`
   }
 
   if (!isAws) {
@@ -50,7 +51,8 @@ export interface PitrDisabledReasonOptions {
   hasHipaaAddon: boolean
   sufficientPgVersion: boolean
   isOrioleDbInAws: boolean
-  isHighAvailability: boolean
+  /** The project type's label when the type doesn't support this add-on */
+  unsupportedOn?: string
 }
 
 export const getPitrDisabledReason = ({
@@ -59,10 +61,10 @@ export const getPitrDisabledReason = ({
   hasHipaaAddon,
   sufficientPgVersion,
   isOrioleDbInAws,
-  isHighAvailability,
+  unsupportedOn,
 }: PitrDisabledReasonOptions) => {
-  if (isHighAvailability) {
-    return 'Point in time recovery is unavailable on High Availability projects'
+  if (unsupportedOn !== undefined) {
+    return `Point in time recovery is unavailable on ${unsupportedOn} projects`
   }
 
   if (!isProjectActive) {
@@ -91,16 +93,17 @@ export const getPitrDisabledReason = ({
 export interface CustomDomainDisabledReasonOptions {
   isProjectActive: boolean
   projectUpdateDisabled: boolean
-  isHighAvailability: boolean
+  /** The project type's label when the type doesn't support this add-on */
+  unsupportedOn?: string
 }
 
 export const getCustomDomainDisabledReason = ({
   isProjectActive,
   projectUpdateDisabled,
-  isHighAvailability,
+  unsupportedOn,
 }: CustomDomainDisabledReasonOptions) => {
-  if (isHighAvailability) {
-    return 'Custom domain is unavailable on High Availability projects'
+  if (unsupportedOn !== undefined) {
+    return `Custom domain is unavailable on ${unsupportedOn} projects`
   }
 
   if (!isProjectActive) {

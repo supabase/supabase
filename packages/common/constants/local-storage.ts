@@ -14,6 +14,8 @@ export const LOCAL_STORAGE_KEYS = {
   PROJECTS_VIEW: 'projects-view',
   PROJECTS_FILTER: 'projects-filter',
   PROJECTS_SORT: 'projects-sort',
+  // Prototype: refs of projects treated as Spark until the platform API reports project types
+  SPARK_PROJECTS_MOCK: 'spark-projects-mock',
   FEEDBACK_WIDGET_CONTENT: 'feedback-widget-content',
   FEEDBACK_WIDGET_SCREENSHOT: 'feedback-widget-screenshot',
   STATUS_BANNER_DISMISSED_KEYS: 'status-banner-dismissed-keys',

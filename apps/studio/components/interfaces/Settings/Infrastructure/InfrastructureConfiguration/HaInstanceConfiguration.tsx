@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'common'
-import { Loader2Icon } from 'lucide-react'
+import { Loader2Icon, ServerIcon } from 'lucide-react'
 import { useMemo } from 'react'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
 
@@ -10,7 +10,6 @@ import { HaPrimaryNode, HaReplicaNode, HaShardNode, MultigatewayNode } from './H
 import { buildHaTopology, selectTopologyPoolers } from './HaTopology.utils'
 import { HA_RANKSEP } from './InstanceConfiguration.constants'
 import { AlertError } from '@/components/ui/AlertError'
-import { HighAvailabilityDisabledEmptyState } from '@/components/ui/HighAvailability/HighAvailabilityDisabledEmptyState'
 import { haClusterGatewaysQueryOptions } from '@/data/ha-admin/ha-cluster-gateways-query'
 import { haClusterPoolersQueryOptions } from '@/data/ha-admin/ha-cluster-poolers-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -126,9 +125,11 @@ export const HaInstanceConfiguration = () => {
   if ((poolers ?? []).length === 0) {
     return (
       <div className="h-full w-full flex items-center justify-center p-6">
-        <HighAvailabilityDisabledEmptyState
+        <EmptyStatePresentational
+          icon={ServerIcon}
           title="Cluster topology unavailable"
           description="Topology data for this project is not available yet. Contact support if this persists."
+          className="w-full max-w-md mx-auto"
         />
       </div>
     )

@@ -25,7 +25,7 @@ import { useSSLEnforcementQuery } from '@/data/ssl-enforcement/ssl-enforcement-q
 import { useSSLEnforcementUpdateMutation } from '@/data/ssl-enforcement/ssl-enforcement-update-mutation'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
-import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
+import { useProjectCapability, useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { DOCS_URL } from '@/lib/constants'
 
 export const SSLConfiguration = () => {
@@ -34,19 +34,22 @@ export const SSLConfiguration = () => {
 
   const { data: settings } = useProjectSettingsV2Query({ projectRef: ref })
 
-  // High Availability projects always enforce SSL and the API rejects any
-  // attempt to read or change the setting, so skip the query for them and
-  // show the setting as always on.
-  const { isHighAvailability, isPending: isHighAvailabilityPending } = useHighAvailability()
-  const canLoadSSLEnforcement = !isHighAvailability && !isHighAvailabilityPending
+  // Project types without SSL enforcement (High Availability, Spark) always enforce SSL and the
+  // API rejects any attempt to read or change the setting, so skip the query for them and show
+  // the setting as always on.
+  const { isSupported: isSSLConfigurable, isPending: isProjectPending } =
+    useProjectCapability('sslEnforcement')
+  const { projectType } = useSelectedProjectType()
+  const isAlwaysEnforced = !isSSLConfigurable
+  const canLoadSSLEnforcement = isSSLConfigurable && !isProjectPending
   const {
     data: sslEnforcementConfiguration,
     isPending: isSSLEnforcementPending,
     isSuccess: isSSLEnforcementSuccess,
   } = useSSLEnforcementQuery({ projectRef: ref }, { enabled: canLoadSSLEnforcement })
 
-  const isLoading = isHighAvailabilityPending || (!isHighAvailability && isSSLEnforcementPending)
-  const isSuccess = isHighAvailability || isSSLEnforcementSuccess
+  const isLoading = isProjectPending || (isSSLConfigurable && isSSLEnforcementPending)
+  const isSuccess = isAlwaysEnforced || isSSLEnforcementSuccess
   const { data: jitDbAccessConfiguration } = useJitDbAccessQuery({ projectRef: ref })
   const { mutate: updateSSLEnforcement, isPending: isSubmitting } = useSSLEnforcementUpdateMutation(
     {
@@ -68,7 +71,7 @@ export const SSLConfiguration = () => {
   // reflected here too, instead of relying on a mirrored local state that
   // would only resync on the initial load.
   const isEnforced =
-    isHighAvailability ||
+    isAlwaysEnforced ||
     (isSSLEnforcementSuccess &&
       sslEnforcementConfiguration.appliedSuccessfully &&
       sslEnforcementConfiguration.currentConfig.database)
@@ -87,14 +90,14 @@ export const SSLConfiguration = () => {
   const isSwitchDisabled =
     isLoading ||
     isSubmitting ||
-    isHighAvailability ||
+    isAlwaysEnforced ||
     !canUpdateSSLEnforcement ||
     !hasAccessToSSLEnforcement ||
     isTemporaryAccessEnabled
 
   let switchTooltipMessage: string | undefined
-  if (isHighAvailability) {
-    switchTooltipMessage = 'SSL is always enforced on High Availability projects'
+  if (isAlwaysEnforced) {
+    switchTooltipMessage = `SSL is always enforced on ${projectType.label} projects`
   } else if (!canUpdateSSLEnforcement) {
     switchTooltipMessage =
       'You need additional permissions to update SSL enforcement for your project'

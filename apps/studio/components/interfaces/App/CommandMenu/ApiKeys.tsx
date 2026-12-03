@@ -16,7 +16,7 @@ import {
 import { COMMAND_MENU_SECTIONS } from './CommandMenu.utils'
 import { orderCommandSectionsByPriority } from './ordering'
 import { getKeys, revealedApiKeysQueryOptions } from '@/data/api-keys/api-keys-query'
-import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
+import { useProjectCapability } from '@/hooks/misc/useProjectType'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useGrant } from '@/lib/grants'
 
@@ -30,7 +30,7 @@ export function useApiKeysCommands() {
   const { data: project } = useSelectedProjectQuery()
   const ref = project?.ref || '_'
 
-  const { isHighAvailability } = useHighAvailability()
+  const { isSupported: hasLegacyApiKeys } = useProjectCapability('legacyApiKeys')
 
   // The commands copy secret key values, so this needs the `reveal` grant
   const apiKeysGrant = useGrant(
@@ -52,8 +52,8 @@ export function useApiKeysCommands() {
       allSecretKeys,
     } = apiKeysData ?? {}
 
-    const anonKey = isHighAvailability ? undefined : legacyAnonKey
-    const serviceKey = isHighAvailability ? undefined : legacyServiceKey
+    const anonKey = hasLegacyApiKeys ? legacyAnonKey : undefined
+    const serviceKey = hasLegacyApiKeys ? legacyServiceKey : undefined
 
     return [
       project &&
@@ -142,7 +142,7 @@ export function useApiKeysCommands() {
         icon: () => <KeyIcon />,
       },
     ].filter(Boolean) as ICommand[]
-  }, [apiKeysData, isHighAvailability, project, ref, resetCommandMenu, setIsOpen])
+  }, [apiKeysData, hasLegacyApiKeys, project, ref, resetCommandMenu, setIsOpen])
 
   useRegisterPage(
     API_KEYS_PAGE_NAME,

@@ -24,7 +24,7 @@ describe('getIPv4DisabledReason', () => {
         projectUpdateDisabled: true,
         canUpdateIPv4: false,
         ipv4Enabled: false,
-        isHighAvailability: true,
+        unsupportedOn: 'High Availability',
       })
     ).toBe('Dedicated IPv4 address is unavailable on High Availability projects')
   })
@@ -37,7 +37,6 @@ describe('getIPv4DisabledReason', () => {
         projectUpdateDisabled: false,
         canUpdateIPv4: true,
         ipv4Enabled: false,
-        isHighAvailability: false,
       })
     ).toBe('Dedicated IPv4 address is only available for AWS projects')
   })
@@ -50,7 +49,6 @@ describe('getIPv4DisabledReason', () => {
         projectUpdateDisabled: true,
         canUpdateIPv4: false,
         ipv4Enabled: false,
-        isHighAvailability: false,
       })
     ).toBe('Project must be active to update IPv4')
   })
@@ -63,7 +61,6 @@ describe('getIPv4DisabledReason', () => {
         projectUpdateDisabled: true,
         canUpdateIPv4: true,
         ipv4Enabled: false,
-        isHighAvailability: false,
       })
     ).toBe('Project updates are currently disabled')
   })
@@ -76,7 +73,6 @@ describe('getIPv4DisabledReason', () => {
         projectUpdateDisabled: false,
         canUpdateIPv4: false,
         ipv4Enabled: false,
-        isHighAvailability: false,
       })
     ).toBe('You can only add IPv4 when your project network configuration is set to IPv6')
   })
@@ -89,7 +85,6 @@ describe('getIPv4DisabledReason', () => {
         projectUpdateDisabled: false,
         canUpdateIPv4: false,
         ipv4Enabled: true,
-        isHighAvailability: false,
       })
     ).toBeUndefined()
   })
@@ -104,7 +99,7 @@ describe('getPitrDisabledReason', () => {
         hasHipaaAddon: true,
         sufficientPgVersion: false,
         isOrioleDbInAws: true,
-        isHighAvailability: true,
+        unsupportedOn: 'High Availability',
       })
     ).toBe('Point in time recovery is unavailable on High Availability projects')
   })
@@ -117,7 +112,6 @@ describe('getPitrDisabledReason', () => {
         hasHipaaAddon: true,
         sufficientPgVersion: false,
         isOrioleDbInAws: true,
-        isHighAvailability: false,
       })
     ).toBe('Project must be active to update PITR')
   })
@@ -130,7 +124,6 @@ describe('getPitrDisabledReason', () => {
         hasHipaaAddon: true,
         sufficientPgVersion: false,
         isOrioleDbInAws: true,
-        isHighAvailability: false,
       })
     ).toBe('Project updates are currently disabled')
   })
@@ -143,7 +136,6 @@ describe('getPitrDisabledReason', () => {
         hasHipaaAddon: true,
         sufficientPgVersion: true,
         isOrioleDbInAws: false,
-        isHighAvailability: false,
       })
     ).toBe('PITR cannot be changed with HIPAA enabled')
   })
@@ -156,7 +148,6 @@ describe('getPitrDisabledReason', () => {
         hasHipaaAddon: false,
         sufficientPgVersion: false,
         isOrioleDbInAws: false,
-        isHighAvailability: false,
       })
     ).toBe('Your project is too old to enable PITR')
   })
@@ -169,7 +160,6 @@ describe('getPitrDisabledReason', () => {
         hasHipaaAddon: false,
         sufficientPgVersion: true,
         isOrioleDbInAws: true,
-        isHighAvailability: false,
       })
     ).toBe('Point in time recovery is not supported with OrioleDB')
   })
@@ -182,7 +172,6 @@ describe('getPitrDisabledReason', () => {
         hasHipaaAddon: false,
         sufficientPgVersion: true,
         isOrioleDbInAws: false,
-        isHighAvailability: false,
       })
     ).toBeUndefined()
   })
@@ -194,7 +183,7 @@ describe('getCustomDomainDisabledReason', () => {
       getCustomDomainDisabledReason({
         isProjectActive: false,
         projectUpdateDisabled: true,
-        isHighAvailability: true,
+        unsupportedOn: 'High Availability',
       })
     ).toBe('Custom domain is unavailable on High Availability projects')
   })
@@ -204,7 +193,6 @@ describe('getCustomDomainDisabledReason', () => {
       getCustomDomainDisabledReason({
         isProjectActive: false,
         projectUpdateDisabled: true,
-        isHighAvailability: false,
       })
     ).toBe('Project must be active to update custom domain')
   })
@@ -214,7 +202,6 @@ describe('getCustomDomainDisabledReason', () => {
       getCustomDomainDisabledReason({
         isProjectActive: true,
         projectUpdateDisabled: true,
-        isHighAvailability: false,
       })
     ).toBe('Project updates are currently disabled')
   })
@@ -224,7 +211,6 @@ describe('getCustomDomainDisabledReason', () => {
       getCustomDomainDisabledReason({
         isProjectActive: true,
         projectUpdateDisabled: false,
-        isHighAvailability: false,
       })
     ).toBeUndefined()
   })

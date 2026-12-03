@@ -2,10 +2,32 @@ import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
-import { GridIcon, ListIcon, Loader2Icon, PlusIcon, SearchIcon, XIcon } from 'lucide-react'
+import {
+  FlaskConicalIcon,
+  GridIcon,
+  ListIcon,
+  Loader2Icon,
+  PlusIcon,
+  SearchIcon,
+  XIcon,
+} from 'lucide-react'
 import { parseAsArrayOf, parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs'
 import { useEffect, useRef } from 'react'
-import { Button, ToggleGroup, ToggleGroupItem, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  ToggleGroup,
+  ToggleGroupItem,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { useDebouncedCallback } from 'use-debounce'
 
@@ -15,6 +37,7 @@ import {
   PROJECT_LIST_SORT_VALUES,
   type ProjectListSort,
 } from '@/components/interfaces/Home/ProjectList/ProjectListSort.utils'
+import { PROJECT_TYPE_FILTER_VALUES } from '@/components/interfaces/Home/ProjectList/SparkProjectList.utils'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { projectKeys } from '@/data/projects/keys'
 import {
@@ -27,6 +50,7 @@ import { PROJECT_STATUS } from '@/lib/constants'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
+import { setSampleCount, useSparkProjectsMock } from '@/state/spark-projects-mock'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
 const SEARCH_DEBOUNCE_MS = 500
@@ -60,6 +84,12 @@ export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePag
     parseAsStringLiteral(PROJECT_LIST_SORT_VALUES).withDefault('name_asc')
   )
   const [viewMode, setViewMode] = useLocalStorageQuery(LOCAL_STORAGE_KEYS.PROJECTS_VIEW, 'grid')
+  const [typeFilter, setTypeFilter] = useQueryState(
+    'type',
+    parseAsStringLiteral(PROJECT_TYPE_FILTER_VALUES).withDefault('all')
+  )
+  const { sparkRefs, sampleCount } = useSparkProjectsMock()
+  const hasSparkProjects = sparkRefs.length > 0 || sampleCount > 0
 
   const [filterStatusStorage, setFilterStatusStorage, { isSuccess: isSuccessFilterStatusStorage }] =
     useLocalStorageQuery<string[]>(LOCAL_STORAGE_KEYS.PROJECTS_FILTER, [])
@@ -197,11 +227,35 @@ export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePag
             setValue={(val) => handleSortChange(val as ProjectListSort)}
           />
 
+          {!hideNewProject && hasSparkProjects && (
+            <ToggleGroup
+              type="single"
+              size="sm"
+              value={typeFilter}
+              onValueChange={(value) => {
+                const nextFilter = PROJECT_TYPE_FILTER_VALUES.find((option) => option === value)
+                if (nextFilter) setTypeFilter(nextFilter === 'all' ? null : nextFilter)
+              }}
+              aria-label="Filter projects by type"
+            >
+              <ToggleGroupItem value="all" className="h-[26px] px-2 text-xs">
+                All
+              </ToggleGroupItem>
+              <ToggleGroupItem value="standard" className="h-[26px] px-2 text-xs">
+                Projects
+              </ToggleGroupItem>
+              <ToggleGroupItem value="spark" className="h-[26px] px-2 text-xs">
+                Spark
+              </ToggleGroupItem>
+            </ToggleGroup>
+          )}
+
           {isFetchingProjects && <Loader2Icon className="animate-spin" size={14} />}
         </div>
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
+        {!hideNewProject && <SparkPrototypeMenu sampleCount={sampleCount} />}
         {viewMode && (
           <ToggleGroup
             type="single"
@@ -251,5 +305,43 @@ export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePag
         )}
       </div>
     </div>
+  )
+}
+
+const SAMPLE_COUNT_OPTIONS = [0, 25, 150, 500]
+
+/** PROTOTYPE ONLY: fills the list with placeholder Spark projects to test a long list */
+function SparkPrototypeMenu({ sampleCount }: { sampleCount: number }) {
+  return (
+    <DropdownMenu>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="text"
+              size="tiny"
+              className="h-[26px] w-[26px] p-0"
+              icon={<FlaskConicalIcon size={14} strokeWidth={1.5} />}
+              aria-label="Spark prototype settings"
+            />
+          </DropdownMenuTrigger>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">Spark prototype settings</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuLabel>Sample Spark projects</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuRadioGroup
+          value={String(sampleCount)}
+          onValueChange={(value) => setSampleCount(Number(value))}
+        >
+          {SAMPLE_COUNT_OPTIONS.map((count) => (
+            <DropdownMenuRadioItem key={count} value={String(count)}>
+              {count === 0 ? 'None' : count}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

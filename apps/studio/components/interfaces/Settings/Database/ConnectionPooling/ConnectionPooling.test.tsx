@@ -13,6 +13,7 @@ const {
   mockUsePgbouncerConfigQuery,
   mockUsePgbouncerConfigurationUpdateMutation,
   mockUseProjectAddonsQuery,
+  mockUseProjectCapability,
   mockUseSelectedProjectQuery,
 } = vi.hoisted(() => ({
   mockUpdatePoolerConfig: vi.fn(),
@@ -23,6 +24,7 @@ const {
   mockUsePgbouncerConfigQuery: vi.fn(),
   mockUsePgbouncerConfigurationUpdateMutation: vi.fn(),
   mockUseProjectAddonsQuery: vi.fn(),
+  mockUseProjectCapability: vi.fn(),
   mockUseSelectedProjectQuery: vi.fn(),
 }))
 
@@ -44,9 +46,13 @@ vi.mock('@/hooks/misc/useHighAvailability', () => ({
   useHighAvailability: mockUseHighAvailability,
 }))
 
+vi.mock('@/hooks/misc/useProjectType', () => ({
+  useProjectCapability: mockUseProjectCapability,
+  useSelectedProjectType: () => ({ projectType: { label: 'Spark' } }),
+}))
+
 vi.mock('@/hooks/misc/useSelectedProject', () => ({
   useSelectedProjectQuery: mockUseSelectedProjectQuery,
-  useIsHighAvailability: () => mockUseHighAvailability().isHighAvailability ?? false,
   useIsAwsCloudProvider: () => false,
 }))
 
@@ -83,7 +89,13 @@ describe('ConnectionPooling', () => {
         connectionString: 'postgresql://example',
       },
     })
+    // High Availability projects lack configurable pooling but show their managed poolers
     mockUseHighAvailability.mockReturnValue({ isHighAvailability: true, isPending: false })
+    mockUseProjectCapability.mockReturnValue({
+      isSupported: false,
+      reason: 'Managed automatically',
+      isPending: false,
+    })
     mockUseAsyncCheckPermissions.mockReturnValue({ can: true })
     mockUseCheckEntitlements.mockReturnValue({ hasAccess: true })
     mockUsePgbouncerConfigQuery.mockReturnValue({
@@ -135,8 +147,9 @@ describe('ConnectionPooling', () => {
     expectEveryQueryCall(mockUseMaxConnectionsQuery, false)
   })
 
-  it('does not fetch pooling config while the high availability state is pending', () => {
+  it('does not fetch pooling config while the project type is still loading', () => {
     mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: true })
+    mockUseProjectCapability.mockReturnValue({ isSupported: true, isPending: true })
 
     customRender(<ConnectionPooling />)
 
@@ -144,12 +157,30 @@ describe('ConnectionPooling', () => {
     expectEveryQueryCall(mockUseMaxConnectionsQuery, false)
   })
 
-  it('fetches pooling config for non high availability projects', () => {
+  it('fetches pooling config for projects with configurable pooling', () => {
     mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
+    mockUseProjectCapability.mockReturnValue({ isSupported: true, isPending: false })
 
     customRender(<ConnectionPooling />)
 
     expectEveryQueryCall(mockUsePgbouncerConfigQuery, true)
     expectEveryQueryCall(mockUseMaxConnectionsQuery, true)
+  })
+
+  it('replaces the pooling settings with an explanation on types without pooling, like Spark', () => {
+    // Spark connects through the Data API, so there are no poolers to show or configure
+    mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
+    mockUseProjectCapability.mockReturnValue({
+      isSupported: false,
+      reason: 'Spark projects connect through the Data API.',
+      isPending: false,
+    })
+
+    customRender(<ConnectionPooling />)
+
+    expect(screen.getByText('Connection pooling unavailable on Spark projects')).toBeInTheDocument()
+    expect(screen.getByText('Spark projects connect through the Data API.')).toBeInTheDocument()
+    expect(screen.queryByText('Connection poolers')).not.toBeInTheDocument()
+    expectEveryQueryCall(mockUsePgbouncerConfigQuery, false)
   })
 })

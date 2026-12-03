@@ -30,7 +30,7 @@ import { CommandItemLink } from '@/components/ui/CommandItemLink'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { formatDatabaseID, formatDatabaseRegion } from '@/data/read-replicas/replicas.utils'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
+import { useProjectCapability } from '@/hooks/misc/useProjectType'
 import { IS_PLATFORM } from '@/lib/constants'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 
@@ -56,7 +56,7 @@ export const DatabaseSelector = ({
   isForm = false,
 }: DatabaseSelectorProps) => {
   const { ref: projectRef } = useParams()
-  const isHighAvailability = useIsHighAvailability()
+  const { isSupported: isReadReplicasSupported } = useProjectCapability('readReplicas')
 
   const [open, setOpen] = useState(false)
   const [, setShowConnect] = useQueryState('showConnect', parseAsBoolean.withDefault(false))
@@ -218,7 +218,7 @@ export const DatabaseSelector = ({
               </ScrollArea>
             </CommandGroup>
 
-            {IS_PLATFORM && infrastructureReadReplicas && !isHighAvailability && (
+            {IS_PLATFORM && infrastructureReadReplicas && isReadReplicasSupported && (
               <CommandGroup className="border-t">
                 <CommandItemLink
                   href={newReplicaURL}

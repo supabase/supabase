@@ -23,6 +23,8 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
 import type { ManagedBy } from '@/lib/constants/infrastructure'
 import { useTrack } from '@/lib/telemetry/track'
+import { ProjectTypeBadge } from '@/components/interfaces/ProjectType/ProjectTypeBadge'
+import { useSelectedProjectType } from '@/hooks/misc/useProjectType'
 
 // --- Sub-components ---
 
@@ -84,6 +86,7 @@ function ProjectDropdownPlatformView({
   projectManagedBy,
   selectorProps,
 }: ProjectDropdownPlatformViewProps) {
+  const { projectType, isGraduating } = useSelectedProjectType()
   return (
     <div className="flex items-center shrink-0">
       <Link
@@ -95,6 +98,7 @@ function ProjectDropdownPlatformView({
         <span title={projectName} className="text-foreground max-w-32 lg:max-w-64 truncate">
           {projectName}
         </span>
+        <ProjectTypeBadge typeId={projectType.id} isGraduating={isGraduating} />
         {projectManagedBy && <PartnerIcon organization={{ managed_by: projectManagedBy }} />}
       </Link>
 

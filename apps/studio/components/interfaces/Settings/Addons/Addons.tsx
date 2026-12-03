@@ -55,8 +55,8 @@ import { formatRoundedCurrency } from '@/components/interfaces/Organization/Bill
 import { getMonthlyComputePrice } from '@/components/interfaces/Project/ResumeProjectCost.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
-import { HighAvailabilityDisabledSectionNotice } from '@/components/ui/HighAvailability/HighAvailabilityDisabledSectionNotice'
 import { InlineLink } from '@/components/ui/InlineLink'
+import { UnsupportedCapabilityNotice } from '@/components/ui/ProjectCapability/UnsupportedCapabilityNotice'
 import { ResourceList } from '@/components/ui/Resource/ResourceList'
 import { HorizontalShimmerWithIcon } from '@/components/ui/Shimmers'
 import { UpgradeToPro } from '@/components/ui/UpgradeToPro'
@@ -67,10 +67,10 @@ import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useProjectCapability, useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import {
   useIsAwsCloudProvider,
-  useIsHighAvailability,
   useIsOrioleDbInAws,
   useIsProjectActive,
   useSelectedProjectQuery,
@@ -202,7 +202,11 @@ export const Addons = () => {
   const isAws = useIsAwsCloudProvider()
   const isProjectActive = useIsProjectActive()
   const isOrioleDbInAws = useIsOrioleDbInAws() === true
-  const isHighAvailability = useIsHighAvailability()
+  const { projectType } = useSelectedProjectType()
+  const { isSupported: isAddonsSupported } = useProjectCapability('addons')
+  const { isSupported: isPitrSupported } = useProjectCapability('pitr')
+  const { isSupported: isCustomDomainsSupported } = useProjectCapability('customDomains')
+  const getUnsupportedOn = (isSupported: boolean) => (isSupported ? undefined : projectType.label)
 
   const {
     projectSettingsCustomDomains,
@@ -288,7 +292,7 @@ export const Addons = () => {
     projectUpdateDisabled,
     canUpdateIPv4,
     ipv4Enabled,
-    isHighAvailability,
+    unsupportedOn: getUnsupportedOn(isAddonsSupported),
   })
   const pitrDisabledReason = getPitrDisabledReason({
     isProjectActive,
@@ -296,12 +300,12 @@ export const Addons = () => {
     hasHipaaAddon: isPitrLockedByHipaa,
     sufficientPgVersion: hasSufficientPgVersion,
     isOrioleDbInAws,
-    isHighAvailability,
+    unsupportedOn: getUnsupportedOn(isPitrSupported),
   })
   const customDomainDisabledReason = getCustomDomainDisabledReason({
     isProjectActive,
     projectUpdateDisabled,
-    isHighAvailability,
+    unsupportedOn: getUnsupportedOn(isCustomDomainsSupported),
   })
   const pitrAlertState = getPitrAlertState({
     hasHipaaAddon,
@@ -509,10 +513,7 @@ export const Addons = () => {
                 source="addons"
               />
             )}
-            <HighAvailabilityDisabledSectionNotice
-              title="Add-ons unavailable on High Availability projects"
-              description="We're working to bring add-ons to High Availability projects. Contact support if this is blocking your work."
-            />
+            <UnsupportedCapabilityNotice capability="addons" feature="Add-ons" />
             {parentProjectRef && (
               <Admonition
                 type="default"
@@ -578,7 +579,7 @@ export const Addons = () => {
         <AddonsBillingSidebar isFreePlan={isFreePlan} orgSlug={selectedOrg?.slug} />
       </div>
 
-      {!isHighAvailability && (
+      {isAddonsSupported && (
         <>
           <PITRSidePanel />
           <CustomDomainSidePanel />

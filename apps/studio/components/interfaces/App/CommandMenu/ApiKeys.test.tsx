@@ -12,15 +12,11 @@ import { addAPIMock } from '@/tests/lib/msw'
 
 type ApiKeyResponse = components['schemas']['ApiKeyResponse_Output']
 
-const { mockUseHighAvailability, mockUseSelectedProjectQuery } = vi.hoisted(() => ({
-  mockUseHighAvailability: vi.fn(),
+const { mockUseSelectedProjectQuery } = vi.hoisted(() => ({
   mockUseSelectedProjectQuery: vi.fn(),
 }))
 
-vi.mock('@/hooks/misc/useHighAvailability', () => ({
-  useHighAvailability: mockUseHighAvailability,
-}))
-
+// The real project-type adapter reads `high_availability` from this mocked project
 vi.mock('@/hooks/misc/useSelectedProject', () => ({
   useSelectedProjectQuery: mockUseSelectedProjectQuery,
 }))
@@ -77,7 +73,6 @@ describe('useApiKeysCommands', () => {
     mockUseSelectedProjectQuery.mockReturnValue({
       data: { id: 1, ref: 'default', name: 'default' },
     })
-    mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
     addAPIMock({
       method: 'get',
       path: '/v1/projects/:ref/api-keys',
@@ -86,7 +81,9 @@ describe('useApiKeysCommands', () => {
   })
 
   it('omits the legacy key commands on High Availability projects', async () => {
-    mockUseHighAvailability.mockReturnValue({ isHighAvailability: true, isPending: false })
+    mockUseSelectedProjectQuery.mockReturnValue({
+      data: { id: 1, ref: 'default', name: 'default', high_availability: true },
+    })
 
     await renderCommandPage()
 

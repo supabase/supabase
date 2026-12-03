@@ -13,8 +13,8 @@ import {
   useIsPipelinesSnowflakeEnabled,
 } from '@/components/interfaces/Database/Replication/useIsPipelinesEnabled'
 import { useReplicationSourcesQuery } from '@/data/replication/sources-query'
-import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useProjectCapability } from '@/hooks/misc/useProjectType'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { withAuth } from '@/hooks/misc/withAuth'
 import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
@@ -36,7 +36,7 @@ function PipelineCreationPage() {
   const { hasLoaded } = useFeatureFlags()
   const { isPending: isOrganizationPending } = useSelectedOrganizationQuery()
   const { isEnabled, isLoading } = usePipelineCreationPreview()
-  const { isHighAvailability, isPending } = useHighAvailability()
+  const { isSupported: isPipelinesSupported, isPending } = useProjectCapability('pipelines')
   const canUseReplication = useIsFeatureEnabled('database:replication')
   const bigQuery = useIsPipelinesBigQueryEnabled()
   const duckLake = useIsPipelinesDuckLakeEnabled()
@@ -44,7 +44,7 @@ function PipelineCreationPage() {
   const clickHouse = useIsPipelinesClickHouseEnabled()
   const isProjectAccessLoading =
     isLoading || (isEnabled && (!hasLoaded || isOrganizationPending || isPending))
-  const canAccessFlow = isEnabled && !isHighAvailability && canUseReplication
+  const canAccessFlow = isEnabled && isPipelinesSupported && canUseReplication
   const sources = useReplicationSourcesQuery(
     { projectRef: ref },
     { enabled: !isProjectAccessLoading && canAccessFlow, refetchOnMount: 'always' }

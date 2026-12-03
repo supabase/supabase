@@ -6,6 +6,7 @@ import { isValidElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  applyProjectTypeToRoutes,
   generateOtherRoutes,
   generateProductRoutes,
   generateSettingsRoutes,
@@ -262,5 +263,28 @@ describe('generateSettingsRoutes', () => {
     const routes = generateSettingsRoutes(undefined)
     const settingsRoute = routes.find((r) => r.key === 'settings')
     expect(settingsRoute?.link).toBe(undefined)
+  })
+})
+
+describe('applyProjectTypeToRoutes', () => {
+  const routes = generateProductRoutes('ref', undefined, { compute: true })
+  const keys = (list: Route[]) => list.map((route) => route.key)
+
+  it('keeps the Spark rail to the products a Spark project has', () => {
+    expect(keys(applyProjectTypeToRoutes(routes, 'spark'))).toEqual(['database', 'auth', 'storage'])
+  })
+
+  it('keeps every product for High Availability projects, whose pages explain what is pending', () => {
+    expect(keys(applyProjectTypeToRoutes(routes, 'multigres'))).toEqual(keys(routes))
+  })
+
+  it('marks what a project gained right after upgrading, so the expanded rail is noticed', () => {
+    const upgraded = applyProjectTypeToRoutes(routes, 'standard', 'spark')
+    expect(upgraded.filter((route) => route.isNew).map((route) => route.key)).toEqual([
+      'functions',
+      'compute',
+      'realtime',
+    ])
+    expect(upgraded.find((route) => route.key === 'database')?.isNew).toBeUndefined()
   })
 })

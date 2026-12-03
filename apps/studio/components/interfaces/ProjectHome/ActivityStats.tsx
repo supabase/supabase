@@ -16,7 +16,7 @@ import { branchesQueryOptions } from '@/data/branches/branches-query'
 import { useBackupsQuery } from '@/data/database/backups-query'
 import { DatabaseMigration, useMigrationsQuery } from '@/data/database/migrations-query'
 import { useGitHubConnectionsQuery } from '@/data/integrations/github-connections-query'
-import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
+import { useProjectCapability } from '@/hooks/misc/useProjectType'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
@@ -27,7 +27,8 @@ interface BranchStatValueProps {
   currentBranch?: { created_at?: string }
   isDefaultProject: boolean
   isError: boolean
-  isHighAvailability: boolean
+  /** The project's type has no branches */
+  isUnavailable: boolean
   isLoading: boolean
   latestNonDefaultBranch?: { name?: string }
 }
@@ -36,11 +37,11 @@ export const BranchStatValue = ({
   currentBranch,
   isDefaultProject,
   isError,
-  isHighAvailability,
+  isUnavailable,
   isLoading,
   latestNonDefaultBranch,
 }: BranchStatValueProps) => {
-  if (isHighAvailability) {
+  if (isUnavailable) {
     return <p className="text-foreground-lighter">Unavailable</p>
   }
 
@@ -79,7 +80,7 @@ export const BranchStatValue = ({
 export const ActivityStats = () => {
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
-  const { isHighAvailability } = useHighAvailability()
+  const { isSupported: isBranchingSupported } = useProjectCapability('branching')
   const { data: organization } = useSelectedOrganizationQuery()
   const parentProjectRef = project?.parent_project_ref ?? project?.ref
 
@@ -93,7 +94,7 @@ export const ActivityStats = () => {
   } = useQuery(
     branchesQueryOptions(
       { projectRef: parentProjectRef, grant: branchesGrant.grant },
-      { enabled: !isHighAvailability }
+      { enabled: isBranchingSupported }
     )
   )
   const isLoadingBranches =
@@ -213,9 +214,9 @@ export const ActivityStats = () => {
           }
         />
 
-        <DisableInteraction disabled={isHighAvailability} aria-disabled={isHighAvailability}>
+        <DisableInteraction disabled={!isBranchingSupported} aria-disabled={!isBranchingSupported}>
           <SingleStat
-            href={isHighAvailability ? undefined : `/project/${ref}/branches`}
+            href={isBranchingSupported ? `/project/${ref}/branches` : undefined}
             icon={<GitBranchIcon size={18} strokeWidth={1.5} className="text-foreground" />}
             label={<span>{isDefaultProject ? 'Recent branch' : 'Branch Created'}</span>}
             trackingProperties={{
@@ -227,7 +228,7 @@ export const ActivityStats = () => {
                 currentBranch={currentBranch}
                 isDefaultProject={isDefaultProject}
                 isError={isBranchesError}
-                isHighAvailability={isHighAvailability}
+                isUnavailable={!isBranchingSupported}
                 isLoading={isLoadingBranches}
                 latestNonDefaultBranch={latestNonDefaultBranch}
               />

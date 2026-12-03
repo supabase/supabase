@@ -29,15 +29,7 @@ describe('BackupItem', () => {
   })
 
   it('enables restoring for a healthy project that is not High Availability', () => {
-    customRender(
-      <BackupItem
-        index={0}
-        isHealthy={true}
-        isHighAvailability={false}
-        backup={backup}
-        onSelectBackup={vi.fn()}
-      />
-    )
+    customRender(<BackupItem index={0} isHealthy={true} backup={backup} onSelectBackup={vi.fn()} />)
 
     expect(screen.getByRole('button', { name: 'Restore' })).toBeEnabled()
   })
@@ -47,7 +39,7 @@ describe('BackupItem', () => {
       <BackupItem
         index={0}
         isHealthy={true}
-        isHighAvailability={true}
+        restoreUnavailableOn="High Availability"
         backup={backup}
         onSelectBackup={vi.fn()}
       />

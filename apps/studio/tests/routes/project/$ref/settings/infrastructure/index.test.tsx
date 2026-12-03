@@ -365,7 +365,7 @@ describe('/project/$ref/settings/infrastructure', () => {
 
     // Compute stays editable for non High Availability projects
     expect(
-      screen.queryByText("Compute size can't be changed on High Availability projects")
+      screen.queryByText('Compute size changes unavailable on High Availability projects')
     ).not.toBeInTheDocument()
     expect(screen.getByText('Contact Us')).toBeInTheDocument()
 
@@ -460,7 +460,7 @@ describe('/project/$ref/settings/infrastructure', () => {
     await renderInfrastructurePage()
 
     expect(
-      await screen.findByText("Compute size can't be changed on High Availability projects")
+      await screen.findByText('Compute size changes unavailable on High Availability projects')
     ).toBeInTheDocument()
 
     const largeCompute = await screen.findByRole('radio', { name: /Large/ })

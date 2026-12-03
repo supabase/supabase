@@ -1,6 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { parseAsStringLiteral, useQueryState } from 'nuqs'
 
 import { ProjectCreationForm } from '@/components/interfaces/ProjectCreation/ProjectCreationForm'
+import { ProjectTypePicker } from '@/components/interfaces/ProjectCreation/ProjectTypePicker'
 import { DefaultLayout } from '@/components/layouts/DefaultLayout'
 import WizardLayout from '@/components/layouts/WizardLayout'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
@@ -25,6 +27,10 @@ function NewProjectRoute() {
 
 function Wizard() {
   const { appTitle } = useCustomContent(['app:title'])
+  const [projectType, setProjectType] = useQueryState(
+    'type',
+    parseAsStringLiteral(['spark', 'standard'] as const)
+  )
   const pageTitle = buildStudioPageTitle({
     section: 'New Project',
     brand: appTitle || 'Supabase',
@@ -35,7 +41,15 @@ function Wizard() {
       {/* Wizard layouts set the visual header but not the browser tab title. */}
       <title>{pageTitle}</title>
       <meta name="description" content="Supabase Studio" />
-      <ProjectCreationForm />
+      {projectType === null ? (
+        <ProjectTypePicker onSelect={(type) => setProjectType(type)} />
+      ) : (
+        <ProjectCreationForm
+          key={projectType}
+          projectType={projectType}
+          onChangeProjectType={() => setProjectType(null)}
+        />
+      )}
     </>
   )
 }

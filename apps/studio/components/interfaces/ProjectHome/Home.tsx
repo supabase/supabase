@@ -28,6 +28,7 @@ import { ProjectUsageSection } from './ProjectUsageSection'
 import { ProjectUsageSectionDeltas } from './ProjectUsageSectionDeltas'
 import { useIsExplorerEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { TopSection } from '@/components/interfaces/ProjectHome/TopSection'
+import { ProjectTypeHomeCard } from '@/components/interfaces/ProjectType/ProjectTypeHomeCard'
 import { ProjectNeedsSecuring } from '@/components/layouts/ProjectNeedsSecuring/ProjectNeedsSecuring'
 import { SortableSection } from '@/components/ui/SortableSection'
 import { useLocalStorage } from '@/hooks/misc/useLocalStorage'
@@ -116,6 +117,7 @@ export const ProjectHome = () => {
             className={cn(isPaused ? 'h-full justify-center p-0 last:pb-0' : 'last:pb-0')}
           >
             <TopSection />
+            {!isPaused && <ProjectTypeHomeCard />}
           </PageSection>
         </PageContainer>
         {!isPaused && (

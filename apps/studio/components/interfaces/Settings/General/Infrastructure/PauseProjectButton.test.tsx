@@ -7,13 +7,11 @@ import { customRender } from '@/tests/lib/custom-render'
 const {
   mockUseAsyncCheckPermissions,
   mockUseCheckEntitlements,
-  mockUseIsHighAvailability,
   mockUseSelectedOrganizationQuery,
   mockUseSelectedProjectQuery,
 } = vi.hoisted(() => ({
   mockUseAsyncCheckPermissions: vi.fn(),
   mockUseCheckEntitlements: vi.fn(),
-  mockUseIsHighAvailability: vi.fn(),
   mockUseSelectedOrganizationQuery: vi.fn(),
   mockUseSelectedProjectQuery: vi.fn(),
 }))
@@ -31,8 +29,8 @@ vi.mock('@/hooks/misc/useSelectedOrganization', () => ({
   useSelectedOrganizationQuery: mockUseSelectedOrganizationQuery,
 }))
 
+// The real project-type adapter reads `high_availability` from this mocked project
 vi.mock('@/hooks/misc/useSelectedProject', () => ({
-  useIsHighAvailability: mockUseIsHighAvailability,
   useIsProjectActive: () => true,
   useSelectedProjectQuery: mockUseSelectedProjectQuery,
 }))
@@ -46,7 +44,6 @@ describe('PauseProjectButton', () => {
     mockUseSelectedProjectQuery.mockReturnValue({
       data: { ref: 'default', status: 'ACTIVE_HEALTHY' },
     })
-    mockUseIsHighAvailability.mockReturnValue(false)
   })
 
   it('enables pausing for an active project that is not High Availability', () => {
@@ -56,7 +53,9 @@ describe('PauseProjectButton', () => {
   })
 
   it('disables pausing with a tooltip on High Availability projects', async () => {
-    mockUseIsHighAvailability.mockReturnValue(true)
+    mockUseSelectedProjectQuery.mockReturnValue({
+      data: { ref: 'default', status: 'ACTIVE_HEALTHY', high_availability: true },
+    })
     customRender(<PauseProjectButton />)
 
     const button = screen.getByRole('button', { name: 'Pause project' })

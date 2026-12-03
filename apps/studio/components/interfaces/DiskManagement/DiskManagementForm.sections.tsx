@@ -29,9 +29,9 @@ import { DiskSpaceBar } from './ui/DiskSpaceBar'
 import { NoticeBar } from './ui/NoticeBar'
 import { SpendCapDisabledSection } from './ui/SpendCapDisabledSection'
 import { DocsButton } from '@/components/ui/DocsButton'
-import { HighAvailabilityDisabledSectionNotice } from '@/components/ui/HighAvailability/HighAvailabilityDisabledSectionNotice'
+import { UnsupportedCapabilityNotice } from '@/components/ui/ProjectCapability/UnsupportedCapabilityNotice'
 import { RequestUpgradeToBillingOwners } from '@/components/ui/RequestUpgradeToBillingOwners'
-import { useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
+import { useProjectCapability } from '@/hooks/misc/useProjectType'
 import { DOCS_URL } from '@/lib/constants'
 
 interface ComputeSectionProps {
@@ -75,10 +75,7 @@ export function ComputeSection({
         id="compute"
         className="scroll-mt-24 flex flex-col gap-4"
       >
-        <HighAvailabilityDisabledSectionNotice
-          title="Compute size can't be changed on High Availability projects"
-          description="High Availability projects run on a fixed compute size during Alpha. Contact support if this is blocking your work."
-        />
+        <UnsupportedCapabilityNotice capability="computeSize" feature="Compute size changes" />
         <ComputeSizeField form={form} disabled={disabled} />
       </PageSectionContent>
     </PageSection>
@@ -152,7 +149,7 @@ export function DiskSection({
         </PageSectionAside>
       </PageSectionMeta>
 
-      <HighAvailabilityDisabledSectionNotice title="Disk management is unavailable for High Availability projects" />
+      <UnsupportedCapabilityNotice capability="diskManagement" feature="Disk management" />
 
       <PageSectionContent ref={settingsRef} className="flex flex-col gap-4 scroll-mt-24">
         {isAws && <DiskSpaceBar form={form} />}
@@ -239,7 +236,7 @@ export function AdvancedSection({
   disableDiskSizeInput,
   suggestedDiskSizeForCustomIops,
 }: AdvancedSectionProps) {
-  const isHighAvailability = useIsHighAvailability()
+  const { isSupported: isDiskManagementSupported } = useProjectCapability('diskManagement')
 
   return (
     <PageSection id="advanced" className="scroll-mt-24">
@@ -261,7 +258,7 @@ export function AdvancedSection({
       <PageSectionContent className="flex flex-col gap-4">
         <Card ref={autoscaleSettingsRef} className="scroll-mt-24">
           <CardContent className="flex flex-col gap-y-8">
-            <AutoScaleFields form={form} disableInput={isHighAvailability} />
+            <AutoScaleFields form={form} disableInput={!isDiskManagementSupported} />
           </CardContent>
         </Card>
 

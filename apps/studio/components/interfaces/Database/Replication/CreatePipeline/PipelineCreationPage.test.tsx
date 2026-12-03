@@ -17,7 +17,7 @@ const state = vi.hoisted(() => ({
   loading: false,
   flagsLoaded: true,
   orgPending: false,
-  isHighAvailability: false,
+  isPipelinesSupported: true,
   canUseReplication: true,
 }))
 // lets the mocked hooks re-render the page when a test changes `state` after mounting
@@ -62,8 +62,8 @@ vi.mock('@/hooks/misc/withAuth', () => ({ withAuth: (component: unknown) => comp
 vi.mock('@/hooks/misc/useSelectedOrganization', () => ({
   useSelectedOrganizationQuery: () => ({ isPending: state.orgPending }),
 }))
-vi.mock('@/hooks/misc/useHighAvailability', () => ({
-  useHighAvailability: () => ({ isPending: false, isHighAvailability: state.isHighAvailability }),
+vi.mock('@/hooks/misc/useProjectType', () => ({
+  useProjectCapability: () => ({ isPending: false, isSupported: state.isPipelinesSupported }),
 }))
 vi.mock('@/hooks/misc/useIsFeatureEnabled', () => ({
   useIsFeatureEnabled: () => state.canUseReplication,
@@ -135,7 +135,7 @@ beforeEach(() => {
     loading: false,
     flagsLoaded: true,
     orgPending: false,
-    isHighAvailability: false,
+    isPipelinesSupported: true,
     canUseReplication: true,
   })
 })
@@ -149,7 +149,7 @@ it.each([
   { flagsLoaded: false },
   { enabled: false },
   { canUseReplication: false },
-  { isHighAvailability: true },
+  { isPipelinesSupported: false },
 ])('does not expose the wizard when %o', async (overrides) => {
   Object.assign(state, overrides)
   await renderPage()

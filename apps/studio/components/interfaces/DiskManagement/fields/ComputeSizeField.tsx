@@ -30,8 +30,8 @@ import FormMessage from '../ui/FormMessage'
 import { useShowMicroUpgradeBadge } from './useShowMicroUpgradeBadge'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
-import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useProjectCapability } from '@/hooks/misc/useProjectType'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { getComputeCpuLabel } from '@/lib/compute-labels'
 
@@ -83,9 +83,9 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
     isLoading: isMicroUpgradeLoading,
     showMicroUpgradeBadge,
   } = useShowMicroUpgradeBadge()
-  const { isHighAvailability } = useHighAvailability()
+  const computeSizeCapability = useProjectCapability('computeSize')
 
-  // High Availability projects run on a fixed compute size during Alpha,
+  // Some project types (High Availability during Alpha) run on a fixed compute size,
   // so every option other than the project's current size is locked
   const currentComputeVariantId = project?.infra_compute_size
     ? mapComputeSizeNameToAddonVariantId(project.infra_compute_size)
@@ -156,10 +156,11 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
                     org?.plan.id !== 'free' &&
                     project?.infra_compute_size !== 'nano' &&
                     compute.identifier === 'ci_nano'
-                  const lockedDueToHighAvailability =
-                    isHighAvailability && compute.identifier !== currentComputeVariantId
+                  const lockedByProjectType =
+                    !computeSizeCapability.isSupported &&
+                    compute.identifier !== currentComputeVariantId
 
-                  const lockedOption = lockedNanoDueToPlan || lockedDueToHighAvailability
+                  const lockedOption = lockedNanoDueToPlan || lockedByProjectType
 
                   // Nano on a paid plan is billed at the Micro rate
                   const isNanoBilledAsMicro =
@@ -280,10 +281,9 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
                               </div>
                             </div>
                           </TooltipTrigger>
-                          {lockedDueToHighAvailability && (
+                          {!computeSizeCapability.isSupported && lockedByProjectType && (
                             <TooltipContent side="bottom" className="w-64 text-center">
-                              Compute size can't be changed on High Availability projects during
-                              Alpha
+                              {computeSizeCapability.reason}
                             </TooltipContent>
                           )}
                         </Tooltip>
@@ -291,7 +291,7 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
                     />
                   )
                 })}
-                {!isHighAvailability && (
+                {computeSizeCapability.isSupported && (
                   <div
                     className={cn(
                       'relative text-sm text-left flex flex-col gap-0 px-0 py-3 w-full h-[110px]',

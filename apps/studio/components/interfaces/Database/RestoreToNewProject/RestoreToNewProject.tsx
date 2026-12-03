@@ -27,16 +27,17 @@ import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { NoPermission } from '@/components/ui/NoPermission'
 import Panel from '@/components/ui/Panel'
+import { UnsupportedCapabilityNotice } from '@/components/ui/ProjectCapability/UnsupportedCapabilityNotice'
 import { UpgradeToPro } from '@/components/ui/UpgradeToPro'
 import { useDiskAttributesQuery } from '@/data/config/disk-attributes-query'
 import { useCloneBackupsQuery } from '@/data/projects/clone-query'
 import { useCloneStatusQuery } from '@/data/projects/clone-status-query'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { useProjectCapability } from '@/hooks/misc/useProjectType'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import {
   useIsAwsK8sCloudProvider,
-  useIsHighAvailability,
   useIsOrioleDb,
   useOrioleDbReleaseStage,
   useSelectedProjectQuery,
@@ -52,7 +53,7 @@ export const RestoreToNewProject = () => {
   const isOrioleDb = useIsOrioleDb()
   const orioleDbReleaseStage = useOrioleDbReleaseStage()
   const isAwsK8s = useIsAwsK8sCloudProvider()
-  const isHighAvailability = useIsHighAvailability()
+  const { isSupported: isRestoreSupported } = useProjectCapability('restoreToNewProject')
 
   const [refetchInterval, setRefetchInterval] = useState<number | false>(false)
   const [selectedBackupId, setSelectedBackupId] = useState<number | null>(null)
@@ -148,12 +149,11 @@ export const RestoreToNewProject = () => {
     )
   }
 
-  if (isHighAvailability) {
+  if (!isRestoreSupported) {
     return (
-      <Admonition
-        type="default"
-        title="Restoring to a new project is unavailable on High Availability projects"
-        description="We're working to bring restores to High Availability projects. Contact support if this is blocking your work."
+      <UnsupportedCapabilityNotice
+        capability="restoreToNewProject"
+        feature="Restoring to a new project"
       />
     )
   }

@@ -16,12 +16,15 @@ import { DeleteBranchPanel } from '@/components/interfaces/Settings/General/Dele
 import { DeleteProjectPanel } from '@/components/interfaces/Settings/General/DeleteProjectPanel/DeleteProjectPanel'
 import { General } from '@/components/interfaces/Settings/General/General'
 import { Project } from '@/components/interfaces/Settings/General/Project'
+import { ProjectTypeSection } from '@/components/interfaces/Settings/General/ProjectTypeSection'
 import { ServiceVersionsSection } from '@/components/interfaces/Settings/General/ServiceVersions/ServiceVersionsSection'
 import { TransferProjectPanel } from '@/components/interfaces/Settings/General/TransferProjectPanel/TransferProjectPanel'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { isCapabilityHidden } from '@/lib/project-types/project-types'
 
 export const Route = createFileRoute('/project/$ref/settings/general')({
   component: ProjectSettings,
@@ -41,6 +44,9 @@ function ProjectSettings() {
     { enabled: IS_PLATFORM }
   )
   const hasHipaaAddon = subscriptionHasHipaaAddon(subscription)
+  const { projectType } = useSelectedProjectType()
+  const showCustomDomains =
+    projectSettingsCustomDomains && !isCapabilityHidden(projectType.id, 'customDomains')
 
   return (
     <>
@@ -58,11 +64,12 @@ function ProjectSettings() {
         <General />
         {IS_PLATFORM && (
           <>
+            <ProjectTypeSection />
             <Project />
             <ServiceVersionsSection />
             {/* this is only settable on compliance orgs, currently that means HIPAA orgs */}
             {!isBranch && hasHipaaAddon && <ComplianceConfig />}
-            {projectSettingsCustomDomains && <CustomDomainConfig />}
+            {showCustomDomains && <CustomDomainConfig />}
             {!isBranch && projectTransferEnabled && <TransferProjectPanel />}
             {isBranch ? <DeleteBranchPanel /> : <DeleteProjectPanel />}
           </>

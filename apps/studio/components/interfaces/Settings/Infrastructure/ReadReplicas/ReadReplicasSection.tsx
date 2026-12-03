@@ -22,10 +22,10 @@ import { REPLICA_STATUS } from './ReadReplicas.constants'
 import type { RecommendedComputeForReadReplicas } from './recommendCompute'
 import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
-import { HighAvailabilityDisabledSectionNotice } from '@/components/ui/HighAvailability/HighAvailabilityDisabledSectionNotice'
+import { UnsupportedCapabilityNotice } from '@/components/ui/ProjectCapability/UnsupportedCapabilityNotice'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
+import { useProjectCapability } from '@/hooks/misc/useProjectType'
 import { DOCS_URL } from '@/lib/constants'
 
 interface ReadReplicasSectionProps {
@@ -34,7 +34,7 @@ interface ReadReplicasSectionProps {
 
 export const ReadReplicasSection = ({ onRecommendCompute }: ReadReplicasSectionProps) => {
   const { ref: projectRef } = useParams()
-  const isHighAvailability = useIsHighAvailability()
+  const { isSupported: isReadReplicasSupported } = useProjectCapability('readReplicas')
 
   const { infrastructureReadReplicas } = useIsFeatureEnabled(['infrastructure:read_replicas'])
   const [isAddReplicaOpen, setAddReplica] = useQueryState(
@@ -94,7 +94,7 @@ export const ReadReplicasSection = ({ onRecommendCompute }: ReadReplicasSectionP
 
           <PageSectionAside>
             <DocsButton href={`${DOCS_URL}/guides/platform/read-replicas`} />
-            {!isHighAvailability && (
+            {isReadReplicasSupported && (
               <Button
                 type="button"
                 variant="primary"
@@ -107,7 +107,7 @@ export const ReadReplicasSection = ({ onRecommendCompute }: ReadReplicasSectionP
           </PageSectionAside>
         </PageSectionMeta>
 
-        <HighAvailabilityDisabledSectionNotice title="Read replicas are unavailable on High Availability projects" />
+        <UnsupportedCapabilityNotice capability="readReplicas" feature="Read replicas" />
 
         <PageSectionContent className="flex flex-col gap-y-4">
           {isDatabasesError && (
@@ -149,7 +149,7 @@ export const ReadReplicasSection = ({ onRecommendCompute }: ReadReplicasSectionP
               title="No read replicas"
               description="All reads and writes currently go to the primary."
             >
-              {!isHighAvailability && (
+              {isReadReplicasSupported && (
                 <Button type="button" icon={<PlusIcon />} onClick={() => setAddReplica(true)}>
                   Add read replica
                 </Button>

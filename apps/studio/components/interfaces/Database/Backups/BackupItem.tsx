@@ -12,7 +12,8 @@ import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useChe
 interface BackupItemProps {
   index: number
   isHealthy: boolean
-  isHighAvailability: boolean
+  /** The project type's label when its type can't restore backups */
+  restoreUnavailableOn?: string
   backup: DatabaseBackup
   onSelectBackup: () => void
 }
@@ -20,7 +21,7 @@ interface BackupItemProps {
 export const BackupItem = ({
   index,
   isHealthy,
-  isHighAvailability,
+  restoreUnavailableOn,
   backup,
   onSelectBackup,
 }: BackupItemProps) => {
@@ -43,8 +44,8 @@ export const BackupItem = ({
   })
 
   function getTooltipText() {
-    if (isHighAvailability) {
-      return 'Restoring from a backup is unavailable on High Availability projects'
+    if (restoreUnavailableOn !== undefined) {
+      return `Restoring from a backup is unavailable on ${restoreUnavailableOn} projects`
     } else if (!isHealthy) {
       return 'Cannot be restored as project is not active'
     } else if (!canTriggerScheduledBackups) {
@@ -59,7 +60,9 @@ export const BackupItem = ({
       return (
         <div className="flex space-x-4">
           <ButtonTooltip
-            disabled={!isHealthy || !canTriggerScheduledBackups || isHighAvailability}
+            disabled={
+              !isHealthy || !canTriggerScheduledBackups || restoreUnavailableOn !== undefined
+            }
             onClick={onSelectBackup}
             tooltip={{
               content: {

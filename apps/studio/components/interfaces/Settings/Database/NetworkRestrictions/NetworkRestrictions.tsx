@@ -33,16 +33,16 @@ import RemoveRestrictionModal from './RemoveRestrictionModal'
 import { RestrictionRow } from './RestrictionRow'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DocsButton } from '@/components/ui/DocsButton'
-import { HighAvailabilityDisabledSectionNotice } from '@/components/ui/HighAvailability/HighAvailabilityDisabledSectionNotice'
+import {
+  getUnsupportedCapabilityTitle,
+  UnsupportedCapabilityNotice,
+} from '@/components/ui/ProjectCapability/UnsupportedCapabilityNotice'
 import { useNetworkRestrictionsQuery } from '@/data/network-restrictions/network-restrictions-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
-import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
+import { useProjectCapability, useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { useIsAwsK8sCloudProvider, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 
-const HA_DISABLED_TITLE = 'Network restrictions unavailable on High Availability projects'
-const HA_DISABLED_DESCRIPTION =
-  "We're working to bring network restrictions to High Availability projects. Contact support if this is blocking your work."
 const AWS_K8S_DISABLED_TITLE = 'Network restrictions are not yet supported on this project'
 
 interface AccessButtonProps {
@@ -87,7 +87,10 @@ const DisallowAllAccessButton = ({ disabled, disabledTooltip, onClick }: AccessB
 export const NetworkRestrictions = () => {
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
-  const { isHighAvailability } = useHighAvailability()
+  const { isSupported: isNetworkRestrictionsSupported } =
+    useProjectCapability('networkRestrictions')
+  const { projectType } = useSelectedProjectType()
+  const isUnsupportedType = !isNetworkRestrictionsSupported
   const isAwsK8s = useIsAwsK8sCloudProvider()
   const [isAddingAddress, setIsAddingAddress] = useState<undefined | 'IPv4' | 'IPv6'>()
   const [isAllowingAll, setIsAllowingAll] = useState(false)
@@ -106,9 +109,9 @@ export const NetworkRestrictions = () => {
     FGA_PERMISSIONS.PROJECT.DATABASE_NETWORK_RESTRICTIONS_WRITE
   )
 
-  const isSectionDisabled = isHighAvailability || isAwsK8s || !canUpdateNetworkRestrictions
-  const sectionDisabledReason = isHighAvailability
-    ? HA_DISABLED_TITLE
+  const isSectionDisabled = isUnsupportedType || isAwsK8s || !canUpdateNetworkRestrictions
+  const sectionDisabledReason = isUnsupportedType
+    ? getUnsupportedCapabilityTitle(projectType.label, 'Network restrictions')
     : isAwsK8s
       ? AWS_K8S_DISABLED_TITLE
       : 'You need additional permissions to update network restrictions'
@@ -129,7 +132,7 @@ export const NetworkRestrictions = () => {
   const pendingRequestedAt = data?.pending_requested_at
   const restrictionIssues = getRestrictionIssues(restrictedIps)
   const hasInvalidRestrictions = restrictionIssues.some((issue) => issue !== undefined)
-  const canShowRestrictions = !isHighAvailability && !isAwsK8s && !isLoading
+  const canShowRestrictions = !isUnsupportedType && !isAwsK8s && !isLoading
 
   // A change in review has to be applied or discarded before the list can be edited
   const getAddDisabledReason = () => {
@@ -196,20 +199,20 @@ export const NetworkRestrictions = () => {
           </PageSectionAside>
         </PageSectionMeta>
         <PageSectionContent>
-          {isHighAvailability && (
+          {isUnsupportedType && (
             <div className="mb-4">
-              <HighAvailabilityDisabledSectionNotice
-                title={HA_DISABLED_TITLE}
-                description={HA_DISABLED_DESCRIPTION}
+              <UnsupportedCapabilityNotice
+                capability="networkRestrictions"
+                feature="Network restrictions"
               />
             </div>
           )}
-          {!isHighAvailability && isAwsK8s && (
+          {!isUnsupportedType && isAwsK8s && (
             <div className="mb-4">
               <Admonition type="default" title={AWS_K8S_DISABLED_TITLE} />
             </div>
           )}
-          {!isHighAvailability && !isAwsK8s && isLoading && (
+          {!isUnsupportedType && !isAwsK8s && isLoading && (
             <Card>
               <CardContent>
                 <div className="space-y-2">

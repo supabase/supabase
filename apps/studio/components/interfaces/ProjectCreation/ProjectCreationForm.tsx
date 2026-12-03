@@ -13,7 +13,7 @@ import { z } from 'zod'
 
 import { AdvancedConfiguration } from './AdvancedConfiguration'
 import { ComputeSizeSelector } from './ComputeSizeSelector'
-import { DatabasePasswordInput } from './DatabasePasswordInput'
+import { DatabasePasswordInput, updatePasswordStrength } from './DatabasePasswordInput'
 import { DataSeeding } from './DataSeeding'
 import { DisabledWarningDueToIncident } from './DisabledWarningDueToIncident'
 import { FreeProjectLimitWarning } from './FreeProjectLimitWarning'
@@ -88,12 +88,20 @@ import { trimSafeSqlFragment } from '@/lib/sql'
 import { classifyApiError, classifyValidationError } from '@/lib/telemetry/funnel-errors'
 import { useTrack } from '@/lib/telemetry/track'
 import { useTrackFunnelError } from '@/lib/telemetry/use-track-funnel-error'
+import { generateStrongPassword } from '@/lib/project'
+import { markAsSpark } from '@/state/spark-projects-mock'
 
 const sizesWithNoCostConfirmationRequired: DesiredInstanceSize[] = ['micro', 'small']
 
 interface ProjectCreationFormProps {
   isVercelIntegrationFlow?: boolean
   onCreateSuccess?: (ref: string) => void
+  /**
+   * PROTOTYPE: `spark` hides everything a Spark project doesn't choose (compute, region, password,
+   * GitHub, security options) and tags the created project as Spark in the local mock store.
+   */
+  projectType?: 'standard' | 'spark'
+  onChangeProjectType?: () => void
 }
 
 /**
@@ -116,7 +124,10 @@ interface ProjectCreationFormProps {
 export const ProjectCreationForm = ({
   isVercelIntegrationFlow = false,
   onCreateSuccess,
+  projectType = 'standard',
+  onChangeProjectType,
 }: ProjectCreationFormProps) => {
+  const isSpark = projectType === 'spark'
   const track = useTrack()
   const navigate = useNavigate()
   const { profile } = useProfile()
@@ -138,7 +149,7 @@ export const ProjectCreationForm = ({
   const { data: currentOrg } = useSelectedOrganizationQuery()
   const hasSelectedOrganization = currentOrg !== undefined
   const isFreePlan = currentOrg?.plan?.id === 'free'
-  const canChooseInstanceSize = !isFreePlan
+  const canChooseInstanceSize = !isFreePlan && !isSpark
 
   const { lastVisitedOrganization } = useLastVisitedOrganization()
   const { can: isAdmin } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.ORGANIZATION.PROJECTS_CREATE)
@@ -416,6 +427,7 @@ export const ProjectCreationForm = ({
           organization: res.organization_slug,
         }
       )
+      if (isSpark) markAsSpark(res.ref)
       onCreateSuccess?.(res.ref)
       if (surface === 'main') navigate({ to: '/project/$ref', params: { ref: res.ref } })
     },
@@ -443,6 +455,7 @@ export const ProjectCreationForm = ({
     // High availability projects are free during Alpha, so the forced large compute
     // doesn't incur the usual compute costs.
     const requiresCostConfirmation =
+      !isSpark &&
       !values.highAvailability &&
       additionalMonthlySpend > 0 &&
       (hasOAuthApps || launchingLargerInstance)
@@ -736,6 +749,16 @@ export const ProjectCreationForm = ({
     }
   }, [cloudProvider, watchedKubernetesClusterId, watchedKubernetesClusterForce, setValue])
 
+  const sparkPasswordRef = useRef(false)
+  useEffect(() => {
+    // Spark projects connect through the Data API, so nobody picks a database password
+    if (!isSpark || sparkPasswordRef.current) return
+    sparkPasswordRef.current = true
+    const password = generateStrongPassword()
+    setValue('dbPass', password)
+    void updatePasswordStrength(form, password)
+  }, [isSpark, setValue, form])
+
   useEffect(() => {
     if (!githubRepositoryName) return
     if ((watchedProjectName ?? '').trim().length > 0) return
@@ -788,12 +811,20 @@ export const ProjectCreationForm = ({
           )}
           title={
             !isVercelIntegrationFlow && (
-              <div key="panel-title">
-                <h3>Create a new project</h3>
-                <p className="text-sm text-foreground-lighter text-balance">
-                  Your project will have its own dedicated instance and full Postgres database. An
-                  API will be set up so you can easily interact with your new database.
-                </p>
+              <div key="panel-title" className="flex items-start justify-between gap-x-4">
+                <div>
+                  <h3>{isSpark ? 'Create a Spark project' : 'Create a new project'}</h3>
+                  <p className="text-sm text-foreground-lighter text-balance">
+                    {isSpark
+                      ? 'A Postgres database with the Data API, Auth and Storage, ready in seconds. Upgrade to a full project any time.'
+                      : 'Your project will have its own dedicated instance and full Postgres database. An API will be set up so you can easily interact with your new database.'}
+                  </p>
+                </div>
+                {onChangeProjectType && (
+                  <Button type="button" variant="default" size="tiny" onClick={onChangeProjectType}>
+                    Change type
+                  </Button>
+                )}
               </div>
             )
           }
@@ -808,6 +839,8 @@ export const ProjectCreationForm = ({
               isSuccessNewProject={isSuccessNewProject}
               isLoadingAvailableRegions={isFetchingAvailableRegions}
               cancelAction={isVercelIntegrationFlow ? 'close' : 'studio'}
+              submitLabel={isSpark ? 'Create Spark project' : undefined}
+              hideComputeCosts={isSpark}
             />
           }
         >
@@ -823,7 +856,7 @@ export const ProjectCreationForm = ({
 
                 {canCreateProject && (
                   <>
-                    {!isVercelIntegrationFlow && canConfigureGitHubOnCreate && (
+                    {!isVercelIntegrationFlow && !isSpark && canConfigureGitHubOnCreate && (
                       <Panel.Content>
                         <GitHubRepositoryField
                           form={form}
@@ -857,40 +890,45 @@ export const ProjectCreationForm = ({
                     )}
                     <ProjectNameInput form={form} />
 
-                    <HighAvailabilityInput
-                      form={form}
-                      highAvailabilityRegionName={highAvailabilityRegion?.name}
-                    />
+                    {!isSpark && (
+                      <>
+                        <HighAvailabilityInput
+                          form={form}
+                          highAvailabilityRegionName={highAvailabilityRegion?.name}
+                        />
 
-                    {canChooseInstanceSize && <ComputeSizeSelector form={form} />}
+                        {canChooseInstanceSize && <ComputeSizeSelector form={form} />}
 
-                    <DatabasePasswordInput form={form} />
+                        <DatabasePasswordInput form={form} />
 
-                    <RegionSelector
-                      form={form}
-                      hasSelectedOrganization={hasSelectedOrganization}
-                      instanceSize={instanceSize as DesiredInstanceSize}
-                      showGeneralRegionsOnly={freeTierGeneralRegionExperimentVariant === 'test'}
-                      isLoading={isResolvingFreeTierGeneralRegionExperiment}
-                      isFreePlan={isFreePlan}
-                    />
+                        <RegionSelector
+                          form={form}
+                          hasSelectedOrganization={hasSelectedOrganization}
+                          instanceSize={instanceSize as DesiredInstanceSize}
+                          showGeneralRegionsOnly={freeTierGeneralRegionExperimentVariant === 'test'}
+                          isLoading={isResolvingFreeTierGeneralRegionExperiment}
+                          isFreePlan={isFreePlan}
+                        />
+                      </>
+                    )}
 
                     {isVercelIntegrationFlow && !!externalId && <DataSeeding form={form} />}
 
-                    <SecurityOptions form={form} surface={surface} />
+                    {!isSpark && <SecurityOptions form={form} surface={surface} />}
 
                     {showAdvancedConfig &&
+                      !isSpark &&
                       !!availableOrioleVersion &&
                       highAvailability !== true && <AdvancedConfiguration form={form} />}
 
-                    {showInternalOnlyConfiguration && (
+                    {showInternalOnlyConfiguration && !isSpark && (
                       <InternalOnlyConfiguration
                         form={form}
                         isV3AdvancedDeploymentEnabled={isV3AdvancedDeploymentEnabled}
                       />
                     )}
 
-                    {shouldShowFreeProjectInfo ? (
+                    {shouldShowFreeProjectInfo && !isSpark ? (
                       <Admonition
                         className="rounded-none border-0"
                         type="note"

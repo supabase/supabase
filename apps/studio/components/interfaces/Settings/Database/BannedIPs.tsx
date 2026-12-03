@@ -17,24 +17,26 @@ import {
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DocsButton } from '@/components/ui/DocsButton'
-import { HighAvailabilityDisabledSectionNotice } from '@/components/ui/HighAvailability/HighAvailabilityDisabledSectionNotice'
+import {
+  getUnsupportedCapabilityTitle,
+  UnsupportedCapabilityNotice,
+} from '@/components/ui/ProjectCapability/UnsupportedCapabilityNotice'
 import { useBannedIPsDeleteMutation } from '@/data/banned-ips/banned-ips-delete-mutations'
 import { useBannedIPsQuery } from '@/data/banned-ips/banned-ips-query'
 import { useUserIPAddressQuery } from '@/data/misc/user-ip-address-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
-import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
+import { useProjectCapability, useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { useIsAwsK8sCloudProvider, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 
-const HA_DISABLED_TITLE = 'Network bans unavailable on High Availability projects'
-const HA_DISABLED_DESCRIPTION =
-  "We're working to bring network bans to High Availability projects. Contact support if this is blocking your work."
 const V3_DISABLED_TITLE = 'Network bans unavailable on v3 projects'
 
 export const BannedIPs = () => {
   const { ref } = useParams()
   const { data: project, error: projectError } = useSelectedProjectQuery()
-  const { isHighAvailability } = useHighAvailability()
+  const { isSupported: isNetworkBansSupported } = useProjectCapability('networkBans')
+  const { projectType } = useSelectedProjectType()
+  const isUnsupportedType = !isNetworkBansSupported
   const isAwsK8s = useIsAwsK8sCloudProvider()
 
   const [selectedIPToUnban, setSelectedIPToUnban] = useState<string | null>(null)
@@ -55,17 +57,17 @@ export const BannedIPs = () => {
     FGA_PERMISSIONS.PROJECT.DATABASE_NETWORK_BANS_WRITE
   )
 
-  const isSectionDisabled = isHighAvailability || isAwsK8s || !canUnbanNetworks
+  const isSectionDisabled = isUnsupportedType || isAwsK8s || !canUnbanNetworks
 
   if (isSectionDisabled && selectedIPToUnban !== null) {
     setSelectedIPToUnban(null)
   }
 
   const sectionDisabledReason = useMemo(() => {
-    if (isHighAvailability) return HA_DISABLED_TITLE
+    if (isUnsupportedType) return getUnsupportedCapabilityTitle(projectType.label, 'Network bans')
     if (isAwsK8s) return V3_DISABLED_TITLE
     return 'You need additional permissions to unban networks'
-  }, [isHighAvailability, isAwsK8s])
+  }, [isUnsupportedType, isAwsK8s, projectType.label])
 
   const { mutate: unbanIPs, isPending: isUnbanning } = useBannedIPsDeleteMutation({
     onSuccess: () => {
@@ -105,22 +107,19 @@ export const BannedIPs = () => {
               projectRef={ref}
             />
           )}
-          {isHighAvailability && (
+          {isUnsupportedType && (
             <div className="mb-4">
-              <HighAvailabilityDisabledSectionNotice
-                title={HA_DISABLED_TITLE}
-                description={HA_DISABLED_DESCRIPTION}
-              />
+              <UnsupportedCapabilityNotice capability="networkBans" feature="Network bans" />
             </div>
           )}
-          {!isHighAvailability && isAwsK8s && (
+          {!isUnsupportedType && isAwsK8s && (
             <Admonition
               type="default"
               title={V3_DISABLED_TITLE}
               description="Fail2Ban is not supported on v3 projects."
             />
           )}
-          {!hasProjectError && !isHighAvailability && !isAwsK8s && (
+          {!hasProjectError && !isUnsupportedType && !isAwsK8s && (
             <>
               {ipListError && (
                 <AlertError

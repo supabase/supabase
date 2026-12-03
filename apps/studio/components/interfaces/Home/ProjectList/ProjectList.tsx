@@ -1,7 +1,7 @@
 import { useDebounce } from '@uidotdev/usehooks'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import { parseAsArrayOf, parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs'
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import {
   Card,
   cn,
@@ -24,6 +24,14 @@ import {
   toTableHeadSortValue,
 } from './ProjectListSort.utils'
 import { ProjectTableRow } from './ProjectTableRow'
+import { SparkProjectList } from './SparkProjectList'
+import {
+  filterSparkRowsBySearch,
+  generateSampleSparkProjects,
+  PROJECT_TYPE_FILTER_VALUES,
+  splitProjectsByType,
+  toSparkProjectRow,
+} from './SparkProjectList.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { useGitHubConnectionsQuery } from '@/data/integrations/github-connections-query'
@@ -32,8 +40,10 @@ import { usePermissionsQuery } from '@/data/permissions/permissions-query'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { useResourceWarningsQuery } from '@/data/usage/resource-warnings-query'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
+import { useProjectTypeResolver } from '@/hooks/misc/useProjectType'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { IS_PLATFORM } from '@/lib/constants'
+import { useSparkProjectsMock } from '@/state/spark-projects-mock'
 import type { Organization } from '@/types'
 
 export interface ProjectListProps {
@@ -57,6 +67,12 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
     parseAsStringLiteral(PROJECT_LIST_SORT_VALUES).withDefault('name_asc')
   )
   const [viewMode] = useLocalStorageQuery(LOCAL_STORAGE_KEYS.PROJECTS_VIEW, 'grid')
+  const [typeFilter, setTypeFilter] = useQueryState(
+    'type',
+    parseAsStringLiteral(PROJECT_TYPE_FILTER_VALUES).withDefault('all')
+  )
+  const { getProjectType, isGraduating } = useProjectTypeResolver()
+  const { sampleCount } = useSparkProjectsMock()
 
   const organization = organization_ ?? selectedOrganization
   const slug = organization?.slug ?? urlSlug
@@ -79,6 +95,38 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
   const orgProjects =
     useMemo(() => data?.pages.flatMap((page) => page.projects), [data?.pages]) || []
 
+  // PROTOTYPE: Spark is a local tag, so the split happens on loaded pages rather than on the server
+  // The project picker (rewriteHref) keeps one flat list, since it links projects elsewhere
+  const isSplitByType = rewriteHref === undefined
+  const { standard: standardProjects, spark: sparkProjects } = splitProjectsByType(
+    orgProjects,
+    (project) => (isSplitByType ? getProjectType(project).id : 'standard')
+  )
+  const sparkRows = isSplitByType
+    ? [
+        ...sparkProjects.map(toSparkProjectRow),
+        ...filterSparkRowsBySearch(generateSampleSparkProjects(sampleCount), debouncedSearch),
+      ]
+    : []
+  const showStandardProjects =
+    typeFilter !== 'spark' && (standardProjects.length > 0 || sparkRows.length === 0)
+  const showSparkProjects = typeFilter !== 'standard' && sparkRows.length > 0
+
+  const withSparkProjects = (standardView: ReactNode) => (
+    <div className="flex flex-col gap-y-8">
+      {showStandardProjects && standardView}
+      {showSparkProjects && slug && (
+        <SparkProjectList
+          slug={slug}
+          rows={sparkRows}
+          isCollapsed={typeFilter === 'all' && standardProjects.length > 0}
+          isGraduating={isGraduating}
+          onShowAll={() => setTypeFilter('spark')}
+        />
+      )}
+    </div>
+  )
+
   const {
     isPending: _isLoadingPermissions,
     isError: isErrorPermissions,
@@ -95,7 +143,8 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
   const isEmpty =
     debouncedSearch.length === 0 &&
     filterStatus.length === 0 &&
-    (!orgProjects || orgProjects.length === 0)
+    (!orgProjects || orgProjects.length === 0) &&
+    sparkRows.length === 0
 
   const noResultsFromSearch =
     debouncedSearch.length > 0 && isSuccessProjects && orgProjects.length === 0
@@ -152,7 +201,7 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
   }
 
   if (viewMode === 'table') {
-    return (
+    return withSparkProjects(
       <Card className="flex-1 min-h-0 overflow-y-auto">
         <Table>
           {/* [Joshen] Ideally we can figure out sticky table headers here */}
@@ -224,7 +273,7 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
               </TableRow>
             ) : (
               <>
-                {orgProjects?.map((project) => (
+                {standardProjects.map((project) => (
                   <ProjectTableRow
                     key={project.ref}
                     project={project}
@@ -256,7 +305,7 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
     )
   }
 
-  return (
+  return withSparkProjects(
     <>
       {noResultsFromStatusFilter ? (
         <NoSearchResults
@@ -279,7 +328,7 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
               'sm:grid-cols-1 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3'
             )}
           >
-            {orgProjects?.map((project) => (
+            {standardProjects.map((project) => (
               <ProjectCard
                 key={project.ref}
                 slug={slug}
