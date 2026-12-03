@@ -68,7 +68,7 @@ There are two different types of clients in Supabase:
 1. **Client Component client** - To access Supabase from Client Components, which run in the browser.
 2. **Server Component client** - To access Supabase from Server Components, Server Actions, and Route Handlers, which run only on the server.
 
-We recommend creating the following utilities files for creating clients, and organize them within `lib/supabase` at the root of the project.
+Keep the utility files that create clients in a `lib/supabase` folder. Put the folder at the root of your project, or inside the `./src` folder if you use one.
 
 Create a `client.ts` and a `server.ts` with the following code for client-side Supabase and server-side Supabase, respectively.
 
@@ -108,7 +108,9 @@ Be careful when protecting pages. The server gets the user session from the cook
 
 <$Partial path="auth_methods.mdx" />
 
-Create a `proxy.ts` file at the project root and another one within the `lib/supabase` folder. The `lib/supabase` file contains the logic for updating the session. The `proxy.ts` file uses this, which is a Next.js convention.
+Create a `proxy.ts` file at the same level as your `app` folder: the project root, or the `./src` folder if you use one. Next.js doesn't run the file from any other location, and shows no error.
+
+Create another `proxy.ts` file within the `lib/supabase` folder. It contains the session-update logic that the `proxy.ts` file next to `app` imports.
 
 <$CodeTabs>
 
