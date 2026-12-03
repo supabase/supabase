@@ -161,6 +161,7 @@ function renderPanel(
     onSelectRow,
     attributesReady,
     ownTraceId,
+    timelineFails,
   }: {
     scope?: UnifiedLogsScope
     flag?: boolean | null
@@ -171,6 +172,7 @@ function renderPanel(
     onSelectRow?: (id: string) => void
     attributesReady?: Promise<void>
     ownTraceId?: string
+    timelineFails?: boolean
   } = {}
 ) {
   const queries: string[] = []
@@ -212,6 +214,7 @@ function renderPanel(
     response: async ({ request }) => {
       const { sql } = requestSchema.parse(await request.json())
       queries.push(sql)
+      if (timelineFails) return HttpResponse.json({ message: 'Unavailable' }, { status: 500 })
       if (sql.includes('SELECT source, log_attributes')) {
         await attributesReady
         return HttpResponse.json<LogsResponse>({
@@ -438,6 +441,21 @@ describe('request timeline tab', () => {
     expect(await screen.findByRole('heading', { name: 'GET /rest/v1/orders' })).toBeVisible()
     expect(screen.getByText(TRACE_ID)).toBeVisible()
     expect(screen.queryByText(relatedTraceId)).not.toBeInTheDocument()
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+  })
+
+  it('shows the trace from a known trace id even when the Timeline lookup fails', async () => {
+    const user = userEvent.setup()
+    mockTrace()
+    const { queryClient } = renderPanel(timelineRows, {
+      selectedLog: { ...gatewayLog, metadata: { trace_id: TRACE_ID } },
+      timelineFails: true,
+    })
+
+    await openTrace(user)
+
+    expect(await screen.findByRole('heading', { name: 'GET /rest/v1/orders' })).toBeVisible()
+    expect(screen.getByText(TRACE_ID)).toBeVisible()
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
   })
 

@@ -29,14 +29,10 @@ function useRequestTraceId(row: ColumnSchema, projectRef: string | undefined) {
     })
   )
 
-  // The selected log's own trace ID wins; a related log's trace ID is only used as a fallback,
-  // and only when there's exactly one candidate — picking among several would be a guess.
-  // The list query's metadata omits correlation keys for some sources (gateway, auth), so fall
-  // back to the full attributes lookup the timeline query already performs for this log.
-  const ownTraceId =
-    getRequestCorrelationIds([
-      { source: getLogTypeSource(row.log_type) ?? '', attributes: row.metadata },
-    ]).traceIds[0] ?? data?.ownTraceId
+  // Known synchronously from the row's own metadata, independent of the timeline query above.
+  const metadataTraceId = getRequestCorrelationIds([
+    { source: getLogTypeSource(row.log_type) ?? '', attributes: row.metadata },
+  ]).traceIds[0]
 
   const relatedTraceIds = data
     ? getRequestCorrelationIds(
@@ -47,12 +43,23 @@ function useRequestTraceId(row: ColumnSchema, projectRef: string | undefined) {
       ).traceIds
     : []
 
-  const traceId = ownTraceId ?? (relatedTraceIds.length === 1 ? relatedTraceIds[0] : undefined)
+  // The selected log's own trace ID wins; a related log's trace ID is only used as a fallback,
+  // and only when there's exactly one candidate — picking among several would be a guess. The
+  // list query's metadata omits correlation keys for some sources (gateway, auth), so fall back
+  // to the full attributes lookup the timeline query already performs for this log.
+  const traceId =
+    metadataTraceId ??
+    data?.ownTraceId ??
+    (relatedTraceIds.length === 1 ? relatedTraceIds[0] : undefined)
+
+  // The timeline query is only a source of truth when the row's own metadata doesn't already
+  // settle the trace ID; don't let its loading or error state block a trace ID we already know.
+  const needsTimelineData = metadataTraceId === undefined
 
   return {
     traceId,
-    isResolving: isLoading,
-    isResolvingError: isError,
+    isResolving: needsTimelineData && isLoading,
+    isResolvingError: needsTimelineData && isError,
     resolvingError: error,
   }
 }
