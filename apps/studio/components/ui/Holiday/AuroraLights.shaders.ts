@@ -102,15 +102,56 @@ float chunks(vec2 p, float rate, float seed) {
   return mix(a, b, blend);
 }
 
-/** The same idea in one dimension: each ray column fades in and out on its own clock. */
-float flicker(float x, float rate, float seed) {
-  float phase = uTime * rate + noise1(x * 0.23 + seed) * 3.0;
-  float cycle = floor(phase);
+/** Four independent random values from one seed. */
+vec4 hash4(float n) {
+  return fract(sin(vec4(n, n + 1.31, n + 2.77, n + 4.19)) * 43758.5453123);
+}
 
-  float a = noise1(x + cycle * 13.1 + seed);
-  float b = noise1(x + (cycle + 1.0) * 13.1 + seed);
+/**
+ * A layer of rays treated as short-lived particles.
+ *
+ * Each cell holds one ray that lives for its own random lifetime, then re-rolls
+ * its position, width, height, brightness, sideways speed and fade lengths for
+ * the next one. The layer drifts as a whole and each ray's own speed adds to
+ * that, so rays move at different speeds instead of in lockstep. A ray is
+ * invisible at both ends of its life, so re-rolling never pops. Neighbouring
+ * cells are included because a ray can wander or spread past its own.
+ */
+float rayParticles(float x, float height, float cells, float drift, float reach, float seed) {
+  float px = x * cells + uTime * drift;
+  float cell = floor(px);
+  float total = 0.0;
 
-  return mix(a, b, smoothstep(0.0, 1.0, fract(phase)));
+  for (int k = -1; k <= 1; k++) {
+    float c = cell + float(k);
+
+    vec4 timing = hash4(c * 1.73 + seed);
+    float lifetime = 2.2 + 4.5 * timing.x;
+    float age = uTime / lifetime + timing.y;
+    float cycle = floor(age);
+    float life = fract(age);
+
+    vec4 shape = hash4(c * 13.7 + cycle * 7.13 + seed);
+    vec4 motion = hash4(c * 5.91 + cycle * 3.37 + seed + 19.0);
+
+    float position = c + 0.15 + 0.7 * shape.x + motion.x * 0.7 * life;
+    // Broad and soft: thin rays read as rain rather than light.
+    float width = 0.2 + 0.3 * shape.y;
+    float rayHeight = reach * (0.3 + 1.0 * shape.z);
+    float strength = 0.2 + 1.0 * shape.w * shape.w;
+
+    float fadeIn = 0.12 + 0.4 * motion.y;
+    float fadeOut = 0.12 + 0.4 * motion.z;
+    float envelope = smoothstep(0.0, fadeIn, life) * (1.0 - smoothstep(1.0 - fadeOut, 1.0, life));
+
+    float d = (px - position) / width;
+    float profile = exp(-d * d);
+    float vertical = exp(-max(height, 0.0) / rayHeight);
+
+    total += profile * vertical * envelope * strength;
+  }
+
+  return total;
 }
 
 /**
@@ -177,6 +218,15 @@ float curtain(
   float base = footprint(x, center, amplitude, frequency, phase, seed);
   float height = y - base;
 
+  // Well below the footprint the leak glow has faded to nothing, and that is
+  // a large share of the band — skip the expensive part there. Measured: at
+  // -0.4 skipping changes at most 1/255 on a handful of pixels. Raising it to
+  // -0.25 leaves a faint visible line under each curtain (up to 14/255).
+  if (height < -0.4) {
+    rise = 0.0;
+    return 0.0;
+  }
+
   // Rays differ in length, so the top edge is ragged rather than ruled. A
   // wide spread here turns the tips into pointed flames.
   float localReach = reach * (0.7 + 0.5 * noise1(x * rayScale * 0.3 + seed + 7.0));
@@ -190,23 +240,16 @@ float curtain(
   // Rays only rise, fading with height.
   float upper = exp(-max(height, 0.0) / localReach);
 
-  // Vertical rays: noise across x only, so every column is a streak. The whole
-  // field drifts slowly sideways, and each ray fades in and out on its own.
-  // Two flickers at unrelated rates and scales multiplied together give each
-  // ray an irregular rhythm rather than one shared pulse.
-  float drifted = x + uTime * 0.006;
-  float rays = fbm1(drifted * rayScale + seed);
-  float flickerA = flicker(drifted * rayScale * 1.7, 0.2, seed + 5.0);
-  float flickerB = flicker(drifted * rayScale * 0.9 + 41.0, 0.33, seed + 11.0);
-  rays *= 0.3 + 1.05 * flickerA * (0.45 + 0.75 * flickerB);
+  // The glowing sheet the rays rise out of: continuous near the footprint, so
+  // no dark columns punch through it, thinning with height. A faint streaked
+  // texture drifts through it so it is not a flat wash.
+  float texture = fbm1((x + uTime * 0.004) * rayScale + seed);
+  float sheet = (0.55 + 0.7 * texture) * mix(1.0, 0.45, smoothstep(0.1, 0.6, rise));
 
-  // Near the footprint a curtain is a continuous luminous sheet that the rays
-  // only modulate — letting a ray drop to nothing there punches dark columns
-  // through it. Higher up the sheet thins out and the rays separate into
-  // distinct brushes.
-  float continuous = 0.55 + 1.3 * rays;
-  float brushes = pow(rays, 1.15) * 2.5;
-  float sheet = mix(continuous, brushes, smoothstep(0.08, 0.55, rise));
+  // The rays themselves: two layers of short-lived particles at different
+  // densities and drift speeds, each ray with its own height and timing.
+  float rays = rayParticles(x, height, rayScale * 0.55, 0.05, localReach, seed) +
+    rayParticles(x, height, rayScale * 0.95, 0.1, localReach * 0.8, seed + 50.0) * 0.7;
 
   // Break the sheet into cloud that keeps forming and dissolving. Measured from
   // the footprint, so it rides the curtain as it waves. Never down to zero — a
@@ -229,7 +272,7 @@ float curtain(
   float slope = abs(footprint(x + 0.004, center, amplitude, frequency, phase, seed) - base) / 0.004;
   float fold = 1.0 + clamp(slope * 0.12, 0.0, 1.0);
 
-  return (sheet * upper + edge) * lower * fold;
+  return (sheet * upper + rays * 0.9 + edge) * lower * fold;
 }
 
 /** 1 in the middle of a curtain's span, easing to 0 at its ends. */
@@ -258,16 +301,26 @@ void main() {
   float a = curtain(x, y, 0.26, 0.13, 7.0, 0.0, 0.62, 26.0, 0.0, riseA) *
     span(x, 0.5, 0.62) * pulse(1.3);
 
+  // The side curtains only cover their own half, so skip them elsewhere.
+  float spanC = span(x, 0.2, 0.3);
+  float mirrored = 1.0 - x;
+  float spanD = span(mirrored, 0.2, 0.3);
+
   float b = curtain(x, y, 0.31, 0.11, 7.0, 3.14159, 0.5, 34.0, 17.0, riseB) *
     span(x, 0.5, 0.5) * pulse(9.1) * 0.85;
 
-  float c = curtain(x, y, 0.38, 0.09, 11.0, 1.2, 0.38, 40.0, 31.0, riseC) *
-    span(x, 0.2, 0.3) * pulse(23.7) * 0.6;
+  riseC = 0.0;
+  float c = 0.0;
+  if (spanC > 0.0) {
+    c = curtain(x, y, 0.38, 0.09, 11.0, 1.2, 0.38, 40.0, 31.0, riseC) * spanC * pulse(23.7) * 0.6;
+  }
 
   // Mirror of c across the middle, with its own rays.
-  float mirrored = 1.0 - x;
-  float d = curtain(mirrored, y, 0.38, 0.09, 11.0, 1.2, 0.38, 40.0, 44.0, riseD) *
-    span(mirrored, 0.2, 0.3) * pulse(37.9) * 0.6;
+  riseD = 0.0;
+  float d = 0.0;
+  if (spanD > 0.0) {
+    d = curtain(mirrored, y, 0.38, 0.09, 11.0, 1.2, 0.38, 40.0, 44.0, riseD) * spanD * pulse(37.9) * 0.6;
+  }
 
   float weight = a + b + c + d;
 
