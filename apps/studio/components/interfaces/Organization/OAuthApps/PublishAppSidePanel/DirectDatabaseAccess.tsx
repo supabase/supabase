@@ -1,6 +1,7 @@
 import { OAuthScope } from '@supabase/shared-types/out/constants'
-import type { Dispatch, SetStateAction } from 'react'
+import { useId, type Dispatch, type SetStateAction } from 'react'
 
+import { isDatabaseManagementReadRequired } from '../OAuthApps.utils'
 import { AccessLevelDropdown, type AccessLevel } from './AccessLevelDropdown'
 
 const accessLevels: AccessLevel[] = ['No access', 'Read only', 'Read and write']
@@ -20,6 +21,8 @@ export function DirectDatabaseAccess({
   scopes,
   setScopes,
 }: DirectDatabaseAccessProps) {
+  const errorId = useId()
+  const hasScopeError = isDatabaseManagementReadRequired(scopes)
   let accessLevel: AccessLevel = 'No access'
   if (scopes.includes(OAuthScope.DATABASE_TOKEN_ACCESS_READ)) accessLevel = 'Read only'
   if (scopes.includes(OAuthScope.DATABASE_TOKEN_ACCESS_WRITE)) accessLevel = 'Read and write'
@@ -60,6 +63,8 @@ export function DirectDatabaseAccess({
       </div>
       <div className={isMemberBound ? 'cursor-not-allowed' : undefined}>
         <AccessLevelDropdown
+          invalid={hasScopeError}
+          describedBy={hasScopeError ? errorId : undefined}
           permission="Direct database access"
           levels={accessLevels}
           value={accessLevel}
@@ -68,6 +73,11 @@ export function DirectDatabaseAccess({
           onChange={handleAccessChange}
         />
       </div>
+      {hasScopeError && (
+        <p id={errorId} role="alert" className="text-sm text-destructive sm:col-span-2">
+          Direct database access requires Database management read access.
+        </p>
+      )}
     </div>
   )
 }

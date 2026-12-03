@@ -113,6 +113,39 @@ const chooseAccess = async (name: string, access: string) => {
 }
 
 describe('Direct database access in OAuth app settings', () => {
+  test('requires database management read access without changing either permission automatically', async () => {
+    await renderApp({ app: savedApp, isTrustedPartner: true })
+    const confirm = screen.getByRole('button', { name: 'Confirm' })
+
+    await chooseAccess('Database management', 'Write')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Direct database access requires Database management read access.'
+    )
+    expect(confirm).toBeDisabled()
+    expect(screen.getByRole('combobox', { name: 'Direct database access' })).toHaveTextContent(
+      'Read only'
+    )
+
+    await chooseAccess('Database management', 'Read and write')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(confirm).toBeEnabled()
+
+    await chooseAccess('Direct database access', 'No access')
+    await chooseAccess('Database management', 'No access')
+    await chooseAccess('Direct database access', 'Read only')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Direct database access requires Database management read access.'
+    )
+    expect(confirm).toBeDisabled()
+    expect(screen.getByRole('combobox', { name: 'Database management' })).toHaveTextContent(
+      'No access'
+    )
+
+    await chooseAccess('Direct database access', 'No access')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(confirm).toBeEnabled()
+  })
+
   test.each([false, undefined])(
     'hides the permission unless the backend confirms eligibility (%s)',
     async (isTrustedPartner) => {

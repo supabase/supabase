@@ -34,7 +34,7 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import { AuthorizeRequesterDetails } from '../AuthorizeRequesterDetails'
 import { OAuthAppId } from '../OAuthAppId'
-import { hasDirectDatabaseAccess } from '../OAuthApps.utils'
+import { hasDirectDatabaseAccess, isDatabaseManagementReadRequired } from '../OAuthApps.utils'
 import { OAuthSecrets } from '../OAuthSecrets/OAuthSecrets'
 import { AuthorizationSection } from './Authorization'
 import {
@@ -171,6 +171,7 @@ export const PublishAppSidePanel = ({
   const [iconFile, setIconFile] = useState<File>()
   const [iconUrl, setIconUrl] = useState<string>()
   const [scopes, setScopes] = useState<OAuthScope[]>([])
+  const hasScopeError = isDatabaseManagementReadRequired(scopes)
   const [valuesPendingConfirmation, setValuesPendingConfirmation] =
     useState<FormSchemaWithOAuthAppScopedGrants>()
 
@@ -206,6 +207,7 @@ export const PublishAppSidePanel = ({
   }
 
   const saveApp = async (values: FormSchema | FormSchemaWithOAuthAppScopedGrants) => {
+    if (hasScopeError) return
     if (!slug) return console.error('Slug is required')
     if (isSaving) return
 
@@ -290,6 +292,7 @@ export const PublishAppSidePanel = ({
   const onSubmit: SubmitHandler<FormSchema | FormSchemaWithOAuthAppScopedGrants> = async (
     values
   ) => {
+    if (hasScopeError) return
     if (isFormValuesWithOAuthAppScopedGrants(values, areOAuthAppScopedGrantsEnabled)) {
       const changes = getAuthorizationChanges(savedAuthorizationValues, values)
       if (hasAuthorizationChanges(changes)) {
@@ -363,7 +366,7 @@ export const PublishAppSidePanel = ({
             <Shortcut
               id={SHORTCUT_IDS.ORG_OAUTH_APPS_SUBMIT}
               onTrigger={() => form.handleSubmit(onSubmit)()}
-              options={{ enabled: visible && !isSaving }}
+              options={{ enabled: visible && !isSaving && !hasScopeError }}
               side="top"
             >
               <Button
@@ -371,7 +374,7 @@ export const PublishAppSidePanel = ({
                 type="submit"
                 form={FORM_ID}
                 loading={isSaving}
-                disabled={isSaving}
+                disabled={isSaving || hasScopeError}
               >
                 Confirm
               </Button>
