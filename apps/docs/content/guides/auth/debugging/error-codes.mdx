@@ -16,7 +16,7 @@ Supabase Auth errors are generally categorized into two main types:
 - API Errors: Originate from the Supabase Auth API.
 - Client Errors: Originate from the client library's state.
 
-Client errors differ by language, so do refer to the appropriate section below:
+Client errors differ by language, so refer to the section for your language:
 
 <Tabs
   scrollable
@@ -98,11 +98,11 @@ Below are the most common HTTP status codes you might encounter, along with thei
 
 ### [403 Forbidden](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403)
 
-Sent out in rare situations where a certain Auth feature is not available for the user, and you, as the developer, are not checking a precondition whether that API is available for the user.
+The 403 Forbidden error is sent out in rare situations where a certain Auth feature is not available for the user, and you, as the developer, are not checking a precondition to see whether that API is available for the user.
 
 ### [422 Unprocessable Entity](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422)
 
-Sent out when the API request is accepted, but cannot be processed because the user or Auth server is in a state where it cannot satisfy the request.
+The 422 Unprocessable Entity error is sent out when the API request is accepted, but cannot be processed because the user or Auth server is in a state where it cannot satisfy the request.
 
 ### [429 Too Many Requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429)
 
