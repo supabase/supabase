@@ -23,6 +23,7 @@ import { DocsButton } from '@/components/ui/DocsButton'
 import { ChartIntervalDropdown } from '@/components/ui/Logs/ChartIntervalDropdown'
 import { CHART_INTERVALS } from '@/components/ui/Logs/logs.utils'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
+import { databaseKeys } from '@/data/database/keys'
 import { useIsDataApiEnabled } from '@/hooks/misc/useIsDataApiEnabled'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -67,7 +68,7 @@ export const ObservabilityOverview = () => {
     queryClient.invalidateQueries({ queryKey: ['projects', projectRef, 'service-health'] })
     queryClient.invalidateQueries({ queryKey: ['project-metrics'] })
     queryClient.invalidateQueries({ queryKey: ['infra-monitoring'] })
-    queryClient.invalidateQueries({ queryKey: ['max-connections'] })
+    queryClient.invalidateQueries({ queryKey: databaseKeys.maxConnections(projectRef) })
   }, [queryClient, projectRef])
 
   useShortcut(SHORTCUT_IDS.OBSERVABILITY_REFRESH, handleRefresh)
