@@ -1,6 +1,6 @@
 name: Docs PR Tracker
 
-# Daily jobs that keep docs PRs moving. Runs on weekday mornings.
+# Scheduled jobs that keep docs PRs moving. Runs on weekday mornings.
 on:
   schedule:
     - cron: '0 11 * * 1-5'
@@ -38,11 +38,12 @@ jobs:
                 nodes {
                   ... on PullRequest {
                     number
-                    author { login }
+                    mergeable
+                    author { __typename login }
                     headRepository { nameWithOwner }
                     commits(last: 1) { nodes { commit { committedDate statusCheckRollup { state } } } }
                     comments(last: 20) { nodes { createdAt author { __typename } } }
-                    reviews(last: 20) { nodes { state submittedAt authorAssociation author { login } } }
+                    reviews(last: 20) { nodes { state submittedAt authorCanPushToRepository author { __typename login } } }
                   }
                 }
               }
@@ -60,29 +61,35 @@ jobs:
               const commit = pr.commits.nodes[0]?.commit
               if (commit?.statusCheckRollup?.state !== 'SUCCESS') continue
 
-              // Bot comments, such as preview deploy updates, don't count as activity.
+              // Bot comments and reviews, such as preview deploy updates, don't count as activity.
+              const isPerson = (node) => node.author?.__typename !== 'Bot'
               const activity = [
                 commit.committedDate,
-                ...pr.comments.nodes.filter((c) => c.author?.__typename !== 'Bot').map((c) => c.createdAt),
-                ...pr.reviews.nodes.map((r) => r.submittedAt),
+                ...pr.comments.nodes.filter(isPerson).map((c) => c.createdAt),
+                ...pr.reviews.nodes.filter(isPerson).map((r) => r.submittedAt),
               ].filter(Boolean)
               if (Math.max(...activity.map((date) => Date.parse(date))) > cutoff) continue
 
               const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pr.number, per_page: 100 })
               if (comments.some((comment) => comment.body?.includes(marker))) continue
 
+              // authorAssociation can't find the approver: GITHUB_TOKEN sees private org members as CONTRIBUTOR.
               const isFork = pr.headRepository?.nameWithOwner !== `${owner}/${repo}`
+              const authorCanMerge = !isFork && pr.author?.__typename === 'User'
+              const ready = pr.mergeable === 'CONFLICTING'
+                ? "it's ready for you to merge once its merge conflicts are resolved"
+                : "it's ready for you to merge"
               let body
-              if (isFork) {
+              if (authorCanMerge) {
+                body = `@${pr.author.login} This PR is approved and its checks pass, so ${ready}.`
+              } else {
                 const approver = pr.reviews.nodes
-                  .filter((r) => r.state === 'APPROVED' && ['MEMBER', 'OWNER'].includes(r.authorAssociation))
+                  .filter((r) => r.state === 'APPROVED' && r.author?.__typename === 'User' && r.authorCanPushToRepository)
                   .at(-1)?.author?.login
                 if (!approver) continue
-                body = `@${approver} This PR is approved and its checks pass. Its author can't merge from a fork, so it's ready for you to merge.`
-              } else {
-                body = `@${pr.author.login} This PR is approved and its checks pass, so it's ready for you to merge.`
+                body = `@${approver} This PR is approved and its checks pass. Its author can't merge it, so ${ready}.`
               }
-              body = [marker, body, '', 'For who merges what, see [Merge an approved PR](https://github.com/supabase/supabase/blob/master/apps/docs/CONTRIBUTING.md#merge-an-approved-pr).'].join('\n')
+              body =[marker, body, '', 'To learn who merges each type of PR, see [Merge an approved PR](https://github.com/supabase/supabase/blob/master/apps/docs/CONTRIBUTING.md#merge-an-approved-pr).'].join('\n')
 
               if (dryRun) {
                 core.info(`Would comment on #${pr.number}:\n${body}`)
