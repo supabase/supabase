@@ -1,7 +1,7 @@
 import { useParams } from 'common'
 import { template } from 'lodash'
 import { DownloadIcon, Loader2Icon } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { type MouseEvent, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, Card, CardContent, Switch, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -98,8 +98,6 @@ export const SSLConfiguration = () => {
       'You need additional permissions to update SSL enforcement for your project'
   } else if (!hasAccessToSSLEnforcement) {
     switchTooltipMessage = 'Your project does not have access to SSL enforcement'
-  } else if (isTemporaryAccessEnabled) {
-    switchTooltipMessage = 'Turn off token access before turning off SSL enforcement'
   }
 
   let loadingAnnouncement = ''
@@ -118,6 +116,22 @@ export const SSLConfiguration = () => {
     () => template(sslCertificateUrlTemplate ?? '')({ env }),
     [sslCertificateUrlTemplate, env]
   )
+
+  const handleTokenAccessLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return
+    const target = document.getElementById('jit-db-access-configuration')
+    if (!target) return
+
+    event.preventDefault()
+    target.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+      block: 'start',
+    })
+    window.history.replaceState(window.history.state, '', '#jit-db-access-configuration')
+  }
 
   const setSSLEnforcement = (isTargetEnforced: boolean) => {
     if (!ref) return console.error('Project ref is required')
@@ -196,15 +210,27 @@ export const SSLConfiguration = () => {
               />
             </FormLayout>
             {isTemporaryAccessEnabled && !isHighAvailability && (
-              <p className="text-sm text-foreground-light">
-                SSL enforcement is required while token access is on. Turn off{' '}
-                <a href="#jit-db-access-configuration" className={InlineLinkClassName}>
-                  token access
-                </a>{' '}
-                before turning off SSL enforcement.
-              </p>
+              <Admonition
+                type="note"
+                layout="horizontal"
+                title="SSL enforcement is required while token access is on"
+                description={
+                  <>
+                    Turn off{' '}
+                    <a
+                      href="#jit-db-access-configuration"
+                      className={InlineLinkClassName}
+                      onClick={handleTokenAccessLinkClick}
+                    >
+                      token access
+                    </a>{' '}
+                    before turning off SSL enforcement.
+                  </>
+                }
+              />
             )}
             {isSSLEnforcementSuccess &&
+              !isTemporaryAccessEnabled &&
               hasAccessToSSLEnforcement &&
               !sslEnforcementConfiguration.appliedSuccessfully && (
                 <Admonition
@@ -213,7 +239,7 @@ export const SSLConfiguration = () => {
                   title="SSL settings could not be applied"
                   description={
                     <>
-                      Your latest change could not be applied. Contact{' '}
+                      The SSL configuration has not been applied. Contact{' '}
                       <SupportLink className={InlineLinkClassName}>support</SupportLink> if the
                       problem persists.
                     </>
