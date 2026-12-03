@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { useEffect } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -280,7 +280,11 @@ export const ProtectionAuthSettingsForm = () => {
                         <Badge variant={field.value ? 'success' : 'default'}>
                           {field.value ? 'Enabled' : 'Disabled'}
                         </Badge>
-                        <Link href={`/project/${projectRef}/auth/providers?provider=Email`}>
+                        <Link
+                          to="/project/$ref/auth/providers"
+                          params={{ ref: projectRef ?? '_' }}
+                          search={{ provider: 'Email' }}
+                        >
                           <Button>Configure in email provider</Button>
                         </Link>
                       </div>

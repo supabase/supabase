@@ -37,11 +37,14 @@ import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
-import { ReplicationClusterProvider, useReplicationClusterId } from '@/state/replication-cluster'
 
-export const DestinationPanel = () => {
+interface DestinationPanelProps {
+  /** The cluster of the destination being added or edited. `undefined` means the default cluster. */
+  clusterId: string | undefined
+}
+
+export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
   const { ref: projectRef } = useParams()
-  const clusterId = useReplicationClusterId()
   const { hasLoaded: flagsLoaded } = useFeatureFlags()
   const { isPending: isOrganizationPending } = useSelectedOrganizationQuery()
   const hasPipelinesDestinationAccess = useIsPipelinesEnabled()
@@ -80,7 +83,7 @@ export const DestinationPanel = () => {
     replicationNotEnabled: isEditSourceMissing,
     type: existingDestinationType,
     destinationFetcher,
-  } = useDestinationInformation({ id: edit })
+  } = useDestinationInformation({ id: edit, clusterId })
   const isUnknownDestination = editMode && existingDestinationType === 'Unknown'
   const destinationType =
     existingDestinationType === 'Unknown' ? null : (existingDestinationType ?? urlDestinationType)
@@ -123,47 +126,36 @@ export const DestinationPanel = () => {
 
   const checkIsDirtyRef = useRef<() => boolean>(() => false)
 
-  const contextClusterId = useReplicationClusterId()
-  // `null` until creation initializes a region. `undefined` is the API default.
-  const [chosenClusterId, setChosenClusterId] = useState<string | undefined | null>(null)
-  const creationClusterId = chosenClusterId === null ? preferredCluster.clusterId : chosenClusterId
+  const [placement, setPlacement] = useState<{ clusterId: string | undefined }>()
+  const creationClusterId = placement ? placement.clusterId : preferredCluster.clusterId
   const {
     ensureRegionSource,
     isCreatingSource,
     error: regionSourceError,
     reset: resetRegionSource,
   } = useEnsurePipelineRegionSource(projectRef)
-  const handleRegionChange = (clusterId: string | undefined) => {
-    setChosenClusterId(clusterId)
-    resetRegionSource()
-    void ensureRegionSource(clusterId)
-  }
 
-  // A preselected region may need the project's source, just like an explicit pick.
-  const attemptedPreferredClusterRef = useRef<string | undefined | null>(null)
+  const canPrepareRegion = showDestinationForm && !editMode
+  const attemptedPlacementRef = useRef(false)
   useEffect(() => {
-    const clusterId = preferredCluster.clusterId
-    if (!visible || editMode || !showDestinationForm || chosenClusterId !== null) return
-    if (!preferredCluster.isReady || attemptedPreferredClusterRef.current === clusterId) return
-    attemptedPreferredClusterRef.current = clusterId
-    setChosenClusterId(clusterId)
-    void ensureRegionSource(clusterId)
-  }, [
-    visible,
-    editMode,
-    showDestinationForm,
-    chosenClusterId,
-    preferredCluster.clusterId,
-    preferredCluster.isReady,
-    ensureRegionSource,
-  ])
+    if (!canPrepareRegion || attemptedPlacementRef.current) return
+    attemptedPlacementRef.current = true
+    setPlacement({ clusterId: preferredCluster.clusterId })
+    void ensureRegionSource(preferredCluster.clusterId)
+  }, [canPrepareRegion, preferredCluster.clusterId, ensureRegionSource])
+
+  const isPreparingRegion = canPrepareRegion && (!placement || isCreatingSource)
+  let sourceStatus = ''
+  if (isSourceAvailabilityPending) sourceStatus = 'Checking pipeline sources'
+  else if (isPreparingRegion) sourceStatus = 'Preparing pipeline region'
+  else if (canPrepareRegion && !regionSourceError) sourceStatus = 'Pipeline region is ready'
 
   const onClose = () => {
     checkIsDirtyRef.current = () => false
     setDestinationType(null)
     setEdit(null)
-    setChosenClusterId(null)
-    attemptedPreferredClusterRef.current = null
+    setPlacement(undefined)
+    attemptedPlacementRef.current = false
     resetRegionSource()
   }
 
@@ -186,7 +178,7 @@ export const DestinationPanel = () => {
 
   const typeSelection = (
     <>
-      <DestinationTypeSelection />
+      <DestinationTypeSelection clusterId={clusterId} />
       <DialogSectionSeparator />
     </>
   )
@@ -227,7 +219,7 @@ export const DestinationPanel = () => {
             </SheetHeader>
 
             <p role="status" aria-live="polite" className="sr-only">
-              {isSourceAvailabilityPending ? 'Checking pipeline sources' : ''}
+              {sourceStatus}
             </p>
             {(isAccessLoading || isEditLoading || isCreationLoading) && (
               <SheetSection>
@@ -269,14 +261,12 @@ export const DestinationPanel = () => {
               <div className="grow overflow-auto min-h-0">
                 {pipelinesTypeSelection}
                 <SheetSection>
-                  <EnablePipelinesCallout type={destinationType} />
+                  <EnablePipelinesCallout type={destinationType} clusterId={clusterId} />
                 </SheetSection>
               </div>
             )}
             {showDestinationForm && (
-              <ReplicationClusterProvider
-                clusterId={editMode ? contextClusterId : creationClusterId}
-              >
+              <>
                 {regionSourceError && (
                   <SheetSection>
                     <AlertError
@@ -295,6 +285,7 @@ export const DestinationPanel = () => {
                   </SheetSection>
                 )}
                 <DestinationForm
+                  clusterId={editMode ? clusterId : creationClusterId}
                   visible={visible}
                   selectedType={destinationType ?? 'BigQuery'}
                   existingDestination={existingDestination}
@@ -302,11 +293,11 @@ export const DestinationPanel = () => {
                   checkIsDirtyRef={checkIsDirtyRef}
                   onClose={onClose}
                   onCancel={confirmOnClose}
-                  preferredClusterId={preferredCluster.clusterId}
-                  onRegionChange={handleRegionChange}
-                  isPreparingRegion={isCreatingSource || regionSourceError !== null}
+                  databaseRegion={editMode ? undefined : preferredCluster.databaseRegion}
+                  isPreparingRegion={isPreparingRegion}
+                  hasRegionPreparationError={regionSourceError !== null}
                 />
-              </ReplicationClusterProvider>
+              </>
             )}
           </div>
         </SheetContent>

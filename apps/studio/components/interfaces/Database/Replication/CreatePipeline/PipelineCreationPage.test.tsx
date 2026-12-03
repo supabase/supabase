@@ -8,7 +8,6 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import type { ReplicationClustersData } from '@/data/replication/clusters-query'
 import { replicationKeys } from '@/data/replication/keys'
 import { Route } from '@/routes/project/$ref/database/pipelines/new'
-import { ReplicationClusterProvider } from '@/state/replication-cluster'
 import { CustomWrapper } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 import { renderRoute } from '@/tests/lib/route-render'
@@ -113,11 +112,14 @@ const renderPage = ({
 }: { queryClient?: QueryClient; clusterId?: string } = {}) =>
   renderRoute(Route, {
     routeId: '/project/$ref/database/pipelines/new',
-    url: '/project/default/database/pipelines/new',
+    url: `/project/default/database/pipelines/new${clusterId ? `?cluster_id=${clusterId}` : ''}`,
     renderOptions: {
       wrapper: ({ children }) => (
-        <CustomWrapper queryClient={queryClient}>
-          <ReplicationClusterProvider clusterId={clusterId}>{children}</ReplicationClusterProvider>
+        <CustomWrapper
+          queryClient={queryClient}
+          nuqs={{ searchParams: clusterId ? { cluster_id: clusterId } : undefined }}
+        >
+          {children}
         </CustomWrapper>
       ),
     },
@@ -131,6 +133,15 @@ const mockSources = (sources: components['schemas']['SourcesResponse_Output']['s
   })
 beforeEach(() => {
   state.navigate.mockClear()
+  addAPIMock({
+    method: 'get',
+    path: '/platform/replication/regions',
+    response: () =>
+      HttpResponse.json<components['schemas']['PipelineRegionsResponse_Output']>({
+        default_cluster_id: '1',
+        regions: [],
+      }),
+  })
   mockSources([
     {
       id: 42,
@@ -299,6 +310,22 @@ it('rechecks cached enablement before allowing direct entry', async () => {
   finish?.()
   expect(await screen.findByText('Returning to Pipelines…')).toBeInTheDocument()
   expect(screen.getByRole('navigation', { name: 'Pipeline creation' })).toBeInTheDocument()
+  expect(screen.queryByText('Wizard form')).not.toBeInTheDocument()
+})
+
+it('shows a lookup error when a cached source cannot be confirmed on entry', async () => {
+  const queryClient = new QueryClient()
+  queryClient.setQueryData(replicationKeys.sources('default'), {
+    sources: [{ id: 42, name: 'default' }],
+  })
+  addAPIMock({
+    method: 'get',
+    path: '/platform/replication/:ref/sources',
+    response: () => HttpResponse.json<APIErrorBody>({ message: 'Unavailable' }, { status: 400 }),
+  })
+
+  await renderPage({ queryClient })
+  expect(await screen.findByText('Failed to retrieve pipeline sources')).toBeVisible()
   expect(screen.queryByText('Wizard form')).not.toBeInTheDocument()
 })
 

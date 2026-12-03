@@ -1,6 +1,5 @@
 import { useParams } from 'common'
 import { ActivityIcon, ChevronDownIcon, RotateCcwIcon, SearchIcon, XIcon } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useContext, useMemo, useState } from 'react'
 import {
@@ -39,6 +38,7 @@ import {
   getPipelineUnifiedLogsUrl,
   getStatusName,
 } from '../Pipeline.utils'
+import { useUrlReplicationClusterId } from '../PipelineClusterScope'
 import { PipelineNoticeContext } from '../PipelineNoticeContext'
 import { PipelineStatusName } from '../Replication.constants'
 import { RestartTableDialog } from '../RestartTableDialog'
@@ -48,6 +48,7 @@ import { getDisabledStateConfig } from './ReplicationPipelineStatus.utils'
 import { TableReplicationRow } from './TableReplicationRow'
 import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { AlertError } from '@/components/ui/AlertError'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { useReplicationPipelineByIdQuery } from '@/data/replication/pipeline-by-id-query'
 import {
@@ -56,7 +57,6 @@ import {
 } from '@/data/replication/pipeline-replication-status-query'
 import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-status-query'
 import { onSearchInputEscape } from '@/lib/keyboard'
-import { useReplicationClusterId } from '@/state/replication-cluster'
 import {
   PipelineStatusRequestStatus,
   usePipelineRequestStatus,
@@ -121,7 +121,7 @@ const PipelineOverviewSkeleton = () => (
  */
 export const ReplicationPipelineStatus = () => {
   const { ref: projectRef, pipelineId } = useParams()
-  const clusterId = useReplicationClusterId()
+  const clusterId = useUrlReplicationClusterId()
   const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
   const [searchString, setSearchString] = useQueryState('search', parseAsString.withDefault(''))
 
@@ -140,7 +140,7 @@ export const ReplicationPipelineStatus = () => {
   const [showBatchRestartDialog, setShowBatchRestartDialog] = useState(false)
   const [batchRestartMode, setBatchRestartMode] = useState<'all' | 'errored' | null>(null)
   const [resettingTableIds, setResettingTableIds] = useState<Set<number>>(new Set())
-  const { getRequestStatus, isRequestPending } = usePipelineRequestStatus()
+  const { getRequestStatus, isRequestPending } = usePipelineRequestStatus({ clusterId })
   const requestStatus = getRequestStatus(pipelineId)
 
   const {
@@ -305,7 +305,7 @@ export const ReplicationPipelineStatus = () => {
                 actions={
                   stateNotice.showLogsLink ? (
                     <Button asChild variant="default">
-                      <Link href={logsUrl}>View logs</Link>
+                      <DynamicLink href={logsUrl}>View logs</DynamicLink>
                     </Button>
                   ) : undefined
                 }
@@ -516,6 +516,7 @@ export const ReplicationPipelineStatus = () => {
       {/* Restart Table Confirmation Dialog */}
       {selectedTableForRestart && (
         <RestartTableDialog
+          clusterId={clusterId}
           open={showRestartDialog}
           onOpenChange={setShowRestartDialog}
           table={selectedTableForRestart}
@@ -550,6 +551,7 @@ export const ReplicationPipelineStatus = () => {
       {/* Batch Restart Dialog */}
       {batchRestartMode && (
         <BatchRestartDialog
+          clusterId={clusterId}
           open={showBatchRestartDialog}
           onOpenChange={setShowBatchRestartDialog}
           mode={batchRestartMode}

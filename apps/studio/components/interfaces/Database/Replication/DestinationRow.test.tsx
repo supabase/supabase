@@ -11,11 +11,9 @@ import { DestinationRow as DestinationRowComponent } from './DestinationRow'
 import type { SlotLagMetrics } from './ReplicationPipelineStatus/ReplicationPipelineStatus.types'
 import type { DestinationWireResponse } from '@/data/replication/api-types'
 import { API_URL } from '@/lib/constants'
-import { ReplicationClusterProvider } from '@/state/replication-cluster'
 import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
-import { routerMock } from '@/tests/lib/route-mock'
 
 type ReplicationPipelinesResponse = components['schemas']['PipelinesResponse_Output']
 type ReplicationDestinationResponse = DestinationWireResponse<
@@ -30,9 +28,9 @@ type ReplicationPipelineVersionResponse = components['schemas']['PipelineVersion
 // Tooltip/Popover descendants use Web Animations
 mockAnimationsApi()
 
-const DestinationRow = (props: { destinationId: number }) => (
+const DestinationRow = (props: { destinationId: number; clusterId?: string }) => (
   <PipelineRequestStatusProvider>
-    <DestinationRowComponent {...props} />
+    <DestinationRowComponent clusterId={undefined} {...props} />
   </PipelineRequestStatusProvider>
 )
 
@@ -277,9 +275,11 @@ describe('DestinationRow', () => {
         <Table>
           <TableBody>
             {clusterIds.map((clusterId) => (
-              <ReplicationClusterProvider key={clusterId} clusterId={clusterId}>
-                <DestinationRowComponent destinationId={DESTINATION_ID} />
-              </ReplicationClusterProvider>
+              <DestinationRowComponent
+                key={clusterId}
+                destinationId={DESTINATION_ID}
+                clusterId={clusterId}
+              />
             ))}
           </TableBody>
         </Table>
@@ -310,7 +310,6 @@ describe('DestinationRow', () => {
 
   test('waits for shutdown and deletes from the original cluster after switching clusters', async () => {
     addAllMocks()
-    routerMock.setCurrentUrl('/project/default/database/pipelines')
     const originalClusterId = 'original-cluster'
     const otherClusterId = 'other-cluster'
     let isStopping = false
@@ -364,15 +363,15 @@ describe('DestinationRow', () => {
       },
     })
     const renderRow = (clusterId: string) => (
-      <ReplicationClusterProvider clusterId={clusterId}>
-        <Table>
-          <TableBody>
-            <DestinationRow destinationId={DESTINATION_ID} />
-          </TableBody>
-        </Table>
-      </ReplicationClusterProvider>
+      <Table>
+        <TableBody>
+          <DestinationRow destinationId={DESTINATION_ID} clusterId={clusterId} />
+        </TableBody>
+      </Table>
     )
-    const { rerender } = customRender(renderRow(originalClusterId))
+    const { rerender } = customRender(renderRow(originalClusterId), {
+      initialUrl: '/project/default/database/pipelines',
+    })
     await screen.findByRole('button', { name: 'Pipeline options' })
     await userEvent.click(screen.getByRole('button', { name: 'Pipeline options' }))
     await userEvent.click(screen.getByRole('menuitem', { name: 'Delete pipeline' }))
@@ -409,7 +408,6 @@ describe('DestinationRow', () => {
 
   test('keeps deletion retryable when shutdown status cannot be verified', async () => {
     addAllMocks()
-    routerMock.setCurrentUrl('/project/default/database/pipelines')
     let isStopping = false
     const deleted = vi.fn()
     addAPIMock({
@@ -474,28 +472,30 @@ describe('DestinationRow', () => {
 
   test('navigates to the pipeline when the row is clicked', async () => {
     addAllMocks()
-    routerMock.setCurrentUrl('/project/default/database/pipelines')
-
-    customRender(<DestinationRow destinationId={DESTINATION_ID} />)
+    const { router } = customRender(<DestinationRow destinationId={DESTINATION_ID} />, {
+      initialUrl: '/project/default/database/pipelines',
+    })
 
     const row = (await screen.findByRole('button', { name: 'Pipeline options' })).closest('tr')
     expect(row).not.toBeNull()
     expect(screen.queryByText(`#${PIPELINE_ID}`)).not.toBeInTheDocument()
     await userEvent.click(row!)
 
-    expect(routerMock.asPath).toBe(`/project/default/database/pipelines/${PIPELINE_ID}`)
+    await waitFor(() =>
+      expect(router.state.location.href).toBe(`/project/default/database/pipelines/${PIPELINE_ID}`)
+    )
   })
 
   test('does not navigate when the row overflow menu is opened', async () => {
     addAllMocks()
-    routerMock.setCurrentUrl('/project/default/database/pipelines')
-
-    customRender(<DestinationRow destinationId={DESTINATION_ID} />)
+    const { router } = customRender(<DestinationRow destinationId={DESTINATION_ID} />, {
+      initialUrl: '/project/default/database/pipelines',
+    })
 
     await screen.findByRole('button', { name: 'Pipeline options' })
     await userEvent.click(screen.getByRole('button', { name: 'Pipeline options' }))
 
-    expect(routerMock.asPath).toBe('/project/default/database/pipelines')
+    expect(router.state.location.href).toBe('/project/default/database/pipelines')
   })
 
   test('shows "Caught up" when confirmed_flush_lsn_bytes is 0', async () => {

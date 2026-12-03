@@ -4,8 +4,7 @@ import type { components } from 'api-types'
 import { HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
 
-import { ReplicationDiagram } from './index'
-import { ReplicationClusterProvider } from '@/state/replication-cluster'
+import { ReplicationDiagram } from '.'
 import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
 import { createMockProject } from '@/tests/helpers'
 import { addAPIMock } from '@/tests/lib/msw'
@@ -120,14 +119,12 @@ test.each([
     const routeId = '/project/$ref/database/pipelines/'
     const route = createFileRoute(routeId)({
       component: () => (
-        <ReplicationClusterProvider clusterId="2">
-          <PipelineRequestStatusProvider>
-            <ReplicationDiagram
-              pipelineId={selected ? '42' : undefined}
-              clusterId={selected ? '2' : undefined}
-            />
-          </PipelineRequestStatusProvider>
-        </ReplicationClusterProvider>
+        <PipelineRequestStatusProvider>
+          <ReplicationDiagram
+            pipelineId={selected ? '42' : undefined}
+            clusterId={selected ? '2' : undefined}
+          />
+        </PipelineRequestStatusProvider>
       ),
     })
     await renderRoute(route, {

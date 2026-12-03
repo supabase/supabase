@@ -1,17 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { AWS_REGIONS } from 'shared-data'
-import { cn, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from 'ui'
+import { cn } from 'ui'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import type { DestinationType } from '../DestinationPanel.types'
-import { toRequestClusterId } from '@/components/interfaces/Database/Replication/PipelineClusterScope.utils'
 import { RegionFlag } from '@/components/ui/RegionFlag'
-import {
-  replicationClustersQueryOptions,
-  type ReplicationRegion,
-} from '@/data/replication/clusters-query'
+import { replicationClustersQueryOptions } from '@/data/replication/clusters-query'
 import { IS_STAGING_OR_LOCAL } from '@/lib/constants'
-import { useReplicationClusterId } from '@/state/replication-cluster'
 
 export const PIPELINE_REGION = IS_STAGING_OR_LOCAL
   ? AWS_REGIONS.SOUTHEAST_ASIA
@@ -31,101 +26,55 @@ export const getPipelineRegionDescription = (destinationType?: DestinationType) 
 
 export const PipelineRegionField = ({
   destinationType,
-  className,
-  onRegionChange,
-  preferredClusterId,
-  disabled,
+  clusterId,
+  databaseRegion,
 }: {
   destinationType?: DestinationType
-  className?: string
-  /** Makes the region selectable when there is more than one region. */
-  onRegionChange?: (clusterId: string | undefined) => void
-  preferredClusterId?: string
-  disabled?: boolean
+  clusterId?: string
+  databaseRegion?: string
 }) => {
-  const { data } = useQuery(replicationClustersQueryOptions())
-  const hasMultipleRegions = (data?.regions.length ?? 0) > 1
-  const clusterId = useReplicationClusterId()
-  const canSelectRegion = hasMultipleRegions && onRegionChange !== undefined && data !== undefined
-  const regions = data?.regions ?? []
-  const firstRegion = regions.find(
-    (region) => region.cluster_id === (preferredClusterId ?? data?.default_cluster_id)
-  )
-  const orderedRegions = firstRegion
-    ? [firstRegion, ...regions.filter((region) => region.cluster_id !== firstRegion.cluster_id)]
-    : regions
+  const cluster = usePipelineRegion(clusterId)
+  const isDifferentRegion =
+    databaseRegion && cluster?.region_code && databaseRegion !== cluster.region_code
+  const description = getPipelineRegionDescription(destinationType)
 
   return (
     <FormItemLayout
       isReactForm={false}
       layout="horizontal"
       label="Pipeline region"
-      description={getPipelineRegionDescription(destinationType)}
+      description={
+        isDifferentRegion
+          ? `Pipelines are not yet available in your database region (${databaseRegion}). ${description}`
+          : description
+      }
     >
-      {canSelectRegion ? (
-        <PipelineRegionSelect
-          regions={orderedRegions}
-          className={className}
-          disabled={disabled}
-          value={clusterId ?? data.default_cluster_id}
-          onValueChange={(value) =>
-            onRegionChange(toRequestClusterId(value, data.default_cluster_id))
-          }
-        />
-      ) : (
-        <PipelineRegionReadonly className={className} />
-      )}
+      <PipelineRegionDisplay cluster={cluster} />
     </FormItemLayout>
   )
 }
 
-const PipelineRegionSelect = ({
-  regions,
-  value,
-  onValueChange,
-  className,
-  disabled,
-}: {
-  regions: ReplicationRegion[]
-  value: string
-  onValueChange: (clusterId: string) => void
-  className?: string
-  disabled?: boolean
-}) => (
-  <Select value={value} onValueChange={onValueChange} disabled={disabled}>
-    <SelectTrigger aria-label="Pipeline region" className={className}>
-      <SelectValue />
-    </SelectTrigger>
-    <SelectContent>
-      {regions.map((region) => {
-        const label = region.region_code
-          ? `${region.region_name} (${region.region_code})`
-          : region.region_name
-        return (
-          <SelectItem key={region.cluster_id} value={region.cluster_id} textValue={label}>
-            <span className="flex items-center gap-x-2">
-              {region.region_code && (
-                <RegionFlag className="w-5 shrink-0" region={region.region_code} />
-              )}
-              <span>
-                {region.region_name}
-                {region.region_code && (
-                  <span className="text-foreground-lighter"> ({region.region_code})</span>
-                )}
-              </span>
-            </span>
-          </SelectItem>
-        )
-      })}
-    </SelectContent>
-  </Select>
-)
-
-export const PipelineRegionReadonly = ({ className }: { className?: string }) => {
-  const selectedClusterId = useReplicationClusterId()
+const usePipelineRegion = (selectedClusterId: string | undefined) => {
   const { data } = useQuery(replicationClustersQueryOptions())
   const clusterId = selectedClusterId ?? data?.default_cluster_id
-  const cluster = data?.regions.find((item) => item.cluster_id === clusterId)
+  return data?.regions.find((item) => item.cluster_id === clusterId)
+}
+
+export const PipelineRegionReadonly = ({
+  clusterId: selectedClusterId,
+  className,
+}: {
+  clusterId?: string
+  className?: string
+}) => <PipelineRegionDisplay cluster={usePipelineRegion(selectedClusterId)} className={className} />
+
+const PipelineRegionDisplay = ({
+  cluster,
+  className,
+}: {
+  cluster: ReturnType<typeof usePipelineRegion>
+  className?: string
+}) => {
   const regionCode = cluster ? cluster.region_code : PIPELINE_REGION.code
 
   return (

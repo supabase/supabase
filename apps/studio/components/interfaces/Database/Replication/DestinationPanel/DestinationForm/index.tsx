@@ -56,7 +56,6 @@ import { useDestinationForm } from './useDestinationForm'
 import { ValidationFailuresSection } from './ValidationFailuresSection'
 import { ValidationWarningsDialog } from './ValidationWarningsDialog'
 import { usePipelineCreationPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
-import { useReplicationClusters } from '@/components/interfaces/Database/Replication/useReplicationClusters'
 import { AlertError } from '@/components/ui/AlertError'
 import { useReplicationDestinationByIdQuery } from '@/data/replication/destination-by-id-query'
 import { useReplicationPipelineByIdQuery } from '@/data/replication/pipeline-by-id-query'
@@ -64,37 +63,38 @@ import { useReplicationPublicationNamesQuery } from '@/data/replication/publicat
 import { useReplicationPublicationQuery } from '@/data/replication/publication-query'
 import { useReplicationSourceId } from '@/data/replication/sources-query'
 import { useIsOrioleDb, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { useReplicationClusterId } from '@/state/replication-cluster'
 
 const formId = 'destination-editor'
 
 interface DestinationFormProps {
   selectedType: DestinationType
+  /** The cluster this destination belongs to. `undefined` means the default cluster. */
+  clusterId: string | undefined
   visible: boolean
   existingDestination?: ExistingDestination
   typeSelection?: ReactNode
   checkIsDirtyRef?: RefObject<() => boolean>
   onClose: () => void
   onCancel?: () => void
-  onRegionChange?: (clusterId: string | undefined) => void
+  databaseRegion?: string
   isPreparingRegion?: boolean
-  preferredClusterId?: string
+  hasRegionPreparationError?: boolean
 }
 
 export const DestinationForm = ({
   selectedType,
+  clusterId,
   visible,
   existingDestination,
   typeSelection,
   checkIsDirtyRef,
   onClose,
   onCancel = onClose,
-  onRegionChange,
+  databaseRegion,
   isPreparingRegion = false,
-  preferredClusterId,
+  hasRegionPreparationError = false,
 }: DestinationFormProps) => {
   const { ref: projectRef } = useParams()
-  const clusterId = useReplicationClusterId()
   const isOrioleDb = useIsOrioleDb({ enabled: selectedType === 'DuckLake' })
   const {
     isPending: isProjectPending,
@@ -121,9 +121,6 @@ export const DestinationForm = ({
   const validationSectionRef = useRef<HTMLDivElement>(null)
 
   const editMode = !!existingDestination
-  const { hasMultipleRegions } = useReplicationClusters()
-  // Publications are listed through the region's source, so the region is chosen first.
-  const canSelectRegion = !editMode && hasMultipleRegions && onRegionChange !== undefined
   const { isEnabled: isCreationPreviewEnabled } = usePipelineCreationPreview()
   const shouldShowConnectionSection = isCreationPreviewEnabled && !editMode
 
@@ -163,7 +160,7 @@ export const DestinationForm = ({
     destinationValidationFailures,
     pipelineValidationFailures,
     resetValidation,
-  } = useDestinationForm({ selectedType })
+  } = useDestinationForm({ selectedType, clusterId })
 
   const defaultValues = useMemo(
     () =>
@@ -263,6 +260,7 @@ export const DestinationForm = ({
     isSaving ||
     (isManagedDuckLake && isDuckLakeProjectBlocked) ||
     isPreparingRegion ||
+    hasRegionPreparationError ||
     !isExistingConfigReady ||
     !isSuccessPublicationNames ||
     (!!publicationName && !isSuccessPublication) ||
@@ -295,6 +293,7 @@ export const DestinationForm = ({
   }
 
   const onSubmit = async (rawData: z.infer<typeof FormSchema>) => {
+    if (isPreparingRegion || hasRegionPreparationError) return
     if (rawData.ducklakeMode === DUCKLAKE_MODE_SUPABASE && isDuckLakeProjectBlocked) return
 
     if (!isSuccessPublication || !selectedPublication) {
@@ -489,17 +488,8 @@ export const DestinationForm = ({
 
   const regionField = (
     <PipelineRegionField
-      destinationType={selectedType}
-      preferredClusterId={preferredClusterId}
-      onRegionChange={
-        canSelectRegion
-          ? (clusterId) => {
-              resetValidation()
-              onRegionChange(clusterId)
-            }
-          : undefined
-      }
-      disabled={isPreparingRegion || isSaving}
+      clusterId={clusterId}
+      databaseRegion={databaseRegion}
     />
   )
 
@@ -513,6 +503,7 @@ export const DestinationForm = ({
               {shouldShowConnectionSection && (
                 <>
                   <PipelineConnectionSection
+                    clusterId={clusterId}
                     type={selectedType}
                     form={form}
                     regionField={regionField}
@@ -524,6 +515,7 @@ export const DestinationForm = ({
               )}
               {shouldShowConnectionSection ? (
                 <PipelineDataSection
+                  clusterId={clusterId}
                   type={selectedType}
                   form={form}
                   onSelectNewPublication={() => setPublicationPanelVisible(true)}
@@ -543,13 +535,13 @@ export const DestinationForm = ({
 
                     <div className="flex flex-col gap-y-4">
                       <DestinationNameInput form={form} destinationType={selectedType} />
-                      {canSelectRegion && regionField}
                       <PublicationSelection
                         form={form}
+                        clusterId={clusterId}
                         onSelectNewPublication={() => setPublicationPanelVisible(true)}
                       />
-                      <TableCopySelection form={form} editMode={editMode} />
-                      {!canSelectRegion && regionField}
+                      <TableCopySelection form={form} editMode={editMode} clusterId={clusterId} />
+                      {regionField}
                     </div>
                   </div>
 
@@ -558,14 +550,23 @@ export const DestinationForm = ({
 
                   <DialogSectionSeparator />
 
-                  <AdvancedSettings type={selectedType} form={form} group="all" />
+                  <AdvancedSettings
+                    type={selectedType}
+                    form={form}
+                    group="all"
+                    clusterId={clusterId}
+                  />
                 </>
               )}
 
               {shouldShowConnectionSection && (
                 <>
                   <DialogSectionSeparator />
-                  <PipelineDestinationReview type={selectedType} control={form.control} />
+                  <PipelineDestinationReview
+                    type={selectedType}
+                    control={form.control}
+                    clusterId={clusterId}
+                  />
                   <DialogSectionSeparator />
                   <PipelineDataReview
                     type={selectedType}
@@ -573,7 +574,11 @@ export const DestinationForm = ({
                     publication={selectedPublication}
                   />
                   <DialogSectionSeparator />
-                  <PipelineReviewCosts control={form.control} publication={selectedPublication} />
+                  <PipelineReviewCosts
+                    control={form.control}
+                    publication={selectedPublication}
+                    clusterId={clusterId}
+                  />
                 </>
               )}
 
@@ -636,6 +641,7 @@ export const DestinationForm = ({
 
       <NewPublicationPanel
         visible={publicationPanelVisible}
+        clusterId={clusterId}
         onClose={(newPublication?: string) => {
           if (newPublication) {
             form.setValue('tableSyncCopyMode', 'include_all_tables', {
@@ -669,6 +675,7 @@ export const DestinationForm = ({
 
       <PipelineCostDialog
         open={showCostDialog}
+        clusterId={clusterId}
         isConfirming={isSaving}
         publicationName={pendingFormValues?.publicationName}
         publicationTables={pendingPublicationTables}

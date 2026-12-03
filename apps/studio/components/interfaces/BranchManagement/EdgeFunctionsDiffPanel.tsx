@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { IS_PLATFORM } from 'common'
 import { CircleIcon, CodeIcon, MinusIcon, PlusIcon, WindIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle, cn, Skeleton } from 'ui'
 
@@ -109,7 +109,12 @@ const FunctionDiff = ({
       <CardHeader>
         <CardTitle>
           <Link
-            href={`/project/${currentBranchRef}/functions/${functionSlug}${IS_PLATFORM ? '' : '/details'}`}
+            to={
+              IS_PLATFORM
+                ? '/project/$ref/functions/$functionSlug'
+                : '/project/$ref/functions/$functionSlug/details'
+            }
+            params={{ ref: currentBranchRef ?? '_', functionSlug }}
             className="flex items-center gap-2"
           >
             <CodeIcon strokeWidth={1.5} size={16} className="text-foreground-muted" />

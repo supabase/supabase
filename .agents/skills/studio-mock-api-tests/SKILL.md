@@ -149,11 +149,17 @@ customRender(<MyComponent />, { profileContext: PROFILE_CONTEXT })
 
 ### 5. `useParams` is globally mocked to `{ ref: 'default' }`
 
-You don't need to mock the Next router for project-scoped components.
+You don't need to configure a router for project-scoped components.
 Just use `'default'` as the project ref in your mock paths:
 `/v1/projects/default/secrets`, `/platform/projects/default/...`. If
-you need a different ref, override with `routerMock.setCurrentUrl(...)`
-(see `apps/studio/tests/lib/route-mock.ts`).
+you need a different ref or dynamic route params read via `useParams`
+from `'common'`, render the route with `renderRoute`
+(`apps/studio/tests/lib/route-render.tsx`), which provides
+`RenderedRouteContext` so the global `useParams` mock delegates to the
+real hook. Passing `initialUrl` or `router` to `customRender` alone
+still returns `{ ref: 'default' }` from `common`'s `useParams` (it only
+drives TanStack Router hooks and `useFramework()`, unless the test also
+restores the real `useParams` implementation).
 
 ### 6. Unhandled requests fail loudly — mock every endpoint a render triggers
 

@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UniformTypeIdentifiers
 
 #if canImport(UIKit)
   typealias PlatformImage = UIImage

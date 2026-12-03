@@ -5,7 +5,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { Badge, Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import { useTrace, useView } from './Trace'
-import { areAllCollapsed } from './utils'
+import { areAllCollapsed, formatDuration, getTraceDepth } from './utils'
 
 export function Header({ className, ...props }: ComponentProps<'div'>) {
   return (
@@ -41,6 +41,47 @@ export function Status() {
   )
 }
 
+export function Summary({ className, ...props }: ComponentProps<'div'>) {
+  return (
+    <div
+      data-trace-summary
+      className={cn(
+        'flex flex-wrap items-center gap-y-1 divide-x divide-muted border-b bg-card px-4 py-2 text-xs text-foreground-lighter [&>*]:px-3 [&>*:first-child]:pl-0',
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+export function SummaryItem({
+  label,
+  className,
+  children,
+  ...props
+}: ComponentProps<'span'> & { label: string }) {
+  return (
+    <span className={cn('whitespace-nowrap', className)} {...props}>
+      {label} <span className="font-medium text-foreground">{children}</span>
+    </span>
+  )
+}
+
+export function TotalDuration() {
+  const { bounds } = useTrace()
+  return <>{formatDuration(bounds[1] - bounds[0])}</>
+}
+
+export function SpanCount() {
+  const { spans } = useTrace()
+  return <>{spans.length}</>
+}
+
+export function Depth() {
+  const index = useTrace()
+  return <>{getTraceDepth(index)}</>
+}
+
 function ControlTooltip({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Tooltip>
@@ -62,7 +103,7 @@ export function CollapseAll() {
       <Button
         variant="text"
         size="tiny"
-        className="size-6 p-0"
+        className="size-5 p-0 [&_svg]:!size-3"
         disabled={index.childrenOf.size === 0}
         focusableWhenDisabled
         icon={allCollapsed ? <ChevronsUpDown /> : <ChevronsDownUp />}
@@ -82,7 +123,7 @@ export function ResetZoom() {
       <Button
         variant="text"
         size="tiny"
-        className="size-6 p-0"
+        className="size-5 p-0 [&_svg]:!size-3"
         disabled={!isZoomed}
         focusableWhenDisabled
         icon={<Maximize2 />}

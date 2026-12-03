@@ -1,16 +1,10 @@
 import { QueryClient, useQueryClient } from '@tanstack/react-query'
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterContextProvider,
-} from '@tanstack/react-router'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
-import { ReactNode, useRef, type AnchorHTMLAttributes } from 'react'
+import { ReactNode, useRef } from 'react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { PipelineClusterScope } from './PipelineClusterScope'
@@ -18,7 +12,6 @@ import { ReplicationPipelineLayout } from './ReplicationPipelineLayout'
 import { ReplicationPipelineStatus } from './ReplicationPipelineStatus/ReplicationPipelineStatus'
 import type { DestinationWireResponse, PipelineWireResponse } from '@/data/replication/api-types'
 import { replicationKeys } from '@/data/replication/keys'
-import { parseSearch, stringifySearch } from '@/lib/router-search-params'
 import {
   PipelineRequestStatusProvider,
   PipelineStatusRequestStatus,
@@ -37,46 +30,14 @@ vi.mock('common', async (importOriginal) => ({
   useParams: () => routeParams,
 }))
 
-vi.mock('next/link', () => ({
-  default: ({
-    href,
-    children,
-    ...props
-  }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
-  ),
-}))
-
-const renderWithRouter = (
-  component: React.ReactElement,
-  options?: Parameters<typeof customRender>[1]
-) => {
-  const router = createRouter({
-    routeTree: createRootRoute(),
-    history: createMemoryHistory({
-      initialEntries: ['/project/default/database/pipelines/42'],
-    }),
-    parseSearch,
-    stringifySearch,
-  })
-  return {
-    ...customRender(
-      <RouterContextProvider router={router}>{component}</RouterContextProvider>,
-      options
-    ),
-    router,
-  }
-}
-
 const renderLayout = (children?: ReactNode, queryClient?: QueryClient, clusterId?: string) =>
-  renderWithRouter(
+  customRender(
     <PipelineClusterScope>
       <ReplicationPipelineLayout>{children}</ReplicationPipelineLayout>
     </PipelineClusterScope>,
     {
       queryClient,
+      initialUrl: '/project/default/database/pipelines/42',
       nuqs: { searchParams: clusterId ? { cluster_id: clusterId } : undefined },
     }
   )
@@ -371,7 +332,7 @@ describe('ReplicationPipelineLayout', () => {
     mockStatus('stopped', '42')
     mockVersion(false, '42')
 
-    renderWithRouter(
+    customRender(
       <PipelineRequestStatusProvider>
         <ReplicationPipelineLayout />
       </PipelineRequestStatusProvider>,
@@ -402,7 +363,7 @@ describe('ReplicationPipelineLayout', () => {
       },
     })
 
-    renderWithRouter(
+    customRender(
       <PipelineRequestStatusProvider>
         <ReplicationPipelineLayout />
       </PipelineRequestStatusProvider>,

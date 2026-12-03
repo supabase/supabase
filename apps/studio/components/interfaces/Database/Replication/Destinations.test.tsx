@@ -1,10 +1,4 @@
 import { QueryClient } from '@tanstack/react-query'
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterContextProvider,
-} from '@tanstack/react-router'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
@@ -15,10 +9,8 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { Destinations } from './Destinations'
 import type { ReplicationClustersData } from '@/data/replication/clusters-query'
 import { replicationKeys } from '@/data/replication/keys'
-import { parseSearch, stringifySearch } from '@/lib/router-search-params'
-import { ReplicationClusterProvider } from '@/state/replication-cluster'
 import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
-import { customRender, CustomWrapper } from '@/tests/lib/custom-render'
+import { createTestRouter, customRender, CustomWrapper } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
 
 mockAnimationsApi()
@@ -184,34 +176,24 @@ beforeEach(() => {
   })
 })
 const listPath = '/project/default/database/pipelines'
-const createListRouter = () =>
-  createRouter({
-    routeTree: createRootRoute(),
-    history: createMemoryHistory({ initialEntries: [listPath] }),
-    parseSearch,
-    stringifySearch,
-  })
-const mountList = (router: ReturnType<typeof createListRouter>, clusterId?: string) => {
+const createListRouter = () => createTestRouter(listPath)
+const mountList = (router: ReturnType<typeof createListRouter>) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, retryDelay: 0 } },
   })
   const view = customRender(<Destinations />, {
     wrapper: ({ children }) => (
-      <CustomWrapper queryClient={queryClient} nuqs={{ hasMemory: true }}>
-        <RouterContextProvider router={router}>
-          <ReplicationClusterProvider clusterId={clusterId}>
-            <PipelineRequestStatusProvider>{children}</PipelineRequestStatusProvider>
-          </ReplicationClusterProvider>
-        </RouterContextProvider>
+      <CustomWrapper queryClient={queryClient} router={router} nuqs={{ hasMemory: true }}>
+        <PipelineRequestStatusProvider>{children}</PipelineRequestStatusProvider>
       </CustomWrapper>
     ),
   })
   return { ...view, router, queryClient }
 }
-const renderList = async (waitForSources = true, clusterId?: string) => {
+const renderList = async (waitForSources = true) => {
   const router = createListRouter()
   await router.load()
-  const view = mountList(router, clusterId)
+  const view = mountList(router)
   await screen.findByRole('heading', { name: 'Add a pipeline' })
   if (waitForSources)
     await waitFor(() =>
@@ -340,7 +322,7 @@ test.each(['loading', 'error'])('blocks creation when source status is %s', asyn
 test('renders both wizard entry controls as links', async () => {
   options.wizard = true
   isEnabled = true
-  const { router } = await renderList(true, 'eu-west-1')
+  const { router } = await renderList(true)
   const links = screen.getAllByRole('link', { name: 'Add pipeline' })
   expect(links).toHaveLength(2)
   links.forEach((link) => expect(link).toHaveAttribute('href', `${listPath}/new`))
@@ -350,7 +332,7 @@ test('renders both wizard entry controls as links', async () => {
 test('opens the wizard from the combined list with the shortcut', async () => {
   options.wizard = true
   isEnabled = true
-  const { router } = await renderList(true, 'eu-west-1')
+  const { router } = await renderList(true)
   fireEvent.keyDown(document, { key: 'N', shiftKey: true })
   await waitFor(() => expect(router.history.location.href).toBe(`${listPath}/new`))
 })

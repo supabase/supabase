@@ -15,17 +15,21 @@ export const usePreferredPipelineClusterId = ({ enabled = true } = {}) => {
     ...options,
     enabled: enabled && options.enabled,
   })
-  const shouldLoadProject = enabled && (clusters?.regions.length ?? 0) > 1
+  const shouldLoadProject = enabled && IS_PLATFORM && clusters !== undefined
   const {
     data: project,
     isPending: isProjectPending,
     isFetched: hasFetchedProject,
   } = useSelectedProjectQuery({ enabled: shouldLoadProject })
   // Project observers in the form can refetch a failed lookup when they mount.
-  const isWaitingForProject = shouldLoadProject && isProjectPending && !hasFetchedProject
+  const isWaitingForProject =
+    (clusters?.regions.length ?? 0) > 1 &&
+    shouldLoadProject &&
+    isProjectPending &&
+    !hasFetchedProject
 
   return {
-    clusters,
+    databaseRegion: project?.region,
     clusterId: getPreferredClusterId(clusters, shouldLoadProject ? project?.region : undefined),
     isReady: !enabled || ((!IS_PLATFORM || !isDiscovering) && !isWaitingForProject),
   }

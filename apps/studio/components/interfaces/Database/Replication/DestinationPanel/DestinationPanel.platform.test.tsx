@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { components } from 'api-types'
 import { FeatureFlagContext } from 'common'
@@ -10,8 +10,8 @@ import { expect, test } from 'vitest'
 import { DestinationPanel } from './DestinationPanel'
 import { organizationKeys } from '@/data/organizations/keys'
 import type { OrganizationsData } from '@/data/organizations/organizations-query'
-import type { ReplicationCostEstimateData } from '@/data/replication/cost-estimate-query'
-import { ReplicationClusterProvider } from '@/state/replication-cluster'
+import { replicationKeys } from '@/data/replication/keys'
+import type { ReplicationSourcesData } from '@/data/replication/sources-query'
 import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
@@ -20,6 +20,12 @@ mockAnimationsApi()
 
 const SINGAPORE = { cluster_id: '1', region_code: 'ap-southeast-1', region_name: 'Singapore' }
 const FRANKFURT = { cluster_id: '2', region_code: 'eu-central-1', region_name: 'Frankfurt' }
+const SOURCE = {
+  id: 1,
+  name: 'default',
+  tenant_id: 'default',
+  config: { host: 'localhost', port: 5432, name: 'postgres', username: 'postgres' },
+}
 const clusterFrom = (request: Request) => new URL(request.url).searchParams.get('cluster_id')
 
 const mockRegions = (isUnavailable = () => false) =>
@@ -68,7 +74,7 @@ const mockProject = (region?: string) =>
 
 const mockPanelResources = (
   enabledClusters: Set<string | null>,
-  unavailableClusters = new Set<string | null>()
+  isClusterUnavailable: (cluster: string | null) => boolean = () => false
 ) => {
   addAPIMock({
     method: 'get',
@@ -85,23 +91,14 @@ const mockPanelResources = (
     path: '/platform/replication/:ref/sources',
     response: ({ request }) => {
       const cluster = clusterFrom(request)
-      if (unavailableClusters.has(cluster)) {
+      if (isClusterUnavailable(cluster)) {
         return HttpResponse.json<APIErrorBody>(
           { message: 'Replication feature flag is required' },
           { status: 503 }
         )
       }
       return HttpResponse.json<components['schemas']['SourcesResponse_Output']>({
-        sources: enabledClusters.has(cluster)
-          ? [
-              {
-                id: 1,
-                name: 'default',
-                tenant_id: 'default',
-                config: { host: 'localhost', port: 5432, name: 'postgres', username: 'postgres' },
-              },
-            ]
-          : [],
+        sources: enabledClusters.has(cluster) ? [SOURCE] : [],
       })
     },
   })
@@ -115,8 +112,10 @@ const mockPanelResources = (
   })
 }
 
-const renderPanel = (clusterId?: string) => {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+const renderPanel = (
+  clusterId?: string,
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+) => {
   queryClient.setQueryData<OrganizationsData>(organizationKeys.list(), [])
   customRender(
     <FeatureFlagContext.Provider
@@ -132,21 +131,18 @@ const renderPanel = (clusterId?: string) => {
         posthog: {},
       }}
     >
-      <ReplicationClusterProvider clusterId={clusterId}>
-        <PipelineRequestStatusProvider>
-          <DestinationPanel />
-        </PipelineRequestStatusProvider>
-      </ReplicationClusterProvider>
+      <PipelineRequestStatusProvider>
+        <DestinationPanel clusterId={clusterId} />
+      </PipelineRequestStatusProvider>
     </FeatureFlagContext.Provider>,
     { queryClient, nuqs: { hasMemory: true, searchParams: '?destinationType=BigQuery' } }
   )
 }
 
-const findRegionSelector = () => screen.findByRole('combobox', { name: 'Pipeline region' })
-
-const choosePublication = async (name: string) => {
-  await userEvent.click(await screen.findByText('Select publication'))
-  await userEvent.click(await screen.findByText(name))
+const expectRegion = async (region: typeof SINGAPORE) => {
+  const displayedRegion = await screen.findByText(region.region_name)
+  expect(displayedRegion.closest('[aria-live="polite"]')).toHaveTextContent(region.region_code)
+  expect(screen.queryByRole('combobox', { name: 'Pipeline region' })).not.toBeInTheDocument()
 }
 
 test.each(['regions', 'sources'])(
@@ -156,7 +152,9 @@ test.each(['regions', 'sources'])(
     mockRegions(() => isRegionsUnavailable)
     mockProject(FRANKFURT.region_code)
     const unavailableClusters = new Set(failure === 'sources' ? [FRANKFURT.cluster_id] : [])
-    mockPanelResources(new Set([FRANKFURT.cluster_id]), unavailableClusters)
+    mockPanelResources(new Set([FRANKFURT.cluster_id]), (cluster) =>
+      unavailableClusters.has(cluster ?? '')
+    )
     renderPanel()
 
     expect(await screen.findByText('Failed to retrieve pipeline sources')).toBeVisible()
@@ -179,136 +177,91 @@ test('opens the panel with a source only in a non-default region', async () => {
   mockPanelResources(new Set([FRANKFURT.cluster_id]))
   renderPanel()
 
-  expect(await findRegionSelector()).toHaveTextContent('Frankfurt (eu-central-1)')
+  await expectRegion(FRANKFURT)
 })
 
-test('prepares the environment default from a non-default region context', async () => {
+test('requires a successful source lookup for each new form despite cached source data', async () => {
   mockRegions()
   mockProject(FRANKFURT.region_code)
-  const enabledClusters = new Set<string | null>([FRANKFURT.cluster_id])
-  mockPanelResources(enabledClusters)
-  const writes: (string | null)[] = []
-  addAPIMock({
-    method: 'post',
-    path: '/platform/replication/:ref/tenants-sources',
-    response: ({ request }) => {
-      const cluster = clusterFrom(request)
-      writes.push(cluster)
-      enabledClusters.add(cluster)
-      return HttpResponse.json<components['schemas']['CreateTenantSourceResponse_Output']>({
-        tenant_id: 'default',
-        source_id: 1,
-      })
-    },
-  })
-  renderPanel(FRANKFURT.cluster_id)
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  queryClient.setQueryData<ReplicationSourcesData>(
+    replicationKeys.sources('default', FRANKFURT.cluster_id),
+    { sources: [SOURCE] }
+  )
+  let shouldFail = true
+  mockPanelResources(
+    new Set([FRANKFURT.cluster_id]),
+    (cluster) => shouldFail && cluster === FRANKFURT.cluster_id
+  )
+  renderPanel(undefined, queryClient)
 
-  const selector = await findRegionSelector()
-  expect(selector).toHaveTextContent('Frankfurt (eu-central-1)')
-  await waitFor(() => expect(selector).toBeEnabled())
-  await userEvent.click(selector)
-  const options = within(await screen.findByRole('listbox')).getAllByRole('option')
-  expect(options.map((option) => option.textContent)).toEqual([
-    'Frankfurt (eu-central-1)',
-    'Singapore (ap-southeast-1)',
-  ])
-  await userEvent.click(options[1])
-  await waitFor(() => expect(selector).toBeEnabled())
+  expect(await screen.findByText('Failed to retrieve pipeline sources')).toBeVisible()
+  expect(screen.queryByLabelText('Pipeline name')).not.toBeInTheDocument()
+
+  shouldFail = false
+  await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  expect(await screen.findByLabelText('Pipeline name')).toBeVisible()
+})
+
+test('keeps the form open when preparation cannot refresh its only enabled source', async () => {
+  mockRegions()
+  mockProject(FRANKFURT.region_code)
+  let initialReads = 0
+  let shouldFail = true
+  mockPanelResources(
+    new Set([FRANKFURT.cluster_id]),
+    (cluster) => cluster === FRANKFURT.cluster_id && shouldFail && ++initialReads > 1
+  )
+  renderPanel()
+
+  expect(await screen.findByText('Failed to prepare pipeline region')).toBeVisible()
+  expect(screen.queryByText('Failed to retrieve pipeline sources')).not.toBeInTheDocument()
+  await userEvent.type(screen.getByLabelText('Pipeline name'), 'Warehouse')
+  expect(screen.getByRole('button', { name: 'Start pipeline' })).toBeDisabled()
+
+  shouldFail = false
+  await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
   await userEvent.click(await screen.findByText('Select publication'))
-  expect(await screen.findByText('singapore')).toBeVisible()
-  expect(selector).toHaveTextContent('Singapore (ap-southeast-1)')
-  expect(writes).toEqual([null])
+  expect(await screen.findByText('frankfurt')).toBeVisible()
+  expect(screen.getByLabelText('Pipeline name')).toHaveValue('Warehouse')
 })
 
-test('keeps region selection available when the project region lookup fails', async () => {
-  mockRegions()
-  mockProject()
-  mockPanelResources(new Set([null]))
-  renderPanel()
-
-  const selector = await findRegionSelector()
-  expect(selector).toHaveTextContent('Singapore (ap-southeast-1)')
-  await waitFor(() => expect(selector).toBeEnabled())
-})
-
-test('locks the region selector while saving the pipeline', async () => {
-  mockRegions()
-  mockProject(SINGAPORE.region_code)
-  mockPanelResources(new Set([null]))
-  addAPIMock({
-    method: 'get',
-    path: '/platform/replication/v2/:ref/sources/:source_id/publications/:publication_name',
-    response: {
-      name: 'singapore',
-      config: {
-        type: 'tables',
-        tables: [],
-        operations: ['insert'],
-        publish_via_partition_root: false,
+test.each(['eu-west-1', undefined])(
+  'uses the API default from a different cluster context for database region %s',
+  async (region) => {
+    mockRegions()
+    mockProject(region)
+    const enabledClusters = new Set<string | null>([FRANKFURT.cluster_id])
+    mockPanelResources(enabledClusters)
+    const writes: (string | null)[] = []
+    addAPIMock({
+      method: 'post',
+      path: '/platform/replication/:ref/tenants-sources',
+      response: ({ request }) => {
+        const cluster = clusterFrom(request)
+        writes.push(cluster)
+        enabledClusters.add(cluster)
+        return HttpResponse.json<components['schemas']['CreateTenantSourceResponse_Output']>({
+          tenant_id: 'default',
+          source_id: 1,
+        })
       },
-      tables: [],
-    },
-  })
-  addAPIMock({
-    method: 'get',
-    path: '/platform/replication/:ref/sources/:source_id/publications/:publication_name/cost-estimate',
-    response: () =>
-      HttpResponse.json<ReplicationCostEstimateData>({
-        currency: 'usd',
-        pipeline: { hourly_cost: 0.05, monthly_cost: 36.5 },
-        streaming: { rate_per_gb: 3 },
-        table_copy: { rate_per_gb: 0.6, total_bytes: 0, total_cost: 0, tables: [] },
-      }),
-  })
-  addAPIMock({
-    method: 'post',
-    path: '/platform/replication/:ref/destinations/validate',
-    response: { validation_failures: [] },
-  })
-  addAPIMock({
-    method: 'post',
-    path: '/platform/replication/:ref/pipelines/validate',
-    response: { validation_failures: [] },
-  })
-  const pendingSave = Promise.withResolvers<void>()
-  const saveRequested = Promise.withResolvers<void>()
-  addAPIMock({
-    method: 'post',
-    path: '/platform/replication/:ref/destinations-pipelines',
-    response: async () => {
-      saveRequested.resolve()
-      await pendingSave.promise
-      return HttpResponse.json<APIErrorBody>({ message: 'Create failed' }, { status: 500 })
-    },
-  })
-  renderPanel()
+    })
+    renderPanel(FRANKFURT.cluster_id)
 
-  try {
-    const selector = await findRegionSelector()
-    await choosePublication('singapore')
-    const fields = {
-      'Pipeline name': 'Warehouse',
-      'Project ID': 'my-project',
-      'Dataset ID': 'dataset',
-      'Service account key': '{}',
+    await expectRegion(SINGAPORE)
+    if (region) {
+      expect(
+        screen.getByText(
+          `Pipelines are not yet available in your database region (${region}). Choose a nearby BigQuery dataset where possible.`
+        )
+      ).toBeVisible()
     }
-    for (const [name, value] of Object.entries(fields)) {
-      fireEvent.change(screen.getByLabelText(name), { target: { value } })
-    }
-    const submit = screen.getByRole('button', { name: 'Start pipeline' })
-    await waitFor(() => expect(submit).toBeEnabled())
-    fireEvent.click(submit)
-    const confirm = await screen.findByRole('button', { name: 'Create and start pipeline' })
-    await waitFor(() => expect(confirm).toBeEnabled())
-    await userEvent.click(confirm)
-    await saveRequested.promise
-    await waitFor(() => expect(selector).toBeDisabled())
-    pendingSave.resolve()
-    await waitFor(() => expect(selector).toBeEnabled())
-  } finally {
-    pendingSave.resolve()
+    await userEvent.click(await screen.findByText('Select publication'))
+    expect(await screen.findByText('singapore')).toBeVisible()
+    expect(writes).toEqual([null])
   }
-})
+)
 
 test.each(['success', 'creation failure', 'refresh failure'])(
   'prepares the preferred region and loads publications after %s',
@@ -317,7 +270,7 @@ test.each(['success', 'creation failure', 'refresh failure'])(
     mockProject(FRANKFURT.region_code)
     const enabledClusters = new Set<string | null>([null])
     const unavailableClusters = new Set<string | null>()
-    mockPanelResources(enabledClusters, unavailableClusters)
+    mockPanelResources(enabledClusters, (cluster) => unavailableClusters.has(cluster))
     const writes: (string | null)[] = []
     let shouldFail = scenario !== 'success'
     addAPIMock({
@@ -342,7 +295,7 @@ test.each(['success', 'creation failure', 'refresh failure'])(
     })
     renderPanel()
 
-    expect(await findRegionSelector()).toHaveTextContent('Frankfurt (eu-central-1)')
+    await expectRegion(FRANKFURT)
     if (shouldFail) {
       expect(await screen.findByText('Failed to prepare pipeline region')).toBeVisible()
       expect(screen.getByRole('button', { name: 'Start pipeline' })).toBeDisabled()

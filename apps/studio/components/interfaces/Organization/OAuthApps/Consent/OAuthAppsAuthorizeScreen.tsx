@@ -1,12 +1,15 @@
-import { useQuery } from '@tanstack/react-query'
+import { OAuthScope } from '@supabase/shared-types/out/constants'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { Button } from 'ui'
+import { Button, Checkbox } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
+import { getDatabaseTokenAccess } from '../OAuthApps.utils'
 import { AuthorizeSuccessScreen } from './AuthorizeSuccessScreen'
 import { AuthorizingAsCard } from './AuthorizingAsCard'
+import { DatabaseAccessProjectIssues } from './DatabaseAccessProjectIssues'
 import { NoProjectsNotice } from './NoProjectsNotice'
 import { getFailedProjects, getPreselectedProjectRefs } from './OAuthAppsAuthorizeScreen.utils'
 import { OrganizationSelect } from './OrganizationSelect'
@@ -23,16 +26,23 @@ import {
   SupabaseLogo,
 } from '@/components/layouts/InterstitialLayout'
 import { AlertError } from '@/components/ui/AlertError'
+import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import {
   OAuthAppsAuthorizeApproveData,
   useOAuthAppsAuthorizeApproveMutation,
 } from '@/data/oauth-apps/oauth-apps-authorize-approve-mutation'
 import { useOAuthAppsAuthorizeDenyMutation } from '@/data/oauth-apps/oauth-apps-authorize-deny-mutation'
 import { getOAuthAppsAuthorizeRequestQueryOptions } from '@/data/oauth-apps/oauth-apps-authorize-request-query'
+import { oauthDatabaseAccessProjectsQueryOptions } from '@/data/oauth-apps/oauth-apps-database-access-projects-query'
+import {
+  oauthDatabaseAccessReadinessQueryOptions,
+  type OAuthDatabaseAccessReadiness,
+} from '@/data/oauth-apps/oauth-apps-database-access-readiness-query'
 import { useOAuthAppsPreflightValidationQuery } from '@/data/oauth-apps/oauth-apps-preflight-validation-query'
 import { isOAuthRoleValidationError, OAuthScopeValidationResult } from '@/data/oauth-apps/types'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { useSignOut } from '@/lib/auth'
+import { IS_PLATFORM } from '@/lib/constants'
 import { useProfile } from '@/lib/profile'
 
 export interface OAuthAppsAuthorizeScreenProps {
@@ -47,25 +57,23 @@ export const OAuthAppsAuthorizeScreen = ({
   projectRef,
 }: OAuthAppsAuthorizeScreenProps) => {
   const signOut = useSignOut()
-
+  const [organizationSlug, setOrganizationSlug] = useState(initialOrganizationSlug)
   const {
     data: request,
     error: requestError,
     isPending: isPendingRequest,
     isError: isErrorRequest,
-  } = useQuery(
-    getOAuthAppsAuthorizeRequestQueryOptions({
-      id: authId,
-    })
-  )
+  } = useQuery(getOAuthAppsAuthorizeRequestQueryOptions({ id: authId }))
 
+  const databaseAccess = getDatabaseTokenAccess(request?.scopes)
   const grantKind = request?.grant_kind
-  const isProjectScopingModeEnabled = request?.project_scoping_mode
+  const isProjectScopingModeEnabled = request?.project_scoping_mode === true
 
   const [selectedProjectRefs, setSelectedProjectRefs] = useState<string[]>([])
   const [allProjectsSelected, setAllProjectsSelected] = useState(false)
   const [approveRedirect, setApproveRedirect] = useState<OAuthAppsAuthorizeApproveData | null>(null)
   const [roleFailure, setRoleFailure] = useState<OAuthScopeValidationResult | null>(null)
+  const [hasApprovedPartialGrant, setHasApprovedPartialGrant] = useState(false)
 
   const {
     profile,
@@ -74,7 +82,11 @@ export const OAuthAppsAuthorizeScreen = ({
     isError: isErrorIdentity,
   } = useProfile()
 
-  const [organizationSlug, setOrganizationSlug] = useState(initialOrganizationSlug)
+  useEffect(() => {
+    if (request?.approved_organization_slug) {
+      setOrganizationSlug(request.approved_organization_slug)
+    }
+  }, [request])
 
   const {
     data: memberOrg,
@@ -82,11 +94,12 @@ export const OAuthAppsAuthorizeScreen = ({
     isPending: isPendingMemberOrg,
     isError: isErrorMemberOrg,
   } = useMemberOrganization({
+    // for already-approved apps that the user navigates back to after a redirect error, the approved_organization_slug takes precedence
     organizationSlug,
     projectRef,
     request,
   })
-
+  const email = profile?.primary_email
   const [search, setSearch] = useState('')
 
   const handleOrganizationChange = (slug: string) => {
@@ -110,7 +123,7 @@ export const OAuthAppsAuthorizeScreen = ({
       search,
     },
     {
-      enabled: memberOrg != null,
+      enabled: !isPendingRequest && memberOrg != null,
     }
   )
 
@@ -156,7 +169,13 @@ export const OAuthAppsAuthorizeScreen = ({
   }, [preflightData, preflightError])
 
   const initialRefs = useMemo(() => {
+    if (!isProjectScopingModeEnabled) return []
     const refs = new Set<string>()
+    // for already-approved apps that the user navigates back to after a redirect error, the approved_project_refs takes precedence
+    if (request?.approved_project_refs) {
+      request?.approved_project_refs.forEach((ref) => refs.add(ref))
+      return Array.from(refs)
+    }
     if (preflightData?.existing_grant?.project_refs) {
       preflightData.existing_grant.project_refs.forEach((ref) => refs.add(ref))
     }
@@ -164,7 +183,12 @@ export const OAuthAppsAuthorizeScreen = ({
       refs.add(projectRef)
     }
     return Array.from(refs)
-  }, [preflightData?.existing_grant?.project_refs, projectRef])
+  }, [
+    isProjectScopingModeEnabled,
+    preflightData?.existing_grant?.project_refs,
+    projectRef,
+    request?.approved_project_refs,
+  ])
 
   const {
     data: initialProjectsData,
@@ -182,25 +206,52 @@ export const OAuthAppsAuthorizeScreen = ({
   )
 
   useEffect(() => {
-    if (!preflightData || !memberOrg) return
+    if (!preflightData || !memberOrg || !request) return
 
     const grant = preflightData.existing_grant
     const hasAllProjectsGrant =
       grant !== null && (grant?.project_refs == null || grant?.project_refs?.length === 0)
-    if (!hasAllProjectsGrant && !initialProjectsData) return
+    if (!hasAllProjectsGrant && initialRefs.length > 0 && !initialProjectsData) return
 
-    if (hasAllProjectsGrant && isProjectScopingModeEnabled) {
+    if (hasAllProjectsGrant && isProjectScopingModeEnabled && !databaseAccess) {
       setAllProjectsSelected(true)
       return
     }
 
+    // for already-approved apps that the user navigates back to after a redirect error, if there's an approved_organization_slug and no project refs
+    if (
+      !databaseAccess &&
+      ((request.approved_organization_slug && request.approved_project_refs == null) ||
+        request.approved_project_refs?.length === 0)
+    ) {
+      setAllProjectsSelected(true)
+      return
+    }
+
+    let projectRefs = projectRef != undefined ? [projectRef] : []
+
+    if (grant?.project_refs) {
+      projectRefs = grant.project_refs
+    }
+    if (request.approved_project_refs) {
+      projectRefs = request.approved_project_refs
+    }
+
     const refs = getPreselectedProjectRefs({
-      existingGrant: grant,
-      projectRef,
+      projectRefs,
       liveProjects: initialProjectsData?.pages.flatMap((page) => page.projects) ?? [],
     })
     if (refs.length > 0) setSelectedProjectRefs(refs.slice(0, MAX_SELECTED_PROJECTS))
-  }, [preflightData, initialProjectsData, memberOrg, isProjectScopingModeEnabled, projectRef])
+  }, [
+    preflightData,
+    initialProjectsData,
+    memberOrg,
+    isProjectScopingModeEnabled,
+    projectRef,
+    databaseAccess,
+    initialRefs.length,
+    request,
+  ])
 
   const { data: selectedProjectsData } = useOrgProjectsInfiniteQuery(
     {
@@ -250,20 +301,81 @@ export const OAuthAppsAuthorizeScreen = ({
     isProjectScopingModeEnabled && !isPendingProjects && !hasProjects && search.length === 0
   const canProceed = !isBlockedOnProjects
 
-  const grantedProjects = (projects ?? []).filter((project) =>
-    selectedProjectRefs.includes(project.ref)
-  )
-
-  const flaggedRefs = getFailedProjects(roleFailure)
-    .map((project) => project.ref)
-    .filter((ref) => selectedProjectRefs.includes(ref))
-  const hasRoleFailure = flaggedRefs.length > 0
-  const primaryActionLabel = hasRoleFailure
-    ? `Deselect ${flaggedRefs.length} ${flaggedRefs.length === 1 ? 'project' : 'projects'}`
-    : `Authorize ${request?.name}`
-  const primaryActionVariant = hasRoleFailure || isSubmitting ? 'default' : 'primary'
+  const grantedProjects = selectedProjectRefs.map((ref) => {
+    const project =
+      selectedProjects?.find((project) => project.ref === ref) ??
+      projects?.find((project) => project.ref === ref) ??
+      initialProjectsData?.pages
+        .flatMap((page) => page.projects)
+        .find((project) => project.ref === ref)
+    return { ref, name: project?.name ?? ref }
+  })
 
   const usesSelectedProjects = isProjectScopingModeEnabled && !allProjectsSelected
+  const needsOrganizationProjects = Boolean(databaseAccess && !usesSelectedProjects)
+  const organizationProjectsQuery = useQuery({
+    ...oauthDatabaseAccessProjectsQueryOptions({ slug: memberOrg?.slug }),
+    enabled: needsOrganizationProjects && memberOrg != null && IS_PLATFORM,
+  })
+  const projectsInGrant = usesSelectedProjects
+    ? selectedProjectRefs.map((ref) => ({
+        ref,
+        name:
+          selectedProjects?.find((project) => project.ref === ref)?.name ??
+          projects?.find((project) => project.ref === ref)?.name ??
+          ref,
+      }))
+    : (organizationProjectsQuery.data ?? [])
+  const readinessQueries = useQueries({
+    queries:
+      databaseAccess && !approveRedirect
+        ? projectsInGrant.map(({ ref }) =>
+            oauthDatabaseAccessReadinessQueryOptions({ slug: memberOrg?.slug, id: authId, ref })
+          )
+        : [],
+  })
+  const readinessIssues: Partial<Record<string, OAuthDatabaseAccessReadiness>> = Object.fromEntries(
+    readinessQueries.flatMap((query, index) =>
+      query.data ? [[projectsInGrant[index].ref, query.data]] : []
+    )
+  )
+  const isLoadingOrganizationProjects =
+    needsOrganizationProjects &&
+    (organizationProjectsQuery.isPending || organizationProjectsQuery.isFetching)
+  const isCheckingReadiness =
+    isLoadingOrganizationProjects ||
+    readinessQueries.some((query) => query.isPending || query.isFetching)
+  const readinessError =
+    (needsOrganizationProjects && organizationProjectsQuery.error) ||
+    readinessQueries.find((query) => query.isError)?.error
+  const retryReadiness = () => {
+    if (needsOrganizationProjects && organizationProjectsQuery.isError) {
+      void organizationProjectsQuery.refetch()
+    }
+    readinessQueries.filter((query) => query.isError).forEach((query) => void query.refetch())
+  }
+  const blockedProjects = projectsInGrant.flatMap(({ ref, name }) => {
+    const issues = readinessIssues[ref]?.issues
+    return issues?.length ? [{ ref, name, issues }] : []
+  })
+  const sslProjects = projectsInGrant.filter(({ ref }) => readinessIssues[ref]?.enables_ssl)
+  const hasBlockedProjects = blockedProjects.length > 0
+
+  const unavailableRefs = getFailedProjects(roleFailure).map((project) => project.ref)
+  const flaggedRefs = unavailableRefs.filter((ref) => selectedProjectRefs.includes(ref))
+
+  const hasRoleFailure =
+    roleFailure != null && ['projects', 'all_projects'].includes(roleFailure.scope_target)
+  const hasFlaggedRefs = flaggedRefs.length > 0
+  const primaryActionLabel =
+    hasRoleFailure && !request?.allow_partial_grants && hasFlaggedRefs
+      ? `Deselect ${flaggedRefs.length} ${flaggedRefs.length === 1 ? 'project' : 'projects'}`
+      : `Authorize ${request?.name}`
+  const primaryActionVariant =
+    (hasRoleFailure && !request?.allow_partial_grants && hasFlaggedRefs) || isSubmitting
+      ? 'default'
+      : 'primary'
+
   const hasNoSelection = usesSelectedProjects && selectedProjectRefs.length === 0
 
   if (!authId) {
@@ -286,6 +398,8 @@ export const OAuthAppsAuthorizeScreen = ({
       </InterstitialLayout>
     )
   }
+  if (!request) return <ApiAuthorizationLoadingScreen />
+
   if (isErrorIdentity || (!isPendingIdentity && profile == null)) {
     return (
       <InterstitialLayout
@@ -349,9 +463,10 @@ export const OAuthAppsAuthorizeScreen = ({
   }
 
   if (
+    isPendingRequest ||
     isPendingPreflight ||
-    isPendingIdentity ||
-    isPendingMemberOrg ||
+    !memberOrg ||
+    !email ||
     (isPendingInitialProjects && initialRefs.length > 0)
   ) {
     return <ApiAuthorizationLoadingScreen />
@@ -368,7 +483,7 @@ export const OAuthAppsAuthorizeScreen = ({
         <AuthorizeSuccessScreen
           appName={request.name}
           grant={{
-            email: profile!.primary_email,
+            email,
             organization_slug: memberOrg.slug,
             project_refs: usesSelectedProjects ? selectedProjectRefs : null,
             projects: grantedProjects,
@@ -392,20 +507,31 @@ export const OAuthAppsAuthorizeScreen = ({
 
   const needsOrganizationRole =
     !usesSelectedProjects &&
-    (preflightData?.validation_failure != null || roleFailure?.scope_target === 'all_projects')
+    !request.allow_partial_grants &&
+    roleFailure?.scope_target === 'all_projects'
+
   const preflightRoleError =
     isOAuthRoleValidationError(preflightError) &&
     (!usesSelectedProjects || preflightError.validation.scope_target !== 'projects')
       ? preflightError
       : null
-  const cannotGrantRequestedAccess = needsOrganizationRole || preflightRoleError != null
+  const cannotGrantRequestedAccess =
+    needsOrganizationRole || (preflightRoleError != null && !hasApprovedPartialGrant)
   const cannotSubmit =
-    hasNoSelection || isBlockedOnProjects || cannotGrantRequestedAccess || hasRoleFailure
+    hasNoSelection ||
+    isBlockedOnProjects ||
+    cannotGrantRequestedAccess ||
+    (hasRoleFailure && request.allow_partial_grants && !hasApprovedPartialGrant) ||
+    hasBlockedProjects ||
+    isCheckingReadiness ||
+    Boolean(readinessError)
 
   const handleApprove = () => {
-    if (hasNoSelection || isBlockedOnProjects || cannotGrantRequestedAccess || hasRoleFailure)
-      return
-    const approveBody = usesSelectedProjects ? { project_refs: selectedProjectRefs } : {}
+    if (cannotSubmit || isPendingPreflight) return
+    const partial = request.allow_partial_grants && hasApprovedPartialGrant ? true : undefined
+    const approveBody = usesSelectedProjects
+      ? { project_refs: selectedProjectRefs, partial }
+      : { partial }
     approveMutation.mutate({ auth_id: authId, slug: memberOrg.slug, body: approveBody })
   }
 
@@ -443,29 +569,53 @@ export const OAuthAppsAuthorizeScreen = ({
       }
     >
       <div className="flex flex-col gap-6 px-6 pb-6">
-        {hasRoleFailure && (
-          <Admonition
-            type="warning"
-            title={
-              flaggedRefs.length === 1
-                ? "Couldn't authorize 1 project"
-                : `Couldn't authorize ${flaggedRefs.length} projects`
-            }
-            description={
-              <span>
-                {request.name} needs write access but your role is read-only on the projects
-                highlighted. Deselect them to continue.
-              </span>
-            }
-          />
-        )}
+        {roleFailure && ['projects', 'all_projects'].includes(roleFailure.scope_target) ? (
+          request.allow_partial_grants ? (
+            <Admonition
+              type="warning"
+              title="Some features might not work"
+              description={
+                <div className="flex flex-col gap-2">
+                  <div>
+                    Your role can't grant everything {request.name} asked for. It will get the
+                    access you have, tools that need more will be unavailable.
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="allow_partial_grants"
+                      checked={hasApprovedPartialGrant}
+                      onCheckedChange={(value) => setHasApprovedPartialGrant(value === true)}
+                    />
+                    <label
+                      htmlFor="allow_partial_grants"
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    >
+                      I understand
+                    </label>
+                  </div>
+                </div>
+              }
+            />
+          ) : flaggedRefs.length ? (
+            <Admonition
+              type="warning"
+              title={
+                flaggedRefs.length === 1
+                  ? "Couldn't authorize 1 project"
+                  : `Couldn't authorize ${flaggedRefs.length} projects`
+              }
+              description={
+                <span>
+                  {request.name} needs write access but your role is read-only on the projects
+                  highlighted. Deselect them to continue.
+                </span>
+              }
+            />
+          ) : null
+        ) : null}
 
         <fieldset disabled={isSubmitting} className="contents">
-          <AuthorizingAsCard
-            email={profile!.primary_email}
-            onSignOut={handleSignOut}
-            request={request}
-          />
+          <AuthorizingAsCard email={email} onSignOut={handleSignOut} request={request} />
           <OrganizationSelect
             organization={memberOrg}
             onOrganizationChange={handleOrganizationChange}
@@ -473,26 +623,86 @@ export const OAuthAppsAuthorizeScreen = ({
           {isBlockedOnProjects && (
             <NoProjectsNotice appName={request.name} organizationName={memberOrg.name} />
           )}
-          {canProceed && isProjectScopingModeEnabled && (
-            <div className="flex flex-col gap-2">
-              <ProjectMultiSelect
-                onChange={setSelectedProjectRefs}
-                maxSelected={MAX_SELECTED_PROJECTS}
-                error={
-                  hasNoSelection ? 'Must select at least one project to authorize.' : undefined
-                }
-                flaggedRefs={flaggedRefs}
-                unavailableRefs={getFailedProjects(roleFailure).map((project) => project.ref)}
-                allProjectsSelected={allProjectsSelected}
-                onAllProjectsChange={setAllProjectsSelected}
-                onSearchChange={setSearch}
-                projects={projects ?? []}
-                selectedProjectRefs={selectedProjectRefs}
-                selectedProjects={selectedProjects ?? []}
-                onLoadMore={handleLoadMoreProjects}
-              />
-            </div>
-          )}
+
+          {canProceed &&
+            (isProjectScopingModeEnabled ||
+              isCheckingReadiness ||
+              Boolean(readinessError) ||
+              blockedProjects.length > 0 ||
+              (!cannotGrantRequestedAccess && sslProjects.length > 0)) && (
+              <div className="flex flex-col gap-2">
+                {isProjectScopingModeEnabled && (
+                  <ProjectMultiSelect
+                    onChange={setSelectedProjectRefs}
+                    maxSelected={MAX_SELECTED_PROJECTS}
+                    error={
+                      hasNoSelection ? 'Must select at least one project to authorize.' : undefined
+                    }
+                    flaggedRefs={flaggedRefs}
+                    unavailableRefs={unavailableRefs}
+                    readinessIssues={readinessIssues}
+                    allProjectsSelected={allProjectsSelected}
+                    onAllProjectsChange={databaseAccess ? undefined : setAllProjectsSelected}
+                    onSearchChange={setSearch}
+                    projects={projects ?? []}
+                    selectedProjects={selectedProjects ?? []}
+                    selectedProjectRefs={selectedProjectRefs}
+                    onLoadMore={handleLoadMoreProjects}
+                  />
+                )}
+
+                {isCheckingReadiness && (
+                  <p role="status" className="text-xs text-foreground-light">
+                    Checking database access...
+                  </p>
+                )}
+                {readinessError && (
+                  <AlertError
+                    subject="Failed to check database access"
+                    error={readinessError}
+                    additionalActions={
+                      <Button size="tiny" type="button" onClick={retryReadiness}>
+                        Retry checks
+                      </Button>
+                    }
+                  />
+                )}
+
+                {blockedProjects.length > 0 && (
+                  <DatabaseAccessProjectIssues
+                    projects={blockedProjects}
+                    onRemove={
+                      usesSelectedProjects
+                        ? (ref) =>
+                            setSelectedProjectRefs((refs) =>
+                              refs.filter((selected) => selected !== ref)
+                            )
+                        : undefined
+                    }
+                  />
+                )}
+
+                {!cannotGrantRequestedAccess && sslProjects.length > 0 && (
+                  <Admonition
+                    type="note"
+                    title="SSL enforcement will be enabled"
+                    description="Any non-SSL connections will close. These clients will need to use SSL to reconnect."
+                  >
+                    <div
+                      role="list"
+                      aria-label="Projects that will require SSL"
+                      className="mt-2 divide-y text-xs"
+                    >
+                      {sslProjects.map(({ ref, name }) => (
+                        <div key={ref} role="listitem" className="py-2 font-medium text-foreground">
+                          {name}
+                        </div>
+                      ))}
+                    </div>
+                  </Admonition>
+                )}
+              </div>
+            )}
 
           {canProceed && !cannotGrantRequestedAccess && (
             <>
@@ -506,15 +716,34 @@ export const OAuthAppsAuthorizeScreen = ({
                     </p>
                   )}
                 </div>
-                {preflightData?.existing_grant?.approved_scopes != null &&
-                request.scopes != null ? (
+                {preflightData?.existing_grant?.approved_scopes != null ? (
                   <ScopeGroupCardWithDiff
-                    scopes={request.scopes}
+                    scopes={request.scopes ?? []}
                     previousScopes={preflightData.existing_grant.approved_scopes}
                   />
                 ) : request.scopes != null ? (
                   <ScopeGroupCard scopes={request.scopes} />
                 ) : null}
+                {databaseAccess && (
+                  <Admonition
+                    type="warning"
+                    title="Database permissions"
+                    description={
+                      <div className="space-y-1">
+                        <p>These permissions allow this app to:</p>
+                        <ul className="list-disc space-y-1 pl-4">
+                          <li>Read rows that your access rules normally hide</li>
+                          {databaseAccess === 'write' && (
+                            <li>Change data and database structure</li>
+                          )}
+                          {request.scopes?.includes(OAuthScope.DATABASE_WRITE) && (
+                            <li>Run SQL as postgres and reset the database password</li>
+                          )}
+                        </ul>
+                      </div>
+                    }
+                  />
+                )}
               </section>
             </>
           )}
@@ -532,16 +761,30 @@ export const OAuthAppsAuthorizeScreen = ({
         )}
 
         <div className="flex flex-col gap-2">
-          <Button
+          <ButtonTooltip
             block
+            tooltip={{
+              content: {
+                side: 'top',
+                text: hasBlockedProjects
+                  ? usesSelectedProjects
+                    ? 'Fix or remove the projects listed above.'
+                    : 'Fix the projects listed above.'
+                  : undefined,
+              },
+            }}
             variant={primaryActionVariant}
             loading={isSubmitting || isPendingPreflight}
             disabled={cannotSubmit}
             aria-label={primaryActionLabel}
-            onClick={hasRoleFailure ? handleDeselectFlagged : handleApprove}
+            onClick={
+              hasRoleFailure && !request.allow_partial_grants && hasFlaggedRefs
+                ? handleDeselectFlagged
+                : handleApprove
+            }
           >
             {isSubmitting ? 'Authorizing...' : primaryActionLabel}
-          </Button>
+          </ButtonTooltip>
 
           {!isSubmitting && (
             <Button variant="text" block onClick={handleDeny}>

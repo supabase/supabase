@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import {
   ArrowUpCircleIcon,
@@ -10,7 +11,6 @@ import {
   RotateCcwIcon,
   TrashIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsInteger, parseAsString, useQueryState } from 'nuqs'
 import { toast } from 'sonner'
 import {
@@ -44,7 +44,6 @@ import { useRestartPipelineMutation } from '@/data/replication/restart-pipeline-
 import { useStartPipelineMutation } from '@/data/replication/start-pipeline-mutation'
 import { useStopPipelineMutation } from '@/data/replication/stop-pipeline-mutation'
 import type { StudioError } from '@/lib/errors/studio-errors'
-import { useReplicationClusterId } from '@/state/replication-cluster'
 import {
   PipelineStatusRequestStatus,
   usePipelineRequestStatus,
@@ -52,6 +51,8 @@ import {
 
 interface RowMenuProps {
   destinationId: number
+  /** The cluster this pipeline belongs to. `undefined` means the default cluster. */
+  clusterId: string | undefined
   destinationType: ReplicationDestinationType | undefined
   pipeline: Pipeline | undefined
   pipelineStatus?: ReplicationPipelineStatusData['status']
@@ -65,6 +66,7 @@ interface RowMenuProps {
 
 export const RowMenu = ({
   destinationId,
+  clusterId,
   destinationType,
   pipeline,
   pipelineStatus,
@@ -77,7 +79,6 @@ export const RowMenu = ({
 }: RowMenuProps) => {
   const { ref: projectRef } = useParams()
   const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
-  const clusterId = useReplicationClusterId()
   const statusName = getStatusName(pipelineStatus)
 
   const [, setEdit] = useQueryState(
@@ -94,7 +95,9 @@ export const RowMenu = ({
     onError: () => {},
   })
   const { mutateAsync: restartPipeline } = useRestartPipelineMutation()
-  const { getRequestStatus, isRequestPending, runWithRequestStatus } = usePipelineRequestStatus()
+  const { getRequestStatus, isRequestPending, runWithRequestStatus } = usePipelineRequestStatus({
+    clusterId,
+  })
   const requestStatus = pipeline?.id
     ? getRequestStatus(pipeline.id)
     : PipelineStatusRequestStatus.None
@@ -203,7 +206,9 @@ export const RowMenu = ({
         <DropdownMenuContent side="bottom" align="end" className="w-44">
           <DropdownMenuItem className="gap-x-2" asChild disabled={!pipeline}>
             <Link
-              href={`/project/${projectRef}/database/pipelines/${pipeline?.id}${clusterId ? `?cluster_id=${encodeURIComponent(clusterId)}` : ''}`}
+              to="/project/$ref/database/pipelines/$pipelineId"
+              params={{ ref: projectRef ?? '_', pipelineId: String(pipeline?.id ?? '') }}
+              search={clusterId ? { cluster_id: clusterId } : {}}
             >
               <EyeIcon size={14} />
               <p>View details</p>

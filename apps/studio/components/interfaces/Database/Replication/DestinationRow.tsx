@@ -1,6 +1,6 @@
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ChevronRightIcon, MinusIcon } from 'lucide-react'
-import { useRouter } from 'next/router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { cn, TableCell, TableRow, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -29,7 +29,6 @@ import { useReplicationPipelineVersionQuery } from '@/data/replication/pipeline-
 import { useStopPipelineMutation } from '@/data/replication/stop-pipeline-mutation'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import { createNavigationHandler } from '@/lib/navigation'
-import { useReplicationClusterId } from '@/state/replication-cluster'
 import {
   PipelineStatusRequestStatus,
   usePipelineRequestStatus,
@@ -37,17 +36,19 @@ import {
 
 interface DestinationRowProps {
   destinationId: number
+  /** The cluster this destination belongs to. `undefined` means the default cluster. */
+  clusterId: string | undefined
   pipelineRegion?: string
   pipelineRegionCode?: string
 }
 
 export const DestinationRow = ({
   destinationId,
+  clusterId,
   pipelineRegion,
   pipelineRegionCode,
 }: DestinationRowProps) => {
-  const clusterId = useReplicationClusterId()
-  const router = useRouter()
+  const navigate = useNavigate()
   const { ref: projectRef } = useParams()
   const [showDeleteDestinationForm, setShowDeleteDestinationForm] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -56,6 +57,7 @@ export const DestinationRow = ({
   const { type, statusName, destination, pipeline, pipelineStatus, pipelineFetcher } =
     useDestinationInformation({
       id: destinationId,
+      clusterId,
     })
   const {
     error: pipelineError,
@@ -79,7 +81,7 @@ export const DestinationRow = ({
     clusterId,
     pipelineId: pipeline?.id,
   })
-  const { getRequestStatus } = usePipelineRequestStatus()
+  const { getRequestStatus } = usePipelineRequestStatus({ clusterId })
   const requestStatus = pipeline?.id
     ? getRequestStatus(pipeline.id)
     : PipelineStatusRequestStatus.None
@@ -127,7 +129,7 @@ export const DestinationRow = ({
   const handleNavigation = pipeline
     ? createNavigationHandler(
         `/project/${projectRef}/database/pipelines/${pipeline.id}${clusterId ? `?cluster_id=${encodeURIComponent(clusterId)}` : ''}`,
-        router
+        navigate
       )
     : undefined
 
@@ -301,6 +303,7 @@ export const DestinationRow = ({
                   >
                     <RowMenu
                       destinationId={destinationId}
+                      clusterId={clusterId}
                       destinationType={type}
                       pipeline={pipeline}
                       pipelineStatus={pipelineStatus?.status}
@@ -339,6 +342,7 @@ export const DestinationRow = ({
       />
 
       <UpdateVersionModal
+        clusterId={clusterId}
         visible={canModifyDestination(type) && showUpdateVersionModal}
         pipeline={pipeline}
         onClose={() => setShowUpdateVersionModal(false)}
