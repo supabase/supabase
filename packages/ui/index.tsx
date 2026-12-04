@@ -37,6 +37,10 @@ export * from './src/components/ExpandingTextArea'
 
 // layout
 export * from './src/components/LoadingLine'
+export * from './src/components/DitheredSkeleton'
+export * from './src/components/GradientSkeleton'
+export * from './src/components/HatchedSkeleton'
+export * from './src/components/SkeletonVariant'
 
 // ai icon
 export * from './src/layout/ai-icon-animation'
