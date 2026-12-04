@@ -1247,7 +1247,7 @@ Send to the [single message endpoint](#broadcast-using-the-rest-api) with `priva
 
     Pass `persist` to `httpSend()`. You don't need to subscribe to the channel.
 
-    
+    ```js
     const channel = supabase.channel('room:1', { config: { private: true } })
 
     const result = await channel.httpSend(
