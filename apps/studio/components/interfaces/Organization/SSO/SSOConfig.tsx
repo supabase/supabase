@@ -159,6 +159,7 @@ export const SSOConfig = () => {
       | 'Developer'
       | 'Owner'
       | 'Read-only'
+      | 'None'
       | undefined
 
     const payload = {

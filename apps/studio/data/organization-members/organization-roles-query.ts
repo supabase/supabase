@@ -59,7 +59,7 @@ export const useOrganizationRolesV2Query = <TData = OrganizationRolesData>(
   })
 
 const OVERRIDE_ROLE_NAMES: Record<string, string> = {
-  None: 'No-access',
+  None: 'No access',
 }
 
 function getOverrideRoleName(rolename: string) {

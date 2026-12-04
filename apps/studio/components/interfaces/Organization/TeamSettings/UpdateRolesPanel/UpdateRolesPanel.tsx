@@ -284,7 +284,7 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
                                       const isOwnerRole = role.name === 'Owner'
                                       const disabledForStripe = isStripeProjectsOrg && isOwnerRole
 
-                                      const isNoAccessRole = role.name === 'No-access'
+                                      const isNoAccessRole = role.name === 'No access'
                                       const disabledForProjectRole =
                                         !isApplyingRoleToAllProjects && isNoAccessRole
                                       const disabled =
@@ -294,7 +294,7 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
                                       const disabledReason = disabledForStripe
                                         ? 'Cannot be assigned in Stripe Projects organizations'
                                         : disabledForProjectRole
-                                          ? 'Cannot assign No-access role to project-scoped members'
+                                          ? 'Cannot assign No access role to project-scoped members'
                                           : !canAssignRole
                                             ? 'Additional permissions required to assign role'
                                             : undefined

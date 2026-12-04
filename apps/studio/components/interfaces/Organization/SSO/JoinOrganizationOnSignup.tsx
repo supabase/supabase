@@ -60,6 +60,7 @@ export const JoinOrganizationOnSignup = ({
                       <SelectItem value="Administrator">Administrator</SelectItem>
                       <SelectItem value="Developer">Developer</SelectItem>
                       <SelectItem value="Read-only">Read-only</SelectItem>
+                      <SelectItem value="None">No access</SelectItem>
                     </SelectGroup>
                   </SelectContent>
                 </Select>
