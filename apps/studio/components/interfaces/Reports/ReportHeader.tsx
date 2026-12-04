@@ -1,5 +1,5 @@
+import { type AnyRouter, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { useRouter } from 'next/router'
 
 import { DatabaseSelector } from '@/components/ui/DatabaseSelector'
 
@@ -8,10 +8,9 @@ interface ReportHeaderProps {
   showDatabaseSelector?: boolean
 }
 
-const ReportHeader = ({ title, showDatabaseSelector }: ReportHeaderProps) => {
-  const router = useRouter()
+export const ReportHeader = ({ title, showDatabaseSelector }: ReportHeaderProps) => {
+  const navigate = useNavigate()
   const { ref } = useParams()
-  const { db, chart, ...params } = router.query
 
   return (
     <div className="flex flex-row justify-between gap-4 items-center">
@@ -19,9 +18,12 @@ const ReportHeader = ({ title, showDatabaseSelector }: ReportHeaderProps) => {
       {showDatabaseSelector && (
         <DatabaseSelector
           onSelectId={(db) => {
-            router.push({
-              pathname: router.pathname,
-              query: db !== ref ? { ...params, db } : params,
+            navigate<AnyRouter, string>({
+              to: '.',
+              search: (prev: Record<string, unknown>) => {
+                const { db: _db, chart: _chart, ...params } = prev
+                return db !== ref ? { ...params, db } : params
+              },
             })
           }}
         />
@@ -29,4 +31,3 @@ const ReportHeader = ({ title, showDatabaseSelector }: ReportHeaderProps) => {
     </div>
   )
 }
-export default ReportHeader

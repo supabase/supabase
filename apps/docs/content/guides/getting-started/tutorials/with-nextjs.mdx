@@ -22,7 +22,7 @@ Start building the Next.js app from scratch.
 
 ### Initialize a Next.js app
 
-Use [`create-next-app`](https://nextjs.org/docs/getting-started) to initialize an app called `supabase-nextjs`:
+Use [`create-next-app`](https://nextjs.org/docs/app/getting-started) to initialize an app called `supabase-nextjs`:
 
 ```bash
 npx create-next-app@latest --ts --use-npm supabase-nextjs
@@ -53,7 +53,7 @@ You can find the full contents of this file [in the example repository](https://
 
 Next.js is a versatile framework offering pre-rendering at build time (SSG), server-side rendering at request time (SSR), API routes, and proxy edge-functions.
 
-To better integrate with the framework, we've created the `@supabase/ssr` package for Server-Side Auth. It has all the functionalities to configure your Supabase project to use cookies for storing user sessions. Read the [Next.js Server-Side Auth guide](/docs/guides/auth/server-side/creating-a-client?queryGroups=package-manager&package-manager=npm&queryGroups=framework&framework=nextjs) for more information.
+To better integrate with the framework, we've created the `@supabase/ssr` package for Server-Side Auth. It has all the functionalities to configure your Supabase project to use cookies for storing [user sessions](/docs/guides/auth/sessions). Read the [Next.js Server-Side Auth guide](/docs/guides/auth/server-side/creating-a-client?queryGroups=package-manager&package-manager=npm&queryGroups=framework&framework=nextjs) for more information.
 
 Install the package for Next.js.
 
@@ -68,7 +68,7 @@ There are two different types of clients in Supabase:
 1. **Client Component client** - To access Supabase from Client Components, which run in the browser.
 2. **Server Component client** - To access Supabase from Server Components, Server Actions, and Route Handlers, which run only on the server.
 
-We recommend creating the following utilities files for creating clients, and organize them within `lib/supabase` at the root of the project.
+We recommend organizing the utility files that create clients in a `lib/supabase` folder. Put the folder at the root of your project, or inside the `./src` folder if you use one.
 
 Create a `client.ts` and a `server.ts` with the following code for client-side Supabase and server-side Supabase, respectively.
 
@@ -108,7 +108,9 @@ Be careful when protecting pages. The server gets the user session from the cook
 
 <$Partial path="auth_methods.mdx" />
 
-Create a `proxy.ts` file at the project root and another one within the `lib/supabase` folder. The `lib/supabase` file contains the logic for updating the session. The `proxy.ts` file uses this, which is a Next.js convention.
+Create a `proxy.ts` file at the same level as your `app` or `pages` folder: the project root, or the `./src` folder if you use one. Next.js doesn't run the file from any other location, and shows no error.
+
+Create another `proxy.ts` file within the `lib/supabase` folder. It contains the session-update logic that the `proxy.ts` file next to `app` imports.
 
 <$CodeTabs>
 

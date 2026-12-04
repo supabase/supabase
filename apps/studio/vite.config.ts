@@ -12,11 +12,11 @@ import viteReact from '@vitejs/plugin-react'
 import { nitro } from 'nitro/vite'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 
+import { PRERENDERED_ROUTES } from './lib/prerendered-routes'
 import { vercelSpaRoutes } from './scripts/vercel-spa-routes'
 import { getSecurityHeaders } from './security-headers'
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url))
-const compatRoot = path.resolve(rootDir, 'compat/next')
 
 // Absolute dir of lodash-es, for the SSR-only lodash alias below. Resolved
 // here (not left as a bare 'lodash-es' replacement) because rollup-alias
@@ -24,47 +24,6 @@ const compatRoot = path.resolve(rootDir, 'compat/next')
 // under pnpm's strict node_modules, workspace packages that don't declare
 // lodash-es (ui, common) would fail to resolve the bare specifier.
 const lodashEsDir = path.dirname(createRequire(import.meta.url).resolve('lodash-es/package.json'))
-
-// Map of Next imports we've shimmed to their TanStack-backed replacement.
-// Add an entry here + a file under compat/next/ when a new Next surface is
-// needed by app source.
-const nextShims: Record<string, string> = {
-  'next/compat/router': path.join(compatRoot, 'compat/router.ts'),
-  'next/dynamic': path.join(compatRoot, 'dynamic.tsx'),
-  'next/head': path.join(compatRoot, 'head.tsx'),
-  'next/image': path.join(compatRoot, 'image.tsx'),
-  'next/legacy/image': path.join(compatRoot, 'legacy/image.tsx'),
-  'next/link': path.join(compatRoot, 'link.tsx'),
-  'next/navigation': path.join(compatRoot, 'navigation.ts'),
-  'next/router': path.join(compatRoot, 'router.ts'),
-  'next/script': path.join(compatRoot, 'script.tsx'),
-  'next/server': path.join(compatRoot, 'server.ts'),
-}
-
-// Combined compat + migration guard:
-// - If app source imports a shimmed `next/*` id, resolve it to the local
-//   shim (acts like resolve.alias).
-// - Otherwise, if app source imports from `next` or `next/*`, fail the
-//   build so we catch unshimmed usage at build time during the migration.
-// - node_modules imports (e.g. @sentry/nextjs reaching into next) pass
-//   through untouched.
-function nextCompat(): Plugin {
-  return {
-    name: 'studio-next-compat',
-    enforce: 'pre',
-    resolveId(id, importer) {
-      if (!importer || importer.includes('/node_modules/')) return
-      if (nextShims[id]) return nextShims[id]
-      if (id === 'next' || id.startsWith('next/')) {
-        throw new Error(
-          `[next-compat] "${id}" imported from ${importer}.\n` +
-            `Add a shim under apps/studio/compat/next/ and register it in vite.config.ts, ` +
-            `or use a framework-agnostic equivalent.`
-        )
-      }
-    },
-  }
-}
 
 // Import specifiers (as they appear in app source) for files that import as
 // raw text but whose extension the bundler would otherwise treat as code —
@@ -83,14 +42,11 @@ const RAW_TEXT_SPECIFIERS: Record<string, string> = {
 const RAW_TEXT_PREFIX = '\0studio-raw-text:'
 const RAW_TEXT_SUFFIX = '.js'
 
-// Mirror the raw-loader rules from next.config.ts: serve `*.md` files (used
-// by `static-data/integrations/*/overview.md` via
+// Serve `*.md` files (used by `static-data/integrations/*/overview.md` via
 // `static-data/integrations/overviews.ts`) and the Deno typings in
 // `public/deno/*.d.ts` as JS modules whose default export is the file's
-// text. Vite has `?raw` for this, but the query suffix would have to live
-// in shared app source where it breaks the webpack/turbopack raw-loader
-// rule, so the import specifiers stay query-free and this plugin does the
-// conversion for the Vite pipeline.
+// text. The import specifiers stay query-free (no `?raw`) and this plugin
+// does the conversion.
 //
 // The `.d.ts` files can't go through a plain `transform` like the `.md`
 // files do: the dep scanner's native scan pipeline skips JS transform/load
@@ -117,34 +73,6 @@ function rawTextLoader(): Plugin {
     transform(code, id) {
       if (!id.endsWith('.md')) return
       return { code: `export default ${JSON.stringify(code)}`, map: null }
-    },
-  }
-}
-
-// Swap graphiql's webpack worker setup for its Vite one in client builds.
-//
-// App source imports `graphiql/setup-workers/webpack` (GraphiQLTab.tsx),
-// which registers `MonacoEnvironment.getWorker` using
-// `new Worker(new URL('monaco-editor/...', import.meta.url))` — the URL form
-// webpack/turbopack rewrites at build time. Vite doesn't rewrite bare module
-// specifiers inside `new URL(..., import.meta.url)`, so under the TanStack
-// build the worker URLs 404 and Monaco falls back to running the json /
-// editorWorkerService / graphql workers on the main thread ("Could not
-// create web worker(s)..." console warning). graphiql also ships
-// `setup-workers/vite`, which imports the same three workers via Vite's
-// `?worker` suffix; importing that unconditionally would break the Next
-// build, so the swap happens here instead of in app source.
-//
-// SSR resolution is left untouched: neither variant's `getWorker` ever runs
-// during SSR, and the webpack flavor is a plain global assignment while the
-// vite flavor's `?worker` imports don't belong in the server graph.
-function graphiqlViteWorkers(): Plugin {
-  return {
-    name: 'studio-graphiql-vite-workers',
-    enforce: 'pre',
-    resolveId(id, importer, options) {
-      if (id !== 'graphiql/setup-workers/webpack' || options.ssr) return
-      return this.resolve('graphiql/setup-workers/vite', importer, { skipSelf: true })
     },
   }
 }
@@ -235,8 +163,7 @@ function umdAmdShortCircuit(): Plugin {
 // a function"). Deep imports (`lodash/isEqual`) fail harder: their plain-CJS
 // `require` throws "require is not defined". lodash-es is the same version as
 // real ESM, so both import styles just work. Client bundles are untouched —
-// resolution is gated on `options.ssr`, and the Next build doesn't read this
-// config.
+// resolution is gated on `options.ssr`.
 function ssrLodashEs(): Plugin {
   return {
     name: 'studio-ssr-lodash-es',
@@ -273,20 +200,7 @@ function ssrStubGraphiql(): Plugin {
 //
 // Cycles are matched by chunk basename prefix (directory and `-<hash>.js`
 // suffix stripped), so the allowlist stays stable across builds.
-const KNOWN_CHUNK_CYCLES: ReadonlyArray<ReadonlyArray<string>> = [
-  // `ui` ↔ `TreeView` chunk cycle. `cva` lives in the `ui` chunk
-  // (Rolldown pools it there because many ui files use it), TreeView
-  // imports `cva` back from `ui` while `ui`'s barrel re-exports
-  // TreeView — runtime crash is "cva is not a function" at SSR.
-  // Worked around via the `class-variance-authority` manualChunks
-  // pin below; the chunk graph still surfaces the SCC even though
-  // the top-level `cva(...)` call inside TreeView no longer crashes.
-  // The variants below are the same SCC in different shapes — they
-  // shuffle as Rolldown re-chunks across merges.
-  ['LoadingLine', 'TreeView', 'ui'],
-  ['FormLayout', 'LoadingLine', 'TreeView', 'ui', 'index'],
-  ['LoadingLine', 'TreeView', 'ui', 'index'],
-]
+const KNOWN_CHUNK_CYCLES: ReadonlyArray<ReadonlyArray<string>> = []
 
 function chunkPrefix(name: string): string {
   return name
@@ -385,52 +299,72 @@ function workersFollowClientAssetsDir(): Plugin {
   }
 }
 
-export default defineConfig(({ command, mode }) => {
-  // Match Next's "always production-NODE_ENV during build" behaviour.
-  // `pnpm run e2e:setup:selfhosted` invokes the build with a shell
-  // `NODE_ENV=test` so Next can pick up `.env.test` for env loading;
-  // Next overrides NODE_ENV back to 'production' internally before
-  // emitting code, so the bundle never sees 'test'. Vite respects the
-  // user's NODE_ENV by default and would bake `process.env.NODE_ENV ===
-  // 'test'` into the client bundle, which trips vitest-only code paths
-  // (notably `API_URL` in `lib/constants/index.ts` pointing the browser
-  // at the vitest MSW host on port 3000, breaking every API fetch in
-  // e2e). Override here so `--mode test` still loads `.env.test` (via
-  // Vite's mode-based env resolution) while the bundle stays at
-  // `NODE_ENV='production'`, mirroring Next.
-  if (command === 'build') {
-    // Next's types declare NODE_ENV as read-only, so cast to assign it.
-    ;(process.env as Record<string, string>).NODE_ENV = 'production'
-  } else if (process.env.NODE_ENV === 'test') {
-    // `pnpm dev:studio-local` runs with a shell NODE_ENV=test (the Next
-    // path needs it to load `.env.test`), and Vite's
-    // define plugin inlines `process.env.NODE_ENV || mode` into the client —
-    // which would bake 'test' in and trip the vitest-only API_URL path.
-    // `next dev` always runs the bundle at 'development' regardless of the
-    // shell NODE_ENV; mirror that. Env-file selection is unaffected — the
-    // vite dev path selects `.env.test` via MODE=test (see envMode below),
-    // not NODE_ENV.
-    ;(process.env as Record<string, string>).NODE_ENV = 'development'
-  }
+export function serverSourceMaps(): Plugin {
+  let ssrOutDir: string | undefined
 
+  return {
+    name: 'studio-server-source-maps',
+    apply: 'build',
+    enforce: 'pre',
+    applyToEnvironment: (environment) => environment.name === 'nitro',
+    configResolved(config) {
+      const outDir = config.environments.ssr?.build.outDir
+      if (outDir) ssrOutDir = path.resolve(config.root, outDir) + path.sep
+    },
+    async load(id) {
+      if (!ssrOutDir || !id.startsWith(ssrOutDir) || !/\.m?js$/.test(id)) return
+
+      // Vite does not load existing maps when Nitro rebundles the SSR service.
+      // Returning the adjacent map preserves the original application locations.
+      let map: string
+      try {
+        map = await fs.promises.readFile(`${id}.map`, 'utf8')
+      } catch (error) {
+        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return
+        throw error
+      }
+      return { code: await fs.promises.readFile(id, 'utf8'), map }
+    },
+  }
+}
+
+export function sentryForFinalOutputs(
+  options: Parameters<typeof sentryTanstackStart>[0]
+): Plugin[] {
+  return sentryTanstackStart(options).map((plugin) => {
+    if (plugin.name !== 'sentry-vite-plugin') return plugin
+    const applyToEnvironment = plugin.applyToEnvironment
+    return {
+      ...plugin,
+      applyToEnvironment(environment) {
+        // Nitro rebundles SSR code, so intermediate debug IDs must not compete with final IDs.
+        if (environment.name === 'ssr' && environment.getTopLevelConfig().command === 'build') {
+          return false
+        }
+        return applyToEnvironment?.(environment) ?? true
+      },
+    }
+  })
+}
+
+export default defineConfig(({ command, mode }) => {
   // `pnpm dev:studio-local` needs the `.env.test` cascade (self-hosted mode
-  // plus the supabase-cli keys that generateLocalEnv.js writes) — the Next
-  // path selects it via NODE_ENV=test, and the tanstack build via
-  // `--mode test` (e2e:setup:selfhosted). But `vite dev --mode test` is not
-  // an option: TanStack Start's dev-server plugin treats mode 'test' as
+  // plus the supabase-cli keys that generateLocalEnv.js writes) — `build`
+  // selects it via `--mode test` (`MODE=test`), but `vite dev --mode test` is
+  // not an option: TanStack Start's dev-server plugin treats mode 'test' as
   // "running under vitest" and skips installing its SSR middleware entirely,
   // so every route 404s (see the `isTest` guard in devServerPlugin,
   // @tanstack/start-plugin-core). So dev keeps mode 'development' and
   // emulates the env cascade of the mode named by MODE instead: load it for
   // the NEXT_PUBLIC_* defines below, and seed process.env for the SSR
-  // runtime. The seeding must not clobber shell-provided values (matching
-  // serve.js), and survives TanStack's own load-env plugin: that plugin
-  // Object.assigns loadEnv(mode) at configResolved — after this runs — and
-  // loadEnv gives existing process.env values priority over env-file values.
+  // runtime. The seeding must not clobber shell-provided values, and survives
+  // TanStack's own load-env plugin: that plugin Object.assigns loadEnv(mode)
+  // at configResolved — after this runs — and loadEnv gives existing
+  // process.env values priority over env-file values.
   const envMode = command === 'serve' && process.env.MODE ? process.env.MODE : mode
 
   // Inline NEXT_PUBLIC_* env vars at build time so `process.env.NEXT_PUBLIC_*`
-  // works in the browser bundle (mirrors Next.js behaviour).
+  // works in the browser bundle.
   const env = loadEnv(envMode, rootDir, '')
 
   if (envMode !== mode) {
@@ -454,8 +388,7 @@ export default defineConfig(({ command, mode }) => {
     'VERCEL_BRANCH_URL',
     // Sentry release (sentry.tanstack.ts): the SDK silently drops session
     // envelopes when the client has no release, so Release Health would send
-    // nothing. The commit SHA is also what withSentryConfig resolves the Next
-    // build's release to, keeping release names aligned across both builds.
+    // nothing.
     'VERCEL_GIT_COMMIT_SHA',
   ] as const
   for (const key of vercelPublicVars) {
@@ -473,28 +406,29 @@ export default defineConfig(({ command, mode }) => {
     ) ?? 'undefined'
 
   // `MAINTENANCE_MODE` gates the "redirect everything to /maintenance" rule.
-  // It's deliberately unprefixed, and the other two consumers both read it at
-  // BUILD time: `next.config.ts` reads it in `redirects()`, which Next bakes
-  // into `routes-manifest.json` during `next build`, and `vercel.ts` reads it
-  // while emitting `vercel.json`. So flipping maintenance has always meant a
+  // It's deliberately unprefixed, and `vercel.ts` reads it at BUILD time
+  // while emitting `vercel.json`, so flipping maintenance has always meant a
   // rebuild/redeploy, never just a server restart. Inline it here on the same
   // terms so the isomorphic `beforeLoad` in `routes/__root.tsx` — which
-  // mirrors those rules for the TanStack runtime — can read it on the client
+  // mirrors those rules for the Node server — can read it on the client
   // too, without self-hosters having to set a second, NEXT_PUBLIC_-prefixed
   // var. Falls back to `''` (not left undefined) so the browser bundle never
   // ends up with a bare `process.env` reference.
   publicEnvDefines['process.env.MAINTENANCE_MODE'] = JSON.stringify(env.MAINTENANCE_MODE ?? '')
 
-  // Sentry init (lib/sentry-client-options.ts, reached via router.tsx) reads
-  // these at runtime in the browser. When a var is unset it gets no define
+  // Sentry init (lib/sentry-client-options.ts, reached via router.tsx) and the
+  // error sample rates (lib/errors/error-routing.ts) read these at runtime in
+  // the browser. When a var is unset it gets no define
   // entry above, which would leave a literal `process.env.*` in the built
   // bundle — and an undeclared `process` throws in the browser. Inline
-  // `undefined` as the fallback, mirroring how Next inlines unset
-  // NEXT_PUBLIC_* vars.
+  // `undefined` as the fallback for unset NEXT_PUBLIC_* vars.
   for (const key of [
     'NEXT_PUBLIC_SENTRY_DSN',
     'NEXT_PUBLIC_SENTRY_ENVIRONMENT',
     'NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA',
+    'NEXT_PUBLIC_SENTRY_SAMPLE_RATE_OTHER',
+    'NEXT_PUBLIC_SENTRY_SAMPLE_RATE_OWNED',
+    'NEXT_PUBLIC_SENTRY_SAMPLE_RATE_USER_FAULT',
   ]) {
     publicEnvDefines[`process.env.${key}`] ??= 'undefined'
   }
@@ -504,33 +438,17 @@ export default defineConfig(({ command, mode }) => {
   // root path. vercel-spa-routes rewrites the browser's prefixed asset URLs
   // to that root path, including assets retained from older deployments.
   const basePath = env.NEXT_PUBLIC_BASE_PATH || undefined
+  // Self-hosted sign-in redirects straight to the default project, so there's nothing to prerender.
+  const prerenderedRoutes = env.NEXT_PUBLIC_IS_PLATFORM === 'true' ? PRERENDERED_ROUTES : []
+  const shouldUploadSourceMaps =
+    process.env.SKIP_ASSET_UPLOAD !== '1' && !!process.env.SENTRY_AUTH_TOKEN
 
-  // Self-hosted responses get next.config.ts's security headers via Nitro
-  // route rules. On Vercel they come from vercel.ts: a `/**` header route in
+  // Self-hosted responses get the security headers via Nitro route rules. On Vercel they come from vercel.ts: a `/**` header route in
   // the Build Output config would stop matching before Nitro's asset and
   // skew-cookie rules.
   const securityHeaders = Object.fromEntries(
     getSecurityHeaders().map(({ key, value }) => [key, value])
   )
-
-  // Substitutions that have to apply to *both* our app source (via Vite's
-  // `define`) and any pre-bundled dependencies (via esbuild's optimizeDeps).
-  // The two pipelines don't share config — Vite's `define` only touches
-  // files going through Vite's transform, while optimizeDeps runs esbuild
-  // on `node_modules` deps with its own separate `define`.
-  //   - `global` → `globalThis`: makes Node-style libs (`randombytes` via
-  //     `generate-password-browser`, etc.) work in the browser. Surfaces
-  //     on /auth/hooks via `randombytes/browser.js:16`.
-  //
-  // NOTE: `define.amd` is deliberately NOT substituted here. The AMD
-  // short-circuit is handled exclusively by the `umdAmdShortCircuit()`
-  // transform above — a blanket `'define.amd': 'false'` define would also
-  // rewrite the *read* in vendored bundles that install their own local
-  // `define` shim (monaco-editor's `esm/vs/base/common/marked/marked.js`)
-  // and break them — see the plugin's comment for the failure mode.
-  const sharedDefines = {
-    global: 'globalThis',
-  }
 
   return {
     server: {
@@ -547,105 +465,34 @@ export default defineConfig(({ command, mode }) => {
     },
     resolve: {
       tsconfigPaths: true,
-      alias: [
-        // `@sentry/nextjs`'s client entry drags in Next runtime internals
-        // (`next/dist/shared/lib/constants`), whose module scope evaluates
-        // `process?.features?.typescript` — optional chaining doesn't guard
-        // an undeclared `process` in the browser, so every built chunk
-        // containing it (e.g. table-editor) crashes at load with
-        // "ReferenceError: process is not defined". Dev is unaffected
-        // because the dev pipeline shims `process`. Point the bare import
-        // at a shim that re-exports `@sentry/react` (same 10.x version —
-        // it's what `@sentry/nextjs` wraps on the client) plus explicit
-        // stand-ins for the Next-only APIs. Next build (`build:next`)
-        // doesn't read this config and keeps the real package.
-        {
-          find: /^@sentry\/nextjs$/,
-          replacement: path.resolve(rootDir, 'compat/sentry-nextjs.ts'),
-        },
-      ],
     },
     ...(basePath && { base: basePath }),
     optimizeDeps: {
-      // graphiql's Vite worker setup (swapped in for the webpack one by the
-      // `graphiqlViteWorkers` plugin above) imports Monaco's workers with
-      // Vite's `?worker` suffix. The dep optimizer can't load `?worker` ids
+      // graphiql's Vite worker setup imports Monaco's workers with Vite's
+      // `?worker` suffix. The dep optimizer can't load `?worker` ids
       // (UNLOADABLE_DEPENDENCY: "No such file or directory" for
       // `json.worker.js?worker` etc.), so keep the whole chain out of
       // pre-bundling; the modules then go through the normal transform
       // pipeline where Vite's built-in worker plugin turns each `?worker`
       // import into a spawnable Worker constructor.
-      exclude: [
-        'graphiql/setup-workers/webpack',
-        'graphiql/setup-workers/vite',
-        '@graphiql/react/setup-workers/vite',
-      ],
+      exclude: ['graphiql/setup-workers/vite', '@graphiql/react/setup-workers/vite'],
     },
+    // NOTE: `define.amd` is deliberately NOT substituted here. The AMD
+    // short-circuit is handled exclusively by the `umdAmdShortCircuit()`
+    // transform above — a blanket `'define.amd': 'false'` define would also
+    // rewrite the *read* in vendored bundles that install their own local
+    // `define` shim (monaco-editor's `esm/vs/base/common/marked/marked.js`)
+    // and break them — see the plugin's comment for the failure mode.
     define: {
       ...publicEnvDefines,
-      ...sharedDefines,
     },
-    // Circular-dep workaround: pin shared library code into dedicated
-    // chunks so per-component chunks don't import from a chunk that
-    // (transitively) imports them back.
-    //
-    //   `class-variance-authority` — TreeView gets split into its own
-    //   chunk that imports `cva` from the `ui` chunk while `ui` imports
-    //   TreeView back. Leaves `cva` undefined at TreeView's top-level
-    //   `cva(...)` call during SSR prerender.
-    //
-    //   `lucide-react` — each icon (e.g. `FolderOpen`) gets a per-icon
-    //   chunk that imports `createLucideIcon` from the `ui` chunk; the
-    //   `ui` chunk in turn re-exports icons from `lucide-react`. The
-    //   circular leaves `createLucideIcon` undefined when the icon
-    //   chunk's top-level `createLucideIcon('FolderOpen', …)` runs —
-    //   surfaces in the browser as "TypeError: e is not a function" at
-    //   `folder-open-<hash>.js`.
-    //
-    //   `react` / `react-dom` — pinning lucide-react alone caused
-    //   Rolldown to suck React into the lucide-react chunk (lucide
-    //   depends on React, no explicit pin further up the graph). That
-    //   shifted live-bindings across the rest of the chunk graph and
-    //   broke unrelated chunks (e.g. `Alert-<hash>.js` started crashing
-    //   with `c is not a function` because its `styleHandler` import
-    //   came in through the now-too-large `lucide-react` chunk). Pin
-    //   React explicitly so it stays a leaf vendor chunk.
-    //
-    //   `packages/ui/src/components/shadcn/ui/field.tsx` — its only
-    //   non-barrel importer is Storage's `FileExplorerHeader`, so
-    //   Rolldown pools it into the storage bucket page chunk while the
-    //   `ui` package barrel (`packages/ui/index.tsx`) re-exports it —
-    //   `ui` ends up importing `FieldDescription` back from the page
-    //   chunk it's itself imported by.
-    //
-    //   `packages/ui/src/components/shadcn/ui/drawer.tsx` — same shape,
-    //   its only non-barrel importer sits inside the Logs Explorer page
-    //   tree (`DataTableFilterControlsDrawer`), so it gets pooled into
-    //   the `logs` page chunk while `ui`'s barrel re-exports it too.
-    //
-    //   `packages/ui/src/components/shadcn/ui/form.tsx` and
-    //   `packages/ui/src/components/shadcn/ui/sidebar.tsx` (+
-    //   `use-mobile.tsx`) — same shape again: each gets pooled into
-    //   whichever page/feature chunk happens to be its only non-barrel
-    //   importer (a form page, `components/interfaces/Sidebar.tsx`)
-    //   while `ui`'s barrel re-exports them too.
-    //
-    //   `packages/ui/src/components/shadcn/ui/slider.tsx` — same shape
-    //   again: its only non-barrel importer is the Appearance settings'
-    //   `ThemeColorSettings`, so Rolldown pools it into the `/account/me`
-    //   page chunk while `ui`'s barrel re-exports it too.
+    // Group React and Lucide into stable vendor chunks: keeps React as a single
+    // leaf chunk ahead of Lucide and prevents Lucide from fanning out into
+    // ~100 individual per-icon modulepreload requests in the initial shell.
     build: {
       rollupOptions: {
         output: {
           manualChunks: (id) => {
-            if (id.includes('node_modules/class-variance-authority/')) {
-              return 'class-variance-authority'
-            }
-            // Pin React / React-DOM (and their JSX runtimes + scheduler)
-            // before lucide-react, so downstream chunks consume React
-            // from one place. Rolldown can still inline React into
-            // adjacent chunks for CJS interop, but the explicit pin
-            // anchors the canonical copy here.
             if (
               /node_modules\/(react|react-dom|scheduler)(\/|$)/.test(id) ||
               /node_modules\/react\/jsx-(runtime|dev-runtime)/.test(id)
@@ -655,35 +502,15 @@ export default defineConfig(({ command, mode }) => {
             if (id.includes('node_modules/lucide-react/')) {
               return 'lucide-react'
             }
-            if (id.includes('packages/ui/src/components/shadcn/ui/field.tsx')) {
-              return 'ui-field'
-            }
-            if (id.includes('packages/ui/src/components/shadcn/ui/drawer.tsx')) {
-              return 'ui-drawer'
-            }
-            if (id.includes('packages/ui/src/components/shadcn/ui/form.tsx')) {
-              return 'ui-form'
-            }
-            if (
-              id.includes('packages/ui/src/components/shadcn/ui/sidebar.tsx') ||
-              id.includes('packages/ui/src/components/hooks/use-mobile.tsx')
-            ) {
-              return 'ui-sidebar'
-            }
-            if (id.includes('packages/ui/src/components/shadcn/ui/slider.tsx')) {
-              return 'ui-slider'
-            }
             return undefined
           },
         },
       },
     },
     css: {
-      // Disable PostCSS auto-discovery. Studio's postcss.config.cjs is kept
-      // for the Next build (`build:next`) and uses `@tailwindcss/postcss`,
-      // but under Vite we let `@tailwindcss/vite` (added below) handle
-      // Tailwind v4 directives directly. Running both plugins on the same
-      // CSS would double-process Tailwind output.
+      // Disable PostCSS auto-discovery: `@tailwindcss/vite` (added below)
+      // handles Tailwind v4 directives directly, and a discovered PostCSS
+      // Tailwind plugin would double-process the output.
       postcss: { plugins: [] },
     },
     ssr: {
@@ -692,9 +519,6 @@ export default defineConfig(({ command, mode }) => {
       },
 
       // `lodash` is CJS; its named-export interop fails in Node ESM unless bundled.
-      // `next/*` must be bundled so our nextCompat shim wins — otherwise Vite's
-      // SSR externalizer leaves `next/router` as a runtime package import and
-      // Node resolves it to Next's real module.
       // `tslib`'s Node ESM entry (`modules/index.js`) destructures from a
       // default-imported CJS wrapper (`tslib.js`). When consumers like
       // `@ai-sdk/amazon-bedrock` / `configcat-common` `import … from "tslib"`
@@ -711,43 +535,38 @@ export default defineConfig(({ command, mode }) => {
       // entire exports object `{ default: fn }`, and call sites like
       // `AwesomeDebouncePromise(fn, 500)` crash with "is not a function" at
       // SSR module evaluation. Surfaces on routes that load the table grid.
-      // `@sentry/nextjs` deliberately has no entry here: the resolve.alias
-      // above rewrites it to the `@sentry/react`-backed shim before SSR
-      // resolution ever sees the id, and `@sentry/react` ships real ESM
-      // ("import" condition → build/esm), so plain externalization works.
+      // `@sentry/react` ships real ESM ("import" condition → build/esm), so
+      // plain externalization works and it needs no entry here.
       // `tslib` is inlined for the BUILD only: Nitro's dev runner has no CJS
       // interop for the `tslib.js` that its ESM wrapper default-imports, and
       // every SSR request would 500. Left external in dev, Node loads it.
       noExternal: [
         'lodash',
-        /^next(\/|$)/,
         ...(command === 'build' ? ['tslib'] : []),
         'react-use',
         'awesome-debounce-promise',
       ],
     },
     plugins: [
-      nextCompat(),
       rawTextLoader(),
-      graphiqlViteWorkers(),
       ssrStubGraphiql(),
       ssrLodashEs(),
       umdAmdShortCircuit(),
       assertNoChunkCycles(),
       workersFollowClientAssetsDir(),
+      serverSourceMaps(),
       devtools(),
       tailwindcss(),
       // Nitro builds and hosts the server for every target: the Vercel
       // function (`.vercel/output`, preset auto-detected from `VERCEL`) and
       // the self-hosted node server (`.output`).
       nitro({
+        // Nitro controls both SSR and final server maps. Preserve source content for Sentry.
+        sourcemap: true,
+        experimental: { sourcemapMinify: false },
         // `server.ts` is TanStack Start's SSR entry, not a Nitro entry;
         // without this Nitro's scan picks it up as both and warns.
         serverEntry: false,
-        // Nitro bundles dependencies. libpg-query's emscripten glue reads
-        // `__dirname` and loads its `.wasm` from disk, so keep it external
-        // and fully copied (`*`).
-        traceDeps: ['libpg-query*'],
         vercel: {
           // Content-addressed chunks under `/_vercel/immutable/`, shared
           // across deployments, so a tab opened before a redeploy keeps
@@ -764,7 +583,7 @@ export default defineConfig(({ command, mode }) => {
         },
         // Documents from the static shell; only /api/* and /_serverFn/*
         // invoke the function.
-        modules: [vercelSpaRoutes({ basePath })],
+        modules: [vercelSpaRoutes({ basePath, prerenderedRoutes })],
         ...(!process.env.VERCEL && { routeRules: { '/**': { headers: securityHeaders } } }),
       }),
       tanstackStart({
@@ -772,6 +591,10 @@ export default defineConfig(({ command, mode }) => {
         spa: {
           enabled: true,
         },
+        // Only the listed pages: crawling would follow their links into signed-in pages
+        // such as /organizations.
+        prerender: { crawlLinks: false, autoStaticPathsDiscovery: false },
+        pages: prerenderedRoutes.map((path) => ({ path, prerender: { enabled: true } })),
         // Set `configuredBasepath` so `deriveRouterBasepath` short-circuits
         // its slash-stripping branch. See the basePath comment above.
         ...(basePath && { router: { basepath: basePath } }),
@@ -784,15 +607,27 @@ export default defineConfig(({ command, mode }) => {
       // SENTRY_AUTH_TOKEN (and under SKIP_ASSET_UPLOAD). We disable the
       // middleware auto-wrap because start.ts wires the Sentry global
       // middlewares explicitly.
-      ...sentryTanstackStart({
+      ...sentryForFinalOutputs({
         org: process.env.SENTRY_ORG ?? 'supabase',
         project: process.env.SENTRY_PROJECT ?? 'supabase-studio-tanstack',
         authToken: process.env.SENTRY_AUTH_TOKEN,
         autoInstrumentMiddleware: false,
-        sourcemaps:
-          process.env.SKIP_ASSET_UPLOAD === '1' || !process.env.SENTRY_AUTH_TOKEN
-            ? { disable: true }
-            : undefined,
+        silent: true,
+        sourcemaps: {
+          disable: !shouldUploadSourceMaps,
+          // Intermediate SSR maps must survive until Nitro composes the final server maps.
+          // Skipped uploads retain private server maps for local diagnostics.
+          filesToDeleteAfterUpload: [
+            path.join(rootDir, '.output/public/**/*.map'),
+            path.join(rootDir, '.vercel/output/static/**/*.map'),
+            ...(shouldUploadSourceMaps
+              ? [
+                  path.join(rootDir, '.output/server/**/*.map'),
+                  path.join(rootDir, '.vercel/output/functions/**/*.map'),
+                ]
+              : []),
+          ],
+        },
       }),
     ],
   }
