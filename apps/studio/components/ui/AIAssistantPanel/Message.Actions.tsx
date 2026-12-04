@@ -28,12 +28,19 @@ import { ButtonTooltip } from '../ButtonTooltip'
 
 export function MessageActions({
   children,
-  alwaysShow = false,
-}: PropsWithChildren<{ alwaysShow?: boolean }>) {
+  align = 'start',
+}: PropsWithChildren<{ align?: 'start' | 'end' }>) {
   return (
-    <div className="w-full max-w-3xl mx-auto flex items-center gap-4 mt-2 mb-1">
-      <span className="h-0.5 w-5 bg-muted" />
-      <div className={cn('group-hover:opacity-100 transition-opacity', !alwaysShow && 'opacity-0')}>
+    <div
+      className={cn(
+        'w-full max-w-3xl mx-auto flex items-center gap-4 mt-2 mb-1',
+        align === 'end' && 'justify-end'
+      )}
+    >
+      {align === 'start' && <span className="h-0.5 w-5 bg-muted" />}
+      {/* Fades in on hover or keyboard focus; opacity keeps the space so nothing shifts.
+          Touch screens can't hover, so they always show it. */}
+      <div className="opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
         {children}
       </div>
     </div>

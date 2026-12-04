@@ -24,7 +24,7 @@ export function Tool({ className, label, icon, isActive = false, children }: Too
     >
       <Collapsible className="min-w-0 flex-1">
         <CollapsibleTrigger
-          className="flex items-center gap-2 w-full min-w-0 text-left [&>svg]:shrink-0"
+          className="flex items-center gap-2 w-full min-w-0 text-left [&>svg]:shrink-0 outline-none rounded-xs focus-visible:ring-1 focus-visible:ring-foreground-muted"
           disabled={!children}
         >
           {icon}
