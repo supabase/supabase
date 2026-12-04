@@ -9,6 +9,7 @@ import { useCallback } from 'react'
 
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { API_URL } from '@/lib/constants'
+import { getStudioSharedTelemetryProperties } from '@/lib/telemetry/shared-properties'
 
 export function useStudioCommandMenuTelemetry() {
   const { ref: projectRef } = useParams()
@@ -23,6 +24,13 @@ export function useStudioCommandMenuTelemetry() {
         | CommandMenuCommandClickedEvent
         | CommandMenuSearchSubmittedEvent
     ) => {
+      const sharedProperties = getStudioSharedTelemetryProperties({
+        pathname,
+        action: event.action,
+        properties: 'properties' in event ? event.properties : undefined,
+        overrides: { source: 'cmd_k' },
+      })
+
       sendTelemetryEvent(
         API_URL,
         {
@@ -33,7 +41,8 @@ export function useStudioCommandMenuTelemetry() {
             ...(organization?.slug && { organization: organization.slug }),
           },
         },
-        pathname
+        pathname,
+        sharedProperties
       )
     },
     [projectRef, organization?.slug, pathname]
