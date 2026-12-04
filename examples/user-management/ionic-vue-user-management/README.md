@@ -119,8 +119,8 @@ create policy "Avatar images are publicly accessible."
   on storage.objects for select
   using ( bucket_id = 'avatars' );
 
-create policy "Anyone can upload an avatar."
-  on storage.objects for insert
+create policy "Signed-in users can upload an avatar."
+  on storage.objects for insert to authenticated
   with check ( bucket_id = 'avatars' );
 ```
 
