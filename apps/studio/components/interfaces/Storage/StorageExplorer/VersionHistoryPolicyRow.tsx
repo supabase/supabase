@@ -1,4 +1,4 @@
-import { Info } from 'lucide-react'
+import { InfoIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button, cn, HoverCard, HoverCardContent, HoverCardTrigger } from 'ui'
 
@@ -35,22 +35,27 @@ const PolicyFullRule = ({ cap, expiryDays, mode }: PolicyRuleProps) => {
   const hasCap = cap !== null && cap > 0
 
   if (!hasCap) {
-    return <>A noncurrent version is permanently deleted once it is older than {expiryDays} days.</>
+    return (
+      <>
+        A noncurrent version becomes eligible for permanent deletion once it is older than{' '}
+        {expiryDays} days
+      </>
+    )
   }
 
   if (mode === 'and') {
     return (
       <>
-        A noncurrent version is permanently deleted only once it is <em>both</em> older than{' '}
-        {expiryDays} days and beyond the {cap} newest noncurrent versions.
+        A noncurrent version becomes eligible for permanent deletion only when it is <em>both</em>{' '}
+        older than {expiryDays} days and beyond the {cap} newest noncurrent versions
       </>
     )
   }
 
   return (
     <>
-      A noncurrent version is permanently deleted as soon as it is <em>either</em> older than{' '}
-      {expiryDays} days <em>or</em> beyond the {cap} newest noncurrent versions.
+      A noncurrent version becomes eligible for permanent deletion when it is <em>either</em> older
+      than {expiryDays} days <em>or</em> beyond the {cap} newest noncurrent versions
     </>
   )
 }
@@ -88,7 +93,7 @@ export const VersionHistoryPolicyRow = ({
           {hasExpiryDays && !hasCap && (
             <span className="font-mono text-xs text-foreground-lighter">— no retention cap</span>
           )}
-          <Info size={13} className="text-foreground-lighter" />
+          <InfoIcon size={13} className="text-foreground-lighter" />
         </button>
       </HoverCardTrigger>
       <HoverCardContent side="top" className="w-72 space-y-1.5 text-xs">

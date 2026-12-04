@@ -196,7 +196,7 @@ Messages for all events are encoded as text frames using JSON except with the `b
 | `broadcast`    | Broadcast message sent to all clients in a channel       | ✅           | ✅                |
 | `presence`     | Presence state update sent after joining a channel       | ✅           | ✅                |
 
-#### phx_join
+#### phx_join [#phx_join]
 
 This is the initial message required to join a channel. The client sends this message to the server to join a specific topic and configure the features it wants to use, such as Postgres changes, Presence, and Broadcast. The payload of the `phx_join` event contains the configuration options for the channel.
 
@@ -292,7 +292,7 @@ Example on protocol version `2.0.0`:
 
 #### heartbeat
 
-The heartbeat message should be sent at least every 25 seconds to avoid a connection timeout. Payload should be an empty object.
+The [heartbeat message](/kb/troubleshooting/realtime-heartbeat-messages) should be sent at least every 25 seconds to avoid a connection timeout. Payload should be an empty object.
 
 For heartbeat, the topic `phoenix` is used as this special message is not connected to a specific channel.
 
@@ -302,7 +302,7 @@ Example on protocol version `2.0.0`:
 [null, "26", "phoenix", "heartbeat", {}]
 ```
 
-#### access_token
+#### access_token [#access-token]
 
 Used to setup a new token to be used by Realtime for authentication and to refresh the token to prevent a private channel from closing when the token expires.
 
@@ -580,7 +580,7 @@ When a channel is joined with `config.broadcast.replication_ready` set to `true`
 ]
 ```
 
-#### broadcast (text frame)
+#### broadcast (text frame) [#server-sent-events-broadcast-text-frame]
 
 This is the structure of broadcast events received by all clients subscribed to a channel. The `payload` field contains the event name and data that was broadcasted.
 
@@ -627,7 +627,7 @@ Example on protocol version `2.0.0`:
 ]
 ```
 
-#### broadcast (binary frame)
+#### broadcast (binary frame) [#server-sent-events-broadcast-binary-frame]
 
 See the [User Broadcast](#user-broadcast) section for the binary frame structure.
 
@@ -939,13 +939,28 @@ The `ids` array on incoming `postgres_changes` payloads must match the subscript
 
 ### Broadcast errors
 
-Broadcast errors only affect **private channels**. When `config.broadcast.ack` is `false` (the default), all push failures — including size violations and RLS write denials — are silently dropped. RLS denials are always silent regardless of `ack`.
+Private channels can return every broadcast error code. Public channels return only `payload_size_exceeded`. When `config.broadcast.ack` is `false` (the default), the server sends no reply for any failed push, such as an oversized payload or an RLS write denial.
 
 When `ack` is `true`, the server replies on error with `response.error` (an atom string), not `response.reason`:
 
 ```json
 { "status": "error", "response": { "error": "payload_size_exceeded" } }
 ```
+
+| Error code                               | Description                                                                                              |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `unauthorized`                           | The RLS write policy on `realtime.messages` denied the broadcast                                         |
+| `payload_size_exceeded`                  | The broadcast payload is larger than the tenant's maximum payload size                                   |
+| `rls_policy_error`                       | Error on RLS policy used for authorization                                                               |
+| `query_canceled`                         | A database query was canceled, usually due to a statement timeout                                        |
+| `missing_partition`                      | Realtime was unable to find the expected messages partition                                              |
+| `unable_to_connect_to_project`           | Unable to connect to the project database                                                                |
+| `increase_connection_pool`               | The number of connections set for Realtime is not enough for your current use case                       |
+| `unable_to_set_policies`                 | Error when setting up authorization policies                                                             |
+| `unable_to_handle_broadcast`             | Error when handling a broadcast message                                                                  |
+| `database_lack_of_connections`           | Realtime was not able to connect to the tenant's database due to not having enough available connections |
+| `database_connection_rate_limit_reached` | The rate of attempts to connect to the tenant's database has reached the limit                           |
+| `initializing_project_connection`        | The connection to the tenant's database is still starting                                                |
 
 Note that the JS client (`send()`) resolves to the string `'error'` and does not expose the specific `error` atom to callers.
 

@@ -22,12 +22,9 @@ vi.mock('common', async (importOriginal) => ({
   useFlag: mockUseFlag,
 }))
 
-vi.mock('next/router', () => ({
-  useRouter: () => ({ push: vi.fn() }),
-}))
-
-vi.mock('@/hooks/misc/useCheckPermissions', () => ({
-  useAsyncCheckPermissions: mockUseAsyncCheckPermissions,
+vi.mock('@/hooks/misc/useCheckPermissionsV2', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/misc/useCheckPermissionsV2')>()),
+  useAsyncCheckPermissionsV2: mockUseAsyncCheckPermissions,
 }))
 
 vi.mock('@/hooks/misc/useIsFeatureEnabled', () => ({

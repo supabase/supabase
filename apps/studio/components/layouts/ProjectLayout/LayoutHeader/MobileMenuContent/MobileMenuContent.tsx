@@ -1,9 +1,7 @@
-'use client'
-
+import { useLocation } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import { Home } from 'icons'
-import { ChevronLeft } from 'lucide-react'
-import { useRouter } from 'next/router'
+import { ChevronLeftIcon } from 'lucide-react'
 import React, { useMemo } from 'react'
 import { Button, cn, Separator, SheetTitle, SidebarGroup, SidebarMenu } from 'ui'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
@@ -23,7 +21,7 @@ import { ProductMenuBarHeader } from '@/components/layouts/Navigation/ProductMen
 import type { Route } from '@/components/ui/ui.types'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { getPathnameWithoutQuery, getPathSegment } from '@/lib/pathname.utils'
+import { getPathSegment } from '@/lib/pathname.utils'
 
 export interface MobileMenuContentProps {
   currentProductMenu: React.ReactNode
@@ -40,11 +38,12 @@ export function MobileMenuContent({
   currentSectionKey,
   onCloseSheet,
 }: MobileMenuContentProps) {
-  const router = useRouter()
+  const pathname = useLocation({ select: (location) => location.pathname })
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
-  const pathname = getPathnameWithoutQuery(router.asPath, router.pathname)
-  const activeRoute = getPathSegment(pathname, 3)
+  const isIssuesInboxEnabled = useFlag('issuesInbox')
+  const sectionKey = getPathSegment(pathname, 3)
+  const activeRoute = sectionKey === 'advisors' && isIssuesInboxEnabled ? 'issues' : sectionKey
 
   const { viewLevel, selectedSectionKey, handleTopLevelClick, handleBackToTop } =
     useMobileMenuNavigation({
@@ -118,7 +117,6 @@ export function MobileMenuContent({
   const SectionMenuContent = sectionKeyToShow ? getProductMenuComponent(sectionKeyToShow) : null
   const hasCurrentProductHeader =
     viewLevel === 'section' && sectionKeyToShow === currentSectionKey && !!currentProductMenuHeader
-  const pageSegment = getPathSegment(pathname, 4)
 
   const renderRoute = (route: Route, isActive: boolean) => (
     <TopLevelRouteItem
@@ -143,7 +141,7 @@ export function MobileMenuContent({
           <Button
             variant="text"
             className="p-1! justify-start"
-            icon={<ChevronLeft size={20} />}
+            icon={<ChevronLeftIcon size={20} />}
             onClick={handleBackToTop}
             aria-label="Back to menu"
             block
@@ -193,13 +191,7 @@ export function MobileMenuContent({
               currentProductMenu
             ) : SectionMenuContent ? (
               <React.Suspense fallback={<GenericSkeletonLoader className="p-4" />}>
-                {sectionKeyToShow === 'advisors' ? (
-                  <SectionMenuContent
-                    {...({ page: pageSegment } as React.ComponentProps<typeof SectionMenuContent>)}
-                  />
-                ) : (
-                  <SectionMenuContent />
-                )}
+                <SectionMenuContent />
               </React.Suspense>
             ) : null}
           </div>

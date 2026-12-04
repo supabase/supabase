@@ -8,23 +8,40 @@ import { beforeEach, expect, test, vi } from 'vitest'
 
 import { Destinations } from './Destinations'
 import { replicationKeys } from '@/data/replication/keys'
-import { customRender } from '@/tests/lib/custom-render'
+import { createTestRouter, customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
 
 mockAnimationsApi()
 const options = vi.hoisted(() => ({
-  legacy: false,
+  wizard: false,
+  previewLoading: false,
+  flagsLoaded: true,
+  bigQueryEnabled: true,
   hasAccess: true,
   isLoading: false,
   failEnable: false,
   failRefresh: false,
 }))
-vi.mock('./useIsETLPrivateAlpha', () => ({
-  useIsETLBigQueryPrivateAlpha: () => !options.legacy,
-  useIsETLIcebergPrivateAlpha: () => options.legacy,
-  useIsETLDucklakePrivateAlpha: () => false,
-  useIsETLSnowflakePrivateAlpha: () => false,
-  useIsETLClickHousePrivateAlpha: () => false,
+vi.mock('@/lib/constants', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/constants')>()),
+  IS_PLATFORM: true,
+}))
+vi.mock('common', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('common')>()),
+  useParams: () => ({ ref: 'default' }),
+  useFeatureFlags: () => ({ hasLoaded: options.flagsLoaded }),
+}))
+vi.mock('@/components/interfaces/App/FeaturePreview/FeaturePreviewContext', () => ({
+  usePipelineCreationPreview: () => ({
+    isEnabled: options.wizard,
+    isLoading: options.previewLoading,
+  }),
+}))
+vi.mock('./useIsPipelinesEnabled', () => ({
+  useIsPipelinesBigQueryEnabled: () => options.bigQueryEnabled,
+  useIsPipelinesDuckLakeEnabled: () => false,
+  useIsPipelinesSnowflakeEnabled: () => false,
+  useIsPipelinesClickHouseEnabled: () => false,
 }))
 vi.mock('@/hooks/misc/useCheckEntitlements', () => ({
   useCheckEntitlements: () => ({ hasAccess: options.hasAccess, isLoading: options.isLoading }),
@@ -37,10 +54,14 @@ vi.mock('./DestinationPanel/DestinationPanel', () => ({
 }))
 let isEnabled = false
 let enableGate: Promise<void> | undefined
+let navigateSpy: ReturnType<typeof vi.spyOn>
 beforeEach(() => {
+  options.wizard = false
+  options.previewLoading = false
+  options.flagsLoaded = true
   isEnabled = false
   enableGate = undefined
-  options.legacy = false
+  options.bigQueryEnabled = true
   options.hasAccess = true
   options.isLoading = false
   options.failRefresh = false
@@ -113,7 +134,9 @@ beforeEach(() => {
 })
 const renderList = async (waitForSources = true) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const view = customRender(<Destinations />, { queryClient, nuqs: { hasMemory: true } })
+  const router = createTestRouter('/project/default/database/pipelines')
+  navigateSpy = vi.spyOn(router, 'navigate')
+  const view = customRender(<Destinations />, { queryClient, router, nuqs: { hasMemory: true } })
   await screen.findByRole('heading', { name: 'Add a pipeline' })
   if (waitForSources)
     await waitFor(() =>
@@ -182,8 +205,8 @@ test('dismissal during enablement prevents a late response opening creation', as
   expect(await screen.findByRole('menuitem', { name: 'Disable Pipelines' })).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: /Creation sheet/ })).not.toBeInTheDocument()
 })
-test('creation defaults to BigQuery regardless of legacy destination flags', async () => {
-  options.legacy = true
+test('creation defaults to BigQuery when destination flags are disabled', async () => {
+  options.bigQueryEnabled = false
   isEnabled = true
   await renderList()
   addPipeline()
@@ -235,4 +258,81 @@ test.each(['loading', 'error'])('blocks creation when source status is %s', asyn
   )
   addPipeline()
   expect(await screen.findByRole('dialog')).toHaveTextContent('Enable Pipelines')
+})
+
+test('renders both wizard entry controls as links', async () => {
+  options.wizard = true
+  isEnabled = true
+  await renderList()
+  const links = screen.getAllByRole('link', { name: 'Add pipeline' })
+  expect(links).toHaveLength(2)
+  links.forEach((link) =>
+    expect(link).toHaveAttribute('href', '/project/default/database/pipelines/new')
+  )
+  fireEvent.click(links[0], { ctrlKey: true })
+  expect(navigateSpy).not.toHaveBeenCalled()
+})
+test('opens the wizard with the shortcut', async () => {
+  options.wizard = true
+  isEnabled = true
+  await renderList()
+  fireEvent.keyDown(document, { key: 'N', shiftKey: true })
+  expect(navigateSpy).toHaveBeenCalledWith(
+    expect.objectContaining({
+      to: '/project/$ref/database/pipelines/new',
+      params: { ref: 'default' },
+    })
+  )
+})
+test('enables Pipelines before opening the wizard', async () => {
+  options.wizard = true
+  await renderList()
+  addPipeline()
+  expect(navigateSpy).not.toHaveBeenCalled()
+  fireEvent.click(await screen.findByRole('button', { name: 'Enable' }))
+  await waitFor(() =>
+    expect(navigateSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: '/project/$ref/database/pipelines/new',
+        params: { ref: 'default' },
+      })
+    )
+  )
+})
+test.each(['previewLoading', 'flagsLoaded'] as const)(
+  'waits for %s before choosing a creation flow',
+  async (gate) => {
+    options.previewLoading = gate === 'previewLoading'
+    options.flagsLoaded = gate !== 'flagsLoaded'
+    isEnabled = true
+    const view = await renderList()
+    expect(screen.getAllByRole('button', { name: 'Add pipeline' })[0]).toBeDisabled()
+    addPipeline()
+    fireEvent.keyDown(document, { key: 'N', shiftKey: true })
+    expect(navigateSpy).not.toHaveBeenCalled()
+    expect(screen.queryByRole('heading', { name: /Creation sheet/ })).not.toBeInTheDocument()
+    options.previewLoading = false
+    options.flagsLoaded = true
+    options.wizard = true
+    view.rerender(<Destinations />)
+    fireEvent.keyDown(document, { key: 'N', shiftKey: true })
+    expect(navigateSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: '/project/$ref/database/pipelines/new',
+        params: { ref: 'default' },
+      })
+    )
+  }
+)
+
+test('keeps request-access creation in the sheet when no wizard destination is available', async () => {
+  options.wizard = true
+  options.bigQueryEnabled = false
+  isEnabled = true
+  await renderList()
+  addPipeline()
+  expect(
+    await screen.findByRole('heading', { name: 'Creation sheet: BigQuery' })
+  ).toBeInTheDocument()
+  expect(navigateSpy).not.toHaveBeenCalled()
 })

@@ -1,8 +1,7 @@
+import { useLocation, useNavigate } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, mergeRefs, useFlag, useParams } from 'common'
-import { AnimatePresence, motion } from 'framer-motion'
 import { XIcon } from 'lucide-react'
-import Head from 'next/head'
-import { useRouter } from 'next/router'
+import { AnimatePresence, motion } from 'motion/react'
 import {
   forwardRef,
   Fragment,
@@ -44,49 +43,50 @@ import { UnhealthyState } from './UnhealthyState'
 import { UpgradingState } from './UpgradingState'
 import { CreateBranchModal } from '@/components/interfaces/BranchManagement/CreateBranchModal'
 import { ProjectAPIDocs } from '@/components/interfaces/ProjectAPIDocs/ProjectAPIDocs'
+import { isEligibleForFreeMicroUpgrade } from '@/components/interfaces/Support/FreeMicroUpgradeSuggestion.utils'
 import { BannerExplorer } from '@/components/ui/BannerStack/Banners/BannerExplorer'
 import { BannerFreeMicroUpgrade } from '@/components/ui/BannerStack/Banners/BannerFreeMicroUpgrade'
+import { isFreeMicroUpgradeBannerSnoozed } from '@/components/ui/BannerStack/Banners/BannerFreeMicroUpgrade.utils'
 import { BANNER_ID, useBannerStack } from '@/components/ui/BannerStack/BannerStackProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import PartnerIcon from '@/components/ui/PartnerIcon'
 import { ResourceExhaustionWarningBanner } from '@/components/ui/ResourceExhaustionWarningBanner/ResourceExhaustionWarningBanner'
-import { useResourceWarningsQuery } from '@/data/usage/resource-warnings-query'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
+import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { withAuth } from '@/hooks/misc/withAuth'
 import { PROJECT_STATUS } from '@/lib/constants'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { buildStudioPageTitle } from '@/lib/page-title'
-import { getPathnameWithoutQuery } from '@/lib/pathname.utils'
 import { useAppStateSnapshot } from '@/state/app-state'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 
 // [Joshen] This is temporary while we unblock users from managing their project
 // if their project is not responding well for any reason. Eventually needs a bit of an overhaul
 const routesToIgnoreProjectDetailsRequest = [
-  '/project/[ref]/settings/infrastructure',
-  '/project/[ref]/settings/addons',
-  '/project/[ref]/settings/general',
-  '/project/[ref]/database/settings',
-  '/project/[ref]/storage/settings',
+  '/project/$ref/settings/infrastructure',
+  '/project/$ref/settings/addons',
+  '/project/$ref/settings/general',
+  '/project/$ref/database/settings',
+  '/project/$ref/storage/settings',
 ]
 
 const routesToIgnoreDBConnection = [
-  '/project/[ref]/branches',
-  '/project/[ref]/database/backups',
-  '/project/[ref]/settings',
-  '/project/[ref]/functions',
-  '/project/[ref]/logs',
+  '/project/$ref/branches',
+  '/project/$ref/database/backups',
+  '/project/$ref/settings',
+  '/project/$ref/functions',
+  '/project/$ref/logs',
 ]
 
 const routesToIgnorePostgrestConnection = [
-  '/project/[ref]/settings/general',
-  '/project/[ref]/settings/infrastructure',
-  '/project/[ref]/settings/addons',
-  '/project/[ref]/database/settings',
-  '/project/[ref]/reports',
+  '/project/$ref/settings/general',
+  '/project/$ref/settings/infrastructure',
+  '/project/$ref/settings/addons',
+  '/project/$ref/database/settings',
+  '/project/$ref/reports',
 ]
 
 const DEFAULT_PROJECT_INTEGRATION_BANNER_DISMISS_KEY =
@@ -119,6 +119,8 @@ export interface ProjectLayoutProps {
   // Deprecated: use browserTitle.entity instead. Kept for backwards compatibility.
   selectedTable?: string
   resizableSidebar?: boolean
+  /** Starting width of the product menu in pixels, for menus that list more than links */
+  productMenuDefaultSize?: number
   productMenuClassName?: string
 }
 
@@ -135,34 +137,32 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
       children,
       selectedTable,
       resizableSidebar = false,
-
+      productMenuDefaultSize = 256,
       productMenuClassName,
     },
     ref
   ) => {
-    const router = useRouter()
+    const pathname = useLocation({ select: (location) => location.pathname })
+    const routePattern = useRoutePattern()
     const { data: selectedOrganization } = useSelectedOrganizationQuery()
     const { data: selectedProject } = useSelectedProjectQuery()
     const { addBanner, dismissBanner } = useBannerStack()
-    const { data: resourceWarnings } = useResourceWarningsQuery({
-      slug: selectedOrganization?.slug,
-    })
-    const projectResourceWarnings = (Array.isArray(resourceWarnings) ? resourceWarnings : []).find(
-      (w) => w.project === selectedProject?.ref
-    )
-    const isComputeNearExhaustion =
-      !!projectResourceWarnings?.cpu_exhaustion ||
-      !!projectResourceWarnings?.memory_and_swap_exhaustion ||
-      !!projectResourceWarnings?.disk_space_exhaustion ||
-      !!projectResourceWarnings?.disk_io_exhaustion
-    const isNanoCompute = selectedProject?.infra_compute_size === 'nano'
-    const showUpgradeBanner = isNanoCompute && isComputeNearExhaustion
+
+    const showUpgradeBanner =
+      selectedProject?.status === 'ACTIVE_HEALTHY' &&
+      isEligibleForFreeMicroUpgrade({
+        planId: selectedOrganization?.plan?.id,
+        computeSize: selectedProject?.infra_compute_size,
+      })
 
     const isExplorerEnabled = useFlag('explorer')
 
-    const [isFreeMicroUpgradeBannerDismissed] = useLocalStorageQuery(
-      LOCAL_STORAGE_KEYS.FREE_MICRO_UPGRADE_BANNER_DISMISSED(selectedProject?.ref ?? ''),
-      false
+    const [freeMicroUpgradeBannerDismissedAt] = useLocalStorageQuery<string | null>(
+      LOCAL_STORAGE_KEYS.FREE_MICRO_UPGRADE_BANNER_DISMISSED_AT(selectedProject?.ref ?? ''),
+      null
+    )
+    const isFreeMicroUpgradeBannerDismissed = isFreeMicroUpgradeBannerSnoozed(
+      freeMicroUpgradeBannerDismissedAt
     )
     const [isProjectIntegrationBannerDismissed, setIsProjectIntegrationBannerDismissed] =
       useLocalStorageQuery(
@@ -184,8 +184,10 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
       registerOpenMenu,
     } = useMobileSheet()
 
-    const pathname = getPathnameWithoutQuery(router.asPath, router.pathname)
-    const currentSectionKey = getSectionKeyFromPathname(pathname)
+    const isIssuesInboxEnabled = useFlag('issuesInbox')
+    const sectionKey = getSectionKeyFromPathname(pathname)
+    const currentSectionKey =
+      sectionKey === 'advisors' && isIssuesInboxEnabled ? 'issues' : sectionKey
 
     const mainScrollContainer = useMainScrollContainer()
     const setMainScrollContainer = useSetMainScrollContainer()
@@ -219,10 +221,11 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
     const isPaused = selectedProject?.status === PROJECT_STATUS.INACTIVE
 
     const ignorePausedState =
-      router.pathname === '/project/[ref]' ||
-      router.pathname.includes('/project/[ref]/settings') ||
-      router.pathname.includes('/project/[ref]/functions') ||
-      router.pathname.includes('/project/[ref]/logs')
+      routePattern === '/project/$ref' ||
+      routePattern.includes('/project/$ref/branches') ||
+      routePattern.includes('/project/$ref/settings') ||
+      routePattern.includes('/project/$ref/functions') ||
+      routePattern.includes('/project/$ref/logs')
     const showPausedState = isPaused && !ignorePausedState
     const showStripeProjectBanner =
       selectedProject?.integration_source === 'stripe_projects' &&
@@ -230,7 +233,7 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
 
     useEffect(() => {
       if (!selectedProject?.ref) return
-      const isProjectHomepage = router.pathname === '/project/[ref]'
+      const isProjectHomepage = routePattern === '/project/$ref'
       if (isProjectHomepage && showUpgradeBanner && !isFreeMicroUpgradeBannerDismissed) {
         addBanner({
           id: BANNER_ID.FREE_MICRO_UPGRADE,
@@ -242,7 +245,7 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
         dismissBanner(BANNER_ID.FREE_MICRO_UPGRADE)
       }
     }, [
-      router.pathname,
+      routePattern,
       selectedProject?.ref,
       showUpgradeBanner,
       isFreeMicroUpgradeBannerDismissed,
@@ -293,23 +296,25 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
     ])
 
     useLayoutEffect(() => {
+      // `HashScrollController` scrolls to a `#section` that's on the page; don't undo it
+      const hash = window.location.hash.slice(1)
+      if (hash && document.getElementById(hash)) return
       mainScrollContainer?.scrollTo({ top: 0, left: 0 })
     }, [pathname, mainScrollContainer])
 
     return (
       <>
-        <Head>
-          <title>{pageTitle}</title>
-          <meta name="description" content="Supabase Studio" />
-        </Head>
+        <title>{pageTitle}</title>
+        <meta name="description" content="Supabase Studio" />
         <div className="flex flex-row h-full w-full">
           <ResizablePanelGroup orientation="horizontal">
             {productMenu && sideBarIsOpen && (
               <ResizablePanel
                 panelRef={panelRef}
-                minSize={256}
-                maxSize={resizableSidebar ? 512 : 256}
-                defaultSize={256}
+                minSize="256px"
+                maxSize={resizableSidebar ? '512px' : '256px'}
+                defaultSize={`${productMenuDefaultSize}px`}
+                groupResizeBehavior="preserve-pixel-size"
                 id="panel-left"
               >
                 <AnimatePresence initial={false}>
@@ -419,9 +424,9 @@ const MenuBarWrapper = ({
   productMenu,
   children,
 }: MenuBarWrapperProps) => {
-  const router = useRouter()
+  const routePattern = useRoutePattern()
   const { data: selectedProject } = useSelectedProjectQuery()
-  const requiresProjectDetails = !routesToIgnoreProjectDetailsRequest.includes(router.pathname)
+  const requiresProjectDetails = !routesToIgnoreProjectDetailsRequest.includes(routePattern)
 
   if (!isBlocking) {
     return children
@@ -450,15 +455,16 @@ interface ContentWrapperProps {
  * [TODO] Next iteration should scrape long polling and just listen to the project's status
  */
 const ContentWrapper = ({ children }: ContentWrapperProps) => {
-  const router = useRouter()
+  const navigate = useNavigate()
+  const routePattern = useRoutePattern()
   const { ref } = useParams()
   const state = useDatabaseSelectorStateSnapshot()
   const { data: selectedProject } = useSelectedProjectQuery()
-  const isBackupsPage = router.pathname.includes('/project/[ref]/database/backups')
-  const isHomePage = router.pathname === '/project/[ref]'
+  const isBackupsPage = routePattern.includes('/project/$ref/database/backups')
+  const isHomePage = routePattern === '/project/$ref'
 
-  const requiresDbConnection = !routesToIgnoreDBConnection.some((x) => router.pathname.includes(x))
-  const requiresPostgrestConnection = !routesToIgnorePostgrestConnection.includes(router.pathname)
+  const requiresDbConnection = !routesToIgnoreDBConnection.some((x) => routePattern.includes(x))
+  const requiresPostgrestConnection = !routesToIgnorePostgrestConnection.includes(routePattern)
 
   const isRestarting = selectedProject?.status === PROJECT_STATUS.RESTARTING
   const isResizing = selectedProject?.status === PROJECT_STATUS.RESIZING
@@ -475,8 +481,8 @@ const ContentWrapper = ({ children }: ContentWrapperProps) => {
 
   const ignoreUnhealthyState =
     isHomePage ||
-    router.pathname.includes('/project/[ref]/settings') ||
-    router.pathname.includes('/project/[ref]/logs')
+    routePattern.includes('/project/$ref/settings') ||
+    routePattern.includes('/project/$ref/logs')
 
   const shouldRedirectToHomeForBuilding = isProjectBuilding && requiresDbConnection && !isHomePage
 
@@ -485,9 +491,9 @@ const ContentWrapper = ({ children }: ContentWrapperProps) => {
 
   useEffect(() => {
     if (shouldRedirectToHomeForBuilding && ref) {
-      router.replace(`/project/${ref}`)
+      void navigate({ to: '/project/$ref', params: { ref }, replace: true })
     }
-  }, [shouldRedirectToHomeForBuilding, ref, router])
+  }, [shouldRedirectToHomeForBuilding, ref, navigate])
 
   useEffect(() => {
     if (ref) state.setSelectedDatabaseId(ref)

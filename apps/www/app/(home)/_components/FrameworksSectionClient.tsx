@@ -1,12 +1,13 @@
 'use client'
 
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'motion/react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { cn } from 'ui'
 
 import SectionContainerWithCn from '../../../components/Layouts/SectionContainerWithCn'
 import { isCrossZoneHref } from '@/lib/cross-zone'
+import { useSendTelemetryEvent } from '@/lib/telemetry'
 
 type Framework = {
   name: string
@@ -19,6 +20,7 @@ type Framework = {
 
 export function FrameworksSectionClient({ frameworks }: { frameworks: Framework[] }) {
   const [activeIdx, setActiveIdx] = useState(0)
+  const sendTelemetryEvent = useSendTelemetryEvent()
   const active = frameworks[activeIdx]
   const docsLinkLabel = (
     <>
@@ -44,6 +46,13 @@ export function FrameworksSectionClient({ frameworks }: { frameworks: Framework[
 
   const handleTabChange = (index: number) => {
     setActiveIdx(index)
+  }
+
+  const handleDocsLinkClick = () => {
+    sendTelemetryEvent({
+      action: 'homepage_framework_quickstart_clicked',
+      properties: { frameworkName: active.name },
+    })
   }
 
   return (
@@ -137,6 +146,7 @@ export function FrameworksSectionClient({ frameworks }: { frameworks: Framework[
               {isCrossZoneHref(active.docsUrl) ? (
                 <a
                   href={active.docsUrl}
+                  onClick={handleDocsLinkClick}
                   className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-full bg-surface-100 border border-border px-3 py-1.5 text-xs text-foreground-light hover:text-foreground hover:bg-surface-200 transition-colors whitespace-nowrap"
                 >
                   {docsLinkLabel}
@@ -144,6 +154,7 @@ export function FrameworksSectionClient({ frameworks }: { frameworks: Framework[
               ) : (
                 <Link
                   href={active.docsUrl}
+                  onClick={handleDocsLinkClick}
                   className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-full bg-surface-100 border border-border px-3 py-1.5 text-xs text-foreground-light hover:text-foreground hover:bg-surface-200 transition-colors whitespace-nowrap"
                 >
                   {docsLinkLabel}

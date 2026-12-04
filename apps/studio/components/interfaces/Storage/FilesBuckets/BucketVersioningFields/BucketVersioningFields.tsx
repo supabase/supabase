@@ -1,6 +1,18 @@
-import { AnimatePresence } from 'framer-motion'
+import { LOCAL_STORAGE_KEYS } from 'common'
+import { AnimatePresence } from 'motion/react'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
-import { Badge, DialogSection, DialogSectionSeparator, FormControl, FormField, Switch } from 'ui'
+import {
+  Badge,
+  Button,
+  DialogSection,
+  DialogSectionSeparator,
+  FormControl,
+  FormField,
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+  Switch,
+} from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
@@ -11,6 +23,7 @@ import {
   toNullableNumber,
 } from './BucketVersioningFields.utils'
 import { LifecyclePolicySection } from './LifecyclePolicySection'
+import { useFeaturePreviewModal } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import type { BucketVersioningState } from '@/components/interfaces/Storage/StorageVersioning.constants'
 import { FormSectionCollapse } from '@/components/ui/FormSectionCollapse'
 
@@ -20,12 +33,10 @@ interface BucketVersioningFieldsProps {
   initialRetentionDays?: number | null
   initialMaxVersions?: number | null
   isPublicBucket?: boolean
-  /** The bucket's stored lifecycle policy is still being fetched. */
   isLoadingPolicy?: boolean
-  /** The stored policy holds rules these fields cannot represent, so it is left alone. */
   isUnsupportedPolicy?: boolean
-  /** The bucket's stored lifecycle policy could not be fetched. */
   policyError?: { message: string } | null
+  bucketName?: string
 }
 
 export const BucketVersioningFields = ({
@@ -37,6 +48,7 @@ export const BucketVersioningFields = ({
   isLoadingPolicy = false,
   isUnsupportedPolicy = false,
   policyError,
+  bucketName,
 }: BucketVersioningFieldsProps) => {
   const { control } = form
 
@@ -45,10 +57,11 @@ export const BucketVersioningFields = ({
   const maxVersions = useWatch({ control, name: 'max_noncurrent_versions' })
   const expirationMode = useWatch({ control, name: 'expiration_mode' })
 
-  // Turning the switch off suspends rather than disables, so this is a heads-up.
   const isSuspending = !isVersioningEnabled && initialVersioningState !== 'disabled'
+  const canEditLifecycle = isVersioningEnabled || initialVersioningState === 'suspended'
 
-  // A bound nobody has read, or that the fields only partly represent, can't be compared against.
+  // bounds are only known if the policy is loaded and supported,
+  // otherwise we can't know if the user is tightening or loosening retention
   const hasKnownBounds = !isLoadingPolicy && !isUnsupportedPolicy && !policyError
 
   const tightening = getRetentionTightening({
@@ -75,18 +88,14 @@ export const BucketVersioningFields = ({
             <FormItemLayout
               hideMessage
               name="enable_versioning"
-              label={
-                <span className="flex items-center gap-x-2">
-                  Object versioning
-                  <Badge variant="warning">Private Alpha</Badge>
-                </span>
-              }
-              description="Retains previous versions of an object when it is overwritten or deleted"
+              label="Object versioning"
+              labelOptional={<StorageVersioningAlphaPopover />}
+              className="**:data-[formlayout-id=labelContainer]:flex-row **:data-[formlayout-id=labelContainer]:flex-wrap **:data-[formlayout-id=labelContainer]:items-center **:data-[formlayout-id=labelContainer]:gap-x-2 **:data-[formlayout-id=description]:basis-full"
+              description="Retains previous versions when an object is overwritten or deleted"
               layout="flex"
             >
               <FormControl>
                 <Switch
-                  // Matches the field name, which is what the layout's label points at.
                   id="enable_versioning"
                   aria-label="Object versioning"
                   size="large"
@@ -118,11 +127,21 @@ export const BucketVersioningFields = ({
               <Admonition
                 type="warning"
                 title="A public bucket serves every version"
+                description="Anyone with an object path and version ID can fetch a noncurrent version. Public buckets don't enforce RLS for object downloads."
+              />
+            </FormSectionCollapse>
+          )}
+
+          {isVersioningEnabled && !isPublicBucket && (
+            <FormSectionCollapse key="private-bucket-warning">
+              <Admonition
+                type="default"
+                title="RLS policies apply to every version"
                 description={
                   <>
-                    Anyone with a version ID can fetch a noncurrent version of a public object. To
-                    hide noncurrent versions, add an RLS policy on <code>storage.objects</code> that
-                    filters on <code>metadata-&gt;&gt;'isCurrent' = 'true'</code>.
+                    A policy that allows reading an object also allows its noncurrent versions. To
+                    restrict reads to current versions, add <code>archived_at is null</code> to the
+                    policy on <code>storage.objects</code>.
                   </>
                 }
               />
@@ -139,7 +158,7 @@ export const BucketVersioningFields = ({
             </FormSectionCollapse>
           )}
 
-          {isVersioningEnabled && (
+          {canEditLifecycle && (
             <FormSectionCollapse key="lifecycle-policy">
               <LifecyclePolicySection
                 form={form}
@@ -149,11 +168,48 @@ export const BucketVersioningFields = ({
                 isLoading={isLoadingPolicy}
                 isUnsupported={isUnsupportedPolicy}
                 error={policyError}
+                bucketName={bucketName}
               />
             </FormSectionCollapse>
           )}
         </AnimatePresence>
       </DialogSection>
     </>
+  )
+}
+
+const StorageVersioningAlphaPopover = () => {
+  const { selectFeaturePreview } = useFeaturePreviewModal()
+
+  return (
+    <HoverCard openDelay={100}>
+      <HoverCardTrigger asChild>
+        <button
+          type="button"
+          aria-label="Public Alpha feature details"
+          tabIndex={0}
+          className="inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Badge variant="warning">Public Alpha</Badge>
+        </button>
+      </HoverCardTrigger>
+      <HoverCardContent side="bottom" align="start" className="w-80 space-y-2">
+        <div className="space-y-1">
+          <p className="text-sm font-medium text-foreground">
+            Storage object versioning is in public alpha
+          </p>
+          <p className="text-xs text-foreground-light text-pretty">
+            The behavior of this feature may change during development and is not recommended for
+            production use.
+          </p>
+        </div>
+        <Button
+          size="tiny"
+          onClick={() => selectFeaturePreview(LOCAL_STORAGE_KEYS.UI_PREVIEW_STORAGE_VERSIONING)}
+        >
+          Review feature
+        </Button>
+      </HoverCardContent>
+    </HoverCard>
   )
 }

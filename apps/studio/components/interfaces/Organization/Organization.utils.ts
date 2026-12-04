@@ -1,8 +1,8 @@
 /**
  * Builds an org-scoped URL for the wildcard org route (/org/_).
  *
- * When `slug` is undefined the destination is the org project list at
- * /org/<orgSlug>. When `slug` is an array the sub-path is preserved so the
+ * When `slug` is undefined or empty, the destination is the org project list at
+ * /org/<orgSlug>. When `slug` has segments, the sub-path is preserved so the
  * user lands on the equivalent page for the chosen org.
  */
 export function buildOrgUrl({
@@ -10,16 +10,15 @@ export function buildOrgUrl({
   orgSlug,
   queryString,
 }: {
-  slug: string | string[] | undefined
+  slug: string[] | undefined
   orgSlug: string
   queryString: string
 }): string {
   const qs = queryString ? `?${queryString}` : ''
-  if (!Array.isArray(slug)) {
+  if (!slug?.length) {
     return `/org/${orgSlug}${qs}`
   }
-  const slugPath = slug.reduce((a: string, b: string) => `${a}/${b}`, '').slice(1)
-  return `/org/${orgSlug}/${slugPath}${qs}`
+  return `/org/${orgSlug}/${slug.join('/')}${qs}`
 }
 
 // Invite is expired if older than 24hrs

@@ -229,12 +229,7 @@ test.describe('Database', () => {
           await dropTable(databaseTableName)
         }
       )
-      const wait = createApiResponseWaiter(
-        page,
-        'pg-meta',
-        ref,
-        'query?key=project:default-schema:public-infinite_tables'
-      )
+      const wait = createApiResponseWaiter(page, 'pg-meta', ref, 'query?key=entity-types-public-')
       await page.goto(toUrl(`/project/${env.PROJECT_REF}/database/tables?schema=public`))
       await wait
 
@@ -257,7 +252,7 @@ test.describe('Database', () => {
         page,
         'pg-meta',
         ref,
-        'query?key=project:default-schema:auth-infinite_tables'
+        'query?key=entity-types-auth-'
       )
       await page.getByRole('option', { name: 'auth' }).click()
       await authSchemaWait
@@ -294,7 +289,7 @@ test.describe('Database', () => {
         page,
         'pg-meta',
         ref,
-        'query?key=project:default-schema:public-infinite_tables'
+        'query?key=entity-types-public-'
       )
       await page.goto(toUrl(`/project/${env.PROJECT_REF}/database/tables?schema=public`))
       // Wait for database tables to be populated
@@ -342,7 +337,11 @@ test.describe('Database', () => {
       // validate table update — the toBeVisible assertion below already waits
       // for the list to refetch, so no racy post-mutation waitForResponse here.
       await updateTableWait
-      await expect(page.getByText(databaseTableNameUpdated, { exact: true })).toBeVisible()
+      await expect(
+        page
+          .getByRole('row')
+          .filter({ has: page.getByText(databaseTableNameUpdated, { exact: true }) })
+      ).toBeVisible()
       await expect(
         page.getByText(`Successfully updated ${databaseTableNameUpdated}!`)
       ).toBeVisible()
@@ -364,7 +363,11 @@ test.describe('Database', () => {
       // validate table duplicate — the toBeVisible assertion below already
       // waits for the list to refetch, so no racy post-mutation wait here.
       await duplicateTableWait
-      await expect(page.getByText(databaseTableNameDuplicate, { exact: true })).toBeVisible()
+      await expect(
+        page
+          .getByRole('row')
+          .filter({ has: page.getByText(databaseTableNameDuplicate, { exact: true }) })
+      ).toBeVisible()
       await expect(
         page.getByText(
           `Table ${databaseTableNameUpdated} has been successfully duplicated into ${databaseTableNameDuplicate}!`
@@ -435,7 +438,7 @@ test.describe('Database', () => {
         page,
         'pg-meta',
         ref,
-        'query?key=project:default-schema:public-infinite_tables'
+        'query?key=entity-types-public-'
       )
       await page.goto(toUrl(`/project/${env.PROJECT_REF}/database/tables?schema=public`))
 
@@ -540,14 +543,6 @@ test.describe('Database', () => {
 
   test.describe('Triggers', () => {
     test('actions works as expected', async ({ page, ref }) => {
-      // TODO(tanstack): triggers/entity-types pg-meta queries consistently
-      // time out (>30s) under the TanStack Start server but not under Next —
-      // see PR #51141. Re-enable once the root cause is found.
-      test.skip(
-        env.STUDIO_FRAMEWORK === 'tanstack',
-        'pg-meta triggers query hangs under the TanStack Start server (#51141)'
-      )
-
       const triggersLoadWait = createApiResponseWaiter(page, 'pg-meta', ref, 'query?key=triggers')
       await page.goto(toUrl(`/project/${env.PROJECT_REF}/database/triggers?schema=public`))
 
@@ -572,14 +567,6 @@ test.describe('Database', () => {
     })
 
     test('CRUD operations works as expected', async ({ page, ref }) => {
-      // TODO(tanstack): triggers/entity-types pg-meta queries consistently
-      // time out (>30s) under the TanStack Start server but not under Next —
-      // see PR #51141. Re-enable once the root cause is found.
-      test.skip(
-        env.STUDIO_FRAMEWORK === 'tanstack',
-        'pg-meta triggers query hangs under the TanStack Start server (#51141)'
-      )
-
       const databaseTableName = 'pw_database_trigger_table'
       const databaseColumnName = 'pw_database_column_trigger'
       const databaseTriggerName = 'pw_database_trigger'
@@ -853,6 +840,14 @@ test.describe('Database', () => {
       await page.getByRole('switch').nth(0).click()
       await page.getByRole('switch').nth(1).click()
       await page.getByRole('switch').nth(2).click()
+
+      // the password field only shows once login is enabled
+      const passwordInput = page.getByLabel('Password', { exact: true })
+      await expect(passwordInput).toHaveValue('')
+      await page.getByRole('button', { name: 'Generate a password' }).click()
+      await expect(passwordInput, 'Generated password should fill the field').not.toHaveValue('')
+      await expect(page.getByText('Password generated')).toBeAttached()
+
       await page.getByRole('button', { name: 'Save' }).click()
       await expect(
         page.getByText(`Successfully created new role: ${databaseRoleName}`),
@@ -900,7 +895,7 @@ test.describe('Database Extensions', () => {
     const dialog = page.getByRole('dialog')
     await expect(dialog, 'Enable extension dialog should be visible').toBeVisible()
     await expect(
-      dialog.getByText(`Confirm to enable ${EXTENSION_NAME}`),
+      dialog.getByRole('heading', { name: `Enable ${EXTENSION_NAME}`, exact: true }),
       'Dialog title should match extension name'
     ).toBeVisible()
     await expect(
@@ -915,7 +910,7 @@ test.describe('Database Extensions', () => {
       ref,
       'query?key=database-extensions'
     )
-    await dialog.getByRole('button', { name: 'Enable extension' }).click()
+    await dialog.getByRole('button', { name: 'Enable', exact: true }).click()
     await enableWait
     await refetchWait
 

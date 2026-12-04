@@ -1,3 +1,4 @@
+import { createRootRoute, createRoute, RouterContextProvider } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { LOCAL_STORAGE_KEYS } from 'common'
 import { useState, type ReactNode } from 'react'
@@ -7,26 +8,27 @@ import { MobileSheetProvider, useMobileSheet } from '../Navigation/NavigationBar
 import { ProjectLayout } from './index'
 import type { MobileMenuContentProps } from './LayoutHeader/MobileMenuContent'
 import { STUDIO_PAGE_TITLE_SEPARATOR } from '@/lib/page-title'
+import { createTestRouter } from '@/tests/lib/custom-render'
 
-const { mockRouter, mockSetSelectedDatabaseId, mockSetMobileMenuOpen, mockViewport } = vi.hoisted(
-  () => ({
-    mockRouter: {
-      pathname: '/project/[ref]/observability/query-performance',
-      asPath: '/project/default/observability/query-performance',
-      push: vi.fn(),
-      replace: vi.fn(),
-    },
-    mockSetSelectedDatabaseId: vi.fn(),
-    mockSetMobileMenuOpen: vi.fn(),
-    mockViewport: { isMobile: false },
-  })
-)
+const {
+  mockRoute,
+  mockSetSelectedDatabaseId,
+  mockSetMobileMenuOpen,
+  mockViewport,
+  mockMainScrollContainer,
+} = vi.hoisted(() => ({
+  mockRoute: { url: '/project/default/observability/query-performance' },
+  mockSetSelectedDatabaseId: vi.fn(),
+  mockSetMobileMenuOpen: vi.fn(),
+  mockViewport: { isMobile: false },
+  mockMainScrollContainer: { current: null as { scrollTo: ReturnType<typeof vi.fn> } | null },
+}))
 
 const {
   mockAddBanner,
   mockDismissBanner,
   mockProjectState,
-  mockResourceWarningsState,
+  mockOrgPlanState,
   mockBannerDismissedState,
   mockUseLocalStorageQuery,
 } = vi.hoisted(() => ({
@@ -42,35 +44,12 @@ const {
       integration_source: null as string | null,
     },
   },
-  mockResourceWarningsState: { current: undefined as any[] | undefined },
+  mockOrgPlanState: {
+    current: { id: 'pro', name: 'Pro' } as { id: string; name: string } | undefined,
+  },
   mockBannerDismissedState: { current: false },
   mockUseLocalStorageQuery: vi.fn(),
 }))
-
-vi.mock('next/router', () => ({
-  useRouter: () => mockRouter,
-}))
-
-vi.mock('next/head', async () => {
-  const React = await import('react')
-
-  const Head = ({ children }: { children?: ReactNode }) => {
-    React.useEffect(() => {
-      const titleElement = React.Children.toArray(children).find(
-        (child) => React.isValidElement(child) && child.type === 'title'
-      )
-
-      if (!React.isValidElement<{ children: ReactNode }>(titleElement)) return
-
-      const titleText = React.Children.toArray(titleElement.props.children).join('')
-      document.title = titleText
-    }, [children])
-
-    return null
-  }
-
-  return { default: Head }
-})
 
 vi.mock('common', () => ({
   useParams: () => ({ ref: 'default' }),
@@ -79,8 +58,8 @@ vi.mock('common', () => ({
     (_value: unknown) => {},
   IS_PLATFORM: false,
   LOCAL_STORAGE_KEYS: {
-    FREE_MICRO_UPGRADE_BANNER_DISMISSED: (ref: string) =>
-      `free-micro-upgrade-banner-dismissed-${ref}`,
+    FREE_MICRO_UPGRADE_BANNER_DISMISSED_AT: (ref: string) =>
+      `free-micro-upgrade-banner-dismissed-at-${ref}`,
     PROJECT_INTEGRATION_BANNER_DISMISSED: (ref: string, integrationSource: string) =>
       `project-integration-banner-dismissed-${ref}-${integrationSource}`,
   },
@@ -88,7 +67,7 @@ vi.mock('common', () => ({
   useFlag: () => false,
 }))
 
-vi.mock('framer-motion', () => ({
+vi.mock('motion/react', () => ({
   AnimatePresence: ({ children }: { children: ReactNode }) => <>{children}</>,
   motion: {
     div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
@@ -128,14 +107,16 @@ vi.mock('../editors/EditorsLayout.hooks', () => ({
 }))
 
 vi.mock('../MainScrollContainerContext', () => ({
-  useMainScrollContainer: () => null,
+  useMainScrollContainer: () => mockMainScrollContainer.current,
   useSetMainScrollContainer: () => () => {},
 }))
 
 vi.mock('./BuildingState', () => ({ default: () => null }))
 vi.mock('./ConnectingState', () => ({ default: () => null }))
 vi.mock('./LoadingState', () => ({ LoadingState: () => null }))
-vi.mock('./PausedState/ProjectPausedState', () => ({ ProjectPausedState: () => null }))
+vi.mock('./PausedState/ProjectPausedState', () => ({
+  ProjectPausedState: () => <div>Project paused</div>,
+}))
 vi.mock('./PauseFailedState', () => ({ PauseFailedState: () => null }))
 vi.mock('./PausingState', () => ({ PausingState: () => null }))
 vi.mock('./ProductMenuBar', () => ({
@@ -190,13 +171,11 @@ vi.mock('@/components/ui/BannerStack/Banners/BannerFreeMicroUpgrade', () => ({
   BannerFreeMicroUpgrade: () => null,
 }))
 
-vi.mock('@/data/usage/resource-warnings-query', () => ({
-  useResourceWarningsQuery: () => ({ data: mockResourceWarningsState.current }),
-}))
+vi.mock('@/data/usage/resource-warnings-query', () => ({}))
 
 vi.mock('@/hooks/misc/useSelectedOrganization', () => ({
   useSelectedOrganizationQuery: () => ({
-    data: { name: 'Organization 1', slug: 'org-1' },
+    data: { name: 'Organization 1', slug: 'org-1', plan: mockOrgPlanState.current },
   }),
 }))
 
@@ -287,8 +266,25 @@ const ResourceMenuHarness = () => {
   )
 }
 
+const createProjectRouter = async () => {
+  const rootRoute = createRootRoute()
+  const routes = [
+    '/project/$ref',
+    '/project/$ref/branches',
+    '/project/$ref/observability/query-performance',
+  ].map((path) => createRoute({ getParentRoute: () => rootRoute, path }))
+  const router = createTestRouter(mockRoute.url, rootRoute.addChildren(routes))
+  await router.load()
+  return router
+}
+
+const renderWithRouter = async (ui: ReactNode) => {
+  const router = await createProjectRouter()
+  return render(<RouterContextProvider router={router}>{ui}</RouterContextProvider>)
+}
+
 const renderLayout = () =>
-  render(
+  renderWithRouter(
     <MobileSheetProvider>
       <ProjectLayout product="Database" isBlocking={false}>
         <div />
@@ -299,8 +295,8 @@ const renderLayout = () =>
 describe('ProjectLayout title', () => {
   beforeEach(() => {
     mockViewport.isMobile = false
-    mockRouter.pathname = '/project/[ref]/observability/query-performance'
-    mockRouter.asPath = '/project/default/observability/query-performance'
+    mockMainScrollContainer.current = null
+    mockRoute.url = '/project/default/observability/query-performance'
     document.title = ''
     mockProjectState.current = {
       ref: 'default',
@@ -312,7 +308,7 @@ describe('ProjectLayout title', () => {
     }
     mockBannerDismissedState.current = false
     mockUseLocalStorageQuery.mockImplementation(() => [
-      mockBannerDismissedState.current,
+      mockBannerDismissedState.current ? new Date().toISOString() : null,
       vi.fn(),
       { isSuccess: true },
     ])
@@ -322,9 +318,9 @@ describe('ProjectLayout title', () => {
     document.title = ''
   })
 
-  it('updates the open mobile menu when resource navigation changes without replacing other sheets', () => {
+  it('updates the open mobile menu when resource navigation changes without replacing other sheets', async () => {
     mockViewport.isMobile = true
-    render(
+    await renderWithRouter(
       <MobileSheetProvider>
         <ResourceMenuHarness />
         <MobileSheetHarness />
@@ -344,8 +340,8 @@ describe('ProjectLayout title', () => {
 
   it.each([false, true])(
     'keeps sidebar navigation enabled with resizableSidebar=%s and preserves handle availability',
-    (resizableSidebar) => {
-      render(
+    async (resizableSidebar) => {
+      await renderWithRouter(
         <MobileSheetProvider>
           <ProjectLayout
             product="Database"
@@ -375,7 +371,7 @@ describe('ProjectLayout title', () => {
   )
 
   it('sets a composed document title and deduplicates identical section/surface labels', async () => {
-    render(
+    await renderWithRouter(
       <MobileSheetProvider>
         <ProjectLayout browserTitle={{ section: 'Settings' }} product="Settings" isBlocking={false}>
           <div>Page Content</div>
@@ -391,7 +387,7 @@ describe('ProjectLayout title', () => {
   })
 
   it('prefers entity-first browserTitle metadata when provided', async () => {
-    render(
+    await renderWithRouter(
       <MobileSheetProvider>
         <ProjectLayout
           product="Database"
@@ -412,40 +408,83 @@ describe('ProjectLayout title', () => {
     })
   })
 
-  it('renders the Stripe project banner across project surfaces when the selected project is Stripe-connected', () => {
+  it('renders the Stripe project banner with a project-specific dismiss key when the selected project is Stripe-connected', async () => {
     mockProjectState.current = {
       ...mockProjectState.current,
       integration_source: 'stripe_projects',
     }
 
-    renderLayout()
+    await renderLayout()
 
-    expect(screen.getByText('This project is connected to Stripe')).toBeTruthy()
+    expect(screen.getByText('This project is connected to Stripe')).toBeInTheDocument()
     expect(
       screen.getByText('Changes made here may affect your connected Stripe project.')
-    ).toBeTruthy()
-    expect(screen.getByTestId('partner-icon')).toBeTruthy()
-  })
-
-  it('uses a project-specific dismiss key for the Stripe project banner', () => {
-    mockProjectState.current = {
-      ...mockProjectState.current,
-      integration_source: 'stripe_projects',
-    }
-
-    renderLayout()
-
+    ).toBeInTheDocument()
+    expect(screen.getByTestId('partner-icon')).toBeInTheDocument()
     expect(mockUseLocalStorageQuery).toHaveBeenCalledWith(
       LOCAL_STORAGE_KEYS.PROJECT_INTEGRATION_BANNER_DISMISSED('default', 'stripe_projects'),
       false
     )
   })
+
+  it('renders the paused state for a paused project', async () => {
+    mockProjectState.current = { ...mockProjectState.current, status: 'INACTIVE' }
+
+    await renderLayout()
+
+    expect(screen.getByText('Project paused')).toBeInTheDocument()
+  })
+
+  it('renders the branches page instead of the paused state for a paused project', async () => {
+    mockProjectState.current = { ...mockProjectState.current, status: 'INACTIVE' }
+    mockRoute.url = '/project/default/branches'
+
+    await renderLayout()
+
+    expect(screen.queryByText('Project paused')).not.toBeInTheDocument()
+  })
+
+  describe('main scroll reset', () => {
+    const scrollTo = vi.fn()
+
+    beforeEach(() => {
+      scrollTo.mockClear()
+      mockMainScrollContainer.current = { scrollTo }
+    })
+
+    afterEach(() => {
+      window.history.replaceState(null, '', window.location.pathname)
+      document.getElementById('sms-mfa')?.remove()
+    })
+
+    it('scrolls to the top on navigation', async () => {
+      await renderLayout()
+
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0 })
+    })
+
+    it('leaves the position to HashScrollController when the hash target is on the page', async () => {
+      window.history.replaceState(null, '', '#sms-mfa')
+      document.body.append(Object.assign(document.createElement('section'), { id: 'sms-mfa' }))
+
+      await renderLayout()
+
+      expect(scrollTo).not.toHaveBeenCalled()
+    })
+
+    it('still scrolls to the top when nothing on the page matches the hash', async () => {
+      window.history.replaceState(null, '', '#sms-mfa')
+
+      await renderLayout()
+
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0 })
+    })
+  })
 })
 
 describe('FREE_MICRO_UPGRADE banner', () => {
   beforeEach(() => {
-    mockRouter.pathname = '/project/[ref]'
-    mockRouter.asPath = '/project/default'
+    mockRoute.url = '/project/default'
     mockProjectState.current = {
       ref: 'default',
       name: 'Project 1',
@@ -454,20 +493,11 @@ describe('FREE_MICRO_UPGRADE banner', () => {
       infra_compute_size: 'nano',
       integration_source: null,
     }
-    mockResourceWarningsState.current = [
-      {
-        project: 'default',
-        cpu_exhaustion: true,
-        memory_and_swap_exhaustion: false,
-        disk_space_exhaustion: false,
-      },
-    ]
     mockBannerDismissedState.current = false
   })
 
   afterEach(() => {
-    mockRouter.pathname = '/project/[ref]/observability/query-performance'
-    mockRouter.asPath = '/project/default/observability/query-performance'
+    mockRoute.url = '/project/default/observability/query-performance'
     mockProjectState.current = {
       ref: 'default',
       name: 'Project 1',
@@ -476,12 +506,12 @@ describe('FREE_MICRO_UPGRADE banner', () => {
       infra_compute_size: undefined,
       integration_source: null,
     }
-    mockResourceWarningsState.current = undefined
+    mockOrgPlanState.current = { id: 'pro', name: 'Pro' }
     mockBannerDismissedState.current = false
   })
 
-  it('calls addBanner when project is nano and compute is near exhaustion', async () => {
-    renderLayout()
+  it('calls addBanner when a paid-plan project is nano', async () => {
+    await renderLayout()
 
     await waitFor(() => {
       expect(mockAddBanner).toHaveBeenCalledWith(
@@ -490,43 +520,35 @@ describe('FREE_MICRO_UPGRADE banner', () => {
     })
   })
 
-  it('calls dismissBanner when banner was previously dismissed', async () => {
-    mockBannerDismissedState.current = true
-
-    renderLayout()
-
-    await waitFor(() => {
-      expect(mockDismissBanner).toHaveBeenCalledWith('free-micro-upgrade-banner')
-    })
-    expect(mockAddBanner).not.toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'free-micro-upgrade-banner' })
-    )
-  })
-
-  it('calls dismissBanner when compute warnings are cleared', async () => {
-    mockResourceWarningsState.current = [
-      {
-        project: 'default',
-        cpu_exhaustion: false,
-        memory_and_swap_exhaustion: false,
-        disk_space_exhaustion: false,
+  it.each([
+    [
+      'the banner was previously dismissed',
+      () => {
+        mockBannerDismissedState.current = true
       },
-    ]
+    ],
+    [
+      'the project is not nano compute',
+      () => {
+        mockProjectState.current = { ...mockProjectState.current, infra_compute_size: 'micro' }
+      },
+    ],
+    [
+      'the organization is on the free plan',
+      () => {
+        mockOrgPlanState.current = { id: 'free', name: 'Free' }
+      },
+    ],
+    [
+      'the organization plan is not loaded yet',
+      () => {
+        mockOrgPlanState.current = undefined
+      },
+    ],
+  ])('calls dismissBanner instead of addBanner when %s', async (_, arrange) => {
+    arrange()
 
-    renderLayout()
-
-    await waitFor(() => {
-      expect(mockDismissBanner).toHaveBeenCalledWith('free-micro-upgrade-banner')
-    })
-    expect(mockAddBanner).not.toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'free-micro-upgrade-banner' })
-    )
-  })
-
-  it('calls dismissBanner when project is not nano compute', async () => {
-    mockProjectState.current = { ...mockProjectState.current, infra_compute_size: 'micro' }
-
-    renderLayout()
+    await renderLayout()
 
     await waitFor(() => {
       expect(mockDismissBanner).toHaveBeenCalledWith('free-micro-upgrade-banner')
