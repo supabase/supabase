@@ -113,15 +113,13 @@ export function CustomReportSection() {
 
   const recomputeSimpleGrid = useCallback(
     (layout: Dashboards.Chart[]) =>
-      layout.map(
-        (block, idx): Dashboards.Chart => ({
-          ...block,
-          x: idx % 2,
-          y: Math.floor(idx / 2),
-          w: 1,
-          h: 1,
-        })
-      ),
+      layout.map((block, idx): Dashboards.Chart => ({
+        ...block,
+        x: idx % 2,
+        y: Math.floor(idx / 2),
+        w: 1,
+        h: 1,
+      })),
     []
   )
 
@@ -330,9 +328,8 @@ export function CustomReportSection() {
       // Handle success optimistically
       toast.success(`Successfully created new query: ${label}`, { id: toastId })
       addSnippetToReport({ id: payload.id, name: label })
-      track('custom_report_assistant_sql_block_added')
     },
-    [ref, profile, project, upsertContent, addSnippetToReport, track]
+    [ref, profile, project, upsertContent, addSnippetToReport]
   )
 
   const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
@@ -347,6 +344,7 @@ export function CustomReportSection() {
   const onRefreshReport = () => {
     if (!ref) return
 
+    track('home_custom_report_refresh_clicked')
     setIsRefreshing(true)
     const monitoringCharts = editableReport?.layout.filter(
       (x) => x.provider === 'infra-monitoring' || x.provider === 'daily-stats'

@@ -12,6 +12,7 @@ import { useCustomDomainActivateMutation } from '@/data/custom-domains/custom-do
 import { useCustomDomainDeleteMutation } from '@/data/custom-domains/custom-domains-delete-mutation'
 import type { CustomDomainResponse } from '@/data/custom-domains/custom-domains-query'
 import { DOCS_URL } from '@/lib/constants'
+import { useTrack } from '@/lib/telemetry/track'
 
 export type CustomDomainActivateProps = {
   projectRef?: string
@@ -19,6 +20,7 @@ export type CustomDomainActivateProps = {
 }
 
 export const CustomDomainActivate = ({ projectRef, customDomain }: CustomDomainActivateProps) => {
+  const track = useTrack()
   const [isActivateConfirmModalVisible, setIsActivateConfirmModalVisible] = useState(false)
 
   const { data: settings } = useProjectSettingsV2Query({ projectRef })
@@ -43,6 +45,7 @@ export const CustomDomainActivate = ({ projectRef, customDomain }: CustomDomainA
 
   const onActivateCustomDomain = async () => {
     if (!projectRef) return console.error('Project ref is required')
+    track('custom_domain_step_submitted', { step: 'activate' })
     checkCNAMERecord(
       { domain: customDomain.hostname },
       { onSuccess: () => activateCustomDomain({ projectRef }) }
@@ -77,8 +80,11 @@ export const CustomDomainActivate = ({ projectRef, customDomain }: CustomDomainA
             >
               <p>
                 Your custom domain CNAME record for <code>{customDomain.hostname}</code> should
-                resolve to {endpoint ? <code>{endpoint}</code> : "your project's API URL"}. If
-                you're using Cloudflare as your DNS provider, disable the proxy option.
+                resolve to{' '}
+                {endpoint ? <code>{endpoint}</code> : <span>your project's API URL</span>}
+                <span>
+                  . If you're using Cloudflare as your DNS provider, disable the proxy option.
+                </span>
               </p>
             </Admonition>
           </div>
