@@ -2,14 +2,13 @@ import { useFlag } from 'common'
 import { XIcon } from 'lucide-react'
 import { z } from 'zod'
 
-import { advisorCategoryLabels } from './AdvisorPanel.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { FilterPopover } from '@/components/ui/FilterPopover'
 import {
-  AdvisorCategory,
-  advisorCategorySchema,
   AdvisorSeverity,
   advisorSeveritySchema,
+  InboxCategory,
+  inboxCategorySchema,
 } from '@/state/advisor-state'
 
 /**
@@ -23,9 +22,11 @@ const parseFilterValues = <T extends string>(schema: z.ZodType<T>, values: strin
     return result.success ? [result.data] : []
   })
 
-const platformCategories: AdvisorCategory[] = ['security', 'performance', 'health', 'messages']
-// Health runs against platform infrastructure and messages are platform notifications
-const selfHostedCategories: AdvisorCategory[] = ['security', 'performance']
+const categoryOptions: { label: string; value: InboxCategory }[] = [
+  { label: 'Issues', value: 'issues' },
+  { label: 'Messages', value: 'messages' },
+  { label: 'Changelog', value: 'changelog' },
+]
 
 const severityOptions = [
   { label: 'Critical', value: 'critical' },
@@ -39,8 +40,8 @@ const statusOptions = [
 ]
 
 interface AdvisorFiltersProps {
-  categoryFilters: AdvisorCategory[]
-  onCategoryFiltersChange: (filters: AdvisorCategory[]) => void
+  categoryFilters: InboxCategory[]
+  onCategoryFiltersChange: (filters: InboxCategory[]) => void
   severityFilters: AdvisorSeverity[]
   onSeverityFiltersChange: (filters: AdvisorSeverity[]) => void
   statusFilters: string[]
@@ -60,10 +61,6 @@ export const AdvisorFilters = ({
   isPlatform = false,
 }: AdvisorFiltersProps) => {
   const isIssuesInboxEnabled = useFlag('issuesInbox')
-  const isHealthAdvisorEnabled = useFlag('healthAdvisor')
-  const categoryOptions = (isPlatform ? platformCategories : selfHostedCategories)
-    .filter((category) => category !== 'health' || isHealthAdvisorEnabled)
-    .map((category) => ({ label: advisorCategoryLabels[category], value: category }))
 
   return (
     <div className="border-b overflow-x-auto">
@@ -77,7 +74,7 @@ export const AdvisorFilters = ({
             labelKey="label"
             isMinimized={true}
             onSaveFilters={(values) => {
-              onCategoryFiltersChange(parseFilterValues(advisorCategorySchema, values))
+              onCategoryFiltersChange(parseFilterValues(inboxCategorySchema, values))
             }}
           />
           {isPlatform && (

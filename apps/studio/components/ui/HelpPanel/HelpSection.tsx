@@ -11,6 +11,7 @@ type HelpSectionProps = {
   supportLinkQueryParams: Partial<SupportFormUrlKeys> | undefined
   onAssistantClick?: () => void
   onSupportClick?: () => boolean | void
+  onFeedbackClick?: () => void
   className?: string
 }
 
@@ -21,6 +22,7 @@ export const HelpSection = ({
   supportLinkQueryParams,
   onAssistantClick,
   onSupportClick,
+  onFeedbackClick,
   className,
 }: HelpSectionProps) => {
   return (
@@ -32,6 +34,7 @@ export const HelpSection = ({
         supportLinkQueryParams={supportLinkQueryParams}
         onAssistantClick={onAssistantClick}
         onSupportClick={onSupportClick}
+        onFeedbackClick={onFeedbackClick}
       />
     </div>
   )

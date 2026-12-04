@@ -5,6 +5,7 @@ export type HelpOptionId =
   | 'discord'
   | 'status'
   | 'support'
+  | 'feedback'
 
 export const HELP_OPTION_IDS = [
   'assistant',
@@ -13,6 +14,7 @@ export const HELP_OPTION_IDS = [
   'discord',
   'status',
   'support',
+  'feedback',
 ] as const satisfies readonly HelpOptionId[]
 
 export const ASSISTANT_SUGGESTIONS = {

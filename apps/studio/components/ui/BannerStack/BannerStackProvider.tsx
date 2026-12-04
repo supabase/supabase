@@ -13,6 +13,42 @@ export const BANNER_ID = {
 
 export type BannerId = (typeof BANNER_ID)[keyof typeof BANNER_ID]
 
+/** How each banner reads as a row in the inbox, where its card is not shown. */
+export const BANNER_SUMMARY: Record<BannerId, { title: string; description: string }> = {
+  [BANNER_ID.INDEX_ADVISOR]: {
+    title: 'Enable Index Advisor',
+    description: 'Recommends indexes to improve query performance.',
+  },
+  [BANNER_ID.TABLE_EDITOR_QUEUE_OPERATIONS]: {
+    title: 'Queue row edits in Table Editor',
+    description: 'Batch multiple row edits and review them before saving to your database.',
+  },
+  [BANNER_ID.RLS_EVENT_TRIGGER]: {
+    title: 'Enable RLS on new tables',
+    description: 'Turn on Row Level Security automatically when a table is created.',
+  },
+  [BANNER_ID.FREE_MICRO_UPGRADE]: {
+    title: 'Compute upgrade available',
+    description: 'Your plan includes an upgrade from Nano to Micro compute at no additional cost.',
+  },
+  [BANNER_ID.EXPLORER]: {
+    title: 'Explorer & Notebooks',
+    description: 'New unified workspace for querying data and chatting with Assistant.',
+  },
+  [BANNER_ID.STORAGE_VERSIONING]: {
+    title: 'Storage object versioning and lifecycle policies',
+    description: 'Retain versions of files and automatically expire them with lifecycle policies.',
+  },
+  [BANNER_ID.ONBOARDING_SURVEY_FOLLOW_UP]: {
+    title: 'Help improve Supabase',
+    description: 'Answer a few optional questions about your new organization.',
+  },
+  [BANNER_ID.LAUNCH_WEEK_16]: {
+    title: 'Launch Week 16',
+    description: 'Join us December 7–11 for a week of daily launches.',
+  },
+}
+
 export interface Banner {
   id: BannerId
   content: React.ReactNode

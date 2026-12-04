@@ -1,7 +1,8 @@
 import { useFlag } from 'common'
 import { PropsWithChildren } from 'react'
 
-import { OrganizationResourceBanner } from '../Organization/HeaderBanner'
+import { OrganizationResourceBanner } from '../Organization/OrganizationResourceBanner'
+import { InboxNotices } from '@/components/interfaces/Inbox/InboxNotices'
 import { ClockSkewBanner } from '@/components/layouts/AppLayout/ClockSkewBanner'
 import { NoticeBanner } from '@/components/layouts/AppLayout/NoticeBanner'
 import { StatusBanner } from '@/components/layouts/AppLayout/StatusBanner'
@@ -22,6 +23,7 @@ export const AppBannerWrapper = ({
         {showNoticeBanner && <NoticeBanner />}
         <OrganizationResourceBanner />
         {clockSkewBanner && <ClockSkewBanner />}
+        {!signedOut && <InboxNotices />}
       </div>
       {children}
     </div>

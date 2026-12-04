@@ -24,7 +24,7 @@ export const HelpButton = () => {
           track('help_button_clicked')
         }
       }}
-      tooltip={{ content: { text: 'Help' } }}
+      tooltip={{ content: { text: 'Help and feedback' } }}
     >
       <HelpCircleIcon
         size={16}
@@ -34,7 +34,7 @@ export const HelpButton = () => {
           isOpen && 'text-background group-hover:text-background'
         )}
       />
-      <span className="sr-only">Help</span>
+      <span className="sr-only">Help and feedback</span>
     </ButtonTooltip>
   )
 }

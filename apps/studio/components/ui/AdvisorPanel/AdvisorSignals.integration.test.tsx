@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { AdvisorPanel } from '@/components/ui/AdvisorPanel/AdvisorPanel'
+import { BannerStackProvider } from '@/components/ui/BannerStack/BannerStackProvider'
 import { advisorState } from '@/state/advisor-state'
 import { sidebarManagerState } from '@/state/sidebar-manager-state'
 import { render } from '@/tests/helpers'
@@ -152,7 +153,11 @@ describe('Advisor signals integration', () => {
 
   it('renders and dismisses signal items in the panel', async () => {
     sidebarManagerState.openSidebar(SIDEBAR_KEYS.ADVISOR_PANEL)
-    render(<AdvisorPanel />)
+    render(
+      <BannerStackProvider>
+        <AdvisorPanel />
+      </BannerStackProvider>
+    )
     expect(screen.getByText('Banned IP address')).toBeInTheDocument()
     expect(screen.getAllByText('Critical lint detail').length).toBeGreaterThan(0)
     await userEvent.click(screen.getByText('Banned IP address'))

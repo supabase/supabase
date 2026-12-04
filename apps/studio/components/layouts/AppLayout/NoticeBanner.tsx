@@ -3,7 +3,7 @@ import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import dayjs from 'dayjs'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
-import { HeaderBanner } from '@/components/interfaces/Organization/HeaderBanner'
+import { InboxNotice } from '@/components/interfaces/Inbox/InboxNotice'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
@@ -63,7 +63,8 @@ export const NoticeBanner = () => {
   }
 
   return (
-    <HeaderBanner
+    <InboxNotice
+      id={`shared-pooler-maintenance-${region}`}
       variant="note"
       title="Upcoming maintenance"
       description={

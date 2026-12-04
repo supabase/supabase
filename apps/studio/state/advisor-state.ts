@@ -5,12 +5,19 @@ export const advisorCategorySchema = z.enum(['security', 'performance', 'health'
 export const advisorSeveritySchema = z.enum(['critical', 'warning', 'info'])
 
 export type AdvisorCategory = z.infer<typeof advisorCategorySchema>
+
+/**
+ * What the inbox can be narrowed to. Every kind of advisor issue is one category here:
+ * security, performance and health are a detail of the issue, not a place to look.
+ */
+export const inboxCategorySchema = z.enum(['issues', 'messages', 'changelog'])
+export type InboxCategory = z.infer<typeof inboxCategorySchema>
 export type AdvisorSeverity = z.infer<typeof advisorSeveritySchema>
 export type AdvisorItemSource = 'lint' | 'notification' | 'signal'
 
 const createInitialState = () => ({
   // An empty selection means every category is shown, matching the severity filter
-  categoryFilters: [] as AdvisorCategory[],
+  categoryFilters: [] as InboxCategory[],
   severityFilters: ['critical', 'warning'] as AdvisorSeverity[],
   selectedItemId: undefined as string | undefined,
   selectedItemSource: undefined as AdvisorItemSource | undefined,
@@ -21,7 +28,7 @@ const createInitialState = () => ({
 
 export const advisorState = proxy({
   ...createInitialState(),
-  setCategoryFilters(categories: AdvisorCategory[]) {
+  setCategoryFilters(categories: InboxCategory[]) {
     advisorState.categoryFilters = categories
   },
   setSeverityFilters(severities: AdvisorSeverity[]) {

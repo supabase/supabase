@@ -1,5 +1,12 @@
 import { useNavigate } from '@tanstack/react-router'
-import { ActivityIcon, BookOpenIcon, ChevronRightIcon, MailIcon, WrenchIcon } from 'lucide-react'
+import {
+  ActivityIcon,
+  BookOpenIcon,
+  ChevronRightIcon,
+  LightbulbIcon,
+  MailIcon,
+  WrenchIcon,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import SVG from 'react-inlinesvg'
 import { AiIconAnimation } from 'ui'
@@ -24,6 +31,8 @@ type HelpOptionsListProps = {
   supportLinkQueryParams: Partial<SupportFormUrlKeys> | undefined
   onAssistantClick?: () => void
   onSupportClick?: () => boolean | void
+  /** Shows the feedback option. Left out, the list only offers help. */
+  onFeedbackClick?: () => void
 }
 
 type HelpOption = {
@@ -41,6 +50,7 @@ export const HelpOptionsList = ({
   supportLinkQueryParams,
   onAssistantClick,
   onSupportClick,
+  onFeedbackClick,
 }: HelpOptionsListProps) => {
   const navigate = useNavigate()
 
@@ -49,6 +59,7 @@ export const HelpOptionsList = ({
   const include = (id: HelpOptionId): boolean => {
     if (id === 'assistant') return !!projectRef
     if (id === 'status' || id === 'support') return isPlatform
+    if (id === 'feedback') return isPlatform && onFeedbackClick !== undefined
     return true
   }
 
@@ -107,6 +118,12 @@ export const HelpOptionsList = ({
       title: 'Contact support',
       description: 'Reach support for account and platform issues.',
       onClick: handleSupportClick,
+    },
+    feedback: {
+      media: <LightbulbIcon strokeWidth={1.5} size={14} />,
+      title: 'Share feedback',
+      description: 'Tell us about an idea or something we could improve.',
+      onClick: onFeedbackClick,
     },
   }
 

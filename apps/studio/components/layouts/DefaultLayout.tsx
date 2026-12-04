@@ -4,7 +4,6 @@ import { PropsWithChildren, useEffect, useState } from 'react'
 import { ResizablePanel, ResizablePanelGroup, SidebarProvider, usePanelRef } from 'ui'
 import { SkipToContent } from 'ui-patterns/SkipToContent'
 
-import { BannerStack } from '../ui/BannerStack/BannerStack'
 import { LayoutHeader } from './Navigation/LayoutHeader/LayoutHeader'
 import { MobileNavigationBar } from './Navigation/NavigationBar/MobileNavigationBar'
 import { MobileSheetProvider } from './Navigation/NavigationBar/MobileSheetContext'
@@ -15,8 +14,10 @@ import {
   SIDEBAR_KEYS,
 } from './ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { ProjectContextProvider } from './ProjectLayout/ProjectContext'
+import { ProjectStateBanner } from './ProjectLayout/ProjectStateBanner'
 import { AppBannerWrapper } from '@/components/interfaces/App/AppBannerWrapper'
 import { GitHubConfigDriftBanner } from '@/components/interfaces/App/GitHubConfigDriftBanner'
+import { InboxNotificationStack } from '@/components/interfaces/Inbox/InboxNotificationStack'
 import { OnboardingSurveyFollowUpCard } from '@/components/interfaces/OnboardingSurvey/OnboardingSurveyFollowUpCard'
 import { DEFAULT_SIDEBAR_BEHAVIOR, Sidebar } from '@/components/interfaces/Sidebar'
 import { useLastVisitedOrganization } from '@/hooks/misc/useLastVisitedOrganization'
@@ -114,6 +115,7 @@ export const DefaultLayout = ({
                   />
                 )}
                 <LayoutHeader headerTitle={headerTitle} backToDashboardURL={backToDashboardURL} />
+                {ref && <ProjectStateBanner />}
                 {showConfigDrift && ref && <GitHubConfigDriftBanner />}
               </div>
               {/* Main Content Area */}
@@ -148,7 +150,7 @@ export const DefaultLayout = ({
               </div>
             </div>
 
-            <BannerStack />
+            <InboxNotificationStack />
             {IS_PLATFORM && <OnboardingSurveyFollowUpCard />}
             <StudioMobileSheetNav
               shouldCloseOnQueryChange={getPathSegment(pathname, 3) !== 'issues'}

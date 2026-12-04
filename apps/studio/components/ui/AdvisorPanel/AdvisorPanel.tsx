@@ -1,5 +1,6 @@
 import { useFlag } from 'common'
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { cn } from 'ui'
 
 import { AdvisorDetail } from './AdvisorDetail'
 import { AdvisorFilters } from './AdvisorFilters'
@@ -13,23 +14,50 @@ import {
 import { AdvisorPanelBody } from './AdvisorPanelBody'
 import { AdvisorPanelHeader } from './AdvisorPanelHeader'
 import { useAdvisorSignals } from './useAdvisorSignals'
+import { useInbox } from '@/components/interfaces/Inbox/useInbox'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { useProjectHealthLintsQuery } from '@/data/lint/health-lints-query'
 import { useProjectLintsQuery } from '@/data/lint/lint-query'
 import { Notification, useNotificationsV2Query } from '@/data/notifications/notifications-v2-query'
 import { useNotificationsV2UpdateMutation } from '@/data/notifications/notifications-v2-update-mutation'
 import { useProjectsInfiniteQuery } from '@/data/projects/projects-infinite-query'
+import { useLatest } from '@/hooks/misc/useLatest'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
-import { AdvisorCategory, useAdvisorStateSnapshot } from '@/state/advisor-state'
+import { InboxCategory, useAdvisorStateSnapshot } from '@/state/advisor-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
+/**
+ * The panel as a side panel. The header's inbox shows the same content floating.
+ */
 export const AdvisorPanel = () => {
+  const { activeSidebar, closeSidebar } = useSidebarManagerSnapshot()
+
+  return (
+    <AdvisorPanelContent
+      className="bg-background"
+      isOpen={activeSidebar?.id === SIDEBAR_KEYS.ADVISOR_PANEL}
+      onClose={() => closeSidebar(SIDEBAR_KEYS.ADVISOR_PANEL)}
+    />
+  )
+}
+
+interface AdvisorPanelContentProps {
+  /** Nothing is fetched while the panel is closed. */
+  isOpen: boolean
+  onClose: () => void
+  className?: string
+}
+
+/**
+ * Everything the inbox holds, with its filters and the detail of the selected item.
+ */
+export const AdvisorPanelContent = ({ isOpen, onClose, className }: AdvisorPanelContentProps) => {
   const track = useTrack()
   const isHealthAdvisorEnabled = useFlag('healthAdvisor')
   const {
-    categoryFilters: savedCategoryFilters,
+    categoryFilters,
     severityFilters,
     selectedItemId,
     selectedItemSource,
@@ -42,28 +70,32 @@ export const AdvisorPanel = () => {
     clearFilters,
     clearNarrowingFilters,
   } = useAdvisorStateSnapshot()
-  const categoryFilters = useMemo(
-    () =>
-      savedCategoryFilters.filter((category) => category !== 'health' || isHealthAdvisorEnabled),
-    [savedCategoryFilters, isHealthAdvisorEnabled]
-  )
   const { data: project } = useSelectedProjectQuery()
-  const { activeSidebar, closeSidebar } = useSidebarManagerSnapshot()
-
-  const isSidebarOpen = activeSidebar?.id === SIDEBAR_KEYS.ADVISOR_PANEL
   const markedRead = useRef<string[]>([])
   const hasProjectRef = !!project?.ref
-  const isCategorySelected = (category: AdvisorCategory) =>
+  const isCategorySelected = (category: InboxCategory) =>
     categoryFilters.length === 0 || categoryFilters.includes(category)
-  // Each source is fetched only when a category it can produce items for is selected, so
-  // filtering down to one category doesn't run the checks behind the others. Health in
-  // particular hits live infrastructure, and signals only ever produce security items.
-  const canLoadProjectData = isSidebarOpen && hasProjectRef
-  const shouldLoadLints =
-    canLoadProjectData && (isCategorySelected('security') || isCategorySelected('performance'))
-  const shouldLoadHealthLints =
-    isHealthAdvisorEnabled && canLoadProjectData && isCategorySelected('health')
-  const shouldLoadSignals = canLoadProjectData && isCategorySelected('security')
+
+  // Notices and announcements share the list with issues and notifications. The category
+  // filter narrows them. Severity does not: the default filter would otherwise hide every
+  // announcement.
+  const {
+    items: inboxItems,
+    reopen: reopenInboxItem,
+    remove: removeInboxItem,
+    markAllSeen: markInboxSeen,
+  } = useInbox()
+  const listedInboxItems = inboxItems.filter((item) => isCategorySelected(item.category))
+
+  // Items count as seen once the panel closes, so the new markers stay while it is open.
+  const markInboxSeenRef = useLatest(markInboxSeen)
+  useEffect(() => () => markInboxSeenRef.current(), [markInboxSeenRef])
+  // Issues are only fetched when they are listed, so narrowing to messages or the changelog
+  // doesn't run the project's checks. Health in particular hits live infrastructure.
+  const shouldLoadIssues = isOpen && hasProjectRef && isCategorySelected('issues')
+  const shouldLoadLints = shouldLoadIssues
+  const shouldLoadHealthLints = isHealthAdvisorEnabled && shouldLoadIssues
+  const shouldLoadSignals = shouldLoadIssues
 
   const {
     data: lintData,
@@ -71,11 +103,10 @@ export const AdvisorPanel = () => {
     isError: isLintsError,
   } = useProjectLintsQuery({ projectRef: project?.ref }, { enabled: shouldLoadLints })
 
-  const {
-    data: healthLintData,
-    isPending: isHealthLintsLoading,
-    isError: isHealthLintsError,
-  } = useProjectHealthLintsQuery({ projectRef: project?.ref }, { enabled: shouldLoadHealthLints })
+  const { data: healthLintData } = useProjectHealthLintsQuery(
+    { projectRef: project?.ref },
+    { enabled: shouldLoadHealthLints }
+  )
 
   const { data: signalItems } = useAdvisorSignals({
     projectRef: project?.ref,
@@ -83,7 +114,7 @@ export const AdvisorPanel = () => {
   })
 
   // Notifications should always load when sidebar is open (shown in both 'all' and 'messages' tabs)
-  const shouldLoadNotifications = isSidebarOpen && IS_PLATFORM
+  const shouldLoadNotifications = isOpen && IS_PLATFORM
 
   const notificationStatus = useMemo(() => {
     if (notificationFilterStatuses.includes('archived')) {
@@ -160,7 +191,9 @@ export const AdvisorPanel = () => {
       // Notifications are the only items that exist without a project
       if (!hasProjectRef && item.source !== 'notification') return false
 
-      return categoryFilters.length === 0 || categoryFilters.includes(item.category)
+      // Security, performance and health are all issues here. Notifications are messages.
+      const inboxCategory = item.source === 'notification' ? 'messages' : 'issues'
+      return categoryFilters.length === 0 || categoryFilters.includes(inboxCategory)
     })
   }, [combinedItems, categoryFilters, hasProjectRef])
 
@@ -179,20 +212,11 @@ export const AdvisorPanel = () => {
   // Only show loading state if the query is actually enabled
   const isLintsActuallyLoading = shouldLoadLints && isLintsLoading
   const isNotificationsActuallyLoading = shouldLoadNotifications && isNotificationsLoading
-  // Health checks hit live infrastructure and are the slowest of the three. They only block
-  // the list when health is all the user asked for — otherwise health items just fill in
-  // once they arrive, rather than holding up everything else.
-  const isShowingHealthOnly = categoryFilters.length === 1 && categoryFilters[0] === 'health'
-  const isHealthLintsActuallyLoading =
-    shouldLoadHealthLints && isHealthLintsLoading && isShowingHealthOnly
-
+  // Health checks hit live infrastructure and are the slowest of the three, so they never
+  // hold up the list: health items fill in once they arrive.
   // [Joshen] Opting to ignore loading and error state of advisor signals - render lints irregardless of banned ips
-  const isLoading =
-    isLintsActuallyLoading || isNotificationsActuallyLoading || isHealthLintsActuallyLoading
-  const isError =
-    isLintsError ||
-    isNotificationsError ||
-    (shouldLoadHealthLints && isHealthLintsError && isShowingHealthOnly)
+  const isLoading = isLintsActuallyLoading || isNotificationsActuallyLoading
+  const isError = isLintsError || isNotificationsError
 
   const handleBackToList = () => {
     setSelectedItem(undefined)
@@ -201,7 +225,7 @@ export const AdvisorPanel = () => {
 
   const handleClose = () => {
     markNotificationsRead()
-    closeSidebar(SIDEBAR_KEYS.ADVISOR_PANEL)
+    onClose()
   }
 
   const handleItemClick = (item: AdvisorItem) => {
@@ -241,7 +265,7 @@ export const AdvisorPanel = () => {
   const hasNarrowingFilters = severityFilters.length > 0 || notificationFilterStatuses.length > 0
 
   return (
-    <div className="flex h-full flex-col bg-background">
+    <div className={cn('flex h-full min-h-0 flex-col', className)}>
       {isDetailView ? (
         <>
           <AdvisorPanelHeader
@@ -293,6 +317,13 @@ export const AdvisorPanel = () => {
               isLoading={isLoading}
               isError={isError}
               filteredItems={filteredItems}
+              inboxItems={listedInboxItems}
+              onViewInboxItem={(item) => {
+                // Its notification shows in the corner the inbox covers.
+                onClose()
+                reopenInboxItem(item.id)
+              }}
+              onRemoveInboxItem={(item) => removeInboxItem(item.id)}
               categoryFilters={[...categoryFilters]}
               severityFilters={[...severityFilters]}
               onItemClick={handleItemClick}

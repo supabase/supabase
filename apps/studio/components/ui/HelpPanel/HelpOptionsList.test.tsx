@@ -77,4 +77,35 @@ describe('HelpOptionsList', () => {
     expect(docsOption).toHaveAttribute('target', '_blank')
     expect(docsOption).toHaveAttribute('rel', 'noreferrer noopener')
   })
+
+  it('offers feedback alongside the help options, now that the header has one button for both', async () => {
+    const onFeedbackClick = vi.fn()
+
+    customRender(
+      <HelpOptionsList
+        isPlatform
+        projectRef="project-1"
+        supportLinkQueryParams={undefined}
+        onFeedbackClick={onFeedbackClick}
+      />
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: /share feedback/i }))
+
+    expect(onFeedbackClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves feedback out where there is nowhere to send it', () => {
+    // Self-hosted dashboards have no feedback endpoint.
+    customRender(
+      <HelpOptionsList
+        isPlatform={false}
+        projectRef="project-1"
+        supportLinkQueryParams={undefined}
+        onFeedbackClick={() => {}}
+      />
+    )
+
+    expect(screen.queryByRole('button', { name: /share feedback/i })).not.toBeInTheDocument()
+  })
 })

@@ -1,9 +1,7 @@
 import { XIcon } from 'lucide-react'
-import { AnimatePresence, motion } from 'motion/react'
+import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Button, cn, CriticalIcon, WarningIcon } from 'ui'
-
-import { useOrganizationRestrictions } from '@/hooks/misc/useOrganizationRestrictions'
 
 const bannerMotionProps = {
   initial: { height: 0, opacity: 0 },
@@ -15,19 +13,7 @@ const bannerMotionProps = {
 const linkStyles =
   '[&_a]:underline [&_a]:underline-offset-2 [&_a]:decoration-foreground-muted/80 [&_a]:hover:decoration-foreground [&_a]:hover:text-foreground [&_a]:transition-all'
 
-export const OrganizationResourceBanner = () => {
-  const { warnings } = useOrganizationRestrictions()
-
-  return (
-    <AnimatePresence initial={false}>
-      {warnings.map((warning) => (
-        <HeaderBanner key={`${warning.variant}-${warning.title}`} {...warning} />
-      ))}
-    </AnimatePresence>
-  )
-}
-
-interface HeaderBannerProps {
+export interface HeaderBannerProps {
   variant: 'danger' | 'warning' | 'note'
   title: ReactNode
   description: ReactNode
@@ -48,6 +34,10 @@ const variantStyles = {
   },
 } as const
 
+/**
+ * A full-width banner above the page. Reserved for a project that is in a faulty or
+ * inaccessible state. Everything else is an `InboxNotice`.
+ */
 export const HeaderBanner = ({ variant, title, description, onDismiss }: HeaderBannerProps) => {
   const { banner: bannerStyles, icon: iconStyles } = variantStyles[variant]
   const Icon = variant === 'danger' ? CriticalIcon : WarningIcon

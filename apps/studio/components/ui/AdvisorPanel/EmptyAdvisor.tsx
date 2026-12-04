@@ -2,29 +2,25 @@ import { useFlag } from 'common'
 import { TextSearchIcon } from 'lucide-react'
 import { Button } from 'ui'
 
-import type { AdvisorCategory } from '@/state/advisor-state'
+import type { InboxCategory } from '@/state/advisor-state'
 
-const emptyCopyByCategory: Record<AdvisorCategory, { heading: string; message: string }> = {
-  security: {
-    heading: 'No security issues detected',
-    message: 'Congrats! There are no security issues detected for this project',
-  },
-  performance: {
-    heading: 'No performance issues detected',
-    message: 'Congrats! There are no performance issues detected for this project',
-  },
-  health: {
-    heading: 'No health issues detected',
-    message: 'Your database, instance and services are all responding normally',
+const emptyCopyByCategory: Record<InboxCategory, { heading: string; message: string }> = {
+  issues: {
+    heading: 'No issues detected',
+    message: 'Congrats! There are no issues detected for this project',
   },
   messages: {
     heading: 'No messages',
     message: 'Messages alert you of upcoming changes or potential issues with your project',
   },
+  changelog: {
+    heading: 'Nothing new',
+    message: 'New features and announcements appear here',
+  },
 }
 
 interface EmptyAdvisorProps {
-  categoryFilters: AdvisorCategory[]
+  categoryFilters: InboxCategory[]
   /**
    * Whether severity or status filters are narrowing the list. Unlike the category filter,
    * these can hide items the user would otherwise see, so we can't claim nothing was found.
@@ -60,7 +56,7 @@ export const EmptyAdvisor = ({
   const { heading, message } = getCopy()
 
   return (
-    <div className="h-full px-6 flex flex-col items-center justify-center w-full gap-y-2">
+    <div className="flex h-full w-full flex-col items-center justify-center gap-y-2 px-6 py-10">
       <TextSearchIcon className="text-foreground-muted" strokeWidth={1} />
       <div className="flex flex-col items-center gap-y-0.5 text-center">
         <h3 className="heading-default">{heading}</h3>

@@ -2,9 +2,9 @@ import dayjs from 'dayjs'
 import type { ReactNode } from 'react'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
-import { getBannerCopy, type BannerSelection } from './StatusBanner.utils'
+import { getBannerCopy, getKeysToDismiss, type BannerSelection } from './StatusBanner.utils'
 import { useStatusBanner } from './useStatusBanner'
-import { HeaderBanner } from '@/components/interfaces/Organization/HeaderBanner'
+import { InboxNotice } from '@/components/interfaces/Inbox/InboxNotice'
 import { InlineLink } from '@/components/ui/InlineLink'
 
 const OVERRIDE_TITLE = 'We are investigating a technical issue'
@@ -80,7 +80,8 @@ export const StatusBanner = ({ signedOut = false }: { signedOut?: boolean } = {}
 
   if (state.type === 'override') {
     return (
-      <HeaderBanner
+      <InboxNotice
+        id="status-override"
         variant="warning"
         title={OVERRIDE_TITLE}
         description={
@@ -97,7 +98,8 @@ export const StatusBanner = ({ signedOut = false }: { signedOut?: boolean } = {}
   const { title, description } = getBannerCopy(selection)
 
   return (
-    <HeaderBanner
+    <InboxNotice
+      id={`status-${getKeysToDismiss(selection).join('-')}`}
       variant={selection.kind === 'incident' ? 'warning' : 'note'}
       title={
         selection.kind === 'incident' ? (

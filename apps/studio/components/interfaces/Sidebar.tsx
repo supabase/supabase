@@ -27,6 +27,7 @@ import {
   Separator,
   SidebarContent as SidebarContentPrimitive,
   SidebarFooter,
+  SidebarHeader,
   SidebarGroup,
   SidebarMenu,
   SidebarMenuButton,
@@ -37,6 +38,7 @@ import {
 
 import { Shortcut } from '../ui/Shortcut'
 import { Route } from '../ui/ui.types'
+import { BranchNav } from '@/components/layouts/AppLayout/BranchNav'
 import {
   generateProductRoutes,
   generateSettingsRoutes,
@@ -150,6 +152,11 @@ export const SidebarContent = ({ footer }: { footer?: ReactNode }) => {
 
   return (
     <>
+      {projectRef && (
+        <SidebarHeader className="border-b">
+          <BranchNav />
+        </SidebarHeader>
+      )}
       <AnimatePresence mode="wait">
         <SidebarContentPrimitive>
           {projectRef ? (
@@ -311,7 +318,7 @@ const ProjectLinks = () => {
             active={isUndefined(activeRoute) && !isUndefined(ref)}
             route={{
               key: 'HOME',
-              label: 'Project Overview',
+              label: 'Overview',
               icon: <Home size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
               link: `/project/${ref}`,
               linkElement: <ProjectIndexPageLink projectRef={ref} />,

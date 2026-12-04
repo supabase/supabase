@@ -1,6 +1,7 @@
 import { XIcon } from 'lucide-react'
 import { Button, Card, CardContent, cn } from 'ui'
 
+import { useInboxBannerSlot } from '@/components/interfaces/Inbox/InboxBannerSlot'
 import { BASE_PATH } from '@/lib/constants'
 
 interface BannerCardProps {
@@ -18,6 +19,9 @@ export const BannerCard = ({
   background,
   dismissButtonClassName,
 }: BannerCardProps) => {
+  // As a notification, closing a card sends it to the inbox instead of dismissing it.
+  const inboxSlot = useInboxBannerSlot()
+
   return (
     <Card className={cn('relative overflow-hidden shadow-lg rounded-2xl', className)}>
       {background ?? (
@@ -48,10 +52,11 @@ export const BannerCard = ({
               icon={<XIcon size={16} strokeWidth={1.5} />}
               onClick={(e) => {
                 e.preventDefault()
+                if (inboxSlot) return inboxSlot.onCollapse()
                 onDismiss()
               }}
               className={cn('opacity-75 hover:opacity-100 px-1', dismissButtonClassName)}
-              aria-label="Close banner"
+              aria-label={inboxSlot ? 'Move to inbox' : 'Close banner'}
             />
           </div>
         )}

@@ -112,7 +112,7 @@ describe('Issues navigation from the mobile project menu', () => {
     const router = renderProject(true)
     await user.click(screen.getByRole('button', { name: 'Open project menu' }))
     const menu = within(await screen.findByRole('dialog', { name: 'Project menu' }))
-    expect(await menu.findByRole('link', { name: 'Project Overview' })).toHaveAttribute(
+    expect(await menu.findByRole('link', { name: 'Overview' })).toHaveAttribute(
       'data-active',
       'true'
     )
@@ -170,9 +170,6 @@ describe('Issues navigation from the mobile project menu', () => {
     await user.click(screen.getByRole('button', { name: 'Open project menu' }))
     const menu = within(await screen.findByRole('dialog', { name: 'Project menu' }))
     expect(await menu.findByRole('link', { name: 'Issues' })).toHaveAttribute('data-active', 'true')
-    expect(menu.getByRole('link', { name: 'Project Overview' })).toHaveAttribute(
-      'data-active',
-      'false'
-    )
+    expect(menu.getByRole('link', { name: 'Overview' })).toHaveAttribute('data-active', 'false')
   })
 })

@@ -311,7 +311,7 @@ export const generateSettingsRoutes = (ref?: string): Route[] => {
   return [
     {
       key: 'settings',
-      label: 'Project Settings',
+      label: 'Settings',
       icon: <SettingsIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
       link: ref && `/project/${ref}/settings/general`,
       disabled: false,
