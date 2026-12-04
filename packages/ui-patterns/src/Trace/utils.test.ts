@@ -116,7 +116,10 @@ describe('ticks', () => {
     expect(formatMs(1200, 200)).toBe('1.2s')
     expect(formatMs(2000, 1000)).toBe('2s')
     expect(formatMs(90_000, 30_000)).toBe('1m 30s')
+    expect(formatMs(119_600, 1000)).toBe('2m')
+    expect(formatMs(3_599_600, 1000)).toBe('1h')
     expect(formatMs(5_400_000, 1_800_000)).toBe('1h 30m')
+    expect(formatMs(7_170_000, 1000)).toBe('2h')
   })
 
   it('places ticks as fractions of the window', () => {
@@ -211,6 +214,7 @@ describe('formatDuration', () => {
     expect(formatDuration(480)).toBe('480ms')
     expect(formatDuration(1234)).toBe('1.23s')
     expect(formatDuration(90_000)).toBe('1m 30s')
+    expect(formatDuration(119_600)).toBe('2m')
   })
 })
 
