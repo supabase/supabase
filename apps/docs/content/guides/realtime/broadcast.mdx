@@ -1185,7 +1185,7 @@ Pass `persist` to `send()`:
 - `persist: true` keeps the message available for replay for the maximum `ttl`.
 - `persist: { ttl }` keeps the message available for replay for `ttl` seconds, from 1 to 259200 (72 hours).
 
-When the channel sets `broadcast: { ack: true }`, `send()` waits until Realtime writes the message and resolves to `'ok'` or to an error code. When `ack` is `false`, `send()` resolves to `'ok'` sooner, without waiting for the write, and Realtime stores the message in the background. Messages that Realtime fails to store show in the [project logs](/docs/guides/observability/logs) as `PersistenceLimitReached` or `UnableToPersistMessage`. See [Acknowledge messages](#acknowledge-messages).
+When the channel sets `broadcast: { ack: true }`, `send()` waits until Realtime writes the message and resolves to `'ok'` or to an error code. When `ack` is `false`, `send()` resolves to `'ok'` sooner, without waiting for the write, and Realtime stores the message in the background. Messages that hit a limit or fail to write show in the [project logs](/docs/guides/observability/logs) as `PersistenceLimitReached` or `UnableToPersistMessage`. See [Acknowledge messages](#acknowledge-messages).
 
 {/* prettier-ignore */}
 ```js
