@@ -138,26 +138,48 @@ const channel = supabase.channel('room:123:messages', {
 
 ```javascript
 const channelRef = useRef(null)
+const removalRef = useRef(null)
 
 useEffect(() => {
   // Check if already subscribed to prevent multiple subscriptions
   if (channelRef.current?.state === 'subscribed') return
-  const channel = supabase.channel('room:123:messages', {
-    config: { private: true }
-  })
-  channelRef.current = channel
 
-  // Set auth before subscribing
-  await supabase.realtime.setAuth()
+  let cancelled = false
 
-  channel
-    .on('broadcast', { event: 'message_created' }, handleMessage)
-    .on('broadcast', { event: 'user_joined' }, handleUserJoined)
-    .subscribe()
+  const setup = async () => {
+    // Wait for the last removal, or channel() returns the channel that is still leaving
+    await removalRef.current
+    if (cancelled) return
+
+    // Set auth before creating the channel. channel() reuses an existing channel
+    // for the same topic, so a failure here must not remove one
+    try {
+      await supabase.realtime.setAuth()
+    } catch (error) {
+      console.error('Failed to set realtime auth', error)
+      return
+    }
+
+    // Bail out if the component unmounted while waiting
+    if (cancelled) return
+
+    const channel = supabase.channel('room:123:messages', {
+      config: { private: true }
+    })
+    channelRef.current = channel
+
+    channel
+      .on('broadcast', { event: 'message_created' }, handleMessage)
+      .on('broadcast', { event: 'user_joined' }, handleUserJoined)
+      .subscribe()
+  }
+
+  setup()
 
   return () => {
+    cancelled = true
     if (channelRef.current) {
-      supabase.removeChannel(channelRef.current)
+      removalRef.current = supabase.removeChannel(channelRef.current)
       channelRef.current = null
     }
   }
