@@ -1,5 +1,8 @@
 # Scans every docs guide on production for accessibility violations, daily.
-# docs-master-alert.yml posts to Slack when its list of failures changes.
+# The page list is the guides in apps/docs/content/guides on master that also appear in
+# https://supabase.com/docs/sitemap.xml, so a guide merged after the last production deploy waits
+# for the next scan and shows as a warning on the run page. docs-master-alert.yml posts to Slack
+# when its list of failures changes.
 
 name: Docs Accessibility Scan
 
@@ -59,6 +62,7 @@ jobs:
         env:
           PLAYWRIGHT_BASE_URL: https://supabase.com
           DOCS_A11Y_FAILURES_FILE: ${{ github.workspace }}/e2e/docs/a11y-failures.json
+          DOCS_E2E_DEPLOYED_ONLY: 1
 
       - name: Upload failures for the alert
         # docs-alert.ts reads this file through RESULTS_WORKFLOWS

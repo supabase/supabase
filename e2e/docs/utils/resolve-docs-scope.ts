@@ -13,7 +13,7 @@ export const FEDERATED_SECTIONS = [
 
 const GUIDES_PREFIX = 'apps/docs/content/guides/'
 const PARTIALS_PREFIX = 'apps/docs/content/_partials/'
-const DOCS_GUIDES_URL_PREFIX = '/docs/guides/'
+export const DOCS_GUIDES_URL_PREFIX = '/docs/guides/'
 const FEDERATED_CONTENT_SOURCES_DIR = 'apps/docs/scripts/federated-content/sources'
 const STATIC_REDIRECTS_FILE = 'apps/docs/lib/redirects/static-redirects.json'
 export const GUIDE_LIST_COMPONENT =
