@@ -144,16 +144,14 @@ REFERENCE
 https://supabase.com/docs/guides/getting-started/quickstarts/kotlin.md`,
   laravel: `Help me add Supabase to my Laravel project. Create a Supabase project at
 database.new. Then:
-1. Run \`composer create-project laravel/laravel example-app\` to scaffold the
-   project.
-2. Install Laravel Breeze with \`composer require laravel/breeze --dev &&
-   php artisan breeze:install\`.
-3. Copy the Session Pooler connection string from the Supabase Connect panel
+1. Run \`laravel new example-app --livewire --npm\` to scaffold the project with
+   the Livewire starter kit and build its frontend assets.
+2. Copy the Session Pooler connection string from the Supabase Connect panel
    and set \`DB_URL\` in \`.env\`. Also set \`DB_SSLMODE=require\`.
-4. Set \`search_path\` to a custom schema (e.g. \`laravel\`) in
+3. Set \`search_path\` to a custom schema (e.g. \`laravel\`) in
    \`config/database.php\`.
-5. Run \`php artisan migrate\` to apply database migrations.
-6. Run \`php artisan serve\` and open http://127.0.0.1:8000.
+4. Run \`php artisan migrate\` to apply database migrations.
+5. Run \`php artisan serve\` and open http://127.0.0.1:8000.
 
 REFERENCE
 https://supabase.com/docs/guides/getting-started/quickstarts/laravel.md`,
