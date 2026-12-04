@@ -5,7 +5,9 @@ description: 'Learn about backups for your Supabase project.'
 
 We automatically back up all Pro, Team, and Enterprise Plan projects on a daily basis. You can find backups in the [**Database** > **Backups**](/dashboard/project/_/database/backups/scheduled) section of the Dashboard.
 
-Pro Plan projects can access the last 7 days of daily backups. Team Plan projects can access the last 14 days of daily backups, while Enterprise Plan projects can access up to 30 days of daily backups. If you need more frequent backups, consider enabling [Point-in-Time Recovery](#point-in-time-recovery). We recommend that free tier plan projects regularly export their data using the [Supabase CLI `db dump` command](/docs/reference/cli/supabase-db-dump) and maintain off-site backups.
+Pro Plan projects can access the last 7 days of daily backups. Team Plan projects can access the last 14 days of daily backups, while Enterprise Plan projects can access up to 30 days of daily backups. If you need more frequent backups, consider enabling [Point-in-Time Recovery](#point-in-time-recovery).
+
+We recommend that Free Plan projects regularly export their data with the Supabase CLI and maintain off-site backups. Without `--role-only` or `--data-only`, [`supabase db dump`](/docs/reference/cli/supabase-db-dump) exports only the schema. The file contains no table data and no custom roles. The schema dump also leaves out Supabase-managed schemas such as `auth` and `storage`, though a `--data-only` dump includes their table data. For a full backup, dump your project's roles, schema, and data separately with `--remote`, as [Back up database using the CLI](/docs/guides/platform/migrating-within-supabase/backup-restore#back-up-database-using-the-cli) shows.
 
 <Admonition type="caution">
 
@@ -41,7 +43,7 @@ Database backups do not include objects you store via the Storage API, as the da
 
 You can access daily backups in the [**Database** > **Backups**](/dashboard/project/_/database/backups/scheduled) section of the Dashboard and restore a project to any of the backups.
 
-You can restore your project to any of the backups. To generate a logical backup yourself, use the [Supabase CLI `db dump` command](/docs/reference/cli/supabase-db-dump).
+You can restore your project to any of the backups. To generate a logical backup yourself, follow [Back up database using the CLI](/docs/guides/platform/migrating-within-supabase/backup-restore#back-up-database-using-the-cli).
 
 ## Managing backups programmatically
 
