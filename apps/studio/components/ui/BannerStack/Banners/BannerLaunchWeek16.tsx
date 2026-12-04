@@ -94,7 +94,7 @@ export const LaunchWeek16BannerRegistration = () => {
       addBanner({
         id: BANNER_ID.LAUNCH_WEEK_16,
         isDismissed: false,
-        priority: -1,
+        priority: Number.POSITIVE_INFINITY,
         content: <BannerLaunchWeek16 />,
       })
     } else {
