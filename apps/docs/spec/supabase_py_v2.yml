@@ -2178,13 +2178,13 @@ functions:
         isSpotlight: true
         code: |
           ```python
-          response = supabase.auth.admin.get_user_by_id(1)
+          response = supabase.auth.admin.get_user_by_id("11111111-1111-1111-1111-111111111111")
           ```
         response: |
           ```json
           {
             "user": {
-              "id": "1",
+              "id": "11111111-1111-1111-1111-111111111111",
               "aud": "authenticated",
               "role": "authenticated",
               "email": "example@email.com",
