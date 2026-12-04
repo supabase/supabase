@@ -57,6 +57,7 @@ describe('getModel', () => {
 
     expect(modelParams?.model).toEqual('openai-model')
     expect(openai).toHaveBeenCalledWith('gpt-6-luna')
+    expect(modelParams?.providerOptions?.openai?.reasoningEffort).toBeUndefined()
     expect(systemProviderOptions).toBeUndefined()
   })
 
