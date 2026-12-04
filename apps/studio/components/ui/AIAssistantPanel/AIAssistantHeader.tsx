@@ -59,7 +59,6 @@ export const AIAssistantHeader = ({
 
   const [value, setValue] = useState(snap.activeChat?.name)
   const [isEditingName, setIsEditingName] = useState(false)
-  // Backed by `?aiOptIn=true` so that a link with `?sidebar=ai-assistant&aiOptIn=true` opens the modal
   const [isOptInModalOpen, setOptInModalQueryParam] = useQueryState(
     'aiOptIn',
     parseAsBoolean.withDefault(false)
