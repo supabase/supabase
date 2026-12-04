@@ -1,4 +1,5 @@
 import { EASE_IN, EASE_OUT } from '~/lib/animations'
+import { useSendTelemetryEvent } from '~/lib/telemetry'
 import { useBreakpoint } from 'common'
 import { AnimatePresence, motion } from 'motion/react'
 import Link from 'next/link'
@@ -96,6 +97,8 @@ const HeroFrameworks = ({ className }: { className?: string }) => {
   const [activeFramework, setActiveFramework] = useState<Framework>(null!)
   const isXs = useBreakpoint(640)
 
+  const sendTelemetryEvent = useSendTelemetryEvent()
+
   return (
     <SectionContainer className={cn(className)} id="frameworks">
       <div className="relative z-20 w-full max-w-6xl mx-auto h-full flex flex-col xl:flex-row gap-4 items-center justify-between">
@@ -122,6 +125,12 @@ const HeroFrameworks = ({ className }: { className?: string }) => {
               key={framework.name}
               href={framework.docs}
               className="transition-opacity group"
+              onClick={() =>
+                sendTelemetryEvent({
+                  action: 'homepage_framework_quickstart_clicked',
+                  properties: { frameworkName: framework.name },
+                })
+              }
               onMouseOver={() => setActiveFramework(framework)}
               onMouseOut={() => setActiveFramework(null!)}
             >

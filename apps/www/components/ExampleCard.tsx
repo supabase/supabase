@@ -1,3 +1,4 @@
+import { useSendTelemetryEvent } from '~/lib/telemetry'
 import { useBreakpoint } from 'common'
 import { ArrowUpRight } from 'lucide-react'
 import Link from 'next/link'
@@ -9,6 +10,7 @@ import Panel from './Panel'
 function ExampleCard(props: any) {
   const isXs = useBreakpoint()
   const [mounted, setMounted] = useState(false)
+  const sendTelemetryEvent = useSendTelemetryEvent()
 
   useEffect(() => {
     setMounted(true)
@@ -17,7 +19,18 @@ function ExampleCard(props: any) {
   if (!mounted) return null
 
   return (
-    <Link href={props.repo_url} className="w-full h-full" target="_blank">
+    <Link
+      href={props.repo_url}
+      className="w-full h-full"
+      target="_blank"
+      onClick={() => {
+        if (props.inHomepage)
+          sendTelemetryEvent({
+            action: 'homepage_project_template_card_clicked',
+            properties: { templateTitle: props.title },
+          })
+      }}
+    >
       <Panel outerClassName="h-full" innerClassName="bg-surface-75 group/panel" hasActiveOnHover>
         <div className="flex flex-col justify-between">
           {props.tags && (

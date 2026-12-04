@@ -68,7 +68,19 @@ const ProductHeader = (props: Types) => {
             </Button>
             {props.documentation_url && (
               <Button asChild size="medium" icon={<BookOpen />}>
-                <Link href={props.documentation_url} as={props.documentation_url} className="ml-2">
+                <Link
+                  href={props.documentation_url}
+                  as={props.documentation_url}
+                  className="ml-2"
+                  onClick={() =>
+                    sendTelemetryEvent({
+                      action: 'see_documentation_button_clicked',
+                      properties: {
+                        buttonLocation: 'Product Page Header - ' + props.title,
+                      },
+                    })
+                  }
+                >
                   See documentation
                 </Link>
               </Button>

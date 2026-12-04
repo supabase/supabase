@@ -1793,6 +1793,23 @@ export interface DocsProjectConfigVariablesCopyButtonClickedEvent {
 }
 
 /**
+ * User clicked the framework quickstart card on the homepage, leading to the specific framework documentation.
+ *
+ * @group Events
+ * @source www
+ * @page /
+ */
+export interface HomepageFrameworkQuickstartClickedEvent {
+  action: 'homepage_framework_quickstart_clicked'
+  properties: {
+    /**
+     * The name of the framework quickstart card clicked.
+     */
+    frameworkName: string
+  }
+}
+
+/**
  * User clicked on a product card in the homepage products section.
  *
  * @group Events
@@ -1886,6 +1903,41 @@ export interface HomepageDiscordButtonClickedEvent {
 }
 
 /**
+ * User clicked a customer story card in the homepage.
+ *
+ * @group Events
+ * @source www
+ * @page /
+ */
+export interface HomepageCustomerStoryCardClickedEvent {
+  action: 'homepage_customer_story_card_clicked'
+  properties: {
+    customer?: string
+    /**
+     * The size of the card clicked.
+     */
+    cardType: 'expanded' | 'narrow'
+  }
+}
+
+/**
+ * User clicked the project template card in the homepage.
+ *
+ * @group Events
+ * @source www
+ * @page /
+ */
+export interface HomepageProjectTemplateCardClickedEvent {
+  action: 'homepage_project_template_card_clicked'
+  properties: {
+    /**
+     * The title of the project template card clicked.
+     */
+    templateTitle: string
+  }
+}
+
+/**
  * User clicked the open source repository card.
  *
  * @group Events
@@ -1913,6 +1965,22 @@ export interface StartProjectButtonClickedEvent {
   properties: {
     /**
      * The source of the button click, e.g. homepage hero, product page header.
+     */
+    buttonLocation: string
+  }
+}
+
+/**
+ * User clicked the "See Documentation" button usually next to the "Start Project" button in various locations described in properties.
+ *
+ * @group Events
+ * @source www
+ */
+export interface SeeDocumentationButtonClickedEvent {
+  action: 'see_documentation_button_clicked'
+  properties: {
+    /**
+     * The source of the button click, e.g. homepage hero, product page header - product name.
      */
     buttonLocation: string
   }
@@ -5627,15 +5695,19 @@ export type TelemetryEvent =
   | DocsSearchV2AskAiAnswerLinkClickedEvent
   | Docs404RecommendationClickedEvent
   | DocsProjectConfigVariablesCopyButtonClickedEvent
+  | HomepageFrameworkQuickstartClickedEvent
   | HomepageProductCardClickedEvent
   | WwwPricingPlanCtaClickedEvent
   | WwwEventPageCtaClickedEvent
   | WwwSubprocessorUpdatesFormCompletedEvent
   | HomepageGithubButtonClickedEvent
   | HomepageDiscordButtonClickedEvent
+  | HomepageCustomerStoryCardClickedEvent
+  | HomepageProjectTemplateCardClickedEvent
   | CustomReportAddSqlBlockClickedEvent
   | OpenSourceRepoCardClickedEvent
   | StartProjectButtonClickedEvent
+  | SeeDocumentationButtonClickedEvent
   | RequestDemoButtonClickedEvent
   | SignInButtonClickedEvent
   | HelpButtonClickedEvent
