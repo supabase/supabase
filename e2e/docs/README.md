@@ -128,6 +128,20 @@ Run this against a deployed site, not the local dev server — see
 [Local docs server](#local-docs-server) for why local runs are unreliable for
 pages linking into reference docs or server-side auth guides.
 
+To test only the guides a deployed site serves, set `DOCS_E2E_DEPLOYED_ONLY=1`
+when you run every page. The suite reads the site's `/docs/sitemap.xml` and
+skips each guide missing from it, such as a guide merged after the last deploy.
+The output lists each skipped guide, and GitHub Actions also shows it as a
+warning:
+
+```bash
+PLAYWRIGHT_BASE_URL=https://supabase.com DOCS_E2E_DEPLOYED_ONLY=1 pnpm e2e:docs:all
+```
+
+The run fails instead when the sitemap can't be read, or when more than a tenth
+of the guides are missing from it. The variable applies only to a run with
+`--all`, so the default `pnpm e2e:docs` scope ignores it.
+
 ## What the suite covers
 
 ### In scope
@@ -147,6 +161,8 @@ pages linking into reference docs or server-side auth guides.
   `utils/resolve-docs-scope.ts`, because their HTML page returns 404
 - Guides that `apps/docs/lib/redirects/static-redirects.json` redirects
   elsewhere, because they have no docs article to test
+- In a run with `--all` and `DOCS_E2E_DEPLOYED_ONLY=1`, guides missing from the
+  deployed site's sitemap
 - Guides with no MDX file, such as the CLI and self-hosting config pages that
   the docs app builds from config files, because the suite only resolves MDX
   guides. This is a known limitation.
@@ -175,9 +191,11 @@ The `@a11y`-tagged test scans each in-scope page with `@axe-core/playwright`. It
 reports WCAG 2.1 A/AA violations in the main article, and fails on the rules in
 `ENFORCED_RULES` in `utils/axe-rules.ts`, which it checks across the whole page.
 The scans are slow, so Docs E2E runs skip them. Instead, the Docs Accessibility
-Scan workflow (`.github/workflows/docs-a11y-scan.yml`) scans every MDX guide on
-production daily at 05:17 UTC. To start it by hand, run
-`gh workflow run docs-a11y-scan.yml`.
+Scan workflow (`.github/workflows/docs-a11y-scan.yml`) scans every MDX guide
+that production serves, daily at 05:17 UTC. The scan skips each guide merged
+after the last production deploy, as
+[Run every in-scope page](#run-every-in-scope-page) describes. To start the scan
+by hand, run `gh workflow run docs-a11y-scan.yml`.
 
 When the daily scan finds a new failure or a fix, it posts to the docs alerts
 channel in Slack. See [Failure alerts](#failure-alerts).
@@ -257,6 +275,7 @@ failure.
 | A failure is fixed                                                           | Posts the fix                                                                                           |
 | The list doesn't change                                                      | Posts nothing                                                                                           |
 | A page or test times out, a page doesn't render, or a job or step is skipped | Keeps its earlier result                                                                                |
+| A guide isn't in production's sitemap, so the scan skips it                  | Keeps its earlier result                                                                                |
 | A page returns an error status, such as 404                                  | Counts a failure for that status in place of any earlier one, and keeps the page's earlier scan results |
 | No smoke test passes and some time out                                       | Counts one failure for the run                                                                          |
 | A run fails before it reports results                                        | Posts that the run failed, and keeps the list as it was                                                 |

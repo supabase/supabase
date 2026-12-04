@@ -88,7 +88,7 @@ export interface SignInSubmittedEvent {
 }
 
 /**
- * User copied the database connection string.
+ * User copied a connection string, code snippet or setup command from the Connect UI.
  *
  * @group Events
  * @source studio
@@ -97,7 +97,7 @@ export interface ConnectionStringCopiedEvent {
   action: 'connection_string_copied'
   properties: {
     /**
-     * Method selected by user, e.g. URI, PSQL, SQLAlchemy, MCP URL, Framework snippet, Command Line, JSON, etc.
+     * Method selected by user, e.g. URI, PSQL, SQLAlchemy, MCP URL, Framework snippet, Command Line, Install command, JSON, etc.
      * Required for Connection String, App Frameworks, and Mobile Frameworks tabs
      */
     connectionType?: string
@@ -4473,6 +4473,7 @@ export type AiAssistantSource =
   | 'advisor_signal_detail'
   | 'database_connections'
   | 'edge_function_errors'
+  | 'connect_sheet'
 
 /**
  * User copied an AI prompt to clipboard instead of using the built-in assistant.
