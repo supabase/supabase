@@ -165,6 +165,7 @@ functions:
         supabase.auth.handle(url)
         return true
       }
+      ```
 
       #### UIKit app lifecycle with scenes
 
@@ -677,12 +678,12 @@ functions:
             // You can extract the user's email domain and use it to trigger the
             // authentication flow with the correct identity provider.
 
-            let url = try await await supabase.auth.signInWithSSO{
+            let response = try await supabase.auth.signInWithSSO(
               domain: "company.com"
-            }
+            )
 
             // Open the URL using your preferred method to complete sign-in process.
-            UIApplication.shared.open(url)
+            UIApplication.shared.open(response.url)
           ```
       - id: sign-in-with-provider-uuid
         name: Sign in with provider UUID
@@ -692,12 +693,12 @@ functions:
             // Useful when you need to map a user's sign in request according
             // to different rules that can't use email domains.
 
-            let url = try await supabase.auth.signInWithSSO{
+            let response = try await supabase.auth.signInWithSSO(
               providerId: "21648a9d-8d5a-4555-a9d1-d6375dc14e92"
-            }
+            )
 
             // Open the URL using your preferred method to complete sign-in process.
-            UIApplication.shared.open(url)
+            UIApplication.shared.open(response.url)
           ```
   - id: sign-in-with-web3
     title: 'signInWithWeb3()'
@@ -4708,7 +4709,7 @@ functions:
         code: |
           ```swift
           var response = Data()
-          for try await data try await supabase.functions._invokeWithStreamedResponse("hello") {
+          for try await data in supabase.functions._invokeWithStreamedResponse("hello") {
             response.append(data)
           }
           ```
@@ -4970,6 +4971,7 @@ functions:
 
           // Send your own state
           try await channel.track(PresenceState(username: "John"))
+          ```
 
       - id: listen-to-presence-updates-callback
         name: Listen to presence updates using callback
