@@ -105,6 +105,16 @@ minimumReleaseAgeExclude:
   - react-use
   - '@astrojs/markdown-satteri@0.3.8'
   - astro@7.2.6
+  - '@storybook/addon-a11y@10.6.3 || 11.0.1 || 11.0.2'
+  - '@storybook/addon-docs@10.6.3 || 11.0.1 || 11.0.2'
+  - '@storybook/addon-themes@10.6.3 || 11.0.1 || 11.0.2'
+  - '@storybook/addon-vitest@10.6.3 || 11.0.1 || 11.0.2'
+  - '@storybook/builder-vite@10.6.3 || 11.0.1 || 11.0.2'
+  - '@storybook/react-dom-shim@10.6.3'
+  - '@storybook/react-vite@10.6.3 || 11.0.1 || 11.0.2'
+  - '@storybook/react@10.6.3 || 11.0.1 || 11.0.2'
+  - eslint-plugin-storybook@10.6.3 || 11.0.1
+  - storybook@10.6.3 || 11.0.1 || 11.0.2
 
 overrides:
   'monaco-editor': 'catalog:'
