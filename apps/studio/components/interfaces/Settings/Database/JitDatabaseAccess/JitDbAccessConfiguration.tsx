@@ -9,8 +9,10 @@ import { Admonition } from 'ui-patterns/Admonition'
 
 import type { JitUserRule, SheetMode } from './JitDbAccess.types'
 import {
+  getAdminUnavailableNote,
   getAssignableJitRoleOptions,
   getJitMemberOptions,
+  isJitDbAccessSetToEnabled,
   mapJitMembersToUserRules,
 } from './JitDbAccess.utils'
 import { JitDbAccessApps } from './JitDbAccessApps'
@@ -147,10 +149,7 @@ export const JitDbAccessConfiguration = () => {
   const disableRuleActions = isMutating || isLoadingDatabaseRoles || isLoadingOrganizationMembers
   const isRulesLoading = isLoadingJitMembers || isLoadingProjectMembers
 
-  const initialIsEnabled =
-    jitDbAccessConfiguration?.state === 'enabled'
-      ? jitDbAccessConfiguration?.appliedSuccessfully
-      : false
+  const initialIsEnabled = isJitDbAccessSetToEnabled(jitDbAccessConfiguration)
   const isJitDbAccessUnavailable = jitDbAccessConfiguration?.state === 'unavailable'
   const unavailableReason = isJitDbAccessUnavailable
     ? jitDbAccessConfiguration.unavailableReason
@@ -291,27 +290,7 @@ export const JitDbAccessConfiguration = () => {
     jitDbAccessConfiguration?.state !== 'unavailable' &&
     !jitDbAccessConfiguration.appliedSuccessfully
 
-  const getUnavailableNotice = () => {
-    if (unavailableReason === 'postgres_upgrade_required') {
-      return {
-        title: 'Postgres upgrade required',
-        description: 'Upgrade to Postgres 17 or later to use token access.',
-      }
-    }
-    if (unavailableReason === 'ssl_enforcement_required') {
-      return {
-        title: 'SSL enforcement required',
-        description:
-          'Token access requires SSL enforcement so that database connections are encrypted.',
-      }
-    }
-    return {
-      title: 'Database token access unavailable',
-      description:
-        'This feature is currently unavailable for this project. Contact support if you need help enabling it.',
-    }
-  }
-  const unavailableNotice = getUnavailableNotice()
+  const unavailableNotice = getAdminUnavailableNote(unavailableReason)
 
   useEffect(() => {
     if (!isLoadingConfiguration && jitDbAccessConfiguration) {
@@ -428,6 +407,7 @@ export const JitDbAccessConfiguration = () => {
               title={unavailableNotice.title}
               description={unavailableNotice.description}
               className="mb-0 rounded-none border-0"
+              childProps={{ description: { className: 'text-balance' } }}
               actions={
                 unavailableReason === 'postgres_upgrade_required' && ref ? (
                   <Button asChild>

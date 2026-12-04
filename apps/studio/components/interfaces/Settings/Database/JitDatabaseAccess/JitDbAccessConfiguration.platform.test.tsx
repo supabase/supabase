@@ -433,3 +433,31 @@ describe('Temporary access confirmations', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   })
 })
+
+describe('Token access change not applied', () => {
+  const NOT_APPLIED_TITLE = 'Database token access update didn’t apply'
+
+  test('shows the saved setting and a warning when enabling did not apply', async () => {
+    mockAccess({ state: 'disabled', appliedSuccessfully: false })
+    const toggle = await renderConfiguration()
+
+    expect(await screen.findByText(NOT_APPLIED_TITLE)).toBeInTheDocument()
+    expect(toggle).toBeChecked()
+  })
+
+  test('shows the saved setting and a warning when disabling did not apply', async () => {
+    mockAccess({ state: 'enabled', appliedSuccessfully: false })
+    const toggle = await renderConfiguration()
+
+    expect(await screen.findByText(NOT_APPLIED_TITLE)).toBeInTheDocument()
+    expect(toggle).not.toBeChecked()
+  })
+
+  test('does not warn an admin when the last change was applied', async () => {
+    mockAccess({ state: 'enabled', appliedSuccessfully: true })
+    const toggle = await renderConfiguration()
+
+    await waitFor(() => expect(toggle).toBeChecked())
+    expect(screen.queryByText(NOT_APPLIED_TITLE)).not.toBeInTheDocument()
+  })
+})

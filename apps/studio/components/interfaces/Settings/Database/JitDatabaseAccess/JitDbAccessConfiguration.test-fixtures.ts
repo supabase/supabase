@@ -13,11 +13,13 @@ type Members = components['schemas']['ProjectMembersResponse_Output']
 
 export function mockAccess({
   state = 'enabled',
+  appliedSuccessfully = true,
   memberCount = 1,
   roleExpiresAt,
   dbHost = '',
 }: {
   state?: 'enabled' | 'disabled'
+  appliedSuccessfully?: boolean
   memberCount?: number
   roleExpiresAt?: number
   dbHost?: string
@@ -47,8 +49,7 @@ export function mockAccess({
   addAPIMock({
     method: 'get',
     path: '/v1/projects/:ref/jit-access',
-    response: () =>
-      HttpResponse.json<Configuration>({ state: currentState, appliedSuccessfully: true }),
+    response: () => HttpResponse.json<Configuration>({ state: currentState, appliedSuccessfully }),
   })
   addAPIMock({
     method: 'put',

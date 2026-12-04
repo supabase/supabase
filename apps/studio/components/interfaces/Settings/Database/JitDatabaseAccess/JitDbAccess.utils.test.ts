@@ -5,9 +5,11 @@ import type { JitUserRuleDraft } from './JitDbAccess.types'
 import {
   computeStatusFromGrants,
   createEmptyGrant,
+  getAdminUnavailableNote,
   getAssignableJitRoleOptions,
   getInvalidIpRangeRows,
   getJitMemberOptions,
+  isJitDbAccessSetToEnabled,
   serializeDraftRolesForGrantMutation,
 } from './JitDbAccess.utils'
 import type { PgRole } from '@/data/database-roles/database-roles-query'
@@ -192,5 +194,36 @@ describe('getAssignableJitRoleOptions', () => {
     ])
 
     expect(options.map((option) => option.id)).toEqual(['reporting'])
+  })
+})
+
+describe('getAdminUnavailableNote', () => {
+  it.each([
+    ['ssl_enforcement_required', 'SSL enforcement required'],
+    ['postgres_upgrade_required', 'Postgres upgrade required'],
+    ['platform_unsupported', 'Token access not supported'],
+    ['temporarily_unavailable', 'Token access temporarily unavailable'],
+    [undefined, 'Database token access unavailable'],
+  ])('titles %s', (reason, expected) => {
+    expect(getAdminUnavailableNote(reason).title).toBe(expected)
+  })
+
+  it('tells admins to contact support when the check keeps failing', () => {
+    expect(getAdminUnavailableNote('temporarily_unavailable').description).toBe(
+      'Unable to check token access for this project. Contact support if this persists.'
+    )
+  })
+})
+
+describe('isJitDbAccessSetToEnabled', () => {
+  it.each([
+    [{ state: 'enabled', appliedSuccessfully: true }, true],
+    [{ state: 'disabled', appliedSuccessfully: true }, false],
+    [{ state: 'disabled', appliedSuccessfully: false }, true],
+    [{ state: 'enabled', appliedSuccessfully: false }, false],
+    [{ state: 'unavailable' }, false],
+    [undefined, false],
+  ])('%j -> %s', (config, expected) => {
+    expect(isJitDbAccessSetToEnabled(config)).toBe(expected)
   })
 })
