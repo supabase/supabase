@@ -2,6 +2,7 @@ import { AiIconAnimation, cn, KeyboardShortcut } from 'ui'
 
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { usePressAction } from '@/hooks/ui/usePressAction'
 import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useIsShortcutEnabled } from '@/state/shortcuts/useIsShortcutEnabled'
@@ -13,6 +14,10 @@ export const AssistantButton = () => {
   const track = useTrack()
 
   const isOpen = activeSidebar?.id === SIDEBAR_KEYS.AI_ASSISTANT
+  const pressHandlers = usePressAction(() => {
+    track('header_assistant_button_clicked')
+    toggleSidebar(SIDEBAR_KEYS.AI_ASSISTANT)
+  })
 
   return (
     <ButtonTooltip
@@ -23,10 +28,7 @@ export const AssistantButton = () => {
         'rounded-full w-[32px] h-[32px] flex items-center justify-center p-0',
         isOpen && 'bg-foreground text-background'
       )}
-      onClick={() => {
-        track('header_assistant_button_clicked')
-        toggleSidebar(SIDEBAR_KEYS.AI_ASSISTANT)
-      }}
+      {...pressHandlers}
       tooltip={{
         content: {
           className: 'p-1 pl-2.5',

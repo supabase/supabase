@@ -27,6 +27,7 @@ import { AIAssistantChatSelector } from './AIAssistantChatSelector'
 import { AIAssistantMetadataWarning } from './AIAssistantMetadataWarning'
 import { useIsExplorerEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { useCreateChat } from '@/components/interfaces/Explorer/hooks'
+import { usePressAction } from '@/hooks/ui/usePressAction'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { SHORTCUT_DEFINITIONS, SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -55,6 +56,7 @@ export const AIAssistantHeader = ({
   const snap = useAiAssistantStateSnapshot()
   const { isMaximised, toggleMaximise } = useSidebarManagerSnapshot()
   const isExplorerEnabled = useIsExplorerEnabled()
+  const closePressHandlers = usePressAction(onCloseAssistant)
 
   const [value, setValue] = useState(snap.activeChat?.name)
   const [isEditingName, setIsEditingName] = useState(false)
@@ -229,7 +231,7 @@ export const AIAssistantHeader = ({
                 aria-label="Close Assistant"
                 variant="text"
                 className="w-7 h-7"
-                onClick={onCloseAssistant}
+                {...closePressHandlers}
                 icon={<XIcon strokeWidth={1.5} />}
               />
             </ShortcutTooltip>
