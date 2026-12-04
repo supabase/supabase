@@ -38,7 +38,6 @@ export const ViewPartitionsButton = ({ id, name, onViewPartitions }: ViewPartiti
       <ButtonTooltip
         variant="text"
         className="h-6 w-6 shrink-0 px-0 text-foreground-lighter"
-        aria-label={`View partitions of ${name}`}
         icon={<LayersIcon />}
         tooltip={{ content: { side: 'bottom', text: 'View partitions' } }}
         onClick={() => onViewPartitions(id)}
@@ -53,7 +52,6 @@ export const ViewPartitionsButton = ({ id, name, onViewPartitions }: ViewPartiti
     <ButtonTooltip
       variant="text"
       className="h-6 shrink-0 py-0 px-1 space-x-1 text-foreground-lighter"
-      aria-label={`${label} of ${name}`}
       iconRight={<LayersIcon />}
       tooltip={{ content: { side: 'bottom', text: label } }}
       onClick={() => onViewPartitions(id)}
