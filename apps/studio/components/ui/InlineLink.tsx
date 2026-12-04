@@ -2,6 +2,8 @@ import { type MouseEvent, type PropsWithChildren } from 'react'
 import { cn } from 'ui'
 
 import { DynamicLink } from '@/components/ui/DynamicLink'
+import { getDocsPath } from '@/lib/telemetry/docs-path'
+import { useTrack } from '@/lib/telemetry/track'
 
 interface InlineLinkProps {
   href: string
@@ -22,8 +24,15 @@ export const InlineLink = ({
   title,
   ...props
 }: PropsWithChildren<InlineLinkProps>) => {
+  const track = useTrack()
   const className = cn(InlineLinkClassName, _className)
   if (href.startsWith('http')) {
+    const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
+      const docsPath = getDocsPath(href)
+      if (docsPath) track('studio_docs_link_clicked', { docsPath })
+      props.onClick?.(e)
+    }
+
     return (
       <a
         title={title}
@@ -32,6 +41,7 @@ export const InlineLink = ({
         target="_blank"
         rel="noreferrer noopener"
         {...props}
+        onClick={handleClick}
       >
         {children}
       </a>
