@@ -71,7 +71,7 @@ jobs:
       # playback), and on macOS it is a no-op.
       - name: Install Playwright Dependencies
         run: pnpm exec playwright install chromium ${{ runner.os == 'Linux' && '--with-deps' || '' }}
-        working-directory: ./apps/storybook
+        working-directory: apps/storybook
 
       - name: Run Tests
         if: steps.filter.outputs.relevant == 'true'
@@ -79,4 +79,4 @@ jobs:
           # Default is 2 GB, increase to have less frequent OOM errors
           NODE_OPTIONS: "--max_old_space_size=3072"
         run: pnpm run test --passWithNoTests ${{ (steps.filter.outputs.ui == 'true' && 'packages/ui/ ') || '' }} ${{ (steps.filter.outputs.ui-patterns == 'true' && 'packages/ui-patterns/ ') || '' }} ${{ (steps.filter.outputs.studio == 'true' && 'apps/studio/ ') || '' }};
-        working-directory: ./apps/storybook
+        working-directory: apps/storybook
