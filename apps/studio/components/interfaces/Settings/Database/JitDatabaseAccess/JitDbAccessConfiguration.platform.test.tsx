@@ -450,6 +450,8 @@ describe('Temporary access confirmations', () => {
   })
 })
 
+const NOT_APPLIED_TITLE = 'Database token access update didn’t apply'
+
 describe('Member access status', () => {
   const ACCESS_TITLE = 'You can connect to this database using access tokens'
   const NO_ACCESS_TITLE = 'You don’t have database token access'
@@ -503,6 +505,19 @@ describe('Member access status', () => {
         'Token access is off. Contact your project’s owner or administrator to turn it on.'
       )
     ).toBeInTheDocument()
+  })
+
+  test('does not show the not-applied warning to a member', async () => {
+    mockAccess({ state: 'disabled', appliedSuccessfully: false })
+    mockMemberPermissions()
+    renderConfigurationBare()
+
+    expect(
+      await screen.findByText(
+        'Token access is off. Contact your project’s owner or administrator to turn it on.'
+      )
+    ).toBeInTheDocument()
+    expect(screen.queryByText(NOT_APPLIED_TITLE)).not.toBeInTheDocument()
   })
 
   test('tells a member that token access is unavailable, without admin actions', async () => {
@@ -604,5 +619,21 @@ describe('Admin token access toggle', () => {
     const toggle = screen.getByRole('switch', { name: 'Token access' })
     await waitFor(() => expect(toggle).toHaveAttribute('aria-busy', 'false'))
     expect(toggle).toBeDisabled()
+  })
+
+  test('warns an admin when the last change was not applied', async () => {
+    mockAccess({ state: 'disabled', appliedSuccessfully: false })
+    const toggle = await renderConfiguration()
+
+    expect(await screen.findByText(NOT_APPLIED_TITLE)).toBeInTheDocument()
+    expect(toggle).not.toBeChecked()
+  })
+
+  test('does not warn an admin when the last change was applied', async () => {
+    mockAccess({ state: 'enabled', appliedSuccessfully: true })
+    const toggle = await renderConfiguration()
+
+    await waitFor(() => expect(toggle).toBeChecked())
+    expect(screen.queryByText(NOT_APPLIED_TITLE)).not.toBeInTheDocument()
   })
 })
