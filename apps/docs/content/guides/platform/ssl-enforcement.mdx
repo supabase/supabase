@@ -17,7 +17,7 @@ Enforcing SSL immediately closes existing connections that don't use SSL. Client
 
 </Admonition>
 
-Because [database token access](/docs/guides/platform/database-token-access) requires SSL enforcement, turn token access off before you turn off SSL enforcement. Turning off token access rejects new token connections and closes every connection through the shared pooler. Move token clients to the role's password before you turn it off.
+Because [database token access](/docs/guides/platform/database-token-access) requires SSL enforcement, turn token access off before you turn off SSL enforcement. Turning off token access rejects new token connections and closes every connection through the shared pooler. Move token clients to the role's password before you turn it off. Clients on the shared pooler, password clients included, need to reconnect afterwards.
 
 ## Manage SSL enforcement via the dashboard
 

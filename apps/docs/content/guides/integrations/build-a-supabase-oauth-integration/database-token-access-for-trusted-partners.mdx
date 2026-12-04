@@ -167,7 +167,7 @@ In the shared pooler's transaction mode, a `set` lasts only until the transactio
 
 The access token expires after 24 hours. Because Supabase checks it only when a connection opens, an open connection keeps working after the token expires whereas each new connection needs the current token.
 
-Refresh the token before it expires. Each refresh returns a new refresh token and invalidates the old one. Run one refresh at a time for each customer.
+Refresh the token before it expires. Each refresh returns a new refresh token and invalidates the old one right away. Run one refresh at a time for each customer and give each refresh request enough time to finish. If a refresh succeeds but you lose the response, the old refresh token no longer works and the customer must authorize your integration again.
 
 When a connection fails:
 
