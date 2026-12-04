@@ -22,8 +22,6 @@ export const JitDbAccessInfo = () => {
     FGA_PERMISSIONS.PROJECT.DATABASE_JIT_WRITE
   )
 
-  if (!jitDbAccess) return null
-
   if (isError) {
     return (
       <AlertError
@@ -32,7 +30,11 @@ export const JitDbAccessInfo = () => {
         error={error}
       />
     )
-  } else if (jitDbAccess.user_id === undefined) {
+  }
+
+  if (!jitDbAccess) return null
+
+  if (jitDbAccess.user_id === undefined) {
     if (!canManageJitDbAccess) return <NoAccess />
     else return null
   } else if (jitDbAccess.user_roles.length === 1) {

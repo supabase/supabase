@@ -22,3 +22,13 @@ export function allPermissionsFor(organizationSlugs: readonly string[]): Permiss
 
 /** No organization memberships, so every permission check is denied. */
 export const NO_PERMISSIONS: PermissionsV2Response = { organizations: [] }
+
+/** A member of the organization with exactly the given permissions (no implied extras). */
+export function orgPermissionsFor(
+  organizationSlug: string,
+  permissions: FgaPermissions[]
+): PermissionsV2Response {
+  return {
+    organizations: [{ slug: organizationSlug, role: 'developer', permissions, projects: [] }],
+  }
+}
