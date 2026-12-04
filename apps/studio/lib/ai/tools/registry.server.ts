@@ -25,6 +25,7 @@ import { createTool as createRenameChat } from './rename-chat.server'
 import { createTool as createResolveSupportConversation } from './resolve-support-conversation.server'
 import { createTool as createRunNotebook } from './run-notebook.server'
 import type { ToolContext, ToolFactory } from './types'
+import { createActTool, createQueryTool, createSnapshotTool } from './ui-agent.server'
 import { createTool as createUpdateNotebook } from './update-notebook.server'
 import { createTool as createUpdateOptInLevel } from './update-opt-in-level.server'
 
@@ -51,6 +52,9 @@ export const TOOL_FACTORIES = {
   rename_chat: createRenameChat,
   resolve_support_conversation: createResolveSupportConversation,
   run_notebook: createRunNotebook,
+  ui_act: createActTool,
+  ui_query: createQueryTool,
+  ui_snapshot: createSnapshotTool,
   update_notebook: createUpdateNotebook,
   update_opt_in_level: createUpdateOptInLevel,
 } as const satisfies { [K in ContractToolName]: ToolFactory<(typeof TOOL_CONTRACTS)[K]> }

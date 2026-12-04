@@ -6,6 +6,7 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { CreateProjectForm } from './ProjectCreation.schema'
 import Panel from '@/components/ui/Panel'
 import { PasswordStrengthBar } from '@/components/ui/PasswordStrengthBar'
+import { AgentButtonField } from '@/components/ui/UiAgent/UiAgentParts'
 import { passwordStrength } from '@/lib/password-strength'
 import { generateStrongPassword } from '@/lib/project'
 
@@ -53,12 +54,14 @@ export const DatabasePasswordInput = ({ form }: DatabasePasswordInputProps) => {
               label="Database password"
               layout="horizontal"
               description={
-                <PasswordStrengthBar
-                  passwordStrengthScore={form.getValues('dbPassStrength')}
-                  password={field.value}
-                  passwordStrengthMessage={form.getValues('dbPassStrengthMessage')}
-                  generateStrongPassword={generatePassword}
-                />
+                <AgentButtonField label="Generate a password">
+                  <PasswordStrengthBar
+                    passwordStrengthScore={form.getValues('dbPassStrength')}
+                    password={field.value}
+                    passwordStrengthMessage={form.getValues('dbPassStrengthMessage')}
+                    generateStrongPassword={generatePassword}
+                  />
+                </AgentButtonField>
               }
             >
               <FormControl>

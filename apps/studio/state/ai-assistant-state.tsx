@@ -1,5 +1,5 @@
 import { Chat, type UIMessage as MessageType } from '@ai-sdk/react'
-import { DefaultChatTransport, lastAssistantMessageIsCompleteWithApprovalResponses } from 'ai'
+import { DefaultChatTransport } from 'ai'
 import { LOCAL_STORAGE_KEYS, safeLocalStorage } from 'common'
 import { DBSchema, IDBPDatabase, openDB } from 'idb'
 import { debounce } from 'lodash'
@@ -29,6 +29,13 @@ import {
 import type { contract as renameChatContract } from '@/lib/ai/tools/rename-chat'
 import type { ToolContractInput } from '@/lib/ai/tools/types'
 import { BASE_PATH, IS_PLATFORM } from '@/lib/constants'
+import { getErrorMessage } from '@/lib/get-error-message'
+import { isUiAgentDemoEnabled } from '@/lib/ui-agent/ui-agent-demo'
+import {
+  isUiAgentToolName,
+  runUiAgentTool,
+  shouldSendAutomatically,
+} from '@/lib/ui-agent/ui-agent-tool-calls'
 
 type SuggestionsType = {
   title: string
@@ -297,10 +304,10 @@ function createChatInstance(
   // can switch projects while the request is still in flight.
   let requestProjectRef: string | undefined
 
-  return new Chat<MessageType>({
+  const assistantChat: Chat<MessageType> = new Chat<MessageType>({
     id: options.id,
     messages: options.initialMessages.map((message) => sanitizeForCloning(message)),
-    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
+    sendAutomaticallyWhen: shouldSendAutomatically,
     transport: new DefaultChatTransport({
       api: `${BASE_PATH}/api/ai/sql/generate-v4`,
       fetch: async (url, init) => {
@@ -330,6 +337,7 @@ function createChatInstance(
             chatId: options.id,
             chatName: chat?.name,
             supportMode: chat?.supportMetadata?.isSupportChat ?? false,
+            uiAgent: isUiAgentDemoEnabled(),
             orgSlug: state.context.orgSlug,
             context: state.context,
             model: state.model,
@@ -341,6 +349,22 @@ function createChatInstance(
     }),
     async onToolCall({ toolCall }) {
       if (toolCall.dynamic) {
+        return
+      }
+
+      const { toolName, toolCallId, input } = toolCall
+      if (isUiAgentToolName(toolName)) {
+        // Not awaited: a step can wait for the person to approve it on the page.
+        void runUiAgentTool(toolName, input).then(
+          (output) => assistantChat.addToolOutput({ tool: toolName, toolCallId, output }),
+          (error: unknown) =>
+            assistantChat.addToolOutput({
+              tool: toolName,
+              toolCallId,
+              state: 'output-error',
+              errorText: getErrorMessage(error, 'The page tool failed'),
+            })
+        )
         return
       }
 
@@ -402,6 +426,8 @@ function createChatInstance(
       }
     },
   })
+
+  return assistantChat
 }
 
 export const createAiAssistantState = (): AiAssistantState => {
@@ -755,7 +781,9 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
 
     async function loadAndInitializeState() {
       if (!project?.ref || typeof window === 'undefined') {
-        if (project?.ref === undefined) {
+        // The UI agent demo keeps the last project's chat open on pages without a project, like
+        // New project, so the Assistant can carry on there.
+        if (project?.ref === undefined && !isUiAgentDemoEnabled()) {
           state.resetAiAssistantPanel()
         }
         return // Don't load if no projectRef or not in browser

@@ -13,8 +13,10 @@ import {
   consumeAssistantHandoff,
 } from '@/components/interfaces/Support/SupportAssistant.utils'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
+import { UiAgentOverlay } from '@/components/ui/UiAgent/UiAgentOverlay'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import type { SearchRecord } from '@/lib/router-search-params'
+import { useIsUiAgentDemoEnabled } from '@/lib/ui-agent/ui-agent-demo'
 import { useAiAssistantState, useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import type { SqlSnippet } from '@/state/ai-assistant-state'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
@@ -43,6 +45,7 @@ export const AIAssistant = ({ className }: AIAssistantProps) => {
   })
   const { id: entityId, source: sourceParam, ref: routeRef } = useParams()
   const snap = useAiAssistantStateSnapshot()
+  const isUiAgentDemoEnabled = useIsUiAgentDemoEnabled()
   const state = useAiAssistantState()
   const { snippets } = useSqlEditorV2StateSnapshot()
   const { activeSidebar, closeSidebar } = useSidebarManagerSnapshot()
@@ -156,34 +159,37 @@ export const AIAssistant = ({ className }: AIAssistantProps) => {
   if (!snap.activeChatId) return null
 
   return (
-    <AssistantChat
-      chatId={snap.activeChatId}
-      className={className}
-      shortcutsEnabled={shortcutsEnabled}
-      onNewChat={handleNewChat}
-      onSelectChat={(chatId) => state.selectChat(chatId)}
-      onBranchChat={(messageId) => state.branchChat(messageId)}
-      composerContext={{
-        initialInput: snap.initialInput,
-        sqlSnippets: snap.sqlSnippets as SqlSnippet[] | undefined,
-        suggestions: snap.suggestions
-          ? {
-              title: snap.suggestions.title,
-              prompts: snap.suggestions.prompts?.map((prompt) => ({ ...prompt })),
-            }
-          : undefined,
-        onSetSqlSnippets: state.setSqlSnippets,
-        onClearSqlSnippets: state.clearSqlSnippets,
-      }}
-      renderHeader={(props) => (
-        <AIAssistantHeader
-          {...props}
-          shortcutsEnabled={shortcutsEnabled}
-          onNewChat={handleNewChat}
-          onCloseAssistant={() => closeSidebar(SIDEBAR_KEYS.AI_ASSISTANT)}
-        />
-      )}
-    />
+    <>
+      {isUiAgentDemoEnabled && <UiAgentOverlay />}
+      <AssistantChat
+        chatId={snap.activeChatId}
+        className={className}
+        shortcutsEnabled={shortcutsEnabled}
+        onNewChat={handleNewChat}
+        onSelectChat={(chatId) => state.selectChat(chatId)}
+        onBranchChat={(messageId) => state.branchChat(messageId)}
+        composerContext={{
+          initialInput: snap.initialInput,
+          sqlSnippets: snap.sqlSnippets as SqlSnippet[] | undefined,
+          suggestions: snap.suggestions
+            ? {
+                title: snap.suggestions.title,
+                prompts: snap.suggestions.prompts?.map((prompt) => ({ ...prompt })),
+              }
+            : undefined,
+          onSetSqlSnippets: state.setSqlSnippets,
+          onClearSqlSnippets: state.clearSqlSnippets,
+        }}
+        renderHeader={(props) => (
+          <AIAssistantHeader
+            {...props}
+            shortcutsEnabled={shortcutsEnabled}
+            onNewChat={handleNewChat}
+            onCloseAssistant={() => closeSidebar(SIDEBAR_KEYS.AI_ASSISTANT)}
+          />
+        )}
+      />
+    </>
   )
 }
 

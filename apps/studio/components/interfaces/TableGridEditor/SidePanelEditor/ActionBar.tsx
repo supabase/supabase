@@ -15,6 +15,8 @@ interface ActionBarProps {
   closePanel: () => void
   formId?: string
   visible?: boolean
+  /** What applying does, for an agent to ask the person about before it applies. */
+  agentConfirm?: string
 }
 
 export const ActionBar = ({
@@ -28,6 +30,7 @@ export const ActionBar = ({
   closePanel = noop,
   formId,
   visible = true,
+  agentConfirm,
 }: PropsWithChildren<ActionBarProps>) => {
   const [isRunning, setIsRunning] = useState(false)
 
@@ -65,6 +68,7 @@ export const ActionBar = ({
         {applyFunction !== undefined ? (
           // Old solution, necessary when loading is handled by this component itself
           <Button
+            data-agent-confirm={agentConfirm}
             onClick={onSelectApply}
             disabled={disableApply || isRunning || loading}
             loading={isRunning || loading}
@@ -83,6 +87,7 @@ export const ActionBar = ({
             disabled={loading || disableApply}
             loading={loading}
             data-testid="action-bar-save-row"
+            data-agent-confirm={agentConfirm}
             type="submit"
             form={formId}
             iconRight={

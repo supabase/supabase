@@ -241,6 +241,7 @@ export const RowEditor = ({
           formId={formId}
           backButtonLabel="Cancel"
           applyButtonLabel={applyChangesLabel}
+          agentConfirm="save these changes to the row"
           closePanel={closePanel}
           hideApply={!editable}
           disableApply={copiedLargeValues.isLoading}

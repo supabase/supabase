@@ -48,6 +48,7 @@ const requestBodySchema = z.object({
   chatId: z.string().optional(),
   chatName: z.string().optional(),
   supportMode: z.boolean().optional(),
+  uiAgent: z.boolean().optional(),
   orgSlug: z.string().optional(),
   model: z.string().optional(),
 })
@@ -82,6 +83,7 @@ async function handlePost({ request, claims }: ApiHandlerContext) {
     chatName,
     model: rawRequestedModel,
     supportMode,
+    uiAgent,
   } = data
 
   const requestedModel: AssistantModelId | undefined =
@@ -174,6 +176,7 @@ async function handlePost({ request, claims }: ApiHandlerContext) {
       baseUrl: getBasePathURL(),
       supportMode,
       isExplorerEnabled: explorerEnabled,
+      isUiAgentEnabled: uiAgent,
       signal,
     })
 

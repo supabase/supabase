@@ -35,6 +35,11 @@ import type {
   ToolEnvironment,
   ToolRequirement,
 } from './types'
+import {
+  actContract as uiAct,
+  queryContract as uiQuery,
+  snapshotContract as uiSnapshot,
+} from './ui-agent'
 import { contract as updateNotebook } from './update-notebook'
 import { contract as updateOptInLevel } from './update-opt-in-level'
 import type { AiOptInLevel } from '@/hooks/misc/useOrgOptedIntoAi'
@@ -62,6 +67,9 @@ export const TOOL_CONTRACTS = {
   rename_chat: renameChat,
   resolve_support_conversation: resolveSupportConversation,
   run_notebook: runNotebook,
+  ui_act: uiAct,
+  ui_query: uiQuery,
+  ui_snapshot: uiSnapshot,
   update_notebook: updateNotebook,
   update_opt_in_level: updateOptInLevel,
 } as const satisfies Record<string, ToolContract>

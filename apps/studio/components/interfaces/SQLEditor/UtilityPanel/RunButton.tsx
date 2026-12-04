@@ -33,6 +33,8 @@ export const SqlRunButton = ({
       variant="primary"
       size="tiny"
       data-testid="sql-run-button"
+      // An agent has to ask the person before it runs SQL.
+      data-agent-confirm="run the SQL in the editor against your database"
       iconRight={
         isExecuting ? (
           <Loader2Icon className="animate-spin" size={10} strokeWidth={1.5} />

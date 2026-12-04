@@ -1400,6 +1400,12 @@ importers:
       '@types/d3-geo':
         specifier: ^3.1.0
         version: 3.1.0
+      '@ui-sdk/core':
+        specifier: 'catalog:'
+        version: 0.1.0-beta.23
+      '@ui-sdk/react':
+        specifier: 'catalog:'
+        version: 0.1.0-beta.23(@types/react@19.2.14)(@ui-sdk/core@0.1.0-beta.23)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       '@uidotdev/usehooks':
         specifier: ^2.4.1
         version: 2.4.1(react-dom@19.2.6(react@19.2.6))(react@19.2.6)

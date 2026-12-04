@@ -24,8 +24,9 @@ export type ToolEnvironment = 'platform' | 'self-hosted'
  * - `explorer`: the Explorer feature flag is on for the user, which gates notebooks.
  * - `supportMode`: the chat is a support conversation.
  * - `baseUrl`: the request has the public dashboard URL, for tools that call Studio's own API routes.
+ * - `uiAgent`: the browser turned on the UI agent demo, so it can run the page tools.
  */
-export type ToolRequirement = 'explorer' | 'supportMode' | 'baseUrl'
+export type ToolRequirement = 'explorer' | 'supportMode' | 'baseUrl' | 'uiAgent'
 
 /** Where a tool is offered. A request gets the tool only in a listed environment, with every requirement met. */
 export type ToolAvailability = {

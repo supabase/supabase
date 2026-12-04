@@ -8,6 +8,7 @@ import {
 } from 'ai'
 import isEqual from 'lodash/isEqual'
 
+import { describeUiAct, describeUiQuery } from './Message.Parts.pageSteps.utils'
 import { KNOWLEDGE_TOPIC_LABELS, type KnowledgeName } from '@/lib/ai/tools/knowledge-topics'
 
 type MessagePart = UIMessage['parts'][number]
@@ -95,6 +96,13 @@ const TOOL_LABELS: Record<string, ToolLabels> = {
   list_databases: { running: 'Listing databases', done: 'Listed databases' },
   list_notebooks: { running: 'Listing notebooks', done: 'Listed notebooks' },
   get_notebook: { running: 'Reading notebook', done: 'Read notebook' },
+  ui_snapshot: { running: 'Reading the page', done: 'Read the page' },
+  ui_query: {
+    running: 'Looking for controls',
+    done: 'Looked for controls',
+    describe: describeUiQuery,
+  },
+  ui_act: { running: 'Using the page', done: 'Used the page', describe: describeUiAct },
   // Removed self-hosted fallback tools, kept for their calls in saved chats
   getSchemaTables: { running: 'Listing tables', done: 'Listed tables', detail: inSchemas },
   getRlsKnowledge: { running: 'Checking policies', done: 'Checked policies', detail: inSchemas },

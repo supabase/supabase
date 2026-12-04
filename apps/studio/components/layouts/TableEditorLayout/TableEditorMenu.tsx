@@ -15,6 +15,7 @@ import {
 import { useTableEditorTabsCleanUp } from '../Tabs/Tabs.utils'
 import { EntityListItem } from './EntityListItem'
 import { PartitionListMenu } from './PartitionListMenu'
+import { TableListAgentChoice } from './TableListAgentChoice'
 import { TableMenuEmptyState } from './TableMenuEmptyState'
 import { TableMenuFilterEmptyState } from './TableMenuFilterEmptyState'
 import { ExportDialog } from '@/components/grid/components/header/ExportDialog'
@@ -48,6 +49,7 @@ import {
   useProtectedSchemas,
 } from '@/hooks/useProtectedSchemas'
 import { useTrack } from '@/lib/telemetry/track'
+import { useIsUiAgentDemoEnabled } from '@/lib/ui-agent/ui-agent-demo'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 import { useTableEditorStateSnapshot } from '@/state/table-editor'
@@ -62,6 +64,7 @@ export const TableEditorMenu = () => {
   const track = useTrack()
   const snap = useTableEditorStateSnapshot()
   const { selectedSchema, setSelectedSchema } = useQuerySchemaState()
+  const isUiAgentDemoEnabled = useIsUiAgentDemoEnabled()
 
   const [searchText, setSearchText] = useState<string>('')
   const searchTrackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -299,6 +302,21 @@ export const TableEditorMenu = () => {
     project?.connectionString,
   ])
 
+  const tableList = (
+    <InfiniteListDefault
+      className="h-full w-full"
+      items={entityTypes ?? []}
+      ItemComponent={EntityListItem}
+      LoaderComponent={LoaderForIconMenuItems}
+      itemProps={entityProps}
+      getItemKey={getItemKey}
+      getItemSize={(index) => (index !== 0 && index === (entityTypes?.length ?? 0) ? 85 : 28)}
+      hasNextPage={hasNextPage}
+      isLoadingNextPage={isFetchingNextPage}
+      onLoadNextPage={fetchNextPage}
+    />
+  )
+
   return (
     <>
       <div className="flex flex-col grow gap-5 pt-5 h-full">
@@ -373,6 +391,7 @@ export const TableEditorMenu = () => {
                       value={searchText}
                       placeholder="Search tables..."
                       aria-labelledby="Search tables"
+                      aria-label="Search tables"
                       onChange={(e) => handleSearchChange(e.target.value)}
                     >
                       <InnerSideBarFilterSortDropdown
@@ -401,7 +420,7 @@ export const TableEditorMenu = () => {
                           className="h-[32px] md:h-[28px] px-1.5"
                           variant={hasFiltersApplied ? 'default' : 'dashed'}
                           icon={<FilterIcon />}
-                          aria-label="Filter"
+                          aria-label="Filter table types"
                           tooltip={{ content: { side: 'bottom', text: 'Filter' } }}
                         />
                       </PopoverTrigger>
@@ -478,22 +497,20 @@ export const TableEditorMenu = () => {
                           description={`Your search for "${searchText}" did not return any results`}
                         />
                       )}
-                      {(entityTypes?.length ?? 0) > 0 && (
+                      {(entityTypes?.length ?? 0) > 0 && isUiAgentDemoEnabled && (
+                        <TableListAgentChoice
+                          entities={entityTypes!}
+                          activeId={id}
+                          projectRef={projectRef}
+                          className="flex flex-1 min-h-0 w-full"
+                          data-testid="tables-list"
+                        >
+                          {tableList}
+                        </TableListAgentChoice>
+                      )}
+                      {(entityTypes?.length ?? 0) > 0 && !isUiAgentDemoEnabled && (
                         <div className="flex flex-1 min-h-0 w-full" data-testid="tables-list">
-                          <InfiniteListDefault
-                            className="h-full w-full"
-                            items={entityTypes!}
-                            ItemComponent={EntityListItem}
-                            LoaderComponent={LoaderForIconMenuItems}
-                            itemProps={entityProps}
-                            getItemKey={getItemKey}
-                            getItemSize={(index) =>
-                              index !== 0 && index === entityTypes!.length ? 85 : 28
-                            }
-                            hasNextPage={hasNextPage}
-                            isLoadingNextPage={isFetchingNextPage}
-                            onLoadNextPage={fetchNextPage}
-                          />
+                          {tableList}
                         </div>
                       )}
                     </>

@@ -1,9 +1,11 @@
 import { acceptUntrustedSql } from '@supabase/pg-meta'
 import { Loader2Icon } from 'lucide-react'
-import { lazy, Suspense, useCallback } from 'react'
+import { lazy, Suspense, useCallback, useState } from 'react'
 import { cn } from 'ui'
 
 import { LegacyLogsRewriteBanner } from './LegacyLogsRewriteBanner'
+import type { IStandaloneCodeEditor } from './SQLEditor.types'
+import { SqlEditorAgentText } from './SqlEditorAgentText'
 import { useSQLEditorContext } from './SQLEditorContext'
 import {
   useSqlEditorAssistant,
@@ -14,6 +16,7 @@ import {
 import { ResizableAIWidget } from '@/components/ui/AIEditor/ResizableAIWidget'
 import { acceptUntrustedLogsSql } from '@/data/logs/safe-analytics-sql'
 import { detectOS } from '@/lib/helpers'
+import { useIsUiAgentDemoEnabled } from '@/lib/ui-agent/ui-agent-demo'
 
 // Load the monaco editor client-side only (does not behave well server-side)
 const MonacoEditor = lazy(() =>
@@ -134,6 +137,16 @@ const SQLEditorMainView = () => {
     readEditorLogsSql,
   } = useSqlEditorRun()
   const { onMount, setHasSelection } = useSqlEditorUi()
+  const isUiAgentDemoEnabled = useIsUiAgentDemoEnabled()
+  const [mountedEditor, setMountedEditor] = useState<IStandaloneCodeEditor | null>(null)
+
+  const handleMount = useCallback(
+    (editor: IStandaloneCodeEditor) => {
+      onMount(editor)
+      setMountedEditor(editor)
+    },
+    [onMount]
+  )
 
   const os = detectOS()
 
@@ -148,8 +161,8 @@ const SQLEditorMainView = () => {
     }
   }, [executeLogsQuery, executeQuery, readEditorLogsSql, readEditorSql, runSource._tag])
 
-  return (
-    <div key={id} className="w-full h-full relative">
+  const content = (
+    <>
       <Suspense fallback={null}>
         <MonacoEditor
           autoFocus
@@ -164,11 +177,25 @@ const SQLEditorMainView = () => {
           executeQuery={runQuery}
           prettifyQuery={prettifyQuery}
           onHasSelection={setHasSelection}
-          onMount={onMount}
+          onMount={handleMount}
           onPrompt={openPrompt}
         />
       </Suspense>
       {editorRef.current && promptState.isOpen && !isDiffOpen && <MainPromptWidget />}
+    </>
+  )
+
+  if (isUiAgentDemoEnabled) {
+    return (
+      <SqlEditorAgentText key={id} editor={mountedEditor} className="w-full h-full relative">
+        {content}
+      </SqlEditorAgentText>
+    )
+  }
+
+  return (
+    <div key={id} className="w-full h-full relative">
+      {content}
     </div>
   )
 }

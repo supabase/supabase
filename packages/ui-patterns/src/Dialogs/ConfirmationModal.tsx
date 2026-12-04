@@ -162,6 +162,14 @@ export const ConfirmationModal = forwardRef<
               disabled={loading || disabled}
               onClick={onSubmit}
               className="truncate"
+              // An agent can't confirm a destructive action alone; the person has to allow it.
+              data-agent-confirm={
+                variant === 'destructive'
+                  ? typeof title === 'string'
+                    ? title
+                    : `${confirmLabel.toLowerCase()} this`
+                  : undefined
+              }
             >
               {loading && confirmLabelLoading ? confirmLabelLoading : confirmLabel}
             </Button>

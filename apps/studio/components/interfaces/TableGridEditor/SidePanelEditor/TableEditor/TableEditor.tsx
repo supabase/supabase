@@ -419,6 +419,7 @@ export const TableEditor = ({
         <ActionBar
           backButtonLabel="Cancel"
           applyButtonLabel="Save"
+          agentConfirm={isNewRecord ? 'create this table' : 'save these changes to the table'}
           closePanel={closePanel}
           applyFunction={(resolve: () => void) => onSaveChanges(resolve)}
           visible={visible}

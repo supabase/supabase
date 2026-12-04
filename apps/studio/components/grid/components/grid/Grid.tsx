@@ -1,7 +1,16 @@
 import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable'
 import type { PGColumn } from '@supabase/pg-meta'
-import { forwardRef, memo, Ref, useCallback, useMemo, useRef, useState } from 'react'
+import {
+  forwardRef,
+  memo,
+  Ref,
+  useCallback,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import DataGrid, {
   CalculatedColumn,
   CellClickArgs,
@@ -15,6 +24,7 @@ import { ref as valtioRef } from 'valtio'
 
 import type { GridProps, SupaColumn, SupaRow } from '../../types'
 import { isPendingAddRow, isPendingDeleteRow } from '../../types'
+import { isBoolColumn } from '../../utils/types'
 import { RowContextMenuContent } from '../menu/RowContextMenu'
 import { ColumnOverlayItem } from './ColumnOverlayItem'
 import { useOnRowsChange } from './Grid.utils'
@@ -23,6 +33,7 @@ import { useTableFilter } from '@/components/grid/hooks/useTableFilter'
 import { handleCellKeyDown } from '@/components/grid/SupabaseGrid.utils'
 import { getStableRowIdentifiers } from '@/components/grid/utils/queueOperationUtils'
 import { formatForeignKeys } from '@/components/interfaces/TableGridEditor/SidePanelEditor/ForeignKeySelector/ForeignKeySelector.utils'
+import { AgentCellsField } from '@/components/ui/UiAgent/UiAgentParts'
 import { useForeignKeyConstraintsQuery } from '@/data/database/foreign-key-constraints-query'
 import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
 import { isTableLike } from '@/data/table-editor/table-editor-types'
@@ -30,6 +41,7 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useCsvFileDrop } from '@/hooks/ui/useCsvFileDrop'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import { useTrack } from '@/lib/telemetry/track'
+import type { AgentCellEdit } from '@/lib/ui-agent/ui-agent-primitives'
 import { useTableEditorStateSnapshot } from '@/state/table-editor'
 import { useTableEditorTableStateSnapshot } from '@/state/table-editor-table'
 
@@ -72,6 +84,48 @@ export const Grid = memo(
       const { data: project } = useSelectedProjectQuery()
 
       const onRowsChange = useOnRowsChange(rows)
+
+      const gridRef = useRef<DataGridHandle>(null)
+      useImperativeHandle(ref, () => gridRef.current as DataGridHandle, [])
+
+      // Edits a cell for the UI agent the way typing into it does: select it, then save.
+      const handleAgentEditCell = useCallback(
+        ({ row: rowText, column: columnName, value }: AgentCellEdit) => {
+          const column = snap.table.columns.find((x) => x.name === columnName)
+          if (!column) return `There's no column "${columnName}"`
+          if (!snap.editable || column.isPrimaryKey || !column.isUpdatable) {
+            return `The "${columnName}" column can't be edited here`
+          }
+          const matches = rows.filter((row) =>
+            snap.table.columns.some((x) => row[x.name] != null && String(row[x.name]) === rowText)
+          )
+          if (matches.length === 0) return `No row has a value of "${rowText}"`
+          if (matches.length > 1)
+            return `${matches.length} rows match "${rowText}"; name a value only one row has`
+          const [target] = matches
+          const rowIdx = rows.indexOf(target)
+          const gridColumn = snap.gridColumns.find((x) => x.key === columnName)
+          if (gridColumn) gridRef.current?.selectCell({ rowIdx, idx: gridColumn.idx })
+
+          const nextValue =
+            value === null || value === undefined
+              ? null
+              : isBoolColumn(column.format)
+                ? value === true || String(value).toLowerCase() === 'true'
+                : typeof value === 'object'
+                  ? JSON.stringify(value)
+                  : String(value)
+          const nextRows = rows.map((row) =>
+            row === target ? { ...row, [columnName]: nextValue } : row
+          )
+          onRowsChange(nextRows, {
+            indexes: [rowIdx],
+            column: gridColumn as CalculatedColumn<SupaRow, unknown>,
+          })
+          return undefined
+        },
+        [rows, snap, onRowsChange]
+      )
 
       function onSelectedRowsChange(selectedRows: Set<number>) {
         snap.setSelectedRows(selectedRows)
@@ -394,38 +448,44 @@ export const Grid = memo(
                     selectedCellPosition={contextMenuCellPosition}
                   />
                 )}
-                <DataGrid
-                  ref={ref}
-                  className={cn(
-                    gridClass,
-                    'grow border-t-default! border-b-0!',
-                    isContextMenuOpen && 'rdg-context-menu-open'
-                  )}
-                  rowClass={computedRowClass}
-                  columns={columnsWithDirtyCellClass}
-                  rows={rows ?? []}
-                  rowKeyGetter={rowKeyGetter}
-                  selectedRows={snap.selectedRows}
-                  onColumnResize={snap.updateColumnSize}
-                  onRowsChange={onRowsChange}
-                  onSelectedCellChange={onSelectedCellChange}
-                  onSelectedRowsChange={onSelectedRowsChange}
-                  onCellClick={handleCellClick}
-                  onCellContextMenu={handleCellContextMenu}
-                  onCellDoubleClick={(props) => {
-                    if (typeof props.column.name === 'string') {
-                      onRowDoubleClick(props.row, { name: props.column.name })
+                <AgentCellsField
+                  label="Table cells"
+                  onEdit={handleAgentEditCell}
+                  className="flex flex-col grow min-h-0"
+                >
+                  <DataGrid
+                    ref={gridRef}
+                    className={cn(
+                      gridClass,
+                      'grow border-t-default! border-b-0!',
+                      isContextMenuOpen && 'rdg-context-menu-open'
+                    )}
+                    rowClass={computedRowClass}
+                    columns={columnsWithDirtyCellClass}
+                    rows={rows ?? []}
+                    rowKeyGetter={rowKeyGetter}
+                    selectedRows={snap.selectedRows}
+                    onColumnResize={snap.updateColumnSize}
+                    onRowsChange={onRowsChange}
+                    onSelectedCellChange={onSelectedCellChange}
+                    onSelectedRowsChange={onSelectedRowsChange}
+                    onCellClick={handleCellClick}
+                    onCellContextMenu={handleCellContextMenu}
+                    onCellDoubleClick={(props) => {
+                      if (typeof props.column.name === 'string') {
+                        onRowDoubleClick(props.row, { name: props.column.name })
+                      }
+                    }}
+                    onCellKeyDown={(args, event) =>
+                      handleCellKeyDown(args, event, {
+                        rows: rows ?? [],
+                        columns: snap.table.columns,
+                        onRowsChange,
+                        sensitiveDataColumns: snap.sensitiveDataColumns,
+                      })
                     }
-                  }}
-                  onCellKeyDown={(args, event) =>
-                    handleCellKeyDown(args, event, {
-                      rows: rows ?? [],
-                      columns: snap.table.columns,
-                      onRowsChange,
-                      sensitiveDataColumns: snap.sensitiveDataColumns,
-                    })
-                  }
-                />
+                  />
+                </AgentCellsField>
               </DropdownMenu>
               {/* The DragOverlay is necessary to avoid styling issues while dragging a column */}
               <DragOverlay>
