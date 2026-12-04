@@ -45,18 +45,22 @@ export default function App() {
         })
     }
 
+    // Only the latest request wins, and a failed one keeps the current claims
+    let latest = 0
+    const loadClaims = async () => {
+      const request = ++latest
+      const { data, error } = await supabase.auth.getClaims()
+      if (request === latest && !error) setClaims(data?.claims)
+    }
+
     // Check for existing session using getClaims
-    supabase.auth.getClaims().then(({ data: { claims } }) => {
-      setClaims(claims)
-    })
+    loadClaims()
 
     // Listen for auth changes
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(() => {
-      supabase.auth.getClaims().then(({ data: { claims } }) => {
-        setClaims(claims)
-      })
+      loadClaims()
     })
 
     return () => subscription.unsubscribe()
