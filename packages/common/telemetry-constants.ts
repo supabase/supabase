@@ -642,7 +642,7 @@ export interface FreeTierGeneralRegionDocsLinkClickedEvent {
 export interface StudioDocsLinkClickedEvent {
   action: 'studio_docs_link_clicked'
   properties: {
-    /** Docs path the link opens, relative to the docs root, with the query string removed and any #anchor kept, e.g. `/guides/auth#redirect-urls`. */
+    /** Docs path the link opens, relative to the docs root, with any #anchor kept, e.g. `/guides/auth#redirect-urls`. The query string is removed, except the `lint` param that identifies an advisor lint doc, e.g. `/guides/observability/advisors?lint=0001_unindexed_foreign_keys`. */
     docsPath: string
   }
   // Rendered on project, organization, and account pages, so either group can be missing

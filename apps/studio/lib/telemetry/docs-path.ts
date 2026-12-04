@@ -7,6 +7,11 @@ export const getDocsPath = (href: string) => {
   const isSiblingPath = !/^([/?#]|$)/.test(afterDocsRoot)
   if (isSiblingPath) return undefined
 
-  const withoutQuery = afterDocsRoot.replace(/^([^?#]*)\?[^#]*/, '$1')
-  return withoutQuery || '/'
+  const [, path = '', query = '', anchor = ''] =
+    /^([^?#]*)(\?[^#]*)?(#.*)?$/.exec(afterDocsRoot) ?? []
+  // The advisor docs serve every lint from one path, so only the lint param says which doc opened
+  const lintId = new URLSearchParams(query).get('lint')
+  const lintQuery = lintId ? `?lint=${lintId}` : ''
+
+  return `${path}${lintQuery}${anchor}` || '/'
 }
