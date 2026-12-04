@@ -20,7 +20,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        config: [default, logs, kong, rustfs, kong-rustfs, pgbouncer]
+        config: [default, logs, kong, rustfs, kong-rustfs, pgbouncer, caddy]
+    env:
+      # The Caddy override drops the gateway's host port, so the tests go through the proxy
+      BASE_URL: ${{ matrix.config == 'caddy' && 'http://localhost' || 'http://localhost:8000' }}
 
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
@@ -59,6 +62,17 @@ jobs:
             docker compose -f docker-compose.yml -f docker-compose.kong.yml -f docker-compose.rustfs.yml up --quiet-pull --wait --wait-timeout 180
           elif [ "${{ matrix.config }}" = "pgbouncer" ]; then
             docker compose -f docker-compose.yml -f docker-compose.pgbouncer.yml up --quiet-pull --wait --wait-timeout 180
+          elif [ "${{ matrix.config }}" = "caddy" ]; then
+            sed -i -e "s|^PROXY_DOMAIN=.*|PROXY_DOMAIN=$BASE_URL|" \
+              -e "s|^SUPABASE_PUBLIC_URL=.*|SUPABASE_PUBLIC_URL=$BASE_URL|" \
+              -e "s|^API_EXTERNAL_URL=.*|API_EXTERNAL_URL=$BASE_URL/auth/v1|" .env
+            docker compose -f docker-compose.yml -f docker-compose.caddy.yml up --quiet-pull --wait --wait-timeout 180
+            # Caddy has no healthcheck, so wait until it answers
+            curl -s -o /dev/null --retry 30 --retry-delay 1 --retry-all-errors "$BASE_URL/"
+            # Reload once, so the tests also cover the config Caddy runs after a reload.
+            # --force reloads even when the config is unchanged.
+            docker compose -f docker-compose.yml -f docker-compose.caddy.yml exec -T caddy \
+              caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile --force
           else
             docker compose up --quiet-pull --wait --wait-timeout 180
           fi
@@ -75,32 +89,32 @@ jobs:
         run: |
           set -euo pipefail
           cd docker
-          sh tests/test-self-hosted.sh
+          sh tests/test-self-hosted.sh "$BASE_URL"
 
       - name: Run API keys and asymmetric auth tests
         shell: bash
         run: |
           set -euo pipefail
           cd docker
-          sh tests/test-auth-keys.sh
+          sh tests/test-auth-keys.sh "$BASE_URL"
 
       - name: Run Edge Functions CORS tests
         shell: bash
         run: |
           set -euo pipefail
           cd docker
-          sh tests/test-functions-cors.sh
+          sh tests/test-functions-cors.sh "$BASE_URL"
 
       - name: Run response sandbox tests
         shell: bash
         run: |
           set -euo pipefail
           cd docker
-          sh tests/test-response-sandbox.sh
+          sh tests/test-response-sandbox.sh "$BASE_URL"
 
       - name: Run S3 protocol tests
         shell: bash
         run: |
           set -euo pipefail
           cd docker
-          sh tests/test-s3.sh
+          sh tests/test-s3.sh "$BASE_URL"
