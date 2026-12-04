@@ -450,11 +450,11 @@ Database token access is in public alpha on the Supabase platform. In the Supaba
 
 ## Key features
 1. Personal credentials: Each team member connects with their own token. Nobody needs the \`postgres\` password.
-2. Supabase access tokens: Connect with a personal access token or an approved OAuth app's token. A scoped personal access token needs the Database token access permission. Vercel Marketplace projects can also connect with Vercel-issued OIDC tokens.
+2. Supabase access tokens: Connect with a personal access token or an approved OAuth app's token. A scoped personal access token needs the Database token access permission. Vercel Marketplace projects can also connect with Vercel resource tokens.
 3. Member access rules: Map each team member to the Postgres roles they can assume. The role's own permissions apply.
 4. Expiry and network limits: End a rule on a date you set. Limit it to the IP ranges a team member connects from.
 5. Preview branches: Rules on your main project apply to all of its preview branches. You can also limit a role to preview branches only.
-6. Existing connection strings: Replace the password in any connection string with your token and connect as a role your member access rule allows. Direct connections work as they are. Shared pooler connections also need SSL and the \`jit=true\` option.
+6. Existing connection strings: Replace the password in a direct or shared pooler connection string with your token and connect as a role your member access rule allows. Direct connections work as they are. Shared pooler connections also need SSL and the \`jit=true\` option.
 
 ## Database token access is particularly valuable for:
 - Teams where everyone connects to the database directly or through the shared pooler
@@ -474,7 +474,11 @@ No. The role's own password keeps working. Long-lived service connections that u
 
 ### Does removing access close open connections?
 
-No. Removing access, an expiry passing, or a revoked token blocks new connections only. Connections that are already open stay open until you terminate them.
+No. Removing access, an expiry passing, or a revoked token blocks new connections only. Connections that are already open remain open until you terminate them.
+
+The shared pooler in transaction mode is the exception. After one of these changes it can disconnect clients, including team members whose access hasn't changed. Reconnect with a valid token to continue.
+
+Revoking a Trusted Partner app also closes the app's open connections. See [OAuth apps with database token access](/docs/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access#oauth-apps-with-database-token-access).
 
 ### What does a project need?
 

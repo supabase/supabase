@@ -124,3 +124,11 @@ curl "https://api.supabase.com/v1/projects/$PROJECT_REF/database/jit" \
 ```
 
 The response lists each role you can assume along with its expiry, allowed networks, and branch setting. A `406` response means you don't have a rule on the project. For the full response, see [Get your member access rule](/docs/reference/api/v1-get-jit-access).
+
+## Next steps
+
+After you add or change a rule, refer to these docs:
+
+- [Connect with database token access](/docs/guides/platform/database-token-access#connect-with-database-token-access): build the connection string with the token as the password, directly or through the shared pooler.
+- [Troubleshooting](/docs/guides/platform/database-token-access#troubleshooting): fix a token connection the database rejects.
+- [End access that's already in use](/docs/guides/platform/database-token-access#end-access-thats-already-in-use): close open connections after you remove or restrict a rule.

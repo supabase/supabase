@@ -31,8 +31,8 @@ Each of these tokens works as a database password. Unless the table says otherwi
 | Token                 | Where it comes from                                                                                                                          | What it needs                                                                                                                                                                                                                                                                                                                   |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Personal access token | The [Access Tokens](/dashboard/account/tokens) page in the Supabase Dashboard or the CLI's `supabase login` command                          | A token with full access works as it is. A scoped token needs at least **Read only** on the **Database token access** permission for the project.                                                                                                                                                                               |
-| OAuth access token    | An [OAuth app](/docs/guides/integrations/build-a-supabase-integration) a user authorized                                                     | The app needs the `database:read` scope. Supabase must also approve the app for database token access. A [Trusted Partner](/docs/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access#oauth-apps-with-database-token-access) app connects only as its own role and doesn't need a member access rule. |
-| Vercel OIDC token     | A Vercel project connected through the [Vercel Marketplace](/docs/guides/integrations/vercel-marketplace#connect-with-database-token-access) | No member access rule. The token must be minted for the `postgres` or `supabase_read_only_user` role it connects as.                                                                                                                                                                                                            |
+| OAuth access token    | An [OAuth app](/docs/guides/integrations/build-a-supabase-oauth-integration#create-an-oauth-app) a user authorized                           | The app needs the `database:read` scope. Supabase must also approve the app for database token access. A [Trusted Partner](/docs/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access#oauth-apps-with-database-token-access) app connects only as its own role and doesn't need a member access rule. |
+| Vercel resource token | A Vercel project connected through the [Vercel Marketplace](/docs/guides/integrations/vercel-marketplace#connect-with-database-token-access) | No member access rule. The token must be minted for the `postgres` or `supabase_read_only_user` role it connects as.                                                                                                                                                                                                            |
 
 Every organization and project role, Read-only included, can connect with a token.
 
@@ -94,7 +94,7 @@ To connect, take a direct or shared pooler connection string, replace the passwo
 psql 'postgres://postgres:sbp_111222333aaabbbccc@db.YOUR_PROJECT_REF.supabase.co/postgres'
 ```
 
-Because a personal access token works as a password, a service such as a GitHub Action can connect with its own scoped token instead of the database password. The token belongs to the team member who creates it, so the service uses that member's access rule. You can give the token an expiry and limit the rule by expiry and network.
+Because a personal access token works as a password, a service such as a GitHub Action can connect with its own scoped token instead of the database password. The service uses the member access rule of the team member who creates the token. You can give the token an expiry and limit the rule by expiry and network.
 
 Shared pooler connections require SSL and the `jit=true` option. The pooler reads `jit=true` to choose token authentication and doesn't pass it to Postgres. Don't include it for direct connections because Postgres treats it as its own `jit` setting and turns on JIT compilation. For pooler connections, add it to the URI or use the `conninfo` form:
 
@@ -120,7 +120,11 @@ Database token access checks a token only when a connection opens. These changes
 - A role's expiry passing
 - The access token expiring or being revoked
 
+Revoking a Trusted Partner app also closes the app's open connections. See [OAuth apps with database token access](/docs/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access#oauth-apps-with-database-token-access).
+
 A change to a member access rule can take several seconds to reach new connections.
+
+The shared pooler in transaction mode is the exception. After one of these changes it can disconnect clients, including team members whose access hasn't changed. See [`Authentication credentials are invalid`](#authentication-credentials-are-invalid) for the cause and the fix.
 
 To end an open direct connection, terminate it in Postgres. Several people can connect as the same role because a member access rule doesn't create a role for each team member. Find a team member's sessions by the network address they connect from rather than by role.
 
@@ -139,16 +143,7 @@ where client_addr = '203.0.113.10'
   and pid <> pg_backend_pid();
 ```
 
-Replace `203.0.113.10` with the team member's address. Because shared pooler connections show the pooler's address in `pg_stat_activity`, you can't single out one team member's pooler connections this way.
-
-## Next steps
-
-After token access is on, extend it to your team and your read replicas:
-
-- [Member access rules](/docs/guides/platform/database-token-access/member-access-rules): create, restrict, and remove member access rules in the dashboard or with the Management API.
-- [Read replicas](/docs/guides/platform/read-replicas): add a replica that accepts the same tokens.
-
-If you authorize an OAuth integration from a Trusted Partner, see [OAuth apps with database token access](/docs/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access#oauth-apps-with-database-token-access) to learn what the partner can access and how to revoke it.
+Replace `203.0.113.10` with the team member's address. Check the sessions the first query returns before you terminate them, since team members on the same network can share an address. Because shared pooler connections show the pooler's address in `pg_stat_activity`, you can't single out one team member's pooler connections this way.
 
 ## Troubleshooting
 
@@ -179,6 +174,16 @@ The database rejected the token. Check that:
 - The token is still valid. A scoped personal access token also needs at least **Read only** on the **Database token access** permission. An OAuth app needs the `database:read` scope and Supabase's approval.
 - Shared pooler connections include `jit=true`. Without it, the pooler checks the token as a regular password.
 
+### `Authentication credentials are invalid` [#authentication-credentials-are-invalid]
+
+The shared pooler closes an open transaction-mode connection with the error `Authentication credentials are invalid. Please reconnect with fresh credentials to restore pool functionality.`
+
+In transaction mode, clients share a pool of database connections. The pooler opens each new database connection with the token from the most recent token connection. When that token stops working, the pooler can't open new database connections and disconnects clients. Because clients share the pool, you can see this error while your own token and member access rule are still valid.
+
+A token stops working when its owner's member access rule is removed or no longer allows the role, the role's expiry passes, or the token expires or is revoked.
+
+Reconnect with a valid token. The pooler then uses it to open new database connections.
+
 ### `failed to reach JIT provider for user`
 
 This error comes only from the shared pooler and starts with the code `(EJITREQUESTFAILED)`. It means the pooler sent the token to Supabase for a check and didn't get an answer that allows or rejects the role. Check that:
@@ -191,3 +196,12 @@ If neither applies, retry the connection. The check might have failed for a temp
 ### The dashboard says database token access is unavailable
 
 Projects on a Postgres 17 version older than 17.6.1.081 can show this message instead of an upgrade prompt. Check your version on the [General Settings](/dashboard/project/_/settings/general) page and [upgrade the project](/docs/guides/platform/upgrading) if it's older.
+
+## Next steps
+
+After token access is on, extend it to your team and your read replicas:
+
+- [Member access rules](/docs/guides/platform/database-token-access/member-access-rules): create, restrict, and remove member access rules in the dashboard or with the Management API.
+- [Read replicas](/docs/guides/platform/read-replicas): add a replica that accepts the same tokens.
+
+If you authorize an OAuth integration from a Trusted Partner, see [OAuth apps with database token access](/docs/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access#oauth-apps-with-database-token-access) to learn what the partner can access and how to revoke it.
