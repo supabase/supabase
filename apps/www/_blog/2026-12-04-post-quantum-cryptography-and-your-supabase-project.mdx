@@ -7,6 +7,8 @@ categories:
   - product
 tags:
   - security
+imgSocial: '2026-12-04-post-quantum-cryptography-and-your-supabase-project/og.png'
+imgThumb: '2026-12-04-post-quantum-cryptography-and-your-supabase-project/thumb.png'
 toc_depth: 2
 ---
 
@@ -24,6 +26,8 @@ The replacement algorithms already exist. In August 2024, NIST published standar
 
 For your project there are two questions these algorithms answer: how your connection to Supabase stays private, and how your app can trust that a token really came from Supabase Auth. We're working on both, in that order. First and foremost, keep your Supabase components up to date.
 
+<div className="overflow-x-auto">
+
 | Where                                                                | Today                                                                                                                                                                         | What we're doing                                                                                            | What you can do                                                           |
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | **Project APIs** (Data API, Auth, Storage, Edge Functions, Realtime) | TLS 1.2 and 1.3. compatible clients negotiate a hybrid post-quantum key exchange (X25519MLKEM768) over TLS 1.3 by default; other clients fall back to classical key exchange. | Measure client compatibility before changing anything, and extend coverage to any endpoint not yet covered. | Keep browsers, runtimes, and client libraries current.                    |
@@ -32,6 +36,8 @@ For your project there are two questions these algorithms answer: how your conne
 | **Auth tokens**                                                      | ES256 is the default for new projects.                                                                                                                                        | Evaluating ES384 and ES512 as interim options and ML-DSA as the post-quantum option.                        | Verify tokens with your project's published keys and practice a rotation. |
 | **Data at rest**                                                     | Symmetric encryption (AES-256).                                                                                                                                               | No change needed; symmetric encryption isn't **what the statement addresses**.                              | Nothing.                                                                  |
 | **Supabase CLI**                                                     | Login uses its own key exchange inside TLS.                                                                                                                                   | Evaluating a hybrid key exchange for login.                                                                 | Keep the CLI current.                                                     |
+
+</div>
 
 ## What's already protected
 
