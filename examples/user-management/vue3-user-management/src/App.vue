@@ -6,14 +6,19 @@ import { supabase } from './supabase'
 
 const claims = ref()
 
-onMounted(() => {
-  supabase.auth.getClaims().then(({ data }) => {
-    claims.value = data.claims
-  })
+// Only the latest request wins, and a failed one keeps the current claims
+let latest = 0
+const loadClaims = async () => {
+  const request = ++latest
+  const { data, error } = await supabase.auth.getClaims()
+  if (request === latest && !error) claims.value = data?.claims
+}
 
-  supabase.auth.onAuthStateChange(async () => {
-    const { data } = await supabase.auth.getClaims()
-    claims.value = data.claims
+onMounted(() => {
+  loadClaims()
+
+  supabase.auth.onAuthStateChange(() => {
+    loadClaims()
   })
 })
 </script>
