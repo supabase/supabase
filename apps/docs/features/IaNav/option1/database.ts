@@ -43,8 +43,8 @@ export const database: NavMenuConstant = {
         },
         navDataForMdx.guiQuickstarts,
         {
-          name: 'Temporary access tokens',
-          url: '/guides/platform/temporary-access',
+          name: 'Database token access',
+          url: '/guides/platform/token-access',
         },
       ],
     },

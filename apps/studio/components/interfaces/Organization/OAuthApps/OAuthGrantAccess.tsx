@@ -5,6 +5,10 @@ import { Admonition } from 'ui-patterns/Admonition'
 import { formatPermissionName, groupScopesByLevel } from './Consent/OAuthAppsAuthorizeScreen.utils'
 import { OAuthGrantAccordionItem } from './OAuthGrantAccordionItem'
 import { TOOLTIP_UNDERLINE_CLASS_NAME } from '@/components/ui/tooltip-styles'
+import {
+  DATABASE_TOKEN_ACCESS_PERMISSION,
+  getOAuthDatabaseTokenAccess,
+} from '@/data/oauth-apps/types'
 import { pluralize } from '@/lib/helpers'
 
 export function OAuthGrantAccess({
@@ -22,7 +26,11 @@ export function OAuthGrantAccess({
   expanded?: boolean
   icon: ReactNode
 }) {
-  const groups = groupScopesByLevel(scopes)
+  const databaseAccess = getOAuthDatabaseTokenAccess(scopes)
+  const groups = groupScopesByLevel(
+    databaseAccess === 'write' ? [...scopes, `${DATABASE_TOKEN_ACCESS_PERMISSION}:read`] : scopes
+  )
+  const canRunSqlAsPostgres = scopes.includes('database:write')
   const levels = [
     { label: 'Read and write', permissions: groups['read-write'] },
     { label: 'Write', permissions: groups.write },
@@ -76,15 +84,19 @@ export function OAuthGrantAccess({
               ))}
           </div>
         )}
-        {scopes.includes('database:write') && (
+        {(databaseAccess || canRunSqlAsPostgres) && (
           <Admonition
             type="warning"
             title="Database permissions"
             description={
               <div className="space-y-1">
                 <p>These permissions allow this app to:</p>
-                <ul className="list-disc space-y-1 pl-4">
-                  <li>Run SQL as postgres and reset the database password</li>
+                <ul>
+                  {databaseAccess && <li>Read rows that your access rules normally hide</li>}
+                  {databaseAccess === 'write' && <li>Change data and database structure</li>}
+                  {canRunSqlAsPostgres && (
+                    <li>Run SQL as postgres and reset the database password</li>
+                  )}
                 </ul>
               </div>
             }
@@ -118,8 +130,12 @@ function PermissionLabel({ permission }: { permission: string }) {
   const descriptions: Record<string, string> = {
     database: 'Access database settings. Write access also allows the app to run SQL.',
     environment: 'Access project branches.',
+    [DATABASE_TOKEN_ACCESS_PERMISSION]: 'Connect directly to Postgres as the app’s database role.',
   }
-  const label = formatPermissionName(permission)
+  const label =
+    permission === DATABASE_TOKEN_ACCESS_PERMISSION
+      ? 'Direct database access'
+      : formatPermissionName(permission)
   if (!descriptions[permission]) return label
   return (
     <Tooltip>

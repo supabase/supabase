@@ -123,6 +123,7 @@ Divya Sharma
 Donna Alexandra
 Douglas Hunley
 Drew McLellan
+Duncan Lutz
 Eduardo Gurgel
 Eleftheria Trivyzaki
 Eliot Daigneault-Mestre
@@ -146,6 +147,7 @@ Firas El Rachidi
 Firdaws Farukh
 Francesco Sansalvadore
 Francisco Ulate
+Franco Victorio
 Franek Richardson
 Gabriel Claudino
 Garrett Crowell
@@ -200,6 +202,7 @@ Joanna Michniewicz
 Joaquim Moreno
 Joel Low
 Joel Martin
+Joey Coleman
 Joey Freeland
 Joey Lei
 Johan Bergström
@@ -237,11 +240,11 @@ Kevin Grüneberg
 Kevin Shaffer-Morrison
 Kevin Strong-Holte
 Kevin Webb
-Kody Jackson
 Kostas Botsas
 Krishna Sai Vandavasi
 Lakshan Perera
 Laura C
+Lauren Godfrey
 Laurence Isla
 Leandro Pereira
 Leigh Anne Applewhite
@@ -321,6 +324,7 @@ Ping-Min Lin
 Prashansa Kulshrestha
 Qiao Han
 Quintin Willison
+Rachel Macasek
 Rafael Chacón
 Rakesh Patel
 Raminder Singh
@@ -348,6 +352,7 @@ Sagar Shedge
 Sam Meech-Ward
 Sam Rome
 Sam Rose
+Sam Ruberti
 Samir Ketema
 Sana Cordeaux
 Santos Flores de Leon

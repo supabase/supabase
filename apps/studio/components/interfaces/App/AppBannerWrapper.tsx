@@ -5,6 +5,7 @@ import { OrganizationResourceBanner } from '../Organization/HeaderBanner'
 import { ClockSkewBanner } from '@/components/layouts/AppLayout/ClockSkewBanner'
 import { NoticeBanner } from '@/components/layouts/AppLayout/NoticeBanner'
 import { StatusBanner } from '@/components/layouts/AppLayout/StatusBanner'
+import { LaunchWeek16BannerRegistration } from '@/components/ui/BannerStack/Banners/BannerLaunchWeek16'
 
 export const AppBannerWrapper = ({
   children,
@@ -15,6 +16,7 @@ export const AppBannerWrapper = ({
 
   return (
     <div className="flex flex-col">
+      {!signedOut && <LaunchWeek16BannerRegistration />}
       <div className="shrink-0">
         <StatusBanner signedOut={signedOut} />
         {showNoticeBanner && <NoticeBanner />}

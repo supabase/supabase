@@ -1,5 +1,3 @@
-'use client'
-
 import { IS_PLATFORM } from 'common'
 import { AnalyticsBucket, EdgeFunctions, FilesBucket, VectorBucket } from 'icons'
 import {
