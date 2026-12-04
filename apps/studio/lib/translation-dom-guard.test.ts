@@ -19,14 +19,12 @@ function setup({ isTranslated }: { isTranslated: boolean }) {
   const nodeConstructor = {
     prototype: { removeChild: nativeRemoveChild, insertBefore: nativeInsertBefore },
   }
-  const report = vi.fn()
   installTranslationDomGuard({
     nodeConstructor: nodeConstructor as unknown as NodeLike,
     isTranslated: () => isTranslated,
-    report,
   })
   const proto = nodeConstructor.prototype as unknown as FakeProto
-  return { proto, nativeRemoveChild, nativeInsertBefore, report }
+  return { proto, nativeRemoveChild, nativeInsertBefore }
 }
 
 describe('installTranslationDomGuard', () => {
@@ -35,30 +33,26 @@ describe('installTranslationDomGuard', () => {
   })
 
   test('skips removeChild for a detached node on a translated page', () => {
-    const { proto, nativeRemoveChild, report } = setup({ isTranslated: true })
+    const { proto, nativeRemoveChild } = setup({ isTranslated: true })
     const parent: FakeNode = { parentNode: null }
     const child: FakeNode = { parentNode: { parentNode: null } }
 
     expect(proto.removeChild.call(parent, child)).toBe(child)
     expect(nativeRemoveChild).not.toHaveBeenCalled()
-    expect(report).toHaveBeenCalledWith('removeChild')
   })
 
   test('appends instead of dropping the node when the reference node is detached', () => {
-    const { proto, nativeInsertBefore, report } = setup({ isTranslated: true })
+    const { proto, nativeInsertBefore } = setup({ isTranslated: true })
     const parent: FakeNode = { parentNode: null }
     const newNode: FakeNode = { parentNode: null }
     const reference: FakeNode = { parentNode: { parentNode: null } }
 
     proto.insertBefore.call(parent, newNode, reference)
     expect(nativeInsertBefore).toHaveBeenCalledWith(newNode, null)
-    expect(report).toHaveBeenCalledWith('insertBefore')
   })
 
   test('leaves the native error in place on an untranslated page', () => {
-    const { proto, nativeRemoveChild, nativeInsertBefore, report } = setup({
-      isTranslated: false,
-    })
+    const { proto, nativeRemoveChild, nativeInsertBefore } = setup({ isTranslated: false })
     const parent: FakeNode = { parentNode: null }
     const orphan: FakeNode = { parentNode: { parentNode: null } }
 
@@ -67,11 +61,10 @@ describe('installTranslationDomGuard', () => {
 
     expect(nativeRemoveChild).toHaveBeenCalledWith(orphan)
     expect(nativeInsertBefore).toHaveBeenCalledWith(expect.anything(), orphan)
-    expect(report).not.toHaveBeenCalled()
   })
 
   test('passes valid calls through untouched, including a null reference node', () => {
-    const { proto, nativeRemoveChild, nativeInsertBefore, report } = setup({ isTranslated: true })
+    const { proto, nativeRemoveChild, nativeInsertBefore } = setup({ isTranslated: true })
     const parent: FakeNode = { parentNode: null }
     const child: FakeNode = { parentNode: parent }
     const newNode: FakeNode = { parentNode: null }
@@ -83,6 +76,5 @@ describe('installTranslationDomGuard', () => {
     expect(nativeRemoveChild).toHaveBeenCalledWith(child)
     expect(nativeInsertBefore).toHaveBeenNthCalledWith(1, newNode, child)
     expect(nativeInsertBefore).toHaveBeenNthCalledWith(2, newNode, null)
-    expect(report).not.toHaveBeenCalled()
   })
 })
