@@ -2,14 +2,15 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useDebounce, useIntersectionObserver } from '@uidotdev/usehooks'
 import { useParams } from 'common'
+import { TableEditor } from 'icons'
 import { noop } from 'lodash'
 import {
   CheckIcon,
   ChevronDownIcon,
+  Columns3Icon,
   ChevronLeftIcon,
   CopyIcon,
   EditIcon,
-  EyeIcon,
   LayersIcon,
   MoreVerticalIcon,
   PlusIcon,
@@ -440,30 +441,45 @@ export const TableList = ({
                           </Tooltip>
                         </TableCell>
                         <TableCell className="max-w-[160px] sm:max-w-[280px]">
-                          <div className="flex min-w-0 flex-col">
-                            {/* only show tooltips if required, to reduce noise */}
-                            {x.name.length > 20 ? (
-                              <Tooltip disableHoverableContent={true}>
-                                <TooltipTrigger
-                                  asChild
-                                  className="max-w-[95%] overflow-hidden text-ellipsis whitespace-nowrap"
-                                >
-                                  <p>{x.name}</p>
-                                </TooltipTrigger>
+                          <div className="flex min-w-0 items-center gap-x-2">
+                            <div className="flex min-w-0 flex-col">
+                              {/* only show tooltips if required, to reduce noise */}
+                              {x.name.length > 20 ? (
+                                <Tooltip disableHoverableContent={true}>
+                                  <TooltipTrigger
+                                    asChild
+                                    className="max-w-[95%] overflow-hidden text-ellipsis whitespace-nowrap"
+                                  >
+                                    <p>{x.name}</p>
+                                  </TooltipTrigger>
 
-                                <TooltipContent side="bottom">{x.name}</TooltipContent>
-                              </Tooltip>
-                            ) : (
-                              <p>{x.name}</p>
+                                  <TooltipContent side="bottom">{x.name}</TooltipContent>
+                                </Tooltip>
+                              ) : (
+                                <p>{x.name}</p>
+                              )}
+                              {x.comment !== null ? (
+                                <span
+                                  className="max-w-md truncate text-foreground-lighter"
+                                  title={x.comment}
+                                >
+                                  {x.comment}
+                                </span>
+                              ) : null}
+                            </div>
+                            {x.type === ENTITY_TYPE.PARTITIONED_TABLE && (
+                              <ButtonTooltip
+                                variant="text"
+                                className="h-6 w-6 shrink-0 px-0 text-foreground-lighter"
+                                icon={<LayersIcon />}
+                                aria-label={`View partitions of ${x.name}`}
+                                tooltip={{ content: { side: 'bottom', text: 'View partitions' } }}
+                                onClick={() => {
+                                  setFilterString('')
+                                  setPartitionsOf(x.id)
+                                }}
+                              />
                             )}
-                            {x.comment !== null ? (
-                              <span
-                                className="max-w-md truncate text-foreground-lighter"
-                                title={x.comment}
-                              >
-                                {x.comment}
-                              </span>
-                            ) : null}
                           </div>
                         </TableCell>
                         <TableCell>
@@ -504,28 +520,19 @@ export const TableList = ({
                         </TableCell>
                         <TableCell>
                           <div className="flex justify-end gap-2">
-                            <Button asChild>
+                            <ButtonTooltip
+                              asChild
+                              variant="default"
+                              className="px-1"
+                              icon={<Columns3Icon />}
+                              tooltip={{ content: { side: 'bottom', text: 'View columns' } }}
+                            >
                               <Link
                                 to="/project/$ref/database/tables/$id"
                                 params={{ ref: ref ?? '_', id: String(x.id) }}
-                              >
-                                View columns
-                              </Link>
-                            </Button>
-
-                            {x.type === ENTITY_TYPE.PARTITIONED_TABLE && (
-                              <ButtonTooltip
-                                variant="default"
-                                className="px-1"
-                                icon={<LayersIcon />}
-                                aria-label={`View partitions of ${x.name}`}
-                                tooltip={{ content: { side: 'bottom', text: 'View partitions' } }}
-                                onClick={() => {
-                                  setFilterString('')
-                                  setPartitionsOf(x.id)
-                                }}
+                                aria-label={`View columns of ${x.name}`}
                               />
-                            )}
+                            </ButtonTooltip>
 
                             {!isSchemaLocked && (
                               <DropdownMenu>
@@ -560,9 +567,22 @@ export const TableList = ({
                                       })
                                     }
                                   >
-                                    <EyeIcon size={12} />
+                                    <TableEditor size={12} />
                                     <p>View in Table Editor</p>
                                   </DropdownMenuItem>
+
+                                  {x.type === ENTITY_TYPE.PARTITIONED_TABLE && (
+                                    <DropdownMenuItem
+                                      className="flex items-center space-x-2"
+                                      onClick={() => {
+                                        setFilterString('')
+                                        setPartitionsOf(x.id)
+                                      }}
+                                    >
+                                      <LayersIcon size={12} />
+                                      <p>View partitions</p>
+                                    </DropdownMenuItem>
+                                  )}
 
                                   {isTableType(x.type) && (
                                     <>
