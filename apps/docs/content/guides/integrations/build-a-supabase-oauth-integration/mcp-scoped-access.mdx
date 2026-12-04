@@ -20,16 +20,19 @@ The following table lists how each OAuth client type behaves with the Supabase M
 
 ## Project access
 
-Setting `project_ref` in the MCP connection URL only limits which tools the session exposes; it doesn't restrict the OAuth token itself (see [MCP configuration options](/docs/guides/ai-tools/mcp#configuration-options)). A specific-project grant, which covers only the projects the person selected on the consent screen, enforces project limits at the token level regardless of how the client connects.
+You can limit which projects an MCP session reaches in two places:
 
-The following table shows how a specific-project grant behaves with and without `project_ref` in the connection URL.
+- **The connection URL**: `project_ref` pins the session to one project. It only limits which tools the session exposes, not the OAuth token, which can still reach every project the grant covers (see [MCP configuration options](/docs/guides/ai-tools/mcp#configuration-options)).
+- **The grant**: When the person chooses **Specific projects** on the consent screen, the token itself covers only the projects they selected. The server enforces this on every tool call, however the client connects.
 
-| Connection URL                      | Mode         | Behavior with a specific-project grant                                                                                                        |
+The following table shows how a grant limited to specific projects behaves with and without `project_ref` in the connection URL.
+
+| Connection URL                      | Mode         | Behavior when the grant covers specific projects                                                                                              |
 | ----------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/mcp`                              | Account mode | Works across all projects covered by the grant and enforces the grant on each tool call. Account tools such as `list_projects` are available. |
 | `/mcp?project_ref=YOUR_PROJECT_REF` | Project mode | Scopes the session to one project covered by the grant (or a preview branch's parent project). Rejects other refs with `403` at connect.      |
 
-With a specific-project grant, keep these behaviors in mind:
+When the grant covers specific projects, keep these behaviors in mind:
 
 - **Discovering projects**: In account mode, call `list_projects` (requires `projects:read`) to see the projects the token can reach. `list_organizations` returns an empty list even with `organizations:read`, and organization-level tools such as `get_organization` are denied.
 - **Projects outside the grant**: Calling a tool on a project in the same organization that isn't in the grant returns an error asking the user to re-authenticate and add that project. Calls for other projects also fail. In project mode, connecting with a `project_ref` outside the grant fails at connect time with `403 Forbidden`. The response has no [step-up challenge](#missing-scope-and-permission-errors), so the client doesn't prompt the user to update the grant.
@@ -37,7 +40,7 @@ With a specific-project grant, keep these behaviors in mind:
 
 ## Read-only SQL
 
-When a grant from an app with scoped access on includes `database:read` without `database:write`, `execute_sql` runs as a read-only Postgres user even if the connection URL doesn't set `read_only=true`.
+When a grant from an app with scoped access on includes `database:read` without `database:write`, `execute_sql` runs as a read-only Postgres user even if the connection URL doesn't set [`read_only=true`](/docs/guides/ai-tools/mcp#configuration-options).
 
 If a query tries to write data or change the schema, Postgres rejects it and the server handles the denial using the [missing-scope rules](#missing-scope-and-permission-errors) for `database:write`. If the connection URL explicitly sets `read_only=true`, the server returns the Postgres read-only error directly instead of treating it as a missing scope.
 
