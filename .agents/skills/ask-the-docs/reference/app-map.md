@@ -237,5 +237,5 @@ Wraps the app with:
 - **www** (`apps/www`) sometimes embeds docs sections.
 - **PostHog** receives `docs_*` events for analytics.
 - **Federated upstream repos** — see [`federated-docs.md`](./federated-docs.md)
-  for the full list (pg_graphql, vecs, wrappers, terraform-provider, setup-cli,
+  for the full list (pg_graphql, vecs, wrappers, setup-cli,
   splinter, agent-skills).

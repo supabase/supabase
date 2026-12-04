@@ -1950,8 +1950,33 @@
     "permanent": true
   },
   {
+    "source": "/docs/guides/deployment/terraform",
+    "destination": "/docs/guides/iac/terraform",
+    "permanent": true
+  },
+  {
+    "source": "/docs/guides/deployment/terraform/reference",
+    "destination": "https://registry.terraform.io/providers/supabase/supabase/latest/docs",
+    "permanent": true
+  },
+  {
+    "source": "/docs/guides/deployment/terraform/tutorial",
+    "destination": "/docs/guides/iac/terraform",
+    "permanent": true
+  },
+  {
     "source": "/docs/guides/platform/terraform",
-    "destination": "/docs/guides/deployment/terraform",
+    "destination": "/docs/guides/iac/terraform",
+    "permanent": true
+  },
+  {
+    "source": "/docs/guides/platform/terraform/reference",
+    "destination": "https://registry.terraform.io/providers/supabase/supabase/latest/docs",
+    "permanent": true
+  },
+  {
+    "source": "/docs/guides/platform/terraform/tutorial",
+    "destination": "/docs/guides/iac/terraform",
     "permanent": true
   },
   {
