@@ -8,7 +8,7 @@ breadcrumb: 'Framework Quickstarts'
 
 <$Partial path="quickstart_db_setup.mdx" />
 
-## 3. Create a Nuxt app
+## 3. Create a Nuxt app [#create-an-app]
 
 Create a Nuxt app using the `npx nuxi` command.
 
@@ -18,7 +18,7 @@ npx nuxi@latest init my-app
 
 <Admonition type="note">
 
-The CLI prompts for a template, a package manager, and whether to initialize a git repository. Choose a minimal template, or pass flags to skip the prompts (required in non-interactive shells):
+The CLI prompts for a template, a package manager, and whether to initialize a Git repository. Choose a minimal template. In a non-interactive shell, pass flags to skip the prompts:
 
 ```bash
 npx nuxi@latest init my-app --template minimal --no-gitInit --packageManager npm
@@ -26,13 +26,13 @@ npx nuxi@latest init my-app --template minimal --no-gitInit --packageManager npm
 
 </Admonition>
 
-## 4. Set up AI tooling (optional)
+## 4. Set up AI tooling (optional) [#set-up-ai-tooling]
 
 <$Partial path="quickstart_ai_tooling.mdx" />
 
-## 5. Install the Supabase client library
+## 5. Install the Supabase client library [#install-the-client-library]
 
-The fastest way to get started is to use the `supabase-js` client library which provides a convenient interface for working with Supabase from a Nuxt app.
+Use the `supabase-js` client library to query and update your Supabase data from a Nuxt app.
 
 Navigate to the Nuxt app and install `supabase-js`.
 
@@ -40,9 +40,9 @@ Navigate to the Nuxt app and install `supabase-js`.
 cd my-app && npm install @supabase/supabase-js
 ```
 
-## 6. Declare Supabase environment variables
+## 6. Declare Supabase environment variables [#declare-environment-variables]
 
-Create a `.env` file and populate with your Supabase connection variables that you can get from the helper below, or [from the project **Connect** panel](/dashboard/project/_?showConnect=true&framework=nuxt&connectTab=frameworks):
+Create a `.env` file and add your Supabase connection variables. Get them from the following helper, or from the project [**Connect** panel](/dashboard/project/_?showConnect=true&framework=nuxt&connectTab=frameworks):
 
 <Button variant="primary" asChild>
   <a href="/dashboard/project/_?showConnect=true&connectTab=frameworks&framework=nuxt">
@@ -52,7 +52,7 @@ Create a `.env` file and populate with your Supabase connection variables that y
 
 <$CodeTabs>
 
-```text name=.env
+```dotenv name=.env
 SUPABASE_URL=<SUBSTITUTE_SUPABASE_URL>
 SUPABASE_PUBLISHABLE_KEY=<SUBSTITUTE_SUPABASE_PUBLISHABLE_KEY>
 ```
@@ -72,9 +72,9 @@ export default defineNuxtConfig({
 
 <$Partial path="api_settings.mdx" variables={{ "framework": "nuxt", "tab": "frameworks" }} />
 
-## 7. Create the Supabase client
+## 7. Create the Supabase client [#create-the-client]
 
-Create a composable at `app/composables/useSupabase.ts` that builds the client from your config values. `useRuntimeConfig()` is only available inside a Nuxt context, such as a composable or a component's `setup`, so the client is created there rather than at the top level of a module. Nuxt auto-imports anything in `app/composables/`, so you don't need to import `useSupabase` where you use it.
+Create a composable at `app/composables/useSupabase.ts` that builds the client from your `runtimeConfig` values. `useRuntimeConfig()` is only available inside a Nuxt context, such as a composable or a component's `setup`. The composable creates the client inside that context, instead of at the top level of a module. Nuxt auto-imports anything in `app/composables/`, so you can call `useSupabase` without importing it.
 
 ```ts name=app/composables/useSupabase.ts
 import { createClient } from '@supabase/supabase-js'
@@ -85,7 +85,7 @@ export function useSupabase() {
 }
 ```
 
-## 8. Query data from the app
+## 8. Query data from the app [#query-data]
 
 In `app/app.vue`, replace the existing content with the following code.
 
@@ -125,9 +125,9 @@ This example fetches data in `onMounted`, so the instrument list appears after t
 
 </Admonition>
 
-## 9. Start the app
+## 9. Start the app [#start-the-app]
 
-Start the app, navigate to http://localhost:3000 in the browser, and you should see the list of instruments.
+Start the app and go to `http://localhost:3000` in a browser. The page lists the instruments.
 
 ```bash
 npm run dev
@@ -135,7 +135,7 @@ npm run dev
 
 <Admonition type="note">
 
-The community-maintained [@nuxtjs/supabase](https://supabase.nuxtjs.org/) module provides an alternate DX for working with Supabase in Nuxt.
+The community-maintained [`@nuxtjs/supabase`](https://supabase.nuxtjs.org/) module is another way to use Supabase in Nuxt.
 
 </Admonition>
 
@@ -143,7 +143,9 @@ The community-maintained [@nuxtjs/supabase](https://supabase.nuxtjs.org/) module
 
 ## Next steps
 
+Build on this app with the following resources:
+
 - Set up [Auth](/docs/guides/auth) for your app
 - [Insert more data](/docs/guides/database/import-data) into your database
 - Upload and serve static files using [Storage](/docs/guides/storage)
-- Explore [drop-in UI components](/ui) for your Supabase app
+- Explore [drop-in UI components](/library) for your Supabase app

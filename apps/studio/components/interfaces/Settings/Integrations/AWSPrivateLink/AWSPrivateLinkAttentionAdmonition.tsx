@@ -1,5 +1,4 @@
-import { SquareArrowOutUpRight } from 'lucide-react'
-import Link from 'next/link'
+import { SquareArrowOutUpRightIcon } from 'lucide-react'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
@@ -26,14 +25,14 @@ export function AWSPrivateLinkAttentionAdmonition({
       className={className}
       actions={
         copy.shouldShowAcceptLink && (
-          <Button className="w-min" icon={<SquareArrowOutUpRight />} asChild>
-            <Link
+          <Button className="w-min" icon={<SquareArrowOutUpRightIcon />} asChild>
+            <a
               target="_blank"
               rel="noopener noreferrer"
               href={`${DOCS_URL}/guides/platform/privatelink#step-2-accept-resource-share`}
             >
               View instructions
-            </Link>
+            </a>
           </Button>
         )
       }

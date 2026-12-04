@@ -1,160 +1,145 @@
 ---
 name: studio-testing
-description: Testing strategy for Supabase Studio. Use when writing tests, deciding
-  whether a change needs tests and which type, extracting logic from components into
-  testable utility functions, or reviewing test coverage. Covers unit tests, component
-  tests, and E2E test selection criteria.
+description: Testing strategy and quality bar for Supabase Studio (apps/studio).
+  Use when deciding whether a change needs a test, writing unit or component
+  tests, mocking API requests with MSW, reviewing or pruning low-value tests,
+  or debugging test speed and flakiness.
 ---
 
 # Studio Testing Strategy
 
-How to write and structure tests for `apps/studio/`. The core principle: push
-logic out of React components into pure utility functions, then test those
-functions exhaustively. Only use component tests for complex UI interactions.
-Use E2E tests for features shared between self-hosted and platform.
+Write tests only when they guard a plausible runtime regression that static
+analysis cannot catch. Choose the fastest layer that catches the failure; never
+add tests merely because a file changed or to chase coverage percentages.
 
-## When to Apply
+## 1. "Should I Write a Test?" Gate
 
-Reference these guidelines when:
+### Step 1 — Do NOT write a test when the change is solely:
 
-- Writing new tests for Studio code
-- Deciding which type of test to write (unit, component, E2E)
-- Extracting logic from a component to make it testable
-- Reviewing whether test coverage is sufficient
-- Adding a new feature that needs tests
+- **Static guarantees:** TypeScript types, `satisfies Record<K, V>`
+  exhaustiveness, OpenAPI request/response shapes, ESLint rules, Knip dead-code
+  checks, or import paths.
+- **Pass-through or declarative code:** Pure markup, layout, or styling; static
+  copy or link-href updates; constant maps not verified against an external
+  contract; re-exports; field-assigning constructors; or thin wrappers
+  forwarding props.
+- **Standard data layer (`apps/studio/data/**`):** Thin React Query hooks,
+  mutations, `openapi-fetch` param forwarding, `handleError` pass-through, or
+  `keys.ts` factories. _(Exceptions: non-trivial client transforms/parsers,
+  custom retry/caching state machines, or `testGrant` security boundaries.)_
+- **Library or language behavior:** Zod built-in type/enum/required checks,
+  TanStack Query staying idle on `{ enabled: false }`, Radix opening/closing a
+  dialog, or JavaScript `?.`, `||`, and `Array.filter`.
+- **Trivial one-line predicates:** Single-expression boolean checks (e.g.
+  `error?.code === 507`) unless part of a multi-branch domain matrix or a
+  regressed bug.
 
-## Rule Categories by Priority
+### Step 2 — Write the smallest test at the highest-leverage layer for:
 
-| Priority | Category         | Impact   | Prefix     |
-| -------- | ---------------- | -------- | ---------- |
-| 1        | Logic Extraction | CRITICAL | `testing-` |
-| 2        | Test Coverage    | CRITICAL | `testing-` |
-| 3        | Component Tests  | HIGH     | `testing-` |
-| 4        | E2E Tests        | HIGH     | `testing-` |
+| Layer           | Use for                                                                                        |
+| --------------- | ---------------------------------------------------------------------------------------------- |
+| Static analysis | Types, `satisfies`, OpenAPI shapes, ESLint, Knip — no runtime test needed                      |
+| Unit tests      | Non-trivial pure logic: parsers, SQL/URL builders, scoring, date/state math, permission matrix |
+| Component tests | Consequential UI state machines, form submit/rollback, partial failures, flag/permission gates |
+| E2E tests       | Critical journeys or platform vs self-hosted differences lower layers cannot establish         |
 
-## Quick Reference
+Co-locate new tests directly beside the source file (`Foo.test.tsx`,
+`Foo.utils.test.ts`); older tests still live under `apps/studio/tests/`. Extract
+pure logic to `.utils.ts` only when it clarifies the component and gives the
+logic a real independent contract — never extract a one-liner just to unit-test
+it. For a bug fix, reproduce the failure in a test before fixing it.
 
-### 1. Logic Extraction (CRITICAL)
+## 2. Six Categorical Quality Litmus Tests
 
-- `testing-extract-logic` - Remove logic from components into `.utils.ts` files
-  as pure functions: args in, return out
+Read nearby tests before adding new ones so each test fills a real gap. Run
+these checks before committing or during code review; failing any check means
+**delete or rewrite the test** (when pruning, preserve distinct boundary,
+permission, security, error, and historical-data cases, and rewrite brittle
+assertions around observable contracts before deleting a regression's only
+guard):
 
-### 2. Test Coverage (CRITICAL)
+1. **Static-Analysis Kill:** If breaking the guarded behavior already fails
+   `pnpm typecheck`, ESLint, Knip, or OpenAPI types, delete the test.
+2. **Concrete-Regression:** State in one sentence a realistic production bug
+   that would ship unnoticed without this test (not "someone edits this string").
+   If you cannot, delete it.
+3. **Mirror / Tautology:** Delete tests that restate implementation literals or
+   Zod schemas, compute expected values with the helper under test, verify your
+   mock returned what you configured, or assert on a flag (`{ enabled: false }`)
+   the test itself hardcoded.
+4. **No-Deformation:** Never add an unused optional prop (e.g. `onRedirect`),
+   test-only default parameter, or `// Exported for testing` helper just to test
+   code. Revert the seam and test the observable boundary, or delete the test.
+5. **Behavior-Survives-Refactor:** Assert visible text, roles, labels, disabled
+   state, navigation, or network contracts — never CSS classes (`toHaveClass`,
+   `querySelector('.flex...')`), DOM structure, internal spies, or whole-tree
+   snapshots. Note `focusableWhenDisabled` buttons (including disabled
+   `ButtonTooltip`s) set `aria-disabled="true"` rather than `disabled`, so
+   assert `toBeAriaDisabled()` or `toHaveAttribute('aria-disabled', 'true')`.
+   For SQL generators, normalize with `apps/studio/lib/formatSql.ts` and assert
+   full formatted SQL instead of fragile `toContain` checks. Remove obsolete
+   `vi.mock(...)` stubs and stale assertions when refactoring.
+6. **Async Honesty:** Always `await` `waitFor` and `expect(...).resolves`
+   assertions. Never test blocked async submission with bare
+   `await waitFor(() => expect(onSubmit).not.toHaveBeenCalled())` — it passes
+   immediately before `onSubmit` runs; assert on a visible validation error or
+   settled UI state instead. Use fake timers, never real sleeps.
 
-- `testing-exhaustive-permutations` - Test every permutation of utility functions:
-  happy path, malformed input, empty values, edge cases
+## 3. Concrete Before / After Examples
 
-### 3. Component Tests (HIGH)
-
-- `testing-component-tests-ui-only` - Only write component tests for complex UI
-  interaction logic, not business logic
-
-### 4. E2E Tests (HIGH)
-
-- `testing-e2e-shared-features` - Write E2E tests for features used in both
-  self-hosted and platform; cover clicks AND keyboard shortcuts
-
-## Decision Tree: Which Test Type?
-
-```
-Is the logic a pure transformation (parse, format, validate, compute)?
-  YES -> Extract to .utils.ts, write unit test with vitest
-  NO  -> Does the feature involve complex UI interactions?
-           YES -> Is it used in both self-hosted and platform?
-                    YES -> Write E2E test in e2e/studio/features/
-                    NO  -> Write component test with customRender
-           NO  -> Can you extract the logic to make it pure?
-                    YES -> Do that, then unit test it
-                    NO  -> Write a component test
-```
-
-## 1. Extract Logic Into Utility Files (CRITICAL)
-
-Remove as much logic from components as possible. Put it in co-located
-`.utils.ts` files as pure functions: arguments in, return value out.
-
-**File naming:**
-
-- Utility: `ComponentName.utils.ts` next to the component
-- Test: `tests/components/.../ComponentName.utils.test.ts` mirroring the source path
-
-```tsx
-// ❌ Logic buried in component — hard to test without rendering
-function TaxIdForm({ taxIdValue, taxIdName }: Props) {
-  const handleSubmit = () => {
-    const taxId = TAX_IDS.find((t) => t.name === taxIdName)
-    let sanitized = taxIdValue
-    if (taxId?.vatPrefix && !taxIdValue.startsWith(taxId.vatPrefix)) {
-      sanitized = taxId.vatPrefix + taxIdValue
-    }
-    submitToApi(sanitized)
-  }
-  return <form onSubmit={handleSubmit}>...</form>
-}
-
-// ✅ Logic extracted to .utils.ts — trivially testable
-// TaxID.utils.ts
-export function sanitizeTaxIdValue({ value, name }: { value: string; name: string }): string {
-  const taxId = TAX_IDS.find((t) => t.name === name)
-  if (taxId?.vatPrefix && !value.startsWith(taxId.vatPrefix)) {
-    return taxId.vatPrefix + value
-  }
-  return value
-}
-
-// TaxIdForm.tsx — thin shell
-const handleSubmit = () => {
-  const sanitized = sanitizeTaxIdValue({ value: taxIdValue, name: taxIdName })
-  submitToApi(sanitized)
-}
-```
-
-## 2. Test Every Permutation (CRITICAL)
-
-Once logic is extracted, test exhaustively. Every code path needs a test:
-
-- Valid inputs (happy path for each branch)
-- Invalid / malformed inputs
-- Empty values, null values, missing fields
-- Edge cases (timestamps with colons, special characters, boundary values)
+**TypeScript-redundant constant check -> Delete:**
 
 ```ts
-// ❌ Only happy path
-test('parses a filter', () => {
-  expect(formatFilterURLParams('id:gte:20')).toStrictEqual({ column: 'id', operator: 'gte', value: '20' })
+// BAD: `EMAIL_TEMPLATE_DOCS_ANCHORS` already uses `satisfies Record<AuthTemplateType, string>`.
+it('covers every template type', () => {
+  expect(Object.keys(EMAIL_TEMPLATE_DOCS_ANCHORS).sort()).toEqual([...AUTH_TEMPLATE_TYPES].sort())
 })
-
-// ✅ Every permutation
-test('parses valid filter', () => { ... })
-test('handles timestamp with colons in value', () => { ... })
-test('rejects malformed filter with missing parts', () => { ... })
-test('rejects unrecognized operator', () => { ... })
-test('allows empty filter value', () => { ... })
+// AFTER: Delete the test. Keep constant tests only when checking an external contract
+// (e.g. an external package JSON schema).
 ```
 
-## 3. Component Tests for Complex UI Only (HIGH)
+**Thin fetcher or one-line predicate -> Delete (or test the UI outcome):**
 
-Only write component tests when there is complex UI interaction logic that
-cannot be captured by testing utility functions alone.
+```ts
+// BAD: OpenAPI already types query params; `error?.code === 507` is a one-liner.
+it('is true for 507', () => expect(isFunctionBodyMaxSizeError({ code: 507 })).toBe(true))
+// AFTER: Delete the unit test. If the UI fallback on 507 matters, write one MSW
+// component test returning status 507 and asserting the user sees the CLI fallback.
+```
 
-**Valid reasons:** conditional rendering from user interaction sequences,
-popover open/close with keyboard/mouse, multi-step form transitions.
+**Schema restatement -> Prune built-ins, keep custom rules:**
 
-**Not valid:** testing a calculation or transformation that happens to live
-in a component — extract to `.utils.ts` and unit test instead.
+```ts
+// BAD: Re-testing `z.string()`, `z.enum()`, and required fields across every schema variant.
+// AFTER: Delete tests of Zod primitives. Test only custom transforms and cross-field
+// invariants (e.g. normalizing `""` to `undefined`, or `start < end` error path attribution).
+```
 
-Studio component test conventions:
+**Test-only prop seam -> Revert seam and delete test:**
 
 ```tsx
-import { screen } from '@testing-library/react'
-import { platformComponents as components } from 'api-types'
-import { HttpResponse } from 'msw'
+// BAD: Adding `onRedirect = replaceLocation` with zero production callers just to spy in tests.
+// AFTER: Remove the test-only prop and delete the wrapper test. Test pure URL logic
+// directly only if it has real parsing or encoding edge cases.
+```
 
-import { customRender } from '@/tests/lib/custom-render'
-import { addAPIMock } from '@/tests/lib/msw'
+**`vi.mock('@/data/...')` + CSS + broken async -> One behavioral MSW test:**
 
-type OrganizationResponse = components['schemas']['OrganizationResponse']
+```tsx
+// BAD: vi.mock('@/data/...') + expect(el).toHaveClass('text-destructive-600')
+//      + await waitFor(() => expect(onSubmit).not.toHaveBeenCalled())
+// AFTER: Mock the HTTP endpoint with `addAPIMock`, drive the form, and assert the
+// rendered error/recovery state (e.g. `await screen.findByText(/failed/i)`).
+```
 
+## 4. Component (MSW) & E2E Integration
+
+Mount components with `customRender` (`@/tests/lib/custom-render`) and intercept
+HTTP calls at the network boundary with `addAPIMock` (`@/tests/lib/msw`),
+passing an explicit OpenAPI type to `HttpResponse.json<T>` — never
+`vi.mock('@/data/...')`:
+
+```tsx
 addAPIMock({
   method: 'get',
   path: '/platform/organizations',
@@ -164,29 +149,61 @@ customRender(<MyComponent />)
 expect(await screen.findByText('No organizations')).toBeInTheDocument()
 ```
 
-- Mock API requests at the network layer with `addAPIMock` (MSW) — unhandled requests fail the test. Don't `vi.mock('@/data/...')`. Always pass the OpenAPI body type to `HttpResponse.json<…>`.
-- `customRender` wraps the component in the providers Studio needs (React Query, router, etc.).
-- The full template, path-param syntax, and the jsdom/MSW gotchas are in the `studio-mock-api-tests` skill.
+Read [MSW component tests](references/msw-component-tests.md) before writing or
+migrating any API-backed component test — it covers the full template, FGA
+permissions (`mockPermissions`, `mockProjectGrantContext`), `profileContext`,
+TanStack Start route rendering (`renderRoute`), and jsdom gotchas.
 
-## 4. E2E Tests for Shared Features (HIGH)
+For Playwright journeys, read [studio-e2e-tests](../studio-e2e-tests/SKILL.md).
 
-If a feature exists in both self-hosted and platform, create an E2E test.
-Cover mouse clicks AND keyboard shortcuts (Tab, Enter, Escape, Arrow keys).
+## 5. Keep Tests Fast
 
-Extract reusable interactions into `e2e/studio/utils/*-helpers.ts`. Use
-try/finally for resource cleanup. For E2E execution details, see the
-`studio-e2e-tests` skill.
+- **Use `.test.ts` (node) for pure logic; `.test.tsx` (jsdom) only for DOM:**
+  `apps/studio/vitest.config.ts` runs `.test.ts` in node and `.test.tsx` in
+  jsdom (~1s setup per file). Use `.test.tsx` when you need DOM, `renderHook`,
+  or `localStorage`; use `.platform.test.tsx` for `NEXT_PUBLIC_IS_PLATFORM=true`.
+- **Never wait on real time or bump timeouts:** Use
+  `vi.useFakeTimers({ shouldAdvanceTime: true })` (keeps `waitFor`, MSW, and
+  router microtasks advancing) in `beforeEach` and `vi.useRealTimers()` in
+  `afterEach`, then advance with
+  `await act(() => vi.advanceTimersByTimeAsync(INTERVAL_MS))` (reusing the
+  production interval/debounce constant). Configure `userEvent.setup({ advanceTimers })`
+  when combining `userEvent` with fake timers.
+- **Paste, don't type:** Use `await user.click(input); await user.paste('value')`
+  (or `fireEvent.change`) unless testing per-keystroke behavior.
+- **Scope `*ByRole` queries:** Radix `Select` renders hidden `<option>` nodes,
+  so scope queries to the open listbox:
+  `within(await screen.findByRole('listbox')).findByRole('option', { name })`.
+- **Consolidate with `test.each`:** Use `test.each` for distinct scenarios
+  sharing setup rather than duplicating test blocks (never to multiply
+  equivalent literals).
 
-## Codebase References
+## 6. Verify & References
 
-| What                    | Where                                                                                                                                                                                     |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Util test examples      | `apps/studio/tests/components/Grid/Grid.utils.test.ts`, `apps/studio/tests/components/Billing/TaxID.utils.test.ts`, `apps/studio/tests/components/Editor/SpreadsheetImport.utils.test.ts` |
-| Component test examples | `apps/studio/tests/features/logs/LogsFilterPopover.test.tsx`, `apps/studio/tests/components/CopyButton.test.tsx`                                                                          |
-| E2E test example        | `e2e/studio/features/filter-bar.spec.ts`                                                                                                                                                  |
-| E2E helpers pattern     | `e2e/studio/utils/filter-bar-helpers.ts`                                                                                                                                                  |
-| Custom render           | `apps/studio/tests/lib/custom-render.tsx`                                                                                                                                                 |
-| MSW mock setup          | `apps/studio/tests/lib/msw.ts` (`addAPIMock`)                                                                                                                                             |
-| Test README             | `apps/studio/tests/README.md`                                                                                                                                                             |
-| Vitest config           | `apps/studio/vitest.config.ts`                                                                                                                                                            |
-| Related skills          | `studio-e2e-tests` (running E2E), `vitest` (API reference), `vercel-composition-patterns` (component architecture)                                                                        |
+Run relevant existing and new tests with retries disabled
+(`pnpm --filter studio test --retry=0 <path>`, or
+`pnpm --filter studio exec vitest run --retry=0 <path>` to skip coverage — omit
+`--` so pnpm 12 forwards flags to Vitest), even when no new test was added for a
+code change, and run typecheck/formatting separately (Vitest does not prove
+TypeScript correctness):
+
+- Environment or dependency failures are blockers, not passes.
+- **Debugging flakiness or order dependence:** Repeat and shuffle with retries
+  disabled (`--sequence.shuffle --retry=0`, recording the seed) and fix shared
+  state, timing, ordering, or cleanup instead of masking failures with retries,
+  longer timeouts, or skips.
+- **Prove new or regression-critical assertions catch failure:** Reproduce the
+  bug before fixing when possible, or briefly introduce a realistic scoped fault
+  in the guarded behavior and confirm the assertion fails for that behavior
+  (compile, timeout, and infra failures do not count), restoring exact original
+  bytes and re-running afterward.
+
+| What                           | Where                                                                                                                                                                               |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MSW template & gotchas         | [references/msw-component-tests.md](references/msw-component-tests.md)                                                                                                              |
+| Pure logic exemplars           | `apps/studio/components/interfaces/EdgeFunctions/EdgeFunctions.eszip.test.ts`, `apps/studio/tests/components/Billing/TaxID.utils.test.ts`                                           |
+| MSW & partial-failure tests    | `apps/studio/components/interfaces/APIKeys/CreateNewAPIKeysButton.platform.test.tsx`, `apps/studio/components/interfaces/Reports/MetricOptions.test.tsx`                            |
+| Fake timers (polling/debounce) | `apps/studio/components/layouts/ProjectLayout/RestoringState.test.tsx`, `apps/studio/hooks/misc/__tests__/useTableEditorFiltersSort.navigation.test.tsx`                            |
+| Scoped listbox queries         | `apps/studio/tests/routes/new/$slug.test.tsx`, `apps/studio/components/interfaces/Account/AccessTokens/Scoped/Form/ResourceAccessStep.test.tsx`                                     |
+| Harness & setup                | `apps/studio/tests/lib/custom-render.tsx`, `apps/studio/tests/lib/msw.ts`, `apps/studio/tests/setup/dom.ts`, `apps/studio/tests/setup/polyfills.ts`, `apps/studio/vitest.config.ts` |
+| Related skills                 | `studio-e2e-tests` (Playwright E2E), `studio-queries` (React Query conventions)                                                                                                     |

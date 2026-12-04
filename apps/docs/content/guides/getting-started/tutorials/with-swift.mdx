@@ -30,7 +30,7 @@ Add the `https://github.com/supabase/supabase-swift` package to your app. For in
 Create a helper file to initialize the Supabase client.
 You need the API URL and the key that you copied [earlier](#get-api-details).
 These variables will be exposed on the application, and that's completely fine since you have
-[Row Level Security](/docs/guides/auth#row-level-security) enabled on your database.
+[Row Level Security](/docs/guides/database/postgres/row-level-security) enabled on your database.
 
 <$CodeTabs>
 
@@ -140,6 +140,7 @@ Create a new view for that called `ProfileView.swift`.
 
 ```swift name=ProfileView.swift
 import SwiftUI
+import Supabase
 
 struct ProfileView: View {
   @State var username = ""
@@ -286,6 +287,7 @@ Start by creating a new type to hold the picked avatar image:
 
 ```swift name=AvatarImage.swift
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct AvatarImage: Transferable, Equatable {
   let image: Image
@@ -530,6 +532,7 @@ Add a new `AppView.swift` file.
 
 ```swift name=AppView.swift
 import SwiftUI
+import Supabase
 
 struct AppView: View {
   @State var isAuthenticated = false
