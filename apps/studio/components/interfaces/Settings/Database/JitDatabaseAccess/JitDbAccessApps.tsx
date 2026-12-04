@@ -51,8 +51,10 @@ export function JitDbAccessApps({
         )}
       >
         <div className="flex flex-col gap-y-0.5 mb-0">
-          <CardTitle id="token-access-apps">Apps</CardTitle>
-          <CardDescription>Apps authorized to use token access to this database.</CardDescription>
+          <CardTitle id="token-access-apps">OAuth apps</CardTitle>
+          <CardDescription>
+            OAuth apps authorized to use token access to this database.
+          </CardDescription>
         </div>
         {organizationSlug && (
           <Button asChild iconRight={<ArrowUpRightIcon size={14} aria-hidden="true" />}>
