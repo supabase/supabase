@@ -243,16 +243,18 @@ describe('WarehouseSchemaTablePicker', () => {
     fireEvent.click(await screen.findByRole('combobox', { name: 'Select tables to replicate' }))
     const search = screen.getByPlaceholderText('Search schemas and tables...')
 
-    fireEvent.change(search, { target: { value: 'analytics' } })
-    expect(screen.getByText('events')).toBeInTheDocument()
-    expect(screen.queryByText('orders')).not.toBeInTheDocument()
-    expect(screen.queryByText('customers')).not.toBeInTheDocument()
+    // The search box filters on `input` events, and filtered-out options stay mounted but hidden,
+    // so query options by role, which skips hidden ones.
+    fireEvent.input(search, { target: { value: 'analytics' } })
+    expect(screen.getByRole('option', { name: 'events' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'orders' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'customers' })).not.toBeInTheDocument()
 
     for (const query of ['public.ord', 'orders']) {
-      fireEvent.change(search, { target: { value: query } })
-      expect(screen.getByText('orders')).toBeInTheDocument()
-      expect(screen.queryByText('customers')).not.toBeInTheDocument()
-      expect(screen.queryByText('events')).not.toBeInTheDocument()
+      fireEvent.input(search, { target: { value: query } })
+      expect(screen.getByRole('option', { name: 'orders' })).toBeInTheDocument()
+      expect(screen.queryByRole('option', { name: 'customers' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('option', { name: 'events' })).not.toBeInTheDocument()
     }
   })
 

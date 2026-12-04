@@ -88,9 +88,9 @@ export const BucketFilePickerRow = ({
                   isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
                 )}
                 checked={isSelected}
-                onChange={(event) => {
-                  event.stopPropagation()
-                  onCheck((event.nativeEvent as KeyboardEvent).shiftKey)
+                onCheckedChange={(_checked, { event }) => {
+                  event?.stopPropagation()
+                  onCheck(event instanceof MouseEvent && event.shiftKey)
                 }}
               />
             )}

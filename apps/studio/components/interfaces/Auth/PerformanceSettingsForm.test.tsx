@@ -103,6 +103,9 @@ describe('PerformanceSettingsForm', () => {
 
     expect(await screen.findByText('Absolute')).toBeInTheDocument()
     expect(screen.getByDisplayValue('12')).toBeInTheDocument()
-    expect(screen.getByText('connections')).toBeInTheDocument()
+    // The Select mirrors its value into a hidden form textarea, which also reads "connections".
+    expect(
+      screen.getByText('connections', { ignore: '[data-slot="select-form-input"]' })
+    ).toBeInTheDocument()
   })
 })

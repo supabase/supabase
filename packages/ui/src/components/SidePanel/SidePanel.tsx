@@ -1,6 +1,11 @@
 'use client'
 
 import { cva } from 'class-variance-authority'
+import {
+  ignoreEscapeForOpenPopup,
+  useIgnoreOutsideContainer,
+  useModalContainer,
+} from '../../lib/modal-container'
 import { Dialog } from 'radix-ui'
 import React from 'react'
 
@@ -133,6 +138,9 @@ const SidePanel = ({
 
   open = open || visible
 
+  const modalContainer = useModalContainer()
+  const ignoreOutsideContainer = useIgnoreOutsideContainer()
+
   const {
     onOpenAutoFocus,
     onCloseAutoFocus,
@@ -142,21 +150,36 @@ const SidePanel = ({
   } = props
 
   return (
-    <Dialog.Root open={open} onOpenChange={handleOpenChange} defaultOpen={defaultOpen}>
+    // Beside a chat, the panel doesn't trap focus, so the person can keep typing in the chat.
+    <Dialog.Root
+      open={open}
+      onOpenChange={handleOpenChange}
+      defaultOpen={defaultOpen}
+      modal={!modalContainer}
+    >
       {triggerElement && <Dialog.Trigger asChild>{triggerElement}</Dialog.Trigger>}
 
-      <Dialog.Portal>
-        <Dialog.Overlay className="z-50 fixed bg-alternative h-full w-full left-0 top-0 opacity-75 data-closed:animate-fade-out-overlay-bg data-open:animate-fade-in-overlay-bg" />
+      <Dialog.Portal container={modalContainer ?? undefined}>
+        {/* Radix draws no overlay for a panel that isn't modal, so it's drawn here instead. */}
+        {modalContainer ? (
+          <div className="z-50 fixed bg-alternative h-full w-full left-0 top-0 opacity-75" />
+        ) : (
+          <Dialog.Overlay className="z-50 fixed bg-alternative h-full w-full left-0 top-0 opacity-75 data-closed:animate-fade-out-overlay-bg data-open:animate-fade-in-overlay-bg" />
+        )}
         <Dialog.Content
           className={sidePanelContentVariants({ align, size, className })}
           onOpenAutoFocus={onOpenAutoFocus}
           onCloseAutoFocus={onCloseAutoFocus}
-          onEscapeKeyDown={onEscapeKeyDown}
+          onEscapeKeyDown={(event) => {
+            onEscapeKeyDown?.(event)
+            ignoreEscapeForOpenPopup(event)
+          }}
           onPointerDownOutside={onPointerDownOutside}
           onInteractOutside={(event) => {
             const isToast = (event.target as Element)?.closest('#toast')
             if (isToast) event.preventDefault()
             if (onInteractOutside) onInteractOutside(event)
+            ignoreOutsideContainer(event)
           }}
           {...props}
         >

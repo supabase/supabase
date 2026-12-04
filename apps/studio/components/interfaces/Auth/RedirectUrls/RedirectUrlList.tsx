@@ -124,7 +124,7 @@ export const RedirectUrlList = ({
               <ValueContainer key={url} isSelected={isSelected} onClick={(e) => onClickUrl(e, url)}>
                 <div className={`flex items-center gap-4 font-mono group w-full`}>
                   <div className="w-5 h-5 flex items-center justify-center">
-                    <Checkbox checked={isSelected} onChange={(e) => onClickUrl(e, url)} />
+                    <Checkbox checked={isSelected} />
                   </div>
                   <GlobeIcon strokeWidth={2} size={14} className="text-foreground-lighter" />
                   <span className="text-sm grow">{url}</span>

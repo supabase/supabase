@@ -1,13 +1,15 @@
 'use client'
 
-import { Switch as SwitchPrimitive } from '@base-ui/react/switch'
+import { Switch as SwitchPrimitive, SwitchThumb } from '@ui-sdk/react/switch'
 import { cva, VariantProps } from 'class-variance-authority'
+import type * as React from 'react'
 
+import { useOwnName } from '../../../lib/own-name'
 import { cn } from '../../../lib/utils/cn'
 
 export interface SwitchProps
   extends
-    Omit<SwitchPrimitive.Root.Props, 'className' | 'nativeButton' | 'render'>,
+    Omit<React.ComponentPropsWithoutRef<typeof SwitchPrimitive>, 'className' | 'render'>,
     VariantProps<typeof switchRootVariants> {
   className?: string
 }
@@ -48,12 +50,11 @@ const switchThumbVariants = cva(
 )
 
 export const Switch = ({ className, size, ...props }: SwitchProps) => (
-  <SwitchPrimitive.Root
+  <SwitchPrimitive
     className={cn(switchRootVariants({ size }), className)}
-    nativeButton
-    render={<button type="button" />}
     {...props}
+    {...useOwnName(props)}
   >
-    <SwitchPrimitive.Thumb className={switchThumbVariants({ size })} />
-  </SwitchPrimitive.Root>
+    <SwitchThumb className={switchThumbVariants({ size })} />
+  </SwitchPrimitive>
 )

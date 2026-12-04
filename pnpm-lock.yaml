@@ -250,6 +250,12 @@ catalogs:
     '@typescript/native':
       specifier: npm:typescript@~7.0.2
       version: 7.0.2
+    '@ui-sdk/core':
+      specifier: 0.1.0-beta.23
+      version: 0.1.0-beta.23
+    '@ui-sdk/react':
+      specifier: 0.1.0-beta.23
+      version: 0.1.0-beta.23
     '@vitejs/plugin-react':
       specifier: ^6.0.1
       version: 6.0.1
@@ -3030,12 +3036,15 @@ importers:
       '@tailwindcss/typography':
         specifier: ^0.5.19
         version: 0.5.19(tailwindcss@4.2.4)
+      '@ui-sdk/core':
+        specifier: 'catalog:'
+        version: 0.1.0-beta.23
+      '@ui-sdk/react':
+        specifier: 'catalog:'
+        version: 0.1.0-beta.23(@types/react@19.2.14)(@ui-sdk/core@0.1.0-beta.23)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
-      cmdk:
-        specifier: ^1.1.1
-        version: 1.1.1(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       cn:
         specifier: 'catalog:'
         version: 0.4.0
@@ -10570,6 +10579,20 @@ packages:
     resolution: {integrity: sha512-JwoxboBh7Oz1v38tPbkrZ62ZXNHAk9bJ7c9x0eI5zBfBnBYGhURdbnh7Z4smN/MV48Y5OCcZb58n972UtbazsA==}
     peerDependencies:
       typescript: '*'
+
+  '@ui-sdk/core@0.1.0-beta.23':
+    resolution: {integrity: sha512-lf+hlu/5gijnjXsPL/VtTPTSzzoL18lSt4WJ9jfUg7xdU3QN4WH/AjXs/z6Vdp6+Ctg2gqpliAqidlJkYg8omg==}
+
+  '@ui-sdk/react@0.1.0-beta.23':
+    resolution: {integrity: sha512-3ahRPFjaN5TgVV/lucbZ8mZ8G/vqmaEVPFS2EGAY0u5SsvvhW9BMTr5Mx5iiRcOvF5e/qd1WNmnj7wQs2o1ekQ==}
+    peerDependencies:
+      '@types/react': '>=19.2.10'
+      '@ui-sdk/core': ^0.1.0-beta.23
+      react: '>=19'
+      react-dom: '>=19'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
 
   '@uidotdev/usehooks@2.4.1':
     resolution: {integrity: sha512-1I+RwWyS+kdv3Mv0Vmc+p0dPYH0DTRAo04HLyXReYBL9AeseDWUJyi4THuksBJcu9F0Pih69Ak150VDnqbVnXg==}
@@ -27741,6 +27764,16 @@ snapshots:
       typescript: 6.0.2
     transitivePeerDependencies:
       - supports-color
+
+  '@ui-sdk/core@0.1.0-beta.23': {}
+
+  '@ui-sdk/react@0.1.0-beta.23(@types/react@19.2.14)(@ui-sdk/core@0.1.0-beta.23)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)':
+    dependencies:
+      '@ui-sdk/core': 0.1.0-beta.23
+      react: 19.2.6
+      react-dom: 19.2.6(react@19.2.6)
+    optionalDependencies:
+      '@types/react': 19.2.14
 
   '@uidotdev/usehooks@2.4.1(react-dom@19.2.6(react@19.2.6))(react@19.2.6)':
     dependencies:

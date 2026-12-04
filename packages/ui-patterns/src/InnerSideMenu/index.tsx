@@ -212,47 +212,58 @@ const InnerSideBarFilterSearchInput = forwardRef<
   )
 })
 
-const InnerSideBarFilterSortDropdown = forwardRef<
-  ElementRef<typeof DropdownMenu>,
-  React.ComponentPropsWithoutRef<typeof DropdownMenu> & {
-    value: string
-    onValueChange: (value: string) => void
-    contentClassName?: string
-    triggerClassName?: string
-  }
->(({ value, onValueChange, contentClassName, triggerClassName, ...props }, _ref) => {
-  return (
-    <DropdownMenu modal={false}>
-      <Tooltip delayDuration={0}>
-        <DropdownMenuTrigger
-          asChild
-          className={cn(
-            'absolute right-1 top-[.4rem] md:top-[.3rem]',
-            'text-foreground transition-colors hover:text-foreground data-[state=open]:text-foreground',
-            triggerClassName
-          )}
-        >
-          <TooltipTrigger>
-            <ChevronsDown size={18} strokeWidth={1} />
-          </TooltipTrigger>
-        </DropdownMenuTrigger>
-        <TooltipContent side="bottom">Sort By</TooltipContent>
-      </Tooltip>
-      <DropdownMenuContent side="bottom" align="end" className={cn('w-48', contentClassName)}>
-        <DropdownMenuRadioGroup value={value} onValueChange={onValueChange}>
-          {props.children}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-})
+type InnerSideBarFilterSortDropdownProps = React.ComponentPropsWithoutRef<typeof DropdownMenu> & {
+  value: string
+  onValueChange: (value: string) => void
+  contentClassName?: string
+  triggerClassName?: string
+}
 
-const InnerSideBarFilterSortDropdownItem = forwardRef<
-  ElementRef<typeof DropdownMenuRadioItem>,
-  React.ComponentPropsWithoutRef<typeof DropdownMenuRadioItem>
->((props, ref) => {
-  return <DropdownMenuRadioItem ref={ref} {...props} />
-})
+// Named so its type doesn't expand into ui-sdk types this package can't refer to.
+const InnerSideBarFilterSortDropdown: React.ForwardRefExoticComponent<
+  InnerSideBarFilterSortDropdownProps & React.RefAttributes<ElementRef<typeof DropdownMenu>>
+> = forwardRef<ElementRef<typeof DropdownMenu>, InnerSideBarFilterSortDropdownProps>(
+  ({ value, onValueChange, contentClassName, triggerClassName, ...props }, _ref) => {
+    return (
+      <DropdownMenu modal={false}>
+        <Tooltip delayDuration={0}>
+          <DropdownMenuTrigger
+            asChild
+            className={cn(
+              'absolute right-1 top-[.4rem] md:top-[.3rem]',
+              'text-foreground transition-colors hover:text-foreground data-[state=open]:text-foreground',
+              triggerClassName
+            )}
+          >
+            <TooltipTrigger>
+              <ChevronsDown size={18} strokeWidth={1} />
+            </TooltipTrigger>
+          </DropdownMenuTrigger>
+          <TooltipContent side="bottom">Sort By</TooltipContent>
+        </Tooltip>
+        <DropdownMenuContent side="bottom" align="end" className={cn('w-48', contentClassName)}>
+          <DropdownMenuRadioGroup value={value} onValueChange={onValueChange}>
+            {props.children}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    )
+  }
+)
+
+type InnerSideBarFilterSortDropdownItemProps = React.ComponentPropsWithoutRef<
+  typeof DropdownMenuRadioItem
+>
+
+// Named so its type doesn't expand into ui-sdk types this package can't refer to.
+const InnerSideBarFilterSortDropdownItem: React.ForwardRefExoticComponent<
+  InnerSideBarFilterSortDropdownItemProps &
+    React.RefAttributes<ElementRef<typeof DropdownMenuRadioItem>>
+> = forwardRef<ElementRef<typeof DropdownMenuRadioItem>, InnerSideBarFilterSortDropdownItemProps>(
+  (props, ref) => {
+    return <DropdownMenuRadioItem ref={ref} {...props} />
+  }
+)
 
 const InnerSideBarShimmeringLoaders = forwardRef<
   HTMLDivElement,

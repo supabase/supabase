@@ -483,8 +483,11 @@ describe('NewScopedTokenSheet', () => {
     fireEvent.click(await findOption('Read-only'))
 
     expect((await getPresetTrigger()).textContent).toContain('Read-only')
-    // The bulk change is announced rather than left to the user to notice
-    expect((await screen.findByRole('status')).textContent).toBe('All permissions set to read')
+    // The bulk change is announced rather than left to the user to notice. Match by text, since
+    // role queries also find ui-sdk's own screen-reader announcer, which is another status region.
+    expect(
+      await screen.findByText('All permissions set to read', { selector: '[role="status"]' })
+    ).toBeInTheDocument()
 
     await expandPermissionCategory('Project')
     const select = await screen.findByLabelText('Project settings', { exact: false })

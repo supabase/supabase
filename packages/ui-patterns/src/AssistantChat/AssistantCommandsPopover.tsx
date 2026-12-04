@@ -25,29 +25,31 @@ import {
   PopoverContent,
 } from 'ui'
 
-const AssistantCommandsPopover = forwardRef<
-  ComponentRef<typeof Popover>,
-  ComponentPropsWithoutRef<typeof Popover> & {
-    /* The children to render - this is where the AssistantChatForm should be placed */
-    children: React.ReactNode
-    /* The ref for the textarea - used with the AssistantChatForm */
-    textAreaRef: React.RefObject<HTMLTextAreaElement | null>
-    /* The function to handle the value change */
-    setValue: (value: string) => void
-    /* The value of the textarea */
-    value: string
-    /* Whether the popover is open */
-    open: boolean
-    /* The function to handle the popover open state */
-    setOpen: (value: boolean) => void
-    /* The suggestions to display in the popover */
-    suggestions?: string[]
-    /* Whether an icon is being used in the AssistantChatForm */
-    usingIcon?: boolean
-    /* Available commands in suggestions popover */
-    commands?: string[]
-  }
->(
+type AssistantCommandsPopoverProps = ComponentPropsWithoutRef<typeof Popover> & {
+  /* The children to render - this is where the AssistantChatForm should be placed */
+  children: React.ReactNode
+  /* The ref for the textarea - used with the AssistantChatForm */
+  textAreaRef: React.RefObject<HTMLTextAreaElement | null>
+  /* The function to handle the value change */
+  setValue: (value: string) => void
+  /* The value of the textarea */
+  value: string
+  /* Whether the popover is open */
+  open: boolean
+  /* The function to handle the popover open state */
+  setOpen: (value: boolean) => void
+  /* The suggestions to display in the popover */
+  suggestions?: string[]
+  /* Whether an icon is being used in the AssistantChatForm */
+  usingIcon?: boolean
+  /* Available commands in suggestions popover */
+  commands?: string[]
+}
+
+// Named so its type doesn't expand into ui-sdk types this package can't refer to.
+const AssistantCommandsPopover: React.ForwardRefExoticComponent<
+  AssistantCommandsPopoverProps & React.RefAttributes<ComponentRef<typeof Popover>>
+> = forwardRef<ComponentRef<typeof Popover>, AssistantCommandsPopoverProps>(
   (
     {
       children,

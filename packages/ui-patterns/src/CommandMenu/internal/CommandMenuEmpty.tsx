@@ -29,7 +29,8 @@ const CommandMenuEmpty = ({
   const [render, setRender] = useState(false)
   useEffect(() => {
     if (!query) return setRender(false)
-    setRender(!listRef?.current?.querySelector('[cmdk-item]'))
+    // Filtered-out items stay in the list, hidden, so only visible ones count as results.
+    setRender(!listRef?.current?.querySelector('[cmdk-item]:not([hidden])'))
   }, [query, commandSections])
 
   return (

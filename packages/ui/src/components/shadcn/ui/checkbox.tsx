@@ -1,39 +1,44 @@
 'use client'
 
 import { Check } from 'lucide-react'
-import { Checkbox as CheckboxPrimitive } from 'radix-ui'
+import { CheckboxIndicator, Checkbox as CheckboxPrimitive } from '@ui-sdk/react/checkbox'
 import * as React from 'react'
 
+import { useOwnLabel } from '../../../lib/own-name'
 import { cn } from '../../../lib/utils/cn'
 import { getExplicitTabIndex } from '../../../lib/utils/getExplicitTabIndex'
 
-const Checkbox = React.forwardRef<
-  React.ElementRef<typeof CheckboxPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>
->(({ className, disabled, tabIndex, ...props }, ref) => {
-  const computedTabIndex = getExplicitTabIndex(tabIndex, disabled)
+export type CheckboxProps = React.ComponentPropsWithoutRef<typeof CheckboxPrimitive>
 
-  return (
-    <CheckboxPrimitive.Root
-      ref={ref}
-      className={cn(
-        'peer flex cursor-pointer items-center justify-center h-4 w-4 shrink-0 rounded-sm border border-control bg-control/25 ring-offset-background',
-        'transition-colors duration-150 ease-in-out',
-        'hover:border-strong',
-        'focus-ring',
-        'disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-foreground data-[state=checked]:text-background',
-        className
-      )}
-      {...props}
-      disabled={disabled}
-      tabIndex={computedTabIndex}
-    >
-      <CheckboxPrimitive.Indicator className={cn('flex items-center justify-center text-current')}>
-        <Check className="h-3 w-3 text-background" strokeWidth={4} />
-      </CheckboxPrimitive.Indicator>
-    </CheckboxPrimitive.Root>
-  )
-})
-Checkbox.displayName = CheckboxPrimitive.Root.displayName
+const Checkbox: React.ForwardRefExoticComponent<
+  CheckboxProps & React.RefAttributes<HTMLButtonElement>
+> = React.forwardRef<HTMLButtonElement, CheckboxProps>(
+  ({ className, disabled, tabIndex, ...props }, ref) => {
+    const computedTabIndex = getExplicitTabIndex(tabIndex, disabled)
+    const ownLabel = useOwnLabel(props, ref)
+
+    return (
+      <CheckboxPrimitive
+        className={cn(
+          'peer flex cursor-pointer items-center justify-center h-4 w-4 shrink-0 rounded-sm border border-control bg-control/25 ring-offset-background',
+          'transition-colors duration-150 ease-in-out',
+          'hover:border-strong',
+          'focus-ring',
+          'disabled:cursor-not-allowed disabled:opacity-50 data-[checked]:bg-foreground data-[checked]:text-background data-[indeterminate]:bg-foreground data-[indeterminate]:text-background',
+          className
+        )}
+        {...props}
+        {...ownLabel}
+        disabled={disabled}
+        tabIndex={computedTabIndex}
+      >
+        <CheckboxIndicator className={cn('flex items-center justify-center text-current')}>
+          <Check className="h-3 w-3 text-background" strokeWidth={4} />
+        </CheckboxIndicator>
+      </CheckboxPrimitive>
+    )
+  }
+)
+Checkbox.displayName = 'Checkbox'
 
 export { Checkbox }

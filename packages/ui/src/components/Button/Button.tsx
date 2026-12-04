@@ -1,12 +1,13 @@
 'use client'
 
+import { Button as ButtonPrimitive } from '@ui-sdk/react/button'
 import { cva, VariantProps } from 'class-variance-authority'
 import { Loader2 } from 'lucide-react'
-import { Slot } from 'radix-ui'
 import { cloneElement, forwardRef, isValidElement, ReactNode } from 'react'
 
 import { SIZE_VARIANTS } from '../../lib/constants'
 import { controlRadiusBySize } from '../../lib/raised-control-surface'
+import { useOwnName } from '../../lib/own-name'
 import { cn } from '../../lib/utils/cn'
 import { getExplicitTabIndex } from '../../lib/utils/getExplicitTabIndex'
 
@@ -220,7 +221,6 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     },
     ref
   ) => {
-    const Comp = asChild ? Slot.Slot : 'button'
     const { className, tabIndex, disabled: disabledProp, onClick, ...rest } = props
     const showIcon = loading || icon
     // decrecating 'showIcon' for rightIcon
@@ -257,65 +257,65 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       }
     }
 
+    const iconStart =
+      showIcon &&
+      (loading
+        ? renderIconContainer(<Loader2 className={cn(loadingVariants({ loading, variant }))} />)
+        : _iconLeft
+          ? renderIconContainer(_iconLeft)
+          : null)
+    const iconEnd = iconRight && !loading && renderIconContainer(iconRight)
+
+    const ownName = useOwnName(rest)
+    const sharedProps = {
+      ref,
+      'data-size': size,
+      type,
+      ...rest,
+      ...ownName,
+      // ui-sdk owns the disabled state, including keeping it focusable with aria-disabled.
+      disabled,
+      focusableWhenDisabled,
+      tabIndex: computedTabIndex,
+      className: cn(
+        buttonVariants({
+          variant,
+          size,
+          disabled: nativeDisabled,
+          focusableWhenDisabled,
+          block,
+          rounded,
+          iconOnly: isIconOnly,
+        }),
+        className
+      ),
+    }
+
+    // `asChild` renders the child element, like a link, as the button through ui-sdk's `render`,
+    // so it keeps its own semantics and still counts as a button for an agent.
+    if (asChild) {
+      if (!isValidElement<{ children?: ReactNode; onClick?: React.MouseEventHandler }>(children)) {
+        return null
+      }
+      const childOnClick = children.props.onClick
+      return (
+        <ButtonPrimitive
+          {...sharedProps}
+          render={cloneElement(children, {
+            onClick: (e: React.MouseEvent) => handleActivation(e, childOnClick),
+          })}
+        >
+          {iconStart}
+          {children.props.children && <span className={'truncate'}>{children.props.children}</span>}
+          {iconEnd}
+        </ButtonPrimitive>
+      )
+    }
+
     return (
-      <Comp
-        ref={ref}
-        data-size={size}
-        type={type}
-        {...rest}
-        aria-disabled={focusableWhenDisabled || undefined}
-        disabled={nativeDisabled}
-        tabIndex={computedTabIndex}
-        className={cn(
-          buttonVariants({
-            variant,
-            size,
-            disabled: nativeDisabled,
-            focusableWhenDisabled,
-            block,
-            rounded,
-            iconOnly: isIconOnly,
-          }),
-          className
-        )}
-        onClick={asChild ? undefined : (e) => handleActivation(e)}
-      >
-        {asChild ? (
-          isValidElement<{ children: ReactNode; onClick?: React.MouseEventHandler }>(children) ? (
-            cloneElement(
-              children,
-              {
-                onClick: (e) => handleActivation(e, children.props.onClick),
-              },
-              showIcon &&
-                (loading
-                  ? renderIconContainer(
-                      <Loader2 className={cn(loadingVariants({ loading, variant }))} />
-                    )
-                  : _iconLeft
-                    ? renderIconContainer(_iconLeft)
-                    : null),
-              children.props.children && (
-                <span className={'truncate'}>{children.props.children}</span>
-              ),
-              iconRight && !loading && renderIconContainer(iconRight)
-            )
-          ) : null
-        ) : (
-          <>
-            {showIcon &&
-              (loading
-                ? renderIconContainer(
-                    <Loader2 className={cn(loadingVariants({ loading, variant }))} />
-                  )
-                : _iconLeft
-                  ? renderIconContainer(_iconLeft)
-                  : null)}{' '}
-            {children && <span className={'truncate'}>{children}</span>}{' '}
-            {iconRight && !loading && renderIconContainer(iconRight)}
-          </>
-        )}
-      </Comp>
+      <ButtonPrimitive {...sharedProps} onClick={(e) => handleActivation(e)}>
+        {iconStart} {children && <span className={'truncate'}>{children}</span>} {iconEnd}
+      </ButtonPrimitive>
     )
   }
 )

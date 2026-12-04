@@ -41,8 +41,8 @@ type GitHubRepositoriesResponse = {
 mockAnimationsApi()
 
 // defaultHidden skips RTL's per-element accessibility (getComputedStyle) check, which makes
-// each *ByRole query on this large form ~3x cheaper. Radix Selects also render hidden native
-// <option>s, so option queries are scoped to the open listbox via findOption.
+// each *ByRole query on this large form ~3x cheaper. Closed Selects keep their listbox in the
+// page, hidden, so listbox queries pass `hidden: false` to find only the open one.
 configure({ asyncUtilTimeout: 5000, defaultHidden: true })
 vi.setConfig({ testTimeout: 30000 })
 
@@ -420,7 +420,7 @@ const submitAndReadRegionSelection = async (onRequest: ReturnType<typeof vi.fn>)
 }
 
 const findOption = async (name: string | RegExp) =>
-  within(await screen.findByRole('listbox')).findByRole('option', { name })
+  within(await screen.findByRole('listbox', { hidden: false })).findByRole('option', { name })
 
 const selectRegion = async (optionName: string | RegExp) => {
   await user.click(getSelectTriggerByLabel('Region'))
@@ -498,7 +498,9 @@ describe('project creation wizard', () => {
         expect(screen.queryByText('Kubernetes cluster ID')).not.toBeInTheDocument()
         await user.click(getSelectTriggerByLabel('Cloud provider'))
         expect(
-          within(await screen.findByRole('listbox')).queryByRole('option', { name: 'AWS (Nimbus)' })
+          within(await screen.findByRole('listbox', { hidden: false })).queryByRole('option', {
+            name: 'AWS (Nimbus)',
+          })
         ).not.toBeInTheDocument()
         await user.click(await findOption('AWS (Revamped)'))
         await selectRegion(/East US/)
@@ -778,9 +780,12 @@ describe('project creation wizard', () => {
       await user.click(getSelectTriggerByLabel('Region'))
       const autoOption = await findOption(/Auto/)
       expect(within(autoOption).getByText('Recommended')).toBeInTheDocument()
-      const americasOption = within(screen.getByRole('listbox')).getByRole('option', {
-        name: /Americas/,
-      })
+      const americasOption = within(screen.getByRole('listbox', { hidden: false })).getByRole(
+        'option',
+        {
+          name: /Americas/,
+        }
+      )
       expect(within(americasOption).queryByText('Recommended')).not.toBeInTheDocument()
       await user.click(autoOption)
 
@@ -934,7 +939,9 @@ describe('project creation wizard', () => {
         expect(await screen.findByText('General regions')).toBeInTheDocument()
         expect(screen.queryByText('Specific regions')).not.toBeInTheDocument()
         expect(
-          within(screen.getByRole('listbox')).queryByRole('option', { name: /North Virginia/ })
+          within(screen.getByRole('listbox', { hidden: false })).queryByRole('option', {
+            name: /North Virginia/,
+          })
         ).not.toBeInTheDocument()
 
         const upgradeLink = screen.getByRole('link', { name: 'Upgrade to Pro' })
@@ -1015,7 +1022,9 @@ describe('project creation wizard', () => {
         expect(within(saoPaulo).getByText('Unavailable')).toBeInTheDocument()
         expect(
           within(
-            within(screen.getByRole('listbox')).getByRole('option', { name: /North Virginia/ })
+            within(screen.getByRole('listbox', { hidden: false })).getByRole('option', {
+              name: /North Virginia/,
+            })
           ).queryByText('Unavailable')
         ).not.toBeInTheDocument()
         await user.click(saoPaulo)
