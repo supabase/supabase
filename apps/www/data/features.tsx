@@ -1965,16 +1965,18 @@ Supabase's S3 compatibility allows seamless integration with existing workflows 
     title: 'Object versioning and lifecycle policies',
     subtitle: 'Recover deleted and overwritten files in Supabase Storage.',
     description: `
-By default, overwriting or deleting an object in Supabase Storage removes the previous data permanently. With object versioning enabled on a bucket, Storage keeps the previous version on every overwrite and soft-deletes objects instead of removing them, so you can recover from accidental deletes, bad uploads, and faulty scripts.
+By default, overwriting or deleting an object in Supabase Storage removes the previous data permanently. With object versioning enabled on a bucket, Storage keeps a noncurrent version every time an object is overwritten or deleted, so you can recover from accidental deletes, bad uploads, and faulty scripts.
+
+Object versioning is in public alpha. Behavior may change, and it isn't recommended for production use yet.
 
 ## Key features
-1. Per-bucket opt-in: Enable versioning only on the buckets that need it. Other buckets are unaffected.
-2. Version history: Every overwrite creates a new version with a unique version ID. List, download, or restore any version.
-3. Soft delete: Deleted objects are hidden from listings but stay recoverable until permanently deleted.
-4. Restore: Recover a deleted object, or roll a file back to an earlier version.
-5. Lifecycle policies: Expire noncurrent versions after a set number of days, or keep up to the 100 most recent per object.
-6. Suspend versioning: Stop creating new versions without losing existing ones.
-7. Dashboard and API: Manage versions from the file preview panel, supabase-js, or the Storage API.
+1. Per-bucket opt-in: Turn on versioning only for the buckets that need it. Other buckets are unaffected.
+2. Version history: Every overwrite keeps the version it replaced, with its own version ID. List, download, or restore any version.
+3. Archive instead of delete: Deleting an object adds a delete marker and keeps earlier versions, so the object stays recoverable.
+4. Compare and restore: Compare an earlier version with the current one in the dashboard, then restore it. A restored version becomes the current version.
+5. Lifecycle policies: Expire noncurrent versions automatically by age, by how many to keep per object, or both.
+6. Suspend versioning: Stop keeping versions for new writes without losing the versions you already have.
+7. Dashboard and API: Manage versions from the file preview panel in the dashboard, supabase-js, or the Storage API.
 
 ## Common use cases
 - Recover files deleted by mistake from the dashboard or by application code
@@ -1983,18 +1985,19 @@ By default, overwriting or deleting an object in Supabase Storage removes the pr
 - Keep a change history for user-uploaded documents and assets
 
 ## Good to know
-- Existing reads and listings return the current version, so no client changes are required.
-- Versioning applies to changes made after it's enabled. Objects already in the bucket have no prior history.
-- Retained versions count toward storage usage and are billed as regular storage. Use lifecycle policies to control cost.
-- Retaining versions adds no egress. Only downloading a version does.
+- Reads and listings return the current version, so existing clients keep working without changes.
+- Versioning applies to changes made after it's turned on. Objects already in the bucket have no earlier history.
+- Row Level Security policies apply to every version of an object. Add \`archived_at is null\` to a policy to limit reads to current versions.
+- Retained versions count toward storage usage and are billed as regular storage. Set a lifecycle policy to expire the versions you no longer need.
+- Versioning is available for file buckets. The S3 protocol doesn't support versioning yet, so use the client libraries to read, restore, or delete versions.
 `,
     icon: FileStack,
     products: [PRODUCT_SHORTNAMES.STORAGE],
     heroImage: '',
-    docsUrl: 'https://supabase.com/docs/guides/storage/object-versioning',
+    docsUrl: 'https://supabase.com/docs/guides/storage/buckets/object-versioning',
     slug: 'object-versioning',
     status: {
-      stage: PRODUCT_STAGES.PRIVATE_ALPHA,
+      stage: PRODUCT_STAGES.PUBLIC_ALPHA,
       availableOnSelfHosted: false,
     },
   },
