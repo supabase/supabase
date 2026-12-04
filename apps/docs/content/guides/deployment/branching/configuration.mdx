@@ -91,10 +91,13 @@ supabase secrets set SMTP_PASSWORD=your-password
 These secrets will be available to your branch's services and can be used in your configuration. For example, in your config file:
 
 ```toml supabase/config.toml
-[auth.smtp]
+[auth.email.smtp]
+enabled = true
 host = "env(SMTP_HOST)"
+port = 587
 user = "env(SMTP_USER)"
-password = "env(SMTP_PASSWORD)"
+pass = "env(SMTP_PASSWORD)"
+admin_email = "no-reply@example.com"
 ```
 
 <Admonition type="note" title="Secrets are branch-specific">
