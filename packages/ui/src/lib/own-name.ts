@@ -1,3 +1,5 @@
+'use client'
+
 import { useCallback, useId, useLayoutEffect, useState, type Ref } from 'react'
 
 type NameProps = { 'aria-label'?: string; 'aria-labelledby'?: string }

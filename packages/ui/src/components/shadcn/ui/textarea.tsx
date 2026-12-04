@@ -1,3 +1,5 @@
+'use client'
+
 import { Textarea as TextareaPrimitive } from '@ui-sdk/react/textarea'
 import * as React from 'react'
 
