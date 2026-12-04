@@ -66,6 +66,8 @@ The fix is described here: https://supabase.com/docs/guides/platform/ssl-enforce
 
 When you recommend `verify-full`, tell the user it trusts the CA file they download, so if Supabase rotates that CA in the future, they'll need to update it. Supabase will announce any change in the changelog before it takes effect.
 
+Check whether the project limits which IP addresses can connect to Postgres (network restrictions). If you can't read the project's settings, list it as a recommendation: https://supabase.com/docs/guides/platform/network-restrictions
+
 ## 6. Keep the stack current
 
 A connection to Supabase only uses post-quantum key exchange when both ends support it, and the client end belongs to the user. The goal is that everything connecting to Supabase runs on current, supported software.
