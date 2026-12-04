@@ -1003,16 +1003,16 @@ ${FEATURE_CTA_MARKER}
 
 ## When to use Replay
 
-- **Catch up after a disconnect.** A phone goes offline, a browser tab sleeps, or a network drops. When the client joins again, it replays up to 100 of the most recent stored messages it missed. Each message keeps its \`id\`, so the client can skip the ones it already has.
-- **Give late joiners context.** A user who joins a chat room, a live event feed, or a dashboard gets the most recent messages first.
+- **Catch up after a disconnect.** A phone goes offline, a browser tab sleeps, or a network drops. When the client joins again, it replays the most recent stored messages it missed, 25 by default and up to 100 with \`limit\`. To skip the ones it already has, put your own ID in each message payload.
+- **Give late joiners context.** A user who joins a chat room, a live event feed, or a dashboard gets the most recent messages.
 - **Show what is new right now.** Store news items, scores, or status updates with a short \`ttl\`. Replay stops returning each one after its \`ttl\` passes.
 - **Replay a session.** Store each step of a chat, a game, or an AI agent run. A new viewer replays the most recent steps, in the order each sender sent them.
-- **Moderate messages after you send them.** Delete a row to remove a message, or update its \`payload\` to edit it. Clients that join later replay the corrected history.
+- **Moderate messages after you send them.** Delete a row to remove a message, or update the \`payload\` of a JSON message to edit it. Clients that join later replay the corrected history.
 - **Analyze recent traffic with SQL.** Join \`realtime.messages\` on \`topic\` against your own tables, for example to count messages per room in the last hour.
 
 ## Limits
 
-Replay works on private channels only. Realtime keeps messages for 72 hours, and a client replays up to 100 messages when it joins. Replay needs the Supabase JavaScript client 2.74.0 or later, and \`persist\` needs 2.119.0 or later. For other client libraries, see the [SDK Capability Matrix](https://supabase.github.io/sdk/#area-realtime).
+Replay works on private channels only. Realtime keeps messages for 72 hours, and a client replays up to 25 messages by default when \`limit\` is not specified, and can set \`limit\` up to 100. Replay needs the Supabase JavaScript client 2.74.0 or later, and \`persist\` needs 2.119.0 or later. For other client libraries, see the [SDK Capability Matrix](https://supabase.github.io/sdk/#area-realtime).
 
 ## Get started
 
