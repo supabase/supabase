@@ -30,6 +30,27 @@ export function toolFromContract<TInput, TOutput>(
 }
 
 /**
+ * Like `toolFromContract`, for a tool the browser runs. Without `execute`, the SDK streams the
+ * call to the client, whose `onToolCall` adds the output.
+ */
+export function clientToolFromContract<TInput, TOutput>(
+  contract: ToolContract<TInput, TOutput>,
+  ctx: ToolContext
+): Tool<TInput, TOutput> {
+  const { toModelOutput } = contract
+
+  return {
+    description: contract.description,
+    inputSchema: contract.createInputSchema?.(ctx) ?? contract.inputSchema,
+    needsApproval: contract.needsApproval,
+    toModelOutput: ({ output }: { output: TOutput }) => ({
+      type: 'json' as const,
+      value: toModelOutput(output, ctx.aiOptInLevel),
+    }),
+  } as unknown as Tool<TInput, TOutput>
+}
+
+/**
  * Like `toolFromContract`, for a contract that requires user approval. `execute` also receives
  * the `ApprovalGate`, which is how it gets the functions that promote untrusted SQL.
  */

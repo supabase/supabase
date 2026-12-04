@@ -16,6 +16,7 @@ export const getTools = async ({
   baseUrl,
   supportMode,
   isExplorerEnabled,
+  isUiAgentEnabled,
   signal,
 }: {
   projectRef: string
@@ -29,6 +30,8 @@ export const getTools = async ({
   // assistant must not advertise list_notebooks/get_notebook until the caller confirms the
   // flag is on for this user.
   isExplorerEnabled?: boolean
+  // The UI agent demo's page tools run in the browser, so only a browser that set them up gets them.
+  isUiAgentEnabled?: boolean
   // Required: tools fetched from the remote MCP server hold an HTTP connection
   // that is closed when this signal aborts (i.e. when the request ends).
   signal: AbortSignal
@@ -37,6 +40,7 @@ export const getTools = async ({
   if (isExplorerEnabled) satisfied.add('explorer')
   if (supportMode) satisfied.add('supportMode')
   if (baseUrl) satisfied.add('baseUrl')
+  if (isUiAgentEnabled) satisfied.add('uiAgent')
 
   const localTools = buildLocalTools(
     { projectRef, connectionString, authorization, aiOptInLevel, baseUrl },

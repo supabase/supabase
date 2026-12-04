@@ -8,6 +8,7 @@ import {
   useHeaderRowSelection,
   useRowSelection,
 } from 'react-data-grid'
+import { Checkbox } from 'ui'
 
 import { SELECT_COLUMN_KEY } from '../../constants'
 import type { SupaRow } from '../../types'
@@ -115,8 +116,8 @@ function SelectCellFormatter({
 }: SelectCellFormatterProps) {
   const snap = useTableEditorStateSnapshot()
 
-  function handleChange(e: ChangeEvent<HTMLInputElement>) {
-    onChange(e.target.checked, (e.nativeEvent as MouseEvent).shiftKey)
+  function handleChange(checked: boolean, event: Event | undefined) {
+    onChange(checked, event instanceof MouseEvent && event.shiftKey)
   }
 
   function onEditClick(e: any) {
@@ -133,20 +134,20 @@ function SelectCellFormatter({
         delayDuration={1000}
         side="left"
       >
-        <input
+        <Checkbox
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
           tabIndex={tabIndex}
-          type="checkbox"
           className="rdg-row__select-column__select-action"
           disabled={disabled}
           checked={value}
-          onChange={handleChange}
-          onClick={onClick}
+          onCheckedChange={(checked, { event }) => handleChange(checked === true, event)}
+          onClick={onClick as React.MouseEventHandler<HTMLButtonElement> | undefined}
         />
       </ShortcutTooltip>
       {row && (
         <ButtonTooltip
+          aria-label="Expand row"
           variant="text"
           size="tiny"
           className="px-1 rdg-row__select-column__edit-action"

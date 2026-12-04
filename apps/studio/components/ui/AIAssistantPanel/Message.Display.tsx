@@ -4,6 +4,7 @@ import { cn } from 'ui'
 
 import { useMessageInfoContext } from './Message.Context'
 import { MessagePartSwitcher, MessagePartToolGroup, MessagePartWorkGroup } from './Message.Parts'
+import { withPageLabels } from './Message.Parts.pageSteps.utils'
 import { groupMessageParts, isRunningToolCall, splitWorkItems } from './Message.Parts.utils'
 import { useWorkDuration } from './Message.timing'
 import { MessageMarkdown } from './MessageMarkdown'
@@ -53,7 +54,7 @@ const MessageDisplayContent = memo(function MessageDisplayContent({
 
   // The SDK exposes its mutable object on the first write, then publishes clones. Capture
   // state/text now so later mutations cannot change memoized parts' previous props.
-  const items = groupMessageParts((messageParts ?? []).map((part) => ({ ...part })))
+  const items = groupMessageParts(withPageLabels((messageParts ?? []).map((part) => ({ ...part }))))
   const isStreaming = isLoading && !!isLastMessage
   const workDurationMs = useWorkDuration(id, isStreaming)
   const { work, visible } = isUserMessage ? { work: [], visible: items } : splitWorkItems(items)

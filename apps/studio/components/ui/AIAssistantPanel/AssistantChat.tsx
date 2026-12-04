@@ -31,6 +31,7 @@ import {
 import { Message } from './Message'
 import { groupMessageParts } from './Message.Parts.utils'
 import { Markdown } from '@/components/interfaces/Markdown'
+import { UiAgentConfirmCard } from '@/components/ui/UiAgent/UiAgentConfirmCard'
 import { useCheckOpenAIKeyQuery } from '@/data/ai/check-api-key-query'
 import { useRateMessageMutation } from '@/data/ai/rate-message-mutation'
 import { useTablesQuery } from '@/data/tables/tables-query'
@@ -48,6 +49,7 @@ import { getParallelApprovalIdsToReject } from '@/lib/ai/message-utils'
 import { IS_PLATFORM } from '@/lib/constants'
 import { uuidv4 } from '@/lib/helpers'
 import { useTrack } from '@/lib/telemetry/track'
+import { isUiAgentDemoEnabled, useIsUiAgentDemoEnabled } from '@/lib/ui-agent/ui-agent-demo'
 import type { SqlSnippet } from '@/state/ai-assistant-state'
 import { useAiAssistantState, useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
@@ -152,6 +154,8 @@ export const AssistantChat = ({
 
   // Update context in state
   useEffect(() => {
+    // The UI agent demo keeps the last project as context on pages without one.
+    if (!project?.ref && isUiAgentDemoEnabled()) return
     state.setContext({
       projectRef: project?.ref,
       orgSlug: selectedOrganization?.slug,
@@ -186,6 +190,7 @@ export const AssistantChat = ({
   })
 
   const isChatLoading = chatStatus === 'submitted' || chatStatus === 'streaming'
+  const isUiAgentDemoOn = useIsUiAgentDemoEnabled()
   const hasPendingApproval = hasPendingToolApproval(chatMessages)
   const supportMetadata = currentChat?.supportMetadata
   const isSupportChat = !!supportMetadata?.isSupportChat
@@ -639,6 +644,8 @@ export const AssistantChat = ({
                     className="inline-block w-1.5 h-4 bg-foreground-lighter mt-4"
                   />
                 )}
+
+                {isUiAgentDemoOn && <UiAgentConfirmCard />}
 
                 <p className="text-center text-xs text-foreground-muted mt-6">
                   The Assistant can make mistakes. Double check responses.

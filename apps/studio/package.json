@@ -83,6 +83,8 @@
     "@tanstack/react-table": "catalog:",
     "@tanstack/react-virtual": "^3.13.24",
     "@types/d3-geo": "^3.1.0",
+    "@ui-sdk/core": "catalog:",
+    "@ui-sdk/react": "catalog:",
     "@uidotdev/usehooks": "^2.4.1",
     "@vercel/functions": "^2.1.0",
     "@xyflow/react": "^12.10.1",

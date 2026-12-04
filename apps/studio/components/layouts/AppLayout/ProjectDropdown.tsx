@@ -13,6 +13,7 @@ import { useEmbeddedCloseHandler } from './useEmbeddedCloseHandler'
 import { CommandItemLink } from '@/components/ui/CommandItemLink'
 import { OrganizationProjectSelector } from '@/components/ui/OrganizationProjectSelector'
 import PartnerIcon from '@/components/ui/PartnerIcon'
+import { AgentButtonField } from '@/components/ui/UiAgent/UiAgentParts'
 import { getManagedByFromOrganizationPartner } from '@/data/organizations/managed-by-utils'
 import type { OrgProject } from '@/data/projects/org-projects-infinite-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
@@ -55,10 +56,12 @@ function ProjectDropdownNewProjectActions({
 
   return (
     <CommandGroup>
-      <CommandItemLink href={href} className="cursor-pointer w-full gap-2" onSelect={onClose}>
-        <PlusIcon size={14} strokeWidth={1.5} />
-        <p>New project</p>
-      </CommandItemLink>
+      <AgentButtonField label="New project">
+        <CommandItemLink href={href} className="cursor-pointer w-full gap-2" onSelect={onClose}>
+          <PlusIcon size={14} strokeWidth={1.5} />
+          <p>New project</p>
+        </CommandItemLink>
+      </AgentButtonField>
     </CommandGroup>
   )
 }

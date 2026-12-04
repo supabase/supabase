@@ -14,10 +14,13 @@ import {
   updateGroupAtPath,
 } from 'ui-patterns/FilterBar'
 
+import { FilterOperatorOptions } from './Filter.constants'
 import { columnToFilterProperty } from './FilterPopoverNew.utils'
 import { useTableFilter } from '@/components/grid/hooks/useTableFilter'
 import type { Filter } from '@/components/grid/types'
+import { AgentFiltersField } from '@/components/ui/UiAgent/UiAgentParts'
 import { useSqlFilterGenerateMutation } from '@/data/ai/sql-filter-mutation'
+import type { AgentFilter } from '@/lib/ui-agent/ui-agent-primitives'
 import { useTableEditorTableStateSnapshot } from '@/state/table-editor-table'
 
 export interface FilterPopoverProps {
@@ -145,6 +148,27 @@ export const FilterPopoverNew = ({
 
   const columns = useMemo(() => snap.table?.columns ?? [], [snap.table?.columns])
 
+  // An agent's filter is checked here, so a wrong column or operator comes back as a clear error.
+  const handleAgentAddFilter = (filter: AgentFilter) => {
+    if (!columns.some((column) => column.name === filter.column)) {
+      throw new Error(
+        `No column "${filter.column}". Columns: ${columns.map((column) => column.name).join(', ')}.`
+      )
+    }
+    const operator = FilterOperatorOptions.find(
+      (option) => option.value === filter.operator || option.abbrev === filter.operator
+    )
+    if (!operator) {
+      throw new Error(
+        `No operator "${filter.operator}". Operators: ${FilterOperatorOptions.map((option) => option.value).join(', ')}.`
+      )
+    }
+    setFilters([
+      ...filters,
+      { column: filter.column, operator: operator.value, value: filter.value } as Filter,
+    ])
+  }
+
   // Create filter properties from table columns
   // Add the date picker component for date columns (can't be in utils due to React component)
   const filterProperties: FilterProperty[] = useMemo(() => {
@@ -234,21 +258,37 @@ export const FilterPopoverNew = ({
   ) : null
 
   return (
-    <div className="flex-1 min-w-0" onFocus={() => onInputFocus?.()} onBlur={() => onInputBlur?.()}>
-      <FilterBar
-        ref={filterBarRef}
-        filterProperties={filterProperties}
-        filters={filterGroup}
-        onFilterChange={handleFilterChange}
-        onApply={handleApply}
-        freeformText={freeformText}
-        onFreeformTextChange={setFreeformText}
-        actions={actions}
-        isLoading={isGenerating}
-        variant="pill"
-        className="bg-transparent border-0 overflow-visible px-1.5 [&>div>div>div>input]:!text-xs"
-        icon={icon}
-      />
-    </div>
+    <AgentFiltersField
+      label="Row filters"
+      filters={filters.map(({ column, operator, value }) => ({
+        column: String(column),
+        operator: String(operator),
+        value: String(value),
+      }))}
+      onAdd={handleAgentAddFilter}
+      onClear={() => setFilters([])}
+      className="flex-1 min-w-0"
+    >
+      <div
+        className="flex-1 min-w-0"
+        onFocus={() => onInputFocus?.()}
+        onBlur={() => onInputBlur?.()}
+      >
+        <FilterBar
+          ref={filterBarRef}
+          filterProperties={filterProperties}
+          filters={filterGroup}
+          onFilterChange={handleFilterChange}
+          onApply={handleApply}
+          freeformText={freeformText}
+          onFreeformTextChange={setFreeformText}
+          actions={actions}
+          isLoading={isGenerating}
+          variant="pill"
+          className="bg-transparent border-0 overflow-visible px-1.5 [&>div>div>div>input]:!text-xs"
+          icon={icon}
+        />
+      </div>
+    </AgentFiltersField>
   )
 }

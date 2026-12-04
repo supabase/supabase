@@ -8,6 +8,8 @@ import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useTrack } from '@/lib/telemetry/track'
+import { useIsUiAgentDemoEnabled } from '@/lib/ui-agent/ui-agent-demo'
+import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 import {
@@ -45,9 +47,17 @@ export const LayoutSidebarProvider = ({ children }: PropsWithChildren) => {
   const track = useTrack()
   const { openSidebar, closeSidebar, activeSidebar } = useSidebarManagerSnapshot()
 
+  const isUiAgentDemoEnabled = useIsUiAgentDemoEnabled()
+  const { context: assistantContext } = useAiAssistantStateSnapshot()
+  const hasDemoProjectContext = isUiAgentDemoEnabled && !!assistantContext.projectRef
+  // In the UI agent demo, pages without a project, like New project, reopen the last project's
+  // sidebar, so the Assistant stays open while it works there.
+  const sidebarProjectRef =
+    project?.ref ?? (hasDemoProjectContext ? assistantContext.projectRef : undefined)
+
   const [sidebarURLParam, setSidebarUrlParam] = useQueryState('sidebar', parseAsString)
   const [sidebarLocalStorage, setSidebarLocalStorage, { isSuccess: isLoadedLocalStorage }] =
-    useLocalStorageQuery(LOCAL_STORAGE_KEYS.LAST_OPENED_SIDE_BAR(project?.ref ?? ''), '')
+    useLocalStorageQuery(LOCAL_STORAGE_KEYS.LAST_OPENED_SIDE_BAR(sidebarProjectRef ?? ''), '')
 
   const supportLinkQueryParams = getSupportLinkQueryParams(project, org, ref)
 
@@ -61,7 +71,7 @@ export const LayoutSidebarProvider = ({ children }: PropsWithChildren) => {
       </Suspense>
     ),
     {},
-    !!project
+    !!project || hasDemoProjectContext
   )
   useRegisterSidebar(
     SIDEBAR_KEYS.EDITOR_PANEL,

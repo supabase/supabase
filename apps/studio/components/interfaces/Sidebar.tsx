@@ -45,6 +45,7 @@ import {
 } from '@/components/layouts/Navigation/NavigationBar/NavigationBar.utils'
 import { ORG_SETTINGS_ROUTES } from '@/components/layouts/OrganizationLayout/OrganizationLayout.utils'
 import { DynamicLink } from '@/components/ui/DynamicLink'
+import { AgentPressable } from '@/components/ui/UiAgent/UiAgentParts'
 import { ProjectIndexPageLink } from '@/data/prefetchers/project.$ref'
 import { useHideSidebar } from '@/hooks/misc/useHideSidebar'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
@@ -54,6 +55,7 @@ import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganizati
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
+import { useIsUiAgentDemoEnabled } from '@/lib/ui-agent/ui-agent-demo'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export const ICON_SIZE = 32
@@ -189,6 +191,7 @@ export function SideBarNavLink({
 } & ComponentPropsWithoutRef<typeof SidebarMenuButton>) {
   const navigate = useNavigate()
   const { state: sidebarState } = useSidebar()
+  const isUiAgentDemoEnabled = useIsUiAgentDemoEnabled()
 
   const isActiveLink = !!(route.link && !route.disabled)
   const hasShortcut = !!(route.shortcutId && isActiveLink)
@@ -224,13 +227,22 @@ export function SideBarNavLink({
     </>
   )
 
-  const button = isActiveLink ? (
+  const menuButton = isActiveLink ? (
     <SidebarMenuButton {...buttonProps} asChild>
       <DynamicLink href={route.link!}>{content}</DynamicLink>
     </SidebarMenuButton>
   ) : (
     <SidebarMenuButton {...buttonProps}>{content}</SidebarMenuButton>
   )
+
+  const button =
+    isUiAgentDemoEnabled && isActiveLink && route.label ? (
+      <AgentPressable aria-label={route.label} className="w-full">
+        {menuButton}
+      </AgentPressable>
+    ) : (
+      menuButton
+    )
 
   return (
     <SidebarMenuItem>

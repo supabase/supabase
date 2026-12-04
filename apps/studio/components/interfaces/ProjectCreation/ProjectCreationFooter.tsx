@@ -251,6 +251,12 @@ export const ProjectCreationFooter = ({
           type="submit"
           loading={isCreatingNewProject || isSuccessNewProject}
           disabled={!canCreateProject || isLoadingAvailableRegions}
+          // An agent has to ask the person before it creates a project, with what it costs.
+          data-agent-confirm={
+            displayedAdditionalMonthlySpend > 0
+              ? `create this project, adding $${displayedAdditionalMonthlySpend}/month in compute costs, billed hourly`
+              : 'create this project in your organization'
+          }
         >
           Create new project
         </Button>

@@ -234,6 +234,7 @@ export function FilterGroup({ group, path }: FilterGroupProps) {
                   group.conditions.length === 0 ? emptyPlaceholder : 'Add more filters...'
                 }
                 data-testid="filter-bar-freeform-input"
+                aria-label="Filter rows"
                 autoComplete="off"
                 data-1p-ignore
                 data-lpignore="true"
@@ -251,6 +252,7 @@ export function FilterGroup({ group, path }: FilterGroupProps) {
                   onKeyDown={handleFreeformKeyDown}
                   className="h-full border-none bg-transparent py-0 text-xs md:text-xs hover:border-transparent focus:border-transparent focus-visible:border-transparent focus:outline-hidden focus:ring-0 focus:shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 w-full absolute left-0 top-0 px-2"
                   placeholder="+ Add filter"
+                  aria-label="Add filter to group"
                   autoComplete="off"
                   data-1p-ignore
                   data-lpignore="true"

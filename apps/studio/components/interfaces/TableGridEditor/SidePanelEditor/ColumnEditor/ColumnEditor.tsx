@@ -546,6 +546,7 @@ export const ColumnEditor = ({
           <ActionBar
             backButtonLabel="Cancel"
             applyButtonLabel="Save"
+            agentConfirm={isNewRecord ? 'add this column' : 'save these changes to the column'}
             closePanel={closePanel}
             applyFunction={(resolve: () => void) => onSaveChanges(resolve)}
             visible={visible && !foreignKeySelectorOpen}
