@@ -126,6 +126,48 @@ describe('buildTelemetryEventRequest', () => {
     })
   })
 
+  it('merges shared properties as defaults without overwriting defined event properties or letting undefined clear them', () => {
+    const sharedProperties = {
+      feature_area: 'Settings' as const,
+      resource_type: 'key' as const,
+      source: 'other' as const,
+    }
+
+    const withEventSource = buildTelemetryEventRequest(
+      API_URL,
+      {
+        action: 'api_key_created',
+        properties: { keyType: 'publishable', source: 'create_dialog' },
+        groups: { project: 'p', organization: 'o' },
+      },
+      '/project/[ref]/settings/api-keys',
+      sharedProperties
+    )
+    const withUndefinedEventSource = buildTelemetryEventRequest(
+      API_URL,
+      {
+        action: 'dashboard_error_created',
+        properties: { source: undefined, errorCategory: 'api' },
+        groups: { project: 'p', organization: 'o' },
+      },
+      '/project/[ref]/settings/api-keys',
+      sharedProperties
+    )
+
+    expect(withEventSource?.body.custom_properties).toStrictEqual({
+      feature_area: 'Settings',
+      resource_type: 'key',
+      keyType: 'publishable',
+      source: 'create_dialog',
+    })
+    expect(withUndefinedEventSource?.body.custom_properties).toStrictEqual({
+      feature_area: 'Settings',
+      resource_type: 'key',
+      source: 'other',
+      errorCategory: 'api',
+    })
+  })
+
   it('sends the live PostHog session id, and the cookie one until PostHog has loaded', () => {
     const event = {
       action: 'kb_search_submitted',

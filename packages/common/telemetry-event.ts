@@ -3,7 +3,7 @@ import type { components } from 'api-types'
 import { hasConsented } from './consent-state'
 import { ensurePlatformSuffix } from './helpers'
 import { posthogClient } from './posthog-client'
-import type { TelemetryEvent } from './telemetry-constants'
+import type { TelemetryEvent, TelemetrySharedProperties } from './telemetry-constants'
 import { getSharedTelemetryData, getTelemetryPlatform } from './telemetry-utils'
 
 type EventBody = components['schemas']['TelemetryEventBodyV2']
@@ -33,19 +33,34 @@ export function setTelemetryFeatureFlags(flags: Record<string, unknown>) {
 export function buildTelemetryEventRequest(
   API_URL: string,
   event: TelemetryEvent,
-  pathname?: string
+  pathname?: string,
+  sharedProperties?: Partial<TelemetrySharedProperties>
 ) {
   if (!hasConsented()) return null
 
   const platform = getTelemetryPlatform()
   const liveSessionId = posthogClient.refreshSessionId()
+  const eventProperties = 'properties' in event ? event.properties : undefined
+  // Shared properties act as defaults so event-specific keys (such as legacy `source` values on
+  // existing events) stay intact, while ignoring explicit `undefined` keys on the event so they
+  // cannot erase a shared default.
+  const mergedEventProperties =
+    sharedProperties && eventProperties
+      ? Object.fromEntries(
+          Object.entries(eventProperties).filter(
+            ([key, value]) => !(key in sharedProperties && value === undefined)
+          )
+        )
+      : eventProperties
+
   const body: EventBody = {
     ...getSharedTelemetryData(pathname),
     ...(liveSessionId && { session_id: liveSessionId }),
     action: event.action,
     custom_properties: {
       ...featureFlagProperties,
-      ...('properties' in event ? event.properties : {}),
+      ...sharedProperties,
+      ...mergedEventProperties,
       ...(platform && { platform }),
     },
     groups: 'groups' in event ? { ...event.groups } : {},
