@@ -5,11 +5,9 @@ import userEvent from '@testing-library/user-event'
 import type { platformComponents } from 'api-types'
 import { FeatureFlagContext, LOCAL_STORAGE_KEYS } from 'common'
 import { HttpResponse } from 'msw'
-import routerMock from 'next-router-mock'
-import { createDynamicRouteParser } from 'next-router-mock/dynamic-routes'
 import { useQueryStates } from 'nuqs'
 import { ResizablePanelGroup } from 'ui'
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { ServiceFlowPanel } from '../ServiceFlowPanel'
@@ -29,9 +27,6 @@ import { addAPIMock } from '@/tests/lib/msw'
 
 type LogsResponse = platformComponents['schemas']['AnalyticsResponse_Output']
 
-vi.unmock('common')
-const removeRouteParser = routerMock.useParser(createDynamicRouteParser(['/project/[ref]/logs']))
-afterAll(removeRouteParser)
 const requestSchema = z.object({ sql: z.string() })
 
 const RAY_ID = '8f00aa11bb22cc33-IAD'
@@ -204,13 +199,12 @@ function renderPanel(
         </TimezoneProvider>
       </FeaturePreviewContextProvider>
     </FeatureFlagContext.Provider>,
-    { queryClient }
+    { queryClient, initialUrl: '/project/default/logs' }
   )
   return { queries, queryClient }
 }
 
 describe('request timeline tab', () => {
-  beforeEach(() => routerMock.setCurrentUrl('/project/default/logs'))
   afterEach(() => localStorage.removeItem(LOCAL_STORAGE_KEYS.UI_TIMEZONE))
   const openTimeline = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.click(screen.getByRole('tab', { name: 'Timeline' }))

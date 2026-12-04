@@ -58,6 +58,15 @@
       "import": "./src/Banners/Countdown.tsx",
       "types": "./src/Banners/Countdown.tsx"
     },
+    "./Banners/LaunchWeek16DotField.module.css": {
+      "style": "./src/Banners/LaunchWeek16DotField.module.css",
+      "import": "./src/Banners/LaunchWeek16DotField.module.css",
+      "types": "./src/Banners/LaunchWeek16DotField.module.css"
+    },
+    "./Banners/LaunchWeek16DotField": {
+      "import": "./src/Banners/LaunchWeek16DotField.tsx",
+      "types": "./src/Banners/LaunchWeek16DotField.tsx"
+    },
     "./Chart/charts/chart-bar": {
       "import": "./src/Chart/charts/chart-bar.tsx",
       "types": "./src/Chart/charts/chart-bar.tsx"

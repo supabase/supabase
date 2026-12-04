@@ -2,8 +2,9 @@ import { OAuthScope } from '@supabase/shared-types/out/constants'
 import type { Dispatch, SetStateAction } from 'react'
 
 import { PERMISSIONS_DESCRIPTIONS } from '../OAuthApps.constants'
+import { hasDirectDatabaseAccess } from '../OAuthApps.utils'
 import { AccessLevelDropdown, type AccessLevel } from './AccessLevelDropdown'
-import { DirectDatabaseAccess, hasDirectDatabaseAccess } from './DirectDatabaseAccess'
+import { DirectDatabaseAccess } from './DirectDatabaseAccess'
 
 const accessLevels: AccessLevel[] = ['No access', 'Read only', 'Write', 'Read and write']
 

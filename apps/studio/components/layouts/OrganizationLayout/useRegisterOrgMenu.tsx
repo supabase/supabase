@@ -1,5 +1,3 @@
-'use client'
-
 import { useLocation } from '@tanstack/react-router'
 import { useLayoutEffect } from 'react'
 
