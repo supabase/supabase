@@ -9,7 +9,8 @@ import {
   useSearchShortcut,
   type SearchLabels,
 } from 'docs-search/components'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 
 import { KB_SEARCH_MIN_CHARACTERS, KB_SEARCH_URL, reshapeKbResult } from '../lib/search'
 import { sendKbTelemetryEvent } from '../lib/telemetry'
@@ -17,12 +18,20 @@ import { sendKbTelemetryEvent } from '../lib/telemetry'
 type KbSearchTriggerType = KbSearchOpenedEvent['properties']['triggerType']
 type KbSearchCloseReason = KbSearchClosedEvent['properties']['closeReason']
 
+interface ShowSearchDialogOptions {
+  isOpen: boolean
+  isFromHero: boolean
+  isOpenRef: RefObject<boolean>
+  setIsOpen: (isOpen: boolean) => void
+}
+
 interface KbSearchDialogProps {
   isOpen: boolean
   onClose: (closeReason?: KbSearchCloseReason) => void
 }
 
 const OPEN_SEARCH_EVENT = 'kb-search:open'
+const HERO_SEARCH_OPEN_ATTRIBUTE = 'data-hero-search-open'
 
 const LABELS: Partial<SearchLabels> = {
   dialogTitle: 'Search the knowledge base',
@@ -34,6 +43,33 @@ const LABELS: Partial<SearchLabels> = {
   error: 'Search failed. Check your connection and try again.',
 }
 
+const showSearchDialog = ({
+  isOpen,
+  isFromHero,
+  isOpenRef,
+  setIsOpen,
+}: ShowSearchDialogOptions) => {
+  if (!isFromHero) {
+    setIsOpen(isOpen)
+    return
+  }
+  // the render comes first, so a closing dialog still skips its exit animation and leaves the dom
+  const swap = () => {
+    // another open or close can occur before the transition calls this, so an old update does nothing
+    if (isOpenRef.current !== isOpen) return
+    flushSync(() => setIsOpen(isOpen))
+    document.documentElement.toggleAttribute(HERO_SEARCH_OPEN_ATTRIBUTE, isOpen)
+  }
+  if (
+    typeof document.startViewTransition !== 'function' ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    swap()
+    return
+  }
+  document.startViewTransition(swap)
+}
+
 // mounted once in layout so every page shares one dialog shortcut
 export const KbSearch = () => {
   const [isOpen, setIsOpen] = useState(false)
@@ -43,14 +79,25 @@ export const KbSearch = () => {
   const openSearch = useCallback((triggerType: KbSearchTriggerType) => {
     if (isOpenRef.current) return
     isOpenRef.current = true
-    setIsOpen(true)
+    const heroRect = document.querySelector('[data-hero-search]')?.getBoundingClientRect()
+    showSearchDialog({
+      isOpen: true,
+      isFromHero: !!heroRect && heroRect.bottom > 0 && heroRect.top < window.innerHeight,
+      isOpenRef,
+      setIsOpen,
+    })
     sendKbTelemetryEvent({ action: 'kb_search_opened', properties: { triggerType } })
   }, [])
 
   const closeSearch = useCallback((closeReason: KbSearchCloseReason = 'dismissed') => {
     if (!isOpenRef.current) return
     isOpenRef.current = false
-    setIsOpen(false)
+    showSearchDialog({
+      isOpen: false,
+      isFromHero: document.documentElement.hasAttribute(HERO_SEARCH_OPEN_ATTRIBUTE),
+      isOpenRef,
+      setIsOpen,
+    })
     sendKbTelemetryEvent({ action: 'kb_search_closed', properties: { closeReason } })
   }, [])
 
