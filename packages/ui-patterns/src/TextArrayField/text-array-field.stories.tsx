@@ -5,13 +5,13 @@ import { useForm } from 'react-hook-form'
 import { useState } from 'react'
 import { expect } from 'storybook/test'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { FormItemLayout } from '../form/FormItemLayout/FormItemLayout'
 import {
   preventDuplicates,
   TextArrayField,
   TextArrayFieldInput,
   TextArrayFieldValues,
-} from './text-array-input'
-import { FormItemLayout } from '../form/FormItemLayout/FormItemLayout'
+} from './text-array-field'
 
 const meta = preview.meta({
   title: 'UI Patterns/TextArrayField',
