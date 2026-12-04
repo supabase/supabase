@@ -100,7 +100,7 @@ Shared pooler connections require SSL and the `jit=true` option. The pooler read
 
 ```bash
 # directly in the URI
-psql 'postgres://postgres.YOUR_PROJECT_REF:sbp_111222333aaabbbccc@aws-1-us-west-1.pooler.supabase.com:5432/postgres?options=-c%20jit%3dtrue'
+psql 'postgres://postgres.YOUR_PROJECT_REF:sbp_111222333aaabbbccc@aws-1-us-west-1.pooler.supabase.com:5432/postgres?options=-c%20jit%3dtrue&sslmode=require'
 
 # or as a connection info string
 psql "host=aws-1-us-west-1.pooler.supabase.com dbname=postgres user=postgres.YOUR_PROJECT_REF sslmode=require options='-c jit=true'"
