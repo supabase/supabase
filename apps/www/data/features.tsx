@@ -446,7 +446,7 @@ By enabling SSL Enforcement, you implement a fundamental best practice in data p
     description: `
 Database token access replaces the database password with a Supabase access token. Team members, approved OAuth apps, and automated jobs each connect with their own token. You decide which Postgres roles each person can assume, for how long, and from which networks.
 
-Database token access is in public alpha on the Supabase platform. In the Dashboard, turn on the [Database token access feature preview](/dashboard/project/_/database/settings?featurePreviewModal=supabase-ui-jit-db-access) to manage it.
+Database token access is in public alpha on the Supabase platform. In the Supabase Dashboard, turn on the [Database token access feature preview](/dashboard/project/_/database/settings?featurePreviewModal=supabase-ui-jit-db-access) to manage it.
 
 ## Key features
 1. Personal credentials: Each team member connects with their own token. Nobody needs the \`postgres\` password.

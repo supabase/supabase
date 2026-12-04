@@ -37,7 +37,7 @@ If you don't have an OAuth app, follow [Build a Supabase OAuth integration](/doc
 
 ### Step 1: Add database token access to your OAuth app
 
-After Supabase approves your organization, open your OAuth app's settings in your organization's **OAuth Apps** tab in the dashboard. The Management API doesn't have an endpoint for OAuth app permissions. Set **Database token access** to one of these levels:
+After Supabase approves your organization, open your OAuth app's settings in your organization's **OAuth Apps** tab. You can change OAuth app permissions only in the Supabase Dashboard because the Management API doesn't have an endpoint for them. Set **Database token access** to one of these levels:
 
 | Access level   | Scope                         | What your role can do                                                                                                                        |
 | -------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -145,12 +145,14 @@ To find a project's replicas, call the pooler endpoint above and read the `ident
 
 Your sessions use the project's settings. The default `search_path` leaves out the `extensions` schema where `pg_stat_statements` lives.
 
-With read-only access, set defaults on your own role once after setup. They apply when a database connection opens and survive later setup calls. Because the shared pooler's transaction mode reuses open database connections, a new default reaches your sessions only as the pooler opens new ones:
+With read-only access, set defaults on your own role once after setup. They apply when a database connection opens and survive later setup calls:
 
 ```sql
 alter role current_user set search_path = "$user", public, extensions;
 alter role current_user set statement_timeout = '3s';
 ```
+
+Because the shared pooler's transaction mode reuses open database connections, a new default reaches your sessions only as the pooler opens new ones.
 
 With read and write access, each session switches to the `postgres` role as soon as it connects. Running `alter role current_user` in that session changes the customer's `postgres` role rather than yours. Set the values at the start of each session instead:
 
@@ -163,7 +165,7 @@ In the shared pooler's transaction mode, a `set` lasts only until the transactio
 
 ## Keep connections working
 
-The access token expires after 24 hours. Because Supabase checks it only when a connection opens, an open connection keeps working after the token expires while each new connection needs the current token.
+The access token expires after 24 hours. Because Supabase checks it only when a connection opens, an open connection keeps working after the token expires whereas each new connection needs the current token.
 
 Refresh the token before it expires. Each refresh returns a new refresh token and invalidates the old one. Run one refresh at a time for each customer.
 
@@ -206,7 +208,7 @@ Refresh the access token and check that you connect as the role setup returned.
 
 #### `unsupported or invalid secret format`
 
-The full message starts with `(EAUTHQUERY)`. Your shared pooler connection doesn't include `jit=true`, which makes the pooler look for a password your role doesn't have. Add `jit=true` to `options`.
+The full message starts with `(EAUTHQUERY)`. Without `jit=true` in your shared pooler connection, the pooler looks for a password your role doesn't have. Add `jit=true` to `options`.
 
 #### `SSL connection is required for user`
 

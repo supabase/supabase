@@ -30,7 +30,7 @@ Each of these tokens works as a database password. Unless the table says otherwi
 
 | Token                 | Where it comes from                                                                                                                          | What it needs                                                                                                                                                                                                                                                                                                                   |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Personal access token | The [Access Tokens](/dashboard/account/tokens) page in the Dashboard or the CLI's `supabase login` command                                   | A token with full access works as it is. A scoped token needs at least **Read only** on the **Database token access** permission for the project.                                                                                                                                                                               |
+| Personal access token | The [Access Tokens](/dashboard/account/tokens) page in the Supabase Dashboard or the CLI's `supabase login` command                          | A token with full access works as it is. A scoped token needs at least **Read only** on the **Database token access** permission for the project.                                                                                                                                                                               |
 | OAuth access token    | An [OAuth app](/docs/guides/integrations/build-a-supabase-integration) a user authorized                                                     | The app needs the `database:read` scope. Supabase must also approve the app for database token access. A [Trusted Partner](/docs/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access#oauth-apps-with-database-token-access) app connects only as its own role and doesn't need a member access rule. |
 | Vercel OIDC token     | A Vercel project connected through the [Vercel Marketplace](/docs/guides/integrations/vercel-marketplace#connect-with-database-token-access) | No member access rule. The token must be minted for the `postgres` or `supabase_read_only_user` role it connects as.                                                                                                                                                                                                            |
 
@@ -58,7 +58,7 @@ export PROJECT_REF="YOUR_PROJECT_REF"
 curl -X GET "https://api.supabase.com/v1/projects/$PROJECT_REF/jit-access" \
   -H "Authorization: Bearer $SUPABASE_MANAGEMENT_API_TOKEN"
 
-# Enable database token access
+# Turn on database token access
 curl -X PUT "https://api.supabase.com/v1/projects/$PROJECT_REF/jit-access" \
   -H "Authorization: Bearer $SUPABASE_MANAGEMENT_API_TOKEN" \
   -H "Content-Type: application/json" \
@@ -66,7 +66,7 @@ curl -X PUT "https://api.supabase.com/v1/projects/$PROJECT_REF/jit-access" \
     "state":"enabled"
   }'
 
-# Disable database token access
+# Turn off database token access
 curl -X PUT "https://api.supabase.com/v1/projects/$PROJECT_REF/jit-access" \
   -H "Authorization: Bearer $SUPABASE_MANAGEMENT_API_TOKEN" \
   -H "Content-Type: application/json" \
@@ -143,7 +143,7 @@ Replace `203.0.113.10` with the team member's address. Because shared pooler con
 
 ## Next steps
 
-Once token access is on, extend it to your team and your read replicas:
+After token access is on, extend it to your team and your read replicas:
 
 - [Member access rules](/docs/guides/platform/database-token-access/member-access-rules): create, restrict, and remove member access rules in the dashboard or with the Management API.
 - [Read replicas](/docs/guides/platform/read-replicas): add a replica that accepts the same tokens.
