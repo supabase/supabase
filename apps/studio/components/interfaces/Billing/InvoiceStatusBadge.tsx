@@ -19,7 +19,7 @@ const invoiceStatusMapping: Record<
     badgeVariant: 'success',
   },
   [InvoiceStatus.VOID]: {
-    label: 'Forgiven',
+    label: 'Voided',
     badgeVariant: 'warning',
   },
 
@@ -95,7 +95,7 @@ const InvoiceStatusBadge = ({
         )}
 
         {status === InvoiceStatus.VOID && (
-          <p>This invoice has been forgiven. No further action is required on your side.</p>
+          <p>This invoice has been voided. No further action is required on your side.</p>
         )}
       </TooltipContent>
     </Tooltip>
