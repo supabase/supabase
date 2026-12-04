@@ -1,0 +1,107 @@
+# Troubleshooting template
+
+**Category:** Support content.
+
+**Reader question:** "Why is this failing, and how do I fix it?" A Fact (the symptom), a Process
+(the cause), and a Procedure (the fix) ([Information types](../03-page-structure.md#information-types)).
+
+A troubleshooting page covers one symptom: one error message or behavior a reader can search for.
+Scope by symptom, not by product or extension, so readers and agents don't skim every heading to find
+theirs. Agents read most of these pages and match words in the title, opening, and headings.
+
+- **One symptom, several causes**: one page. Sort the causes in Diagnose, with one fix each.
+- **One cause, several error messages**: one page, named for the most common message. List all of them in `errors`.
+- **Two symptoms with different causes**: two pages. Link them if readers confuse them.
+- **A list of "common issues"**: split it into one page for each symptom.
+
+## Frontmatter
+
+- `title`: the symptom in the reader's words, such as `Can't change the default privileges of supabase_admin`. Never `Troubleshooting <feature>`. Don't cap it at 35 characters, because the title is the symptom.
+- `description`: one sentence of 150 to 160 characters naming the symptom and the fix.
+- `topics`: `Troubleshooting`, plus the product area, such as `Database`.
+- `errors`: for an error, one `code` and `message` for each one the reader can see, copied exactly. Omit it when there's no error.
+
+## Headings, in order
+
+```text
+<opening, no heading>
+## Overview               <- optional
+## Diagnose
+## Fix
+## Verify
+## Related resources
+```
+
+1. **Required**: Opening, no heading, in two to four sentences. Name the symptom as the reader sees it, with the exact error message in a `text` code block when there is one. Then give the cause in one sentence, and the fix in one sentence that links to the `## Fix` section.
+2. **Optional**: `## Overview`, for only the background that decides which fix the reader picks. Link an explainer for the rest and `/docs` for product facts.
+3. **Required**: `## Diagnose`. One H3 for each check, named for what it checks, with a command the reader can paste. End with `### Read the result`, a table that maps each result to a fix. Add a last `### Contact support` H3 when only Support can see the cause, listing what to include.
+4. **Required**: `## Fix`. One H3 for each cause, named for the action, such as `### Move extensions out of the public schema`. Write each as a [procedure](./how-to-guide.md#procedure-principles) with a warning inside its step. With one cause, number the steps under the H2.
+5. **Required**: `## Verify`. A numbered procedure with the output that means the fix worked, then one sentence on where to go if it didn't.
+6. **Required**: `## Related resources`, last. Link the `/docs` page for the product facts and any confusable symptom, each with a reason.
+
+Use the words on the reader's screen, with the error message exact. Don't open with `This page explains why…` or name an H3 `Step 1`.
+
+## Example
+
+Cut down from [Can't change the default privileges of supabase_admin](https://supabase.com/kb/troubleshooting/cant-change-the-default-privileges-of-supabase_admin-in-the-public-schema-448af9). Verify is illustrative.
+
+````md
+---
+title: Can't change the default privileges of supabase_admin in the public schema
+description: Learn why Postgres rejects a revoke of the supabase_admin default privileges in the public schema with error 42501, and how to change your own defaults instead.
+topics:
+  - Troubleshooting
+  - Database
+errors:
+  - code: '42501'
+    message: permission denied to change default privileges
+---
+
+Revoking the `supabase_admin` default privileges in `public` fails:
+
+```text
+ERROR:  42501: permission denied to change default privileges
+```
+
+The `postgres` role can't change defaults that belong to `supabase_admin`. To control the grants on your own objects, [change the defaults of `postgres`](#fix).
+
+## Diagnose
+
+### List the default privileges
+
+To see which defaults apply to tables, run the following SQL:
+
+```sql
+select defaclrole::regrole as creator, defaclacl
+from pg_default_acl
+where defaclnamespace = 'public'::regnamespace
+  and defaclobjtype = 'r';
+```
+
+### Read the result
+
+| Result                            | What it means                  | Fix                                       |
+| --------------------------------- | ------------------------------ | ----------------------------------------- |
+| Rows for `supabase_admin`         | Supabase sets and keeps these. | Leave them.                               |
+| Rows for `postgres` you want gone | You control these.             | [Change the defaults of `postgres`](#fix) |
+
+## Fix
+
+To remove the default grants on new tables in `public`, run the following SQL. The API roles can't access a new table until you grant them access.
+
+```sql
+alter default privileges for role postgres in schema public
+  revoke all on tables from anon, authenticated, service_role;
+```
+
+## Verify
+
+To check the new default, run the list query again. No row for `postgres` lists the API roles on tables.
+````
+
+## Checklist
+
+- [ ] One symptom, named in the title, with every error code and message in `errors`.
+- [ ] The opening names the symptom, the cause, and the fix, and links to the fix.
+- [ ] Each check and fix is copy-paste. With several checks or causes, each has an H3 named for what it does. Verify names the output that means it worked.
+- [ ] Related resources come last, each with a reason.
