@@ -54,7 +54,7 @@ Some endpoints have stricter rate limits than the standard 120 requests per minu
 
 | Endpoint                                                   | Limit       | Duration | Reason                                              |
 | ---------------------------------------------------------- | ----------- | -------- | --------------------------------------------------- |
-| `GET /v1/projects/:ref/endpoints/logs.all`                 | 30 requests | 1 minute | Analytics log queries are computationally expensive |
+| `GET /v1/projects/:ref/analytics/endpoints/logs`           | 30 requests | 1 minute | Analytics log queries are computationally expensive |
 | `GET /v1/projects/:ref/endpoints/usage.api-counts`         | 30 requests | 1 minute | Analytics aggregation is computationally expensive  |
 | `GET /v1/projects/:ref/endpoints/usage.api-requests-count` | 30 requests | 1 minute | Analytics aggregation is computationally expensive  |
 | `GET /v1/projects/:ref/database/context`                   | 10 requests | 1 minute | Database context operations are resource-intensive  |
