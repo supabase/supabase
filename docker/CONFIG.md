@@ -585,7 +585,7 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 | `GOTRUE_MFA_PHONE_OTP_LENGTH` | integer (count) | CLI | Phone MFA OTP code length. | Default: `6` |
 | `GOTRUE_MFA_PHONE_TEMPLATE` | string | CLI | Template string for MFA phone OTP messages. |  |
 | `GOTRUE_MFA_PHONE_VERIFY_ENABLED` | boolean | Both | Allow verifying a phone MFA factor. | Default: `false`, commented out in compose |
-| `GOTRUE_MFA_RATE_LIMIT_CHALLENGE_AND_VERIFY` | number |  | Rate limit for MFA challenge + verify. | Default: `15` |
+| `GOTRUE_MFA_RATE_LIMIT_CHALLENGE_AND_VERIFY` | number |  | Rate limit for MFA challenge + verify. | Default: `15` per minute, per client, counted separately for challenge and verify (see [Rate limits](#rate-limits)) |
 | `GOTRUE_MFA_RECOVERY_CODES_CODE_LENGTH` | integer |  | Length of each MFA recovery code (characters). | Default: `16`. Range 13-32, checked when recovery codes are enabled |
 | `GOTRUE_MFA_RECOVERY_CODES_COUNT` | integer (count) |  | Number of recovery codes generated per set. | Default: `10`. Range 4-16, checked when recovery codes are enabled |
 | `GOTRUE_MFA_RECOVERY_CODES_ENROLL_ENABLED` | boolean |  | Allow generating MFA recovery codes. | Default: `false` |
@@ -618,7 +618,7 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 | `GOTRUE_SAML_EXTERNAL_URL` | URL | Self-hosted | External URL used in SAML metadata (defaults to `API_EXTERNAL_URL`). | Commented out in compose |
 | `GOTRUE_SAML_PRIVATE_KEY` | string | Self-hosted | Base64-encoded PKCS#1 RSA private key (>= 2048 bits). | Commented out in compose |
 | `GOTRUE_SAML_PRIVATE_KEY_NEXT` | string |  | Next SAML key for key rotation, in the same format as `GOTRUE_SAML_PRIVATE_KEY`. Its certificate is published in the SAML metadata next to the current one, and it's tried when decrypting encrypted assertions. | While set, the metadata cache lifetime drops to 60 seconds |
-| `GOTRUE_SAML_RATE_LIMIT_ASSERTION` | number | Self-hosted | Rate limit for SAML assertion submissions. | Default: `15`, commented out in compose |
+| `GOTRUE_SAML_RATE_LIMIT_ASSERTION` | number | Self-hosted | Rate limit for SAML assertion submissions. | Default: `15` per 5 minutes, per client (see [Rate limits](#rate-limits)), commented out in compose |
 | `GOTRUE_SAML_RELAY_STATE_VALIDITY_PERIOD` | string (duration) | Self-hosted | Lifetime of SAML RelayState. | Default: `2m`, commented out in compose |
 
 ### Hooks
@@ -649,19 +649,21 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 
 ### Rate limits
 
+Limits marked *per client* are counted separately for each client, after a burst of 30 requests (for anonymous sign-ins, a burst equal to the limit). Auth applies them only when it can identify the client: from the header named in `GOTRUE_RATE_LIMIT_HEADER`, or from `Sb-Forwarded-For` when `GOTRUE_SECURITY_SB_FORWARDED_FOR_ENABLED=true`. `docker-compose.yml` sets neither, so by default only the email and SMS limits apply.
+
 | Variable | Type | Set by | Description | Notes |
 |---|---|---|---|---|
-| `GOTRUE_RATE_LIMIT_ANONYMOUS_USERS` | number | CLI | Rate limit for anonymous user creation. | Default: `30` per hour |
+| `GOTRUE_RATE_LIMIT_ANONYMOUS_USERS` | number | CLI | Rate limit for anonymous user creation. | Default: `30` per hour, per client |
 | `GOTRUE_RATE_LIMIT_EMAIL_SENT` | number | CLI | Rate limit for outgoing emails on `/signup`, `/invite`, `/magiclink`, `/recover`, `/otp`, `/user`. Accepts `n` or `n/duration` (burst). | Default: `30` per hour |
-| `GOTRUE_RATE_LIMIT_HEADER` | string |  | HTTP header used to rate-limit the `/token` endpoint (e.g. `X-Forwarded-For`). |  |
-| `GOTRUE_RATE_LIMIT_O_AUTH_DYNAMIC_CLIENT_REGISTER` | number |  | Rate limit for OAuth dynamic client registration. | Default: `10` per hour |
-| `GOTRUE_RATE_LIMIT_OTP` | number | CLI | Rate limit for OTP endpoints. | Default: `30` per hour |
-| `GOTRUE_RATE_LIMIT_PASSKEY` | number |  | Rate limit for passkey endpoints. | Default: `30` per hour |
+| `GOTRUE_RATE_LIMIT_HEADER` | string |  | HTTP header whose first value identifies the client for the per-client Auth rate limits, including the MFA and SAML limits. Use a header your proxy sets: a client can send any `X-Forwarded-For` value. | Not set in compose. Per-client limits are skipped when it's unset or a request doesn't have the header |
+| `GOTRUE_RATE_LIMIT_O_AUTH_DYNAMIC_CLIENT_REGISTER` | number |  | Rate limit for OAuth dynamic client registration. | Default: `10` per 5 minutes, per client |
+| `GOTRUE_RATE_LIMIT_OTP` | number | CLI | Rate limit for `/signup`, `/recover`, `/resend`, `/magiclink`, `/otp`, and `PUT /user`. | Default: `30` per 5 minutes, per client |
+| `GOTRUE_RATE_LIMIT_PASSKEY` | number |  | Rate limit for passkey endpoints. | Default: `30` per 5 minutes, per client |
 | `GOTRUE_RATE_LIMIT_SMS_SENT` | number | CLI | Rate limit for outgoing SMS messages. | Default: `30` per hour |
-| `GOTRUE_RATE_LIMIT_SSO` | number |  | Rate limit for SSO endpoints. | Default: `30` per hour |
-| `GOTRUE_RATE_LIMIT_TOKEN_REFRESH` | number | CLI | Rate limit for token refresh. | Default: `150` per hour |
-| `GOTRUE_RATE_LIMIT_VERIFY` | number | CLI | Rate limit for the verify endpoint. | Default: `30` per hour |
-| `GOTRUE_RATE_LIMIT_WEB3` | number | CLI | Rate limit for Web3 sign-in. | Default: `30` per hour |
+| `GOTRUE_RATE_LIMIT_SSO` | number |  | Rate limit for SSO endpoints. | Default: `30` per 5 minutes, per client |
+| `GOTRUE_RATE_LIMIT_TOKEN_REFRESH` | number | CLI | Rate limit for `/token`: password, refresh token, ID token, and PKCE grants. | Default: `150` per 5 minutes, per client |
+| `GOTRUE_RATE_LIMIT_VERIFY` | number | CLI | Rate limit for the verify endpoint. | Default: `30` per 5 minutes, per client |
+| `GOTRUE_RATE_LIMIT_WEB3` | number | CLI | Rate limit for Web3 sign-in (`/token` with `grant_type=web3`). | Default: `30` per 5 minutes, per client |
 
 ### Sessions
 
