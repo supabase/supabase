@@ -269,6 +269,33 @@ describe('request timeline query', () => {
     expect(requests[2]).not.toContain("log_attributes['parent_span_id'] IN")
   })
 
+  it("prefers the selected log's own trace ID over a related log's distinct trace ID", async () => {
+    const requestId = '01a1880e-a158-7005-9fdf-e9ee66e4b6ad'
+    const ownTraceId = '69110a42ebc24cb5a63d00fc2e8017a4'
+    const relatedTraceId = 'b'.repeat(32)
+    const related = step('auth', 'auth_logs', { request_id: requestId, trace_id: relatedTraceId })
+    addAPIMock({
+      method: 'post',
+      path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
+      response: async ({ request }) => {
+        const { sql } = requestSchema.parse(await request.json())
+        if (sql.includes('SELECT source, log_attributes')) {
+          return HttpResponse.json<LogsResponse>({
+            result: [
+              {
+                source: 'edge_logs',
+                log_attributes: { request_id: requestId, trace_id: ownTraceId },
+              },
+            ],
+          })
+        }
+        return HttpResponse.json<LogsResponse>({ result: [related] })
+      },
+    })
+    const result = await fetchTimeline()
+    expect(result.ownTraceId).toBe(ownTraceId)
+  })
+
   it.each([{ result: [] }, { result: [{ source: 'edge_logs', log_attributes: {} }] }])(
     'returns no related logs without correlation IDs: %j',
     async ({ result }) => {
@@ -281,7 +308,12 @@ describe('request timeline query', () => {
           return HttpResponse.json<LogsResponse>({ result })
         },
       })
-      await expect(fetchTimeline()).resolves.toEqual({ requestIds: [], executionIds: [], logs: [] })
+      await expect(fetchTimeline()).resolves.toEqual({
+        requestIds: [],
+        executionIds: [],
+        logs: [],
+        ownTraceId: undefined,
+      })
       expect(requests).toBe(1)
     }
   )
