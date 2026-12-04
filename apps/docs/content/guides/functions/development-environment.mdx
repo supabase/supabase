@@ -105,7 +105,7 @@ Get familiar with the most commonly used CLI commands for developing and deployi
 
 ### `supabase start`
 
-This command spins up your entire Supabase stack locally: database, auth, storage, and Edge Functions runtime. You're developing against the exact same environment you'll deploy to.
+This command starts your entire Supabase stack locally: database, auth, storage, and Edge Functions runtime.
 
 ### `supabase functions serve [function-name]`
 
@@ -116,3 +116,26 @@ Alternatively, use `supabase functions serve` to serve all functions at once. If
 ### `supabase functions deploy hello-world`
 
 Deploy the function when you’re ready
+
+---
+
+## Reach other services from a local function
+
+A local function runs in a Docker container, so `localhost` and `127.0.0.1` in function code mean the container, not your machine. A request to them fails with "Connection refused" or times out.
+
+### Reach the local Supabase services
+
+Use `SUPABASE_URL` to reach Auth, the Database REST API, Storage, and the other local services. Locally it holds the gateway's internal address, `http://kong:8000`, so don't hardcode `http://127.0.0.1:54321`. For a direct database connection, use `SUPABASE_DB_URL`. Both are [default secrets](/docs/guides/functions/secrets#default-secrets).
+
+Under `supabase start`, `SUPABASE_DB_URL` has a host that starts with `supabase_db_`, which some clients, such as Postgres.js, can't resolve. Replace it with `db` for those clients.
+
+### Call a server on your machine
+
+Use `host.docker.internal` with the server's port, such as `http://host.docker.internal:3000`. On Linux, the server must listen on `0.0.0.0`, because a server bound to `127.0.0.1` refuses requests from the container.
+
+Keep the URL in a [local secret](/docs/guides/functions/secrets#local-secrets) so your deployed function doesn't call it, and set the public URL as a [production secret](/docs/guides/functions/secrets#production-secrets):
+
+```bash
+# supabase/functions/.env
+API_URL=http://host.docker.internal:3000
+```

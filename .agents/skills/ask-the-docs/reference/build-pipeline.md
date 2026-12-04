@@ -69,7 +69,9 @@ built before `docs`.
   `build:reference-markdown`.
 - It lists **env vars** and `inputs` / `outputs` that affect caching for the
   docs app. Tasks that fetch remote content (`build:federated-content`,
-  `codegen:references:new:ensure`) are uncached.
+  `codegen:references:new:ensure`) are uncached. `build:sitemap` is also
+  uncached: it reads `<lastmod>` dates from the `last_changed` table, which the
+  nightly last-changed workflow updates outside the task's inputs.
 
 Pipeline Turbo orchestrates for docs: **dependency packages → codegen →
 markdown / archive / sitemap / redirects → Next build**.

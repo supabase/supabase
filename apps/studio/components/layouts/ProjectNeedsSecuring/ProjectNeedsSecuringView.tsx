@@ -1,6 +1,5 @@
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowRightIcon, CheckIcon, ExternalLinkIcon, LightbulbIcon, XIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useMemo } from 'react'
 import {
   Button,
@@ -113,7 +112,8 @@ export const ProjectNeedsSecuringView = ({
           <PageHeaderAside>
             <Button asChild variant="text" iconRight={<ArrowRightIcon />}>
               <Link
-                href={`/project/${projectRef}`}
+                to="/project/$ref"
+                params={{ ref: projectRef }}
                 onClick={() => {
                   onTrackAction('skip_to_home')
                   onDismiss()
@@ -165,7 +165,8 @@ export const ProjectNeedsSecuringView = ({
                           <span>Accessible via Data API</span>
                           <Button_Shadcn_ asChild variant="ghost" size="icon" className="h-6 w-6">
                             <Link
-                              href={`/project/${projectRef}/integrations/data_api/settings`}
+                              to="/project/$ref/integrations/$id/$pageId"
+                              params={{ ref: projectRef, id: 'data_api', pageId: 'settings' }}
                               target="_blank"
                               rel="noreferrer"
                               aria-label="Open Data API settings"

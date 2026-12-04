@@ -1,14 +1,14 @@
 ---
 id: 'storage-access-control'
-title: 'Storage Access Control'
+title: 'Storage access control'
 description: 'Learn how to restrict Supabase file uploads.'
 sidebar_label: 'Uploads'
 tocVideo: '4ERX__Y908k'
 ---
 
-Supabase Storage is designed to work perfectly with Postgres [Row Level Security](/docs/guides/database/postgres/row-level-security) (RLS).
+Supabase Storage works with Postgres [Row Level Security](/docs/guides/database/postgres/row-level-security) (RLS).
 
-You can use RLS to create [Security Access Policies](https://www.postgresql.org/docs/current/sql-createpolicy.html) that are incredibly powerful and flexible, allowing you to restrict access based on your business needs.
+Use RLS to create [access policies](https://www.postgresql.org/docs/current/sql-createpolicy.html) that restrict access to match your app's requirements.
 
 ## Access policies
 
@@ -31,23 +31,23 @@ You need policies on `storage.buckets` only when clients call bucket methods. Ea
 | Delete a bucket   | `SELECT` and `DELETE`            | None                             |
 | Empty a bucket    | `SELECT`                         | `SELECT` and `DELETE`            |
 
-You can find the documentation for the storage schema [here](/docs/guides/storage/schema/design) , and to simplify the process of crafting your policies, you can use these [helper functions](/docs/guides/storage/schema/helper-functions) .
+For the tables and columns that policies check, see [Storage schema](/docs/guides/storage/schema/design).
 
-If you need different `SELECT` policies for different Storage actions, such as listing objects versus reading authenticated objects, use the operation-aware helpers `storage.allow_only_operation()` and `storage.allow_any_operation()` documented in [Storage Helper Functions](/docs/guides/storage/schema/helper-functions).
+If you need different `SELECT` policies for different Storage actions, such as listing objects versus reading authenticated objects, use the operation-aware helpers `storage.allow_only_operation()` and `storage.allow_any_operation()` documented in [Storage helper functions](/docs/guides/storage/schema/helper-functions).
 
 <Admonition type="note">
 
-The RLS policies required for different operations are documented [here](/docs/reference/javascript/file-buckets-createbucket)
+The [JavaScript Storage reference](/docs/reference/javascript/file-buckets-createbucket) lists the RLS policies for each operation.
 
 </Admonition>
 
 For example, the only RLS policy required for [uploading](/docs/reference/javascript/file-buckets-upload) objects is to grant the `INSERT` permission to the `storage.objects` table.
 
-To allow overwriting files using the `upsert` functionality you will need to additionally grant `SELECT` and `UPDATE` permissions.
+To let users overwrite files with `upsert`, also grant the `SELECT` and `UPDATE` permissions.
 
 ## Policy examples
 
-An easy way to get started would be to create RLS policies for `SELECT`, `INSERT`, `UPDATE`, `DELETE` operations and restrict the policies to meet your security requirements. For example, one can start with the following `INSERT` policy:
+To get started, create RLS policies for `SELECT`, `INSERT`, `UPDATE`, and `DELETE` operations, and restrict them to meet your security requirements. For example, start with the following `INSERT` policy:
 
 ```sql
 create policy "policy_name"

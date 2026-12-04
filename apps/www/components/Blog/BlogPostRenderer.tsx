@@ -136,7 +136,9 @@ const BlogPostRenderer = async ({
                 </h1>
                 <div className="flex items-center gap-2">
                   <div className="text-foreground-lighter flex space-x-3 text-sm">
-                    <p>{dayjs(blogMetaData.date).format('D MMM YYYY')}</p>
+                    <time dateTime={dayjs(blogMetaData.date).format('YYYY-MM-DD')}>
+                      {dayjs(blogMetaData.date).format('D MMM YYYY')}
+                    </time>
                     <p>·</p>
                     <p>{(blogMetaData as any).readingTime}</p>
                   </div>
