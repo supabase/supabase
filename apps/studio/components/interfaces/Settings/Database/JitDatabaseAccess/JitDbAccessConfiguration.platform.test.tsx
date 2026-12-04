@@ -147,7 +147,7 @@ describe('Temporary access confirmations', () => {
       )
     )
     await renderConfiguration()
-    const apps = screen.getByRole('table', { name: 'Apps' })
+    const apps = screen.getByRole('table', { name: 'OAuth apps' })
     expect(within(apps).getByText('Scoped app')).toBeInTheDocument()
     expect(within(apps).getByText('All projects')).toBeInTheDocument()
     expect(within(apps).queryByText('Other project')).not.toBeInTheDocument()
@@ -189,13 +189,13 @@ describe('Temporary access confirmations', () => {
       authContext: createMockAuthContext(),
     })
     await screen.findByText('member-0@example.com')
-    expect(screen.queryByRole('heading', { name: 'Apps' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'OAuth apps' })).not.toBeInTheDocument()
     expect(
       screen.queryByText(/You need additional permissions to view authorized apps/)
     ).not.toBeInTheDocument()
     await act(async () => finish?.())
     await waitFor(() => expect(screen.getByRole('switch')).toBeEnabled())
-    expect(screen.queryByRole('heading', { name: 'Apps' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'OAuth apps' })).not.toBeInTheDocument()
   })
 
   test('still lets token access change when app permissions are unavailable', async () => {
@@ -288,7 +288,7 @@ describe('Temporary access confirmations', () => {
         authContext: createMockAuthContext(),
       })
       expect(await screen.findByRole('switch')).toBeDisabled()
-      expect(screen.queryByRole('heading', { name: 'Apps' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'OAuth apps' })).not.toBeInTheDocument()
       expect(screen.queryByText('No apps authorized')).not.toBeInTheDocument()
       await act(async () => finish?.())
       await waitFor(() => expect(screen.getByRole('switch')).toBeEnabled())

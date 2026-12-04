@@ -1,7 +1,7 @@
 ---
 id: 'database-token-access-member-access-rules'
 title: 'Member access rules'
-description: 'Choose which Postgres roles each team member can assume with database token access and for how long.'
+description: 'Choose which Postgres roles each team member can assume with database token access and limit each role by expiry, allowed network, and preview branch.'
 ---
 
 A member access rule lets a team member connect to your project database as a [Postgres role](/docs/guides/database/postgres/roles) with their own [access token](/docs/guides/platform/personal-access-tokens) instead of the database password. You can limit each role by expiry, network, and branch and remove one person's access without changing the database password. For how it works and how to connect, see [Database token access](/docs/guides/platform/database-token-access).
@@ -39,9 +39,9 @@ Create a personal access token in the [Supabase Dashboard](/dashboard/account/to
 1. Set your access token, project ref, and organization slug:
 
    ```bash
-   export SUPABASE_MANAGEMENT_API_TOKEN="your-access-token"
-   export PROJECT_REF="your-project-ref"
-   export ORG_SLUG="your-org-slug"
+   export SUPABASE_MANAGEMENT_API_TOKEN="YOUR_ACCESS_TOKEN"
+   export PROJECT_REF="YOUR_PROJECT_REF"
+   export ORG_SLUG="YOUR_ORG_SLUG"
    ```
 
    The organization slug is the part of your organization's URL in the Supabase Dashboard that follows `/org/`.
@@ -53,10 +53,10 @@ Create a personal access token in the [Supabase Dashboard](/dashboard/account/to
      -H "Authorization: Bearer $SUPABASE_MANAGEMENT_API_TOKEN"
    ```
 
-3. Map the team member to the roles they can assume. Each request replaces the team member's rule. List every role they need. To restrict access from the start, add the fields from [Restrict a team member's access](#restrict-a-team-members-access) to this request:
+3. Map the team member to the roles they can assume. Each request replaces the team member's rule. List every role they need. Replace `YOUR_MEMBER_USER_ID` with the `user_id` you copied. To restrict access from the start, add the fields from [Restrict a team member's access](#restrict-a-team-members-access) to this request:
 
    ```bash
-   export MEMBER_USER_ID="the-member-user-id"
+   export MEMBER_USER_ID="YOUR_MEMBER_USER_ID"
 
    curl -X PUT "https://api.supabase.com/v1/projects/$PROJECT_REF/database/jit" \
      -H "Authorization: Bearer $SUPABASE_MANAGEMENT_API_TOKEN" \

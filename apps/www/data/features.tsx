@@ -454,7 +454,7 @@ Database token access is in public alpha on the Supabase platform. In the Dashbo
 3. Member access rules: Map each team member to the Postgres roles they can assume. The role's own permissions apply.
 4. Expiry and network limits: End a rule on a date you set. Limit it to the IP ranges a team member connects from.
 5. Preview branches: Rules on your main project apply to all of its preview branches. You can also limit a role to preview branches only.
-6. Existing connection strings: Replace the password in any connection string with your token. Direct connections and the shared pooler both work.
+6. Existing connection strings: Replace the password in any connection string with your token and connect as a role your member access rule allows. Direct connections and the shared pooler both work.
 
 ## Database token access is particularly valuable for:
 - Teams where everyone connects to the database directly or through the shared pooler

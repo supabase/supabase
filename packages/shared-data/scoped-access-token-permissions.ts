@@ -286,9 +286,9 @@ const RESOURCE_METADATA: Record<string, ResourceMeta> = {
     name: 'Database token access',
     description: 'Connect to Postgres with an access token.',
     risk: 'medium',
-    riskReason: 'Read-write can change database token access settings.',
-    allowsRead: ['Connect using an existing database role grant', 'Read token access settings'],
-    allowsWrite: ['Manage token access settings'],
+    riskReason: 'Read-write can create, change, and delete member access rules.',
+    allowsRead: ['Connect using an existing database role grant', 'Read member access rules'],
+    allowsWrite: ['Create, change, and delete member access rules'],
   },
   'project:database_pooling_config': {
     category: 'database',

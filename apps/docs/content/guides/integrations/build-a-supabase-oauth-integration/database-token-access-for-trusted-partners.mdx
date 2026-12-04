@@ -33,9 +33,11 @@ Step 1 happens once. Step 2 happens once for each customer organization. Steps 3
 
 If you don't have an OAuth app, follow [Build a Supabase OAuth integration](/docs/guides/integrations/build-a-supabase-oauth-integration).
 
-## Step 1: Add database token access to your OAuth app
+## Set up database token access
 
-After Supabase approves your organization, open your OAuth app's settings in your organization's **OAuth Apps** tab. Set **Database token access** to one of these levels:
+### Step 1: Add database token access to your OAuth app
+
+After Supabase approves your organization, open your OAuth app's settings in your organization's **OAuth Apps** tab in the dashboard. The Management API doesn't have an endpoint for OAuth app permissions. Set **Database token access** to one of these levels:
 
 | Access level   | Scope                         | What your role can do                                                                                                                        |
 | -------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -50,7 +52,7 @@ By default, a customer authorizes your app for every project in their organizati
 
 Customers who authorized your app before you added database token access must authorize it again. The same applies after you change the access level. Each customer has one authorization for your app. When a customer authorizes it again at a new level, the tokens you already hold keep working and take on the new level.
 
-## Step 2: Get the customer's authorization [#step-2-get-the-customers-authorization]
+### Step 2: Get the customer's authorization [#step-2-get-the-customers-authorization]
 
 Authorization uses the standard [Supabase OAuth flow](/docs/guides/integrations/build-a-supabase-oauth-integration#show-a-connect-supabase-button). On the consent screen the customer sees **Database token access** with your access level, a warning that your app bypasses their access rules, and the list of projects where setup will turn on SSL enforcement.
 
@@ -60,13 +62,16 @@ The customer can't authorize your app until they fix every project listed under 
 
 Authorization returns an access token and a refresh token. It doesn't change any project until you call setup.
 
-## Step 3: Set up each project
+### Step 3: Set up each project
 
 To find the customer's projects, call `GET https://api.supabase.com/v1/projects` with the access token. Each entry has the project's `status` and its Postgres version in `database.version`. Branches aren't included. If the customer selected specific projects, the list has only those projects.
 
-Then call setup once for each project with the OAuth access token and no request body:
+Then call setup once for each project with the OAuth access token and no request body. Replace `YOUR_OAUTH_ACCESS_TOKEN` with the customer's access token and `YOUR_PROJECT_REF` with the project's ref:
 
 ```bash
+export ACCESS_TOKEN="YOUR_OAUTH_ACCESS_TOKEN"
+export PROJECT_REF="YOUR_PROJECT_REF"
+
 curl -X POST "https://api.supabase.com/partners/database-access/projects/$PROJECT_REF" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
@@ -91,27 +96,29 @@ When setup turns on either setting, connections through the shared pooler close 
 
 Setup is safe to repeat. Call it after every authorization because it also applies a changed access level.
 
-## Step 4: Connect
+### Step 4: Connect
 
 Connect over SSL as your role with the current OAuth access token as the password. To verify the server certificate with `sslmode=verify-full`, download the [Supabase CA certificate](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt). The same certificate works for every project and for the shared pooler.
 
-### Connect directly
+#### Connect directly
 
-Set `ROLE` to the role name that setup returned:
+Replace `YOUR_ROLE` with the role name that setup returned:
 
 ```bash
+export ROLE="YOUR_ROLE"
+
 PGPASSWORD="$ACCESS_TOKEN" psql \
   "postgresql://db.$PROJECT_REF.supabase.co:5432/postgres?user=$ROLE&sslmode=verify-full&sslrootcert=prod-ca-2021.crt"
 ```
 
 Direct connections use IPv6 unless the project has the [IPv4 add-on](/docs/guides/platform/ipv4-address). If your network doesn't support IPv6, connect through the shared pooler.
 
-### Connect through the shared pooler
+#### Connect through the shared pooler
 
 A shared pooler connection string has this shape:
 
 ```
-postgresql://YOUR_POOLER_HOST:YOUR_PORT/postgres?user=YOUR_ROLE.YOUR_PROJECT_REF&sslmode=verify-full&options=-c%20jit%3Dtrue
+postgresql://YOUR_POOLER_HOST:YOUR_PORT/postgres?user=YOUR_ROLE.YOUR_PROJECT_REF&sslmode=verify-full&sslrootcert=prod-ca-2021.crt&options=-c%20jit%3Dtrue
 ```
 
 | Part    | Value                                                                                                                                     |
@@ -124,17 +131,17 @@ postgresql://YOUR_POOLER_HOST:YOUR_PORT/postgres?user=YOUR_ROLE.YOUR_PROJECT_REF
 
 Because a direct connection holds a database connection while Supabase checks the token, use the shared pooler for many short-lived connections.
 
-### Connect to a read replica
+#### Connect to a read replica
 
 A read replica accepts your role and the same access token without another setup call. It's read-only at either access level:
 
 ```
-postgresql://db.YOUR_REPLICA_ID.supabase.co:5432/postgres?user=YOUR_ROLE&sslmode=verify-full
+postgresql://db.YOUR_REPLICA_ID.supabase.co:5432/postgres?user=YOUR_ROLE&sslmode=verify-full&sslrootcert=prod-ca-2021.crt
 ```
 
 To find a project's replicas, call the pooler endpoint above and read the `identifier` of each entry whose `database_type` is `READ_REPLICA`.
 
-### Set session defaults
+#### Set session defaults
 
 Your sessions use the project's settings. The default `search_path` leaves out the `extensions` schema where `pg_stat_statements` lives.
 
@@ -164,7 +171,7 @@ When a connection fails:
 
 1. Check the project with `GET https://api.supabase.com/v1/projects/YOUR_PROJECT_REF`. A paused or restoring project refuses connections.
 2. If the access token expired, refresh it and reconnect with backoff.
-3. If the refresh fails, treat the customer as disconnected. Stop retrying and ask the customer to authorize your integration again.
+3. If the refresh returns `404` with `No such refresh token found`, treat the customer as disconnected. Stop retrying and ask the customer to authorize your integration again. After a timeout or a `5xx` response, keep the current refresh token and retry with backoff.
 
 ## Troubleshooting
 

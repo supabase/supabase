@@ -1,6 +1,6 @@
 ---
 title: 'Database token access'
-description: "Connect to your project's Postgres database with a Supabase access token instead of the database password."
+description: "Connect to your project's Postgres database with a Supabase access token instead of the database password, either directly or through the shared pooler."
 ---
 
 <Admonition type="note">
@@ -88,7 +88,7 @@ Database token access doesn't work with the dedicated pooler.
 
 </Admonition>
 
-To connect, take any existing connection string and replace the password with your token. For example, a team member mapped to the `postgres` role connects like this:
+To connect, take any existing connection string, replace the password with your token, and use a role your member access rule allows as the user. For example, a team member mapped to the `postgres` role connects like this:
 
 ```bash
 psql 'postgres://postgres:sbp_111222333aaabbbccc@db.YOUR_PROJECT_REF.supabase.co/postgres'
@@ -103,7 +103,7 @@ Shared pooler connections require SSL and the `jit=true` option. The pooler read
 psql 'postgres://postgres.YOUR_PROJECT_REF:sbp_111222333aaabbbccc@aws-1-us-west-1.pooler.supabase.com:5432/postgres?options=-c%20jit%3dtrue'
 
 # or as a connection info string
-psql "host=aws-1-us-west-1.pooler.supabase.com user=postgres.YOUR_PROJECT_REF options='-c jit=true'"
+psql "host=aws-1-us-west-1.pooler.supabase.com dbname=postgres user=postgres.YOUR_PROJECT_REF sslmode=require options='-c jit=true'"
 ```
 
 ## Connect to preview branches and read replicas
