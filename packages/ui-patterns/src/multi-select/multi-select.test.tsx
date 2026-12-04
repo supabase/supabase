@@ -284,4 +284,59 @@ describe('multi-select', () => {
 
     await waitFor(() => expect(onSearchChange).toHaveBeenCalledWith('Ap'))
   })
+
+  describe('commitOnBlur', () => {
+    function InlineDemo() {
+      const [values, setValues] = useState<string[]>([])
+      return (
+        <>
+          <MultiSelector values={values} onValuesChange={setValues} commitOnBlur>
+            <MultiSelectorTrigger mode="inline-combobox" label="Add emails" badgeLimit="wrap" />
+            <MultiSelectorContent>
+              <MultiSelectorList creatable />
+            </MultiSelectorContent>
+          </MultiSelector>
+          <button>outside</button>
+          <output data-testid="values">{values.join('|')}</output>
+        </>
+      )
+    }
+
+    const typeInto = (text: string) => {
+      const input = screen.getByPlaceholderText('Add emails')
+      fireEvent.change(input, { target: { value: text } })
+      return input
+    }
+
+    it('adds a valid typed value on Enter exactly once', () => {
+      render(<InlineDemo />)
+      fireEvent.keyDown(typeInto('a@b.co'), { key: 'Enter' })
+      expect(screen.getByTestId('values')).toHaveTextContent(/^a@b\.co$/)
+    })
+
+    it('announces added values in a live region only when one is added', () => {
+      render(<InlineDemo />)
+      const status = document.querySelector('[aria-live="polite"]')!
+      const input = screen.getByPlaceholderText('Add emails')
+      fireEvent.keyDown(input, { key: 'Enter' })
+      expect(status).toBeEmptyDOMElement()
+      fireEvent.change(input, { target: { value: 'a@b.co' } })
+      fireEvent.keyDown(input, { key: 'Enter' })
+      expect(status).toHaveTextContent('Added a@b.co')
+    })
+
+    it('ignores Enter while an IME composition is active', () => {
+      render(<InlineDemo />)
+      const input = typeInto('a@b.co')
+      fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
+      fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 })
+      expect(screen.getByTestId('values')).toHaveTextContent(/^$/)
+    })
+
+    it('adds a valid typed value when the input loses focus', () => {
+      render(<InlineDemo />)
+      fireEvent.blur(typeInto('a@b.co'))
+      expect(screen.getByTestId('values')).toHaveTextContent(/^a@b\.co$/)
+    })
+  })
 })

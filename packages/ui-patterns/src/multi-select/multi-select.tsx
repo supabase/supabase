@@ -30,6 +30,8 @@ interface MultiSelectContextProps {
   values: string[]
   onValuesChange: (value: string[]) => void
   toggleValue: (values: string) => void
+  commitOnBlur: () => boolean
+  shouldCommitOnBlur: boolean
   open: boolean
   setOpen: (open: boolean) => void
   inputValue: string
@@ -81,6 +83,11 @@ type MultiSelectorProps = {
   onOpenChange?: (open: boolean) => void
   onSearchChange?: (value: string) => void
   disabled?: boolean
+  /**
+   * Adds the typed text as a value on Enter, comma, or when the input loses focus,
+   * so free-form entries aren't silently dropped.
+   */
+  commitOnBlur?: boolean
 } & React.ComponentPropsWithoutRef<typeof Command> &
   VariantProps<typeof MultiSelectorVariants>
 
@@ -90,6 +97,7 @@ function MultiSelector({
   onOpenChange,
   onSearchChange,
   disabled,
+  commitOnBlur: shouldCommitOnBlur = false,
   dir,
   size,
   className,
@@ -101,6 +109,7 @@ function MultiSelector({
   const [open, setOpenState] = React.useState<boolean>(false)
   const [inputValue, setInputValue] = React.useState<string>('')
   const [activeIndex, setActiveIndex] = React.useState<number>(-1)
+  const [announcement, setAnnouncement] = React.useState('')
   const [dropdownMaxHeight, setDropdownMaxHeight] = React.useState<number>(DROPDOWN_MAX_HEIGHT)
   const openRef = React.useRef(false)
   const generatedId = React.useId()
@@ -126,6 +135,18 @@ function MultiSelector({
     },
     [onValuesChange, values]
   )
+
+  const commitBlurredValue = React.useCallback(() => {
+    if (!shouldCommitOnBlur) return false
+    const nextValue = inputValue.trim()
+    if (nextValue.length === 0) return false
+    if (!values.includes(nextValue)) {
+      onValuesChange([...values, nextValue])
+      setAnnouncement(`Added ${nextValue}`)
+    }
+    setInputValue('')
+    return true
+  }, [shouldCommitOnBlur, inputValue, values, onValuesChange])
 
   useEffect(() => {
     if (!open) return
@@ -181,11 +202,19 @@ function MultiSelector({
           }
           break
         case 'Enter':
-          handleOpenChange(true)
+        case ',':
+          // Enter/comma can confirm an IME composition (e.g. CJK input); don't treat it as a commit
+          if (e.nativeEvent.isComposing || e.keyCode === 229) break
+          if (shouldCommitOnBlur && activeIndex === -1 && commitBlurredValue()) {
+            // Stops cmdk from also selecting the highlighted "Create" item (which would toggle it off)
+            e.preventDefault()
+            break
+          }
+          if (e.key === 'Enter') handleOpenChange(true)
           break
       }
     },
-    [values, inputValue, activeIndex, handleOpenChange]
+    [values, inputValue, activeIndex, handleOpenChange, shouldCommitOnBlur, commitBlurredValue]
   )
 
   const handleSearchChange = React.useCallback(
@@ -202,6 +231,8 @@ function MultiSelector({
         id,
         values,
         toggleValue,
+        commitOnBlur: commitBlurredValue,
+        shouldCommitOnBlur: shouldCommitOnBlur,
         onValuesChange,
         open,
         setOpen: handleOpenChange,
@@ -224,6 +255,9 @@ function MultiSelector({
           {...props}
         >
           {children}
+          <div aria-live="polite" aria-atomic="true" className="sr-only">
+            {announcement}
+          </div>
         </Command>
       </Popover>
     </MultiSelectContext.Provider>
@@ -544,6 +578,7 @@ const MultiSelectorInput = React.forwardRef<
     setOpen,
     inputValue,
     setInputValue,
+    commitOnBlur,
     activeIndex,
     setActiveIndex,
     size,
@@ -584,6 +619,9 @@ const MultiSelectorInput = React.forwardRef<
       value={inputValue}
       onValueChange={activeIndex === -1 ? setInputValue : undefined}
       onFocus={handleFocus}
+      onBlur={() => {
+        commitOnBlur()
+      }}
       onClick={handleClick}
       tabIndex={open ? 0 : -1}
       disabled={disabled}
@@ -662,7 +700,8 @@ const MultiSelectorList = React.forwardRef<
     },
     ref
   ) => {
-    const { open, inputValue, setInputValue, toggleValue, dropdownMaxHeight } = useMultiSelect()
+    const { open, inputValue, setInputValue, toggleValue, shouldCommitOnBlur, dropdownMaxHeight } =
+      useMultiSelect()
 
     const options = Children.toArray(children)
     const availableOptions = options
@@ -704,11 +743,14 @@ const MultiSelectorList = React.forwardRef<
                 }}
                 className={commandItemClass}
               >
-                Create "{inputValue}"
+                <span className="truncate">Create "{inputValue}"</span>
+                {shouldCommitOnBlur && (
+                  <span className="ml-auto shrink-0 text-xs text-foreground-muted">Enter ↵</span>
+                )}
               </CommandItem>
             ) : creatable && options.length === 0 ? (
               <div className="p-2 py-1.5 text-xs text-foreground-lighter font-italic">
-                Type to add a value
+                Type a value, then press Enter to add it
               </div>
             ) : (
               <CommandEmpty>

@@ -182,6 +182,7 @@ const BillingEmail = () => {
                               values={field.value}
                               onValuesChange={field.onChange}
                               disabled={!canUpdateBillingData}
+                              commitOnBlur
                             >
                               <MultiSelectorTrigger
                                 deletableBadge
