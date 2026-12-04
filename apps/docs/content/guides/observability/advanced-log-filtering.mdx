@@ -93,7 +93,105 @@ order by timestamp desc
 limit 100;
 ```
 
-Combine predicates with `and`, `or`, and `not`. Select only the fields needed for the investigation. To correlate sources, use an identifier present in both; a shared timestamp alone does not establish that events belong to the same request.
+Combine predicates with `and`, `or`, and `not`. Select only the fields needed for the investigation.
+
+## Correlate log sources [#correlating-log-sources]
+
+To link events across sources, filter on a shared ID present in both. A shared timestamp is not sufficient to establish that two events belong to the same request.
+
+### Request ID [#request-id-correlation]
+
+`request_id` is the primary cross-service join key. It is assigned at the API gateway and carried by several sources. The key path differs for `auth_audit_logs`:
+
+| Source            | Key                                             |
+| ----------------- | ----------------------------------------------- |
+| `edge_logs`       | `log_attributes['request_id']`                  |
+| `auth_logs`       | `log_attributes['request_id']`                  |
+| `realtime_logs`   | `log_attributes['request_id']`                  |
+| `auth_audit_logs` | `log_attributes['auth_audit_event.request_id']` |
+
+A query that checks only `log_attributes['request_id']` returns no matches for `auth_audit_logs`. Use an `OR` predicate to cover both paths:
+
+```sql
+select source, timestamp, event_message,
+  log_attributes['request.path']              as path,
+  log_attributes['response.status_code']      as status,
+  log_attributes['auth_audit_event.action']   as audit_action
+from logs
+where (
+    source in ('edge_logs', 'auth_logs', 'realtime_logs')
+    and log_attributes['request_id'] = '<request-id>'
+  ) or (
+    source = 'auth_audit_logs'
+    and log_attributes['auth_audit_event.request_id'] = '<request-id>'
+  )
+order by timestamp;
+```
+
+### User ID [#user-id-correlation]
+
+The key path for user ID varies by source. `auth_audit_logs` carries a user ID on every event; the other sources carry it only for certain event types.
+
+| Source            | Key                                                              | Populated on                       |
+| ----------------- | ---------------------------------------------------------------- | ---------------------------------- |
+| `edge_logs`       | `log_attributes['request.sb.jwt.authorization.payload.subject']` | Authenticated requests             |
+| `auth_logs`       | `log_attributes['user_id']`                                      | Auth events (login, token refresh) |
+| `auth_audit_logs` | `log_attributes['auth_audit_event.actor_id']`                    | All audit events                   |
+
+```sql
+select source, timestamp, event_message,
+  log_attributes['request_id']                  as request_id,
+  log_attributes['request.path']                as edge_path,
+  log_attributes['path']                        as auth_path,
+  log_attributes['auth_audit_event.action']     as audit_action
+from logs
+where (
+    source = 'edge_logs'
+    and log_attributes['request.sb.jwt.authorization.payload.subject'] = '<user-id>'
+  ) or (
+    source = 'auth_logs'
+    and log_attributes['user_id'] = '<user-id>'
+  ) or (
+    source = 'auth_audit_logs'
+    and log_attributes['auth_audit_event.actor_id'] = '<user-id>'
+  )
+order by timestamp desc
+limit 100;
+```
+
+### Execution ID [#execution-id-correlation]
+
+`execution_id` links an Edge Function invocation's HTTP layer with its console output:
+
+```sql
+select source, timestamp, event_message,
+  log_attributes['execution_id']           as execution_id,
+  log_attributes['response.status_code']   as status
+from logs
+where source in ('function_edge_logs', 'function_logs')
+  and log_attributes['execution_id'] = '<execution-id>'
+order by timestamp;
+```
+
+### Trace ID [#trace-id-correlation]
+
+`log_attributes['trace_id']` appears on every `edge_logs` row. Its value depends on the client:
+
+- Without a W3C `traceparent` header, `trace_id` equals `request_id` with hyphens removed. Joining on `request_id` is simpler in this case.
+- With a client `traceparent`, `trace_id` carries the client-supplied W3C hex. For setup, see [Client-side tracing](/docs/guides/observability/client-side-tracing).
+
+`trace_id` does not propagate to `auth_logs`, `postgres_logs`, or any other backend source.
+
+### Sources with no cross-service IDs [#correlation-gaps]
+
+These sources carry no IDs that link to an HTTP request. Use project and time window to scope them.
+
+| Source           | Detail                                                                                                                                                    |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `postgrest_logs` | No `request_id`, `trace_id`, or user ID. A REST call visible in `edge_logs` has no corresponding row you can find in `postgrest_logs` via ID.             |
+| `postgres_logs`  | Postgres-internal IDs only: `parsed.session_id` (backend connection session) and `parsed.query_id` (query fingerprint). Neither links to an HTTP request. |
+| `pgbouncer_logs` | No correlation IDs.                                                                                                                                       |
+| `storage_logs`   | `log_attributes['req.traceId']` is a short internal ID. It does not match `edge_logs.trace_id`.                                                           |
 
 ## Filter by Postgres error code [#sqlstate-filtering]
 
