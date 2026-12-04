@@ -43,12 +43,13 @@ pipeline. A lookup page in the guides, such as a table of limits, follows the
 Pick the one template that matches the page, and follow only that one. Each template
 answers a reader question and names its Information Type.
 
-| Page purpose                    | Reader question                        | Information type | Template                                         |
-| ------------------------------- | -------------------------------------- | ---------------- | ------------------------------------------------ |
-| Learn a topic (explainer)       | What is it, and when do I use it?      | Concept          | [`explainer.md`](./templates/explainer.md)       |
-| Finish one task (guide)         | How do I do one task?                  | Procedure        | [`how-to-guide.md`](./templates/how-to-guide.md) |
-| Set up a framework (quickstart) | How do I get set up with my framework? | Procedure        | [`quickstart.md`](./templates/quickstart.md)     |
-| Look up a value (reference)     | What is the value or limit?            | Fact             | [`reference.md`](./templates/reference.md)       |
+| Page purpose                    | Reader question                           | Information type         | Template                                               |
+| ------------------------------- | ----------------------------------------- | ------------------------ | ------------------------------------------------------ |
+| Learn a topic (explainer)       | What is it, and when do I use it?         | Concept                  | [`explainer.md`](./templates/explainer.md)             |
+| Finish one task (guide)         | How do I do one task?                     | Procedure                | [`how-to-guide.md`](./templates/how-to-guide.md)       |
+| Set up a framework (quickstart) | How do I get set up with my framework?    | Procedure                | [`quickstart.md`](./templates/quickstart.md)           |
+| Look up a value (reference)     | What is the value or limit?               | Fact                     | [`reference.md`](./templates/reference.md)             |
+| Fix a problem (troubleshooting) | Why is this failing, and how do I fix it? | Fact, Process, Procedure | [`troubleshooting.md`](./templates/troubleshooting.md) |
 
 If no row fits the page, say so and ask the requester. Don't invent a structure.
 
@@ -100,7 +101,7 @@ Every guide sets `title` and `description` in its frontmatter.
 
 ### Title
 
-Keep the title to 35 characters or fewer, in sentence case.
+Keep the title to 35 characters or fewer, in sentence case. A troubleshooting page is the exception: its title is the symptom, so it can run longer.
 
 - **Task pages:** start with an imperative, such as `Create a table`.
 - **Explainers:** use a noun phrase, such as `Auth architecture`.
