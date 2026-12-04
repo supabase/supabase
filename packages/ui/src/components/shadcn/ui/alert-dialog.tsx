@@ -5,6 +5,7 @@ import { AlertDialog as AlertDialogPrimitive } from 'radix-ui'
 import * as React from 'react'
 
 import { cn } from '../../../lib/utils/cn'
+import { useModalContainer } from '../../../lib/modal-container'
 import { getExplicitTabIndex } from '../../../lib/utils/getExplicitTabIndex'
 import { Button, ButtonVariantProps, buttonVariants } from './../../Button'
 
@@ -93,13 +94,16 @@ const AlertDialogTrigger = React.forwardRef<
 })
 AlertDialogTrigger.displayName = AlertDialogPrimitive.Trigger.displayName
 
-const AlertDialogPortal = ({ children, ...props }: AlertDialogPrimitive.AlertDialogPortalProps) => (
-  <AlertDialogPrimitive.Portal {...props}>
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
-      {children}
-    </div>
-  </AlertDialogPrimitive.Portal>
-)
+const AlertDialogPortal = ({ children, ...props }: AlertDialogPrimitive.AlertDialogPortalProps) => {
+  const container = useModalContainer()
+  return (
+    <AlertDialogPrimitive.Portal container={container ?? undefined} {...props}>
+      <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
+        {children}
+      </div>
+    </AlertDialogPrimitive.Portal>
+  )
+}
 AlertDialogPortal.displayName = AlertDialogPrimitive.Portal.displayName
 
 const AlertDialogOverlay = React.forwardRef<

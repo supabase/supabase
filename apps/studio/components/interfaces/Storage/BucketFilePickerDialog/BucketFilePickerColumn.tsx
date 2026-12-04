@@ -43,7 +43,7 @@ const SelectAllCheckbox = ({
     className="-mt-0.5"
     checked={columnFiles.length !== 0 && selectedFilesFromColumn.length === columnFiles.length}
     disabled={columnFiles.length === 0}
-    onChange={onChange}
+    onCheckedChange={onChange}
   />
 )
 

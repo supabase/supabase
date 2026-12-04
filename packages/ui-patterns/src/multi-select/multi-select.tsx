@@ -429,6 +429,11 @@ const MultiSelectorTrigger = React.forwardRef<HTMLButtonElement, MultiSelectorTr
             className
           )}
           {...props}
+          // A form field names its control by the visible label; an empty `aria-labelledby` keeps
+          // this trigger's own `aria-label` as its name instead.
+          {...(props['aria-label'] && props['aria-labelledby'] === undefined
+            ? { 'aria-labelledby': '' }
+            : {})}
         >
           <div
             ref={badgesRef}
@@ -530,79 +535,83 @@ const MultiSelectorInputVariants = cva('', {
 
 const getInputId = (id: string) => `${id}-input`
 
-const MultiSelectorInput = React.forwardRef<
-  React.ElementRef<typeof CommandInput>,
-  React.ComponentPropsWithoutRef<typeof CommandInput> & {
-    showResetIcon?: boolean
-    showSearchIcon?: boolean
-    wrapperClassName?: string
-  }
->(({ className, wrapperClassName, showResetIcon, showSearchIcon, ...props }, ref) => {
-  const {
-    id,
-    open,
-    setOpen,
-    inputValue,
-    setInputValue,
-    activeIndex,
-    setActiveIndex,
-    size,
-    disabled,
-  } = useMultiSelect()
-  const inputRef = React.useRef<HTMLInputElement>(null)
+type MultiSelectorInputProps = React.ComponentPropsWithoutRef<typeof CommandInput> & {
+  showResetIcon?: boolean
+  showSearchIcon?: boolean
+  wrapperClassName?: string
+}
 
-  // Use the provided ref if available, otherwise use the local ref
-  React.useImperativeHandle(ref, () => inputRef.current as HTMLInputElement)
+// Named so its type doesn't expand into ui-sdk types this package can't refer to.
+const MultiSelectorInput: React.ForwardRefExoticComponent<
+  MultiSelectorInputProps & React.RefAttributes<React.ElementRef<typeof CommandInput>>
+> = React.forwardRef<React.ElementRef<typeof CommandInput>, MultiSelectorInputProps>(
+  ({ className, wrapperClassName, showResetIcon, showSearchIcon, ...props }, ref) => {
+    const {
+      id,
+      open,
+      setOpen,
+      inputValue,
+      setInputValue,
+      activeIndex,
+      setActiveIndex,
+      size,
+      disabled,
+    } = useMultiSelect()
+    const inputRef = React.useRef<HTMLInputElement>(null)
 
-  const handleFocus = () => !open && setOpen(true)
-  const handleClick = () => setActiveIndex(-1)
-  const handleReset = () => {
-    setInputValue('')
-    setInputFocus()
-  }
+    // Use the provided ref if available, otherwise use the local ref
+    React.useImperativeHandle(ref, () => inputRef.current as HTMLInputElement)
 
-  const setInputFocus = () => {
-    setTimeout(() => {
-      if (!inputRef?.current) return
-      if (open) {
-        inputRef.current.focus()
-      }
-    }, 100)
-  }
-
-  useEffect(() => {
-    setInputFocus()
-
-    if (!open) {
-      inputRef.current?.blur()
+    const handleFocus = () => !open && setOpen(true)
+    const handleClick = () => setActiveIndex(-1)
+    const handleReset = () => {
+      setInputValue('')
+      setInputFocus()
     }
-  }, [open])
 
-  return (
-    <CommandInput
-      ref={inputRef}
-      value={inputValue}
-      onValueChange={activeIndex === -1 ? setInputValue : undefined}
-      onFocus={handleFocus}
-      onClick={handleClick}
-      tabIndex={open ? 0 : -1}
-      disabled={disabled}
-      showSearchIcon={showSearchIcon}
-      showResetIcon={showResetIcon}
-      handleReset={handleReset}
-      wrapperClassName={wrapperClassName}
-      className={cn(
-        MultiSelectorInputVariants({ size }),
-        'bg-transparent h-full grow border-none outline-hidden placeholder:text-foreground-muted flex-1',
-        activeIndex !== -1 && 'caret-transparent',
-        className
-      )}
-      // Can't use id as CommandInput overrides it
-      data-id={getInputId(id)}
-      {...props}
-    />
-  )
-})
+    const setInputFocus = () => {
+      setTimeout(() => {
+        if (!inputRef?.current) return
+        if (open) {
+          inputRef.current.focus()
+        }
+      }, 100)
+    }
+
+    useEffect(() => {
+      setInputFocus()
+
+      if (!open) {
+        inputRef.current?.blur()
+      }
+    }, [open])
+
+    return (
+      <CommandInput
+        ref={inputRef}
+        value={inputValue}
+        onValueChange={activeIndex === -1 ? setInputValue : undefined}
+        onFocus={handleFocus}
+        onClick={handleClick}
+        tabIndex={open ? 0 : -1}
+        disabled={disabled}
+        showSearchIcon={showSearchIcon}
+        showResetIcon={showResetIcon}
+        handleReset={handleReset}
+        wrapperClassName={wrapperClassName}
+        className={cn(
+          MultiSelectorInputVariants({ size }),
+          'bg-transparent h-full grow border-none outline-hidden placeholder:text-foreground-muted flex-1',
+          activeIndex !== -1 && 'caret-transparent',
+          className
+        )}
+        // Can't use id as CommandInput overrides it
+        data-id={getInputId(id)}
+        {...props}
+      />
+    )
+  }
+)
 
 MultiSelectorInput.displayName = 'MultiSelectorInput'
 MultiSelector.Input = MultiSelectorInput
@@ -639,16 +648,18 @@ const MultiSelectorContent = React.forwardRef<HTMLDivElement, PopoverContentProp
 MultiSelectorContent.displayName = 'MultiSelectorContent'
 MultiSelector.Content = MultiSelectorContent
 
-const MultiSelectorList = React.forwardRef<
-  React.ElementRef<typeof CommandList>,
-  React.ComponentPropsWithoutRef<typeof CommandList> & {
-    creatable?: boolean
-    emptyLabel?: string
-    error?: boolean
-    errorLabel?: string
-    loading?: boolean
-  }
->(
+type MultiSelectorListProps = React.ComponentPropsWithoutRef<typeof CommandList> & {
+  creatable?: boolean
+  emptyLabel?: string
+  error?: boolean
+  errorLabel?: string
+  loading?: boolean
+}
+
+// Named so its type doesn't expand into ui-sdk types this package can't refer to.
+const MultiSelectorList: React.ForwardRefExoticComponent<
+  MultiSelectorListProps & React.RefAttributes<React.ElementRef<typeof CommandList>>
+> = React.forwardRef<React.ElementRef<typeof CommandList>, MultiSelectorListProps>(
   (
     {
       className,
@@ -725,44 +736,48 @@ const MultiSelectorList = React.forwardRef<
 MultiSelectorList.displayName = 'MultiSelectorList'
 MultiSelector.List = MultiSelectorList
 
-const MultiSelectorItem = React.forwardRef<
-  HTMLDivElement,
-  { value: string } & React.ComponentPropsWithoutRef<typeof CommandItem>
->(({ className, value, children, ...props }, ref) => {
-  const { values: selectedValues, setInputValue, toggleValue, open } = useMultiSelect()
-  const isSelected = selectedValues.includes(value)
+type MultiSelectorItemProps = { value: string } & React.ComponentPropsWithoutRef<typeof CommandItem>
 
-  return (
-    <CommandItem
-      ref={ref}
-      tabIndex={open ? 0 : -1}
-      role="option"
-      onSelect={() => {
-        open && toggleValue(value)
-        setInputValue('')
-      }}
-      className={cn(commandItemClass, className)}
-      {...props}
-    >
-      <div
-        className={cn(
-          'flex items-center justify-center',
-          'peer h-4 w-4 shrink-0 rounded-sm border border-control bg-control/25 ring-offset-background',
-          'transition-colors duration-150 ease-in-out',
-          'hover:border-strong',
-          'focus-ring',
-          'disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-foreground data-[state=checked]:text-background-overlay',
-          isSelected ? 'bg-foreground text-background-overlay' : '[&_svg]:invisible'
-        )}
+// Named so its type doesn't expand into ui-sdk types this package can't refer to.
+const MultiSelectorItem: React.ForwardRefExoticComponent<
+  MultiSelectorItemProps & React.RefAttributes<HTMLDivElement>
+> = React.forwardRef<HTMLDivElement, MultiSelectorItemProps>(
+  ({ className, value, children, ...props }, ref) => {
+    const { values: selectedValues, setInputValue, toggleValue, open } = useMultiSelect()
+    const isSelected = selectedValues.includes(value)
+
+    return (
+      <CommandItem
+        ref={ref}
+        tabIndex={open ? 0 : -1}
+        role="option"
+        onSelect={() => {
+          open && toggleValue(value)
+          setInputValue('')
+        }}
+        className={cn(commandItemClass, className)}
+        {...props}
       >
-        <Check className="h-3 w-3" strokeWidth={4} />
-      </div>
-      <div className="text-sm grow leading-none pointer-events-none cursor-pointer peer-disabled:cursor-not-allowed peer-disabled:pointer-events-none peer-disabled:opacity-50">
-        {children}
-      </div>
-    </CommandItem>
-  )
-})
+        <div
+          className={cn(
+            'flex items-center justify-center',
+            'peer h-4 w-4 shrink-0 rounded-sm border border-control bg-control/25 ring-offset-background',
+            'transition-colors duration-150 ease-in-out',
+            'hover:border-strong',
+            'focus-ring',
+            'disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-foreground data-[state=checked]:text-background-overlay',
+            isSelected ? 'bg-foreground text-background-overlay' : '[&_svg]:invisible'
+          )}
+        >
+          <Check className="h-3 w-3" strokeWidth={4} />
+        </div>
+        <div className="text-sm grow leading-none pointer-events-none cursor-pointer peer-disabled:cursor-not-allowed peer-disabled:pointer-events-none peer-disabled:opacity-50">
+          {children}
+        </div>
+      </CommandItem>
+    )
+  }
+)
 
 MultiSelectorItem.displayName = 'MultiSelectorItem'
 MultiSelector.Item = MultiSelectorItem

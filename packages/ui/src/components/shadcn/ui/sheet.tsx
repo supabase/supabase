@@ -6,9 +6,21 @@ import { Dialog as SheetPrimitive } from 'radix-ui'
 import * as React from 'react'
 
 import { cn } from '../../../lib/utils/cn'
+import {
+  ignoreEscapeForOpenPopup,
+  useIgnoreOutsideContainer,
+  useModalContainer,
+} from '../../../lib/modal-container'
 import { getExplicitTabIndex } from '../../../lib/utils/getExplicitTabIndex'
 
-const Sheet = SheetPrimitive.Root
+/**
+ * Inside a modal container, like the app beside a chat, a sheet doesn't trap focus or block the
+ * rest of the page, so the person can keep typing in the chat while it's open.
+ */
+const Sheet = ({ modal, ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) => {
+  const container = useModalContainer()
+  return <SheetPrimitive.Root modal={modal ?? !container} {...props} />
+}
 
 const SheetTrigger = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Trigger>,
@@ -39,9 +51,14 @@ const portalVariants = cva('fixed inset-0 z-50 flex', {
 interface SheetPortalProps
   extends SheetPrimitive.DialogPortalProps, VariantProps<typeof portalVariants> {}
 
-const SheetPortal = ({ side, children, ...props }: SheetPortalProps) => (
-  <SheetPrimitive.Portal {...props}>{children}</SheetPrimitive.Portal>
-)
+const SheetPortal = ({ side, children, ...props }: SheetPortalProps) => {
+  const container = useModalContainer()
+  return (
+    <SheetPrimitive.Portal container={container ?? undefined} {...props}>
+      {children}
+    </SheetPrimitive.Portal>
+  )
+}
 SheetPortal.displayName = SheetPrimitive.Portal.displayName
 
 const SheetOverlay = React.forwardRef<
@@ -168,30 +185,63 @@ export interface DialogContentProps
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Content>,
   DialogContentProps
->(({ side, size, className, children, showClose = true, hasOverlay = true, ...props }, ref) => (
-  <SheetPortal side={side}>
-    {hasOverlay && <SheetOverlay />}
-    <SheetPrimitive.Content
-      ref={ref}
-      className={cn(sheetVariants({ side, size }), className)}
-      tabIndex={undefined}
-      {...props}
-    >
-      {children}
-      {showClose ? (
-        <SheetPrimitive.Close
-          className={cn(
-            'absolute right-4 top-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus-ring disabled:pointer-events-none data-[state=open]:bg-secondary',
-            'hit-area-6'
-          )}
+>(
+  (
+    {
+      side,
+      size,
+      className,
+      children,
+      showClose = true,
+      hasOverlay = true,
+      onInteractOutside,
+      onEscapeKeyDown,
+      ...props
+    },
+    ref
+  ) => {
+    const ignoreOutsideContainer = useIgnoreOutsideContainer()
+    const container = useModalContainer()
+    return (
+      <SheetPortal side={side}>
+        {/* Radix draws no overlay for a sheet that isn't modal, so it's drawn here instead. */}
+        {hasOverlay &&
+          (container ? (
+            <div className="fixed inset-0 z-50 bg-alternative/90 backdrop-blur-xs" />
+          ) : (
+            <SheetOverlay />
+          ))}
+        <SheetPrimitive.Content
+          ref={ref}
+          className={cn(sheetVariants({ side, size }), className)}
+          tabIndex={undefined}
+          onInteractOutside={(event) => {
+            onInteractOutside?.(event)
+            ignoreOutsideContainer(event)
+          }}
+          onEscapeKeyDown={(event) => {
+            onEscapeKeyDown?.(event)
+            ignoreEscapeForOpenPopup(event)
+          }}
+          {...props}
         >
-          <X className="h-4 w-4" />
-          <span className="sr-only">Close</span>
-        </SheetPrimitive.Close>
-      ) : null}
-    </SheetPrimitive.Content>
-  </SheetPortal>
-))
+          {children}
+          {showClose ? (
+            <SheetPrimitive.Close
+              className={cn(
+                'absolute right-4 top-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus-ring disabled:pointer-events-none data-[state=open]:bg-secondary',
+                'hit-area-6'
+              )}
+            >
+              <X className="h-4 w-4" />
+              <span className="sr-only">Close</span>
+            </SheetPrimitive.Close>
+          ) : null}
+        </SheetPrimitive.Content>
+      </SheetPortal>
+    )
+  }
+)
 SheetContent.displayName = SheetPrimitive.Content.displayName
 
 const SheetHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

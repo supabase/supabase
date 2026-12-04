@@ -1041,7 +1041,10 @@ describe('UnifiedLogs', () => {
       'aria-orientation',
       'horizontal'
     )
-    fireEvent.keyDown(firstView.getByLabelText('Dock side'), { key: 'Enter' })
+    // ui-sdk leaves Enter on a native button trigger to the browser's click, which a bare keydown
+    // doesn't produce.
+    firstView.getByLabelText('Dock side').focus()
+    await user.keyboard('{Enter}')
     await user.click(await screen.findByRole('menuitem', { name: 'Dock to right', hidden: true }))
     await waitFor(() =>
       expect(firstView.getByRole('separator', { hidden: true })).toHaveAttribute(

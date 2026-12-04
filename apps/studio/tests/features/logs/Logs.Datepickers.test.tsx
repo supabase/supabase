@@ -100,6 +100,10 @@ describe('inline and popover date-picker state', () => {
           onSubmit={onSubmit}
         />
       )
+      // copyToClipboard bails unless document.hasFocus(), which jsdom ties to a focused element.
+      // ui-sdk doesn't move focus into a popover that mounts already open, so focus the picker
+      // as a user working in it would.
+      screen.getByRole('button', { name: 'Apply' }).focus()
       await navigator.clipboard.writeText('Unrelated text')
       fireEvent.copy(document)
       if (variant === 'popover') {

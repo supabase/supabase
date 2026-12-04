@@ -6,6 +6,11 @@ import { Dialog as DialogPrimitive } from 'radix-ui'
 import * as React from 'react'
 
 import { cn } from '../../../lib/utils/cn'
+import {
+  ignoreEscapeForOpenPopup,
+  useIgnoreOutsideContainer,
+  useModalContainer,
+} from '../../../lib/modal-container'
 import { getExplicitTabIndex } from '../../../lib/utils/getExplicitTabIndex'
 
 export const DIALOG_PADDING_Y_SMALL = 'py-4'
@@ -26,7 +31,15 @@ const DialogPaddingVariants = cva('', {
   },
 })
 
-const Dialog = DialogPrimitive.Root
+/**
+ * Inside a modal container, like the app beside the AI chat, a dialog doesn't trap focus or lock
+ * the rest of the page, so the chat stays usable. It still takes focus when it opens, closes on
+ * Escape and greys out the app behind it.
+ */
+const Dialog = ({ modal, ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) => {
+  const container = useModalContainer()
+  return <DialogPrimitive.Root modal={modal ?? !container} {...props} />
+}
 
 const DialogTrigger = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Trigger>,
@@ -40,9 +53,10 @@ const DialogTrigger = React.forwardRef<
 })
 DialogTrigger.displayName = DialogPrimitive.Trigger.displayName
 
-const DialogPortal = (props: DialogPrimitive.DialogPortalProps) => (
-  <DialogPrimitive.Portal {...props} />
-)
+const DialogPortal = (props: DialogPrimitive.DialogPortalProps) => {
+  const container = useModalContainer()
+  return <DialogPrimitive.Portal container={container ?? undefined} {...props} />
+}
 DialogPortal.displayName = DialogPrimitive.Portal.displayName
 
 const DialogOverlay = React.forwardRef<
@@ -61,6 +75,24 @@ const DialogOverlay = React.forwardRef<
   />
 ))
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
+
+/** The overlay's look for a dialog that isn't modal, which Radix gives no overlay. */
+const DialogBackdrop = ({
+  className,
+  centered = true,
+  children,
+}: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay> & { centered?: boolean }) => (
+  <div
+    className={cn(
+      'bg-black/40 backdrop-blur-xs',
+      'z-50 fixed inset-0 grid place-items-center overflow-y-auto py-8',
+      !centered && 'flex flex-col flex-start pb-8 sm:pt-12 md:pt-20 lg:pt-32 xl:pt-40 px-5',
+      className
+    )}
+  >
+    {children}
+  </div>
+)
 
 const DialogContentVariants = cva(
   cn(
@@ -100,32 +132,55 @@ const DialogContent = React.forwardRef<
     }
 >(
   (
-    { className, children, size, hideClose, dialogOverlayProps, centered = true, ...props },
+    {
+      className,
+      children,
+      size,
+      hideClose,
+      dialogOverlayProps,
+      centered = true,
+      onInteractOutside,
+      onEscapeKeyDown,
+      ...props
+    },
     ref
-  ) => (
-    <DialogPortal>
-      <DialogOverlay centered={centered} {...dialogOverlayProps}>
-        <DialogPrimitive.Content
-          ref={ref}
-          className={cn(DialogContentVariants({ size }), className)}
-          {...props}
-        >
-          {children}
-          {!hideClose && (
-            <DialogPrimitive.Close
-              className={cn(
-                'absolute p-0.5 right-3.5 top-3.5 rounded-xs opacity-20 transition-opacity hover:opacity-100 focus-ring disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-foreground-muted',
-                'hit-area-6'
-              )}
-            >
-              <X size={16} />
-              <span className="sr-only">Close</span>
-            </DialogPrimitive.Close>
-          )}
-        </DialogPrimitive.Content>
-      </DialogOverlay>
-    </DialogPortal>
-  )
+  ) => {
+    const ignoreOutsideContainer = useIgnoreOutsideContainer()
+    const container = useModalContainer()
+    const Backdrop = container ? DialogBackdrop : DialogOverlay
+    return (
+      <DialogPortal>
+        <Backdrop centered={centered} {...dialogOverlayProps}>
+          <DialogPrimitive.Content
+            ref={ref}
+            className={cn(DialogContentVariants({ size }), className)}
+            onInteractOutside={(event) => {
+              onInteractOutside?.(event)
+              ignoreOutsideContainer(event)
+            }}
+            onEscapeKeyDown={(event) => {
+              onEscapeKeyDown?.(event)
+              ignoreEscapeForOpenPopup(event)
+            }}
+            {...props}
+          >
+            {children}
+            {!hideClose && (
+              <DialogPrimitive.Close
+                className={cn(
+                  'absolute p-0.5 right-3.5 top-3.5 rounded-xs opacity-20 transition-opacity hover:opacity-100 focus-ring disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-foreground-muted',
+                  'hit-area-6'
+                )}
+              >
+                <X size={16} />
+                <span className="sr-only">Close</span>
+              </DialogPrimitive.Close>
+            )}
+          </DialogPrimitive.Content>
+        </Backdrop>
+      </DialogPortal>
+    )
+  }
 )
 DialogContent.displayName = DialogPrimitive.Content.displayName
 

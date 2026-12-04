@@ -16,6 +16,8 @@ catalog:
   '@sentry/nextjs': ^10.75.2
   '@sentry/node': ^10.75.2
   '@sentry/tanstackstart-react': ^10.75.2
+  '@ui-sdk/core': 0.1.0-beta.23
+  '@ui-sdk/react': 0.1.0-beta.23
   '@supabase/auth-js': 2.117.3
   '@supabase/postgrest-js': 2.117.3
   '@supabase/realtime-js': 2.117.3

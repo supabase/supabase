@@ -1,5 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { fireEvent, screen, waitForElementToBeRemoved, within } from '@testing-library/react'
+import {
+  fireEvent,
+  screen,
+  waitFor,
+  waitForElementToBeRemoved,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useForm } from 'react-hook-form'
 import { Form } from 'ui'
@@ -140,10 +146,12 @@ describe('BucketVersioningFields', () => {
 
     expect(screen.getByText('Expire a noncurrent version when')).toBeInTheDocument()
 
-    // The section animates out, so it lingers in the DOM until the exit transition finishes.
     await userEvent.clear(getVersionsInput())
 
-    await waitForElementToBeRemoved(() => screen.queryByText('Expire a noncurrent version when'))
+    // The test setup skips motion exit animations, so the section may already be gone here.
+    await waitFor(() =>
+      expect(screen.queryByText('Expire a noncurrent version when')).not.toBeInTheDocument()
+    )
   })
 
   test.each([
@@ -168,7 +176,7 @@ describe('BucketVersioningFields', () => {
     await userEvent.click(getVersioningSwitch())
 
     expect(await screen.findByText('Saving will suspend versioning')).toBeInTheDocument()
-    await waitForElementToBeRemoved(() => screen.queryByText('Lifecycle policy'))
+    await waitFor(() => expect(screen.queryByText('Lifecycle policy')).not.toBeInTheDocument())
   })
 
   test('warns before tightening the retention window on an already-versioned bucket', async () => {

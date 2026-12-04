@@ -68,31 +68,35 @@ const filterWithMinScore: typeof defaultFilter = (value, search, keywords) => {
   return hasKeywordMatch ? Math.max(valueScore, KEYWORD_MATCH_SCORE) : valueScore
 }
 
-const CommandWrapper = forwardRef<
-  React.ElementRef<typeof Command>,
-  React.ComponentPropsWithoutRef<typeof Command>
->(({ children, className, ...props }, ref) => {
-  return (
-    <Command
-      ref={ref}
-      filter={filterWithMinScore}
-      className={cn(
-        'h-full w-full flex flex-col overflow-hidden',
-        '**:[[cmdk-group]]:px-2 **:[[cmdk-group]]:bg-transparent! **:[[cmdk-group-heading]]:bg-transparent! **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-border-stronger **:[[cmdk-input]]:h-12',
-        '[&_[cmdk-item]_svg]:h-5',
-        '[&_[cmdk-item]_svg]:w-5',
-        '[&_[cmdk-item]_svg]:stroke-1',
-        '[&_[cmdk-input-wrapper]_svg]:h-5',
-        '[&_[cmdk-input-wrapper]_svg]:w-5',
-        '[&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0',
-        className
-      )}
-      {...props}
-    >
-      {children}
-    </Command>
-  )
-})
+type CommandWrapperProps = React.ComponentPropsWithoutRef<typeof Command>
+
+// Named so its type doesn't expand into ui-sdk types this package can't refer to.
+const CommandWrapper: React.ForwardRefExoticComponent<
+  CommandWrapperProps & React.RefAttributes<React.ElementRef<typeof Command>>
+> = forwardRef<React.ElementRef<typeof Command>, CommandWrapperProps>(
+  ({ children, className, ...props }, ref) => {
+    return (
+      <Command
+        ref={ref}
+        filter={filterWithMinScore}
+        className={cn(
+          'h-full w-full flex flex-col overflow-hidden',
+          '**:[[cmdk-group]]:px-2 **:[[cmdk-group]]:bg-transparent! **:[[cmdk-group-heading]]:bg-transparent! **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-border-stronger **:[[cmdk-input]]:h-12',
+          '[&_[cmdk-item]_svg]:h-5',
+          '[&_[cmdk-item]_svg]:w-5',
+          '[&_[cmdk-item]_svg]:stroke-1',
+          '[&_[cmdk-input-wrapper]_svg]:h-5',
+          '[&_[cmdk-input-wrapper]_svg]:w-5',
+          '[&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0',
+          className
+        )}
+        {...props}
+      >
+        {children}
+      </Command>
+    )
+  }
+)
 CommandWrapper.displayName = Command.displayName
 
 function CommandError({ resetErrorBoundary }: { resetErrorBoundary: () => void }) {

@@ -5,10 +5,11 @@ type ClearableInputElement = HTMLInputElement | HTMLTextAreaElement
 /**
  * Staged-Escape handler for search/filter inputs:
  *   - Escape while the input has a value → clear the value (keeps focus)
- *   - Escape while the input is empty → blur the input
+ *   - Escape while the input is empty → blur the input, or, inside an open menu or popover,
+ *     let the popup close
  *
- * Stops propagation on Escape so the keystroke doesn't bubble to dialog/popover
- * close handlers when the consumer is nested inside one.
+ * Otherwise stops propagation on Escape so clearing the search doesn't also close a dialog or
+ * popover the input sits in.
  *
  * @example
  * <Input
@@ -21,10 +22,22 @@ export const onSearchInputEscape =
   <T extends ClearableInputElement>(value: string, onClear: (next: string) => void) =>
   (event: KeyboardEvent<T>) => {
     if (event.key !== 'Escape') return
-    event.stopPropagation()
     if (value.length > 0) {
+      event.stopPropagation()
       onClear('')
-    } else {
-      event.currentTarget.blur()
+      return
     }
+    // In an open menu or popover, Escape on an empty search closes it, which needs the key to reach
+    // the popup's own handler.
+    if (isInOpenPopup(event.currentTarget)) return
+    event.stopPropagation()
+    event.currentTarget.blur()
   }
+
+const isInOpenPopup = (element: Element) => {
+  try {
+    return element.closest(':popover-open') !== null
+  } catch {
+    return false
+  }
+}

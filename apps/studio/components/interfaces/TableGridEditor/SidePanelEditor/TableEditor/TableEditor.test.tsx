@@ -12,6 +12,7 @@ describe('TableRealtimeToggle', () => {
 
     await user.click(screen.getByRole('checkbox', { name: 'Enable Realtime' }))
 
-    expect(onCheckedChange).toHaveBeenCalledWith(true)
+    // ui-sdk passes event details as a second argument after the checked state
+    expect(onCheckedChange).toHaveBeenCalledWith(true, expect.anything())
   })
 })

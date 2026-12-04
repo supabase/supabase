@@ -1,8 +1,15 @@
+import '../../../../packages/ui/src/lib/testing/popover-polyfill'
+
 import { ReadableStream, TransformStream } from 'node:stream/web'
 import { TextDecoder, TextEncoder } from 'node:util'
 import { act } from '@testing-library/react'
 import { configMocks } from 'jsdom-testing-mocks'
+import { MotionGlobalConfig } from 'motion/react'
 import { vi } from 'vitest'
+
+// jsdom never runs animation frames, so animated elements would stay at their starting opacity.
+// Popups now render inside them rather than in a portal, so they'd look hidden to tests too.
+MotionGlobalConfig.skipAnimations = true
 
 configMocks({ act })
 

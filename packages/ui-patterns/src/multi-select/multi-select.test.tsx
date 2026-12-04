@@ -255,10 +255,11 @@ describe('multi-select', () => {
     fireEvent.click(trigger) // Open the dropdown
 
     const searchInput = screen.getByPlaceholderText('Search fruits')
-    fireEvent.change(searchInput, { target: { value: 'Ap' } }) // Search for "Ap"
+    fireEvent.input(searchInput, { target: { value: 'Ap' } }) // Search for "Ap"
 
     expect(screen.getByText('Apple')).toBeInTheDocument() // "Apple" should be visible
-    expect(screen.queryByText('Banana')).not.toBeInTheDocument() // "Banana" should not be visible
+    // Filtered-out items stay in the list, hidden
+    expect(screen.getByText('Banana')).not.toBeVisible()
   })
 
   it('prevents selecting disabled items', () => {
@@ -280,7 +281,7 @@ describe('multi-select', () => {
     fireEvent.click(trigger) // Open the dropdown
 
     const searchInput = screen.getByPlaceholderText('Search fruits')
-    fireEvent.change(searchInput, { target: { value: 'Ap' } }) // Search for "Ap"
+    fireEvent.input(searchInput, { target: { value: 'Ap' } }) // Search for "Ap"
 
     await waitFor(() => expect(onSearchChange).toHaveBeenCalledWith('Ap'))
   })

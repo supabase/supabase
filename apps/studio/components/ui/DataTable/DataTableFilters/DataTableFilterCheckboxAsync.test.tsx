@@ -242,10 +242,7 @@ describe('pathname facet filter', () => {
     )
 
     fireEvent.click(screen.getByText('Pathname'))
-    expect(screen.getByRole('checkbox', { name: /\/selected/ })).toHaveAttribute(
-      'data-state',
-      'checked'
-    )
+    expect(screen.getByRole('checkbox', { name: /\/selected/ })).toBeChecked()
     expect(await screen.findByText('/initial')).toBeInTheDocument()
 
     rerender(
@@ -293,7 +290,7 @@ describe('pathname facet filter', () => {
     customRender(<PathnameFilter search={pathnameSearch({ filter: ['pathname:eq:/selected'] })} />)
     fireEvent.click(screen.getByText('Pathname'))
     const selectedCheckbox = screen.getByRole('checkbox', { name: /\/selected/ })
-    expect(selectedCheckbox).toHaveAttribute('data-state', 'checked')
+    expect(selectedCheckbox).toBeChecked()
     fireEvent.click(selectedCheckbox)
     await waitFor(() => expect(screen.queryByRole('checkbox', { name: /\/selected/ })).toBeNull())
     expect(await screen.findByText('No results found')).toBeInTheDocument()

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { describe, expect, test, vi } from 'vitest'
@@ -63,7 +63,7 @@ describe('ConnectConfigSection', () => {
   test('matches frameworks by key without announcing the empty state', async () => {
     const user = userEvent.setup()
 
-    customRender(
+    const { container } = customRender(
       <ConnectConfigSection
         activeFields={[frameworkField]}
         state={{ framework: 'nextjs' }}
@@ -76,13 +76,17 @@ describe('ConnectConfigSection', () => {
     await user.type(screen.getByPlaceholderText('Search frameworks...'), 'nextjs')
 
     expect(screen.getByRole('option', { name: 'Next.js' })).toBeInTheDocument()
-    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    // CommandEmpty is a live region of its own, next to the combobox's sr-only status. Scoped to
+    // the container to skip ui-sdk's page-wide announcer on <body>.
+    for (const status of within(container).getAllByRole('status')) {
+      expect(status).toBeEmptyDOMElement()
+    }
   })
 
   test('announces when no frameworks match the search', async () => {
     const user = userEvent.setup()
 
-    customRender(
+    const { container } = customRender(
       <ConnectConfigSection
         activeFields={[frameworkField]}
         state={{ framework: 'nextjs' }}
@@ -94,7 +98,14 @@ describe('ConnectConfigSection', () => {
     await user.click(screen.getByRole('combobox'))
     await user.type(screen.getByPlaceholderText('Search frameworks...'), 'missing')
 
-    expect(screen.getByRole('status')).toHaveTextContent('No frameworks found')
+    // CommandEmpty is a live region of its own, next to the combobox's sr-only status, and fills
+    // in once ui-sdk finishes filtering. Scoped to the container to skip ui-sdk's page-wide
+    // announcer on <body>.
+    await waitFor(() => {
+      for (const status of within(container).getAllByRole('status')) {
+        expect(status).toHaveTextContent('No frameworks found')
+      }
+    })
   })
 
   test('uses a bounded scroll area for long framework lists', async () => {

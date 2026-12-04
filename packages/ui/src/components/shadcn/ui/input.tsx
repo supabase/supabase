@@ -1,7 +1,11 @@
+'use client'
+
+import { Input as InputPrimitive } from '@ui-sdk/react/input'
 import { cva, VariantProps } from 'class-variance-authority'
 import * as React from 'react'
 
 import { SIZE_VARIANTS, SIZE_VARIANTS_DEFAULT } from '../../../lib/constants'
+import { useOwnName } from '../../../lib/own-name'
 import { cn } from '../../../lib/utils/cn'
 
 export interface InputProps
@@ -27,10 +31,25 @@ export const InputVariants = cva(
   }
 )
 
+function toFieldText(value: InputProps['value']): string | undefined {
+  if (value === undefined || value === null) return undefined
+  return Array.isArray(value) ? value.join(',') : String(value)
+}
+
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type, size = 'small', ...props }, ref) => {
+  ({ className, type, size = 'small', value, defaultValue, ...props }, ref) => {
+    const ownName = useOwnName(props)
     return (
-      <input type={type} ref={ref} {...props} className={cn(InputVariants({ size }), className)} />
+      <InputPrimitive
+        type={type}
+        ref={ref}
+        // ui-sdk fields hold text; number inputs here pass numbers, which the DOM stores as text anyway.
+        value={toFieldText(value)}
+        defaultValue={toFieldText(defaultValue)}
+        {...props}
+        {...ownName}
+        className={cn(InputVariants({ size }), className)}
+      />
     )
   }
 )

@@ -185,12 +185,13 @@ describe('ProjectMultiSelect', () => {
     expect(screen.getByText('production')).toBeInTheDocument()
     expect(screen.getByText('staging')).toBeInTheDocument()
 
-    fireEvent.change(screen.getByPlaceholderText('Search projects'), {
+    fireEvent.input(screen.getByPlaceholderText('Search projects'), {
       target: { value: 'prod' },
     })
 
-    expect(screen.getByText('production')).toBeInTheDocument()
-    expect(screen.queryByText('staging')).not.toBeInTheDocument()
+    // Filtered-out items stay mounted with `hidden`, so query the accessible options instead of text
+    expect(screen.getByRole('option', { name: 'production' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'staging' })).not.toBeInTheDocument()
   })
 
   test('has no select-all control', () => {

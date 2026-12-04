@@ -1,3 +1,6 @@
+/* ui-sdk adds its runtime styles to this layer; declaring it first lets our classes win. */
+@layer ui-sdk;
+
 @import 'config/tailwind.config.css';
 @import 'config/inline-code.css';
 @import 'config/typography.css';

@@ -281,7 +281,10 @@ describe('TableOptions source reconciliation', () => {
     ).toBeInTheDocument()
     expect(screen.getAllByText('region')[0]).toBeInTheDocument()
     expect(screen.getByText('text')).toBeInTheDocument()
-    expect(screen.getByText('DroppedAt').parentElement).toHaveClass('text-destructive-600')
+    // Select also mirrors its value into a hidden form textarea, so match the visible value only
+    expect(screen.getByText('DroppedAt', { selector: 'span' }).parentElement).toHaveClass(
+      'text-destructive-600'
+    )
     expect(screen.getByText('LegacySegment').parentElement).toHaveClass('text-destructive-600')
   })
 

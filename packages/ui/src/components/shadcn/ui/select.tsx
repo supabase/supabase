@@ -1,175 +1,238 @@
 'use client'
 
+import * as SelectPrimitive from '@ui-sdk/react/select'
 import { type VariantProps } from 'class-variance-authority'
-import { Check, ChevronDown, ChevronUp } from 'lucide-react'
-import { Select as SelectPrimitive } from 'radix-ui'
+import { Check, ChevronDown } from 'lucide-react'
 import * as React from 'react'
 
+import { useOwnName } from '../../../lib/own-name'
 import { cn } from '../../../lib/utils/cn'
 import { ComboboxTrigger } from './combobox-trigger'
 import { selectTriggerVariants } from './select-trigger'
 
-const Select = SelectPrimitive.Root
+type SelectPrimitiveProps = SelectPrimitive.SelectProps<string, false>
 
-const SelectGroup = SelectPrimitive.Group
+/*
+ * Built on ui-sdk's Select, keeping the API Studio already uses: string values where '' means
+ * nothing is selected, `onValueChange` with the value alone, and `placeholder` on SelectValue.
+ */
+type SelectProps = Omit<
+  SelectPrimitiveProps,
+  'value' | 'defaultValue' | 'onValueChange' | 'multiple'
+> & {
+  value?: string
+  defaultValue?: string
+  // Method syntax, as Radix declared it, so handlers typed with a narrower union still fit.
+  onValueChange?(value: string): void
+}
 
-// If placeholder is a string, wrap it in a span. This is to avoid page crashes when using Google Translate.
-// https://github.com/radix-ui/primitives/issues/2578#issuecomment-1890801041 for more info.
-const SelectValue = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Value>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Value>
->(({ placeholder, ...props }, ref) => (
-  <SelectPrimitive.Value
-    placeholder={typeof placeholder === 'string' ? <span>{placeholder}</span> : placeholder}
-    {...props}
-    ref={ref}
-  />
-))
+const toSelectValue = (value: string | undefined) =>
+  value === undefined ? undefined : value === '' ? null : value
 
-SelectValue.displayName = SelectPrimitive.Value.displayName
+/**
+ * Each item's rendered content, by value. Radix showed the selected item's content in the
+ * trigger, like a badge beside the name; ui-sdk shows its text label, so the value reads it here.
+ */
+type ItemContentRegistry = {
+  get: (value: unknown) => React.ReactNode
+  set: (value: string, content: React.ReactNode) => void
+}
+
+const ItemContentContext = React.createContext<ItemContentRegistry | null>(null)
+
+const Select = ({ value, defaultValue, onValueChange, ...props }: SelectProps) => {
+  const contentByValue = React.useRef(new Map<string, React.ReactNode>())
+  const [, rerender] = React.useReducer((count: number) => count + 1, 0)
+  const registry = React.useMemo<ItemContentRegistry>(
+    () => ({
+      get: (itemValue) =>
+        typeof itemValue === 'string' ? contentByValue.current.get(itemValue) : undefined,
+      set: (itemValue, content) => {
+        const isNew = !contentByValue.current.has(itemValue)
+        contentByValue.current.set(itemValue, content)
+        if (isNew) rerender()
+      },
+    }),
+    []
+  )
+
+  return (
+    <ItemContentContext.Provider value={registry}>
+      <SelectPrimitive.Select
+        value={toSelectValue(value)}
+        defaultValue={toSelectValue(defaultValue)}
+        onValueChange={(next) => {
+          if (typeof next === 'string') onValueChange?.(next)
+        }}
+        {...props}
+      />
+    </ItemContentContext.Provider>
+  )
+}
+
+const SelectGroup = (props: React.ComponentProps<typeof SelectPrimitive.SelectGroup>) => (
+  <SelectPrimitive.SelectGroup {...props} />
+)
+
+type SelectValueProps = Omit<
+  React.ComponentProps<typeof SelectPrimitive.SelectValue>,
+  'placeholder' | 'children'
+> & {
+  placeholder?: React.ReactNode
+  children?: React.ReactNode
+  /** Renders the child element as the value, which shows its own content. */
+  asChild?: boolean
+}
+
+// A string placeholder goes to ui-sdk as is. Anything else, and any children, render through the
+// value's state, so the placeholder shows while nothing is selected and children replace the label.
+const SelectValue = ({ placeholder, children, asChild, ...props }: SelectValueProps) => {
+  const registry = React.useContext(ItemContentContext)
+  return asChild && React.isValidElement(children) ? (
+    <SelectPrimitive.SelectValue
+      placeholder={typeof placeholder === 'string' ? placeholder : undefined}
+      render={children}
+      {...props}
+    />
+  ) : (
+    <SelectPrimitive.SelectValue
+      placeholder={typeof placeholder === 'string' ? placeholder : undefined}
+      {...props}
+    >
+      {(state: { placeholder: boolean; label: string; value: unknown }) =>
+        state.placeholder ? (
+          typeof placeholder === 'string' ? (
+            <span>{placeholder}</span>
+          ) : (
+            placeholder
+          )
+        ) : (
+          (children ?? registry?.get(state.value) ?? <span>{state.label}</span>)
+        )
+      }
+    </SelectPrimitive.SelectValue>
+  )
+}
 
 type SelectTriggerSize = NonNullable<VariantProps<typeof selectTriggerVariants>['size']>
 
-const SelectTrigger = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Trigger>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger> & {
-    size?: SelectTriggerSize
-  }
->(({ className, children, size, ...props }, ref) => (
-  <SelectPrimitive.Trigger
-    ref={ref}
+const SelectTrigger = ({
+  className,
+  children,
+  size,
+  ...props
+}: Omit<React.ComponentProps<typeof SelectPrimitive.SelectTrigger>, 'children'> & {
+  children?: React.ReactNode
+  size?: SelectTriggerSize
+}) => (
+  <SelectPrimitive.SelectTrigger
     className={cn(selectTriggerVariants({ size }), className)}
-    tabIndex={0}
+    {...props}
+    {...useOwnName(props)}
+  >
+    {children}
+    <ChevronDown
+      aria-hidden
+      className="h-4 w-4 text-foreground-lighter shrink-0"
+      strokeWidth={1.5}
+    />
+  </SelectPrimitive.SelectTrigger>
+)
+
+// ui-sdk's list scrolls on its own, so these stay only to keep existing imports working.
+const SelectScrollUpButton = (_props: { className?: string }) => null
+const SelectScrollDownButton = (_props: { className?: string }) => null
+
+type SelectContentProps = React.ComponentProps<typeof SelectPrimitive.SelectContent> & {
+  /** `item-aligned` places the selected item over the trigger, like a native select. */
+  position?: 'popper' | 'item-aligned'
+}
+
+const SelectContent = ({
+  className,
+  children,
+  position = 'popper',
+  sideOffset = 4,
+  // Kept in the page while closed, so each item's content is there for the trigger to show.
+  keepMounted = true,
+  ...props
+}: SelectContentProps) => (
+  <SelectPrimitive.SelectContent
+    keepMounted={keepMounted}
+    alignItemWithTrigger={position === 'item-aligned'}
+    sideOffset={sideOffset}
+    className={cn(
+      'relative z-50 max-h-96 min-w-32 overflow-y-auto overflow-x-hidden rounded-md bg-overlay floating-surface-shadow-md text-foreground p-1',
+      'max-h-(--available-height) min-w-(--anchor-width)',
+      'data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2',
+      className
+    )}
     {...props}
   >
     {children}
-    <SelectPrimitive.Icon asChild>
-      <ChevronDown className="h-4 w-4 text-foreground-lighter shrink-0" strokeWidth={1.5} />
-    </SelectPrimitive.Icon>
-  </SelectPrimitive.Trigger>
-))
-SelectTrigger.displayName = SelectPrimitive.Trigger.displayName
+  </SelectPrimitive.SelectContent>
+)
 
-const SelectScrollUpButton = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.ScrollUpButton>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.ScrollUpButton>
->(({ className, ...props }, ref) => (
-  <SelectPrimitive.ScrollUpButton
-    ref={ref}
-    className={cn(
-      'flex cursor-default items-center justify-center py-1 text-foreground-muted',
-      className
-    )}
-    {...props}
-  >
-    <ChevronUp className="h-4 w-4" />
-  </SelectPrimitive.ScrollUpButton>
-))
-SelectScrollUpButton.displayName = SelectPrimitive.ScrollUpButton.displayName
-
-const SelectScrollDownButton = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.ScrollDownButton>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.ScrollDownButton>
->(({ className, ...props }, ref) => (
-  <SelectPrimitive.ScrollDownButton
-    ref={ref}
-    className={cn(
-      'flex cursor-default items-center justify-center py-1 text-foreground-muted',
-      className
-    )}
-    {...props}
-  >
-    <ChevronDown className="h-4 w-4" />
-  </SelectPrimitive.ScrollDownButton>
-))
-SelectScrollDownButton.displayName = SelectPrimitive.ScrollDownButton.displayName
-
-const SelectContent = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
->(({ className, children, position = 'popper', ...props }, ref) => (
-  <SelectPrimitive.Portal>
-    <SelectPrimitive.Content
-      ref={ref}
-      className={cn(
-        'relative z-50 max-h-96 min-w-32 overflow-y-auto overflow-x-hidden rounded-md bg-overlay floating-surface-shadow-md text-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2',
-        position === 'popper' &&
-          'max-h-(--radix-select-content-available-height) data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
-        className
-      )}
-      position={position}
-      {...props}
-    >
-      <SelectScrollUpButton />
-      <SelectPrimitive.Viewport
-        className={cn(
-          'p-1',
-          position === 'popper' &&
-            'h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width)'
-        )}
-      >
-        {children}
-      </SelectPrimitive.Viewport>
-      <SelectScrollDownButton />
-    </SelectPrimitive.Content>
-  </SelectPrimitive.Portal>
-))
-SelectContent.displayName = SelectPrimitive.Content.displayName
-
-const SelectLabel = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Label>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Label>
->(({ className, ...props }, ref) => (
-  <SelectPrimitive.Label
-    ref={ref}
+const SelectLabel = ({
+  className,
+  ...props
+}: React.ComponentProps<typeof SelectPrimitive.SelectGroupLabel>) => (
+  <SelectPrimitive.SelectGroupLabel
     className={cn(
       'py-1.5 pl-8 pr-2 text-xs text-foreground-lighter/75 uppercase tracking-wider font-mono',
       className
     )}
     {...props}
   />
-))
-SelectLabel.displayName = SelectPrimitive.Label.displayName
+)
 
 // If children is a string, wrap it in a span. This is to avoid page crashes when using Google Translate.
-// https://github.com/radix-ui/primitives/issues/2578#issuecomment-1890801041 for more info.
-const SelectItem = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Item>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
->(({ className, children, ...props }, ref) => (
-  <SelectPrimitive.Item
-    ref={ref}
-    className={cn(
-      'group',
-      'relative flex w-full cursor-default select-none items-center rounded-item py-1.5 pl-8 pr-2 text-sm outline-hidden focus:bg-overlay-hover text-foreground-light focus:text-foreground data-[state=checked]:text-foreground data-disabled:pointer-events-none data-disabled:opacity-50',
-      className
-    )}
-    {...props}
-  >
-    <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
-      <SelectPrimitive.ItemIndicator className="h-3.5 w-3.5 bg-foreground rounded-full flex justify-center items-center">
-        <Check className="h-2 w-2 text-background-overlay" strokeWidth={6} />
-      </SelectPrimitive.ItemIndicator>
-    </span>
+const SelectItem = ({
+  className,
+  children,
+  ...props
+}: Omit<React.ComponentProps<typeof SelectPrimitive.SelectItem>, 'children'> & {
+  children?: React.ReactNode
+}) => {
+  const registry = React.useContext(ItemContentContext)
+  const content = typeof children === 'string' ? <span>{children}</span> : children
+  React.useLayoutEffect(() => {
+    if (typeof props.value === 'string') registry?.set(props.value, content)
+  })
 
-    <SelectPrimitive.ItemText>
-      {typeof children === 'string' ? <span>{children}</span> : children}
-    </SelectPrimitive.ItemText>
-  </SelectPrimitive.Item>
-))
-SelectItem.displayName = SelectPrimitive.Item.displayName
+  return (
+    <SelectPrimitive.SelectItem
+      className={cn(
+        'group',
+        'relative flex w-full cursor-default select-none items-center rounded-item py-1.5 pl-8 pr-2 text-sm outline-hidden data-[highlighted]:bg-overlay-hover text-foreground-light data-[highlighted]:text-foreground data-[selected]:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+        className
+      )}
+      {...props}
+    >
+      <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+        <SelectPrimitive.SelectItemIndicator className="h-3.5 w-3.5 bg-foreground rounded-full flex justify-center items-center">
+          <Check className="h-2 w-2 text-background-overlay" strokeWidth={6} />
+        </SelectPrimitive.SelectItemIndicator>
+      </span>
 
-const SelectSeparator = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Separator>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Separator>
->(({ className, ...props }, ref) => (
-  <SelectPrimitive.Separator
-    ref={ref}
+      {/* ui-sdk shows plain text itself and falls back to the value for anything else, so
+          richer content is handed over as a render function. */}
+      <SelectPrimitive.SelectItemText>
+        {typeof children === 'string' ? children : () => content}
+      </SelectPrimitive.SelectItemText>
+    </SelectPrimitive.SelectItem>
+  )
+}
+
+const SelectSeparator = ({
+  className,
+  ...props
+}: React.ComponentProps<typeof SelectPrimitive.SelectSeparator>) => (
+  <SelectPrimitive.SelectSeparator
     className={cn('-mx-1 my-1 h-px bg-border-overlay', className)}
     {...props}
   />
-))
-SelectSeparator.displayName = SelectPrimitive.Separator.displayName
+)
 
 export {
   ComboboxTrigger,
