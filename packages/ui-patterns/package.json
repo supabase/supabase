@@ -899,6 +899,10 @@
       "import": "./src/multi-select/multi-select.tsx",
       "types": "./src/multi-select/multi-select.tsx"
     },
+    "./text-array-field/text-array-field": {
+      "import": "./src/text-array-field/text-array-field.tsx",
+      "types": "./src/text-array-field/text-array-field.tsx"
+    },
     "./types/assets.d": {
       "import": "./src/types/assets.d.ts",
       "types": "./src/types/assets.d.ts"
@@ -957,6 +961,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@storybook/react": "^11.0.2",
     "@testing-library/dom": "^10.0.0",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
@@ -973,6 +978,7 @@
     "@vitest/coverage-v8": "catalog:",
     "api-types": "workspace:*",
     "config": "workspace:*",
+    "storybook": "^11.0.2",
     "tailwindcss": "^4.2.4",
     "tsx": "catalog:",
     "typescript": "catalog:",

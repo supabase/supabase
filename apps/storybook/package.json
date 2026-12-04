@@ -1,0 +1,37 @@
+{
+  "name": "supabase-storybook",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "storybook dev -p 6006 --no-open",
+    "build": "storybook build",
+    "test": "vitest --project=storybook"
+  },
+  "dependencies": {
+    "config": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "ui": "workspace:*",
+    "ui-patterns": "workspace:*"
+  },
+  "devDependencies": {
+    "@storybook/addon-a11y": "^11.0.2",
+    "@storybook/addon-docs": "^11.0.2",
+    "@storybook/addon-themes": "^11.0.2",
+    "@storybook/addon-vitest": "^11.0.2",
+    "@storybook/react-vite": "^11.0.2",
+    "@tailwindcss/vite": "4.2.4",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "@vitest/browser-playwright": "^5.0.0",
+    "eslint-config-supabase": "workspace:*",
+    "playwright": "latest",
+    "storybook": "^11.0.2",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}
