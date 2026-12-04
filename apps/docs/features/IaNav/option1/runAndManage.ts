@@ -378,6 +378,7 @@ export const runAndManage: NavMenuConstant = {
           name: 'Agent prompts',
           items: [
             { name: 'Overview', url: '/guides/observability/automate-with-agents' },
+            { name: 'Debug with an agent', url: '/guides/observability/agentic-debugging' },
             { name: 'Health prompt', url: '/guides/observability/automate-with-agents/health' },
             { name: 'Security prompt', url: '/guides/observability/automate-with-agents/security' },
             {
