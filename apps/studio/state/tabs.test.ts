@@ -116,6 +116,107 @@ describe('tabs recent items', () => {
     expect(store.recentItems[0].label).toBe('routines')
     expect(store.recentItems[0].metadata?.name).toBe('routines')
   })
+
+  it('caps recent items per editor group for sql, explorer, and table tabs', () => {
+    const store = createTabsState('default')
+
+    for (let i = 1; i <= 10; i++) {
+      store.addRecentItem(sqlTab(`sql-${i}`))
+    }
+
+    expect(store.getRecentItemsByType('sql')).toHaveLength(8)
+    expect(store.getRecentItemsByType('sql').map((item) => item.id)).toEqual([
+      'sql-sql-10',
+      'sql-sql-9',
+      'sql-sql-8',
+      'sql-sql-7',
+      'sql-sql-6',
+      'sql-sql-5',
+      'sql-sql-4',
+      'sql-sql-3',
+    ])
+
+    for (let i = 1; i <= 10; i++) {
+      store.addRecentItem({
+        id: `query-${i}`,
+        type: i % 2 === 0 ? 'chat' : 'query',
+        label: `Explorer ${i}`,
+        metadata: i % 2 === 0 ? { chatId: `${i}` } : { queryId: `${i}` },
+      })
+    }
+
+    const explorerRecents = store.recentItems.filter((item) =>
+      ['notebook', 'query', 'chat'].includes(item.type)
+    )
+    expect(explorerRecents).toHaveLength(8)
+    expect(explorerRecents[0].id).toBe('query-10')
+    expect(explorerRecents[7].id).toBe('query-3')
+
+    // SQL recent items remain untouched when explorer items are added
+    expect(store.getRecentItemsByType('sql')).toHaveLength(8)
+
+    // Adding a table item keeps newest items first and caps table group independently
+    for (let i = 1; i <= 9; i++) {
+      store.addRecentItem({
+        id: `r-${i}`,
+        type: i === 9 ? ENTITY_TYPE.VIEW : ENTITY_TYPE.TABLE,
+        label: `table_${i}`,
+        metadata: { schema: 'public', name: `table_${i}`, tableId: i },
+      })
+    }
+
+    const tableRecents = store.recentItems.filter((item) =>
+      [ENTITY_TYPE.TABLE, ENTITY_TYPE.VIEW].includes(item.type as ENTITY_TYPE)
+    )
+    expect(tableRecents).toHaveLength(8)
+    expect(store.recentItems[0].id).toBe('r-9')
+    expect(store.getRecentItemsByType('sql')).toHaveLength(8)
+  })
+
+  it('moves revisited recent items to the front so least recently used items are pruned on overflow', () => {
+    const store = createTabsState('default')
+
+    for (let i = 1; i <= 8; i++) {
+      store.addRecentItem(sqlTab(`sql-${i}`))
+    }
+
+    // Revisit item 1
+    store.addRecentItem(sqlTab('sql-1'))
+
+    // Open item 9
+    store.addRecentItem(sqlTab('sql-9'))
+
+    const recentSqlIds = store.getRecentItemsByType('sql').map((item) => item.id)
+    expect(recentSqlIds).toHaveLength(8)
+    expect(recentSqlIds).toContain('sql-sql-1')
+    expect(recentSqlIds).toContain('sql-sql-9')
+    expect(recentSqlIds).not.toContain('sql-sql-2')
+    expect(recentSqlIds[0]).toBe('sql-sql-9')
+    expect(recentSqlIds[1]).toBe('sql-sql-1')
+  })
+
+  it('applies the cap when revisiting an existing item from an oversized restored list', () => {
+    localStorage.setItem(
+      'supabase_recent_items_default',
+      JSON.stringify({
+        items: Array.from({ length: 12 }, (_, i) => ({
+          id: `sql-sql-${i + 1}`,
+          type: 'sql',
+          label: `Snippet ${i + 1}`,
+          timestamp: 1000 + i,
+        })),
+      })
+    )
+
+    const store = createTabsState('default')
+    expect(store.recentItems).toHaveLength(12)
+
+    // Revisit item 1
+    store.addRecentItem(sqlTab('sql-1'))
+
+    expect(store.recentItems).toHaveLength(8)
+    expect(store.recentItems[0].id).toBe('sql-sql-1')
+  })
 })
 
 describe('tabs sql source metadata', () => {
