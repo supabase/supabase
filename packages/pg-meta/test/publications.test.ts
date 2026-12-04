@@ -447,6 +447,55 @@ withTestDatabase(
   }
 )
 
+withTestDatabase('update leaves tables that stay published untouched', async ({ executeQuery }) => {
+  const { id } = await createPublication(executeQuery, { name: 'pub', tables: ['users'] })
+  // Dropping and re-adding a table would lose its row filter and column list (pg 15+),
+  // so the existing pg_publication_rel row must survive the update.
+  const relOid = async () =>
+    (
+      await executeQuery(
+        `select pr.oid from pg_publication_rel pr join pg_publication p on p.oid = pr.prpubid where p.pubname = 'pub' and pr.prrelid = 'public.users'::regclass;`
+      )
+    )[0]?.oid
+  const before = await relOid()
+  expect(before).toBeDefined()
+
+  await executeQuery(pgMeta.publications.update(id, { tables: ['public.users', 'todos'] }).sql)
+  expect(await publicationTableNames(executeQuery, 'pub')).toEqual(['public.todos', 'public.users'])
+  expect(await relOid()).toBe(before)
+
+  await executeQuery(pgMeta.publications.update(id, { tables: ['users'] }).sql)
+  expect(await publicationTableNames(executeQuery, 'pub')).toEqual(['public.users'])
+  expect(await relOid()).toBe(before)
+})
+
+withTestDatabase(
+  'update that removes an inheritance parent leaves the child untouched',
+  async ({ executeQuery }) => {
+    await executeQuery(`
+      create table public.parent (id int);
+      create table public.child () inherits (public.parent);
+      create publication pub for table only public.parent, public.child;
+    `)
+    const { sql: retrieveSql, zod: retrieveZod } = pgMeta.publications.retrieve({ name: 'pub' })
+    const { id } = retrieveZod.parse((await executeQuery(retrieveSql))[0])!
+    const childRelOid = async () =>
+      (
+        await executeQuery(
+          `select pr.oid from pg_publication_rel pr join pg_publication p on p.oid = pr.prpubid where p.pubname = 'pub' and pr.prrelid = 'public.child'::regclass;`
+        )
+      )[0]?.oid
+    const before = await childRelOid()
+    expect(before).toBeDefined()
+
+    // A plain `drop table parent` also drops the child, which would then be re-added
+    // without its row filter and column list.
+    await executeQuery(pgMeta.publications.update(id, { tables: ['public.child'] }).sql)
+    expect(await publicationTableNames(executeQuery, 'pub')).toEqual(['public.child'])
+    expect(await childRelOid()).toBe(before)
+  }
+)
+
 withTestDatabase('update from all tables to an empty list', async ({ executeQuery }) => {
   const { id } = await createPublication(executeQuery, { name: 'pub', tables: null })
 
