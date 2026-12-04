@@ -117,6 +117,7 @@ export const SpendCapSidePanel = () => {
   const { data: org } = useSelectedOrganizationQuery()
   const wasRestrictionRecentlyLifted =
     !!org?.restriction_data?.reason?.startsWith('upgraded plan') &&
+    !!org.restriction_data.lifted_at &&
     dayjs().diff(org.restriction_data.lifted_at, 'day') < RESTRICTION_FAST_TRACK_WINDOW_DAYS
   const losesGracePeriod = isSpendCapOn && selectedOption === 'off' && !!org?.restriction_status
   const skipsGracePeriod =
@@ -323,7 +324,7 @@ export const SpendCapSidePanel = () => {
               <Admonition
                 type="warning"
                 title="Disabling spend cap clears your grace period"
-                description="Your organization is currently in a grace period or restricted for exceeding its quota. Disabling spend cap lifts this, but if you enable it again within 30 days you will not get a new grace period, and your projects can be restricted right away if usage is still above the quota."
+                description="Your organization has exceeded its quota. Disabling spend cap lifts this, but if you enable it again within 30 days you will not get a new grace period, and your projects can be restricted right away if usage is still above the quota."
               />
             )}
             {skipsGracePeriod && (
