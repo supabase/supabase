@@ -398,7 +398,7 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 | `GOTRUE_EXTERNAL_GOOGLE_ENABLED` | boolean | Self-hosted | Enable the Google provider. | Commented out in compose |
 | `GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI` | URL | Self-hosted | Override redirect URI for Google. | Commented out in compose |
 | `GOTRUE_EXTERNAL_GOOGLE_SECRET` | string | Self-hosted | Google OAuth client secret. | Commented out in compose |
-| `GOTRUE_EXTERNAL_GOOGLE_SKIP_NONCE_CHECK` | boolean |  | Skip OIDC nonce check for Google. |  |
+| `GOTRUE_EXTERNAL_GOOGLE_SKIP_NONCE_CHECK` | boolean | Self-hosted | Skip OIDC nonce check for Google. | Commented out in compose |
 | `GOTRUE_EXTERNAL_GOOGLE_URL` | URL |  | Override Google OAuth base URL. |  |
 | `GOTRUE_EXTERNAL_IOS_BUNDLE_ID` | string |  | Apple iOS bundle ID for the Apple provider. |  |
 | `GOTRUE_EXTERNAL_KAKAO_API_URL` | URL |  | Override Kakao API endpoint. |  |
@@ -443,7 +443,6 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 | `GOTRUE_EXTERNAL_NOTION_URL` | URL |  | Override Notion OAuth base URL. |  |
 | `GOTRUE_EXTERNAL_OIDC_PROVIDER_CACHE_TTL` | string (duration) |  | Cache lifetime for OIDC discovery documents. | Default: `1h` |
 | `GOTRUE_EXTERNAL_REDIRECTURL` | URL |  | Where users are sent after an OAuth sign-in completes or fails. When set, it's used instead of the request's `redirect_to` and `SITE_URL`. | No underscore between `REDIRECT` and `URL` (the field isn't split into words) |
-| `GOTRUE_EXTERNAL_SKIP_NONCE_CHECK` | string | Self-hosted | Listed (commented) in compose but does not map to a configuration field. | Commented out in compose; no effect - use per-provider `*_SKIP_NONCE_CHECK` |
 | `GOTRUE_EXTERNAL_SLACK_API_URL` | URL |  | Override Slack API endpoint. |  |
 | `GOTRUE_EXTERNAL_SLACK_CLIENT_ID` | string |  | Legacy Slack OAuth client ID. |  |
 | `GOTRUE_EXTERNAL_SLACK_EMAIL_OPTIONAL` | boolean |  | Allow accounts without an email from Slack. |  |
