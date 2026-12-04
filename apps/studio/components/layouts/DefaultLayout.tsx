@@ -1,7 +1,13 @@
 import { useLocation } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useBreakpoint, useFlag, useParams } from 'common'
 import { PropsWithChildren, useEffect, useState } from 'react'
-import { ResizablePanel, ResizablePanelGroup, SidebarProvider, usePanelRef } from 'ui'
+import {
+  ModalContainerProvider,
+  ResizablePanel,
+  ResizablePanelGroup,
+  SidebarProvider,
+  usePanelRef,
+} from 'ui'
 import { SkipToContent } from 'ui-patterns/SkipToContent'
 
 import { BannerStack } from '../ui/BannerStack/BannerStack'
@@ -60,6 +66,7 @@ export const DefaultLayout = ({
   const showConfigDrift = useFlag('ConfigDrift') && IS_PLATFORM
 
   const [isMounted, setIsMounted] = useState(false)
+  const [appRoot, setAppRoot] = useState<HTMLDivElement | null>(null)
   const [sidebarBehavior] = useLocalStorage(
     LOCAL_STORAGE_KEYS.SIDEBAR_BEHAVIOR,
     DEFAULT_SIDEBAR_BEHAVIOR
@@ -97,56 +104,115 @@ export const DefaultLayout = ({
     return null
   }
 
+  const appHeader = (
+    <>
+      <SkipToContent href="#main" />
+      {/* Top Banner */}
+      <AppBannerWrapper />
+      <div className="shrink-0">
+        {isMobile && (
+          <MobileNavigationBar
+            hideMobileMenu={hideMobileMenu}
+            backToDashboardURL={backToDashboardURL}
+          />
+        )}
+        <LayoutHeader headerTitle={headerTitle} backToDashboardURL={backToDashboardURL} />
+        {showConfigDrift && ref && <GitHubConfigDriftBanner />}
+      </div>
+    </>
+  )
+
+  // On desktop the page is the app beside the chat (or another side panel). Dialogs and side
+  // panels render inside the app (its transform makes their fixed overlays fit it) and don't trap
+  // focus, so the chat is never covered, greyed out or locked while they're open.
+  // The group sets an inline `height: 100%`, so it sits in a full-height box of its own.
+  const appBesideChat = (
+    <div className="h-screen w-screen">
+      <ResizablePanelGroup
+        orientation="horizontal"
+        className="h-full w-full"
+        autoSaveId="default-layout-app-chat"
+      >
+        <ResizablePanel id="panel-app" className="w-full" minSize="50" defaultSize="70">
+          <ModalContainerProvider value={appRoot}>
+            <div ref={setAppRoot} className="relative flex flex-col h-full w-full transform-gpu">
+              {appHeader}
+              <div className="flex flex-1 w-full overflow-y-hidden">
+                {!pathname.startsWith('/account') && <Sidebar />}
+                <main
+                  id="main"
+                  tabIndex={-1}
+                  className="h-full w-full overflow-y-auto outline-hidden"
+                >
+                  {children}
+                </main>
+              </div>
+            </div>
+          </ModalContainerProvider>
+        </ResizablePanel>
+        <LayoutSidebar minSize="25" maxSize="50" defaultSize="30" className="pointer-events-auto" />
+      </ResizablePanelGroup>
+    </div>
+  )
+
   return (
     <SidebarProvider defaultOpen={sidebarBehavior === 'open'}>
       <LayoutSidebarProvider>
         <ProjectContextProvider projectRef={ref}>
           <MobileSheetProvider>
-            <div className="flex flex-col h-screen w-screen">
-              <SkipToContent href="#main" />
-              {/* Top Banner */}
-              <AppBannerWrapper />
-              <div className="shrink-0">
-                {isMobile && (
-                  <MobileNavigationBar
-                    hideMobileMenu={hideMobileMenu}
-                    backToDashboardURL={backToDashboardURL}
-                  />
-                )}
-                <LayoutHeader headerTitle={headerTitle} backToDashboardURL={backToDashboardURL} />
-                {showConfigDrift && ref && <GitHubConfigDriftBanner />}
-              </div>
-              {/* Main Content Area */}
-              <div className="flex flex-1 w-full overflow-y-hidden">
-                {/* Sidebar - Only show for project pages, not account pages */}
-                {!pathname.startsWith('/account') && <Sidebar />}
-                {/* Main Content with Layout Sidebar */}
-                <ResizablePanelGroup
-                  orientation="horizontal"
-                  className="h-full w-full overflow-x-hidden flex-1 flex flex-row gap-0"
-                  autoSaveId="default-layout-content"
-                >
-                  <ResizablePanel
-                    id="panel-content"
-                    className="w-full"
-                    panelRef={panelRef}
-                    collapsible={activeSidebar?.id === SIDEBAR_KEYS.AI_ASSISTANT}
-                    minSize={`${contentMinSizePercentage}`}
-                    maxSize={`${contentMaxSizePercentage}`}
-                    defaultSize={`${contentMaxSizePercentage}`}
+            {!isMobile ? (
+              appBesideChat
+            ) : (
+              <div className="flex flex-col h-screen w-screen">
+                <SkipToContent href="#main" />
+                {/* Top Banner */}
+                <AppBannerWrapper />
+                <div className="shrink-0">
+                  {isMobile && (
+                    <MobileNavigationBar
+                      hideMobileMenu={hideMobileMenu}
+                      backToDashboardURL={backToDashboardURL}
+                    />
+                  )}
+                  <LayoutHeader headerTitle={headerTitle} backToDashboardURL={backToDashboardURL} />
+                  {showConfigDrift && ref && <GitHubConfigDriftBanner />}
+                </div>
+                {/* Main Content Area */}
+                <div className="flex flex-1 w-full overflow-y-hidden">
+                  {/* Sidebar - Only show for project pages, not account pages */}
+                  {!pathname.startsWith('/account') && <Sidebar />}
+                  {/* Main Content with Layout Sidebar */}
+                  <ResizablePanelGroup
+                    orientation="horizontal"
+                    className="h-full w-full overflow-x-hidden flex-1 flex flex-row gap-0"
+                    autoSaveId="default-layout-content"
                   >
-                    <main id="main" tabIndex={-1} className="h-full overflow-y-auto outline-hidden">
-                      {children}
-                    </main>
-                  </ResizablePanel>
-                  <LayoutSidebar
-                    minSize={`${100 - contentMaxSizePercentage}`}
-                    maxSize="100"
-                    defaultSize={`${100 - contentMaxSizePercentage}`}
-                  />
-                </ResizablePanelGroup>
+                    <ResizablePanel
+                      id="panel-content"
+                      className="w-full"
+                      panelRef={panelRef}
+                      collapsible={activeSidebar?.id === SIDEBAR_KEYS.AI_ASSISTANT}
+                      minSize={`${contentMinSizePercentage}`}
+                      maxSize={`${contentMaxSizePercentage}`}
+                      defaultSize={`${contentMaxSizePercentage}`}
+                    >
+                      <main
+                        id="main"
+                        tabIndex={-1}
+                        className="h-full overflow-y-auto outline-hidden"
+                      >
+                        {children}
+                      </main>
+                    </ResizablePanel>
+                    <LayoutSidebar
+                      minSize={`${100 - contentMaxSizePercentage}`}
+                      maxSize="100"
+                      defaultSize={`${100 - contentMaxSizePercentage}`}
+                    />
+                  </ResizablePanelGroup>
+                </div>
               </div>
-            </div>
+            )}
 
             <BannerStack />
             {IS_PLATFORM && <OnboardingSurveyFollowUpCard />}
