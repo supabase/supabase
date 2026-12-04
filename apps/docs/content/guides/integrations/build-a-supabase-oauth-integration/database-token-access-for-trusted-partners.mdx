@@ -46,19 +46,23 @@ At both levels your role bypasses Row Level Security and has the `pg_monitor` ro
 
 Your app also needs **Database management** with read access (`database:read`) to open connections and read the project's pooler and replica details. To list the customer's projects, add **Projects** with read access (`projects:read`).
 
-Customers who authorized your app before you added database token access must authorize it again. The same applies after you change the access level.
+By default, a customer authorizes your app for every project in their organization. Because database token access works with [scoped access for OAuth apps](/docs/guides/integrations/build-a-supabase-oauth-integration/scoped-access#project-selection), you can turn on project selection and each customer chooses which projects your app can reach. To turn it on, set **Which projects can it reach?** to **Let them choose**. You can't turn this setting off after you save it.
+
+Customers who authorized your app before you added database token access must authorize it again. The same applies after you change the access level. Each customer has one authorization for your app. When a customer authorizes it again at a new level, the tokens you already hold keep working and take on the new level.
 
 ## Step 2: Get the customer's authorization [#step-2-get-the-customers-authorization]
 
 Authorization uses the standard [Supabase OAuth flow](/docs/guides/integrations/build-a-supabase-oauth-integration#show-a-connect-supabase-button). On the consent screen the customer sees **Database token access** with your access level, a warning that your app bypasses their access rules, and the list of projects where setup will turn on SSL enforcement.
 
-The authorization covers every project in the customer's organization. The customer can't authorize your app until they fix every project listed under **These projects require changes**. A project lands on that list when it doesn't meet the [project requirements](#requirements). Tell customers about these checks before you send them to the consent screen.
+Without project selection, the authorization covers every project in the customer's organization, including projects created later. With project selection turned on, the customer chooses all current and future projects or up to 10 specific projects.
+
+The customer can't authorize your app until they fix every project listed under **These projects require changes**. A project lands on that list when it doesn't meet the [project requirements](#requirements). A customer who selected specific projects can remove a listed project from the selection instead. Tell customers about these checks before you send them to the consent screen.
 
 Authorization returns an access token and a refresh token. It doesn't change any project until you call setup.
 
 ## Step 3: Set up each project
 
-To find the customer's projects, call `GET https://api.supabase.com/v1/projects` with the access token. Each entry has the project's `status` and its Postgres version in `database.version`. Branches aren't included.
+To find the customer's projects, call `GET https://api.supabase.com/v1/projects` with the access token. Each entry has the project's `status` and its Postgres version in `database.version`. Branches aren't included. If the customer selected specific projects, the list has only those projects.
 
 Then call setup once for each project with the OAuth access token and no request body:
 
@@ -134,7 +138,7 @@ To find a project's replicas, call the pooler endpoint above and read the `ident
 
 Your sessions use the project's settings. The default `search_path` leaves out the `extensions` schema where `pg_stat_statements` lives.
 
-With read-only access, set defaults on your own role once after setup. They apply to new connections and survive later setup calls:
+With read-only access, set defaults on your own role once after setup. They apply when a database connection opens and survive later setup calls. Because the shared pooler's transaction mode reuses open database connections, a new default reaches your sessions only as the pooler opens new ones:
 
 ```sql
 alter role current_user set search_path = "$user", public, extensions;
@@ -172,9 +176,12 @@ Error responses have a `message` field and no error code. Several cases share a 
 | ------ | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `400`  | `Invalid project ref: <ref>`                                    | Check the project ref.                                                                                                              |
 | `401`  | `Invalid access token`                                          | Refresh the access token.                                                                                                           |
+| `401`  | `JWT could not be decoded`                                      | The `Authorization` header doesn't hold a valid token. Send `Bearer` followed by the OAuth access token.                            |
 | `403`  | `OAuth app is not a Trusted Partner app`                        | Contact Supabase.                                                                                                                   |
 | `403`  | `Authorization is not organization-bound`                       | Your app uses scoped access with member permissions. Set **Who approves access?** to **An owner, once for the whole organization**. |
 | `403`  | `Authorization has no database access`                          | The customer's authorization lacks database token access or `database:read`. Ask the customer to authorize your integration again.  |
+| `403`  | `Database role setup requires an OAuth access token`            | You called setup with a personal access token. Use the OAuth access token from the customer's authorization.                        |
+| `403`  | `Authorization does not cover this project`                     | The customer selected specific projects and left this one out. Ask the customer to authorize your integration again and select it.  |
 | `403`  | `Forbidden`                                                     | The project isn't in the organization the customer authorized.                                                                      |
 | `404`  | `Not Found`                                                     | Check the project ref.                                                                                                              |
 | `409`  | `Database role setup is not supported for branch projects`      | Use the main project's ref.                                                                                                         |
@@ -188,7 +195,11 @@ Error responses have a `message` field and no error code. Several cases share a 
 
 #### `password authentication failed`
 
-Refresh the access token and check that you connect as the role setup returned. Through the shared pooler, add `jit=true` to `options`.
+Refresh the access token and check that you connect as the role setup returned.
+
+#### `unsupported or invalid secret format`
+
+The full message starts with `(EAUTHQUERY)`. Your shared pooler connection doesn't include `jit=true`, which makes the pooler look for a password your role doesn't have. Add `jit=true` to `options`.
 
 #### `SSL connection is required for user`
 

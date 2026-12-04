@@ -71,11 +71,13 @@ The partner's app sets one of two access levels. You can't choose a lower one.
 | Read only      | Read every table in every schema, including the `auth` and `storage` schemas.                |
 | Read and write | Everything the `postgres` role can do, including changing data and creating tables and jobs. |
 
-Both levels bypass Row Level Security. Both can also see your schema, table, and role names along with the queries other connections are running. The authorization covers every project in your organization now and every project you create later.
+Both levels bypass Row Level Security. Both can also see your schema, table, and role names along with the queries other connections are running.
+
+By default, the authorization covers every project in your organization now and every project you create later. A partner can turn on project selection for its app because database token access works with [scoped access for OAuth apps](/docs/guides/integrations/build-a-supabase-oauth-integration/scoped-access#project-selection). The consent screen then asks you to choose all current and future projects or up to 10 specific projects. When you select specific projects, the partner can connect only to those projects.
 
 ### What changes on your project
 
-Each project needs Postgres 17.6.1.081 or later and must be active and healthy. The consent screen lists any project that needs changes. You can authorize the partner only after you fix them.
+Each project needs Postgres 17.6.1.081 or later and must be active and healthy. The consent screen lists any project that needs changes. You can authorize the partner only after you fix them. If you selected specific projects, you can remove a listed project from your selection instead.
 
 Before it connects to a project, the partner runs a setup step. Setup creates the partner's role and turns on database token access and [SSL enforcement](/docs/guides/platform/ssl-enforcement) if they're off. Turning on either setting makes connections through the shared pooler close and reconnect. Turning on SSL enforcement also closes connections that don't use SSL. Check that your own apps connect with SSL before you authorize a partner.
 
