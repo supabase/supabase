@@ -1247,11 +1247,7 @@ Send to the [single message endpoint](#broadcast-using-the-rest-api) with `priva
 
     Pass `persist` to `httpSend()`. You don't need to subscribe to the channel.
 
-    ```js
-    import { createClient } from '@supabase/supabase-js'
-    const supabase = createClient('your_project_url', 'your_supabase_api_key')
-
-    // ---cut---
+    
     const channel = supabase.channel('room:1', { config: { private: true } })
 
     const result = await channel.httpSend(
@@ -1282,7 +1278,7 @@ Send to the [single message endpoint](#broadcast-using-the-rest-api) with `priva
 
 Realtime stores a message sent over REST in the background. The response doesn't say whether Realtime stored it. To find out, send over WebSocket with `ack: true`.
 
-The endpoint returns `422` when the channel is public or `ttl` isn't an integer from 1 to 259200. The batch endpoint `POST /realtime/v1/api/broadcast` ignores `persist`.
+The endpoint returns `422` when you set `persist` on a public channel, or when `ttl` isn't an integer from 1 to 259200. The batch endpoint `POST /realtime/v1/api/broadcast` ignores `persist`.
 
 ### How long messages are kept
 
@@ -1299,7 +1295,7 @@ Pass the `replay` option when the client joins the channel. Replay returns messa
 You can configure replay with the following options:
 
 - **`since`** (Required): The epoch timestamp in milliseconds (for example, `1697472000000`), specifying the earliest point from which messages should be retrieved.
-- **`limit`** (Optional): The number of messages to return. This must be a positive integer, with a maximum value of 100. Replay returns the most recent messages, oldest first.
+- **`limit`** (Optional): The number of messages to return, from 1 to 100. Defaults to 25. Replay returns the most recent messages, oldest first. On self-hosted Realtime, `BROADCAST_REPLAY_MAX_MESSAGES` sets the maximum.
 
 <Admonition type="note">
 
@@ -1477,10 +1473,10 @@ Replay returns only messages that Realtime still stores and whose `ttl` hasn't p
 Use Replay to:
 
 - Catch up after a disconnect. A phone goes offline, a browser tab sleeps, or a network drops. When the client joins again, it replays what it missed. The JavaScript client sends the same `since` when it rejoins, so it also gets messages it already has. Skip them by `meta.id`. If more than `limit` messages were sent, the client gets only the most recent ones.
-- Give late joiners context. A user who joins a chat room, a live event feed, or a dashboard gets the most recent messages first.
+- Give late joiners context. A user who joins a chat room, a live event feed, or a dashboard gets the most recent messages.
 - Show what is new right now. Store news items, scores, or status updates with a short `ttl`. Replay stops returning each one after its `ttl` passes.
 - Replay a session. Store each step of a chat, a game, or an AI agent run. A new viewer replays the most recent steps, in the order each sender sent them. A step that Realtime fails to store leaves a gap, so send with `ack: true` to find out.
-- Moderate messages after you send them. Delete a row in `realtime.messages` to remove a message, or update its `payload` to edit it. Clients that join later replay the corrected history.
+- Moderate messages after you send them. Delete a row in `realtime.messages` to remove a message, or update the `payload` of a JSON message to edit it. Clients that join later replay the corrected history.
 - Analyze recent traffic with SQL. Join `realtime.messages` on `topic` against your own tables, for example to count messages per room in the last hour. The table also holds messages whose `ttl` passed, until Realtime drops their partition.
 
 ## Related resources
