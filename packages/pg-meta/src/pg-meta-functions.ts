@@ -45,6 +45,11 @@ export const pgFunctionZod = z.object({
   is_set_returning_function: z.boolean(),
   behavior: z.union([z.literal('IMMUTABLE'), z.literal('STABLE'), z.literal('VOLATILE')]),
   security_definer: z.boolean(),
+  is_strict: z.boolean(),
+  parallel: z.union([z.literal('SAFE'), z.literal('UNSAFE'), z.literal('RESTRICTED')]),
+  cost: z.number(),
+  is_leakproof: z.boolean(),
+  estimated_rows: z.number(),
   config_params: z.union([z.record(z.string(), z.string()), z.null()]),
 })
 
@@ -187,6 +192,11 @@ export const pgFunctionCreateZod = z.object({
   language: z.string().optional(),
   return_type: z.string().optional(),
   security_definer: z.boolean().optional(),
+  is_strict: z.boolean().optional(),
+  parallel: z.enum(['SAFE', 'UNSAFE', 'RESTRICTED']).optional(),
+  cost: z.number().optional(),
+  is_leakproof: z.boolean().optional(),
+  estimated_rows: z.number().optional(),
 })
 
 // Zod validates `args`, `return_type`, and `config_params` values as runtime
@@ -247,6 +257,11 @@ function _generateCreateFunctionSql(
     language,
     behavior,
     security_definer,
+    is_strict,
+    parallel,
+    cost,
+    is_leakproof,
+    estimated_rows,
     config_params,
     type = 'function',
   }: PGFunctionCreate,
@@ -266,14 +281,19 @@ function _generateCreateFunctionSql(
         )
       : safeSql``
 
-  // Procedures don't accept a RETURNS clause, a volatility category, or a
-  // strictness clause (CALLED ON NULL INPUT) — only functions do.
+  // Procedures don't accept a RETURNS clause, a volatility category, a
+  // strictness clause, or cost/parallel/leakproof attributes — only
+  // functions do, so every optional clause below is gated on !isProcedure.
   return safeSql`
     CREATE ${replace ? safeSql`OR REPLACE` : safeSql``} ${isProcedure ? safeSql`PROCEDURE` : safeSql`FUNCTION`} ${ident(schema!)}.${ident(name!)}(${argsFragment})
     ${isProcedure ? safeSql`` : safeSql`RETURNS ${return_type!}`}
     AS ${literal(definition)}
     LANGUAGE ${keyword(language!)}
-    ${isProcedure ? safeSql`` : safeSql`${keyword(behavior!)} CALLED ON NULL INPUT`}
+    ${isProcedure ? safeSql`` : safeSql`${keyword(behavior!)} ${is_strict ? safeSql`STRICT` : safeSql`CALLED ON NULL INPUT`}`}
+    ${isProcedure || parallel === undefined ? safeSql`` : safeSql`PARALLEL ${keyword(parallel)}`}
+    ${isProcedure || !cost ? safeSql`` : safeSql`COST ${literal(cost)}`}
+    ${isProcedure || !estimated_rows ? safeSql`` : safeSql`ROWS ${literal(estimated_rows)}`}
+    ${isProcedure || !is_leakproof ? safeSql`` : safeSql`LEAKPROOF`}
     ${security_definer ? safeSql`SECURITY DEFINER` : safeSql`SECURITY INVOKER`}
     ${configParamsFragment};
   `
@@ -288,6 +308,11 @@ export function create({
   language = 'sql',
   behavior = 'VOLATILE',
   security_definer = false,
+  is_strict,
+  parallel,
+  cost,
+  is_leakproof,
+  estimated_rows,
   config_params = {},
   type = 'function',
 }: PGFunctionCreate) {
@@ -300,6 +325,11 @@ export function create({
     language,
     behavior,
     security_definer,
+    is_strict,
+    parallel,
+    cost,
+    is_leakproof,
+    estimated_rows,
     config_params,
     type,
   })
