@@ -66,22 +66,12 @@ jobs:
         run: pnpm install --frozen-lockfile
         working-directory: ./
 
-      - name: Get Playwright version
-        id: playwright-version
-        shell: bash
-        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@v6
-        with:
-          path: ${{ github.workspace }}/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
-
       # --with-deps only does anything on Linux (apt packages). On Windows it
       # installs the Media Foundation feature (~3min, only needed for media
       # playback), and on macOS it is a no-op.
       - name: Install Playwright Dependencies
         run: pnpm exec playwright install chromium ${{ runner.os == 'Linux' && '--with-deps' || '' }}
+        working-directory: ./apps/storybook
 
       - name: Run Tests
         if: steps.filter.outputs.relevant == 'true'
