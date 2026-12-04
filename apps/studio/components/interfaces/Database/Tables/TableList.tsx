@@ -11,7 +11,6 @@ import {
   ChevronLeftIcon,
   CopyIcon,
   EditIcon,
-  LayersIcon,
   MoreVerticalIcon,
   PlusIcon,
   SearchIcon,
@@ -48,6 +47,7 @@ import { Input } from 'ui-patterns/DataInputs/Input'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { ProtectedSchemaWarning } from '../ProtectedSchemaWarning'
+import { ViewPartitionsButton, ViewPartitionsMenuItem } from './ViewPartitions'
 import { buildTableEditorUrl } from '@/components/grid/SupabaseGrid.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -114,6 +114,11 @@ export const TableList = ({
   )
 
   const isViewingPartitions = partitionsOf !== null
+
+  const handleViewPartitions = (id: number) => {
+    setFilterString('')
+    setPartitionsOf(id)
+  }
 
   const { data: parentInfo } = useQuery(
     partitionInfoQueryOptions({
@@ -468,16 +473,10 @@ export const TableList = ({
                               ) : null}
                             </div>
                             {x.type === ENTITY_TYPE.PARTITIONED_TABLE && (
-                              <ButtonTooltip
-                                variant="text"
-                                className="h-6 w-6 shrink-0 px-0 text-foreground-lighter"
-                                icon={<LayersIcon />}
-                                aria-label={`View partitions of ${x.name}`}
-                                tooltip={{ content: { side: 'bottom', text: 'View partitions' } }}
-                                onClick={() => {
-                                  setFilterString('')
-                                  setPartitionsOf(x.id)
-                                }}
+                              <ViewPartitionsButton
+                                id={x.id}
+                                name={x.name}
+                                onViewPartitions={handleViewPartitions}
                               />
                             )}
                           </div>
@@ -572,16 +571,10 @@ export const TableList = ({
                                   </DropdownMenuItem>
 
                                   {x.type === ENTITY_TYPE.PARTITIONED_TABLE && (
-                                    <DropdownMenuItem
-                                      className="flex items-center space-x-2"
-                                      onClick={() => {
-                                        setFilterString('')
-                                        setPartitionsOf(x.id)
-                                      }}
-                                    >
-                                      <LayersIcon size={12} />
-                                      <p>View partitions</p>
-                                    </DropdownMenuItem>
+                                    <ViewPartitionsMenuItem
+                                      id={x.id}
+                                      onViewPartitions={handleViewPartitions}
+                                    />
                                   )}
 
                                   {isTableType(x.type) && (
