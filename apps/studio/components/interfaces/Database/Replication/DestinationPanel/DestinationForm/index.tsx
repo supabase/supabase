@@ -76,7 +76,9 @@ interface DestinationFormProps {
   checkIsDirtyRef?: RefObject<() => boolean>
   onClose: () => void
   onCancel?: () => void
+  databaseRegion?: string
   isPreparingRegion?: boolean
+  hasRegionPreparationError?: boolean
 }
 
 export const DestinationForm = ({
@@ -88,7 +90,9 @@ export const DestinationForm = ({
   checkIsDirtyRef,
   onClose,
   onCancel = onClose,
+  databaseRegion,
   isPreparingRegion = false,
+  hasRegionPreparationError = false,
 }: DestinationFormProps) => {
   const { ref: projectRef } = useParams()
   const isOrioleDb = useIsOrioleDb({ enabled: selectedType === 'DuckLake' })
@@ -254,8 +258,9 @@ export const DestinationForm = ({
 
   const isSubmitDisabled =
     isSaving ||
-    isPreparingRegion ||
     (isManagedDuckLake && isDuckLakeProjectBlocked) ||
+    isPreparingRegion ||
+    hasRegionPreparationError ||
     !isExistingConfigReady ||
     !isSuccessPublicationNames ||
     (!!publicationName && !isSuccessPublication) ||
@@ -288,6 +293,7 @@ export const DestinationForm = ({
   }
 
   const onSubmit = async (rawData: z.infer<typeof FormSchema>) => {
+    if (isPreparingRegion || hasRegionPreparationError) return
     if (rawData.ducklakeMode === DUCKLAKE_MODE_SUPABASE && isDuckLakeProjectBlocked) return
 
     if (!isSuccessPublication || !selectedPublication) {
@@ -480,6 +486,14 @@ export const DestinationForm = ({
     </>
   )
 
+  const regionField = (
+    <PipelineRegionField
+      destinationType={selectedType}
+      clusterId={clusterId}
+      databaseRegion={databaseRegion}
+    />
+  )
+
   return (
     <>
       <SheetSection className="grow overflow-auto px-0 py-0">
@@ -489,7 +503,12 @@ export const DestinationForm = ({
             <fieldset disabled={!isExistingConfigReady || isPreparingRegion} className="contents">
               {shouldShowConnectionSection && (
                 <>
-                  <PipelineConnectionSection type={selectedType} form={form} clusterId={clusterId}>
+                  <PipelineConnectionSection
+                    type={selectedType}
+                    form={form}
+                    clusterId={clusterId}
+                    regionField={regionField}
+                  >
                     {destinationFields}
                   </PipelineConnectionSection>
                   <DialogSectionSeparator />
@@ -523,7 +542,7 @@ export const DestinationForm = ({
                         onSelectNewPublication={() => setPublicationPanelVisible(true)}
                       />
                       <TableCopySelection form={form} editMode={editMode} clusterId={clusterId} />
-                      <PipelineRegionField destinationType={selectedType} clusterId={clusterId} />
+                      {regionField}
                     </div>
                   </div>
 
