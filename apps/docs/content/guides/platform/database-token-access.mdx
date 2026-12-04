@@ -94,7 +94,7 @@ To connect, take any existing connection string, replace the password with your 
 psql 'postgres://postgres:sbp_111222333aaabbbccc@db.YOUR_PROJECT_REF.supabase.co/postgres'
 ```
 
-Because a personal access token works as a password, a service such as a GitHub Action can have its own scoped token instead of the database password. You can give that token an expiry and limit the service's member access rule by expiry and network.
+Because a personal access token works as a password, a service such as a GitHub Action can connect with its own scoped token instead of the database password. The token belongs to the team member who creates it, so the service uses that member's access rule. You can give the token an expiry and limit the rule by expiry and network.
 
 Shared pooler connections require SSL and the `jit=true` option. The pooler reads `jit=true` to choose token authentication and doesn't pass it to Postgres. Don't include it for direct connections because Postgres treats it as its own `jit` setting and turns on JIT compilation. For pooler connections, add it to the URI or use the `conninfo` form:
 
