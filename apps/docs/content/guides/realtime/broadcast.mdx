@@ -1176,7 +1176,7 @@ with check (
 
 Realtime stores a message only when a policy allows the `persistence` extension. When the policies allow only `broadcast`, Realtime delivers the message without storing it.
 
-This policy applies to the `authenticated` role. Users who signed in anonymously also have this role. To keep them out, check the `is_anonymous` claim. See [Access control](/docs/guides/auth/auth-anonymous#access-control) in Anonymous Sign-Ins. A policy `to anon` allows clients that use only the `anon` API key, without signing in. To send over WebSocket, the sender also joins the channel, and joining a private channel needs a `select` policy on `realtime.messages`. See [Authorization](/docs/guides/realtime/authorization). Sending over REST doesn't join the channel, so it needs only the `insert` policy.
+This policy applies to the `authenticated` role. Users who signed in anonymously also have this role. To keep them out, check the `is_anonymous` claim. See [Restrict anonymous user access](/docs/guides/auth/auth-anonymous/access-control). A policy `to anon` allows clients that use only the `anon` API key, without signing in. To send over WebSocket, the sender also joins the channel, and joining a private channel needs a `select` policy on `realtime.messages`. See [Authorization](/docs/guides/realtime/authorization). Sending over REST doesn't join the channel, so it needs only the `insert` policy.
 
 #### Store a message over WebSocket
 
