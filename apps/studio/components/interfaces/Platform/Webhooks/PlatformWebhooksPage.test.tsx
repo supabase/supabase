@@ -78,8 +78,10 @@ const DELIVERY_ATTRIBUTES: DeliveryResource['attributes'] = {
   status: 'failure',
 }
 
-const renderPage = (endpointId?: string) =>
-  customRender(<PlatformWebhooksPage scope="project" endpointId={endpointId} />)
+const renderPage = (endpointId?: string, searchParams?: string) =>
+  customRender(<PlatformWebhooksPage scope="project" endpointId={endpointId} />, {
+    nuqs: { searchParams },
+  })
 
 const mockEndpointsList = (endpoints: EndpointResource[] = []) => {
   addAPIMock({
@@ -664,6 +666,56 @@ describe('PlatformWebhooksPage (project scope)', () => {
       await skipPollingInterval()
       await skipPollingInterval()
       expect(await screen.findByText('success')).toBeInTheDocument()
+    })
+  })
+
+  describe('deliveries filters', () => {
+    const mockDeliveriesRequests = () => {
+      const requests: Array<Record<string, string | null>> = []
+      mockEndpointsList([{ id: ENDPOINT_ID, type: 'endpoint', attributes: ENDPOINT_ATTRIBUTES }])
+      addAPIMock({
+        method: 'get',
+        path: '/v2/projects/:ref/webhooks/endpoints/:id/deliveries',
+        response: ({ request }) => {
+          const params = new URL(request.url).searchParams
+          requests.push({
+            status: params.get('filter[status]'),
+            responseCode: params.get('filter[response_code]'),
+            attemptTimestamp: params.get('filter[attempt_timestamp]'),
+          })
+          return HttpResponse.json<DeliveryListResponse>({
+            data: [
+              {
+                id: 'delivery-1',
+                type: 'delivery' as const,
+                attributes: { ...DELIVERY_ATTRIBUTES, id: 'delivery-1' },
+              },
+            ],
+            links: { first: null, last: null, next: null, prev: null },
+          })
+        },
+      })
+      return requests
+    }
+
+    test('sends no filter params when none is picked', async () => {
+      const requests = mockDeliveriesRequests()
+      renderPage(ENDPOINT_ID)
+
+      expect(await screen.findByLabelText('Retry delivery-1')).toBeInTheDocument()
+      expect(requests[0]).toEqual({ status: null, responseCode: null, attemptTimestamp: null })
+    })
+
+    test('sends the filters from the URL to the deliveries endpoint', async () => {
+      const requests = mockDeliveriesRequests()
+      renderPage(ENDPOINT_ID, '?deliveryStatus=failure&deliveryResponse=5xx&deliveryTime=1h')
+
+      expect(await screen.findByLabelText('Retry delivery-1')).toBeInTheDocument()
+      expect(requests[0]).toMatchObject({
+        status: 'eq(failure)',
+        responseCode: 'and(gte(500),lt(600))',
+      })
+      expect(requests[0].attemptTimestamp).toMatch(/^gte\(\d{4}-\d{2}-\d{2}T[\d:.]+Z\)$/)
     })
   })
 

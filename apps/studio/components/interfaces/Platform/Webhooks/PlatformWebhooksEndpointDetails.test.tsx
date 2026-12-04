@@ -5,6 +5,7 @@ import { TooltipProvider } from 'ui'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { WebhookDelivery, WebhookEndpoint } from './PlatformWebhooks.types'
+import { DEFAULT_DELIVERY_FILTERS } from './PlatformWebhooksDeliveryFilters.utils'
 import { PlatformWebhooksEndpointDetails } from './PlatformWebhooksEndpointDetails'
 import type { StudioError } from '@/lib/errors/studio-errors'
 
@@ -186,6 +187,7 @@ describe('PlatformWebhooksEndpointDetails', () => {
         <PlatformWebhooksEndpointDetails
           deliveriesError={null}
           deliveries={allDeliveries.slice(0, 5)}
+          filters={DEFAULT_DELIVERY_FILTERS}
           hasNextPage={false}
           hasPreviousPage={false}
           hasRefreshError={false}
@@ -194,6 +196,7 @@ describe('PlatformWebhooksEndpointDetails', () => {
           isRefetchingDeliveries={false}
           selectedEndpoint={selectedEndpoint}
           onCopyUrl={vi.fn()}
+          onFiltersChange={vi.fn()}
           onLiveChange={vi.fn()}
           onNextPage={vi.fn()}
           onPreviousPage={vi.fn()}
@@ -210,6 +213,51 @@ describe('PlatformWebhooksEndpointDetails', () => {
 
     expect(screen.getByText('Showing 5 deliveries')).toBeInTheDocument()
     expect(screen.getByText('2026-02-27T08:04:00.000Z')).toBeInTheDocument()
+  })
+
+  it('only offers Clear filters while a filter is active, and resets them when it is clicked', async () => {
+    const onFiltersChange = vi.fn()
+    const { rerender } = renderComponent({ onFiltersChange })
+
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+
+    rerender(
+      <TooltipProvider>
+        <PlatformWebhooksEndpointDetails
+          deliveriesError={null}
+          deliveries={allDeliveries.slice(0, 5)}
+          filters={{ ...DEFAULT_DELIVERY_FILTERS, status: 'failure' }}
+          hasNextPage={false}
+          hasPreviousPage={false}
+          hasRefreshError={false}
+          isLive={false}
+          isLoadingDeliveries={false}
+          isRefetchingDeliveries={false}
+          selectedEndpoint={selectedEndpoint}
+          onCopyUrl={vi.fn()}
+          onFiltersChange={onFiltersChange}
+          onLiveChange={vi.fn()}
+          onNextPage={vi.fn()}
+          onPreviousPage={vi.fn()}
+          onOpenDelivery={vi.fn()}
+          onRefetchDeliveries={vi.fn()}
+          onRetryDelivery={vi.fn()}
+        />
+      </TooltipProvider>
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+
+    expect(onFiltersChange).toHaveBeenCalledWith(DEFAULT_DELIVERY_FILTERS)
+  })
+
+  it('says no deliveries match when filters hide every row, instead of the first-time message', () => {
+    renderComponent({
+      deliveries: [],
+      filters: { ...DEFAULT_DELIVERY_FILTERS, response: '5xx' },
+    })
+
+    expect(screen.getByText('No deliveries match these filters')).toBeInTheDocument()
+    expect(screen.queryByText('No deliveries found')).not.toBeInTheDocument()
   })
 
   it('disables both pagination buttons when there is no next or previous page', () => {
