@@ -79,7 +79,7 @@ export const JitDbAccessConfiguration = () => {
     isError: isErrorJitDbAccessConfiguration,
     isLoading: isLoadingConfiguration,
     isSuccess: isSuccessConfiguration,
-  } = useJitDbAccessQuery({ projectRef: ref }, { enabled: canUpdateJitDbAccess })
+  } = useJitDbAccessQuery({ projectRef: ref })
 
   const {
     data: jitMembers,

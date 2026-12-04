@@ -55,10 +55,7 @@ const SingleRoleAccess = ({ role }: { role: JitRole }) => {
     FGA_PERMISSIONS.PROJECT.DATABASE_JIT_WRITE
   )
 
-  if (isExpired) {
-    if (!canManageJitDbAccess) return <ExpiredAccess />
-    else return null
-  }
+  if (isExpired) return <ExpiredAccess />
 
   return (
     <Admonition
@@ -100,10 +97,7 @@ const MultiRoleAccess = ({ roles }: { roles: JitDbAccessStatusData['user_roles']
     FGA_PERMISSIONS.PROJECT.DATABASE_JIT_WRITE
   )
 
-  if (isExpired) {
-    if (!canManageJitDbAccess) return <ExpiredAccess />
-    else return null
-  }
+  if (isExpired) return <ExpiredAccess />
 
   return (
     <Collapsible className={canManageJitDbAccess ? 'border-b' : ''}>
@@ -158,9 +152,16 @@ const ExpiredAccess = () => {
   return (
     <Admonition
       type="default"
-      className={cn('rounded-none', canManageJitDbAccess ? 'border-x-0 border-t-0' : 'border-none')}
+      className={cn(
+        'bg! rounded-none',
+        canManageJitDbAccess ? 'border-x-0 border-t-0' : 'border-none'
+      )}
       title="Your database token access has expired"
-      description="Contact your project’s owner or administrator to renew your access."
+      description={
+        canManageJitDbAccess
+          ? 'Edit your access rule to renew your access.'
+          : 'Contact your project’s owner or administrator to renew your access.'
+      }
     />
   )
 }
