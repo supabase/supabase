@@ -22,6 +22,9 @@ export const inferProjectStatus = (projectStatus: string) => {
     case PROJECT_STATUS.RESIZING:
       status = 'isResizing'
       break
+    case PROJECT_STATUS.PROMOTING:
+      status = 'isPromoting'
+      break
     case PROJECT_STATUS.RESTORING:
       status = 'isRestoring'
       break
@@ -46,6 +49,7 @@ export type InferredProjectStatus =
   | 'isPauseFailed'
   | 'isRestarting'
   | 'isResizing'
+  | 'isPromoting'
   | 'isRestoring'
   | 'isRestoreFailed'
   | 'isComingUp'
