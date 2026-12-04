@@ -195,6 +195,32 @@ describe('SSLConfiguration', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
+  it('locks the switch while token access is set to enabled but failed to apply', async () => {
+    mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
+    mockSSLEnforcement({ appliedSuccessfully: true, currentConfig: { database: true } })
+    addAPIMock({
+      method: 'get',
+      path: '/v1/projects/:ref/jit-access',
+      response: () =>
+        HttpResponse.json<JitAccessConfigResponse>({
+          state: 'disabled',
+          appliedSuccessfully: false,
+        }),
+    })
+
+    customRender(<SSLConfiguration />)
+
+    const sslSwitch = await screen.findByRole('switch')
+    await waitFor(() => expect(sslSwitch).toBeDisabled())
+    expect(sslSwitch).toBeChecked()
+    const switchWrapper = sslSwitch.parentElement
+    if (!switchWrapper) throw new Error('Expected the disabled switch to have a focusable wrapper')
+    fireEvent.focus(switchWrapper)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Database token access requires SSL enforcement.'
+    )
+  })
+
   it('opens the confirm dialog from the switch and leaves it unchanged on cancel', async () => {
     mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
     mockSSLEnforcement({ appliedSuccessfully: true, currentConfig: { database: false } })

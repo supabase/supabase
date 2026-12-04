@@ -78,9 +78,14 @@ export const SSLConfiguration = () => {
   )
 
   // Database token access requires SSL enforcement to be enabled, so SSL enforcement
-  // can't be turned off again while database token access is still enabled.
+  // can't be turned off again while database token access is still enabled. That includes
+  // token access that is set to enabled but failed to apply: the API reports the opposite
+  // live state with appliedSuccessfully false, and still blocks turning SSL off.
   const isTemporaryAccessEnabled =
-    jitDbAccessConfiguration?.state === 'enabled' && jitDbAccessConfiguration.appliedSuccessfully
+    jitDbAccessConfiguration?.state === 'enabled'
+      ? jitDbAccessConfiguration.appliedSuccessfully
+      : jitDbAccessConfiguration?.state === 'disabled' &&
+        !jitDbAccessConfiguration.appliedSuccessfully
 
   const isSwitchDisabled =
     isLoading ||
