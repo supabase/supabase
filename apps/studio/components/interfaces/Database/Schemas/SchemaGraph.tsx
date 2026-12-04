@@ -25,7 +25,15 @@ import {
   PlusIcon,
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -48,7 +56,6 @@ import {
   ResizablePanelGroup,
   SplitButtonGroup,
 } from 'ui'
-import { Admonition } from 'ui-patterns/Admonition'
 
 import { SidePanelEditor } from '../../TableGridEditor/SidePanelEditor/SidePanelEditor'
 import { useTableActions } from '../../TableGridEditor/useTableActions'
@@ -70,6 +77,7 @@ import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { SchemaSelector } from '@/components/ui/SchemaSelector'
 import { Shortcut } from '@/components/ui/Shortcut'
+import { WorkingIllustration } from '@/components/ui/WorkingIllustration'
 import { useDatabasePoliciesQuery } from '@/data/database-policies/database-policies-query'
 import { useSchemasQuery } from '@/data/database/schemas-query'
 import { useEnumeratedTypesQuery } from '@/data/enumerated-types/enumerated-types-query'
@@ -84,6 +92,7 @@ import {
   useIsProtectedSchema,
   useProtectedSchemas,
 } from '@/hooks/useProtectedSchemas'
+import { IS_PLATFORM, PROJECT_STATUS } from '@/lib/constants'
 import { tablesToSQL } from '@/lib/helpers'
 import type { SafePostgresTable } from '@/lib/postgres-types'
 import { useTrack } from '@/lib/telemetry/track'
@@ -95,10 +104,21 @@ import { useTableEditorStateSnapshot } from '@/state/table-editor'
 
 type SchemaGraphTable = { id: number; schema: string; name: string }
 
+// Small enough to fit a large schema in a card, with room so tables don't touch the edges
+const EMBEDDED_MIN_ZOOM = 0.1
+const EMBEDDED_FIT_OPTIONS = { padding: 0.12 }
+
 export const SchemaGraph = ({
   schema: fixedSchema,
   details,
+  embedded = false,
 }: {
+  /**
+   * A view-only preview inside another page, like the project home: no toolbar, minimap or legend, and
+   * the whole schema scaled to fit and centred, refitting as its box resizes. Panning, zooming
+   * and dragging are off so it stays fitted and page scrolling passes over it.
+   */
+  embedded?: boolean
   /**
    * Shows this schema, for hosts that choose the schema themselves, like an Explorer tab per
    * schema. Without it, the graph keeps its own schema selector.
@@ -118,6 +138,8 @@ export const SchemaGraph = ({
   const { ref } = useParams()
   const { resolvedTheme } = useTheme()
   const { data: project } = useSelectedProjectQuery()
+  // A project that's still starting refuses connections, so nothing is asked of it until it's up
+  const isProjectReady = !IS_PLATFORM || project?.status === PROJECT_STATUS.ACTIVE_HEALTHY
   const schemaState = useQuerySchemaState()
   const selectedSchema = fixedSchema ?? schemaState.selectedSchema
   const setSelectedSchema = schemaState.setSelectedSchema
@@ -161,10 +183,13 @@ export const SchemaGraph = ({
     isSuccess: isSuccessSchemas,
     isPending: isLoadingSchemas,
     isError: isErrorSchemas,
-  } = useSchemasQuery({
-    projectRef: project?.ref,
-    connectionString: project?.connectionString,
-  })
+  } = useSchemasQuery(
+    {
+      projectRef: project?.ref,
+      connectionString: project?.connectionString,
+    },
+    { enabled: isProjectReady }
+  )
 
   const {
     data: tablesData,
@@ -175,13 +200,16 @@ export const SchemaGraph = ({
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
-  } = useInfiniteTablesQuery({
-    projectRef: project?.ref,
-    connectionString: project?.connectionString,
-    schema: selectedSchema,
-    includeColumns: true,
-    pageSize: 100,
-  })
+  } = useInfiniteTablesQuery(
+    {
+      projectRef: project?.ref,
+      connectionString: project?.connectionString,
+      schema: selectedSchema,
+      includeColumns: true,
+      pageSize: 100,
+    },
+    { enabled: isProjectReady }
+  )
   const tables = useMemo(() => tablesData?.pages.flat() ?? [], [tablesData])
   const hasNoTables = isSuccessTables && isSuccessSchemas && tables.length === 0 && !hasNextPage
 
@@ -210,6 +238,17 @@ export const SchemaGraph = ({
   )
 
   const { isSchemaLocked } = useIsProtectedSchema({ schema: selectedSchema })
+  const placeholder = getPlaceholder({
+    isProjectReady,
+    isLoadingTables,
+    embedded,
+    hasNoTables,
+  })
+  const emptySchemaCaption = getEmptySchemaCaption({
+    schema: selectedSchema,
+    isSchemaLocked,
+    canUpdateTables,
+  })
 
   const canAddTables = canUpdateTables && !isSchemaLocked
 
@@ -382,7 +421,8 @@ export const SchemaGraph = ({
         if (isFirstLoad.current || fitViewOnNextLayout.current || isNewSchema) {
           isFirstLoad.current = false
           fitViewOnNextLayout.current = false
-          setTimeout(() => reactFlowInstance.fitView({})) // it needs to happen during next event tick
+          // it needs to happen during next event tick
+          setTimeout(() => reactFlowInstance.fitView(embedded ? EMBEDDED_FIT_OPTIONS : {}))
         }
         const pendingId = pendingFocusTableIdRef.current
         if (pendingId !== null && nodes.some((n) => n.id === pendingId)) {
@@ -397,7 +437,16 @@ export const SchemaGraph = ({
         }
       })
     }
-  }, [isSuccessTables, isSuccessSchemas, tables, reactFlowInstance, ref, schemas, selectedSchema])
+  }, [
+    isSuccessTables,
+    isSuccessSchemas,
+    tables,
+    reactFlowInstance,
+    ref,
+    schemas,
+    selectedSchema,
+    embedded,
+  ])
 
   const handleFindTableSelect = async (table: SafePostgresTable) => {
     track('database_schema_visualizer_find_table_clicked')
@@ -444,8 +493,20 @@ export const SchemaGraph = ({
     [tables, snap, editTable, isDownloading, selectedEdge]
   )
 
+  const graphRef = useRef<HTMLDivElement>(null)
+  const refitOnResize = useEffectEvent(() => {
+    if (reactFlowInstance.getNodes().length > 0) reactFlowInstance.fitView(EMBEDDED_FIT_OPTIONS)
+  })
+  useEffect(() => {
+    const element = graphRef.current
+    if (!embedded || !element) return
+    const observer = new ResizeObserver(() => refitOnResize())
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [embedded])
+
   const graph = (
-    <div className="w-full h-full">
+    <div ref={graphRef} className="w-full h-full">
       <ReactFlow<Node<TableNodeData>, Edge<EdgeData>>
         // FIXME: https://github.com/xyflow/xyflow/issues/4876
         colorMode={'' as unknown as ColorMode}
@@ -459,8 +520,15 @@ export const SchemaGraph = ({
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         fitView
-        minZoom={0.8}
+        fitViewOptions={embedded ? EMBEDDED_FIT_OPTIONS : undefined}
+        minZoom={embedded ? EMBEDDED_MIN_ZOOM : 0.8}
         maxZoom={1.8}
+        nodesDraggable={!embedded}
+        panOnDrag={!embedded}
+        zoomOnScroll={!embedded}
+        zoomOnPinch={!embedded}
+        zoomOnDoubleClick={!embedded}
+        preventScrolling={!embedded}
         onlyRenderVisibleElements
         proOptions={{ hideAttribution: true }}
         onNodeDragStop={saveNodePositions}
@@ -474,7 +542,7 @@ export const SchemaGraph = ({
           color={'inherit'}
         />
         {/* Explorer's visualizer, the one with a details sidebar, goes without the minimap. */}
-        {!details && (
+        {!details && !embedded && (
           <MiniMap
             pannable
             zoomable
@@ -483,7 +551,7 @@ export const SchemaGraph = ({
             className="border rounded-md shadow-xs mb-11!"
           />
         )}
-        <SchemaGraphLegend />
+        {!embedded && <SchemaGraphLegend />}
         {hasNextPage && (
           <Panel position="bottom-center" className="mb-11!">
             <Button
@@ -504,181 +572,205 @@ export const SchemaGraph = ({
 
   return (
     <>
-      <div className="flex items-center justify-between p-4 border-b border-muted h-(--header-height)">
-        {isLoadingSchemas && (
-          <div className="h-[34px] w-[260px] bg-foreground-lighter rounded-sm shimmering-loader" />
-        )}
+      {!embedded && (
+        <div className="flex items-center justify-between p-4 border-b border-muted h-(--header-height)">
+          {isLoadingSchemas && (
+            <div className="h-[34px] w-[260px] bg-foreground-lighter rounded-sm shimmering-loader" />
+          )}
 
-        {isErrorSchemas && <AlertError error={errorSchemas} subject="Failed to retrieve schemas" />}
+          {isErrorSchemas && (
+            <AlertError error={errorSchemas} subject="Failed to retrieve schemas" />
+          )}
 
-        {isSuccessSchemas && (
-          <>
-            <div className="flex items-center gap-x-2">
-              {canSelectSchema && (
-                <Shortcut
-                  id={SHORTCUT_IDS.SCHEMA_VISUALIZER_FOCUS_SCHEMA}
-                  onTrigger={() => setSchemaSelectorOpen(true)}
-                  options={{ enabled: isSuccessSchemas }}
-                  side="bottom"
-                  tooltipOpen={schemaSelectorOpen ? false : undefined}
-                >
-                  <SchemaSelector
-                    data-attr="schema-selector"
-                    className="w-[180px]"
-                    size="tiny"
-                    showError={false}
-                    selectedSchemaName={selectedSchema}
-                    onSelectSchema={handleSelectSchema}
-                    open={schemaSelectorOpen}
-                    onOpenChange={setSchemaSelectorOpen}
-                  />
-                </Shortcut>
-              )}
-              {!hasNoTables && (
-                <Shortcut
-                  id={SHORTCUT_IDS.SCHEMA_VISUALIZER_FIND_TABLE}
-                  onTrigger={() => setFindTableOpen(true)}
-                  options={{ enabled: shortcutsEnabled }}
-                  side="bottom"
-                  tooltipOpen={findTableOpen ? false : undefined}
-                >
-                  <FindTableSelector
-                    projectRef={project?.ref}
-                    connectionString={project?.connectionString}
-                    schema={selectedSchema}
-                    open={findTableOpen}
-                    onOpenChange={setFindTableOpen}
-                    onSelect={handleFindTableSelect}
-                  />
-                </Shortcut>
-              )}
-            </div>
-            {!hasNoTables && (
+          {isSuccessSchemas && (
+            <>
               <div className="flex items-center gap-x-2">
-                {details && (
-                  <ButtonTooltip
-                    className="w-7 px-0"
-                    icon={<PanelRightIcon />}
-                    aria-label={details.isOpen ? 'Hide details' : 'Show details'}
-                    aria-pressed={details.isOpen}
-                    onClick={() => details.onOpenChange(!details.isOpen)}
-                    tooltip={{
-                      content: {
-                        side: 'bottom',
-                        text: details.isOpen ? 'Hide details' : 'Show details',
-                      },
-                    }}
-                  />
-                )}
-                <SplitButtonGroup className="items-center gap-0">
-                  <ButtonTooltip
-                    data-attr="schema-visualizer-copy-sql"
-                    icon={copied ? <CheckIcon data-testid="copy-sql-ready" /> : <CopyIcon />}
-                    onClick={copyAsSQL}
-                    tooltip={{
-                      content: {
-                        side: 'bottom',
-                        text: (
-                          <div className="max-w-[180px] space-y-2 text-foreground-light">
-                            <p className="text-foreground">Note</p>
-                            <p>
-                              This schema is for context or debugging only. Table order and
-                              constraints may be invalid. Not meant to be run as-is.
-                            </p>
-                          </div>
-                        ),
-                      },
-                    }}
-                  >
-                    Copy as SQL
-                  </ButtonTooltip>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        size="tiny"
-                        aria-label="Export options"
-                        className="shrink-0 px-1 py-1.25"
-                        icon={<ChevronDownIcon size={12} />}
-                      />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-44">
-                      <DropdownMenuItem
-                        data-attr="schema-visualizer-copy-markdown"
-                        className="flex items-center space-x-2 whitespace-nowrap"
-                        disabled={isMarkdownDataLoading}
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          copyAsMarkdown()
-                        }}
-                      >
-                        {isMarkdownDataLoading ? (
-                          <Loader2Icon size={12} className="animate-spin" />
-                        ) : (
-                          <CopyIcon size={12} />
-                        )}
-                        <span>Copy as Markdown</span>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        data-attr="schema-visualizer-download-image"
-                        className="flex items-center space-x-2 whitespace-nowrap"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          downloadImage('png')
-                        }}
-                      >
-                        <DownloadIcon size={12} />
-                        <span>Download as PNG</span>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        data-attr="schema-visualizer-download-image"
-                        className="flex items-center space-x-2 whitespace-nowrap"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          downloadImage('svg')
-                        }}
-                      >
-                        <DownloadIcon size={12} />
-                        <span>Download as SVG</span>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </SplitButtonGroup>
-                <AlertDialog open={autoLayoutDialogOpen} onOpenChange={setAutoLayoutDialogOpen}>
+                {canSelectSchema && (
                   <Shortcut
-                    id={SHORTCUT_IDS.SCHEMA_VISUALIZER_AUTO_LAYOUT}
-                    onTrigger={() => setAutoLayoutDialogOpen(true)}
+                    id={SHORTCUT_IDS.SCHEMA_VISUALIZER_FOCUS_SCHEMA}
+                    onTrigger={() => setSchemaSelectorOpen(true)}
+                    options={{ enabled: isSuccessSchemas }}
+                    side="bottom"
+                    tooltipOpen={schemaSelectorOpen ? false : undefined}
+                  >
+                    <SchemaSelector
+                      data-attr="schema-selector"
+                      className="w-[180px]"
+                      size="tiny"
+                      showError={false}
+                      selectedSchemaName={selectedSchema}
+                      onSelectSchema={handleSelectSchema}
+                      open={schemaSelectorOpen}
+                      onOpenChange={setSchemaSelectorOpen}
+                    />
+                  </Shortcut>
+                )}
+                {!hasNoTables && (
+                  <Shortcut
+                    id={SHORTCUT_IDS.SCHEMA_VISUALIZER_FIND_TABLE}
+                    onTrigger={() => setFindTableOpen(true)}
                     options={{ enabled: shortcutsEnabled }}
                     side="bottom"
-                    tooltipOpen={autoLayoutDialogOpen ? false : undefined}
+                    tooltipOpen={findTableOpen ? false : undefined}
                   >
-                    <AlertDialogTrigger asChild>
-                      <Button>Auto layout</Button>
-                    </AlertDialogTrigger>
+                    <FindTableSelector
+                      projectRef={project?.ref}
+                      connectionString={project?.connectionString}
+                      schema={selectedSchema}
+                      open={findTableOpen}
+                      onOpenChange={setFindTableOpen}
+                      onSelect={handleFindTableSelect}
+                    />
                   </Shortcut>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Confirm to rearrange all nodes</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        Auto layout will rearrange all nodes in the graph. This cannot be undone.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction
-                        data-attr="schema-visualizer-auto-layout"
-                        onClick={resetLayout}
-                      >
-                        Apply
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
+                )}
               </div>
-            )}
-          </>
-        )}
-      </div>
-      {isLoadingTables && (
+              {!hasNoTables && (
+                <div className="flex items-center gap-x-2">
+                  {details && (
+                    <ButtonTooltip
+                      className="w-7 px-0"
+                      icon={<PanelRightIcon />}
+                      aria-label={details.isOpen ? 'Hide details' : 'Show details'}
+                      aria-pressed={details.isOpen}
+                      onClick={() => details.onOpenChange(!details.isOpen)}
+                      tooltip={{
+                        content: {
+                          side: 'bottom',
+                          text: details.isOpen ? 'Hide details' : 'Show details',
+                        },
+                      }}
+                    />
+                  )}
+                  <SplitButtonGroup className="items-center gap-0">
+                    <ButtonTooltip
+                      data-attr="schema-visualizer-copy-sql"
+                      icon={copied ? <CheckIcon data-testid="copy-sql-ready" /> : <CopyIcon />}
+                      onClick={copyAsSQL}
+                      tooltip={{
+                        content: {
+                          side: 'bottom',
+                          text: (
+                            <div className="max-w-[180px] space-y-2 text-foreground-light">
+                              <p className="text-foreground">Note</p>
+                              <p>
+                                This schema is for context or debugging only. Table order and
+                                constraints may be invalid. Not meant to be run as-is.
+                              </p>
+                            </div>
+                          ),
+                        },
+                      }}
+                    >
+                      Copy as SQL
+                    </ButtonTooltip>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          size="tiny"
+                          aria-label="Export options"
+                          className="shrink-0 px-1 py-1.25"
+                          icon={<ChevronDownIcon size={12} />}
+                        />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-44">
+                        <DropdownMenuItem
+                          data-attr="schema-visualizer-copy-markdown"
+                          className="flex items-center space-x-2 whitespace-nowrap"
+                          disabled={isMarkdownDataLoading}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            copyAsMarkdown()
+                          }}
+                        >
+                          {isMarkdownDataLoading ? (
+                            <Loader2Icon size={12} className="animate-spin" />
+                          ) : (
+                            <CopyIcon size={12} />
+                          )}
+                          <span>Copy as Markdown</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          data-attr="schema-visualizer-download-image"
+                          className="flex items-center space-x-2 whitespace-nowrap"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            downloadImage('png')
+                          }}
+                        >
+                          <DownloadIcon size={12} />
+                          <span>Download as PNG</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          data-attr="schema-visualizer-download-image"
+                          className="flex items-center space-x-2 whitespace-nowrap"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            downloadImage('svg')
+                          }}
+                        >
+                          <DownloadIcon size={12} />
+                          <span>Download as SVG</span>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </SplitButtonGroup>
+                  <AlertDialog open={autoLayoutDialogOpen} onOpenChange={setAutoLayoutDialogOpen}>
+                    <Shortcut
+                      id={SHORTCUT_IDS.SCHEMA_VISUALIZER_AUTO_LAYOUT}
+                      onTrigger={() => setAutoLayoutDialogOpen(true)}
+                      options={{ enabled: shortcutsEnabled }}
+                      side="bottom"
+                      tooltipOpen={autoLayoutDialogOpen ? false : undefined}
+                    >
+                      <AlertDialogTrigger asChild>
+                        <Button>Auto layout</Button>
+                      </AlertDialogTrigger>
+                    </Shortcut>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Confirm to rearrange all nodes</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Auto layout will rearrange all nodes in the graph. This cannot be undone.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          data-attr="schema-visualizer-auto-layout"
+                          onClick={resetLayout}
+                        >
+                          Apply
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+      {/* One placeholder across setting up, loading and empty, so its animation carries on */}
+      {placeholder && (
+        <SchemaGraphEmptyState
+          label={placeholder.label}
+          caption={placeholder.isWorking ? undefined : emptySchemaCaption}
+          isWorking={placeholder.isWorking}
+        >
+          {!placeholder.isWorking && !embedded && canAddTables && (
+            <Button asChild icon={<PlusIcon />} data-attr="schema-visualizer-new-table">
+              <Link
+                to="/project/$ref/editor"
+                params={{ ref: ref ?? '_' }}
+                search={{ create: 'table' }}
+              >
+                New table
+              </Link>
+            </Button>
+          )}
+        </SchemaGraphEmptyState>
+      )}
+      {isProjectReady && isLoadingTables && !embedded && (
         <div className="w-full h-full flex items-center justify-center gap-x-2">
           <Loader2Icon className="animate-spin text-foreground-light" size={16} />
           <p className="text-sm text-foreground-light">Loading tables</p>
@@ -689,71 +781,102 @@ export const SchemaGraph = ({
           <AlertError subject="Failed to retrieve tables" error={errorTables} />
         </div>
       )}
-      {isSuccessTables && (
-        <>
-          {hasNoTables ? (
-            <div className="flex items-center justify-center w-full h-full">
-              <Admonition
-                type="default"
-                className="max-w-md"
-                title="No tables in schema"
-                description={
-                  isSchemaLocked
-                    ? `The “${selectedSchema}” schema is managed by Supabase and is read-only through
-                    the dashboard.`
-                    : !canUpdateTables
-                      ? 'You need additional permissions to create tables'
-                      : `The “${selectedSchema}” schema doesn’t have any tables.`
-                }
-              >
-                {canAddTables && (
-                  <Button
-                    asChild
-                    className="mt-2 w-min"
-                    icon={<PlusIcon />}
-                    data-attr="schema-visualizer-new-table"
+      {isSuccessTables && !hasNoTables && (
+        <SchemaGraphContextProvider value={schemaGraphContext}>
+          {details ? (
+            <ResizablePanelGroup orientation="horizontal" className="h-full w-full">
+              <ResizablePanel id="schema-graph">{graph}</ResizablePanel>
+              {details.isOpen && (
+                <>
+                  <ResizableHandle withHandle />
+                  {/* Same bounds as the Explorer sidebar on the other side. */}
+                  <ResizablePanel
+                    id="schema-graph-details"
+                    minSize={256}
+                    maxSize={512}
+                    defaultSize={288}
                   >
-                    <Link
-                      to="/project/$ref/editor"
-                      params={{ ref: ref ?? '_' }}
-                      search={{ create: 'table' }}
-                    >
-                      New table
-                    </Link>
-                  </Button>
-                )}
-              </Admonition>
-            </div>
-          ) : (
-            <SchemaGraphContextProvider value={schemaGraphContext}>
-              {details ? (
-                <ResizablePanelGroup orientation="horizontal" className="h-full w-full">
-                  <ResizablePanel id="schema-graph">{graph}</ResizablePanel>
-                  {details.isOpen && (
-                    <>
-                      <ResizableHandle withHandle />
-                      {/* Same bounds as the Explorer sidebar on the other side. */}
-                      <ResizablePanel
-                        id="schema-graph-details"
-                        minSize={256}
-                        maxSize={512}
-                        defaultSize={288}
-                      >
-                        <aside aria-label="Details" className="h-full overflow-y-auto">
-                          {details.render(detailsTable)}
-                        </aside>
-                      </ResizablePanel>
-                    </>
-                  )}
-                </ResizablePanelGroup>
-              ) : (
-                graph
+                    <aside aria-label="Details" className="h-full overflow-y-auto">
+                      {details.render(detailsTable)}
+                    </aside>
+                  </ResizablePanel>
+                </>
               )}
-            </SchemaGraphContextProvider>
+            </ResizablePanelGroup>
+          ) : (
+            graph
           )}
-        </>
+        </SchemaGraphContextProvider>
       )}
       <SidePanelEditor selectedTable={selectedTable ?? undefined} includeColumns />
     </>
   )
+}
+
+function getEmptySchemaCaption({
+  schema,
+  isSchemaLocked,
+  canUpdateTables,
+}: {
+  schema: string
+  isSchemaLocked: boolean
+  canUpdateTables: boolean
+}) {
+  if (isSchemaLocked) {
+    return `The “${schema}” schema is managed by Supabase and is read-only through the dashboard.`
+  }
+  if (!canUpdateTables) return 'You need additional permissions to create tables'
+  return 'No tables have been added'
+}
+
+/**
+ * An empty grid in the middle of the canvas. A caption, when given, sits quietly along the
+ * bottom with any action; otherwise the label is only for screen readers.
+ */
+const SchemaGraphEmptyState = ({
+  label,
+  caption,
+  isWorking = false,
+  children,
+}: {
+  label: string
+  caption?: string
+  /** While the project sets up or tables load, the grid ripples instead of floating still */
+  isWorking?: boolean
+  children?: ReactNode
+}) => (
+  <div role="status" aria-label={label} className="relative h-full w-full">
+    <div className="absolute inset-0 flex items-center justify-center p-10">
+      <WorkingIllustration shape="Canvas" isWorking={isWorking} className="h-32 w-48 max-h-full" />
+    </div>
+    {(caption || children) && (
+      <div className="absolute inset-x-0 bottom-5 flex flex-col items-center gap-3 px-6 text-center">
+        {caption && <p className="text-sm text-foreground-lighter">{caption}</p>}
+        {children}
+      </div>
+    )}
+  </div>
+)
+
+type Placeholder = { label: string; isWorking: boolean }
+
+/**
+ * What the canvas shows in place of a graph. The embedded view stays on the illustration from
+ * setting up through loading to empty; the full view shows a spinner while tables load.
+ */
+function getPlaceholder({
+  isProjectReady,
+  isLoadingTables,
+  embedded,
+  hasNoTables,
+}: {
+  isProjectReady: boolean
+  isLoadingTables: boolean
+  embedded: boolean
+  hasNoTables: boolean
+}): Placeholder | undefined {
+  if (!isProjectReady) return { label: 'Setting up your database', isWorking: true }
+  if (isLoadingTables && embedded) return { label: 'Loading tables', isWorking: true }
+  if (hasNoTables) return { label: 'No tables have been added', isWorking: false }
+  return undefined
 }

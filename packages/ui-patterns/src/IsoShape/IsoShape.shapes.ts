@@ -4,6 +4,11 @@ type IsoPose = (activation: number) => IsoBox[]
 
 const SHACKLE_LIFT = 2
 
+// an empty canvas: a square grid of thin tiles
+const CANVAS_SIZE = 4
+const CANVAS_TILE = 0.9
+const CANVAS_STEP = CANVAS_TILE + 0.12
+
 export const ISO_SHAPES = {
   Auth: [
     { x: 0, y: 0, z: 0, w: 0.8, d: 1.8, h: 1.3, inset: 'front' },
@@ -49,6 +54,14 @@ export const ISO_SHAPES = {
   })),
   FAQs: [cube(0, 0, 0, 1), cube(1.4, 0, 0, 1), cube(0, 1.4, 0, 1), cube(1.4, 1.4, 0, 1)],
   Community: [],
+  Canvas: Array.from({ length: CANVAS_SIZE * CANVAS_SIZE }, (_, i) => ({
+    x: (i % CANVAS_SIZE) * CANVAS_STEP,
+    y: Math.floor(i / CANVAS_SIZE) * CANVAS_STEP,
+    z: 0,
+    w: CANVAS_TILE,
+    d: CANVAS_TILE,
+    h: 0.08,
+  })),
   // one disc of the database with a small piece lifted off it: a lightweight project
   Spark: [{ x: 0, y: 0, z: 0, w: 2, d: 2, h: 0.38, shape: 'cylinder' }, cube(0.7, 0.7, 1.1, 0.6)],
 } satisfies Record<string, IsoBox[]>
@@ -87,6 +100,13 @@ export const ISO_SHAPE_POSES: Partial<Record<IsoShapeName, IsoPose>> = {
   'Edge Functions': (t) =>
     ISO_SHAPES['Edge Functions'].map((box, i) => (i === 2 ? { ...box, z: box.z + 0.6 * t } : box)),
   Spark: (t) => ISO_SHAPES.Spark.map((box, i) => (i === 1 ? { ...box, z: box.z + 0.6 * t } : box)),
+  // tiles rise in a wave from the near corner and settle back, as if the canvas is filling in
+  Canvas: (t) =>
+    ISO_SHAPES.Canvas.map((box, i) => {
+      const distance = ((i % CANVAS_SIZE) + Math.floor(i / CANVAS_SIZE)) / (2 * (CANVAS_SIZE - 1))
+      const lift = Math.min(1, Math.max(0, t * 1.8 - distance * 0.8))
+      return { ...box, z: box.z + 0.45 * lift }
+    }),
 }
 
 // boxes that hold still while the rest of the shape orbits around them
@@ -100,6 +120,8 @@ export const ISO_SHAPE_FILL_BOXES: Partial<Record<IsoShapeName, number[]>> = {
   Platform: [0, 1],
   'Edge Functions': [2],
   Spark: [0],
+  // the canvas only moves; its tiles stay empty
+  Canvas: [],
 }
 
 // shapes that swing back and forth by this many radians, not a full turn

@@ -58,6 +58,7 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
+import { dismissGraduated } from '@/state/spark-projects-mock'
 
 export const ICON_SIZE = 32
 export const ICON_STROKE_WIDTH = 1.5
@@ -283,6 +284,8 @@ const LightweightProjectLinks = () => {
   const activeRoute = pathname.replace(/\/$/, '').split('/')[3]
   // Auth settings live in Settings for a lightweight project
   const isSettingsActive = activeRoute === 'settings' || activeRoute === 'auth'
+  // Once the upgrade starts, every page but Home shows it, so only Home stays a link
+  const { isGraduating } = useSelectedProjectType()
 
   return (
     <SidebarGroup className="gap-0.5">
@@ -302,7 +305,7 @@ const LightweightProjectLinks = () => {
         {generateLightweightRoutes(ref, project).map((route) => (
           <SideBarNavLink
             key={route.key}
-            route={route}
+            route={{ ...route, disabled: route.disabled || isGraduating }}
             active={activeRoute === route.key}
             isLoading={isProjectPending}
           />
@@ -310,7 +313,7 @@ const LightweightProjectLinks = () => {
         {generateSettingsRoutes(ref).map((route) => (
           <SideBarNavLink
             key={route.key}
-            route={{ ...route, label: 'Settings' }}
+            route={{ ...route, disabled: route.disabled || isGraduating }}
             active={isSettingsActive}
             isLoading={isProjectPending}
           />
@@ -322,6 +325,7 @@ const LightweightProjectLinks = () => {
 
 const FullProjectLinks = () => {
   const pathname = useLocation({ select: (location) => location.pathname })
+  const { hasJustGraduated } = useSelectedProjectType()
   const track = useTrack()
   const { ref } = useParams()
   const { data: project, isPending: isProjectPending } = useSelectedProjectQuery()
@@ -399,6 +403,7 @@ const FullProjectLinks = () => {
               route={route}
               active={activeRoute === route.key}
               isLoading={isProjectPending}
+              onClick={hasJustGraduated && ref ? () => dismissGraduated(ref) : undefined}
             />
           ))}
         </SidebarMenu>

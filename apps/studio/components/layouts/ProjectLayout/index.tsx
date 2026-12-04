@@ -31,6 +31,7 @@ import { useMobileSheet } from '../Navigation/NavigationBar/MobileSheetContext'
 import { ProductMenuBar } from '../Navigation/ProductMenuBar'
 import BuildingState from './BuildingState'
 import ConnectingState from './ConnectingState'
+import { DedicatedUpgradeState } from './DedicatedUpgradeState'
 import { getSectionKeyFromPathname, MobileMenuContent } from './LayoutHeader/MobileMenuContent'
 import { ProjectPausedState } from './PausedState/ProjectPausedState'
 import { PauseFailedState } from './PauseFailedState'
@@ -209,7 +210,9 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
 
     const editor = useEditorType()
     const forceShowProductMenu = editor === undefined
-    const sideBarIsOpen = (forceShowProductMenu || showSidebar) && !isMobile
+    // While the project upgrades, its pages show the upgrade, so there's no menu to show
+    const { isGraduating } = useSelectedProjectType()
+    const sideBarIsOpen = (forceShowProductMenu || showSidebar) && !isMobile && !isGraduating
 
     const panelRef = usePanelRef()
 
@@ -468,7 +471,7 @@ const ContentWrapper = ({ children }: ContentWrapperProps) => {
   const navigate = useNavigate()
   const pathname = useLocation({ select: (location) => location.pathname })
   const routePattern = useRoutePattern()
-  const { projectType } = useSelectedProjectType()
+  const { projectType, isGraduating } = useSelectedProjectType()
   const routeCapability = getRouteCapability(pathname)
   const lightweightRoute =
     projectType.shell === 'lightweight' ? resolveLightweightRoute(pathname) : undefined
@@ -483,6 +486,7 @@ const ContentWrapper = ({ children }: ContentWrapperProps) => {
   const { data: selectedProject } = useSelectedProjectQuery()
   const isBackupsPage = routePattern.includes('/project/$ref/database/backups')
   const isHomePage = routePattern === '/project/$ref'
+  const isUpgradePage = routePattern === '/project/$ref/upgrade'
 
   const requiresDbConnection = !routesToIgnoreDBConnection.some((x) => routePattern.includes(x))
   const requiresPostgrestConnection = !routesToIgnorePostgrestConnection.includes(routePattern)
@@ -530,6 +534,11 @@ const ContentWrapper = ({ children }: ContentWrapperProps) => {
 
   if (isProjectUpgrading && !isBackupsPage) {
     return <UpgradingState />
+  }
+
+  // The project is offline while it upgrades, so every page but Home shows the upgrade instead
+  if (isGraduating && !isHomePage && !isUpgradePage) {
+    return <DedicatedUpgradeState />
   }
 
   if (isProjectPausing) {

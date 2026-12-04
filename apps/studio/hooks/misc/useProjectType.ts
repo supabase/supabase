@@ -27,13 +27,22 @@ export function useProjectTypeResolver() {
 export function useSelectedProjectType() {
   const { data: project, isPending } = useSelectedProjectQuery()
   const { getProjectType, isGraduating } = useProjectTypeResolver()
-  const { graduated } = useSparkProjectsMock()
+  const { graduating, graduated, upgradeComplete, upgradeReviewRef } = useSparkProjectsMock()
+  const ref = project?.ref
+  const isReviewingUpgrade = ref !== undefined && upgradeReviewRef === ref
+  const isUpgradeComplete = ref !== undefined && upgradeComplete.includes(ref)
 
   return {
     projectType: getProjectType(project),
     isPending,
-    isGraduating: isGraduating(project?.ref),
-    hasJustGraduated: project?.ref !== undefined && graduated.includes(project.ref),
+    isGraduating: isGraduating(ref),
+    /** When the upgrade started, while it runs */
+    graduationStartedAt: ref !== undefined ? graduating[ref] : undefined,
+    /** Reviewing what the upgrade does, before starting it */
+    isReviewingUpgrade,
+    /** Finished upgrading, and the done page hasn't been dismissed yet */
+    isUpgradeComplete,
+    hasJustGraduated: ref !== undefined && graduated.includes(ref),
   }
 }
 

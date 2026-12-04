@@ -1,11 +1,12 @@
 import { Loader2Icon } from 'lucide-react'
-import { useEffect, useEffectEvent } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 
 import {
   buildEntitySelectSql,
   entityQueryId,
   tableViewSchema,
   type QueryEntityBinding,
+  type TableView,
 } from '@/components/interfaces/Explorer/entityQuery.utils'
 import { ExplorerTableTab } from '@/components/interfaces/Explorer/ExplorerTableTab'
 import { useCreateQuery } from '@/components/interfaces/Explorer/hooks'
@@ -20,10 +21,16 @@ import { explorerQueryState, useExplorerQueryStateSnapshot } from '@/state/explo
 export const ProjectTableView = ({
   entity,
   hideRelationAddAction,
+  tableView,
 }: {
   entity: QueryEntityBinding
   /** For pages whose header already offers the relation's add action, like Add user */
   hideRelationAddAction?: boolean
+  /**
+   * Filters and sorts to open with, replacing the ones kept for this table, such as a preset
+   * view. Read once on mount, so key the component by the view to apply another one.
+   */
+  tableView?: TableView
 }) => {
   const { data: project } = useSelectedProjectQuery()
   const projectRef = project?.ref
@@ -31,23 +38,31 @@ export const ProjectTableView = ({
   const { createQuery } = useCreateQuery()
   const id = entityQueryId(entity)
 
+  // The table reads its filters once when it mounts, so it waits until any given view is applied
+  const [isReady, setIsReady] = useState(tableView === undefined)
+
   const ensureDraft = useEffectEvent(() => {
     if (!projectRef) return
-    if (explorerQueryState.restoreDraft({ id, projectRef })) return
-    explorerQueryState.createDraft({
-      id,
-      projectRef,
-      name: `${entity.schema}.${entity.name}`,
-      sql: buildEntitySelectSql(entity),
-      entity,
-    })
+    if (!explorerQueryState.restoreDraft({ id, projectRef })) {
+      explorerQueryState.createDraft({
+        id,
+        projectRef,
+        name: `${entity.schema}.${entity.name}`,
+        sql: buildEntitySelectSql(entity),
+        entity,
+      })
+    }
+    if (tableView) {
+      explorerQueryState.setTableView({ id, tableView })
+      setIsReady(true)
+    }
   })
   useEffect(() => ensureDraft(), [id, projectRef])
 
   const stateDraft = querySnap.drafts[id]
   const draft = stateDraft?.projectRef === projectRef ? stateDraft : undefined
 
-  if (draft?._tag !== 'database' || !draft.entity) {
+  if (!isReady || draft?._tag !== 'database' || !draft.entity) {
     return (
       <div
         role="status"

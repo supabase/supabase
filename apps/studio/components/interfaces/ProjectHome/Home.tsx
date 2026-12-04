@@ -28,10 +28,10 @@ import { ProjectUsageSection } from './ProjectUsageSection'
 import { ProjectUsageSectionDeltas } from './ProjectUsageSectionDeltas'
 import { useIsExplorerEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { TopSection } from '@/components/interfaces/ProjectHome/TopSection'
-import { ProjectTypeHomeCard } from '@/components/interfaces/ProjectType/ProjectTypeHomeCard'
 import { ProjectNeedsSecuring } from '@/components/layouts/ProjectNeedsSecuring/ProjectNeedsSecuring'
 import { SortableSection } from '@/components/ui/SortableSection'
 import { useLocalStorage } from '@/hooks/misc/useLocalStorage'
+import { useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM, PROJECT_STATUS } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
@@ -102,10 +102,15 @@ export const ProjectHome = () => {
   // maturity gate so long-running projects don't see it forever.
   const showConnectSection = !!project && (!IS_PLATFORM || !isMatureProject)
 
+  const { projectType } = useSelectedProjectType()
+  const isLightweight = projectType.shell === 'lightweight'
+
   const renderOrder = mergeSectionOrder(sectionOrder).filter((id) => {
     if (id === 'issues') return isIssuesInboxEnabled
     if (id === 'connect') return showConnectSection
-    if (id === 'usage' || id === 'custom-report') return IS_PLATFORM
+    if (id === 'usage') return IS_PLATFORM
+    // Lightweight projects keep home to what they have: no reports or notebooks row
+    if (id === 'custom-report') return IS_PLATFORM && !isLightweight
     return true
   })
 
@@ -117,7 +122,6 @@ export const ProjectHome = () => {
             className={cn(isPaused ? 'h-full justify-center p-0 last:pb-0' : 'last:pb-0')}
           >
             <TopSection />
-            {!isPaused && <ProjectTypeHomeCard />}
           </PageSection>
         </PageContainer>
         {!isPaused && (

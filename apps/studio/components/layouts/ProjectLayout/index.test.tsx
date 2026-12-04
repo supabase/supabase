@@ -51,6 +51,10 @@ const {
   mockUseLocalStorageQuery: vi.fn(),
 }))
 
+const { mockUpgradeState } = vi.hoisted(() => ({
+  mockUpgradeState: { current: { isGraduating: false } },
+}))
+
 vi.mock('common', () => ({
   useParams: () => ({ ref: 'default' }),
   mergeRefs:
@@ -127,9 +131,15 @@ vi.mock('./RestartingState', () => ({ default: () => null }))
 vi.mock('./RestoreFailedState', () => ({ RestoreFailedState: () => null }))
 vi.mock('./RestoringState', () => ({ RestoringState: () => null }))
 vi.mock('./UpgradingState', () => ({ UpgradingState: () => null }))
+vi.mock('./DedicatedUpgradeState', () => ({
+  DedicatedUpgradeState: () => <div>Upgrading to Dedicated</div>,
+}))
 
 vi.mock('@/components/interfaces/BranchManagement/CreateBranchModal', () => ({
   CreateBranchModal: () => null,
+}))
+vi.mock('@/components/interfaces/ProjectType/UpgradeProjectDialog', () => ({
+  UpgradeProjectDialog: () => null,
 }))
 vi.mock('@/components/interfaces/ProjectAPIDocs/ProjectAPIDocs', () => ({
   ProjectAPIDocs: () => null,
@@ -182,6 +192,18 @@ vi.mock('@/hooks/misc/useSelectedOrganization', () => ({
 vi.mock('@/hooks/misc/useSelectedProject', () => ({
   useSelectedProjectQuery: () => ({ data: mockProjectState.current }),
 }))
+
+// The real project type, with the upgrade's progress set by each test
+vi.mock('@/hooks/misc/useProjectType', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/hooks/misc/useProjectType')>()
+  return {
+    ...actual,
+    useSelectedProjectType: () => ({
+      ...actual.useSelectedProjectType(),
+      ...mockUpgradeState.current,
+    }),
+  }
+})
 
 vi.mock('@/hooks/misc/withAuth', () => ({
   withAuth: (Component: any) => Component,
@@ -307,6 +329,7 @@ describe('ProjectLayout title', () => {
       integration_source: null,
     }
     mockBannerDismissedState.current = false
+    mockUpgradeState.current = { isGraduating: false }
     mockUseLocalStorageQuery.mockImplementation(() => [
       mockBannerDismissedState.current ? new Date().toISOString() : null,
       vi.fn(),
@@ -433,6 +456,23 @@ describe('ProjectLayout title', () => {
     await renderLayout()
 
     expect(screen.getByText('Project paused')).toBeInTheDocument()
+  })
+
+  it('shows the upgrade in place of a project page while a Spark project moves to Dedicated, since the project is offline', async () => {
+    mockUpgradeState.current = { isGraduating: true }
+
+    await renderLayout()
+
+    expect(screen.getByText('Upgrading to Dedicated')).toBeInTheDocument()
+  })
+
+  it('keeps the project home reachable during the upgrade, so its status can link back to it', async () => {
+    mockUpgradeState.current = { isGraduating: true }
+    mockRoute.url = '/project/default'
+
+    await renderLayout()
+
+    expect(screen.queryByText('Upgrading to Dedicated')).not.toBeInTheDocument()
   })
 
   it('renders the branches page instead of the paused state for a paused project', async () => {

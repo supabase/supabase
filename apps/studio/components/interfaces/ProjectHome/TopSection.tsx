@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { ReactFlowProvider } from '@xyflow/react'
 import { Badge, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { InstanceConfiguration } from '../Settings/Infrastructure/InfrastructureConfiguration/InstanceConfiguration'
+import { SchemaGraph } from '@/components/interfaces/Database/Schemas/SchemaGraph'
 import { ActivityStats } from '@/components/interfaces/ProjectHome/ActivityStats'
 import { ProjectConnectionValues } from '@/components/interfaces/ProjectHome/ProjectConnectionValues'
 import { ProjectPausedState } from '@/components/layouts/ProjectLayout/PausedState/ProjectPausedState'
@@ -11,6 +13,7 @@ import { InlineLink } from '@/components/ui/InlineLink'
 import { ProjectUpgradeFailedBanner } from '@/components/ui/ProjectUpgradeFailedBanner'
 import { branchesQueryOptions } from '@/data/branches/branches-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
+import { useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { useIsOrioleDb, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL, IS_PLATFORM, PROJECT_STATUS } from '@/lib/constants'
 import { useGrant } from '@/lib/grants'
@@ -33,6 +36,8 @@ export const TopSection = () => {
   const isMainBranch = currentBranch?.name === mainBranch?.name
 
   const isPaused = project?.status === PROJECT_STATUS.INACTIVE
+  const { projectType } = useSelectedProjectType()
+  const isLightweight = projectType.shell === 'lightweight'
   const projectName =
     currentBranch && !isMainBranch
       ? currentBranch.name
@@ -102,7 +107,14 @@ export const TopSection = () => {
                 'w-full h-[400px] md:h-[500px] border border-muted rounded-md overflow-hidden flex flex-col relative'
               )}
             >
-              <InstanceConfiguration />
+              {isLightweight ? (
+                // A lightweight project has no instances to draw, so its tables take the space
+                <ReactFlowProvider>
+                  <SchemaGraph schema="public" embedded />
+                </ReactFlowProvider>
+              ) : (
+                <InstanceConfiguration />
+              )}
             </div>
           </div>
         )}

@@ -77,7 +77,7 @@ export const ApiExposureSection = () => {
         )}
         {schemas.length > 0 && (
           <Tabs defaultValue="tables">
-            <TabsList className="mb-4">
+            <TabsList className="mb-4 gap-x-4">
               <TabsTrigger value="tables">Tables</TabsTrigger>
               <TabsTrigger value="functions">Functions</TabsTrigger>
             </TabsList>

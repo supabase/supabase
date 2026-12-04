@@ -92,6 +92,7 @@ import { Route as ProjectRefRealtimeRouteImport } from './routes/project/$ref/re
 import { Route as ProjectRefSettingsRouteImport } from './routes/project/$ref/settings'
 import { Route as ProjectRefSqlRouteImport } from './routes/project/$ref/sql'
 import { Route as ProjectRefStorageRouteImport } from './routes/project/$ref/storage'
+import { Route as ProjectRefUpgradeRouteImport } from './routes/project/$ref/upgrade'
 import { Route as ProjectRefUsersRouteImport } from './routes/project/$ref/users'
 import { Route as ProjectChar91_Char93SplatRouteImport } from './routes/project.[_].$'
 import { Route as AppAccountTokensIndexRouteImport } from './routes/_app/account/tokens/index'
@@ -752,6 +753,11 @@ const ProjectRefSqlRoute = ProjectRefSqlRouteImport.update({
 const ProjectRefStorageRoute = ProjectRefStorageRouteImport.update({
   id: '/storage',
   path: '/storage',
+  getParentRoute: () => ProjectRefRoute,
+} as any)
+const ProjectRefUpgradeRoute = ProjectRefUpgradeRouteImport.update({
+  id: '/upgrade',
+  path: '/upgrade',
   getParentRoute: () => ProjectRefRoute,
 } as any)
 const ProjectRefUsersRoute = ProjectRefUsersRouteImport.update({
@@ -2207,6 +2213,7 @@ export interface FileRoutesByFullPath {
   '/project/$ref/settings': typeof ProjectRefSettingsRouteWithChildren
   '/project/$ref/sql': typeof ProjectRefSqlRouteWithChildren
   '/project/$ref/storage': typeof ProjectRefStorageRouteWithChildren
+  '/project/$ref/upgrade': typeof ProjectRefUpgradeRoute
   '/project/$ref/users': typeof ProjectRefUsersRouteWithChildren
   '/project/_/$': typeof ProjectChar91_Char93SplatRoute
   '/new/': typeof AppNewIndexRoute
@@ -2516,6 +2523,7 @@ export interface FileRoutesByTo {
   '/project/$ref/realtime': typeof ProjectRefRealtimeRouteWithChildren
   '/project/$ref/settings': typeof ProjectRefSettingsRouteWithChildren
   '/project/$ref/storage': typeof ProjectRefStorageRouteWithChildren
+  '/project/$ref/upgrade': typeof ProjectRefUpgradeRoute
   '/project/_/$': typeof ProjectChar91_Char93SplatRoute
   '/new': typeof AppNewIndexRoute
   '/org': typeof AppOrgIndexRoute
@@ -2837,6 +2845,7 @@ export interface FileRoutesById {
   '/project/$ref/settings': typeof ProjectRefSettingsRouteWithChildren
   '/project/$ref/sql': typeof ProjectRefSqlRouteWithChildren
   '/project/$ref/storage': typeof ProjectRefStorageRouteWithChildren
+  '/project/$ref/upgrade': typeof ProjectRefUpgradeRoute
   '/project/$ref/users': typeof ProjectRefUsersRouteWithChildren
   '/project/_/$': typeof ProjectChar91_Char93SplatRoute
   '/_app/new/': typeof AppNewIndexRoute
@@ -3162,6 +3171,7 @@ export interface FileRouteTypes {
     | '/project/$ref/settings'
     | '/project/$ref/sql'
     | '/project/$ref/storage'
+    | '/project/$ref/upgrade'
     | '/project/$ref/users'
     | '/project/_/$'
     | '/new/'
@@ -3471,6 +3481,7 @@ export interface FileRouteTypes {
     | '/project/$ref/realtime'
     | '/project/$ref/settings'
     | '/project/$ref/storage'
+    | '/project/$ref/upgrade'
     | '/project/_/$'
     | '/new'
     | '/org'
@@ -3791,6 +3802,7 @@ export interface FileRouteTypes {
     | '/project/$ref/settings'
     | '/project/$ref/sql'
     | '/project/$ref/storage'
+    | '/project/$ref/upgrade'
     | '/project/$ref/users'
     | '/project/_/$'
     | '/_app/new/'
@@ -4724,6 +4736,13 @@ declare module '@tanstack/react-router' {
       path: '/storage'
       fullPath: '/project/$ref/storage'
       preLoaderRoute: typeof ProjectRefStorageRouteImport
+      parentRoute: typeof ProjectRefRoute
+    }
+    '/project/$ref/upgrade': {
+      id: '/project/$ref/upgrade'
+      path: '/upgrade'
+      fullPath: '/project/$ref/upgrade'
+      preLoaderRoute: typeof ProjectRefUpgradeRouteImport
       parentRoute: typeof ProjectRefRoute
     }
     '/project/$ref/users': {
@@ -7148,6 +7167,7 @@ interface ProjectRefRouteChildren {
   ProjectRefSettingsRoute: typeof ProjectRefSettingsRouteWithChildren
   ProjectRefSqlRoute: typeof ProjectRefSqlRouteWithChildren
   ProjectRefStorageRoute: typeof ProjectRefStorageRouteWithChildren
+  ProjectRefUpgradeRoute: typeof ProjectRefUpgradeRoute
   ProjectRefUsersRoute: typeof ProjectRefUsersRouteWithChildren
   ProjectRefIndexRoute: typeof ProjectRefIndexRoute
   ProjectRefApiIndexRoute: typeof ProjectRefApiIndexRoute
@@ -7174,6 +7194,7 @@ const ProjectRefRouteChildren: ProjectRefRouteChildren = {
   ProjectRefSettingsRoute: ProjectRefSettingsRouteWithChildren,
   ProjectRefSqlRoute: ProjectRefSqlRouteWithChildren,
   ProjectRefStorageRoute: ProjectRefStorageRouteWithChildren,
+  ProjectRefUpgradeRoute: ProjectRefUpgradeRoute,
   ProjectRefUsersRoute: ProjectRefUsersRouteWithChildren,
   ProjectRefIndexRoute: ProjectRefIndexRoute,
   ProjectRefApiIndexRoute: ProjectRefApiIndexRoute,

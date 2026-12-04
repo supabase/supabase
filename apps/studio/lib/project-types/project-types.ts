@@ -249,6 +249,8 @@ const LIGHTWEIGHT_PAGES = [
   'logs',
   'explorer',
   'settings/general',
+  // The upgrade to Dedicated's own page
+  'upgrade',
   'settings/api-keys',
   'settings/jwt',
   'auth/providers',

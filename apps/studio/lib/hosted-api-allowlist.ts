@@ -21,6 +21,8 @@ export const HOSTED_SUPPORTED_API_URLS = [
   '/api/integrations/stripe-sync',
   '/content/graphql',
   '/scoped-access-token-permissions',
+  // Explorer's query details: which tables a query reads and whether its rows can be edited
+  '/parse-query',
 ]
 
 // `pathname` must be basePath-relative (the request middleware in start.ts

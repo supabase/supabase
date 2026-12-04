@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
-import { ArchiveIcon, CpuIcon, DatabaseIcon, GitBranchIcon } from 'lucide-react'
+import { ArchiveIcon, BoxIcon, DatabaseIcon, GitBranchIcon, Loader2Icon } from 'lucide-react'
 import { useMemo } from 'react'
-import { cn, GithubIcon, Skeleton } from 'ui'
+import { Badge, cn, GithubIcon, Skeleton } from 'ui'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { HighAvailabilityBadge } from './HighAvailabilityBadge'
 import { ServiceStatus } from './ServiceStatus'
+import { ProjectTypeBadge } from '@/components/interfaces/ProjectType/ProjectTypeBadge'
 import { getInfrastructurePath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
 import { ComputeBadgeWrapper } from '@/components/ui/ComputeBadgeWrapper'
 import { DisableInteraction } from '@/components/ui/DisableInteraction'
@@ -16,7 +17,7 @@ import { branchesQueryOptions } from '@/data/branches/branches-query'
 import { useBackupsQuery } from '@/data/database/backups-query'
 import { DatabaseMigration, useMigrationsQuery } from '@/data/database/migrations-query'
 import { useGitHubConnectionsQuery } from '@/data/integrations/github-connections-query'
-import { useProjectCapability } from '@/hooks/misc/useProjectType'
+import { useProjectCapability, useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
@@ -164,29 +165,49 @@ export const ActivityStats = () => {
     ? `/project/${parentProjectRef}/settings/integrations`
     : undefined
 
+  const { projectType, isGraduating } = useSelectedProjectType()
+  const hasComputeSize = projectType.id !== 'spark'
+
   return (
     <div className="@container">
       <div className="grid grid-cols-1 @md:grid-cols-2 gap-2 @md:gap-6 flex-wrap">
-        <ServiceStatus />
+        {/* While the project upgrades to Dedicated, its status is the upgrade */}
+        {isGraduating ? (
+          <SingleStat
+            href={`/project/${ref}/upgrade`}
+            icon={
+              <Loader2Icon size={18} strokeWidth={1.5} className="animate-spin text-foreground" />
+            }
+            label={<span>Status</span>}
+            value={<span>Upgrading</span>}
+          />
+        ) : (
+          <ServiceStatus />
+        )}
 
         <SingleStat
-          href={getInfrastructurePath(ref)}
-          icon={<CpuIcon size={18} strokeWidth={1.5} className="text-foreground" />}
-          label={<span>Compute size</span>}
+          href={
+            hasComputeSize
+              ? getInfrastructurePath(ref)
+              : `/project/${ref}/settings/general#project-type`
+          }
+          icon={<BoxIcon size={18} strokeWidth={1.5} className="text-foreground" />}
+          label={<span>Type</span>}
           trackingProperties={{ stat_type: 'compute' }}
           value={
             <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
-              {project?.infra_compute_size ? (
+              {projectType.id === 'multigres' && <HighAvailabilityBadge />}
+              {projectType.id === 'spark' && <ProjectTypeBadge typeId="spark" />}
+              {projectType.id === 'standard' && <Badge>{projectType.label}</Badge>}
+              {/* Spark runs on shared infrastructure, so it has no compute size to show */}
+              {hasComputeSize && project?.infra_compute_size && (
                 <ComputeBadgeWrapper
                   projectRef={project?.ref}
                   slug={organization?.slug}
                   cloudProvider={project?.cloud_provider}
                   computeSize={project.infra_compute_size}
                 />
-              ) : (
-                <p className="text-foreground-lighter">Unknown</p>
               )}
-              {project?.high_availability && <HighAvailabilityBadge />}
             </div>
           }
         />

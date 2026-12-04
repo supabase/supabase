@@ -1,8 +1,20 @@
 import { Link, Outlet, useNavigate } from '@tanstack/react-router'
-import { useDebounce } from '@uidotdev/usehooks'
 import { useParams } from 'common'
+import dayjs from 'dayjs'
 import { FilesBucket as FilesBucketIcon } from 'icons'
-import { Table2Icon, UserIcon, UsersIcon } from 'lucide-react'
+import {
+  ActivityIcon,
+  BanIcon,
+  HourglassIcon,
+  MailQuestionIcon,
+  Table2Icon,
+  UserIcon,
+  UserPlusIcon,
+  UsersIcon,
+  VenetianMaskIcon,
+  type LucideIcon,
+} from 'lucide-react'
+import { useQueryState } from 'nuqs'
 import { useState } from 'react'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
@@ -14,10 +26,10 @@ import {
   ProjectShellLayout,
 } from './ProjectShellLayout'
 import { ProjectTableView } from './ProjectTableView'
+import { getUserView, USER_VIEWS } from './ProjectUsers.views'
 import { AddUserDropdown } from '@/components/interfaces/Auth/Users/AddUserDropdown'
 import { UserCard } from '@/components/interfaces/Auth/Users/UserCard'
 import { UserOverview } from '@/components/interfaces/Auth/Users/UserOverview'
-import { getDisplayName } from '@/components/interfaces/Auth/Users/Users.utils'
 import {
   AUTH_USERS_ENTITY,
   entityQueryId,
@@ -34,7 +46,6 @@ import { ExplorerNavLogs } from '@/components/layouts/ExplorerLayout/ExplorerNav
 import { ExplorerNavTables } from '@/components/layouts/ExplorerLayout/ExplorerNavTables'
 import { AlertError } from '@/components/ui/AlertError'
 import { useUserQuery } from '@/data/auth/user-query'
-import { useUsersInfiniteQuery } from '@/data/auth/users-infinite-query'
 import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
 import { usePaginatedBucketsQuery, type Bucket } from '@/data/storage/buckets-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
@@ -186,68 +197,48 @@ export const ProjectBucketPage = () => <ExplorerBucketView />
 
 // Users
 
+const USER_VIEW_ICONS: Record<string, LucideIcon> = {
+  all: UsersIcon,
+  new: UserPlusIcon,
+  active: ActivityIcon,
+  stale: HourglassIcon,
+  unconfirmed: MailQuestionIcon,
+  anonymous: VenetianMaskIcon,
+  banned: BanIcon,
+}
+
+/** Views over the project's users, listed like the Logs page's views; each sets the filters */
 export const ProjectUsersLayout = () => {
   const { ref, userId } = useParams()
-  const { data: project } = useSelectedProjectQuery()
-  const [search, setSearch] = useState('')
-  const keywords = useDebounce(search.trim(), 300)
-  const { data, error, isPending, isError } = useUsersInfiniteQuery({
-    projectRef: project?.ref,
-    connectionString: project?.connectionString,
-    keywords,
-  })
-  const users = data?.pages.flatMap((page) => page.result) ?? []
+  const [viewId] = useQueryState('view')
+  const activeView = getUserView(viewId)
 
   return (
     <ProjectShellLayout
       product="Users"
       action={<AddUserDropdown trigger={<ProjectShellAddMenuTrigger label="Add user" />} />}
       sidebar={
-        <ExplorerNavPanel
-          label="Users"
-          search={search}
-          setSearch={setSearch}
-          searchPlaceholder="Search users"
-        >
+        <ExplorerNavPanel label="Users">
           <nav
-            aria-label="Users"
+            aria-label="User views"
             className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto p-3"
           >
-            {ref && (
-              <Link
-                to="/project/$ref/users"
-                params={{ ref }}
-                aria-current={userId === undefined ? 'page' : undefined}
-                className={rowClassName(userId === undefined)}
-              >
-                <UsersIcon size={14} strokeWidth={1.5} className="shrink-0" />
-                <span className="truncate">All users</span>
-              </Link>
-            )}
-            <p className="px-2 pb-1 pt-3 text-xs text-foreground-lighter">
-              {keywords ? 'Matching' : 'Recent'}
-            </p>
-            {isPending && <GenericSkeletonLoader className="px-2" />}
-            {isError && <AlertError error={error} subject="Failed to retrieve users" />}
-            {!isPending && !isError && users.length === 0 && (
-              <ListEmpty>{keywords ? 'No users match' : 'No users yet'}</ListEmpty>
-            )}
             {ref &&
-              users.map((user) => {
-                if (!user.id) return null
-                const isActive = user.id === userId
+              USER_VIEWS.map((view) => {
+                const Icon = USER_VIEW_ICONS[view.id] ?? UsersIcon
+                // A user's own page sits outside the views, so none is current there
+                const isActive = userId === undefined && view.id === activeView.id
                 return (
                   <Link
-                    key={user.id}
-                    to="/project/$ref/users/$userId"
-                    params={{ ref, userId: user.id }}
+                    key={view.id}
+                    to="/project/$ref/users"
+                    params={{ ref }}
+                    search={view.id === 'all' ? {} : { view: view.id }}
                     aria-current={isActive ? 'page' : undefined}
                     className={rowClassName(isActive)}
                   >
-                    <UserIcon size={14} strokeWidth={1.5} className="shrink-0" />
-                    <span className="truncate">
-                      {getDisplayName(user, user.email ?? user.phone ?? user.id)}
-                    </span>
+                    <Icon size={14} strokeWidth={1.5} className="shrink-0" />
+                    <span className="flex-1 truncate">{view.name}</span>
                   </Link>
                 )
               })}
@@ -260,11 +251,22 @@ export const ProjectUsersLayout = () => {
   )
 }
 
-/** Everyone who can sign in, as rows: the view the Explorer gives `auth.users` */
-// Add user lives in the page header here, so the table leaves its own out
-export const ProjectUsersIndex = () => (
-  <ProjectTableView entity={AUTH_USERS_ENTITY} hideRelationAddAction />
-)
+/** Everyone who can sign in, as rows, narrowed by the view picked in the sidebar */
+export const ProjectUsersIndex = () => {
+  const [viewId] = useQueryState('view')
+  const view = getUserView(viewId)
+
+  // Add user lives in the page header here, so the table leaves its own out. Keyed by view, so
+  // picking another one opens the table with that view's filters.
+  return (
+    <ProjectTableView
+      key={view.id}
+      entity={AUTH_USERS_ENTITY}
+      hideRelationAddAction
+      tableView={view.getTableView(dayjs())}
+    />
+  )
+}
 
 /** One user: who they are, how they sign in, and what can be done about them */
 export const ProjectUserPage = ({ userId }: { userId: string }) => {

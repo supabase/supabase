@@ -1,4 +1,3 @@
-import { ArrowRightIcon } from 'lucide-react'
 import { UseFormReturn } from 'react-hook-form'
 import {
   Alert,
@@ -22,6 +21,7 @@ import { DiskManagementMessage } from '../DiskManagement.types'
 import { DISK_AUTOSCALE_CONFIG_DEFAULTS } from '../ui/DiskManagement.constants'
 import {
   BreakdownRow,
+  MonthlyPriceChange,
   PriceDelta,
   ValueChange,
 } from './DiskManagementReviewAndSubmitDialog.components'
@@ -29,7 +29,6 @@ import { useDiskManagementReviewChanges } from './DiskManagementReviewAndSubmitD
 import { TaxDisclaimer } from '@/components/interfaces/Billing/TaxDisclaimer'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
-import { formatCurrency } from '@/lib/helpers'
 
 interface DiskManagementReviewAndSubmitDialogProps {
   loading: boolean
@@ -118,41 +117,7 @@ export const DiskManagementReviewAndSubmitDialog = ({
 
         {(hasComputeChanges || anyBillableDiskChange) && (
           <>
-            <div className="relative flex border-b">
-              <div className="flex-1 flex flex-col items-center gap-2 py-6 px-4 border-r bg-linear-to-t from-[var(--background-surface-100)] to-transparent">
-                <span className="text-xs uppercase tracking-widest font-mono text-foreground-lighter">
-                  Before
-                </span>
-                <span className="text-3xl text-foreground-light tabular-nums" translate="no">
-                  {formatCurrency(totalBeforePrice)}
-                </span>
-                <span className="text-xs uppercase tracking-widest font-mono text-foreground-lighter">
-                  per month
-                </span>
-              </div>
-
-              <div className="animate-badge-pulse absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-dash-sidebar border border-brand-500 flex items-center justify-center z-10 overflow-hidden">
-                <span className="absolute inset-0 bg-brand-default/10 rounded-full" />
-                <span className="animate-badge-shimmer pointer-events-none absolute inset-0 bg-linear-to-br from-transparent via-brand-default/20 to-transparent blur-md" />
-                <ArrowRightIcon
-                  size={16}
-                  className="text-brand-600 relative z-10"
-                  strokeWidth={2.5}
-                />
-              </div>
-
-              <div className="flex-1 flex flex-col items-center gap-2 py-6 px-4 bg-linear-to-t from-[var(--background-surface-100)] to-transparent">
-                <span className="text-xs uppercase tracking-widest font-mono text-foreground-lighter">
-                  After
-                </span>
-                <span className="text-3xl text-foreground tabular-nums" translate="no">
-                  {formatCurrency(totalAfterPrice)}
-                </span>
-                <span className="text-xs uppercase tracking-widest font-mono text-foreground-lighter">
-                  per month
-                </span>
-              </div>
-            </div>
+            <MonthlyPriceChange before={totalBeforePrice} after={totalAfterPrice} />
             <TaxDisclaimer className="px-5 py-2 text-center border-b" />
           </>
         )}
