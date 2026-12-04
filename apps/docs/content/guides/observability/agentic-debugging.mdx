@@ -1,0 +1,138 @@
+---
+id: 'agentic-debugging'
+title: 'Debug with an AI agent'
+description: 'Set up an AI agent to investigate performance, query, and log issues in a Supabase project.'
+---
+
+This guide covers how to give an AI agent — a Claude Code session, a headless `claude -p` run, or any LLM-driven tool — the access and context it needs to investigate a live Supabase project.
+
+## Tools and what they query
+
+An agent can reach two distinct backends. Use the right tool for the right backend.
+
+| Tool                                                        | Backend                     | Use for                                        |
+| ----------------------------------------------------------- | --------------------------- | ---------------------------------------------- |
+| MCP `query_logs`, `supabase logs --sql`, Management API     | ClickHouse `logs` table     | Log analysis, request tracing, error rates     |
+| MCP `execute_sql`, `supabase db query`, Explorer (Database) | Postgres                    | Application data, `pg_stat_statements`, schema |
+| `supabase inspect db`                                       | Postgres (via pg internals) | Bloat, locks, slow queries, connection counts  |
+
+The ClickHouse `logs` table uses a different SQL dialect from Postgres. See [Query logs with SQL](/docs/guides/observability/advanced-log-filtering) for ClickHouse-specific syntax.
+
+## Prerequisites
+
+### Access token
+
+`supabase inspect db`, `supabase db query`, and `supabase logs --sql` all require a Supabase access token when connecting to a remote project. Set it as an environment variable before the agent runs:
+
+```bash
+export SUPABASE_ACCESS_TOKEN=<your-access-token>
+```
+
+`supabase login` is interactive and cannot run inside a headless agent.
+
+### MCP
+
+For agents that use MCP tools rather than CLI commands, configure the [Supabase MCP server](/docs/guides/ai-tools/mcp) with `project_ref` and `read_only: true` before an investigation:
+
+```json
+{
+  "mcpServers": {
+    "supabase": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@supabase/mcp-server-supabase@latest",
+        "--project-ref",
+        "<project-ref>",
+        "--read-only"
+      ]
+    }
+  }
+}
+```
+
+### Direct SQL
+
+To run arbitrary SQL against Postgres from the CLI, use `supabase db query` (requires CLI 2.79.0 or later):
+
+```bash
+supabase db query --read-only --remote=<project-ref> 'select count(*) from pg_stat_activity'
+```
+
+For older CLI versions, `psql` is the fallback. Install it with `brew install libpq`, then connect via the pooler:
+
+```bash
+psql -h aws-0-<region>.pooler.supabase.com -p 6543 -U postgres.<project-ref> -d postgres
+```
+
+## Debugging workflow
+
+A three-phase structure keeps agent investigations focused and safe:
+
+1. **Investigate** — read-only: query logs, run `inspect db`, read advisors and detection checks.
+2. **Hypothesize** — pick the highest-impact finding and state a testable hypothesis.
+3. **Validate** — confirm the hypothesis. No schema changes or writes in this phase.
+
+This keeps the agent from attempting fixes before understanding the problem.
+
+## Postgres inspection commands
+
+`supabase inspect db` reads from `pg_stat_statements` and Postgres internals in real time. No extra tooling is required beyond the CLI and an access token.
+
+```bash
+# Slow and expensive queries
+supabase inspect db outliers --remote=<project-ref>
+
+# Most-called queries
+supabase inspect db calls --remote=<project-ref>
+
+# Active lock contention
+supabase inspect db locks --remote=<project-ref>
+
+# Table and index bloat estimates
+supabase inspect db bloat --remote=<project-ref>
+```
+
+These four commands give an agent enough signal to identify query performance problems in most cases. See [Inspect the database](/docs/guides/observability/inspect) for the full command list.
+
+## Headless agent setup
+
+When running an agent without an interactive session, such as `claude -p` or a CI script, a few patterns prevent common failures:
+
+**Force CLI-only tools over MCP.** If the session has MCP servers configured, the agent may prefer MCP tools. To restrict it to CLI commands:
+
+```bash
+claude -p "..." \
+  --mcp-config '{"mcpServers":{}}' \
+  --strict-mcp-config \
+  --allowedTools "Bash(supabase logs:*)" "Bash(supabase inspect db:*)" "Bash(supabase db query:*)"
+```
+
+**Use stream-json for real-time output.** The default `text` output format buffers until the agent finishes. `stream-json` emits each event as it happens:
+
+```bash
+claude -p "..." --output-format stream-json --verbose | node stream.mjs
+```
+
+**Expand shell variables before passing them to the agent.** If a pre-tool hook rejects `$VAR` expansion, the agent cannot run commands that reference environment variables. Expand values in the wrapper script and pass literal strings in the prompt:
+
+```bash
+# In your wrapper script (bash-expanded):
+PSQL_CMD="psql -h ${POOLER_HOST} -p 6543 -U postgres.${REF} -d postgres"
+# Pass $PSQL_CMD as a literal in the prompt so the agent copies it verbatim
+```
+
+**Include tool examples in the prompt.** Give the agent the exact command forms to use rather than variable references:
+
+```
+Tools — use these exact forms:
+  supabase logs --remote=<ref> --since 24h --sql '<sql>'
+  supabase inspect db <outliers|calls|locks|bloat> --remote=<ref>
+  supabase db query --read-only --remote=<ref> '<sql>'
+```
+
+## Known gaps
+
+- **Skill content is not loaded in headless mode.** `.agents/skills/` files are an interactive Claude Code feature. For headless runs, inline the relevant skill content in the system prompt.
+- **`supabase db query` requires CLI 2.79.0 or later.** Earlier versions need `psql`.
+- **Deprecation warnings appear in stderr.** Commands like `inspect db` may emit warnings when deprecated flags or subcommand names are used. These appear alongside structured output and do not indicate a failed command. The current names are `--remote` (not `--db-url`) and `index-stats` (not `unused-indexes`).
