@@ -12,6 +12,11 @@ import { TelemetryEvent, TelemetryGroups } from 'common/telemetry-constants'
 import { buildTelemetryEventRequest } from 'common/telemetry-event'
 import { useCallback } from 'react'
 
+import {
+  getStudioSharedTelemetryProperties,
+  type TelemetrySharedPropertyOverrides,
+} from './shared-properties'
+import { useTelemetrySource } from './telemetry-source-context'
 import { organizationKeys } from '@/data/organizations/keys'
 import { getOrganizations } from '@/data/organizations/organizations-query'
 import { projectKeys } from '@/data/projects/keys'
@@ -117,6 +122,7 @@ export const useTrack = () => {
   const { data: project } = useSelectedProjectQuery()
   const { data: org } = useSelectedOrganizationQuery()
   const { pathname } = useFramework()
+  const contextSource = useTelemetrySource()
 
   const urlProjectRef = ref && !PLACEHOLDER_PROJECT_REFS.has(ref) ? ref : undefined
   const urlOrgSlug = slug && !PLACEHOLDER_ORG_SLUGS.has(slug) ? slug : undefined
@@ -129,14 +135,23 @@ export const useTrack = () => {
     projectRef: project?.ref ?? urlProjectRef,
     orgSlug: org?.slug ?? urlOrgSlug,
     pathname,
+    contextSource,
   })
 
   const track = useCallback(
     <A extends keyof EventMap>(
       action: A,
       ...args: HasProperties<A> extends true
-        ? [properties: PropertiesForAction<A>, groupOverrides?: Partial<TelemetryGroups>]
-        : [properties?: undefined, groupOverrides?: Partial<TelemetryGroups>]
+        ? [
+            properties: PropertiesForAction<A>,
+            groupOverrides?: Partial<TelemetryGroups>,
+            sharedPropertyOverrides?: TelemetrySharedPropertyOverrides,
+          ]
+        : [
+            properties?: undefined,
+            groupOverrides?: Partial<TelemetryGroups>,
+            sharedPropertyOverrides?: TelemetrySharedPropertyOverrides,
+          ]
     ) => {
       const {
         queryClient,
@@ -146,8 +161,9 @@ export const useTrack = () => {
         projectRef,
         orgSlug,
         pathname,
+        contextSource,
       } = latest.current
-      const [properties, groupOverrides] = args
+      const [properties, groupOverrides, sharedPropertyOverrides] = args
 
       const groups = {
         ...(projectRef && { project: projectRef }),
@@ -161,7 +177,15 @@ export const useTrack = () => {
         ...(groups && { groups }),
       } as EventMap[A]
 
-      const request = buildTelemetryEventRequest(API_URL, event, pathname)
+      const sharedProperties = getStudioSharedTelemetryProperties({
+        pathname,
+        action,
+        properties,
+        contextSource,
+        overrides: sharedPropertyOverrides,
+      })
+
+      const request = buildTelemetryEventRequest(API_URL, event, pathname, sharedProperties)
       if (!request) return
 
       void attachOrgGroup(request, {

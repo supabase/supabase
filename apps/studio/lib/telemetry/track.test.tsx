@@ -13,6 +13,7 @@ import { consentState } from 'common/consent-state'
 import { delay, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
+import { TelemetrySourceProvider } from './telemetry-source-context'
 import { useTrack } from './track'
 import { StudioFrameworkProvider } from '@/components/interfaces/App/StudioFrameworkProvider'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -35,6 +36,7 @@ type RecordedTelemetryRequest = {
   action: string
   pathname: string
   groups: Record<string, string>
+  custom_properties: Record<string, unknown>
 }
 
 const createProjectMock = (
@@ -358,12 +360,22 @@ describe('useTrack', () => {
           pathname: '/project/[ref]',
           page_url: 'http://localhost:3000/project/proj-a',
           groups: { project: 'proj-a', organization: 'org-a' },
+          custom_properties: expect.objectContaining({
+            feature_area: 'other',
+            resource_type: 'project',
+            source: 'other',
+          }),
         }),
         expect.objectContaining({
           action: 'help_button_clicked',
           pathname: '/project/[ref]',
           page_url: 'http://localhost:3000/project/proj-b',
           groups: { project: 'proj-b', organization: 'org-b' },
+          custom_properties: expect.objectContaining({
+            feature_area: 'other',
+            resource_type: 'project',
+            source: 'other',
+          }),
         }),
       ])
     )
@@ -788,5 +800,153 @@ describe('useTrack', () => {
     await waitFor(() => expect(telemetryRequests).toHaveLength(1))
     expect(telemetryRequests[0].groups).toEqual({ project: 'proj-logged-out' })
     expect(orgFetchCount).toBe(0)
+  })
+
+  it('attaches shared properties across routes, preserves event-specific source on M0 events, and applies context and overrides', async () => {
+    function SharedPropertiesProbe() {
+      const track = useTrack()
+      return (
+        <>
+          <button
+            tabIndex={0}
+            onClick={() =>
+              track('api_key_created', { keyType: 'publishable', source: 'create_dialog' })
+            }
+          >
+            API Key Created
+          </button>
+          <button
+            tabIndex={0}
+            onClick={() =>
+              track('project_lifecycle_action_submitted', {
+                action: 'pause',
+                source: 'settings_general',
+              })
+            }
+          >
+            Lifecycle Submitted
+          </button>
+          <button
+            tabIndex={0}
+            onClick={() =>
+              track('home_project_credential_copied', { credentialType: 'publishable_key' })
+            }
+          >
+            Credential Copied
+          </button>
+          <button
+            tabIndex={0}
+            onClick={() =>
+              track('help_button_clicked', undefined, undefined, {
+                resource_type: 'bucket',
+                source: 'link',
+              })
+            }
+          >
+            With Overrides
+          </button>
+        </>
+      )
+    }
+
+    function SidebarProbe() {
+      const track = useTrack()
+      return (
+        <button tabIndex={0} onClick={() => track('help_button_clicked')}>
+          Sidebar Action
+        </button>
+      )
+    }
+
+    const { unmount } = await renderRoute(
+      createRoute({
+        getParentRoute: () => createRootRoute(),
+        path: 'api-keys',
+        component: () => (
+          <>
+            <SharedPropertiesProbe />
+            <TelemetrySourceProvider source="sidebar">
+              <SidebarProbe />
+            </TelemetrySourceProvider>
+          </>
+        ),
+      }),
+      {
+        routeId: '/project/$ref/settings/api-keys',
+        url: '/project/proj-1/settings/api-keys',
+      }
+    )
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'API Key Created' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Lifecycle Submitted' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Sidebar Action' }))
+      fireEvent.click(screen.getByRole('button', { name: 'With Overrides' }))
+    })
+
+    await waitFor(() => expect(telemetryRequests).toHaveLength(4))
+    expect(telemetryRequests).toMatchObject([
+      {
+        action: 'api_key_created',
+        custom_properties: {
+          feature_area: 'Settings',
+          resource_type: 'key',
+          keyType: 'publishable',
+          source: 'create_dialog',
+        },
+      },
+      {
+        action: 'project_lifecycle_action_submitted',
+        custom_properties: {
+          feature_area: 'Settings',
+          resource_type: 'project',
+          action: 'pause',
+          source: 'settings_general',
+        },
+      },
+      {
+        action: 'help_button_clicked',
+        custom_properties: {
+          feature_area: 'Settings',
+          resource_type: 'key',
+          source: 'sidebar',
+        },
+      },
+      {
+        action: 'help_button_clicked',
+        custom_properties: {
+          feature_area: 'Settings',
+          resource_type: 'bucket',
+          source: 'link',
+        },
+      },
+    ])
+
+    unmount()
+    telemetryRequests.length = 0
+
+    await renderRoute(
+      createRoute({
+        getParentRoute: () => createRootRoute(),
+        path: '/',
+        component: SharedPropertiesProbe,
+      }),
+      {
+        routeId: '/project/$ref/',
+        url: '/project/proj-1',
+      }
+    )
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Credential Copied' }))
+    })
+
+    await waitFor(() => expect(telemetryRequests).toHaveLength(1))
+    expect(telemetryRequests[0].custom_properties).toMatchObject({
+      feature_area: 'other',
+      resource_type: 'project',
+      source: 'other',
+      credentialType: 'publishable_key',
+    })
   })
 })
