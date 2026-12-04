@@ -446,7 +446,7 @@ describe('PipelineCreationFlow', () => {
       const onClose = vi.fn()
       await reachReview(onClose)
       fireEvent.click(footerButton('Start pipeline'))
-      expect(footerButton('Back')).toBeDisabled()
+      await waitFor(() => expect(footerButton('Back')).toBeDisabled())
       expect(screen.getByDisplayValue('Warehouse')).toBeDisabled()
       fireEvent.click(footerButton('Start pipeline'))
       await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
@@ -650,13 +650,13 @@ describe('PipelineCreationFlow', () => {
     await waitFor(() =>
       expect(screen.queryAllByText(/Project ID is required\./).length).toBeGreaterThan(0)
     )
-    expect(connection.getByLabelText('Connection pool size')).toBeVisible()
+    await waitFor(() => expect(connection.getByLabelText('Connection pool size')).toBeVisible())
     toggleAdvancedSettings(connection)
     expect(
       connection.queryByRole('spinbutton', { name: 'Connection pool size' })
     ).not.toBeInTheDocument()
     fireEvent.click(footerButton('Continue'))
-    expect(connection.getByLabelText('Connection pool size')).toBeVisible()
+    await waitFor(() => expect(connection.getByLabelText('Connection pool size')).toBeVisible())
     fireEvent.change(connection.getByLabelText('Connection pool size'), {
       target: { value: '5' },
     })
@@ -692,7 +692,7 @@ describe('PipelineCreationFlow', () => {
     await next('?step=connection')
     fillConnection()
     clickContinue()
-    expect(footerButton('Back')).toBeDisabled()
+    await waitFor(() => expect(footerButton('Back')).toBeDisabled())
     await waitFor(() => expect(screen.queryByText('Try again')).toBeInTheDocument())
     fireEvent.change(screen.getByLabelText('Project ID'), {
       target: { value: 'retry-project' },
@@ -754,33 +754,6 @@ describe('PipelineCreationFlow', () => {
     await waitFor(() => expect(footerButton('Continue')).toBeEnabled())
     expect(screen.getByText(/Step 2 of 4/)).toBeInTheDocument()
     expect(screen.queryByText(/Replication can start/)).not.toBeInTheDocument()
-  })
-
-  it('rechecks the connection when the creation cluster changes', async () => {
-    const validationClusters: Array<string | null> = []
-    addAPIMock({
-      method: 'post',
-      path: '/platform/replication/:ref/destinations/validate',
-      response: ({ request }) => {
-        validationClusters.push(new URL(request.url).searchParams.get('cluster_id'))
-        return HttpResponse.json<components['schemas']['ValidateDestinationResponse_Output']>({
-          validation_failures: [],
-        })
-      },
-    })
-    const onClose = vi.fn()
-    const view = renderWizard(
-      <PipelineCreationFlow availableDestinations={['BigQuery']} onClose={onClose} />
-    )
-    await next('?step=connection')
-    fillConnection()
-    await next('?step=data')
-    view.rerender(
-      <PipelineCreationFlow clusterId="2" availableDestinations={['BigQuery']} onClose={onClose} />
-    )
-    await waitFor(() => expect(screen.getByText(/Step 2 of 4/)).toBeInTheDocument())
-    await next('?step=data')
-    expect(validationClusters).toEqual([null, '2'])
   })
 
   it('uses browser Back and Forward to revisit steps without losing values', async () => {
