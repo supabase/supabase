@@ -60,6 +60,15 @@ select
     when f.provolatile = 'v' then 'VOLATILE'
   end as behavior,
   f.prosecdef as security_definer,
+  f.proisstrict as is_strict,
+  case
+    when f.proparallel = 's' then 'SAFE'
+    when f.proparallel = 'r' then 'RESTRICTED'
+    else 'UNSAFE'
+  end as parallel,
+  f.procost as cost,
+  f.proleakproof as is_leakproof,
+  f.prorows as estimated_rows,
   f_config.config_params as config_params
 from
   functions f
