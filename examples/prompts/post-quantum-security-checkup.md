@@ -34,11 +34,11 @@ Good: keys fetched from the project's JWKS URL and chosen by `kid`, with an expl
 
 Flag: verification with the shared JWT secret; a public key copied into code or an env var, which breaks on rotation; no explicit list of allowed algorithms.
 
-## 4. Legacy API keys
+## 4. API keys
 
-Look for long strings starting with `eyJ` in code and env files. Decode only the middle (payload) part and read the `role` claim. Never print the key.
+Look for API keys in code and env files: legacy keys are long strings starting with `eyJ`, and secret keys start with `sb_secret_`. For a legacy key, decode only the middle (payload) part and read the `role` claim. Never print a key.
 
-- `role: service_role` anywhere a browser or mobile app can reach it: **critical**, report it first, whatever else you find.
+- A `service_role` key or an `sb_secret_` key anywhere a browser or mobile app can reach it: **critical**, report it first, whatever else you find.
 - `anon` or `service_role` keys in general: recommend moving to publishable and secret keys: https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys
 
 ## 5. Postgres SSL
