@@ -1,6 +1,6 @@
 ---
-title: 'Vector Bucket Limits'
-subtitle: 'Understanding capacity, limits, and billing for vector buckets.'
+title: 'Vector bucket limits'
+description: 'Look up the default limits for Supabase vector buckets during the alpha, including buckets, indexes, dimensions, batch size, and query limits by bucket type.'
 ---
 
 <Admonition type="caution" title="This feature is in alpha">
@@ -9,9 +9,15 @@ Expect rapid changes, limited features, and possible breaking updates. [Share fe
 
 </Admonition>
 
-Vector buckets have default limits during the alpha phase. These limits are designed to ensure fair resource allocation and can be adjusted on a case-by-case basis for production workloads.
+Look up the capacity and query limits for vector buckets during the alpha. Supabase can adjust them on a case-by-case basis for production workloads. Check this page when you do any of the following:
+
+- Plan how many buckets and indexes to create
+- Set `topK` or page through results with `nextToken` in a `queryVectors` call
+- Compare hosted and local vector buckets
 
 ## Storage limits
+
+The following table lists the capacity limits for vector buckets.
 
 | Limit                   | Value        | Notes                                                 |
 | ----------------------- | ------------ | ----------------------------------------------------- |
@@ -22,7 +28,7 @@ Vector buckets have default limits during the alpha phase. These limits are desi
 
 ## Query limits
 
-The `queryVectors` limits differ between hosted and local vector buckets.
+The following table lists the `queryVectors` limits, which differ between hosted and local vector buckets.
 
 | Limit                            | Hosted vector buckets | Local vector buckets |
 | -------------------------------- | --------------------- | -------------------- |
@@ -30,4 +36,15 @@ The `queryVectors` limits differ between hosted and local vector buckets.
 | **Maximum results per response** | 100                   | 100                  |
 | **`nextToken` query pagination** | Supported             | Not supported        |
 
-Hosted vector buckets use Amazon S3 Vectors. When a response includes a `nextToken`, send the same query again with that token to retrieve the next page. Local vector buckets use [pgvector](/docs/guides/database/extensions/pgvector) and return the requested results in one response.
+The bucket types differ in the following ways:
+
+- **Hosted vector buckets** use Amazon S3 Vectors. When a response includes a `nextToken`, send the same query again with that token to retrieve the next page.
+- **Local vector buckets** use [pgvector](/docs/guides/database/extensions/pgvector) and return the requested results in one response.
+
+## Related resources
+
+To work with vector buckets within these limits, see the following pages:
+
+- [Creating vector buckets](/docs/guides/storage/vector/creating-vector-buckets): create a bucket and its indexes in the Dashboard or with the SDK.
+- [Querying vectors](/docs/guides/storage/vector/querying-vectors): run similarity searches and retrieve more than 100 results.
+- [Vector bucket local development](/docs/guides/storage/vector/local-development): set up local vector buckets with the Supabase CLI.
