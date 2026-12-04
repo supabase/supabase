@@ -162,6 +162,9 @@ const AddonActionButton = ({
         params={{ ref: projectRef ?? '' }}
         hash={action.hash}
         onClick={trackConfigureClick}
+        onAuxClick={(event) => {
+          if (event.button === 1) trackConfigureClick()
+        }}
       >
         Configure
       </Link>
