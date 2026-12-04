@@ -1,7 +1,15 @@
 import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { ChevronDownIcon } from 'lucide-react'
-import { cn, Collapsible, CollapsibleContent, CollapsibleTrigger } from 'ui'
+import { toast } from 'sonner'
+import {
+  Button,
+  cn,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  copyToClipboard,
+} from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
@@ -11,8 +19,15 @@ import {
   useJitDbAccessStatusQuery,
 } from '@/data/jit-db-access/jit-db-access-status-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 const ACCESS_TITLE = 'You can connect to this database using access tokens'
+
+const onCopyURI = ({ role, host }: { role: string; host: string }) => {
+  copyToClipboard(`postgres://${role}:[ACCOUNT_ACCESS_TOKEN]@${host}:5432/postgres`, () => {
+    toast.success('Copied Postgres URI!')
+  })
+}
 
 export const JitDbAccessInfo = () => {
   const { ref: projectRef } = useParams()
@@ -50,19 +65,18 @@ const isRoleExpired = (role: JitRole) =>
 
 const SingleRoleAccess = ({ role }: { role: JitRole }) => {
   const isExpired = isRoleExpired(role)
+  const { data: project } = useSelectedProjectQuery()
 
   const { can: canManageJitDbAccess } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.DATABASE_JIT_WRITE
   )
 
-  if (isExpired) {
-    if (!canManageJitDbAccess) return <ExpiredAccess />
-    else return null
-  }
+  if (isExpired) return <ExpiredAccess />
 
   return (
     <Admonition
       type="default"
+      layout="responsive"
       showIcon={false}
       className={cn('rounded-none', canManageJitDbAccess ? 'border-x-0 border-t-0' : 'border-none')}
       title={ACCESS_TITLE}
@@ -82,11 +96,20 @@ const SingleRoleAccess = ({ role }: { role: JitRole }) => {
           )}
         </div>
       }
+      actions={
+        <Button
+          variant="default"
+          onClick={() => onCopyURI({ role: role.role, host: project?.db_host ?? '' })}
+        >
+          Copy URI
+        </Button>
+      }
     />
   )
 }
 
 const MultiRoleAccess = ({ roles }: { roles: JitDbAccessStatusData['user_roles'] }) => {
+  const { data: project } = useSelectedProjectQuery()
   // A role without `expires_at` never expires, so it keeps access alive
   const isExpired = roles.length > 0 && roles.every(isRoleExpired)
 
@@ -100,10 +123,7 @@ const MultiRoleAccess = ({ roles }: { roles: JitDbAccessStatusData['user_roles']
     FGA_PERMISSIONS.PROJECT.DATABASE_JIT_WRITE
   )
 
-  if (isExpired) {
-    if (!canManageJitDbAccess) return <ExpiredAccess />
-    else return null
-  }
+  if (isExpired) return <ExpiredAccess />
 
   return (
     <Collapsible className={canManageJitDbAccess ? 'border-b' : ''}>
@@ -128,10 +148,13 @@ const MultiRoleAccess = ({ roles }: { roles: JitDbAccessStatusData['user_roles']
         </span>
         <ChevronDownIcon className="transition-transform" size={14} />
       </CollapsibleTrigger>
-      <CollapsibleContent className="data-closed:animate-collapsible-up-clipped data-open:animate-collapsible-down-clipped motion-reduce:animate-none">
+      <CollapsibleContent className="data-closed:animate-collapsible-up-clipped data-open:animate-collapsible-down-clipped motion-reduce:animate-none pb-2">
         {roles.map((role) => {
           return (
-            <div key={role.role} className="py-2 px-4 first:pt-0 text-foreground-light">
+            <div
+              key={role.role}
+              className="flex items-center justify-between py-2 px-4 first:pt-0 text-foreground-light"
+            >
               <p className="text-sm flex items-center gap-x-2">
                 <code>{role.role}</code>
                 <span>·</span>
@@ -142,6 +165,12 @@ const MultiRoleAccess = ({ roles }: { roles: JitDbAccessStatusData['user_roles']
                   </span>
                 )}
               </p>
+              <Button
+                variant="default"
+                onClick={() => onCopyURI({ role: role.role, host: project?.db_host ?? '' })}
+              >
+                Copy URI
+              </Button>
             </div>
           )
         })}
@@ -160,7 +189,11 @@ const ExpiredAccess = () => {
       type="default"
       className={cn('rounded-none', canManageJitDbAccess ? 'border-x-0 border-t-0' : 'border-none')}
       title="Your database token access has expired"
-      description="Contact your project’s owner or administrator to renew your access."
+      description={
+        canManageJitDbAccess
+          ? 'Edit your access rule to renew your access.'
+          : 'Contact your project’s owner or administrator to renew your access.'
+      }
     />
   )
 }
