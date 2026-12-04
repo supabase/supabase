@@ -1998,7 +1998,7 @@ Object versioning is in public alpha. Behavior may change, and it isn't recommen
     slug: 'object-versioning',
     status: {
       stage: PRODUCT_STAGES.PUBLIC_ALPHA,
-      availableOnSelfHosted: false,
+      availableOnSelfHosted: true,
     },
   },
   // Functions
