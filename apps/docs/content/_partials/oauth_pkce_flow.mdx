@@ -104,7 +104,7 @@ Create a new file at `app/auth/callback/route.ts` and populate with the followin
 import { NextResponse } from 'next/server'
 
 // The client you created from the Server-Side Auth instructions
-import { createClient } from '@/utils/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
