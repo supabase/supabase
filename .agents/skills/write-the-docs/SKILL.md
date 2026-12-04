@@ -57,6 +57,19 @@ Before drafting, pick the page's template and confirm it with the requester.
 
 For `/kb`, this gate applies to guides (`apps/kb/src/content/guides/`). Skip it for FAQs (`apps/kb/src/content/faqs/`): an FAQ answers its question in the first sentence of the body, as `apps/kb/AGENTS.md` defines.
 
+## Phase 1.7 — Tutorial check
+
+A page that sets out to teach is a tutorial, even when the request is for an explainer or a how-to guide. When Phase 1.6 picked one of those, look for these signs before drafting:
+
+- It builds something to explain a concept, not to finish the reader's task.
+- It uses sample data, such as a `todos` table, instead of placeholders.
+- Most steps stop to explain why.
+- The result needs two or more features working together.
+- It's for readers new to the product or concept.
+- The opening promises the reader will learn or understand something.
+
+When two or more are true, name them and ask the requester whether to write a [tutorial](../../../apps/docs/style-guide/templates/tutorial.md) instead of the page, or alongside it. On a yes, go back to Phase 1.6 with the tutorial template. If the requester is unavailable, draft what they asked for and note the proposal in the handoff.
+
 ## Phase 2 — Draft
 
 - For `apps/docs` pages, follow `apps/docs` MDX conventions (component usage, frontmatter, code sample wiring). See [`ask-the-docs`](../ask-the-docs/SKILL.md) for the pipeline details rather than re-deriving them. For `/kb` content, follow `apps/kb/AGENTS.md` instead: plain GitHub-flavored Markdown, no components, and frontmatter with `title`, `description`, and `topics`.
