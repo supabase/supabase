@@ -10,7 +10,6 @@ import { pluralize } from '@/lib/helpers'
 interface ViewPartitionsProps {
   /** Id of the partitioned table */
   id: number
-  name: string
   onViewPartitions: (id: number) => void
 }
 
@@ -27,7 +26,7 @@ const usePartitionCount = (id: number) => {
   )
 }
 
-export const ViewPartitionsButton = ({ id, name, onViewPartitions }: ViewPartitionsProps) => {
+export const ViewPartitionsButton = ({ id, onViewPartitions }: ViewPartitionsProps) => {
   const { data: count, isPending } = usePartitionCount(id)
 
   // Avoid flashing the button in/out while the count loads

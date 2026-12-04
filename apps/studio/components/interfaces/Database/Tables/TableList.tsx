@@ -475,7 +475,6 @@ export const TableList = ({
                             {x.type === ENTITY_TYPE.PARTITIONED_TABLE && (
                               <ViewPartitionsButton
                                 id={x.id}
-                                name={x.name}
                                 onViewPartitions={handleViewPartitions}
                               />
                             )}
