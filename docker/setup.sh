@@ -1,6 +1,7 @@
 #!/bin/sh
 #
-# Bootstrap a self-hosted Supabase project on Linux (Debian/Ubuntu or RHEL/CentOS/Fedora).
+# Bootstrap a self-hosted Supabase project on Linux (Debian/Ubuntu,
+# RHEL/CentOS/Fedora or openSUSE/SLES).
 #
 # What it does:
 #   1. Installs prerequisites: git, openssl, jq, ca-certificates
@@ -134,10 +135,12 @@ detect_os() {
     case "$ID" in
         ubuntu|debian) OS_FAMILY="debian" ;;
         centos|rhel|fedora|rocky|almalinux|ol|amzn) OS_FAMILY="rhel" ;;
+        opensuse*|sles|sled) OS_FAMILY="suse" ;;
         *)
             case "${ID_LIKE:-}" in
                 *debian*|*ubuntu*) OS_FAMILY="debian" ;;
                 *rhel*|*fedora*|*centos*) OS_FAMILY="rhel" ;;
+                *suse*) OS_FAMILY="suse" ;;
                 *) die "Unsupported distribution: $ID" ;;
             esac
             ;;
@@ -148,6 +151,8 @@ detect_os() {
 pkg_update() {
     if [ "$OS_FAMILY" = "debian" ]; then
         $SUDO apt-get update -qq -y
+    elif [ "$OS_FAMILY" = "suse" ]; then
+        $SUDO zypper --non-interactive refresh
     else
         $SUDO dnf makecache -q -y || true
     fi
@@ -157,6 +162,8 @@ pkg_install() {
     if [ "$OS_FAMILY" = "debian" ]; then
         export DEBIAN_FRONTEND=noninteractive
         $SUDO apt-get install -qq -y "$@"
+    elif [ "$OS_FAMILY" = "suse" ]; then
+        $SUDO zypper --non-interactive install "$@"
     else
         $SUDO dnf install -q -y "$@"
     fi
@@ -168,6 +175,8 @@ install_base_packages() {
     if [ "$OS_FAMILY" = "debian" ]; then
         pkg_install git openssl jq ca-certificates \
             apt-transport-https gnupg lsb-release
+    elif [ "$OS_FAMILY" = "suse" ]; then
+        pkg_install git openssl jq ca-certificates
     else
         pkg_install git openssl jq ca-certificates dnf-plugins-core
     fi
@@ -194,6 +203,10 @@ install_docker() {
             | $SUDO tee /etc/apt/sources.list.d/docker.list >/dev/null
         $SUDO apt-get update -y
         pkg_install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+    elif [ "$OS_FAMILY" = "suse" ]; then
+        # openSUSE and SLES ship Docker Engine and the Compose plugin in their
+        # own repositories, so no vendor repository is needed.
+        pkg_install docker docker-compose
     else
         # Amazon Linux
         if [ "$OS_ID" = "amzn" ]; then
