@@ -111,6 +111,10 @@ h6:not(.font-mono),
   margin: 1.25rem 0;
 }
 
+html[data-hero-search-open] [role='dialog'] {
+  animation: none;
+}
+
 @media (width < 64rem) {
   html:has([data-toc-menu]) {
     scroll-padding-top: calc(var(--header-height) + 2.5rem);
