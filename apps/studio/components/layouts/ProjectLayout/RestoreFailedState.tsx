@@ -1,5 +1,5 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { useParams } from 'common'
+import { useFlag, useParams } from 'common'
 import { DownloadIcon, MoreVerticalIcon, TrashIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -19,6 +19,7 @@ import {
 import { DeleteProjectModal } from '@/components/interfaces/Settings/General/DeleteProjectPanel/DeleteProjectModal'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { LogicalBackupCliInstructions } from '@/components/layouts/ProjectLayout/LogicalBackupCliInstructions'
+import { RetryFailedRestore } from '@/components/layouts/ProjectLayout/RetryFailedRestore'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip'
 import { InlineLink } from '@/components/ui/InlineLink'
@@ -32,6 +33,8 @@ export const RestoreFailedState = () => {
   const { data: project } = useSelectedProjectQuery()
   const [visible, setVisible] = useState(false)
   const [showCliBackup, setShowCliBackup] = useState(false)
+
+  const isRetryRecoveryEnabled = useFlag('enableDashboardRestoreFailedRecovery')
 
   const { can: canDeleteProject } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.ADMIN_WRITE)
 
@@ -87,6 +90,8 @@ export const RestoreFailedState = () => {
                 </p>
               </div>
             </div>
+
+            {isRetryRecoveryEnabled && <RetryFailedRestore />}
 
             <div className="border-t border-overlay flex items-center justify-end py-4 px-8 gap-x-2">
               <Button asChild>
