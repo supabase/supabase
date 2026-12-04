@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { ChevronDownIcon } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
 import { Badge, Button, Card, CardHeader, CardTitle, Input } from 'ui'
@@ -8,6 +8,7 @@ import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import { ButtonTooltip } from './ButtonTooltip'
 import { useFreeProjectLimitCheckQuery } from '@/data/organizations/free-project-limit-check-query'
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
+import { searchParamsToRecord } from '@/lib/router-search-params'
 import type { Organization } from '@/types'
 
 export interface ProjectClaimChooseOrgProps {
@@ -177,7 +178,9 @@ export function OrganizationSelector({
             <CardTitle>Need a new organization?</CardTitle>
           </CardHeader>
           <Button size="small" className="" asChild>
-            <Link href={`/new?${searchParams.toString()}`}>New Organization</Link>
+            <Link to="/new" search={searchParamsToRecord(searchParams)}>
+              New Organization
+            </Link>
           </Button>
         </Card>
       )}
