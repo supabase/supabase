@@ -1793,7 +1793,7 @@ export interface DocsProjectConfigVariablesCopyButtonClickedEvent {
 }
 
 /**
- * User clicked the framework quickstart card on the homepage, leading to the specific framework documentation.
+ * User clicked the docs link for the selected framework in the homepage frameworks section, leading to that framework's quickstart.
  *
  * @group Events
  * @source www
@@ -1803,7 +1803,7 @@ export interface HomepageFrameworkQuickstartClickedEvent {
   action: 'homepage_framework_quickstart_clicked'
   properties: {
     /**
-     * The name of the framework quickstart card clicked.
+     * The name of the selected framework.
      */
     frameworkName: string
   }
@@ -1903,7 +1903,7 @@ export interface HomepageDiscordButtonClickedEvent {
 }
 
 /**
- * User clicked a customer story card in the homepage.
+ * User clicked the "Read the story" link on a customer story card in the homepage.
  *
  * @group Events
  * @source www
@@ -1913,10 +1913,6 @@ export interface HomepageCustomerStoryCardClickedEvent {
   action: 'homepage_customer_story_card_clicked'
   properties: {
     customer?: string
-    /**
-     * The size of the card clicked.
-     */
-    cardType: 'expanded' | 'narrow'
   }
 }
 
@@ -1971,7 +1967,7 @@ export interface StartProjectButtonClickedEvent {
 }
 
 /**
- * User clicked the "See Documentation" button usually next to the "Start Project" button in various locations described in properties.
+ * User clicked the "Documentation" button next to the "Start your project" button in a product page hero.
  *
  * @group Events
  * @source www
@@ -1980,7 +1976,7 @@ export interface SeeDocumentationButtonClickedEvent {
   action: 'see_documentation_button_clicked'
   properties: {
     /**
-     * The source of the button click, e.g. homepage hero, product page header - product name.
+     * Where the button sits, e.g. Product Page Hero - Database. Same value as the start_project_button_clicked button beside it.
      */
     buttonLocation: string
   }

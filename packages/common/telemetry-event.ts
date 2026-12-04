@@ -19,6 +19,8 @@ const KEEPALIVE_ACTIONS = new Set<TelemetryEvent['action']>([
   'agent_setup_clicked',
   'view_as_markdown_clicked',
   'docs_layout_updated',
+  'homepage_framework_quickstart_clicked',
+  'see_documentation_button_clicked',
 ])
 
 let featureFlagProperties: Record<string, unknown> = {}
