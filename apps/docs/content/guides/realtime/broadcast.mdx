@@ -1327,10 +1327,10 @@ Replay returns only messages that Realtime still stores and whose `ttl` hasn't p
         }
       }
     }
-    const channel = supabase.channel('main:room', { config })
+    const channel = supabase.channel('room:1', { config })
 
     // Broadcast callback receives meta field
-    channel.on('broadcast', { event: 'position' }, (payload) => {
+    channel.on('broadcast', { event: 'message' }, (payload) => {
       if (payload?.meta?.replayed) {
         console.log('Replayed message: ', payload)
       } else {
@@ -1354,7 +1354,7 @@ Replay returns only messages that Realtime still stores and whose `ttl` hasn't p
     ```dart
     // Configure broadcast with replay
     final channel = supabase.channel(
-      'my-channel',
+      'room:1',
       RealtimeChannelConfig(
         self: true,
         ack: true,
@@ -1368,7 +1368,7 @@ Replay returns only messages that Realtime still stores and whose `ttl` hasn't p
 
     // Broadcast callback receives meta field
     channel.onBroadcast(
-      event: 'position',
+      event: 'message',
       callback: (payload) {
         final meta = payload['meta'] as Map<String, dynamic>?;
         if (meta?['replayed'] == true) {
@@ -1391,7 +1391,7 @@ Replay returns only messages that Realtime still stores and whose `ttl` hasn't p
     </Admonition>
     ```swift
     // Configure broadcast with replay
-    let channel = supabase.realtimeV2.channel("my-channel") {
+    let channel = supabase.realtimeV2.channel("room:1") {
       $0.isPrivate = true
       $0.broadcast.acknowledgeBroadcasts = true
       $0.broadcast.receiveOwnBroadcasts = true
@@ -1404,7 +1404,7 @@ Replay returns only messages that Realtime still stores and whose `ttl` hasn't p
     var subscriptions = Set<RealtimeSubscription>()
 
     // Broadcast callback receives meta field
-    channel.onBroadcast(event: "position") { message in
+    channel.onBroadcast(event: "message") { message in
       if let meta = message["payload"]?.objectValue?["meta"]?.objectValue,
          let replayed = meta["replayed"]?.boolValue,
          replayed {
@@ -1441,7 +1441,7 @@ Replay returns only messages that Realtime still stores and whose `ttl` hasn't p
     </Admonition>
     ```python
     # Configure broadcast with replay
-    channel = client.channel('my-channel', {
+    channel = client.channel('room:1', {
         'config': {
             "private": True,
             'broadcast': {
@@ -1460,7 +1460,7 @@ Replay returns only messages that Realtime still stores and whose `ttl` hasn't p
         if payload.get('meta', {}).get('replayed'):
             print(f"Replayed message: {payload['meta']['id']}")
 
-    await channel.on_broadcast('position', on_broadcast)
+    await channel.on_broadcast('message', on_broadcast)
     await channel.subscribe()
     ```
 
