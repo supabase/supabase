@@ -52,7 +52,11 @@ import { StepHike } from './markdown-schema/StepHike'
 import { TabPanel } from './markdown-schema/TabPanel'
 import { TerraformProviderSchema } from './markdown-schema/TerraformProviderSchema'
 import { WrapperDashboardIntegration } from './markdown-schema/WrapperDashboardIntegration'
-import { collectMarkdownSources, type FrontmatterFormat } from './markdown-sources'
+import {
+  collectMarkdownSources,
+  type FrontmatterFormat,
+  type MarkdownSource,
+} from './markdown-sources'
 
 const PARTIALS_DIR = path.join(process.cwd(), 'content', '_partials')
 // The set of guide slugs that have a generated markdown (.md) variant. middleware.ts
@@ -255,13 +259,17 @@ async function transformBody(
   return SLUGS_WITHOUT_AGENT_NOTE.has(slug) ? output : `${AGENT_NOTE}\n\n${output}`
 }
 
-async function parseSingleSource(
-  sourceFile: string,
-  slug: string,
-  frontmatter: FrontmatterFormat
-): Promise<string> {
+async function parseSingleSource({
+  sourceFile,
+  slug,
+  frontmatter,
+  kind,
+}: MarkdownSource): Promise<string> {
   const raw = await fs.readFile(sourceFile, 'utf8')
   const { content, data } = parseFrontmatter(raw, frontmatter)
+  // Raw sources are served as the bare body, with no agent note: an AI prompt's
+  // .md is fetched by agents as instructions to follow, so it must hold only the prompt.
+  if (kind === 'raw') return `${content.trim()}\n`
   return transformBody(content, data, slug)
 }
 
@@ -298,10 +306,11 @@ async function generate() {
   const sources = await collectMarkdownSources()
 
   await Promise.all(
-    sources.map(async ({ sourceFile, slug, outPath, frontmatter }) => {
+    sources.map(async (source) => {
+      const { sourceFile, outPath } = source
       let output: string
       try {
-        output = await parseSingleSource(sourceFile, slug, frontmatter)
+        output = await parseSingleSource(source)
       } catch (err) {
         throw new Error(
           `Failed to process ${sourceFile}: ${err instanceof Error ? err.message : err}`,
