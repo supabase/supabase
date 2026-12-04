@@ -15,20 +15,36 @@ interface ViewPartitionsProps {
 }
 
 // Shares its cache entry with the Table Editor's partition count, and with each other
+// Keeps the query state so callers can tell "no partitions" apart from pending or failed counts
 const usePartitionCount = (id: number) => {
   const { data: project } = useSelectedProjectQuery()
-  const { data } = useQuery(
+  return useQuery(
     partitionCountQueryOptions({
       projectRef: project?.ref,
       connectionString: project?.connectionString,
       id,
     })
   )
-  return data ?? 0
 }
 
 export const ViewPartitionsButton = ({ id, name, onViewPartitions }: ViewPartitionsProps) => {
-  const count = usePartitionCount(id)
+  const { data: count, isPending } = usePartitionCount(id)
+
+  // Avoid flashing the button in/out while the count loads
+  if (isPending) return null
+  // A failed count shouldn't block navigation, so fall back to a button without the number
+  if (count === undefined) {
+    return (
+      <ButtonTooltip
+        variant="text"
+        className="h-6 w-6 shrink-0 px-0 text-foreground-lighter"
+        aria-label={`View partitions of ${name}`}
+        icon={<LayersIcon />}
+        tooltip={{ content: { side: 'bottom', text: 'View partitions' } }}
+        onClick={() => onViewPartitions(id)}
+      />
+    )
+  }
   if (count === 0) return null
 
   const label = `View ${count} ${pluralize(count, 'partition')}`
@@ -51,8 +67,9 @@ export const ViewPartitionsMenuItem = ({
   id,
   onViewPartitions,
 }: Omit<ViewPartitionsProps, 'name'>) => {
-  const count = usePartitionCount(id)
-  if (count === 0) return null
+  const { data: count, isPending } = usePartitionCount(id)
+  // Hide while loading or when there are none; a failed count keeps navigation available
+  if (isPending || count === 0) return null
 
   return (
     <DropdownMenuItem className="flex items-center space-x-2" onClick={() => onViewPartitions(id)}>
