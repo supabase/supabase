@@ -35,9 +35,9 @@ The following are example use cases for private buckets:
 
 ## Public buckets
 
-When a bucket is set to **Public**, it bypasses access controls for both retrieving and serving files within the bucket. Anyone with the asset URL can access the file.
+When a bucket is set to **Public**, anyone with a file's public URL can download it. Storage skips access controls when it serves a file from a public bucket.
 
-[Access control is still enforced](/kb/troubleshooting/why-cant-i-uploadlistetc-my-public-bucket-Z6CmGt) for other types of operations including uploading, deleting, moving, and copying.
+[Access control is still enforced](#control-access-to-a-public-bucket) for other operations, including uploading, listing, deleting, moving, and copying.
 
 The following are example use cases for public buckets:
 
@@ -47,8 +47,14 @@ The following are example use cases for public buckets:
 
 Public buckets get a better cache hit rate than private buckets, because they're [cached differently](/docs/guides/storage/cdn/fundamentals#public-vs-private-buckets).
 
+### Control access to a public bucket
+
+A public bucket needs no policy for downloads by URL, so don't add a `SELECT` policy to make files readable. A `SELECT` policy that matches the whole bucket, such as `using (bucket_id = 'avatars')`, lets clients list every object in it.
+
+Listing, overwrites, moves, copies, and deletes each need a `SELECT` policy. Scope it to the user's own objects with an `owner_id` or folder check. For the permissions each operation needs, see [Access policies](/docs/guides/storage/security/access-control#access-policies). The [Security Advisor](/docs/guides/observability/advisors?lint=0025_public_bucket_allows_listing) flags a public bucket that allows listing.
+
 ## Related resources
 
 - [Creating buckets](/docs/guides/storage/buckets/creating-buckets): create a bucket and set upload restrictions.
-- [Storage access control](/docs/guides/storage/security/access-control): write the RLS policies that private buckets use.
+- [Storage access control](/docs/guides/storage/security/access-control): write the RLS policies that control file operations in your buckets.
 - [Storage CDN](/docs/guides/storage/cdn/fundamentals): how public and private buckets are cached.

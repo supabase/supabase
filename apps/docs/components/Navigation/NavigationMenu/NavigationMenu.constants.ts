@@ -2112,7 +2112,7 @@ export const storage: NavMenuConstant = {
         { name: 'Quickstart', url: '/guides/storage/quickstart' },
         { name: 'Fundamentals', url: '/guides/storage/buckets/fundamentals' },
         {
-          name: 'Creating Buckets',
+          name: 'Creating buckets',
           url: '/guides/storage/buckets/creating-buckets' as `/${string}`,
         },
         {
