@@ -88,7 +88,7 @@ export interface SignInSubmittedEvent {
 }
 
 /**
- * User copied the database connection string.
+ * User copied a connection string, code snippet or setup command from the Connect UI.
  *
  * @group Events
  * @source studio
@@ -97,7 +97,7 @@ export interface ConnectionStringCopiedEvent {
   action: 'connection_string_copied'
   properties: {
     /**
-     * Method selected by user, e.g. URI, PSQL, SQLAlchemy, MCP URL, Framework snippet, Command Line, JSON, etc.
+     * Method selected by user, e.g. URI, PSQL, SQLAlchemy, MCP URL, Framework snippet, Command Line, Install command, JSON, etc.
      * Required for Connection String, App Frameworks, and Mobile Frameworks tabs
      */
     connectionType?: string
@@ -3538,18 +3538,6 @@ export interface HomeNotebookActionClickedEvent {
 }
 
 /**
- * Connect section was shown to the user on the project homepage.
- *
- * @group Events
- * @source studio
- * @page /project/{ref}
- */
-export interface HomeConnectSectionExposedEvent {
-  action: 'home_connect_section_exposed'
-  groups: TelemetryGroups
-}
-
-/**
  * User clicked a connect action tile in the Connect section on the project homepage.
  *
  * @group Events
@@ -4485,6 +4473,7 @@ export type AiAssistantSource =
   | 'advisor_signal_detail'
   | 'database_connections'
   | 'edge_function_errors'
+  | 'connect_sheet'
 
 /**
  * User copied an AI prompt to clipboard instead of using the built-in assistant.
@@ -4702,25 +4691,6 @@ export interface InlineErrorTroubleshooterActionClickedEvent {
 }
 
 /**
- * User successfully completed installing an integration via the integrations marketplace in the dashboard.
- * Note: This excludes Wrappers and Postgres Extensions. Previously: integration_installed
- *
- * @group Events
- * @source studio
- * @page /dashboard/project/{ref}/integrations/{integration_slug}
- */
-export interface IntegrationInstallCompletedEvent {
-  action: 'integration_install_completed'
-  properties: {
-    /**
-     * The name of the integration installed
-     */
-    integrationName: string
-  }
-  groups: TelemetryGroups
-}
-
-/**
  * User submitted an integration install via the integrations marketplace. Previously: integration_install_started
  *
  * @group Events
@@ -4768,25 +4738,6 @@ export interface IntegrationInstallFailedEvent {
   properties: {
     /**
      * The name of the integration whose installation failed
-     */
-    integrationName: string
-  }
-  groups: TelemetryGroups
-}
-
-/**
- * User successfully completed uninstalling an integration via the integrations marketplace in the dashboard.
- * Note: This excludes Wrappers and Postgres Extensions. Previously: integration_uninstalled
- *
- * @group Events
- * @source studio
- * @page /dashboard/project/{ref}/integrations/{integration_slug}
- */
-export interface IntegrationUninstallCompletedEvent {
-  action: 'integration_uninstall_completed'
-  properties: {
-    /**
-     * The name of the integration installed
      */
     integrationName: string
   }
@@ -5336,39 +5287,6 @@ export interface HeaderExceedingUsageBadgeClickedEvent {
 }
 
 /**
- * User opened the organization dropdown in the page header.
- *
- * @group Events
- * @source studio
- */
-export interface HeaderOrganizationDropdownOpenedEvent {
-  action: 'header_organization_dropdown_opened'
-  groups: Partial<TelemetryGroups>
-}
-
-/**
- * User opened the project dropdown in the page header.
- *
- * @group Events
- * @source studio
- */
-export interface HeaderProjectDropdownOpenedEvent {
-  action: 'header_project_dropdown_opened'
-  groups: Partial<TelemetryGroups>
-}
-
-/**
- * User opened the branch dropdown in the page header.
- *
- * @group Events
- * @source studio
- */
-export interface HeaderBranchDropdownOpenedEvent {
-  action: 'header_branch_dropdown_opened'
-  groups: Partial<TelemetryGroups>
-}
-
-/**
  * User clicked the merge-request trigger button in the page header.
  * Fires on click; the existing branch_create_merge_request_button_clicked
  * fires only on successful merge-request creation.
@@ -5437,39 +5355,6 @@ export interface HeaderInlineEditorButtonClickedEvent {
  */
 export interface HeaderAssistantButtonClickedEvent {
   action: 'header_assistant_button_clicked'
-  groups: Partial<TelemetryGroups>
-}
-
-/**
- * User opened the user/account dropdown in the page header.
- *
- * @group Events
- * @source studio
- */
-export interface HeaderUserDropdownOpenedEvent {
-  action: 'header_user_dropdown_opened'
-  groups: Partial<TelemetryGroups>
-}
-
-/**
- * User opened the local-development settings dropdown in the page header.
- *
- * @group Events
- * @source studio
- */
-export interface HeaderLocalDropdownOpenedEvent {
-  action: 'header_local_dropdown_opened'
-  groups: Partial<TelemetryGroups>
-}
-
-/**
- * User opened the local CLI version popover in the page header.
- *
- * @group Events
- * @source studio
- */
-export interface HeaderLocalVersionPopoverOpenedEvent {
-  action: 'header_local_version_popover_opened'
   groups: Partial<TelemetryGroups>
 }
 
@@ -5986,7 +5871,6 @@ export type TelemetryEvent =
   | BranchSelectorBranchClickedEvent
   | BranchSelectorCreateClickedEvent
   | BranchSelectorManageClickedEvent
-  | HomeConnectSectionExposedEvent
   | HomeConnectActionClickedEvent
   | ConnectSheetOpenedEvent
   | HomeSectionRowsUpdatedEvent
@@ -6041,11 +5925,9 @@ export type TelemetryEvent =
   | InlineErrorTroubleshooterExposedEvent
   | InlineErrorTroubleshooterStepClickedEvent
   | InlineErrorTroubleshooterActionClickedEvent
-  | IntegrationInstallCompletedEvent
   | IntegrationInstallSubmittedEvent
   | IntegrationUninstallSubmittedEvent
   | IntegrationInstallFailedEvent
-  | IntegrationUninstallCompletedEvent
   | RlsEventTriggerBannerCreateButtonClickedEvent
   | OrgSubmenuOpenedEvent
   | OrgMenuBackClickedEvent
@@ -6074,18 +5956,12 @@ export type TelemetryEvent =
   | HeaderHomeLogoClickedEvent
   | HeaderBackToDashboardClickedEvent
   | HeaderExceedingUsageBadgeClickedEvent
-  | HeaderOrganizationDropdownOpenedEvent
-  | HeaderProjectDropdownOpenedEvent
-  | HeaderBranchDropdownOpenedEvent
   | HeaderMergeRequestButtonClickedEvent
   | HeaderConnectButtonClickedEvent
   | HeaderFeedbackDropdownOpenedEvent
   | HeaderAdvisorButtonClickedEvent
   | HeaderInlineEditorButtonClickedEvent
   | HeaderAssistantButtonClickedEvent
-  | HeaderUserDropdownOpenedEvent
-  | HeaderLocalDropdownOpenedEvent
-  | HeaderLocalVersionPopoverOpenedEvent
   | ApiKeyCopiedEvent
   | ApiKeyRevealClickedEvent
   | ApiKeyCreatedEvent

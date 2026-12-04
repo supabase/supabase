@@ -16,23 +16,23 @@ This guide uses Laravel's own database tables (via a starter kit and Eloquent), 
 
 </Admonition>
 
-## 2. Create a Laravel project
+## 2. Create a Laravel project [#create-an-app]
 
-Make sure your PHP and Composer versions are up to date, then use the [Laravel installer](https://laravel.com/framework/docs/installation#installing-php) to scaffold a new Laravel project.
+Make sure your PHP and Composer versions are up to date, then use the [Laravel installer](https://laravel.com/framework/docs/installation#installing-php) to scaffold a Laravel project.
 
 When prompted, choose to use a [starter kit](https://laravel.com/framework/docs/starter-kits), select a frontend stack such as React or Livewire, and select Laravel's built-in authentication as the authentication provider. Starter kits include the routes, controllers, and views for Laravel's [authentication features](https://laravel.com/framework/docs/authentication).
 
-See the [Laravel docs](https://laravel.com/framework/docs/installation#creating-a-laravel-project) for more details.
+For more information, see [Creating a Laravel project](https://laravel.com/framework/docs/installation#creating-a-laravel-project) in the Laravel documentation.
 
 ```bash
 laravel new example-app
 ```
 
-## 3. Set up AI tooling (optional)
+## 3. Set up AI tooling (optional) [#set-up-ai-tooling]
 
 <$Partial path="quickstart_ai_tooling.mdx" />
 
-## 4. Set up the Postgres connection details
+## 4. Set up the Postgres connection details [#set-up-the-postgres-connection-details]
 
 <$Partial path="quickstart_connection_string.mdx" />
 
@@ -44,13 +44,13 @@ DB_SSLMODE=require
 
 The generated `config/database.php` reads `sslmode` from `DB_SSLMODE`, which defaults to `prefer`.
 
-## 5. Change the default schema
+## 5. Change the default schema [#change-the-default-schema]
 
-By default Laravel uses the `public` schema. We recommend changing this as Supabase exposes the `public` schema as a [data API](/docs/guides/api).
+By default, Laravel uses the `public` schema. We recommend changing the schema, because Supabase exposes the `public` schema as a [data API](/docs/guides/api).
 
-You can change the schema of your Laravel application by modifying the `search_path` variable in `config/database.php`.
+To change the schema, set the `search_path` variable in `config/database.php`.
 
-The schema you specify in `search_path` has to exist on Supabase. You can create a new schema from the [Table Editor](/dashboard/project/_/editor).
+The schema you specify in `search_path` must exist on Supabase. You can create a schema from the [Table Editor](/dashboard/project/_/editor).
 
 ```php name=config/database.php
 'pgsql' => [
@@ -69,13 +69,13 @@ The schema you specify in `search_path` has to exist on Supabase. You can create
 ],
 ```
 
-## 6. Run the database migrations
+## 6. Run the database migrations [#run-the-database-migrations]
 
 Laravel ships with database migration files that set up the required tables for Laravel Authentication and User Management.
 
 <Admonition type="note">
 
-Laravel implements its own authentication system rather than using Supabase Auth. Your users are stored in Laravel's `users` table, not in Supabase Auth.
+Laravel implements its own authentication system, so it stores your users in its `users` table instead of Supabase Auth.
 
 </Admonition>
 
@@ -83,9 +83,9 @@ Laravel implements its own authentication system rather than using Supabase Auth
 php artisan migrate
 ```
 
-## 7. Start the app
+## 7. Start the app [#start-the-app]
 
-Run the development server. Go to http://127.0.0.1:8000 in a browser to see your application. You can also navigate to http://127.0.0.1:8000/register and http://127.0.0.1:8000/login to register and sign in users.
+Run the development server. Go to `http://127.0.0.1:8000` in a browser to see your app. You can also go to `http://127.0.0.1:8000/register` and `http://127.0.0.1:8000/login` to register and sign in users.
 
 ```bash
 php artisan serve
@@ -95,6 +95,8 @@ php artisan serve
 
 ## Next steps
 
-- Learn more about [Supabase Auth](/docs/guides/auth) if you want to replace Laravel's built-in authentication
+Build on this app with the following resources:
+
+- To replace Laravel's built-in authentication, learn about [Supabase Auth](/docs/guides/auth)
 - [Insert more data](/docs/guides/database/import-data) into your database
 - Upload and serve static files using [Storage](/docs/guides/storage)
