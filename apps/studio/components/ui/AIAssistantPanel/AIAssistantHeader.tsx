@@ -7,6 +7,7 @@ import {
   SettingsIcon,
   XIcon,
 } from 'lucide-react'
+import { parseAsBoolean, useQueryState } from 'nuqs'
 import { KeyboardEvent, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -58,7 +59,12 @@ export const AIAssistantHeader = ({
 
   const [value, setValue] = useState(snap.activeChat?.name)
   const [isEditingName, setIsEditingName] = useState(false)
-  const [isOptInModalOpen, setIsOptInModalOpen] = useState(false)
+  // Backed by `?aiOptIn=true` so that a link with `?sidebar=ai-assistant&aiOptIn=true` opens the modal
+  const [isOptInModalOpen, setOptInModalQueryParam] = useQueryState(
+    'aiOptIn',
+    parseAsBoolean.withDefault(false)
+  )
+  const setIsOptInModalOpen = (open: boolean) => setOptInModalQueryParam(open ? true : null)
 
   const maximiseLabel = isExplorerEnabled
     ? 'Open in Explorer'
