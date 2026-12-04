@@ -1,12 +1,19 @@
+import { useState, useEffect } from 'react'
+import './App.css'
+import { supabase } from './supabaseClient'
+import Auth from './Auth'
+import Account from './Account'
+
 function App() {
   const [claims, setClaims] = useState(null)
 
   useEffect(() => {
+    // Only the latest request wins, and a failed one keeps the current claims
+    let latest = 0
     const loadClaims = async () => {
-      const {
-        data: { claims },
-      } = await supabase.auth.getClaims()
-      setClaims(claims)
+      const request = ++latest
+      const { data, error } = await supabase.auth.getClaims()
+      if (request === latest && !error) setClaims(data?.claims)
     }
 
     loadClaims()
@@ -26,3 +33,5 @@ function App() {
     </div>
   )
 }
+
+export default App
