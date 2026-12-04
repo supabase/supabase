@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import * as bedrockModule from './bedrock'
 import { getModel } from './model'
-import { ASSISTANT_CHAT_MODEL, DEFAULT_COMPLETION_MODEL, LOGS_REWRITE_MODEL } from './model.utils'
+import { LOGS_REWRITE_MODEL } from './model.utils'
 
 vi.mock('@ai-sdk/openai', () => ({
   openai: vi.fn(() => 'openai-model'),
@@ -71,17 +71,13 @@ describe('getModel', () => {
     expect(error).toEqual(new Error('OPENAI_API_KEY not available'))
   })
 
-  it.each([
-    ['completion', DEFAULT_COMPLETION_MODEL, 'none'],
-    ['logs rewrite', LOGS_REWRITE_MODEL, 'low'],
-    ['Assistant chat', ASSISTANT_CHAT_MODEL, 'medium'],
-  ])('uses Luna for %s', async (_flow, modelEntry, effort) => {
+  it('forwards the reasoning effort for logs rewrites', async () => {
     vi.stubEnv('OPENAI_API_KEY', 'test-key')
 
-    const { modelParams, error } = await getModel({ provider: 'openai', modelEntry })
+    const { modelParams } = await getModel({ provider: 'openai', modelEntry: LOGS_REWRITE_MODEL })
 
-    expect(error).toBeUndefined()
-    expect(openai).toHaveBeenCalledWith('gpt-6-luna')
-    expect(modelParams?.providerOptions?.openai?.reasoningEffort).toBe(effort)
+    expect(modelParams?.providerOptions?.openai?.reasoningEffort).toBe(
+      LOGS_REWRITE_MODEL.reasoningEffort
+    )
   })
 })

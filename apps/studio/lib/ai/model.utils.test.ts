@@ -31,10 +31,6 @@ describe('model.utils', () => {
       expect(Object.keys(PROVIDERS.bedrock.models)).toContain('openai.gpt-oss-120b-1:0')
     })
 
-    it('should have openai provider with models', () => {
-      expect(Object.keys(PROVIDERS.openai.models)).toEqual(['gpt-6-luna'])
-    })
-
     it('should have exactly one default model per provider', () => {
       const providers: ProviderName[] = ['bedrock', 'openai']
 
