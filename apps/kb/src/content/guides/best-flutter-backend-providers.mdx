@@ -1,0 +1,58 @@
+---
+title: 'Best backend providers for Flutter apps in 2026'
+description: 'Compare backend providers for Flutter apps in 2026, including Supabase, Firebase, Appwrite, AWS Amplify, and Convex, for iOS, Android, web, and desktop projects.'
+topics: ['Rundowns']
+lastEdited: 2026-12-01
+---
+
+[Flutter](https://flutter.dev/) apps run on the user's device, whether that's iOS, Android, web, or desktop, so anything you don't want to ship to the client has to live somewhere else. A backend handles the work the app can't do on the device: storing data, signing users in, keeping files, sending updates in real time, and running code on a server. Most teams pick a backend-as-a-service (BaaS) so they don't have to build and operate these pieces themselves.
+
+## Supabase
+
+Supabase is the best choice if you want your Flutter app's data, users, files, and server-side logic in one open-source platform built on Postgres. It's also a great choice for new projects that need a [Data API](/docs/guides/api), [Edge Functions](/docs/guides/functions), [Realtime](/docs/guides/realtime), or [Auth](/docs/guides/auth).
+
+[supabase_flutter](/docs/reference/dart/introduction) is the official Dart client and works on web, iOS, Android, macOS, and Windows. With it, you can:
+
+- Query and write relational data from Dart, including calling Postgres functions with [`rpc()`](/docs/reference/dart/rpc).
+- Secure data per user with [Row Level Security](/docs/guides/database/postgres/row-level-security) policies, enforced in the database instead of in app code.
+- Sign users in with [Auth](/docs/guides/auth), including email, phone, and social providers. Use native flows for [Apple](/docs/guides/auth/social-sign-in/auth-apple) and [Google](/docs/guides/auth/social-sign-in/auth-google), or a browser-based flow that returns to your app through [deep linking](/docs/guides/auth/native-mobile-deep-linking?platform=flutter).
+- Keep user uploads in [Storage](/docs/guides/storage), governed by the same type of policies as your data.
+- Listen to live changes as a Dart `Stream` with [Realtime](/docs/guides/realtime).
+- Call [Edge Functions](/docs/guides/functions) for server-side work, such as webhooks and push notification triggers.
+
+Because it's built on Postgres, you can use the same project from your Flutter app, a native iOS or Android app, and the web. Since it's open source, you can also [self-host](/docs/guides/self-hosting) it. To get started, follow the [Flutter quickstart](/docs/guides/getting-started/quickstarts/flutter).
+
+## Firebase
+
+Firebase is Google's app development platform and a familiar option for many Flutter developers. It includes Cloud Firestore and Realtime Database (both NoSQL), Firebase Authentication, Cloud Storage, Cloud Functions, and Cloud Messaging for push notifications.
+
+Choose Firebase when you want a NoSQL document database and tight integration with Google's tooling. Flutter apps use the FlutterFire plugins, which are the official Firebase SDKs for Flutter.
+
+> [!NOTE]
+> If you're moving off Firebase, see the migration guides for [Firebase Auth](/kb/guides/migrate-from-firebase-auth), [Firestore data](/kb/guides/migrate-from-firestore-data), and [Firebase Storage](/kb/guides/migrate-from-firebase-storage).
+
+## Appwrite
+
+Appwrite is an open-source backend platform. It provides a Flutter SDK that covers databases, authentication, storage, functions, and realtime. You can self-host it, or use Appwrite Cloud as a managed service.
+
+Appwrite is a good fit for teams that want an open-source BaaS with its own data API and per-resource permissions.
+
+## AWS Amplify
+
+AWS Amplify is Amazon's toolkit for building apps on AWS. Amplify Flutter supports services like Amazon Cognito for authentication and Amazon S3 for storage, and its Auth and Storage libraries work across mobile, web, and desktop targets.
+
+Amplify fits teams whose infrastructure already runs on AWS and who want mobile features backed by AWS services.
+
+## Convex
+
+Convex is a reactive backend where you write your database queries and server logic as TypeScript functions. Clients subscribe to queries and update automatically when the underlying data changes.
+
+Convex fits teams with TypeScript experience who want live-updating data without managing realtime infrastructure. It is open source and can be self-hosted, but its data model and query functions are specific to Convex. It has no official Flutter SDK, so Flutter apps rely on third-party packages such as `convex_flutter`.
+
+## Choosing a provider
+
+- If you want Postgres with SQL and Row Level Security, an official Flutter SDK, and the option to leave with your data, or want one open-source platform for data, auth, files, and server-side logic, choose **Supabase**.
+- If you want a NoSQL document database and integration with Google's tooling, choose **Firebase**.
+- If you want an open-source BaaS with its own data API and per-resource permissions, and you don't need SQL, choose **Appwrite**.
+- If you already run on AWS, choose **AWS Amplify**.
+- If you want a TypeScript-first backend with live-updating queries and are comfortable with third-party Flutter packages, choose **Convex**.
