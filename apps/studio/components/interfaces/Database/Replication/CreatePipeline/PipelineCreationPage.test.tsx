@@ -313,6 +313,22 @@ it('rechecks cached enablement before allowing direct entry', async () => {
   expect(screen.queryByText('Wizard form')).not.toBeInTheDocument()
 })
 
+it('shows a lookup error when a cached source cannot be confirmed on entry', async () => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
+  queryClient.setQueryData(replicationKeys.sources('default'), {
+    sources: [{ id: 42, name: 'default' }],
+  })
+  addAPIMock({
+    method: 'get',
+    path: '/platform/replication/:ref/sources',
+    response: () => HttpResponse.json<APIErrorBody>({ message: 'Unavailable' }, { status: 400 }),
+  })
+
+  await renderPage({ queryClient })
+  expect(await screen.findByText('Failed to retrieve pipeline sources')).toBeVisible()
+  expect(screen.queryByText('Wizard form')).not.toBeInTheDocument()
+})
+
 it('keeps the header and disabled destination step visible while preview access loads', async () => {
   state.loading = true
   await renderPage()
