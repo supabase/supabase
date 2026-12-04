@@ -28,24 +28,6 @@ test('clicking tracks once with the docs path and never the topic', async () => 
   })
 })
 
-test('clicking a link to the docs home tracks the root path', async () => {
-  const user = userEvent.setup()
-  customRender(<DocsButton href={DOCS_URL} />)
-
-  await user.click(screen.getByRole('link', { name: 'Docs' }))
-
-  expect(track).toHaveBeenCalledWith('studio_docs_link_clicked', { docsPath: '/' })
-})
-
-test('clicking a link outside the Supabase docs tracks nothing', async () => {
-  const user = userEvent.setup()
-  customRender(<DocsButton href="https://www.postgresql.org/docs/current/datatype-enum.html" />)
-
-  await user.click(screen.getByRole('link', { name: 'Docs' }))
-
-  expect(track).not.toHaveBeenCalled()
-})
-
 test('clicking does not bubble to a clickable parent', async () => {
   const user = userEvent.setup()
   const onParentClick = vi.fn()

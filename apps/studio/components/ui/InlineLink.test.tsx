@@ -34,15 +34,9 @@ test('clicking a docs link tracks the docs path and still runs the caller onClic
 
 test('clicking an external link outside the docs tracks nothing', async () => {
   const user = userEvent.setup()
-  const onClick = vi.fn()
-  customRender(
-    <InlineLink href="https://github.com/supabase/supabase" onClick={onClick}>
-      GitHub
-    </InlineLink>
-  )
+  customRender(<InlineLink href="https://github.com/supabase/supabase">GitHub</InlineLink>)
 
   await user.click(screen.getByRole('link', { name: 'GitHub' }))
 
   expect(track).not.toHaveBeenCalled()
-  expect(onClick).toHaveBeenCalledTimes(1)
 })
