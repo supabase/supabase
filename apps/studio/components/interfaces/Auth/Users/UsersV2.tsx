@@ -1,7 +1,7 @@
 import type { OptimizedSearchColumns } from '@supabase/pg-meta'
 import { USER_SEARCH_INDEXES } from '@supabase/pg-meta'
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import AwesomeDebouncePromise from 'awesome-debounce-promise'
 import { LOCAL_STORAGE_KEYS, useFlag, useParams } from 'common'
 import {
@@ -13,7 +13,6 @@ import {
   WandSparklesIcon,
   XIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsArrayOf, parseAsString, parseAsStringEnum, useQueryState } from 'nuqs'
 import { UIEvent, useEffect, useMemo, useRef, useState } from 'react'
 import DataGrid, { Column, DataGridHandle, Row } from 'react-data-grid'
@@ -606,7 +605,9 @@ export const UsersV2 = () => {
 
               <Button variant="link" iconRight={<ExternalLinkIcon />} asChild>
                 <Link
-                  href={`/project/${projectRef}/logs/explorer?q=${encodeURIComponent(indexWorkerLogsQuery)}`}
+                  to="/project/$ref/logs/explorer"
+                  params={{ ref: projectRef ?? '_' }}
+                  search={{ q: indexWorkerLogsQuery }}
                   target="_blank"
                 >
                   View logs

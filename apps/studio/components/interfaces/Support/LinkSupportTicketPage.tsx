@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { CheckIcon, MailIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useState } from 'react'
 import { Button, cn, DialogSectionSeparator } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -67,7 +67,7 @@ function LinkSupportTicketSuccess() {
       <DialogSectionSeparator />
       <div className="w-full py-4 px-4 flex items-center justify-end">
         <Button asChild>
-          <Link href="/">Finish</Link>
+          <Link to="/">Finish</Link>
         </Button>
       </div>
     </div>

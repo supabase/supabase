@@ -1,15 +1,20 @@
 import {
+  createMemoryHistory,
   createRootRoute,
   createRoute,
+  createRouter,
+  Outlet,
   RouterContextProvider,
+  RouterProvider,
   type AnyRouter,
 } from '@tanstack/react-router'
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { parseAsBoolean, useQueryState } from 'nuqs'
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 
 import { buildSearchUpdateArgs, NuqsAdapter } from './nuqs-tanstack-adapter'
+import { parseSearch, stringifySearch } from './router-search-params'
 import { createTestRouter } from '@/tests/lib/custom-render'
 
 describe('buildSearchUpdateArgs (custom nuqs adapter)', () => {
@@ -83,5 +88,56 @@ describe('NuqsAdapter', () => {
       expect(router.state.location.pathname).toBe('/project/abc/database/settings')
       expect(router.state.location.search).toEqual({ showConnect: 'true' })
     })
+  })
+
+  it('does not re-render a useQueryState consumer when an unwatched search param changes', async () => {
+    let renderCount = 0
+
+    function WatchedProbe() {
+      renderCount++
+      const [watched] = useQueryState('watched')
+      return <span data-testid="watched">{watched ?? 'empty'}</span>
+    }
+
+    const rootRoute = createRootRoute({
+      component: () => (
+        <NuqsAdapter>
+          <Outlet />
+        </NuqsAdapter>
+      ),
+    })
+    const pageRoute = createRoute({
+      getParentRoute: () => rootRoute,
+      path: '/items',
+      component: WatchedProbe,
+    })
+
+    const router: AnyRouter = createRouter({
+      routeTree: rootRoute.addChildren([pageRoute]),
+      history: createMemoryHistory({ initialEntries: ['/items?watched=a&other=1'] }),
+      parseSearch,
+      stringifySearch,
+    })
+
+    render(<RouterProvider router={router} />)
+    expect(await screen.findByTestId('watched')).toHaveTextContent('a')
+
+    const rendersAfterMount = renderCount
+
+    await act(async () => {
+      await router.navigate<AnyRouter, string>({
+        to: '/items',
+        search: { watched: 'a', other: '2' },
+      })
+    })
+    expect(renderCount).toBe(rendersAfterMount)
+
+    await act(async () => {
+      await router.navigate<AnyRouter, string>({
+        to: '/items',
+        search: { watched: 'b', other: '2' },
+      })
+    })
+    await waitFor(() => expect(screen.getByTestId('watched')).toHaveTextContent('b'))
   })
 })

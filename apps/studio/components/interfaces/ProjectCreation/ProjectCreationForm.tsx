@@ -1,8 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { acceptUntrustedSql, joinSqlFragments, untrustedSql } from '@supabase/pg-meta'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useFeatureFlags, useFlag, useParams } from 'common'
-import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, useFormState } from 'react-hook-form'
 import { type CloudProvider } from 'shared-data'
@@ -29,6 +28,7 @@ import {
 import { FormSchema } from './ProjectCreation.schema'
 import {
   AUTO_REGION_VALUE,
+  canOverrideKubernetesCluster,
   getAvailableRegions,
   getFreeTierGeneralRegionExperimentVariant,
   getHighAvailabilityRegionCode,
@@ -50,6 +50,7 @@ import {
   GitHubRepositoryField,
   useGitHubRepositoryOptions,
 } from '@/components/interfaces/Settings/Integrations/GithubIntegration/GitHubRepositoryField'
+import { InlineLink } from '@/components/ui/InlineLink'
 import Panel from '@/components/ui/Panel'
 import { useAvailableOrioleImageVersion } from '@/data/config/project-creation-postgres-versions-query'
 import { useOverdueInvoicesQuery } from '@/data/invoices/invoices-overdue-query'
@@ -75,6 +76,7 @@ import {
   useDataApiRevokeOnCreateDefaultEnabled,
 } from '@/hooks/misc/useDataApiRevokeOnCreateDefault'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useIsV3AdvancedDeploymentEnabled } from '@/hooks/misc/useIsV3AdvancedDeploymentEnabled'
 import { useLastVisitedOrganization } from '@/hooks/misc/useLastVisitedOrganization'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedOrganizationCreatedAtQuery } from '@/hooks/misc/useSelectedOrganizationCreatedAt'
@@ -150,8 +152,10 @@ export const ProjectCreationForm = ({
 
   const { hasLoaded: flagsLoaded, isConfigCatStale } = useFeatureFlags()
   const projectCreationDisabled = useFlag('disableProjectCreationAndUpdate')
+  const internalOnlyConfigurationEnabled = useFlag('newProjectInternalOnlyConfiguration')
+  const isV3AdvancedDeploymentEnabled = useIsV3AdvancedDeploymentEnabled(slug)
   const showInternalOnlyConfiguration =
-    useFlag('newProjectInternalOnlyConfiguration') && !isVercelIntegrationFlow
+    (internalOnlyConfigurationEnabled || isV3AdvancedDeploymentEnabled) && !isVercelIntegrationFlow
   const { getRegionRestriction } = useRegionRestriction()
 
   // Read the raw flag for telemetry — coerce-undefined-to-false would record false for
@@ -620,7 +624,12 @@ export const ProjectCreationForm = ({
         : {}),
     }
 
-    if (customPostgresVersion || instanceType || kubernetesClusterId) {
+    const canOverrideCluster =
+      showInternalOnlyConfiguration &&
+      canOverrideKubernetesCluster(cloudProvider, isV3AdvancedDeploymentEnabled)
+    const allowedClusterId = canOverrideCluster ? kubernetesClusterId : undefined
+
+    if (customPostgresVersion || instanceType || allowedClusterId) {
       data['customSupabaseRequest'] = {
         ...((customPostgresVersion || instanceType) && {
           ami: {
@@ -630,8 +639,8 @@ export const ProjectCreationForm = ({
             ...(instanceType && { instance_type: instanceType }),
           },
         }),
-        ...(kubernetesClusterId && { kubernetes_cluster_id: kubernetesClusterId }),
-        ...(kubernetesClusterId &&
+        ...(allowedClusterId && { kubernetes_cluster_id: allowedClusterId }),
+        ...(allowedClusterId &&
           kubernetesClusterForce && { kubernetes_cluster_force: kubernetesClusterForce }),
       }
     }
@@ -874,7 +883,12 @@ export const ProjectCreationForm = ({
                       !!availableOrioleVersion &&
                       highAvailability !== true && <AdvancedConfiguration form={form} />}
 
-                    {showInternalOnlyConfiguration && <InternalOnlyConfiguration form={form} />}
+                    {showInternalOnlyConfiguration && (
+                      <InternalOnlyConfiguration
+                        form={form}
+                        isV3AdvancedDeploymentEnabled={isV3AdvancedDeploymentEnabled}
+                      />
+                    )}
 
                     {shouldShowFreeProjectInfo ? (
                       <Admonition
@@ -884,7 +898,7 @@ export const ProjectCreationForm = ({
                         description={
                           <p>
                             You can have up to 2 free projects across all organizations.{' '}
-                            <Link className="underline text-foreground" href="/new">
+                            <Link className="underline text-foreground" to="/new">
                               Create a free organization
                             </Link>{' '}
                             to use them.
@@ -914,7 +928,13 @@ export const ProjectCreationForm = ({
 
                           <div>
                             <Button asChild>
-                              <Link href={`/org/${slug}/billing#invoices`}>View invoices</Link>
+                              <Link
+                                to="/org/$slug/billing"
+                                params={{ slug: slug ?? '_' }}
+                                hash="invoices"
+                              >
+                                View invoices
+                              </Link>
                             </Button>
                           </div>
                         </div>
@@ -953,13 +973,9 @@ export const ProjectCreationForm = ({
               Launching a project on compute size "{instanceLabel(instanceSize)}" increases your
               monthly costs by ${additionalMonthlySpend}, independent of how actively you use it. By
               clicking "I understand", you agree to the additional costs.{' '}
-              <Link
-                href={`${DOCS_URL}/guides/platform/manage-your-usage/compute`}
-                target="_blank"
-                className="underline"
-              >
+              <InlineLink href={`${DOCS_URL}/guides/platform/manage-your-usage/compute`}>
                 Compute Costs
-              </Link>{' '}
+              </InlineLink>{' '}
               are non-refundable.
             </p>
           </div>

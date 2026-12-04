@@ -1,6 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
-import Link from 'next/link'
 import { useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle, cn, Loading } from 'ui'
 import { LogsBarChart } from 'ui-patterns/LogsBarChart'
@@ -21,6 +20,7 @@ import {
   type UnifiedLogType,
 } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.utils'
 import { NoDataPlaceholder } from '@/components/ui/Charts/NoDataPlaceholder'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ChartIntervalDropdown } from '@/components/ui/Logs/ChartIntervalDropdown'
 import { CHART_INTERVALS } from '@/components/ui/Logs/logs.utils'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
@@ -200,7 +200,7 @@ export const ProjectUsageSectionDeltas = () => {
                   <div className="flex flex-col">
                     <CardTitle className="text-xs font-mono uppercase text-foreground-light">
                       {s.href && !disabled ? (
-                        <Link
+                        <DynamicLink
                           href={s.href}
                           onClick={() => {
                             track('home_project_usage_service_clicked', {
@@ -211,7 +211,7 @@ export const ProjectUsageSectionDeltas = () => {
                           }}
                         >
                           {s.title}
-                        </Link>
+                        </DynamicLink>
                       ) : (
                         s.title
                       )}

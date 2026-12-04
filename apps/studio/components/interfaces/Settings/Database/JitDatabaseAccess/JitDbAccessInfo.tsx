@@ -12,7 +12,7 @@ import {
 } from '@/data/jit-db-access/jit-db-access-status-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 
-const ACCESS_TITLE = "You have access to the project's database"
+const ACCESS_TITLE = 'You can connect to this database using access tokens'
 
 export const JitDbAccessInfo = () => {
   const { ref: projectRef } = useParams()
@@ -28,7 +28,7 @@ export const JitDbAccessInfo = () => {
     return (
       <AlertError
         className="border-0 rounded-none"
-        subject="Failed to retrieve access status"
+        subject="Failed to retrieve member access status"
         error={error}
       />
     )
@@ -159,8 +159,8 @@ const ExpiredAccess = () => {
     <Admonition
       type="default"
       className={cn('rounded-none', canManageJitDbAccess ? 'border-x-0 border-t-0' : 'border-none')}
-      title="Your access to the project's database is expired"
-      description="Contact your project's owner or administrator for renewed access if required."
+      title="Your database token access has expired"
+      description="Contact your project’s owner or administrator to renew your access."
     />
   )
 }
@@ -171,8 +171,8 @@ const NoAccess = () => {
       type="default"
       showIcon={false}
       className="rounded-none border-none"
-      title="You need additional permissions to manage temporary database access"
-      description="Contact your project's owner or administrator for assistance."
+      title="You don’t have database token access"
+      description="Contact your project’s owner or administrator to request access."
     />
   )
 }
