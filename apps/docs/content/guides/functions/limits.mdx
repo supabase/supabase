@@ -17,7 +17,7 @@ subtitle: "Limits applied Edge Functions in Supabase's hosted platform."
 
 ## Platform limits
 
-- [Maximum Function Size](/kb/troubleshooting/edge-function-bundle-size-issues): 20MB (bundled locally via the CLI) or 5MB (bundled server-side, e.g. via the Management API or Dashboard)
+- [Maximum deployed function bundle size](/kb/troubleshooting/edge-function-bundle-size-issues): 20 MB when bundled locally with the CLI, or 5 MB when bundled server-side through the Management API or Dashboard.
 - Maximum no. of Functions per project:
   - Free: 100
   - Pro: 1000
@@ -34,6 +34,10 @@ subtitle: "Limits applied Edge Functions in Supabase's hosted platform."
 - Maximum secret size: **48 KiB** (**24,576** characters)
 - Names must NOT start with the prefix `SUPABASE_` (this prefix is reserved).
 - Need more than 100 secrets? [Bundle secrets into a JSON value](/kb/troubleshooting/working-around-the-edge-function-secrets-limit).
+
+## Transfer large files
+
+Use Supabase Storage to transfer large files directly between Storage and your client. For uploads, have the client [upload the file to Storage](/docs/guides/storage/uploads/resumable-uploads). For downloads from a private bucket, have the function check the caller's access and return a [short-lived signed URL](/docs/guides/storage/serving/downloads#signing-urls). The client downloads the file directly from Storage, so the function response can contain the URL and metadata.
 
 ## Other limits & restrictions
 
