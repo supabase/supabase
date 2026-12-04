@@ -102,3 +102,125 @@ jobs:
                 core.info(`Commented on #${pr.number}`)
               }
             }
+
+  inactive-prs:
+    name: Remind and close inactive docs PRs
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Remind at 15 and 30 days without activity, close at 60
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        with:
+          script: |
+            const { owner, repo } = context.repo
+            const dryRun = process.env.DRY_RUN === 'true'
+            const day = 24 * 60 * 60 * 1000
+            const now = Date.now()
+            const reminderMarker = '<!-- docs-inactive-reminder -->'
+            const warningMarker = '<!-- docs-inactive-warning'
+            const formatDate = (time) =>
+              new Date(time).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+
+            const query = `query ($q: String!, $cursor: String) {
+              search(query: $q, type: ISSUE, first: 50, after: $cursor) {
+                pageInfo { hasNextPage endCursor }
+                nodes {
+                  ... on PullRequest {
+                    number
+                    createdAt
+                    author { __typename login }
+                    headRepository { nameWithOwner }
+                    commits(last: 1) { nodes { commit { committedDate checkSuites(first: 1) { nodes { createdAt } } } } }
+                    comments(last: 50) { nodes { createdAt author { __typename } } }
+                    reviews(last: 20) { nodes { submittedAt author { __typename } } }
+                    timelineItems(last: 1, itemTypes: [READY_FOR_REVIEW_EVENT, REOPENED_EVENT, HEAD_REF_FORCE_PUSHED_EVENT]) {
+                      nodes {
+                        ... on ReadyForReviewEvent { createdAt }
+                        ... on ReopenedEvent { createdAt }
+                        ... on HeadRefForcePushedEvent { createdAt }
+                      }
+                    }
+                  }
+                }
+              }
+            }`
+            const q = `repo:${owner}/${repo} is:pr is:open draft:false label:documentation base:master`
+            const prs = []
+            let cursor = null
+            do {
+              const { search } = await github.graphql(query, { q, cursor })
+              prs.push(...search.nodes)
+              cursor = search.pageInfo.hasNextPage ? search.pageInfo.endCursor : null
+            } while (cursor)
+
+            // GitHub's secondary rate limit allows 80 writes a minute.
+            const pause = () => new Promise((resolve) => setTimeout(resolve, 1000))
+            const act = async (pr, body, close) => {
+              if (dryRun) {
+                core.info(`Would ${close ? 'close' : 'comment on'} #${pr.number}:\n${body}`)
+                return
+              }
+              try {
+                await github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body })
+                await pause()
+                if (close) {
+                  await github.rest.pulls.update({ owner, repo, pull_number: pr.number, state: 'closed' })
+                  await pause()
+                }
+                core.info(`${close ? 'Closed' : 'Commented on'} #${pr.number}`)
+              } catch (error) {
+                core.warning(`Couldn't update #${pr.number}: ${error.message}`)
+              }
+            }
+
+            for (const pr of prs) {
+              // Bot comments and reviews, including these reminders, don't count as activity.
+              // Marking a draft ready for review starts the clock, so drafts don't close the day they're ready.
+              // A commit's check suite shows when it was pushed, which can be long after it was committed.
+              const isPerson = (node) => node.author?.__typename !== 'Bot'
+              const commit = pr.commits.nodes[0]?.commit
+              const activity = [
+                pr.createdAt,
+                commit?.committedDate,
+                commit?.checkSuites.nodes[0]?.createdAt,
+                ...pr.comments.nodes.filter(isPerson).map((c) => c.createdAt),
+                ...pr.reviews.nodes.filter(isPerson).map((r) => r.submittedAt),
+                ...pr.timelineItems.nodes.map((e) => e.createdAt),
+              ].filter(Boolean)
+              const lastActivity = Math.max(...activity.map((date) => Date.parse(date)))
+              const days = Math.floor((now - lastActivity) / day)
+              if (days < 15) continue
+
+              const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pr.number, per_page: 100 })
+              // Reminders from before the last activity belong to an earlier stretch of inactivity.
+              const current = comments.filter((c) => c.user?.type === 'Bot' && Date.parse(c.created_at) > lastActivity)
+              const warning = current.find((c) => c.body?.includes(warningMarker))
+
+              const isFork = pr.headRepository?.nameWithOwner !== `${owner}/${repo}`
+              const mention = pr.author?.__typename === 'User' ? `@${pr.author.login} ` : ''
+              const keepOpen = isFork
+                ? 'To keep it open, push a commit or leave a comment.'
+                : "To keep it open, push a commit or leave a comment. If it's still in progress or blocked, convert it to a draft instead."
+              const footer = ['', 'To learn how inactive PRs are handled, see [Inactive PRs](https://github.com/supabase/supabase/blob/master/apps/docs/CONTRIBUTING.md#inactive-prs).']
+
+              if (warning) {
+                const closesAt = Date.parse(warning.body.match(/closes=(\d{4}-\d{2}-\d{2})/)?.[1])
+                if (!(now >= closesAt)) continue
+                const reopen = isFork
+                  ? 'To continue this change, open a new PR.'
+                  : 'To continue this change, reopen the PR.'
+                await act(pr, [`${mention}This PR had no activity for ${days} days, so it's closed. ${reopen}`, ...footer].join('\n'), true)
+              } else if (days >= 30) {
+                // Every warning gives 30 days' notice, including PRs that were already past 30 days on the first run.
+                const closesAt = Math.max(lastActivity + 60 * day, now + 30 * day)
+                const marker = `${warningMarker} closes=${new Date(closesAt).toISOString().slice(0, 10)} -->`
+                await act(pr, [marker, `${mention}This PR has had no activity for ${days} days, so it closes on ${formatDate(closesAt)}. ${keepOpen}`, ...footer].join('\n'), false)
+              } else if (!current.some((c) => c.body?.includes(reminderMarker))) {
+                await act(pr, [reminderMarker, `${mention}This PR has had no activity for ${days} days. PRs close after 60 days without activity. ${keepOpen}`, ...footer].join('\n'), false)
+              }
+            }
