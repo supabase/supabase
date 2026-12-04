@@ -642,7 +642,7 @@ export interface FreeTierGeneralRegionDocsLinkClickedEvent {
 export interface StudioDocsLinkClickedEvent {
   action: 'studio_docs_link_clicked'
   properties: {
-    /** Path of the docs page the link opens, relative to the docs root and without the query string, e.g. `/guides/auth`. */
+    /** Docs path the link opens, relative to the docs root, with the query string removed and any #anchor kept, e.g. `/guides/auth#redirect-urls`. */
     docsPath: string
   }
   // Rendered on project, organization, and account pages, so either group can be missing

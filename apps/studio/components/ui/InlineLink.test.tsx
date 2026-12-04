@@ -32,6 +32,21 @@ test('clicking a docs link tracks the docs path and still runs the caller onClic
   expect(onClick).toHaveBeenCalledTimes(1)
 })
 
+test('middle-clicking a docs link tracks the docs path', async () => {
+  const user = userEvent.setup()
+  customRender(<InlineLink href={`${DOCS_URL}/guides/platform/regions`}>specific region</InlineLink>)
+
+  await user.pointer({
+    keys: '[MouseMiddle]',
+    target: screen.getByRole('link', { name: 'specific region' }),
+  })
+
+  expect(track).toHaveBeenCalledTimes(1)
+  expect(track).toHaveBeenCalledWith('studio_docs_link_clicked', {
+    docsPath: '/guides/platform/regions',
+  })
+})
+
 test('clicking an external link outside the docs tracks nothing', async () => {
   const user = userEvent.setup()
   customRender(<InlineLink href="https://github.com/supabase/supabase">GitHub</InlineLink>)

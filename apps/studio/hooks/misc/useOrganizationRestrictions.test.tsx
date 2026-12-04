@@ -25,8 +25,6 @@ vi.mock(import('@/lib/constants'), async (importOriginal) => {
   return { ...actual, IS_PLATFORM: true }
 })
 
-vi.mock('@/lib/telemetry/track', () => ({ useTrack: () => vi.fn() }))
-
 const ORGANIZATIONS = [
   createMockOrganizationResponse({ id: 1, name: 'Mine', slug: 'mine' }),
   createMockOrganizationResponse({ id: 2, name: 'Zeta', slug: 'zeta' }),

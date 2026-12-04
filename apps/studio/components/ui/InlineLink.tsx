@@ -12,6 +12,7 @@ interface InlineLinkProps {
   rel?: string
   title?: string
   onClick?: (e: MouseEvent<HTMLAnchorElement>) => void
+  onAuxClick?: (e: MouseEvent<HTMLAnchorElement>) => void
 }
 
 export const InlineLinkClassName =
@@ -46,14 +47,29 @@ export const UntrackedInlineLink = ({
   )
 }
 
-export const InlineLink = ({ onClick, ...props }: PropsWithChildren<InlineLinkProps>) => {
+const DocsInlineLink = ({
+  docsPath,
+  onClick,
+  ...props
+}: PropsWithChildren<InlineLinkProps & { docsPath: string }>) => {
   const track = useTrack()
 
   const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
-    const docsPath = getDocsPath(props.href)
-    if (docsPath) track('studio_docs_link_clicked', { docsPath })
+    track('studio_docs_link_clicked', { docsPath })
     onClick?.(e)
   }
 
-  return <UntrackedInlineLink {...props} onClick={handleClick} />
+  const handleAuxClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    const isMiddleClick = e.button === 1
+    if (isMiddleClick) track('studio_docs_link_clicked', { docsPath })
+  }
+
+  return <UntrackedInlineLink {...props} onClick={handleClick} onAuxClick={handleAuxClick} />
+}
+
+export const InlineLink = (props: PropsWithChildren<InlineLinkProps>) => {
+  const docsPath = getDocsPath(props.href)
+  if (!docsPath) return <UntrackedInlineLink {...props} />
+
+  return <DocsInlineLink {...props} docsPath={docsPath} />
 }
