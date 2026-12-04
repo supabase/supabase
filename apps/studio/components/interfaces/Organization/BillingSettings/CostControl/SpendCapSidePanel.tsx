@@ -1,4 +1,5 @@
 import { useParams } from 'common'
+import dayjs from 'dayjs'
 import { ChevronRightIcon, ExternalLinkIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { Fragment, useEffect, useMemo, useState } from 'react'
@@ -33,8 +34,11 @@ import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infini
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
 import { useOrgSubscriptionUpdateMutation } from '@/data/subscriptions/org-subscription-update-mutation'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { BASE_PATH, DOCS_URL, PRICING_TIER_PRODUCT_IDS } from '@/lib/constants'
 import { PROJECT_STATUS } from '@/lib/constants/infrastructure'
+
+const RESTRICTION_FAST_TRACK_WINDOW_DAYS = 30
 
 const BILLING_METRIC_CATEGORIES: (keyof typeof pricing)[] = [
   'database',
@@ -109,6 +113,15 @@ export const SpendCapSidePanel = () => {
   const isSpendCapOn = !subscription?.usage_billing_enabled
   const isTurningOnCap = !isSpendCapOn && selectedOption === 'on'
   const hasChanges = selectedOption !== (isSpendCapOn ? 'on' : 'off')
+
+  const { data: org } = useSelectedOrganizationQuery()
+  const wasRestrictionRecentlyLifted =
+    !!org?.restriction_data?.reason?.startsWith('upgraded plan') &&
+    !!org.restriction_data.lifted_at &&
+    dayjs().diff(org.restriction_data.lifted_at, 'day') < RESTRICTION_FAST_TRACK_WINDOW_DAYS
+  const losesGracePeriod = isSpendCapOn && selectedOption === 'off' && !!org?.restriction_status
+  const skipsGracePeriod =
+    isTurningOnCap && !org?.restriction_status && wasRestrictionRecentlyLifted
   const isBlockedByReplicas = isTurningOnCap && hasReplicas
 
   const disabled =
@@ -304,6 +317,21 @@ export const SpendCapSidePanel = () => {
                 type="note"
                 title="Charges apply for usage beyond included quota allowance"
                 description="Your projects will always remain responsive and active, and charges only apply when exceeding the included quota limit."
+              />
+            )}
+
+            {losesGracePeriod && (
+              <Admonition
+                type="warning"
+                title="Disabling spend cap clears your grace period"
+                description="Your organization has exceeded its quota. Disabling spend cap lifts this, but if you enable it again within 30 days you will not get a new grace period, and your projects can be restricted right away if usage is still above the quota."
+              />
+            )}
+            {skipsGracePeriod && (
+              <Admonition
+                type="warning"
+                title="You will not get a new grace period"
+                description="Your organization recently disabled spend cap while over its quota. Enabling it again now skips the grace period, and your projects can be restricted right away if usage is still above the quota."
               />
             )}
 
