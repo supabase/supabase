@@ -61,7 +61,7 @@ Your Vercel functions can connect to the database through [database token access
 A Vercel function gets that token in two steps:
 
 1. Read the deployment's own OIDC token from the `x-vercel-oidc-token` request header. Outside a request, call `getVercelOidcToken()` from `@vercel/functions/oidc`.
-2. Exchange it for a resource token for the role you connect as. The resource ID is your main Supabase project's ref. Preview deployments use it too. Set `role` to `postgres` or `supabase_read_only_user`:
+2. Exchange it for a resource token for the role you connect as. The resource ID is your main Supabase project's ref, even for preview deployments. Set `role` to `postgres` or `supabase_read_only_user`:
 
    ```js
    import { getVercelOidcToken } from '@vercel/functions/oidc'
@@ -93,7 +93,7 @@ Build the connection string from the environment variables the integration syncs
 | Read-only, shared pooler        | Same as transaction mode with the user `supabase_read_only_user.${SUPABASE_PROJECT_REF}`                                                           |
 | Direct connection               | `postgres://${POSTGRES_USER}:YOUR_TOKEN@${POSTGRES_HOST}:5432/${POSTGRES_DATABASE}?sslmode=require`                                                |
 
-Shared pooler connections need `jit=true` as shown in the table above. A token from a production deployment reaches the main project. A token from a preview deployment reaches that deployment's preview branch.
+Shared pooler connections need `jit=true` as shown in the table above. A token from a production deployment reaches the main project whereas a token from a preview deployment reaches that deployment's preview branch.
 
 The `@vercel/postgres` package doesn't work with these tokens because it accepts only its own pooled connection URLs. Connect with another Postgres client instead.
 

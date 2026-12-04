@@ -11,7 +11,7 @@ Database token access is in public alpha and must be enabled as a [feature previ
 
 Database token access lets team members, approved OAuth apps, and automated jobs connect to your project's Postgres database with a short-lived access token instead of the database password.
 
-It covers direct Postgres connections and connections through the shared pooler ([Supavisor](https://supabase.github.io/supavisor/)). Supabase HTTP APIs such as Data API (PostgREST), Storage, and Auth use their own keys and don't accept these tokens.
+It covers direct Postgres connections and connections through the shared pooler ([Supavisor](https://supabase.github.io/supavisor/)). Supabase HTTP APIs such as the Data API (PostgREST), Storage, and Auth use their own keys and don't accept these tokens.
 
 ## Prerequisites
 
@@ -122,7 +122,7 @@ Database token access checks a token only when a connection opens. These changes
 
 A change to a member access rule can take several seconds to reach new connections.
 
-To end an open direct connection, terminate it in Postgres. Several people can be connected as the same role because a member access rule doesn't create a role for each team member. Find a team member's sessions by the network address they connect from rather than by role.
+To end an open direct connection, terminate it in Postgres. Several people can connect as the same role because a member access rule doesn't create a role for each team member. Find a team member's sessions by the network address they connect from rather than by role.
 
 Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
 
