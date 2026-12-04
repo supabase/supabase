@@ -18,9 +18,7 @@ export const JitDbAccessPreview = () => {
           <li>Let you choose which database roles members can use and when their access expires</li>
         </ul>
       </div>
-      <p className="text-sm text-foreground-light">
-        The minimum Postgres version needed for this feature is 17.6.1.081 (or higher).
-      </p>
+      <p className="text-sm text-foreground-light">Requires Postgres 17.6.1.081 or later.</p>
     </div>
   )
 }

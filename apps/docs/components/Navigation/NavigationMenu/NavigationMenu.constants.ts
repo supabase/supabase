@@ -2112,7 +2112,7 @@ export const storage: NavMenuConstant = {
         { name: 'Quickstart', url: '/guides/storage/quickstart' },
         { name: 'Fundamentals', url: '/guides/storage/buckets/fundamentals' },
         {
-          name: 'Creating Buckets',
+          name: 'Creating buckets',
           url: '/guides/storage/buckets/creating-buckets' as `/${string}`,
         },
         {
@@ -3419,6 +3419,10 @@ export const integrations: NavMenuConstant = {
             {
               name: 'Manage app access',
               url: '/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access',
+            },
+            {
+              name: 'MCP with scoped access',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/mcp-scoped-access',
             },
           ],
         },

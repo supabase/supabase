@@ -17,12 +17,12 @@ allows feature flag overrides in local and staging environments only.
 PRs modifying any of these paths need growth eng review:
 
 - `packages/dev-tools/**` (owned by `@supabase/growth-eng` in CODEOWNERS)
-- `packages/common/posthog-client.ts` (flag override reads, event subscription)
+- `packages/common/posthog-client.ts` (owned by `@supabase/growth-eng` in CODEOWNERS; flag override reads, event subscription)
 - `packages/common/feature-flags.tsx` (flag override merge logic)
 - App-level mounting: `DevToolbarProvider`/`DevToolbar`/`DevToolbarTrigger` in `apps/studio/`, `apps/www/`, `apps/docs/`
 
-Note: `posthog-client.ts` and `feature-flags.tsx` are NOT in CODEOWNERS for growth-eng,
-so PRs touching only those files won't auto-request review. Watch for these in the PR feed.
+Note: `packages/common/feature-flags.tsx` is NOT in CODEOWNERS for `@supabase/growth-eng`,
+so PRs touching only that file won't auto-request review. Watch for these in the PR feed.
 
 ## Review Checklist
 
@@ -58,8 +58,8 @@ These are read by:
 **Check for:**
 
 - Cookie name changes (must stay in sync across writer and all readers)
-- Changes to the merge/precedence logic in `feature-flags.tsx` (currently: `vercel-flag-overrides` first, then `x-cc-flag-overrides` takes precedence in local dev)
-- Override cookies being read outside the `IS_LOCAL_DEV` / `isLocalDev` guard — overrides must never affect production flag evaluation
+- Changes to the merge/precedence logic in `feature-flags.tsx` (currently: `vercel-flag-overrides` first, then `x-cc-flag-overrides` takes precedence when `isDevToolsEnabled` is true in `local` or `staging`)
+- Override cookies being read outside their environment guards (`isDevToolsEnabled` in `feature-flags.tsx` for `local`/`staging`; `process.env.NODE_ENV === 'development'` in `posthog-client.ts:getFeatureFlag()`) — overrides must never affect production flag evaluation
 - Changes to `parseOverrideValue` or `valuesAreEqual` in `packages/dev-tools/utils.ts` that could cause type coercion bugs
 
 ### 3. Telemetry Event Subscription
@@ -94,13 +94,12 @@ server-side telemetry. Uses exponential backoff on connection errors.
 
 **Provider + toolbar panel** (`DevToolbarProvider`, `DevToolbar`):
 
-- `apps/studio/routes/__root.tsx`
+- `apps/studio/routes/__root.tsx` (also mounts `DevToolbarTrigger`)
 - `apps/www/pages/_app.tsx`, `apps/www/app/providers.tsx`
 - `apps/docs/features/app.providers.tsx`
 
-**Trigger button** (`DevToolbarTrigger`) — rendered separately in nav/header components:
+**Trigger button** (`DevToolbarTrigger`) — rendered separately in nav/header components for `www` and `docs`:
 
-- `apps/studio/components/layouts/Navigation/LayoutHeader/LayoutHeader.tsx`
 - `apps/www/components/Nav/index.tsx`
 - `apps/docs/components/Navigation/NavigationMenu/TopNavBar.tsx`
 

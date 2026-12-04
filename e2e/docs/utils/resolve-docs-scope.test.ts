@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import {
   GUIDE_LIST_COMPONENT,
   GUIDE_LIST_COMPONENT_PAGES,
+  pageSourceFiles,
   resolveAllDocsPages,
   resolveDocsScope,
 } from './resolve-docs-scope.ts'
@@ -91,4 +92,11 @@ test('keeps the pages a guide list component change requires alongside the chang
     result.pages,
     [...GUIDE_LIST_COMPONENT_PAGES, '/docs/guides/ai-tools/mcp'].sort()
   )
+})
+
+test('lists a guide and the partials it includes', async () => {
+  const files = await pageSourceFiles(repoRoot, '/docs/guides/auth')
+
+  assert.equal(files[0], 'apps/docs/content/guides/auth.mdx')
+  assert.ok(files.includes('apps/docs/content/_partials/providers.mdx'))
 })
