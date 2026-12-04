@@ -139,7 +139,7 @@ The `extension` field on the `realtime.messages` table records the message type.
 
 #### Allow a user to join (and read) a Broadcast topic
 
-To join a Broadcast Channel, a user must have at least one read or write permission on the Channel topic.
+To join a Broadcast Channel, a user must have read (`select`) permission on the Channel topic.
 
 Here, we allow reads (`select`s) for users who are linked to the requested topic within the relationship table `public.rooms_users`:
 
