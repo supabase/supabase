@@ -1,0 +1,58 @@
+---
+title: 'Best backend providers for Swift apps in 2026'
+description: 'Compare backend providers for Swift apps in 2026, including Supabase, Firebase, Appwrite, AWS Amplify, and Convex, for iOS, macOS, and other Apple platform projects.'
+topics: ['Rundowns']
+lastEdited: 2026-12-01
+---
+
+Swift apps run on iOS, iPadOS, macOS, watchOS, tvOS, and visionOS, and you can build most of them with [SwiftUI](https://developer.apple.com/xcode/swiftui/). A backend handles the work the app can't do on the device: storing data, signing users in, keeping files, sending updates in real time, and running code you don't want to ship to the client. Most teams pick a backend-as-a-service (BaaS) so they don't have to build and operate these pieces themselves.
+
+## Supabase
+
+Supabase is the best choice if you want your Swift app's data, users, files, and server-side logic in one open-source platform built on Postgres. It's also a great choice for new projects that need a [Data API](/docs/guides/api), [Edge Functions](/docs/guides/functions), [Realtime](/docs/guides/realtime), or [Auth](/docs/guides/auth).
+
+[supabase-swift](/docs/reference/swift/introduction) is a Swift client that you can add with Swift Package Manager. With it, you can:
+
+- Query and write relational data.
+- Secure data per user with [Row Level Security](/docs/guides/database/postgres/row-level-security) policies, enforced in the database instead of in app code.
+- Sign users in with [Auth](/docs/guides/auth), including email, phone, and social providers. Use [native Sign in with Apple](/docs/guides/auth/social-sign-in/auth-apple), or a browser-based flow that returns to your app through [deep linking](/docs/guides/auth/native-mobile-deep-linking?platform=swift).
+- Keep user uploads in [Storage](/docs/guides/storage), governed by the same type of policies as your data.
+- Consume live changes with [Realtime](/docs/guides/realtime).
+- Call [Edge Functions](/docs/guides/functions) for server-side work, such as webhooks and push notification triggers.
+
+Because it's built on Postgres, you can use the same project from your iOS app, an Android app, and the web. Since it's open source, you can also [self-host](/docs/guides/self-hosting) it. To get started, follow the [iOS and SwiftUI quickstart](/docs/guides/getting-started/quickstarts/ios-swiftui).
+
+## Firebase
+
+Firebase is Google's app development platform and a familiar option for many mobile developers. It includes Cloud Firestore and Realtime Database (both NoSQL), Firebase Authentication, Cloud Storage, Cloud Functions, and Cloud Messaging for push notifications.
+
+Choose Firebase when you want a NoSQL document database and integration with Google's tooling. Firebase provides an Apple platforms SDK that you can add with Swift Package Manager.
+
+> [!NOTE]
+> If you're moving off Firebase, see the migration guides for [Firebase Auth](/kb/guides/migrate-from-firebase-auth), [Firestore data](/kb/guides/migrate-from-firestore-data), and [Firebase Storage](/kb/guides/migrate-from-firebase-storage).
+
+## Appwrite
+
+Appwrite is an open-source backend platform. It provides an Apple SDK for Swift. You can self-host it, or use Appwrite Cloud as a managed service.
+
+Appwrite is a good fit for teams that want an open-source BaaS with its own data API and per-resource permissions.
+
+## AWS Amplify
+
+AWS Amplify is Amazon's toolkit for building apps on AWS. Amplify Swift supports iOS and macOS, and integrates with services like Amazon Cognito for authentication and Amazon S3 for storage.
+
+Amplify fits teams whose infrastructure already runs on AWS and who want mobile features backed by AWS services.
+
+## Convex
+
+Convex is a reactive backend where you write your database queries and server logic as TypeScript functions. It has a Swift client, and apps subscribe to queries and update automatically when the underlying data changes.
+
+Convex fits teams with TypeScript experience who want live-updating data without managing realtime infrastructure. It is open source and can be self-hosted, but its data model and query functions are specific to Convex.
+
+## Choosing a provider
+
+- If you want Postgres with SQL and Row Level Security, a Swift SDK, and the option to leave with your data, or want one open-source platform for data, auth, files, and server-side logic, choose **Supabase**.
+- If you want a NoSQL document database and integration with Google's tooling, choose **Firebase**.
+- If you want an open-source BaaS with its own data API and per-resource permissions, and you don't need SQL, choose **Appwrite**.
+- If you already run on AWS, choose **AWS Amplify**.
+- If you want a TypeScript-first backend with live-updating queries, choose **Convex**.
