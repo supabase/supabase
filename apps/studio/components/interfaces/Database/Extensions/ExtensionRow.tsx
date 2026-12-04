@@ -1,6 +1,4 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { BookIcon, Loader2Icon } from 'lucide-react'
-import Link from 'next/link'
 import { useState } from 'react'
 import { extensions } from 'shared-data'
 import { toast } from 'sonner'
@@ -20,9 +18,10 @@ import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
 
 import { EnableExtensionModal } from './EnableExtensionModal'
 import { EXTENSION_DISABLE_WARNINGS } from './Extensions.constants'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useDatabaseExtensionDisableMutation } from '@/data/database-extensions/database-extension-disable-mutation'
 import { DatabaseExtension } from '@/data/database-extensions/database-extensions-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsOrioleDb, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 
@@ -38,9 +37,8 @@ export const ExtensionRow = ({ extension }: ExtensionRowProps) => {
   const [isDisableModalOpen, setIsDisableModalOpen] = useState(false)
   const [showConfirmEnableModal, setShowConfirmEnableModal] = useState(false)
 
-  const { can: canUpdateExtensions } = useAsyncCheckPermissions(
-    PermissionAction.TENANT_SQL_ADMIN_WRITE,
-    'extensions'
+  const { can: canUpdateExtensions } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
   )
   const orioleDbCheck = isOrioleDb && extension.name === 'orioledb'
   const disabled = !canUpdateExtensions || orioleDbCheck
@@ -107,12 +105,12 @@ export const ExtensionRow = ({ extension }: ExtensionRowProps) => {
           {extensionMeta?.product ? (
             <div className="flex flex-col gap-1">
               {extensionMeta.product_url ? (
-                <Link
+                <DynamicLink
                   href={extensionMeta.product_url.replace('{ref}', project?.ref ?? '')}
                   className="transition hover:text-foreground"
                 >
                   {extensionMeta.product}
-                </Link>
+                </DynamicLink>
               ) : (
                 <span>{extensionMeta.product}</span>
               )}

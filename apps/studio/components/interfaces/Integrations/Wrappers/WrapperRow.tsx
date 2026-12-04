@@ -1,8 +1,7 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { partition } from 'lodash'
 import { ChevronRightIcon, EditIcon, ExternalLinkIcon, Table2Icon, TrashIcon } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsString, useQueryState } from 'nuqs'
 import { Badge, TableCell, TableRow, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
@@ -10,7 +9,7 @@ import { INTEGRATIONS } from '../Landing/Integrations.constants'
 import { convertKVStringArrayToJson, formatWrapperTables } from './Wrappers.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import type { FDW } from '@/data/fdw/fdws-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 
 interface WrapperRowProps {
   wrapper: FDW
@@ -18,9 +17,8 @@ interface WrapperRowProps {
 
 export const WrapperRow = ({ wrapper }: WrapperRowProps) => {
   const { ref, id } = useParams()
-  const { can: canManageWrappers } = useAsyncCheckPermissions(
-    PermissionAction.TENANT_SQL_ADMIN_WRITE,
-    'wrappers'
+  const { can: canManageWrappers } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
   )
 
   const [, setSelectedWrapperToEdit] = useQueryState('edit', parseAsString)
@@ -92,7 +90,7 @@ export const WrapperRow = ({ wrapper }: WrapperRowProps) => {
                 />
               </Badge>
 
-              <Link href={`/project/${ref}/editor/${tableId}`}>
+              <Link to="/project/$ref/editor/$id" params={{ ref: ref ?? '_', id: String(tableId) }}>
                 <Badge className="transition hover:bg-surface-300 px-2 rounded-l-none gap-1.5 h-6 font-mono text-xs tracking-tight border-l-0">
                   <Table2Icon size={12} strokeWidth={1.5} className="text-foreground-lighter/50" />
                   <Tooltip>
@@ -116,9 +114,9 @@ export const WrapperRow = ({ wrapper }: WrapperRowProps) => {
         {encryptedMetadata.map((metadata) => (
           <div key={metadata.name} className="flex items-center space-x-2 text-sm">
             <Link
-              href={`/project/${ref}/settings/vault/secrets?search=${encodeURIComponent(
-                serverOptions[metadata.name] ?? ''
-              )}`}
+              to="/project/$ref/integrations/$id/$pageId"
+              params={{ ref: ref ?? '_', id: 'vault', pageId: 'secrets' }}
+              search={{ search: serverOptions[metadata.name] ?? '' }}
               className="transition text-foreground-light hover:text-foreground flex items-center gap-x-2"
             >
               <span title={`View ${metadata.label} in Vault`}>{metadata.label}</span>

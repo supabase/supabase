@@ -1,4 +1,3 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { useParams } from 'common'
 import { template } from 'lodash'
 import { DownloadIcon, Loader2Icon } from 'lucide-react'
@@ -25,14 +24,12 @@ import { useJitDbAccessQuery } from '@/data/jit-db-access/jit-db-access-query'
 import { useSSLEnforcementQuery } from '@/data/ssl-enforcement/ssl-enforcement-query'
 import { useSSLEnforcementUpdateMutation } from '@/data/ssl-enforcement/ssl-enforcement-update-mutation'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
-import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 
 export const SSLConfiguration = () => {
   const { ref } = useParams()
-  const { data: project } = useSelectedProjectQuery()
   const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false)
 
   const { data: settings } = useProjectSettingsV2Query({ projectRef: ref })
@@ -51,24 +48,19 @@ export const SSLConfiguration = () => {
   const isLoading = isHighAvailabilityPending || (!isHighAvailability && isSSLEnforcementPending)
   const isSuccess = isHighAvailability || isSSLEnforcementSuccess
   const { data: jitDbAccessConfiguration } = useJitDbAccessQuery({ projectRef: ref })
-  const { mutateAsync: updateSSLEnforcement, isPending: isSubmitting } =
-    useSSLEnforcementUpdateMutation({
+  const { mutate: updateSSLEnforcement, isPending: isSubmitting } = useSSLEnforcementUpdateMutation(
+    {
       onSuccess: () => {
         toast.success('Successfully updated SSL configuration')
       },
       onError: (error) => {
         toast.error(`Failed to update SSL enforcement: ${error.message}`)
       },
-    })
-
-  const { can: canUpdateSSLEnforcement } = useAsyncCheckPermissions(
-    PermissionAction.UPDATE,
-    'projects',
-    {
-      resource: {
-        project_id: project?.id,
-      },
     }
+  )
+
+  const { can: canUpdateSSLEnforcement } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.DATABASE_SSL_CONFIG_WRITE
   )
 
   // Derived directly from the query so a refetch triggered elsewhere (e.g.
@@ -77,9 +69,7 @@ export const SSLConfiguration = () => {
   // would only resync on the initial load.
   const isEnforced =
     isHighAvailability ||
-    (isSSLEnforcementSuccess &&
-      sslEnforcementConfiguration.appliedSuccessfully &&
-      sslEnforcementConfiguration.currentConfig.database)
+    (isSSLEnforcementSuccess && sslEnforcementConfiguration.currentConfig.database)
 
   const hasAccessToSSLEnforcement = !(
     sslEnforcementConfiguration !== undefined &&
@@ -87,8 +77,8 @@ export const SSLConfiguration = () => {
     sslEnforcementConfiguration.isNotAllowed
   )
 
-  // Temporary access requires SSL enforcement to be enabled, so SSL enforcement
-  // can't be turned off again while temporary access is still enabled.
+  // Database token access requires SSL enforcement to be enabled, so SSL enforcement
+  // can't be turned off again while database token access is still enabled.
   const isTemporaryAccessEnabled =
     jitDbAccessConfiguration?.state === 'enabled' && jitDbAccessConfiguration.appliedSuccessfully
 
@@ -102,15 +92,14 @@ export const SSLConfiguration = () => {
 
   let switchTooltipMessage: string | undefined
   if (isHighAvailability) {
-    switchTooltipMessage = 'SSL is always enforced on High Availability projects'
+    switchTooltipMessage = 'SSL is always enforced on High Availability projects.'
   } else if (!canUpdateSSLEnforcement) {
     switchTooltipMessage =
-      'You need additional permissions to update SSL enforcement for your project'
+      'You need additional permissions to update SSL enforcement for your project.'
   } else if (!hasAccessToSSLEnforcement) {
-    switchTooltipMessage = 'Your project does not have access to SSL enforcement'
+    switchTooltipMessage = 'Your project does not have access to SSL enforcement.'
   } else if (isTemporaryAccessEnabled) {
-    switchTooltipMessage =
-      'Temporary access must first be disabled before SSL enforcement can be disabled'
+    switchTooltipMessage = 'Database token access requires SSL enforcement.'
   }
 
   let loadingAnnouncement = ''
@@ -130,9 +119,18 @@ export const SSLConfiguration = () => {
     [sslCertificateUrlTemplate, env]
   )
 
-  const toggleSSLEnforcement = async () => {
+  const setSSLEnforcement = (isTargetEnforced: boolean) => {
     if (!ref) return console.error('Project ref is required')
-    await updateSSLEnforcement({ projectRef: ref, requestedConfig: { database: !isEnforced } })
+    updateSSLEnforcement({ projectRef: ref, requestedConfig: { database: isTargetEnforced } })
+  }
+
+  // Only enabling enforcement closes existing connections, so only enabling needs a confirmation
+  const handleSwitchChange = (isChecked: boolean) => {
+    if (isChecked) {
+      setIsConfirmDialogOpen(true)
+    } else {
+      setSSLEnforcement(false)
+    }
   }
 
   return (
@@ -170,10 +168,11 @@ export const SSLConfiguration = () => {
                         {/* The dialog is opened from the switch itself rather than a wrapping
                             trigger, so a disabled switch can never open it. */}
                         <Switch
+                          aria-label="Enforce SSL on incoming connections"
                           size="large"
                           checked={isEnforced}
                           disabled={isSwitchDisabled}
-                          onCheckedChange={() => setIsConfirmDialogOpen(true)}
+                          onCheckedChange={handleSwitchChange}
                         />
                       </div>
                     </TooltipTrigger>
@@ -192,9 +191,8 @@ export const SSLConfiguration = () => {
               <SSLEnforcementConfirmDialog
                 open={isConfirmDialogOpen}
                 onOpenChange={setIsConfirmDialogOpen}
-                isTargetEnforced={!isEnforced}
                 isSubmitting={isSubmitting}
-                onConfirm={toggleSSLEnforcement}
+                onConfirm={() => setSSLEnforcement(true)}
               />
             </FormLayout>
             {isSSLEnforcementSuccess && !sslEnforcementConfiguration.appliedSuccessfully && (
@@ -206,7 +204,7 @@ export const SSLConfiguration = () => {
                   <>
                     Please try updating again, or contact{' '}
                     <SupportLink className={InlineLinkClassName}>support</SupportLink> if this error
-                    persists
+                    persists.
                   </>
                 }
               />

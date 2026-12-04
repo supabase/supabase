@@ -1,4 +1,4 @@
-import { useRouter } from 'next/router'
+import { useNavigate, useRouter } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Card, CardContent, cn, TextArea } from 'ui'
@@ -30,6 +30,7 @@ export const DeleteProjectModal = ({
   project?: OrgProject
   organization?: Organization
 }) => {
+  const navigate = useNavigate()
   const router = useRouter()
   const { data: projectFromQuery } = useSelectedProjectQuery()
   const { data: organizationFromQuery } = useSelectedOrganizationQuery()
@@ -43,7 +44,7 @@ export const DeleteProjectModal = ({
   const projectRef = project?.ref
   const { data: subscription } = useOrgSubscriptionQuery({ orgSlug: organization?.slug })
   const projectPlan = subscription?.plan?.id ?? 'free'
-  const isFree = projectPlan === 'free'
+  const shouldShowExitSurvey = ['pro', 'team'].includes(projectPlan)
 
   const [message, setMessage] = useState<string>('')
   const [selectedReason, setSelectedReason] = useState<string[]>([])
@@ -70,12 +71,13 @@ export const DeleteProjectModal = ({
     onSuccess: async () => {
       toast.success(`Successfully deleted ${project?.name}`)
 
-      // Only redirect if still viewing the deleted project
-      if (router.asPath.startsWith(`/project/${projectRef}`)) {
+      // Only redirect if still viewing the deleted project. The modal may have unmounted since
+      // the deletion started, so read the live location rather than one from the last render.
+      if (router.state.location.pathname.startsWith(`/project/${projectRef}`)) {
         if (lastVisitedOrganization) {
-          router.push(`/org/${lastVisitedOrganization}`)
+          navigate({ to: '/org/$slug', params: { slug: lastVisitedOrganization } })
         } else {
-          router.push('/organizations')
+          navigate({ to: '/organizations' })
         }
       }
     },
@@ -88,11 +90,11 @@ export const DeleteProjectModal = ({
 
   async function handleDeleteProject() {
     if (project === undefined) return
-    if (!isFree && selectedReason.length === 0) {
+    if (shouldShowExitSurvey && selectedReason.length === 0) {
       return toast.error('Please select a reason for deleting your project')
     }
 
-    if (!isFree) {
+    if (shouldShowExitSurvey) {
       // The survey must be sent before the delete: deleting the project removes its permissions,
       // so the survey endpoint would reject the request afterwards.
       try {
@@ -122,29 +124,26 @@ export const DeleteProjectModal = ({
     <TextConfirmModal
       visible={visible}
       loading={isSubmitting}
-      size={isFree ? 'medium' : 'xlarge'}
+      size={shouldShowExitSurvey ? 'xlarge' : 'medium'}
       title={`Confirm deletion of ${project?.name}`}
       variant="destructive"
       alert={{
-        title: isFree
-          ? 'This action cannot be undone.'
-          : `This will permanently delete the ${project?.name}`,
+        title: shouldShowExitSurvey
+          ? `This will permanently delete the ${project?.name}`
+          : 'This action cannot be undone.',
         description: (
           <>
-            {!isFree && 'All project data will be lost, and cannot be undone. '}
-            Read the{' '}
+            {shouldShowExitSurvey
+              ? 'All project data will be lost, and cannot be undone. '
+              : `This will permanently delete the ${project?.name} project and all of its data. `}
+            <span>Read the</span>{' '}
             <InlineLink href={`${DOCS_URL}/guides/platform/delete-project`}>
               documentation
             </InlineLink>{' '}
-            for prerequisites, implications, and recovery information.
+            <span>for prerequisites, implications, and recovery information.</span>
           </>
         ),
       }}
-      text={
-        isFree
-          ? `This will permanently delete the ${project?.name} project and all of its data.`
-          : undefined
-      }
       confirmPlaceholder="Type the project name in here"
       confirmString={project?.name || ''}
       confirmLabel="I understand, delete this project"
@@ -173,7 +172,7 @@ export const DeleteProjectModal = ({
           in ExitSurvey has a Form wrapped around it already. Will probably need some effort to refactor
           but leaving that for the future.
         */}
-        {!isFree && (
+        {shouldShowExitSurvey && (
           <div className="flex flex-col gap-y-6">
             <FormItemLayout
               isReactForm={false}

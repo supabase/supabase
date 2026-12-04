@@ -8,7 +8,6 @@ import {
   ToggleRightIcon,
   TypeIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { ReactNode, useId, useState } from 'react'
 import { Control } from 'react-hook-form'
 import {
@@ -263,20 +262,18 @@ export const ColumnType = ({
                 <CriticalIcon />
                 <AlertTitle>
                   {' '}
-                  It is recommended to use{' '}
-                  <code className="text-code-inline">{recommendation.alternative}</code> instead
+                  It is recommended to use <code>{recommendation.alternative}</code> instead
                 </AlertTitle>
                 <AlertDescription>
                   <p>
-                    Postgres recommends against using the data type{' '}
-                    <code className="text-code-inline">{field.value}</code> unless you have a very
-                    specific use case.
+                    Postgres recommends against using the data type <code>{field.value}</code>{' '}
+                    unless you have a very specific use case.
                   </p>
                   <div className="flex items-center space-x-2 mt-3">
                     <Button asChild icon={<ExternalLinkIcon />}>
-                      <Link href={recommendation.reference} target="_blank" rel="noreferrer">
+                      <a href={recommendation.reference} target="_blank" rel="noreferrer noopener">
                         Read more
-                      </Link>
+                      </a>
                     </Button>
                     <Button
                       variant="primary"

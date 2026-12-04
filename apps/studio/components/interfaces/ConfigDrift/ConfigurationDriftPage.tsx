@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ArrowRightIcon, CheckCircle2Icon, FileWarningIcon, PlusIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Button, Card, GithubIcon, Skeleton } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { CollapsibleCardSection } from 'ui-patterns/CollapsibleCardSection'
@@ -14,6 +14,8 @@ import {
   type ConfigurationDriftRow,
 } from './ConfigurationDriftPage.utils'
 import { AlertError } from '@/components/ui/AlertError'
+import { DynamicLink } from '@/components/ui/DynamicLink'
+import { NoPermission } from '@/components/ui/NoPermission'
 import { useSelectedGitHubConfigDrift } from '@/hooks/misc/useGitHubConfigDrift'
 
 export function ConfigurationDriftPageSkeleton() {
@@ -100,7 +102,13 @@ export function ConfigurationDriftPageSkeleton() {
   )
 }
 
-function ConfigurationDriftItem({ row }: { row: ConfigurationDriftRow }) {
+function ConfigurationDriftItem({
+  row,
+  configFileName,
+}: {
+  row: ConfigurationDriftRow
+  configFileName: string
+}) {
   const valueDiff = row.valueDiff
 
   return (
@@ -108,7 +116,7 @@ function ConfigurationDriftItem({ row }: { row: ConfigurationDriftRow }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
           <h3 className="text-sm font-medium text-foreground">{row.settingLabel}</h3>
-          <code className="text-code-inline max-w-full truncate text-xs" title={row.configPath}>
+          <code className="max-w-full truncate text-xs" title={row.configPath}>
             {row.configPath}
           </code>
           <span className="text-xs text-warning">Drift</span>
@@ -120,7 +128,7 @@ function ConfigurationDriftItem({ row }: { row: ConfigurationDriftRow }) {
           className="w-full shrink-0 sm:w-auto"
           icon={<ArrowRightIcon className="h-3.5 w-3.5" />}
         >
-          <Link href={row.settingHref}>Open setting</Link>
+          <DynamicLink href={row.settingHref}>Open setting</DynamicLink>
         </Button>
       </div>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -133,7 +141,9 @@ function ConfigurationDriftItem({ row }: { row: ConfigurationDriftRow }) {
           </pre>
         </div>
         <div className="min-w-0 rounded-md border border-border bg-surface-100 p-3">
-          <p className="mb-2 text-xs font-medium text-foreground-light">config.toml · intended</p>
+          <p className="mb-2 text-xs font-medium text-foreground-light">
+            {configFileName} · intended
+          </p>
           <pre className="whitespace-pre-wrap break-all font-mono text-xs leading-5 text-foreground">
             {valueDiff.configValue}
           </pre>
@@ -143,7 +153,13 @@ function ConfigurationDriftItem({ row }: { row: ConfigurationDriftRow }) {
   )
 }
 
-export function ConfigurationDriftResults({ rows }: { rows: ConfigurationDriftRow[] }) {
+export function ConfigurationDriftResults({
+  rows,
+  configFileName,
+}: {
+  rows: ConfigurationDriftRow[]
+  configFileName: string
+}) {
   const driftCount = rows.length
   const issueSummary = `${driftCount} ${driftCount === 1 ? 'setting differs' : 'settings differ'}`
 
@@ -155,7 +171,8 @@ export function ConfigurationDriftResults({ rows }: { rows: ConfigurationDriftRo
           <div className="min-w-0">
             <h2 className="text-sm font-medium">{issueSummary}</h2>
             <p className="mt-1 text-sm text-foreground-light">
-              Current environment values differ from config.toml. Update the setting to resolve.
+              Current environment values differ from {configFileName}. Update the setting to
+              resolve.
             </p>
           </div>
         </div>
@@ -163,7 +180,7 @@ export function ConfigurationDriftResults({ rows }: { rows: ConfigurationDriftRo
 
       <div>
         {rows.map((row) => (
-          <ConfigurationDriftItem key={row.configPath} row={row} />
+          <ConfigurationDriftItem key={row.configPath} row={row} configFileName={configFileName} />
         ))}
       </div>
     </Card>
@@ -199,6 +216,7 @@ function ConfigFieldSection({
                   >
                     <span className="text-foreground-light">{row.label}</span>
                     <code
+                      data-code-style="plain"
                       className="max-w-[60%] truncate text-xs text-foreground-muted"
                       title={row.value}
                     >
@@ -217,8 +235,18 @@ function ConfigFieldSection({
 
 export function ConfigurationDriftPage() {
   const { ref: projectRef = '' } = useParams()
-  const { summary, isReady, isPending, isFetching, isError, error, errorSource, refetch } =
-    useSelectedGitHubConfigDrift()
+  const {
+    summary,
+    isReady,
+    isPermissionDenied,
+    isPending,
+    isFetching,
+    isError,
+    error,
+    errorSource,
+    configFileName,
+    refetch,
+  } = useSelectedGitHubConfigDrift()
   const driftRows = createConfigurationDriftRows(summary.driftedFields, projectRef)
   const comparableSettingCount = summary.matchedFields.length + driftRows.length
   const matchedGroups = groupMatchedConfigFields(summary.matchedFields)
@@ -228,12 +256,18 @@ export function ConfigurationDriftPage() {
     return <ConfigurationDriftPageSkeleton />
   }
 
+  if (isPermissionDenied) {
+    return <NoPermission resourceText="check this project's configuration drift" />
+  }
+
   if (isError) {
-    const isConfigTomlError = errorSource === 'config-toml'
-    const subject = isConfigTomlError
-      ? 'Could not read config.toml'
+    const isConfigFileError = errorSource === 'config-file'
+    const subject = isConfigFileError
+      ? configFileName
+        ? `Could not read ${configFileName}`
+        : 'Could not read the config file'
       : 'Could not check configuration drift'
-    const description = isConfigTomlError
+    const description = isConfigFileError
       ? 'Fix the listed values on the selected GitHub branch, then refresh.'
       : 'Refresh to compare the supported settings with the selected GitHub branch again.'
 
@@ -260,11 +294,11 @@ export function ConfigurationDriftPage() {
         description={
           <p className="mt-1 text-sm text-foreground-light">
             This feature requires a GitHub integration to enable the project to be managed by a
-            config.toml file.
+            config file.
           </p>
         }
       >
-        <Link href={`/project/${projectRef}/settings/integrations`}>
+        <Link to="/project/$ref/settings/integrations" params={{ ref: projectRef ?? '_' }}>
           <Button size="tiny" variant="primary" icon={<PlusIcon size={14} />}>
             Connect a GitHub repo
           </Button>
@@ -273,17 +307,18 @@ export function ConfigurationDriftPage() {
     )
   }
 
+  const configFile = configFileName ?? 'config file'
+
   return (
     <main className="space-y-6">
       <Admonition
         type="warning"
-        title="Config.toml will overwrite these settings on next deploy"
+        title={`${configFileName ?? 'The config file'} will overwrite these settings on next deploy`}
         description={
           <>
             This project is connected to GitHub. The next commit redeploys{' '}
-            <code className="text-code-inline text-xs">config.toml</code> and overwrite changes made
-            here. To keep these changes, run{' '}
-            <code className="text-code-inline text-xs">supabase config pull</code> locally.
+            <code className="text-xs">{configFile}</code> and overwrites changes made here. To keep
+            these changes, run <code className="text-xs">supabase config pull</code> locally.
           </>
         }
       />
@@ -311,18 +346,18 @@ export function ConfigurationDriftPage() {
           </div>
         </Card>
       ) : (
-        <ConfigurationDriftResults rows={driftRows} />
+        <ConfigurationDriftResults rows={driftRows} configFileName={configFile} />
       )}
 
       <ConfigFieldSection
-        title="Matching config.toml"
-        description="These settings already match between the current environment and config.toml."
+        title={`Matching ${configFile}`}
+        description={`These settings already match between the current environment and ${configFile}.`}
         groups={matchedGroups}
       />
 
       <ConfigFieldSection
-        title="Not tracked in config.toml"
-        description="These settings aren't declared in config.toml, so they can't drift — shown here for visibility only."
+        title={`Not tracked in ${configFile}`}
+        description={`These settings aren't declared in ${configFile}, so they can't drift — shown here for visibility only.`}
         groups={unmanagedGroups}
       />
     </main>

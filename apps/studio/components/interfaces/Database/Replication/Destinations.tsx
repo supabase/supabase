@@ -1,9 +1,7 @@
 import { useQueries, useQueryClient } from '@tanstack/react-query'
-import { useRouter as useTanStackRouter } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useFeatureFlags, useParams } from 'common'
 import { MoreVerticalIcon, PlusIcon, SearchIcon, WorkflowIcon, XIcon } from 'lucide-react'
-import { useRouter as useNextRouter } from 'next/compat/router'
-import Link from 'next/link'
 import { parseAsStringEnum, useQueryState } from 'nuqs'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -34,15 +32,16 @@ import { EnablePipelinesModal } from './EnablePipelinesCallout'
 import { getStatusName } from './Pipeline.utils'
 import { PipelineStatusName } from './Replication.constants'
 import {
-  useIsETLBigQueryPrivateAlpha,
-  useIsETLClickHousePrivateAlpha,
-  useIsETLDucklakePrivateAlpha,
-  useIsETLSnowflakePrivateAlpha,
-} from './useIsETLPrivateAlpha'
+  useIsPipelinesBigQueryEnabled,
+  useIsPipelinesClickHouseEnabled,
+  useIsPipelinesDuckLakeEnabled,
+  useIsPipelinesSnowflakeEnabled,
+} from './useIsPipelinesEnabled'
 import { useRedirectLegacyReadReplicaDestination } from './useRedirectLegacyReadReplicaDestination'
 import { usePipelineCreationPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { useReplicationDestinationsQuery } from '@/data/replication/destinations-query'
@@ -54,7 +53,7 @@ import {
 import { fetchReplicationPipelineVersion } from '@/data/replication/pipeline-version-query'
 import { useReplicationPipelinesQuery } from '@/data/replication/pipelines-query'
 import { useReplicationSourcesQuery } from '@/data/replication/sources-query'
-import { checkLocalETLNotSetUp } from '@/data/replication/utils'
+import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { IS_PLATFORM } from '@/lib/constants'
 import { onSearchInputEscape } from '@/lib/keyboard'
@@ -77,7 +76,7 @@ const STATUS_SORT_ORDER: PipelineStatusName[] = [
 // Keyed by pipeline id from the responses themselves, so this never closes over component state.
 const combinePipelineStatuses = (
   results: { data?: ReplicationPipelineStatusData }[]
-): Map<number, PipelineStatusName | undefined> =>
+): Map<string, PipelineStatusName | undefined> =>
   new Map(
     results
       .map((result) => result.data)
@@ -99,13 +98,12 @@ const compareStatusNames = (
 
 export const Destinations = () => {
   const queryClient = useQueryClient()
-  const router = useTanStackRouter({ warn: false })
-  const nextRouter = useNextRouter()
+  const navigate = useNavigate()
   const { isEnabled: isWizardEnabled, isLoading: isPreviewLoading } = usePipelineCreationPreview()
-  const bigQuery = useIsETLBigQueryPrivateAlpha()
-  const duckLake = useIsETLDucklakePrivateAlpha()
-  const snowflake = useIsETLSnowflakePrivateAlpha()
-  const clickHouse = useIsETLClickHousePrivateAlpha()
+  const bigQuery = useIsPipelinesBigQueryEnabled()
+  const duckLake = useIsPipelinesDuckLakeEnabled()
+  const snowflake = useIsPipelinesSnowflakeEnabled()
+  const clickHouse = useIsPipelinesClickHouseEnabled()
   const hasWizardDestination = bigQuery || duckLake || snowflake || clickHouse
   const { hasLoaded: hasFlagsLoaded } = useFeatureFlags()
   const isCreationGateLoading = isPreviewLoading || (IS_PLATFORM && !hasFlagsLoaded)
@@ -125,7 +123,6 @@ export const Destinations = () => {
     'destinationType',
     parseAsStringEnum<DestinationType>([
       'BigQuery',
-      'Analytics Bucket',
       'DuckLake',
       'Snowflake',
       'ClickHouse',
@@ -230,12 +227,12 @@ export const Destinations = () => {
     destinations.length === 0 &&
     pipelines.length === 0
 
-  const isLocalETLNotSetUp = checkLocalETLNotSetUp(destinationsError)
-  const hasErrorsFetchingData = !isLocalETLNotSetUp && isDestinationsError
+  const isLocalPipelinesNotSetUp = checkLocalPipelinesNotSetUp(destinationsError)
+  const hasErrorsFetchingData = !isLocalPipelinesNotSetUp && isDestinationsError
 
   const canCreate = isSourcesSuccess && !isCreationGateLoading
   const isCheckingPipelineStatus = isCreationGateLoading || (!isSourcesSuccess && !isSourcesError)
-  const sourceErrorTitle = checkLocalETLNotSetUp(sourcesError)
+  const sourceErrorTitle = checkLocalPipelinesNotSetUp(sourcesError)
     ? 'Replication unavailable locally'
     : 'Failed to retrieve pipeline enablement status'
 
@@ -245,12 +242,10 @@ export const Destinations = () => {
 
   const openCreation = (type: DestinationType) => {
     if (isWizardEnabled && hasWizardDestination && projectRef) {
-      if (router)
-        void router.navigate({
-          to: '/project/$ref/database/pipelines/new',
-          params: { ref: projectRef },
-        })
-      else void nextRouter?.push(`/project/${projectRef}/database/pipelines/new`)
+      void navigate({
+        to: '/project/$ref/database/pipelines/new',
+        params: { ref: projectRef },
+      })
     } else {
       setDestinationType(type)
     }
@@ -352,7 +347,11 @@ export const Destinations = () => {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
               <DropdownMenuItem asChild>
-                <Link href={`/org/${organization?.slug}/usage#pipeline-initial-sync-data`}>
+                <Link
+                  to="/org/$slug/usage"
+                  params={{ slug: organization?.slug ?? '_' }}
+                  hash="pipeline-initial-sync-data"
+                >
                   View Pipelines usage
                 </Link>
               </DropdownMenuItem>
@@ -405,7 +404,11 @@ export const Destinations = () => {
               asChild={canLinkToWizard}
               onClick={canLinkToWizard ? undefined : handleAddPipeline}
             >
-              {canLinkToWizard ? <Link href={wizardHref}>Add pipeline</Link> : 'Add pipeline'}
+              {canLinkToWizard ? (
+                <DynamicLink href={wizardHref}>Add pipeline</DynamicLink>
+              ) : (
+                'Add pipeline'
+              )}
             </ButtonTooltip>
           </Shortcut>
         </div>
@@ -423,9 +426,9 @@ export const Destinations = () => {
             projectRef={projectRef}
             error={sourcesError}
             subject={sourceErrorTitle}
-            hideContactSupport={checkLocalETLNotSetUp(sourcesError)}
+            hideContactSupport={checkLocalPipelinesNotSetUp(sourcesError)}
             description={
-              checkLocalETLNotSetUp(sourcesError)
+              checkLocalPipelinesNotSetUp(sourcesError)
                 ? 'Configure the replication API to manage pipelines in local development.'
                 : undefined
             }
@@ -504,7 +507,11 @@ export const Destinations = () => {
               asChild={canLinkToWizard}
               onClick={canLinkToWizard ? undefined : handleAddPipeline}
             >
-              {canLinkToWizard ? <Link href={wizardHref}>Add pipeline</Link> : 'Add pipeline'}
+              {canLinkToWizard ? (
+                <DynamicLink href={wizardHref}>Add pipeline</DynamicLink>
+              ) : (
+                'Add pipeline'
+              )}
             </ButtonTooltip>
           </EmptyStatePresentational>
         )}

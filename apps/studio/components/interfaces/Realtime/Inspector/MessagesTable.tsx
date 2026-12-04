@@ -1,8 +1,7 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { isEqual } from 'lodash'
 import { ExternalLinkIcon, Loader2Icon, MegaphoneIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import DataGrid, { Row } from 'react-data-grid'
 import { Button, cn, IconBroadcast, IconDatabaseChanges, IconPresence } from 'ui'
@@ -16,7 +15,7 @@ import { DocsButton } from '@/components/ui/DocsButton'
 import { NoPermission } from '@/components/ui/NoPermission'
 import ShimmerLine from '@/components/ui/ShimmerLine'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { DOCS_URL } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
@@ -36,9 +35,8 @@ const NoResultAlert = ({
 }) => {
   const { ref } = useParams()
 
-  const { can: canReadAPIKeys, isLoading: isLoadingPermissions } = useAsyncCheckPermissions(
-    PermissionAction.READ,
-    'service_api_keys'
+  const { can: canReadAPIKeys, isLoading: isLoadingPermissions } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.API_GATEWAY_KEYS_READ
   )
 
   const broadcastButton = <Button onClick={showSendMessage}>Broadcast a message</Button>
@@ -85,7 +83,12 @@ const NoResultAlert = ({
                   Send messages between multiple clients
                 </p>
               </div>
-              <Link href={`/project/${ref}/realtime/inspector`} target="_blank" rel="noreferrer">
+              <Link
+                to="/project/$ref/realtime/inspector"
+                params={{ ref: ref ?? '_' }}
+                target="_blank"
+                rel="noreferrer"
+              >
                 <Button iconRight={<ExternalLinkIcon />}>Open inspector</Button>
               </Link>
             </div>
@@ -99,7 +102,12 @@ const NoResultAlert = ({
                 <p className="text-foreground">Listen to a table for changes</p>
                 <p className="text-foreground-lighter text-xs">Tables must have realtime enabled</p>
               </div>
-              <Link href={`/project/${ref}/database/publications`} target="_blank" rel="noreferrer">
+              <Link
+                to="/project/$ref/database/publications"
+                params={{ ref: ref ?? '_' }}
+                target="_blank"
+                rel="noreferrer"
+              >
                 <Button iconRight={<ExternalLinkIcon />}>Publications settings</Button>
               </Link>
             </div>

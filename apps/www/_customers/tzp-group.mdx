@@ -1,0 +1,152 @@
+---
+name: TZP Group
+title: How TZP Group replaced its CRM in 30 days with Supabase and Claude
+description: Two private equity partners without formal technical training conceived and built a custom CRM in 30 days, then extended it into an operating platform supporting daily workflows, investment processes, portfolio management and fundraising.
+author: wendie_cheung
+author_title: Product Marketing
+logo: /images/customers/logos/on-light/tzp-group.png
+logo_inverse: /images/customers/logos/on-dark/tzp-group.png
+tags:
+  - supabase
+date: '2026-11-30'
+company_url: https://tzpgroup.com
+stats: []
+misc:
+  [
+    { label: 'Use case', text: 'Internal CRM and operating platform' },
+    { label: 'Solutions', text: 'Database' },
+  ]
+about: 'TZP Group is a private equity firm that partners with founders and management teams of lower middle market businesses, and built its own CRM and operating platform on Supabase.'
+# "healthcare" | "fintech" | "ecommerce" | "education" | "gaming" | "media" | "real-estate" | "saas" | "social" | "analytics" | "ai" | "developer-tools"
+industry: ['financial services']
+# "startup" | "enterprise" | "indie_dev"
+company_size: 'startup'
+# "Asia" | "Europe" | "North America" | "South America" | "Africa" | "Oceania"
+region: 'North America'
+# "database" | "auth" | "storage" | "realtime" | "functions" | "vector"
+supabase_products: ['database']
+---
+
+## About TZP Group
+
+TZP Group is a private equity firm that partners with founders and management teams of lower middle market businesses. Partners Jarrad Berman and Vladimir (Vlad) Gutin lead the firm's efforts to integrate AI into its operations and assist portfolio companies with AI implementations.
+
+## A CRM that fell short
+
+In Q1 2026, Jarrad and Vlad began examining TZP's existing technology infrastructure with a central question: could the firm use AI to build tools tailored to the way it operates and limit reliance on third-party software? The timing coincided with an approaching decision on whether to renew one of its costliest annual technology expenditures, third-party CRM. What began as an evaluation of alternative CRM applications ultimately became a broader rethinking of the firm's technology strategy.
+
+Like many PE firms, TZP historically relied on specialized applications for managing investment opportunities, relationships, projects, and internal workflows. While these systems provided important functionality, configuring and adding features to them to reflect TZP's evolving business processes was challenging. As TZP expanded its use of LLMs, its technology requirements began changing rapidly. TZP increasingly wanted to control its own development priorities and timelines, while retaining the flexibility to use AI capabilities independently of any software application's built-in tools.
+
+Instead of adapting the firm's processes to fit the structure of existing software, Vlad and Jarrad explored whether AI could help them create applications tailored to those processes: building and continuously improving their own applications, directed by the people who understood the business best, without relying on traditional software development resources. The firm briefly worked with a consultant and explored available alternatives before deciding to test an internally developed solution. Importantly, the approach did not require the partners to become software coding experts or write code. Instead, they would rely on Claude to translate their business requirements into custom applications.
+
+Vlad established an ambitious goal: build a functional replacement for existing CRM within 30 days. The project began ahead of the firm's upcoming software renewal, preserving the option to retain the existing system if the build-out proved unsuccessful.
+
+Rather than trying to replicate every feature of the existing system before launch, Vlad used Claude to build the core functionality first (logging new activity and reporting deal status), with additional features to be added over time.
+
+<Quote>
+
+We didn't feel like we would continue to be credible with portfolio company senior management when we advised them that they needed to be closely involved in AI implementations if we didn't act as builders ourselves. Claude and Supabase allowed us to do that.
+
+<div className="mt-4">Jarrad Berman, Partner, TZP Group</div>
+
+</Quote>
+
+## One platform to rule them all
+
+### A database for application and conversational workflows
+
+TZP had encountered Supabase through an earlier AI project. For the CRM, Supabase offered a database foundation that could support multiple workflows and work alongside AI-assisted development. Claude helped Vlad translate business requirements into application functionality, while Supabase held the underlying investment and relationship data.
+
+<Quote>
+
+The LLM has to play nice with the database and vice versa.
+
+<div className="mt-4">Vlad Gutin, Partner, TZP Group</div>
+
+</Quote>
+
+Approximately 30,000 companies, 20,000 deal records, and 20,000 contacts were migrated into Supabase. Within 30 days, TZP had a working CRM tailored to its needs and processes, with a web-based interface for accessing and managing information alongside a Claude CRM skill that allowed employees to interact with the underlying data conversationally.
+
+An investment professional could retrieve company information, review relationship history, or generate a pipeline report without navigating multiple screens through a customized interface or Claude queries. The CRM data also supported approximately 15 Claude skills for a variety of investment processes.
+
+The flexibility mattered: the CRM could serve both structured application workflows and conversational analysis, allowing TZP to expand how employees used the information.
+
+### The CRM became the foundation for TEDI
+
+After the CRM launch, TZP expanded the system into TEDI (Total Enterprise Dashboard Intelligence), TZP's integrated operating platform. TEDI consolidates functionality previously spread across multiple applications, including investment pipeline management, relationship intelligence, portfolio performance tracking, news aggregation and analysis, internal workflows, and project management and coordination. It also integrates information from other systems still used by the firm, including email and calendar applications, creating a unified view of activities.
+
+TEDI also provides visibility and coordination of analyses conducted across the organization, helping employees locate previous work, avoid unnecessary duplication, and build on existing institutional knowledge. TEDI incorporates access controls and data-management safeguards designed to support the firm's confidentiality and security requirements, with Supabase providing underlying database security enforcement.
+
+One of TEDI's distinguishing characteristics is its continuous evolution and refinement. Employees can submit suggestions for improvements and new features or Claude skills directly through TEDI. Vlad uses a council of AI agents to evaluate each suggestion's potential benefits, technical feasibility, and implementation requirements, and propose additional ideas. Once Vlad approves an idea, he uses Claude to develop and implement the corresponding functionality, substantially reducing the time between identifying a business need and delivering a solution.
+
+Traditionally, a business leader needed a technical team to assess what software could accomplish and how difficult a new feature would be to implement. In TZP's model, AI helps bridge that gap, enabling business leaders to explore technical possibilities directly while retaining responsibility for priorities and decisions. This process creates a more direct relationship between business users and software development. Instead of waiting for a predefined product roadmap, TZP can prioritize improvements based on its own operating requirements.
+
+## Sharing the build approach
+
+### Three subscriptions replaced and broader use of firm data
+
+By consolidating CRM, project management, and workflow functionality within TEDI, TZP has eliminated three separate software subscriptions, representing more than $100,000 in estimated annual recurring subscription expenses. TEDI now supports 30 daily users. Direct annual infrastructure expenses for the new platform have remained relatively modest, although those costs do not include the time invested in development, testing, and ongoing maintenance.
+
+For TZP, however, subscription savings are only part of the value proposition. The greater benefit has been the ability to make information more accessible and continuously improve how work gets done.
+
+<Quote>
+
+People are generating reports and doing analyses that they wouldn't have thought about running previously or that would have been much more difficult to run. Now it's fast and easy.
+
+<div className="mt-4">Vlad Gutin, Partner, TZP Group</div>
+
+</Quote>
+
+When information is easier to retrieve and analyze, employees are more likely to use it. Just as importantly, the platform is not constrained by a third-party application's standard feature set. TZP can adapt TEDI to the specific needs of its investment team and operating model.
+
+### Development still requires sustained effort
+
+The speed of development should not obscure the work involved. The 30-day milestone describes the initial functional CRM. Creating TEDI required substantial time learning, experimenting, troubleshooting, and refining the platform.
+
+<Quote>
+
+To get it to this point took hundreds of hours… learning, iterating, trying new approaches, doing it again.
+
+<div className="mt-4">Jarrad Berman, Partner, TZP Group</div>
+
+</Quote>
+
+TZP's experience demonstrates that AI can dramatically lower the technical barrier to software development. It does not eliminate the need for thoughtful oversight, sound data management, or ongoing maintenance. TZP is not only focused on adding features and functionality to TEDI, but also enhancing reliability, scalability, and development processes. This includes introducing more structured testing and deployment environments, while continuing to add three to five substantive features and enhancements in a typical week, primarily based on user feedback and AI-generated ideas.
+
+### The key takeaway
+
+TEDI began as an experiment to determine whether two private equity partners could build their own CRM in 30 days. They did. What followed was the development of a broader operating platform that is changing how the firm organizes information and manages workflows. For TZP, the experience illustrates a significant shift: the people who best understand their business no longer need to depend entirely on traditional software development resources, consultants, or third-party software for technology solutions.
+
+Supabase provides the underlying data infrastructure. Claude helps translate business requirements into working software. Business leaders supply the operational knowledge, direction, and judgment.
+
+For Vlad, the most important factor in building software solutions is not necessarily the developer's technical credentials. It is their understanding of the business and clarity of purpose.
+
+<Quote>
+
+The people building an application should have a deep understanding of the business it serves. Often, those individuals are experienced business leaders and employees who understand the processes, challenges, and opportunities firsthand. In many cases, AI now makes it possible for companies to develop customized tools that are more useful and adaptable to their specific needs than commercially available alternatives. That's a key takeaway from our experience.
+
+<div className="mt-4">Vlad Gutin, Partner, TZP Group</div>
+
+</Quote>
+
+## Key results
+
+- **50,000** companies and contacts migrated
+- **$100,000+** in annual subscription expenses eliminated\*
+- **30** daily users
+- **3** subscriptions canceled
+
+\* Subscription savings before replacement infrastructure costs and internal development, testing, and maintenance time.
+
+<small>
+  Disclaimer: This article reflects the opinions of Jarrad Berman and Vladimir Gutin, partners of
+  TZP Group LLC, regarding TZP’s internal use of technology, and does not necessarily reflect the
+  views of TZP Group LLC or its affiliates. This article was not solicited by TZP, and no
+  compensation or other benefit of any kind was paid or received by TZP, its affiliates, or any
+  individual quoted in connection with its preparation or publication. Nothing in this article is an
+  offer to sell, or a solicitation of an offer to buy, any security or investment advisory service,
+  and nothing in it should be relied upon as investment, legal, or tax advice. Statements about
+  TZP’s technology, cost savings, and operations are for informational purposes only, are not
+  indicative of any investment outcome or performance, and should not be relied upon in making any
+  investment decision.
+</small>

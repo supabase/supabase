@@ -1,4 +1,3 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { useParams } from 'common'
 import { CheckIcon, XIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -36,7 +35,7 @@ import { NoPermission } from '@/components/ui/NoPermission'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { OAuthAppCreateResponse } from '@/data/oauth/oauth-app-create-mutation'
 import { OAuthApp, useOAuthAppsQuery } from '@/data/oauth/oauth-apps-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 type PublishedAppsSort = 'created:asc' | 'created:desc'
@@ -50,13 +49,11 @@ export const PublishableApps = () => {
   const [selectedAppToUpdate, setSelectedAppToUpdate] = useState<OAuthApp>()
   const [selectedAppToDelete, setSelectedAppToDelete] = useState<OAuthApp>()
 
-  const { can: canReadOAuthApps, isLoading: isLoadingPermissions } = useAsyncCheckPermissions(
-    PermissionAction.READ,
-    'approved_oauth_apps'
+  const { can: canReadOAuthApps, isLoading: isLoadingPermissions } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.ORGANIZATION.CONFIG_READ
   )
-  const { can: canCreateOAuthApps } = useAsyncCheckPermissions(
-    PermissionAction.CREATE,
-    'approved_oauth_apps'
+  const { can: canCreateOAuthApps } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.ORGANIZATION.CONFIG_WRITE
   )
 
   const {
@@ -105,7 +102,7 @@ export const PublishableApps = () => {
               if (canCreateOAuthApps) setShowPublishModal(true)
             }}
             side="bottom"
-            tooltipOpen={showPublishModal ? false : undefined}
+            tooltipOpen={showPublishModal || !canCreateOAuthApps ? false : undefined}
           >
             <ButtonTooltip
               disabled={!canCreateOAuthApps}
@@ -209,6 +206,9 @@ export const PublishableApps = () => {
                     Name
                   </TableHead>
                   <TableHead className={cn(!hasPublishedApps && 'text-foreground-muted')}>
+                    App ID
+                  </TableHead>
+                  <TableHead className={cn(!hasPublishedApps && 'text-foreground-muted')}>
                     Client ID
                   </TableHead>
                   <TableHead className={cn(!hasPublishedApps && 'text-foreground-muted')}>
@@ -246,7 +246,7 @@ export const PublishableApps = () => {
                   ))
                 ) : (
                   <TableRow className="[&>td]:hover:bg-inherit">
-                    <TableCell colSpan={5}>
+                    <TableCell colSpan={6}>
                       <p className="text-sm text-foreground">No results found</p>
                       <p className="text-sm text-foreground-lighter">
                         You do not have any published applications yet
