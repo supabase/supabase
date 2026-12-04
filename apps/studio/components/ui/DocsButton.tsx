@@ -3,6 +3,7 @@ import type { MouseEvent } from 'react'
 import { Button } from 'ui'
 
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { getDocsPath } from '@/lib/telemetry/docs-path'
 import { useTrack } from '@/lib/telemetry/track'
 
 interface DocsButtonProps {
@@ -28,7 +29,8 @@ export const DocsButton = ({
 
   const handleClick = (e: MouseEvent<HTMLElement>) => {
     e.stopPropagation()
-    track('docs_button_clicked', { ...(topic && { topic }) })
+    const docsPath = getDocsPath(href)
+    if (docsPath) track('studio_docs_link_clicked', { docsPath })
   }
 
   const text = label ?? (abbrev ? 'Docs' : 'Documentation')

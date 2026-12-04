@@ -633,17 +633,17 @@ export interface FreeTierGeneralRegionDocsLinkClickedEvent {
 }
 
 /**
- * User clicked a "Docs" button rendered by the shared DocsButton component.
+ * User clicked a link to the Supabase docs rendered by the shared DocsButton or InlineLink component.
  *
  * @group Events
  * @source studio
- * @page any page that renders a DocsButton; the page is identified by the pathname sent with every event
+ * @page any page that renders a DocsButton, or an InlineLink with a docs href; the page is identified by the pathname sent with every event
  */
-export interface DocsButtonClickedEvent {
-  action: 'docs_button_clicked'
+export interface StudioDocsLinkClickedEvent {
+  action: 'studio_docs_link_clicked'
   properties: {
-    /** Fixed topic label passed to the button, e.g. the feature the docs link covers. Omitted when the button has no topic. */
-    topic?: string
+    /** Path of the docs page the link opens, relative to the docs root and without the query string, e.g. `/guides/auth`. */
+    docsPath: string
   }
   // Rendered on project, organization, and account pages, so either group can be missing
   groups: Partial<TelemetryGroups>
@@ -5662,7 +5662,7 @@ export interface LegacyApiKeysUpdatedEvent {
  */
 export type TelemetryEvent =
   | AccountRecoveryReminderExposedEvent
-  | DocsButtonClickedEvent
+  | StudioDocsLinkClickedEvent
   | AccountRecoveryActionClickedEvent
   | AccountRecoveryTaskCompletedEvent
   | AccountRecoveryReminderClosedEvent
