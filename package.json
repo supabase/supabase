@@ -17,6 +17,7 @@
     "dev": "turbo run dev",
     "dev:studio": "turbo run dev --filter=studio",
     "dev:studio-local": "pnpm setup:cli && MODE=test pnpm --prefix ./apps/studio dev",
+    "dev:storybook": "turbo run dev --filter=supabase-storybook --parallel",
     "dev:docs": "turbo run dev --filter=docs",
     "dev:kb": "turbo run dev --filter=kb",
     "dev:www": "turbo run dev --filter=www",

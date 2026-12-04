@@ -957,6 +957,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@storybook/react": "^11.0.2",
     "@testing-library/dom": "^10.0.0",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
@@ -973,6 +974,7 @@
     "@vitest/coverage-v8": "catalog:",
     "api-types": "workspace:*",
     "config": "workspace:*",
+    "storybook": "^11.0.2",
     "tailwindcss": "^4.2.4",
     "tsx": "catalog:",
     "typescript": "catalog:",
