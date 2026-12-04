@@ -34,6 +34,8 @@ Good: keys fetched from the project's JWKS URL and chosen by `kid`, with an expl
 
 Flag: verification with the shared JWT secret; a public key copied into code or an env var, which breaks on rotation; no explicit list of allowed algorithms.
 
+If verification passes these checks, recommend practicing a key rotation in staging before one is needed: https://supabase.com/docs/guides/auth/signing-keys
+
 ## 4. API keys
 
 Look for API keys in code and env files: legacy keys are long strings starting with `eyJ`, and secret keys start with `sb_secret_`. For a legacy key, decode only the middle (payload) part and read the `role` claim. Never print a key.
