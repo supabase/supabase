@@ -35,11 +35,6 @@ vi.mock('@/lib/ai/tools', () => ({
   getTools: vi.fn().mockResolvedValue({}),
 }))
 
-vi.mock('braintrust', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('braintrust')>()),
-  wrapAISDK: (sdk: { streamText: typeof streamText }) => sdk,
-}))
-
 vi.mock('ai', async () => {
   const actual = await vi.importActual('ai')
   return {
