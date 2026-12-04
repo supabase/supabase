@@ -64,6 +64,8 @@ Read the results with these limits in mind, and say them in the report:
 
 The fix is described here: https://supabase.com/docs/guides/platform/ssl-enforcement. Tell the user to test their clients with `verify-full` before turning on enforcement.
 
+When you recommend `verify-full`, tell the user it trusts the CA file they download, so if Supabase rotates that CA in the future, they'll need to update it. Supabase will announce any change in the changelog before it takes effect.
+
 ## 6. Keep the stack current
 
 A connection to Supabase only uses post-quantum key exchange when both ends support it, and the client end belongs to the user. The goal is that everything connecting to Supabase runs on current, supported software.
