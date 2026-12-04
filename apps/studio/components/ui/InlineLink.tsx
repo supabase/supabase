@@ -50,6 +50,7 @@ export const UntrackedInlineLink = ({
 const DocsInlineLink = ({
   docsPath,
   onClick,
+  onAuxClick,
   ...props
 }: PropsWithChildren<InlineLinkProps & { docsPath: string }>) => {
   const track = useTrack()
@@ -62,6 +63,7 @@ const DocsInlineLink = ({
   const handleAuxClick = (e: MouseEvent<HTMLAnchorElement>) => {
     const isMiddleClick = e.button === 1
     if (isMiddleClick) track('studio_docs_link_clicked', { docsPath })
+    onAuxClick?.(e)
   }
 
   return <UntrackedInlineLink {...props} onClick={handleClick} onAuxClick={handleAuxClick} />
