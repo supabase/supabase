@@ -313,7 +313,7 @@ describe('Temporary access confirmations', () => {
     {
       state: 'disabled',
       description:
-        'Members with access rules and approved apps will be able to connect using access tokens.',
+        'Members with access rules and approved OAuth apps will be able to connect using access tokens.',
     },
     {
       state: 'enabled',

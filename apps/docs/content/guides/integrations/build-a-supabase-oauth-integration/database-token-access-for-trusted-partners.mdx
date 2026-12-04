@@ -1,0 +1,254 @@
+---
+title: 'Database token access for Trusted Partners'
+description: 'As a Trusted Partner, set up a Postgres role in each customer project and connect to it over SSL with your Supabase OAuth access token as the password.'
+---
+
+As a Trusted Partner, your OAuth app can connect to a customer's Postgres database with [database token access](/docs/guides/platform/database-token-access). Supabase creates a custom Postgres role for your app in each project you set up. You connect as that role with your OAuth access token as the password. Customers never share their database password with you.
+
+<Admonition type="note">
+
+Database token access for Trusted Partners is in private alpha and open only to partners Supabase approves. To apply, [open a support ticket](/dashboard/support/new).
+
+</Admonition>
+
+To see what your customers see and how they revoke your access, read [OAuth apps with database token access](/docs/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access#oauth-apps-with-database-token-access).
+
+## How it works
+
+1. You add the **Database token access** permission to your OAuth app.
+2. A customer authorizes your OAuth integration for their organization.
+3. You call the setup endpoint for each project you want to reach. It creates your role and turns on database token access on the project.
+4. You connect to Postgres as that role with the current OAuth access token as the password.
+
+Step 1 happens once. Step 2 happens once for each customer organization. Steps 3 and 4 happen for each project.
+
+## Requirements
+
+| For                    | Requirement                                                                                                                                                                                                                                                 |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Your organization      | Approved by Supabase as a Trusted Partner.                                                                                                                                                                                                                  |
+| Your OAuth app         | Owned by your Trusted Partner organization. If your app uses [scoped access](/docs/guides/integrations/build-a-supabase-oauth-integration/scoped-access), it works only with **Who approves access?** set to **An owner, once for the whole organization**. |
+| The customer's project | Postgres 17.6.1.081 or later, active and healthy, and on a platform that supports SSL enforcement. Branches aren't supported.                                                                                                                               |
+| Your connection        | SSL, directly or through the shared pooler (Supavisor). The dedicated pooler (PgBouncer) isn't supported.                                                                                                                                                   |
+
+If you don't have an OAuth app, follow [Build a Supabase OAuth integration](/docs/guides/integrations/build-a-supabase-oauth-integration).
+
+## Step 1: Add database token access to your OAuth app
+
+After Supabase approves your organization, open your OAuth app's settings in your organization's **OAuth Apps** tab. Set **Database token access** to one of these levels:
+
+| Access level   | Scope                         | What your role can do                                                                                                                        |
+| -------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Read only      | `database_token_access:read`  | Read every table in every schema through the `supabase_read_only_user` role.                                                                 |
+| Read and write | `database_token_access:write` | Everything the `postgres` role can do. Your sessions act as `postgres` and can change data, create schemas and functions, and schedule jobs. |
+
+At both levels your role bypasses Row Level Security and has the `pg_monitor` role.
+
+Your app also needs **Database management** with read access (`database:read`) to open connections and read the project's pooler and replica details. To list the customer's projects, add **Projects** with read access (`projects:read`).
+
+Customers who authorized your app before you added database token access must authorize it again. The same applies after you change the access level.
+
+## Step 2: Get the customer's authorization [#step-2-get-the-customers-authorization]
+
+Authorization uses the standard [Supabase OAuth flow](/docs/guides/integrations/build-a-supabase-oauth-integration#show-a-connect-supabase-button). On the consent screen the customer sees **Database token access** with your access level, a warning that your app bypasses their access rules, and the list of projects where setup will turn on SSL enforcement.
+
+The authorization covers every project in the customer's organization. The customer can't authorize your app until they fix every project listed under **These projects require changes**. A project lands on that list when it doesn't meet the [project requirements](#requirements). Tell customers about these checks before you send them to the consent screen.
+
+Authorization returns an access token and a refresh token. It doesn't change any project until you call setup.
+
+## Step 3: Set up each project
+
+To find the customer's projects, call `GET https://api.supabase.com/v1/projects` with the access token. Each entry has the project's `status` and its Postgres version in `database.version`. Branches aren't included.
+
+Then call setup once for each project with the OAuth access token and no request body:
+
+```bash
+curl -X POST "https://api.supabase.com/partners/database-access/projects/$PROJECT_REF" \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+```
+
+A successful call returns `200` with your role name:
+
+```json
+{
+  "role": "example_partner_user_3f9a2c1e"
+}
+```
+
+The role name combines your organization's name with the first eight characters of your OAuth app's client ID. Because of that, each of your OAuth apps gets its own role.
+
+Setup makes these changes:
+
+- It creates your role and gives it your access level. If your app already set up the project, setup reuses the role.
+- It turns on database token access if it's off.
+- It turns on SSL enforcement if it's off.
+
+When setup turns on either setting, connections through the shared pooler close and reconnect. Turning on SSL enforcement also closes non-SSL connections from public addresses and restarts the dedicated pooler if the project runs one. Tell customers in your UI that their other connections must use SSL to keep working.
+
+Setup is safe to repeat. Call it after every authorization because it also applies a changed access level.
+
+## Step 4: Connect
+
+Connect over SSL as your role with the current OAuth access token as the password. To verify the server certificate with `sslmode=verify-full`, download the [Supabase CA certificate](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt). The same certificate works for every project and for the shared pooler.
+
+### Connect directly
+
+Set `ROLE` to the role name that setup returned:
+
+```bash
+PGPASSWORD="$ACCESS_TOKEN" psql \
+  "postgresql://db.$PROJECT_REF.supabase.co:5432/postgres?user=$ROLE&sslmode=verify-full&sslrootcert=prod-ca-2021.crt"
+```
+
+Direct connections use IPv6 unless the project has the [IPv4 add-on](/docs/guides/platform/ipv4-address). If your network doesn't support IPv6, connect through the shared pooler.
+
+### Connect through the shared pooler
+
+A shared pooler connection string has this shape:
+
+```
+postgresql://YOUR_POOLER_HOST:YOUR_PORT/postgres?user=YOUR_ROLE.YOUR_PROJECT_REF&sslmode=verify-full&options=-c%20jit%3Dtrue
+```
+
+| Part    | Value                                                                                                                                     |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Host    | The `db_host` value from `GET https://api.supabase.com/v1/projects/YOUR_PROJECT_REF/config/database/pooler`.                              |
+| Port    | `6543` for transaction mode or `5432` for session mode.                                                                                   |
+| User    | Your role name, a dot, and the project ref.                                                                                               |
+| Options | `jit=true`. The pooler reads this option to choose token authentication and doesn't pass it to Postgres. Leave it off direct connections. |
+| SSL     | Required.                                                                                                                                 |
+
+Because a direct connection holds a database connection while Supabase checks the token, use the shared pooler for many short-lived connections.
+
+### Connect to a read replica
+
+A read replica accepts your role and the same access token without another setup call. It's read-only at either access level:
+
+```
+postgresql://db.YOUR_REPLICA_ID.supabase.co:5432/postgres?user=YOUR_ROLE&sslmode=verify-full
+```
+
+To find a project's replicas, call the pooler endpoint above and read the `identifier` of each entry whose `database_type` is `READ_REPLICA`.
+
+### Set session defaults
+
+Your sessions use the project's settings. The default `search_path` leaves out the `extensions` schema where `pg_stat_statements` lives.
+
+With read-only access, set defaults on your own role once after setup. They apply to new connections and survive later setup calls:
+
+```sql
+alter role current_user set search_path = "$user", public, extensions;
+alter role current_user set statement_timeout = '3s';
+```
+
+With read and write access, each session switches to the `postgres` role as soon as it connects. Running `alter role current_user` in that session changes the customer's `postgres` role rather than yours. Set the values at the start of each session instead:
+
+```sql
+set search_path = "$user", public, extensions;
+set statement_timeout = '3s';
+```
+
+In the shared pooler's transaction mode, a `set` lasts only until the transaction ends. Use `set local` inside each transaction or connect in session mode.
+
+## Keep connections working
+
+The access token expires after 24 hours. Because Supabase checks it only when a connection opens, an open connection keeps working after the token expires while each new connection needs the current token.
+
+Refresh the token before it expires. Each refresh returns a new refresh token and invalidates the old one. Run one refresh at a time for each customer.
+
+When a connection fails:
+
+1. Check the project with `GET https://api.supabase.com/v1/projects/YOUR_PROJECT_REF`. A paused or restoring project refuses connections.
+2. If the access token expired, refresh it and reconnect with backoff.
+3. If the refresh fails, treat the customer as disconnected. Stop retrying and ask the customer to authorize your integration again.
+
+## Troubleshooting
+
+### Setup errors
+
+Error responses have a `message` field and no error code. Several cases share a status. Read the message to tell them apart.
+
+| Status | Message                                                         | What to do                                                                                                                          |
+| ------ | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | `Invalid project ref: <ref>`                                    | Check the project ref.                                                                                                              |
+| `401`  | `Invalid access token`                                          | Refresh the access token.                                                                                                           |
+| `403`  | `OAuth app is not a Trusted Partner app`                        | Contact Supabase.                                                                                                                   |
+| `403`  | `Authorization is not organization-bound`                       | Your app uses scoped access with member permissions. Set **Who approves access?** to **An owner, once for the whole organization**. |
+| `403`  | `Authorization has no database access`                          | The customer's authorization lacks database token access or `database:read`. Ask the customer to authorize your integration again.  |
+| `403`  | `Forbidden`                                                     | The project isn't in the organization the customer authorized.                                                                      |
+| `404`  | `Not Found`                                                     | Check the project ref.                                                                                                              |
+| `409`  | `Database role setup is not supported for branch projects`      | Use the main project's ref.                                                                                                         |
+| `409`  | `Project is unavailable for database role setup`                | The project is paused, restoring, unhealthy, or idle. Retry later.                                                                  |
+| `409`  | `Database role setup is not supported on this project platform` | Contact Supabase.                                                                                                                   |
+| `409`  | `Postgres 17 or later is required for database role setup`      | Ask the customer to [upgrade the project](/docs/guides/platform/upgrading).                                                         |
+| `409`  | `Database role conflicts with an existing role: ...`            | A role with your role name exists that Supabase didn't create for your app. Ask the customer to rename or drop it.                  |
+| `503`  | `Database role setup is temporarily unavailable; retry later`   | Another setup call for this app and project is running or the database is briefly unavailable. Retry with backoff.                  |
+
+### Connection errors
+
+#### `password authentication failed`
+
+Refresh the access token and check that you connect as the role setup returned. Through the shared pooler, add `jit=true` to `options`.
+
+#### `SSL connection is required for user`
+
+Connect with `sslmode=verify-full`.
+
+#### `failed to reach JIT provider`
+
+Your app opened too many token connections to the project in a short time. Wait a minute before you retry. For the limit, see [`failed to reach JIT provider for user`](/docs/guides/platform/database-token-access#failed-to-reach-jit-provider-for-user).
+
+#### `too many authentication failures`
+
+The shared pooler blocked your address after repeated failed attempts. The full message ends with `new connections are temporarily blocked`. Fix the cause of the failures before you retry. For how long the block lasts, see [`too many authentication failures`](/docs/guides/platform/database-token-access#too-many-authentication-failures).
+
+#### Refresh fails with `No such refresh token found`
+
+The refresh request returns `404`. Another request already used the refresh token or the customer revoked your integration. Run one refresh at a time. If it keeps failing, treat the customer as disconnected.
+
+#### `pg_stat_statements` fails with `relation does not exist`
+
+Add the `extensions` schema to your `search_path`.
+
+#### A monitoring extension is missing
+
+A read-only role can't create extensions such as `pg_buffercache`. Ask the customer to turn the extension on under [Database Extensions](/dashboard/project/_/database/extensions).
+
+#### JIT compilation turns on for your session
+
+You added `jit=true` to a direct connection. Remove it.
+
+#### A session setting is gone in the next transaction
+
+The shared pooler's transaction mode doesn't keep session settings. Use `set local` inside each transaction or connect in session mode.
+
+### Replication
+
+Your role can't open a replication connection. With read and write access you can create a logical replication slot over a normal connection and read it with `pg_logical_slot_get_changes`. Read your slot on a schedule and drop it when you stop, because an unread slot fills the customer's disk.
+
+## When access ends
+
+Your access to a customer's projects ends when the customer revokes your integration, when you revoke the customer's authorization, or when Supabase withdraws your Trusted Partner status. Supabase refuses your new connections right away. It then turns off login for your role and closes your open connections on the project and its read replicas. Supabase doesn't notify you. You find out when a refresh fails with `No such refresh token found`.
+
+The role stays in the database with login turned off. If the customer authorizes your integration again, your next setup call turns login back on. If they authorize read-only access after you had read and write access, the next setup call downgrades the role and closes your open connections.
+
+Everything you created stays in the database and keeps running after access ends. Give your customers a list of what your integration creates and the SQL that removes each item.
+
+To end a customer's authorization yourself, call [`POST /v1/oauth/revoke`](/docs/reference/api/v1-revoke-token) with your `client_id`, your `client_secret`, and a `refresh_token` you hold for that customer. Revoking ends your access to every project in that organization. Before you revoke, remove the triggers, functions, `pg_cron` jobs, and replication slots you created.
+
+## Move existing customers from a password
+
+If your integration connects today with a database password or a role the customer created for you, move each customer in this order:
+
+1. Take the customer through [Step 2](#step-2-get-the-customers-authorization) to [Step 4](#step-4-connect) with your updated OAuth app.
+2. Confirm the new connections work.
+3. Ask the customer to drop the old role or reset the database password.
+
+If the old role has the same name as your new role, setup returns `409` until the customer renames or drops it.
+
+## Related resources
+
+- [Build a Supabase OAuth integration](/docs/guides/integrations/build-a-supabase-oauth-integration): set up the OAuth flow that gives your app its tokens.
+- [OAuth scopes](/docs/guides/integrations/build-a-supabase-oauth-integration/oauth-scopes): check the other scopes your app requests.
+- [Manage OAuth app access](/docs/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access#oauth-apps-with-database-token-access): what your customers see and how they revoke your access.
+- [Database token access](/docs/guides/platform/database-token-access): how Supabase tokens work as database passwords.

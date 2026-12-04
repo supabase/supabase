@@ -1,7 +1,7 @@
 ---
 title: 'Manage OAuth app access'
 subtitle: 'Control which OAuth apps can reach the projects in your organization'
-description: 'See which OAuth apps members have authorized, which projects each grant covers, and revoke access for one member or the whole organization.'
+description: 'See which OAuth apps members have authorized, which projects each grant covers, what Trusted Partner apps can do in your database, and revoke access for one member or the whole organization.'
 ---
 
 Review the OAuth apps authorized in your organization and revoke access you no longer want. Some apps let any member authorize them with that member's own permissions, so one app can have several grants in your organization.
@@ -16,7 +16,7 @@ To review or revoke the grant, follow the steps in [Review authorized apps](#rev
 
 1. In your organization's settings, go to the **OAuth Apps** tab.
 2. Under **Authorized apps**, find the app.
-3. Open the app's **Manage app** menu and select **View grants**.
+3. Open the app's **Manage app** menu and select **View access**.
 
 Each grant shows the projects it covers, either all current and future projects or a list of specific projects. A grant tied to a member also shows that member. A grant that applies to the whole organization is labeled **Organization-wide** and doesn't show a member.
 
@@ -26,8 +26,10 @@ Revoking an app ends every grant for it in your organization, including grants c
 
 1. In your organization's settings, go to the **OAuth Apps** tab.
 2. Under **Authorized apps**, find the app.
-3. Open the app's **Manage app** menu and select **Revoke grants**.
+3. Open the app's **Manage app** menu and select **Revoke access**.
 4. In the dialog, click **Revoke**.
+
+Revoking an app with **Database token access** also closes its database connections. See [OAuth apps with database token access](#oauth-apps-with-database-token-access).
 
 ## Revoke your own grant
 
@@ -49,3 +51,38 @@ A grant tied to a member stays in place when the access it depends on goes away,
 - If an administrator lowers the member's role, the grant loses any access the new role doesn't cover.
 - If an administrator removes a project from the member's project-scoped roles, the grant loses access to that project.
 - If a project is transferred to another organization, the grant loses access to that project.
+
+## OAuth apps with database token access
+
+Some Trusted Partners connect to your Postgres database instead of going through the API. These apps show **Database token access** on the consent screen. When you authorize one, the partner gets its own Postgres role in each project it sets up. It connects as that role through [database token access](/docs/guides/platform/database-token-access) with its OAuth token as the password. Those connections can be direct or go through the shared pooler. You never share your database password.
+
+<Admonition type="note">
+
+Database token access for Trusted Partners is in private alpha. Only partners Supabase approves can ask for database token access.
+
+</Admonition>
+
+### What the partner can access
+
+The partner's app sets one of two access levels. You can't choose a lower one.
+
+| Access level   | What the partner can do                                                                      |
+| -------------- | -------------------------------------------------------------------------------------------- |
+| Read only      | Read every table in every schema, including the `auth` and `storage` schemas.                |
+| Read and write | Everything the `postgres` role can do, including changing data and creating tables and jobs. |
+
+Both levels bypass Row Level Security. Both can also see your schema, table, and role names along with the queries other connections are running. The authorization covers every project in your organization now and every project you create later.
+
+### What changes on your project
+
+Each project needs Postgres 17.6.1.081 or later and must be active and healthy. The consent screen lists any project that needs changes. You can authorize the partner only after you fix them.
+
+Before it connects to a project, the partner runs a setup step. Setup creates the partner's role and turns on database token access and [SSL enforcement](/docs/guides/platform/ssl-enforcement) if they're off. Turning on either setting makes connections through the shared pooler close and reconnect. Turning on SSL enforcement also closes connections that don't use SSL. Check that your own apps connect with SSL before you authorize a partner.
+
+### See and revoke partner access
+
+Under **Authorized apps**, the app shows a **Database token access** tag with its access level. Its open connections appear in `pg_stat_activity` under its role name. On Team and Enterprise plans, the [audit log](/docs/guides/security/platform-audit-logs) records each connection it opens.
+
+To end its access, [revoke the app for the organization](#revoke-an-app-for-the-organization). Supabase refuses the partner's new connections right away. It then turns off login for the partner's role and closes the partner's open connections on each project and its read replicas.
+
+The role stays in your database with login turned off. Anything the partner created, such as tables, functions, triggers, `pg_cron` jobs, or replication slots, also stays and keeps running. Ask the partner for the list of what its integration creates and how to remove it. Database token access and SSL enforcement stay on until you turn them off in [Database Settings](/dashboard/project/_/database/settings).

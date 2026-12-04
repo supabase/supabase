@@ -112,7 +112,7 @@ const chooseAccess = async (name: string, access: string) => {
   await userEvent.click(option)
 }
 
-describe('Direct database access in OAuth app settings', () => {
+describe('Database token access in OAuth app settings', () => {
   test('requires database management read access without changing either permission automatically', async () => {
     await renderApp({ app: savedApp, isTrustedPartner: true })
     const confirm = screen.getByRole('button', { name: 'Confirm' })
@@ -126,7 +126,7 @@ describe('Direct database access in OAuth app settings', () => {
     expect(confirm).toBeEnabled()
     fireEvent.click(confirm)
     expect(await screen.findByText('Fix the errors above to continue.')).toBeVisible()
-    expect(screen.getByRole('combobox', { name: 'Direct database access' })).toHaveTextContent(
+    expect(screen.getByRole('combobox', { name: 'Database token access' })).toHaveTextContent(
       'Read only'
     )
 
@@ -139,9 +139,9 @@ describe('Direct database access in OAuth app settings', () => {
     expect(screen.queryByText('Fix the errors above to continue.')).not.toBeInTheDocument()
     expect(confirm).toBeEnabled()
 
-    await chooseAccess('Direct database access', 'No access')
+    await chooseAccess('Database token access', 'No access')
     await chooseAccess('Database management', 'No access')
-    await chooseAccess('Direct database access', 'Read only')
+    await chooseAccess('Database token access', 'Read only')
     expect(
       screen.getByText(
         'This permission also requires “Database management” to have at least read access.'
@@ -154,7 +154,7 @@ describe('Direct database access in OAuth app settings', () => {
       'No access'
     )
 
-    await chooseAccess('Direct database access', 'No access')
+    await chooseAccess('Database token access', 'No access')
     expect(
       screen.queryByText(
         'This permission also requires “Database management” to have at least read access.'
@@ -170,7 +170,7 @@ describe('Direct database access in OAuth app settings', () => {
       await renderApp({ isTrustedPartner })
       await screen.findByRole('combobox', { name: 'Database management' })
       expect(
-        screen.queryByRole('combobox', { name: 'Direct database access' })
+        screen.queryByRole('combobox', { name: 'Database token access' })
       ).not.toBeInTheDocument()
     }
   )
@@ -202,7 +202,7 @@ describe('Direct database access in OAuth app settings', () => {
       target: { value: 'https://example.com/callback' },
     })
     await chooseAccess('Database management', 'Read only')
-    await chooseAccess('Direct database access', 'Read and write')
+    await chooseAccess('Database token access', 'Read and write')
     expect(screen.getByRole('radio', { name: /Each member, for themselves/ })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
@@ -247,14 +247,14 @@ describe('Direct database access in OAuth app settings', () => {
         },
       })
       const { onClose } = await renderApp({ app: savedApp, isTrustedPartner: isEligible })
-      const directAccess = await screen.findByRole('combobox', { name: 'Direct database access' })
+      const directAccess = await screen.findByRole('combobox', { name: 'Database token access' })
       expect(directAccess).toHaveTextContent('Read only')
       if (!isEligible) {
         expect(
-          screen.getByText(/Direct database access is unavailable for this organization/)
+          screen.getByText(/Database token access is unavailable for this organization/)
         ).toBeVisible()
       }
-      await chooseAccess('Direct database access', access)
+      await chooseAccess('Database token access', access)
       const memberChoice = screen.getByRole('radio', { name: /Each member, for themselves/ })
       if (access === 'No access') expect(memberChoice).toBeEnabled()
       else expect(memberChoice).toBeDisabled()
@@ -266,18 +266,18 @@ describe('Direct database access in OAuth app settings', () => {
 
   test('allows only removing existing database access when eligibility cannot be loaded', async () => {
     await renderApp({ app: savedApp, eligibilityFails: true })
-    await userEvent.click(await screen.findByRole('combobox', { name: 'Direct database access' }))
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Database token access' }))
     const list = await screen.findByRole('listbox')
     expect(within(list).getByRole('option', { name: 'No access' })).not.toBeAriaDisabled()
     expect(within(list).getByRole('option', { name: 'Read only' })).toBeAriaDisabled()
     expect(within(list).getByRole('option', { name: 'Read and write' })).toBeAriaDisabled()
   })
 
-  test('disables direct database access when a new app switches to member authorization', async () => {
+  test('disables database token access when a new app switches to member authorization', async () => {
     await renderApp({ isTrustedPartner: true })
-    expect(await screen.findByRole('combobox', { name: 'Direct database access' })).toBeEnabled()
+    expect(await screen.findByRole('combobox', { name: 'Database token access' })).toBeEnabled()
     fireEvent.click(screen.getByRole('radio', { name: /Each member, for themselves/ }))
-    expect(screen.getByRole('combobox', { name: 'Direct database access' })).toBeDisabled()
+    expect(screen.getByRole('combobox', { name: 'Database token access' })).toBeDisabled()
   })
 
   test('updates the member authorization status when direct access changes', async () => {
@@ -287,37 +287,37 @@ describe('Direct database access in OAuth app settings', () => {
     const status = approval.getByRole('status')
     expect(status).toBeEmptyDOMElement()
 
-    await chooseAccess('Direct database access', 'Read only')
+    await chooseAccess('Database token access', 'Read only')
     expect(memberChoice).toBeDisabled()
     expect(status).toHaveTextContent(
-      'Remove direct database access before switching to member authorization.'
+      'Remove database token access before switching to member authorization.'
     )
 
-    await chooseAccess('Direct database access', 'No access')
+    await chooseAccess('Database token access', 'No access')
     expect(memberChoice).toBeEnabled()
     expect(status).toBeInTheDocument()
     expect(status).toBeEmptyDOMElement()
   })
 
-  test('scrolls to the direct database access field from the member authorization hint', async () => {
+  test('scrolls to the database token access field from the member authorization hint', async () => {
     const scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView')
     await renderApp({ isTrustedPartner: true })
-    await chooseAccess('Direct database access', 'Read only')
+    await chooseAccess('Database token access', 'Read only')
 
     const approval = within(screen.getByRole('group', { name: 'Who approves access?' }))
     scrollIntoView.mockClear()
-    fireEvent.click(approval.getByRole('button', { name: 'direct database access' }))
+    fireEvent.click(approval.getByRole('button', { name: 'database token access' }))
 
     expect(scrollIntoView).toHaveBeenCalledTimes(1)
     expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById('direct-database-access'))
   })
 
-  test('keeps direct database access unavailable for a member-bound app', async () => {
+  test('keeps database token access unavailable for a member-bound app', async () => {
     await renderApp({
       app: { ...savedApp, grant_kind: 'member_bound', scopes: [OAuthScope.DATABASE_READ] },
       isTrustedPartner: true,
     })
-    expect(await screen.findByRole('combobox', { name: 'Direct database access' })).toBeDisabled()
+    expect(await screen.findByRole('combobox', { name: 'Database token access' })).toBeDisabled()
     expect(screen.getByText(/This app uses each person’s permissions/)).toBeVisible()
   })
 
@@ -327,6 +327,6 @@ describe('Direct database access in OAuth app settings', () => {
       isTrustedPartner: true,
       scopedPublishing: false,
     })
-    expect(await screen.findByRole('combobox', { name: 'Direct database access' })).toBeDisabled()
+    expect(await screen.findByRole('combobox', { name: 'Database token access' })).toBeDisabled()
   })
 })

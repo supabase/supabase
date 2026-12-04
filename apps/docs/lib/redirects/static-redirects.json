@@ -1945,8 +1945,13 @@
     "permanent": false
   },
   {
+    "source": "/docs/guides/platform/team-database-access",
+    "destination": "/docs/guides/platform/database-token-access/member-access-rules",
+    "permanent": true
+  },
+  {
     "source": "/docs/guides/platform/temporary-access",
-    "destination": "/docs/guides/platform/token-access",
+    "destination": "/docs/guides/platform/database-token-access",
     "permanent": true
   },
   {
@@ -2842,6 +2847,11 @@
   {
     "source": "/docs/guides/platform/sso/enterprise-mcp-authentication",
     "destination": "/docs/guides/platform/sso/enterprise-mcp-authorization",
+    "permanent": true
+  },
+  {
+    "source": "/docs/guides/platform/token-access",
+    "destination": "/docs/guides/platform/database-token-access",
     "permanent": true
   }
 ]

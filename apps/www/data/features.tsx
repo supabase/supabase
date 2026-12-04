@@ -441,6 +441,57 @@ By enabling SSL Enforcement, you implement a fundamental best practice in data p
     },
   },
   {
+    title: 'Database token access',
+    subtitle: 'Connect to Postgres with a Supabase access token instead of the database password.',
+    description: `
+Database token access replaces the database password with a Supabase access token. Team members, approved OAuth apps, and automated jobs each connect with their own token. You decide which Postgres roles each person can assume, for how long, and from which networks.
+
+Database token access is in public alpha on the Supabase platform. In the Dashboard, turn on the [Database token access feature preview](/dashboard/project/_/database/settings?featurePreviewModal=supabase-ui-jit-db-access) to manage it.
+
+## Key features
+1. Personal credentials: Each team member connects with their own token. Nobody needs the \`postgres\` password.
+2. Supabase access tokens: Connect with a personal access token or an approved OAuth app's token. A scoped personal access token needs the Database token access permission. Vercel Marketplace projects can also connect with Vercel-issued OIDC tokens.
+3. Member access rules: Map each team member to the Postgres roles they can assume. The role's own permissions apply.
+4. Expiry and network limits: End a rule on a date you set. Limit it to the IP ranges a team member connects from.
+5. Preview branches: Rules on your main project apply to all of its preview branches. You can also limit a role to preview branches only.
+6. Existing connection strings: Replace the password in any connection string with your token. Direct connections and the shared pooler both work.
+
+## Database token access is particularly valuable for:
+- Teams where everyone connects to the database directly or through the shared pooler
+- Contractors and support engineers who need database access for a limited time
+- CI jobs such as GitHub Actions that should use their own scoped token instead of the role's password
+- Removing one person's access without rotating the database password
+
+## Frequently asked questions
+
+### Which permission does a scoped personal access token need?
+
+When you create the token, set **Database token access** to at least **Read only** for the project.
+
+### Does the role's password stop working?
+
+No. The role's own password keeps working. Long-lived service connections that use it don't change.
+
+### Does removing access close open connections?
+
+No. Removing access, an expiry passing, or a revoked token blocks new connections only. Connections that are already open stay open until you terminate them.
+
+### What does a project need?
+
+The project needs SSL enforcement turned on and Postgres 17.6.1.081 or later.
+`,
+    icon: KeyRound,
+    products: [PRODUCT_SHORTNAMES.DATABASE],
+    heroImage: '',
+    hideHero: true,
+    docsUrl: 'https://supabase.com/docs/guides/platform/database-token-access',
+    slug: 'database-token-access',
+    status: {
+      stage: PRODUCT_STAGES.PUBLIC_ALPHA,
+      availableOnSelfHosted: false,
+    },
+  },
+  {
     title: 'Branching',
     subtitle: 'Test schema changes without touching production.',
     description: `

@@ -2906,11 +2906,17 @@ export const platform: NavMenuConstant = {
         },
         {
           name: 'Database token access',
-          url: '/guides/platform/token-access' as `/${string}`,
-        },
-        {
-          name: 'Map team members to Postgres roles',
-          url: '/guides/platform/team-database-access' as `/${string}`,
+          url: undefined,
+          items: [
+            {
+              name: 'Overview',
+              url: '/guides/platform/database-token-access' as `/${string}`,
+            },
+            {
+              name: 'Member access rules',
+              url: '/guides/platform/database-token-access/member-access-rules' as `/${string}`,
+            },
+          ],
         },
         { name: 'Performance Tuning', url: '/guides/platform/performance' as `/${string}` },
         { name: 'SSL Enforcement', url: '/guides/platform/ssl-enforcement' as `/${string}` },
@@ -3423,6 +3429,10 @@ export const integrations: NavMenuConstant = {
             {
               name: 'MCP with scoped access',
               url: '/guides/integrations/build-a-supabase-oauth-integration/mcp-scoped-access',
+            },
+            {
+              name: 'Database token access for Trusted Partners',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/database-token-access-for-trusted-partners',
             },
           ],
         },
