@@ -19,8 +19,11 @@ jobs:
     name: Nudge approved docs PRs
     runs-on: ubuntu-latest
     permissions:
+      checks: read
+      contents: read
       issues: write
       pull-requests: read
+      statuses: read
     steps:
       - name: Comment on approved docs PRs with no activity for 3 days
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -90,7 +93,7 @@ jobs:
                 if (!approver) continue
                 body = `@${approver} This PR is approved and its checks pass. Its author can't merge it, so ${ready}.`
               }
-              body =[marker, body, '', 'To learn who merges each type of PR, see [Merge an approved PR](https://github.com/supabase/supabase/blob/master/apps/docs/CONTRIBUTING.md#merge-an-approved-pr).'].join('\n')
+              body = [marker, body, '', 'To learn who merges each type of PR, see [Merge an approved PR](https://github.com/supabase/supabase/blob/master/apps/docs/CONTRIBUTING.md#merge-an-approved-pr).'].join('\n')
 
               if (dryRun) {
                 core.info(`Would comment on #${pr.number}:\n${body}`)
