@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
+import type { AddonConfigureButtonClickedEvent } from 'common/telemetry-constants'
 import {
   CopyIcon,
   CpuIcon,
@@ -11,7 +12,7 @@ import {
   ScrollTextIcon,
   WorkflowIcon,
 } from 'lucide-react'
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useEffect, type ReactNode } from 'react'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { PageContainer } from 'ui-patterns/PageContainer'
@@ -78,6 +79,7 @@ import {
 import { getComputeSizeLabel } from '@/lib/compute-labels'
 import { DOCS_URL } from '@/lib/constants'
 import { getDatabaseMajorVersion, getSemanticVersion } from '@/lib/helpers'
+import { useTrack } from '@/lib/telemetry/track'
 import { useAddonsPagePanel } from '@/state/addons-page'
 
 const ADDON_GROUPS = ['Networking', 'Database', 'Observability', 'Auth'] as const
@@ -95,8 +97,10 @@ type AddonAction =
   | { type: 'panel'; disabledReason?: string; onClick: () => void }
   | { type: 'link'; to: AddonDestination; hash?: string }
 
+type AddonId = AddonConfigureButtonClickedEvent['properties']['addon']
+
 type AddonEntry = Omit<AddonRowProps, 'action'> & {
-  id: string
+  id: AddonId
   group: AddonGroup
   action: AddonAction
   footer?: ReactNode
@@ -109,21 +113,29 @@ const getReadState = (query: { isLoading: boolean; isError: boolean; data: unkno
 })
 
 const AddonActionButton = ({
+  addon,
   action,
   isFreePlan,
   projectRef,
 }: {
+  addon: AddonId
   action: AddonAction
   isFreePlan: boolean
   projectRef?: string
 }) => {
+  const track = useTrack()
+  const trackConfigureClick = () => track('addon_configure_button_clicked', { addon })
+
   if (action.type === 'panel') {
     const disabledReason = isFreePlan ? FREE_PLAN_REASON : action.disabledReason
     return (
       <ButtonTooltip
         size="tiny"
         disabled={Boolean(disabledReason)}
-        onClick={action.onClick}
+        onClick={() => {
+          trackConfigureClick()
+          action.onClick()
+        }}
         tooltip={{ content: { side: 'bottom', text: disabledReason } }}
       >
         Configure
@@ -145,7 +157,12 @@ const AddonActionButton = ({
 
   return (
     <Button asChild size="tiny">
-      <Link to={action.to} params={{ ref: projectRef ?? '' }} hash={action.hash}>
+      <Link
+        to={action.to}
+        params={{ ref: projectRef ?? '' }}
+        hash={action.hash}
+        onClick={trackConfigureClick}
+      >
         Configure
       </Link>
     </Button>
@@ -198,7 +215,8 @@ const AddonsBillingSidebar = ({
 
 export const Addons = () => {
   const { ref: projectRef } = useParams()
-  const { setPanel } = useAddonsPagePanel()
+  const { panel, setPanel } = useAddonsPagePanel()
+  const track = useTrack()
   const isAws = useIsAwsCloudProvider()
   const isProjectActive = useIsProjectActive()
   const isOrioleDbInAws = useIsOrioleDbInAws() === true
@@ -334,7 +352,7 @@ export const Addons = () => {
       },
     },
     projectSettingsCustomDomains && {
-      id: 'custom-domain',
+      id: 'customDomain',
       group: 'Networking',
       icon: LinkIcon,
       title: 'Custom domain',
@@ -352,7 +370,7 @@ export const Addons = () => {
       },
     },
     {
-      id: 'compute',
+      id: 'computeSize',
       group: 'Database',
       icon: CpuIcon,
       title: 'Compute size',
@@ -370,7 +388,7 @@ export const Addons = () => {
       },
     },
     infrastructureReadReplicas && {
-      id: 'read-replicas',
+      id: 'readReplicas',
       group: 'Database',
       icon: CopyIcon,
       title: 'Read replicas',
@@ -413,7 +431,7 @@ export const Addons = () => {
       ),
     },
     isAws && {
-      id: 'advanced-disk',
+      id: 'advancedDisk',
       group: 'Database',
       icon: HardDriveIcon,
       title: 'Advanced Disk',
@@ -445,7 +463,7 @@ export const Addons = () => {
       },
     },
     projectSettingsLogDrains && {
-      id: 'log-drains',
+      id: 'logDrains',
       group: 'Observability',
       icon: ScrollTextIcon,
       title: 'Log drains',
@@ -460,7 +478,7 @@ export const Addons = () => {
       },
     },
     {
-      id: 'sms-mfa',
+      id: 'smsMfa',
       group: 'Auth',
       icon: MessageSquareLockIcon,
       title: 'Advanced Multi-Factor Auth - SMS',
@@ -490,12 +508,23 @@ export const Addons = () => {
       <AddonRow
         {...rowProps}
         action={
-          <AddonActionButton action={action} isFreePlan={isFreePlan} projectRef={projectRef} />
+          <AddonActionButton
+            addon={id}
+            action={action}
+            isFreePlan={isFreePlan}
+            projectRef={projectRef}
+          />
         }
       />
       {footer}
     </Fragment>
   )
+
+  const hasTelemetryGroups = Boolean(selectedProject && selectedOrg)
+  const openedPanel = !isHighAvailability && hasTelemetryGroups ? panel : undefined
+  useEffect(() => {
+    if (openedPanel) track('addon_side_panel_opened', { addon: openedPanel })
+  }, [openedPanel, track])
 
   return (
     <PageContainer size="default">
