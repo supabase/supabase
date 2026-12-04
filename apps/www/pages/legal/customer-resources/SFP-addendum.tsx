@@ -21,7 +21,7 @@ const meta = {
 }
 
 const versions: LegalDocVersion[] = [
-  { id: 'v2', label: 'Version 2', effectiveDate: 'November 24, 2026', Component: V2 },
+  { id: 'v2', label: 'Version 2', effectiveDate: 'December 7, 2026', Component: V2 },
   { id: 'v1', label: 'Version 1', effectiveDate: 'October 22, 2026', Component: V1 },
 ]
 
