@@ -5,12 +5,14 @@
 /packages/common/telemetry-constants.ts @supabase/growth-eng
 /packages/common/posthog-client* @supabase/growth-eng
 /packages/common/telemetry-event* @supabase/growth-eng
+/packages/common/telemetry.tsx @supabase/growth-eng
 /.agents/skills/telemetry-standards/ @supabase/growth-eng
 /packages/dev-tools/ @supabase/growth-eng
 # /packages/pg-meta @supabase/postgres @avallete
 /packages/ui-patterns @supabase/design
 
 /apps/studio/ @supabase/Dashboard
+/apps/studio/lib/telemetry/ @supabase/Dashboard @supabase/growth-eng
 
 /apps/docs/ @supabase/docs
 /apps/docs/content/guides/self-hosting* @supabase/docs @supabase/self-hosted
