@@ -4,7 +4,13 @@ import { Loader2Icon } from 'lucide-react'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
 import { PROJECT_STATUS } from '@/lib/constants'
 
-export const ResizingState = () => {
+export const ResizingState = ({
+  title = 'Resizing project',
+  description = 'Your project is being restarted to apply compute size changes. It will remain offline until fully restarted. This can take a few minutes.',
+}: {
+  title?: string
+  description?: string
+}) => {
   const { ref } = useParams()
   useProjectDetailQuery(
     { ref },
@@ -28,11 +34,8 @@ export const ResizingState = () => {
               <Loader2Icon className="animate-spin text-foreground-light" size={18} />
             </div>
             <div className="flex flex-col gap-1">
-              <p>Resizing project</p>
-              <p className="text-sm text-foreground-light">
-                Your project is being restarted to apply compute size changes. It will remain
-                offline until fully restarted. This can take a few minutes.
-              </p>
+              <p>{title}</p>
+              <p className="text-sm text-foreground-light">{description}</p>
             </div>
           </div>
         </div>

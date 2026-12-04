@@ -25,6 +25,7 @@ import {
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { DropReplicaConfirmationModal } from '@/components/interfaces/Settings/Infrastructure/ReadReplicas/DropReplicaConfirmationModal'
+import { PromoteReplicaConfirmationModal } from '@/components/interfaces/Settings/Infrastructure/ReadReplicas/PromoteReplicaConfirmationModal'
 import { ReadReplicaDetails } from '@/components/interfaces/Settings/Infrastructure/ReadReplicas/ReadReplicaDetails'
 import { REPLICA_STATUS } from '@/components/interfaces/Settings/Infrastructure/ReadReplicas/ReadReplicas.constants'
 import {
@@ -55,6 +56,7 @@ function InfrastructureReadReplicaPage() {
   const { ref, replicaId } = Route.useParams()
 
   const [showConfirmRestart, setShowConfirmRestart] = useState(false)
+  const [showConfirmPromote, setShowConfirmPromote] = useState(false)
   const [showConfirmDrop, setShowConfirmDrop] = useState(false)
   const [statusRefetchInterval, setStatusRefetchInterval] = useState<number | false>(5000)
 
@@ -71,6 +73,19 @@ function InfrastructureReadReplicaPage() {
   const replicaStatus = statuses.find((x) => x.identifier === identifier)
   const status = replicaStatus?.status ?? baseStatus
   const initStatus = replicaStatus?.replicaInitializationStatus?.status
+
+  const primaryDatabase = databases.find((x) => x.identifier === ref)
+  const isDifferentRegion = !!primaryDatabase && primaryDatabase.region !== region
+
+  // ButtonTooltip shows its tooltip whenever text is set, so only set it when promote is blocked.
+  let promoteDisabledReason: string | undefined
+  if (status !== 'ACTIVE_HEALTHY') {
+    promoteDisabledReason =
+      'Only healthy replicas can be promoted. Wait until this replica is healthy and try again.'
+  } else if (isDifferentRegion) {
+    promoteDisabledReason =
+      'Only replicas in the same region as your primary database can be promoted'
+  }
 
   const regionLabel = Object.values(AWS_REGIONS).find((x) => x.code === region)?.displayName
   const statusLabel = useMemo(() => getStatusLabel({ initStatus, status }), [initStatus, status])
@@ -171,6 +186,13 @@ function InfrastructureReadReplicaPage() {
             >
               Restart replica
             </Button>
+            <ButtonTooltip
+              disabled={promoteDisabledReason !== undefined}
+              onClick={() => setShowConfirmPromote(true)}
+              tooltip={{ content: { side: 'bottom', text: promoteDisabledReason } }}
+            >
+              Promote to primary
+            </ButtonTooltip>
           </PageHeaderAside>
         </PageHeaderMeta>
       </PageHeader>
@@ -182,6 +204,15 @@ function InfrastructureReadReplicaPage() {
           void navigate({ to: '/project/$ref/settings/infrastructure', params: { ref } })
         }
         onCancel={() => setShowConfirmDrop(false)}
+      />
+
+      <PromoteReplicaConfirmationModal
+        selectedReplica={showConfirmPromote ? replica : undefined}
+        // This replica's page stops existing once it becomes the primary
+        onSuccess={() =>
+          void navigate({ to: '/project/$ref/settings/infrastructure', params: { ref } })
+        }
+        onCancel={() => setShowConfirmPromote(false)}
       />
 
       <RestartReplicaConfirmationModal

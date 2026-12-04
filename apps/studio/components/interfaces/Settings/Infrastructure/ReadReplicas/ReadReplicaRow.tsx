@@ -1,7 +1,14 @@
 import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { Database as DatabaseIcon } from 'icons'
-import { Loader2Icon, MinusIcon, MoreVerticalIcon, RotateCcwIcon, TrashIcon } from 'lucide-react'
+import {
+  ArrowUpIcon,
+  Loader2Icon,
+  MinusIcon,
+  MoreVerticalIcon,
+  RotateCcwIcon,
+  TrashIcon,
+} from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { AWS_REGIONS } from 'shared-data'
 import {
@@ -21,12 +28,14 @@ import {
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { DropReplicaConfirmationModal } from './DropReplicaConfirmationModal'
+import { PromoteReplicaConfirmationModal } from './PromoteReplicaConfirmationModal'
 import { REPLICA_STATUS } from './ReadReplicas.constants'
 import { getIsInTransition, getStatusLabel } from './ReadReplicas.utils'
 import { RestartReplicaConfirmationModal } from './RestartReplicaConfirmationModal'
 import { getReadReplicaPath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
+import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip'
 import { useReplicationLagQuery } from '@/data/read-replicas/replica-lag-query'
-import { type Database } from '@/data/read-replicas/replicas-query'
+import { type Database, usePrimaryDatabase } from '@/data/read-replicas/replicas-query'
 import { formatDatabaseID } from '@/data/read-replicas/replicas.utils'
 
 interface ReadReplicaRow {
@@ -38,6 +47,8 @@ export const ReadReplicaRow = ({ replica, onUpdateReplica }: ReadReplicaRow) => 
   const { ref } = useParams()
   const { identifier, region, status } = replica
   const formattedId = formatDatabaseID(identifier ?? '')
+  const { database: primaryDatabase } = usePrimaryDatabase({ projectRef: ref })
+  const isDifferentRegion = !!primaryDatabase && primaryDatabase.region !== region
 
   const {
     data: lagDuration,
@@ -53,6 +64,7 @@ export const ReadReplicaRow = ({ replica, onUpdateReplica }: ReadReplicaRow) => 
   )
 
   const [showConfirmRestart, setShowConfirmRestart] = useState(false)
+  const [showConfirmPromote, setShowConfirmPromote] = useState(false)
   const [showConfirmDrop, setShowConfirmDrop] = useState(false)
 
   const regionMeta = Object.values(AWS_REGIONS).find((x) => x.code === region)
@@ -124,6 +136,23 @@ export const ReadReplicaRow = ({ replica, onUpdateReplica }: ReadReplicaRow) => 
                   <RotateCcwIcon size={14} />
                   <span>Restart replica</span>
                 </DropdownMenuItem>
+                <DropdownMenuItemTooltip
+                  className="gap-x-2"
+                  disabled={status !== 'ACTIVE_HEALTHY' || isDifferentRegion}
+                  onClick={() => setShowConfirmPromote(true)}
+                  tooltip={{
+                    content: {
+                      side: 'left',
+                      text:
+                        status !== 'ACTIVE_HEALTHY'
+                          ? 'Only healthy replicas can be promoted. Wait until this replica is healthy and try again.'
+                          : 'Only replicas in the same region as your primary database can be promoted',
+                    },
+                  }}
+                >
+                  <ArrowUpIcon size={14} />
+                  <span>Promote to primary</span>
+                </DropdownMenuItemTooltip>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="gap-x-2"
@@ -143,6 +172,12 @@ export const ReadReplicaRow = ({ replica, onUpdateReplica }: ReadReplicaRow) => 
         selectedReplica={showConfirmDrop ? replica : undefined}
         onSuccess={() => onUpdateReplica()}
         onCancel={() => setShowConfirmDrop(false)}
+      />
+
+      <PromoteReplicaConfirmationModal
+        selectedReplica={showConfirmPromote ? replica : undefined}
+        onSuccess={() => onUpdateReplica()}
+        onCancel={() => setShowConfirmPromote(false)}
       />
 
       <RestartReplicaConfirmationModal

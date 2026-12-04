@@ -392,7 +392,10 @@ export interface paths {
     }
     get?: never
     put?: never
-    /** Restore project with a physical backup */
+    /**
+     * Restore project with a physical backup
+     * @description Behind the enableDashboardRestoreFailedRecovery flag, a RESTORE_FAILED project is instead recovered: its instance is rebooted and the restore is run again from the chosen backup, provided no backup is in progress.
+     */
     post: operations['BackupsController_restorePhysicalBackup']
     delete?: never
     options?: never
@@ -583,6 +586,26 @@ export interface paths {
     put?: never
     /** Send upgrade survey to survey_responses table */
     post: operations['SendFeedbackController_sendUpgradeSurvey']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/platform/hipaa/agreements/{id}/accept': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Accepts the HIPAA BAA as the delegated signatory
+     * @description Uses the one-time token from the emailed link to accept the agreement and enable HIPAA for the organization.
+     */
+    post: operations['DelegatedHipaaAgreementController_acceptAgreement']
     delete?: never
     options?: never
     head?: never
@@ -1691,7 +1714,7 @@ export interface paths {
     options?: never
     head?: never
     /**
-     * Updates the details of a pending delegated HIPAA agreement
+     * Updates the details of a delegated HIPAA agreement awaiting acceptance
      * @description Send all legal entity and signatory fields together. Every update invalidates the previous link and sends a new one to the supplied signatory.
      */
     patch: operations['HipaaController_updateAgreement']
@@ -1706,7 +1729,7 @@ export interface paths {
     }
     get?: never
     put?: never
-    /** Cancels a pending delegated HIPAA agreement */
+    /** Cancels a delegated HIPAA agreement awaiting acceptance */
     post: operations['HipaaController_cancelAgreement']
     delete?: never
     options?: never
@@ -1724,7 +1747,7 @@ export interface paths {
     get?: never
     put?: never
     /**
-     * Resends the acceptance email for a pending delegated HIPAA agreement
+     * Resends the acceptance email for a delegated HIPAA agreement awaiting acceptance
      * @description Invalidates the previous link and sends a fresh seven-day link to the saved signatory.
      */
     post: operations['HipaaController_resendAgreement']
@@ -1800,7 +1823,7 @@ export interface paths {
     options?: never
     head?: never
     /** Assign organization member with new role */
-    patch: operations['MembersController_assignMemberRoleV2_2']
+    patch: operations['MembersController_assignMemberRoleV2']
     trace?: never
   }
   '/platform/organizations/{slug}/members/{gotrue_id}/roles/{role_id}': {
@@ -2100,6 +2123,28 @@ export interface paths {
      *     This endpoint is currently in its **Beta** stage.
      */
     get: operations['OrganizationOAuthAuthorizationsController_preflightAuthorizationRequest']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/platform/organizations/{slug}/oauth/authorizations/{id}/projects/{ref}/database-access': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Check database access to a project before approving an oauth app authorization
+     * @description Returns every reason the project blocks the Trusted Partner app's database access, and whether setup will turn on SSL enforcement.
+     *
+     *     This endpoint is currently in its **Beta** stage.
+     */
+    get: operations['OrganizationOAuthAuthorizationsController_getAuthorizationDatabaseAccess']
     put?: never
     post?: never
     delete?: never
@@ -3787,6 +3832,28 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/platform/projects/{ref}/read-replicas/promote': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Promote a read replica
+     * @description This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.
+     *
+     *     This endpoint is currently in its **Beta** stage.
+     */
+    post: operations['v0-promote-a-read-replica']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/platform/projects/{ref}/resize': {
     parameters: {
       query?: never
@@ -4185,7 +4252,7 @@ export interface paths {
     post: operations['PipelinesController_updatePipeline']
     /**
      * Delete replication pipeline
-     * @description Delete a pipeline from the project. Requires bearer auth and an active, healthy project.
+     * @description Delete a pipeline from the project, together with its destination unless another pipeline uses it. Requires bearer auth and an active, healthy project.
      */
     delete: operations['PipelinesController_deletePipeline']
     options?: never
@@ -5737,6 +5804,9 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    AcceptDelegatedHipaaAgreementBody: {
+      token: string
+    }
     AcceptHipaaAgreementBody: {
       /** @enum {boolean} */
       accepted: true
@@ -5778,7 +5848,7 @@ export interface components {
         signatory_name: string
         signatory_title: string
         /** @enum {string} */
-        status: 'pending' | 'accepted' | 'terminated' | 'cancelled'
+        status: 'accepted' | 'awaiting_acceptance' | 'cancelled' | 'terminated'
         /** Format: date-time */
         terminated_at: string | null
       }
@@ -5829,7 +5899,7 @@ export interface components {
         slug: string
       }
       /** @enum {string} */
-      status: 'pending' | 'complete' | 'expired' | 'error'
+      status: 'complete' | 'error' | 'expired' | 'pending'
     }
     AddAwsAccountToPrivateLinkBody: {
       account_name?: string
@@ -5925,6 +5995,12 @@ export interface components {
       }[]
       retention_period: number
     }
+    AuthorizationDatabaseAccessResponse_Output: {
+      /** @description Whether setup will turn on SSL enforcement, after which clients connecting without SSL are refused */
+      enables_ssl: boolean
+      /** @description Reasons the project blocks database access; empty when the authorization can be approved for this project */
+      issues: ('platform_unsupported' | 'postgres_upgrade_required' | 'project_unavailable')[]
+    }
     AuthorizationPreflightResponse_Output: {
       /** @description The grant that approving this authorization would replace, if any */
       existing_grant: {
@@ -5944,7 +6020,7 @@ export interface components {
            * @description The role level; `no-access` means the user has no role at the level that was checked
            * @enum {string}
            */
-          name: 'owner' | 'administrator' | 'developer' | 'read-only' | 'no-access'
+          name: 'administrator' | 'developer' | 'no-access' | 'owner' | 'read-only'
         }
         /** @enum {string} */
         scope_target: 'all_projects'
@@ -5961,7 +6037,7 @@ export interface components {
         isPhysicalBackup: boolean
         project_id: number
         /** @enum {string} */
-        status: 'COMPLETED' | 'FAILED' | 'PENDING' | 'REMOVED' | 'ARCHIVED' | 'CANCELLED'
+        status: 'ARCHIVED' | 'CANCELLED' | 'COMPLETED' | 'FAILED' | 'PENDING' | 'REMOVED'
       }[]
       physicalBackupData: {
         earliestPhysicalBackupDateUnix?: number
@@ -5988,7 +6064,7 @@ export interface components {
       /** Format: email */
       email?: string
       /** @enum {string} */
-      indirect_tax_registration_declaration?: 'yes' | 'no'
+      indirect_tax_registration_declaration?: 'no' | 'yes'
       tax_id?: {
         country: string
         type: string
@@ -6021,7 +6097,7 @@ export interface components {
         isPhysicalBackup: boolean
         project_id: number
         /** @enum {string} */
-        status: 'COMPLETED' | 'FAILED' | 'PENDING' | 'REMOVED' | 'ARCHIVED' | 'CANCELLED'
+        status: 'ARCHIVED' | 'CANCELLED' | 'COMPLETED' | 'FAILED' | 'PENDING' | 'REMOVED'
       }[]
       physicalBackupData: {
         earliestPhysicalBackupDateUnix?: number
@@ -6044,12 +6120,12 @@ export interface components {
         aws_agreement_id?: string
         is_eligible: boolean
         reasons: (
-          | 'AWS_ACTIVATE_CREDITS_DEAL'
           | 'AGREEMENT_BASED_OFFER'
-          | 'NO_CONTRACT_FOUND'
+          | 'AWS_ACTIVATE_CREDITS_DEAL'
           | 'CONTRACT_INACTIVE'
-          | 'CONTRACT_TERMINATED_EARLY'
           | 'CONTRACT_IN_SETTLING_WINDOW'
+          | 'CONTRACT_TERMINATED_EARLY'
+          | 'NO_CONTRACT_FOUND'
         )[]
       }
     }
@@ -6064,8 +6140,8 @@ export interface components {
         reasons: (
           | 'ALREADY_MANAGED_BY_PARTNER'
           | 'ALREADY_MANAGED_BY_PARTNER_AWS'
-          | 'OVERDUE_INVOICES'
           | 'IN_ARREARS_BILLING_MODE'
+          | 'OVERDUE_INVOICES'
         )[]
         slug: string
       }[]
@@ -6260,14 +6336,14 @@ export interface components {
       description?: string
       name: string
       /** @enum {string} */
-      type: 'webhook' | 'datadog' | 'loki' | 'sentry' | 's3' | 'axiom' | 'last9' | 'otlp' | 'syslog'
+      type: 'axiom' | 'datadog' | 'last9' | 'loki' | 'otlp' | 's3' | 'sentry' | 'syslog' | 'webhook'
     }
     CreateBucketIndexBody: {
       /** @enum {string} */
       dataType: 'float32'
       dimension: number
       /** @enum {string} */
-      distanceMetric: 'cosine' | 'euclidean' | 'dotproduct'
+      distanceMetric: 'cosine' | 'dotproduct' | 'euclidean'
       indexName: string
       /** @default [] */
       metadataKeys?: string[]
@@ -6327,7 +6403,7 @@ export interface components {
                              * @example day
                              * @enum {string}
                              */
-                            granularity?: 'hour' | 'day' | 'month' | 'year'
+                            granularity?: 'day' | 'hour' | 'month' | 'year'
                             /**
                              * @description Partition by a replicated `DATE`, `TIMESTAMP`, or `DATETIME` column
                              * @enum {string}
@@ -6367,7 +6443,7 @@ export interface components {
                              * @example day
                              * @enum {string}
                              */
-                            granularity?: 'hour' | 'day' | 'month' | 'year'
+                            granularity?: 'day' | 'hour' | 'month' | 'year'
                             /**
                              * @description Partition by the time at which BigQuery ingests each row
                              * @enum {string}
@@ -6461,7 +6537,7 @@ export interface components {
                    * @example path
                    * @enum {string|null}
                    */
-                  s3_url_style?: 'path' | 'vhost' | null
+                  s3_url_style?: null | 'path' | 'vhost'
                   /**
                    * @description Whether to use SSL for S3-compatible storage
                    * @default true
@@ -6591,7 +6667,7 @@ export interface components {
                          * @example path
                          * @enum {string|null}
                          */
-                        s3_url_style?: 'path' | 'vhost' | null
+                        s3_url_style?: null | 'path' | 'vhost'
                         /**
                          * @description Whether to use SSL for S3-compatible storage
                          * @default true
@@ -6769,7 +6845,7 @@ export interface components {
            * @example developer
            * @enum {string}
            */
-          role?: 'owner' | 'administrator' | 'developer' | 'read-only' | 'no-access'
+          role?: 'administrator' | 'developer' | 'no-access' | 'owner' | 'read-only'
           role_id?: number
         }
       }[]
@@ -6788,18 +6864,18 @@ export interface components {
         required: boolean
         type:
           | (
+              | 'binary'
               | 'boolean'
+              | 'date'
+              | 'double'
+              | 'float'
               | 'int'
               | 'long'
-              | 'float'
-              | 'double'
               | 'string'
-              | 'timestamp'
-              | 'date'
               | 'time'
+              | 'timestamp'
               | 'timestamptz'
               | 'uuid'
-              | 'binary'
             )
           | string
       }[]
@@ -6817,33 +6893,33 @@ export interface components {
         }
         lint_name?:
           | (
-              | 'ssl_not_enforced'
-              | 'network_restrictions_not_set'
-              | 'pitr_not_enabled'
-              | 'password_requirements_min_length'
-              | 'unindexed_foreign_keys'
-              | 'auth_users_exposed'
-              | 'auth_rls_initplan'
-              | 'no_primary_key'
-              | 'unused_index'
-              | 'multiple_permissive_policies'
-              | 'policy_exists_rls_disabled'
-              | 'rls_enabled_no_policy'
-              | 'duplicate_index'
-              | 'security_definer_view'
-              | 'function_search_path_mutable'
-              | 'rls_disabled_in_public'
-              | 'extension_in_public'
-              | 'rls_references_user_metadata'
-              | 'materialized_view_in_api'
-              | 'foreign_table_in_api'
-              | 'unsupported_reg_types'
+              | 'auth_insufficient_mfa_options'
+              | 'auth_leaked_password_protection'
               | 'auth_otp_long_expiry'
               | 'auth_otp_short_length'
-              | 'auth_leaked_password_protection'
-              | 'auth_insufficient_mfa_options'
               | 'auth_password_policy_missing'
+              | 'auth_rls_initplan'
+              | 'auth_users_exposed'
+              | 'duplicate_index'
+              | 'extension_in_public'
+              | 'foreign_table_in_api'
+              | 'function_search_path_mutable'
+              | 'materialized_view_in_api'
+              | 'multiple_permissive_policies'
+              | 'network_restrictions_not_set'
               | 'no_backup_admin'
+              | 'no_primary_key'
+              | 'password_requirements_min_length'
+              | 'pitr_not_enabled'
+              | 'policy_exists_rls_disabled'
+              | 'rls_disabled_in_public'
+              | 'rls_enabled_no_policy'
+              | 'rls_references_user_metadata'
+              | 'security_definer_view'
+              | 'ssl_not_enforced'
+              | 'unindexed_foreign_keys'
+              | 'unsupported_reg_types'
+              | 'unused_index'
             )
           | string
         note?: string
@@ -6872,7 +6948,7 @@ export interface components {
     CreateOAuthAppBody: {
       allow_partial_grants?: boolean
       /** @enum {string} */
-      grant_kind?: 'organization_bound' | 'member_bound'
+      grant_kind?: 'member_bound' | 'organization_bound'
       icon?: string
       name: string
       project_scoping_mode?: boolean
@@ -6949,12 +7025,12 @@ export interface components {
       }
       /** @enum {string} */
       tier:
-        | 'tier_free'
-        | 'tier_pro'
-        | 'tier_payg'
-        | 'tier_team'
         | 'tier_enterprise'
+        | 'tier_free'
+        | 'tier_payg'
         | 'tier_platform'
+        | 'tier_pro'
+        | 'tier_team'
     }
     CreatePipelineBody: {
       /** @description Pipeline configuration */
@@ -6982,13 +7058,13 @@ export interface components {
          * @example error
          * @enum {string|null}
          */
-        invalidated_slot_behavior?: 'error' | 'recreate' | null
+        invalidated_slot_behavior?: 'error' | null | 'recreate'
         /**
          * @description Replicator log level
          * @example info
          * @enum {string|null}
          */
-        log_level?: 'trace' | 'debug' | 'info' | 'warn' | 'error' | null
+        log_level?: 'debug' | 'error' | 'info' | null | 'trace' | 'warn'
         /** @description Maximum number of copy connections per table */
         max_copy_connections_per_table?: number | null
         /** @description Maximum number of table sync workers */
@@ -7089,25 +7165,6 @@ export interface components {
       description?: string
       name: string
       permissions: (
-        | 'organizations_read'
-        | 'organizations_create'
-        | 'projects_read'
-        | 'snippets_read'
-        | 'organization_admin_read'
-        | 'organization_admin_write'
-        | 'audit_logs_read'
-        | 'billing_read'
-        | 'billing_write'
-        | 'organization_config_read'
-        | 'organization_config_write'
-        | 'members_read'
-        | 'members_write'
-        | 'organization_projects_read'
-        | 'organization_projects_create'
-        | 'platform_webhooks_organization_read'
-        | 'platform_webhooks_organization_write'
-        | 'project_admin_read'
-        | 'project_admin_write'
         | 'action_runs_read'
         | 'action_runs_write'
         | 'advisors_read'
@@ -7118,6 +7175,7 @@ export interface components {
         | 'api_gateway_keys_read'
         | 'api_gateway_keys_secret_read'
         | 'api_gateway_keys_write'
+        | 'audit_logs_read'
         | 'auth_config_read'
         | 'auth_config_write'
         | 'auth_hooks_read'
@@ -7128,6 +7186,8 @@ export interface components {
         | 'auth_users_write'
         | 'backups_read'
         | 'backups_write'
+        | 'billing_read'
+        | 'billing_write'
         | 'branching_development_create'
         | 'branching_development_delete'
         | 'branching_development_read'
@@ -7141,57 +7201,73 @@ export interface components {
         | 'data_api_config_read'
         | 'data_api_config_secret_read'
         | 'data_api_config_write'
-        | 'database_read'
-        | 'database_write'
         | 'database_config_read'
         | 'database_config_write'
         | 'database_jit_read'
         | 'database_jit_write'
+        | 'database_migrations_read'
+        | 'database_migrations_write'
         | 'database_network_bans_read'
         | 'database_network_bans_write'
         | 'database_network_restrictions_read'
         | 'database_network_restrictions_write'
-        | 'database_migrations_read'
-        | 'database_migrations_write'
         | 'database_pooling_config_read'
         | 'database_pooling_config_write'
+        | 'database_read'
         | 'database_readonly_config_read'
         | 'database_readonly_config_write'
         | 'database_ssl_config_read'
         | 'database_ssl_config_write'
         | 'database_webhooks_config_read'
         | 'database_webhooks_config_write'
+        | 'database_write'
         | 'edge_functions_read'
-        | 'edge_functions_write'
         | 'edge_functions_secrets_read'
         | 'edge_functions_secrets_write'
+        | 'edge_functions_write'
+        | 'environment_secrets_read'
+        | 'environment_secrets_write'
+        | 'environment_variables_read'
+        | 'environment_variables_write'
         | 'infra_add_ons_read'
         | 'infra_add_ons_write'
         | 'infra_disk_config_read'
         | 'infra_disk_config_write'
-        | 'project_operations_write'
         | 'infra_read_replicas_read'
         | 'infra_read_replicas_write'
-        | 'project_snippets_read'
-        | 'project_snippets_write'
-        | 'realtime_config_read'
-        | 'realtime_config_write'
-        | 'storage_read'
-        | 'storage_write'
-        | 'storage_config_read'
-        | 'storage_config_write'
-        | 'vanity_subdomain_read'
-        | 'vanity_subdomain_write'
+        | 'members_read'
+        | 'members_write'
+        | 'organization_admin_read'
+        | 'organization_admin_write'
+        | 'organization_config_read'
+        | 'organization_config_write'
+        | 'organization_projects_create'
+        | 'organization_projects_read'
+        | 'organizations_create'
+        | 'organizations_read'
+        | 'platform_webhooks_organization_read'
+        | 'platform_webhooks_organization_write'
         | 'platform_webhooks_projects_read'
         | 'platform_webhooks_projects_write'
-        | 'workers_read'
-        | 'workers_write'
+        | 'project_admin_read'
+        | 'project_admin_write'
         | 'project_notebooks_read'
         | 'project_notebooks_write'
-        | 'environment_variables_read'
-        | 'environment_variables_write'
-        | 'environment_secrets_read'
-        | 'environment_secrets_write'
+        | 'project_operations_write'
+        | 'project_snippets_read'
+        | 'project_snippets_write'
+        | 'projects_read'
+        | 'realtime_config_read'
+        | 'realtime_config_write'
+        | 'snippets_read'
+        | 'storage_config_read'
+        | 'storage_config_write'
+        | 'storage_read'
+        | 'storage_write'
+        | 'vanity_subdomain_read'
+        | 'vanity_subdomain_write'
+        | 'workers_read'
+        | 'workers_write'
       )[]
     }
     CreatePlatformAppResponse_Output: {
@@ -7228,124 +7304,124 @@ export interface components {
            * @enum {string}
            */
           instance_type?:
-            | 't4g.nano'
-            | 't3a.nano'
-            | 't3.nano'
-            | 't8i.nano'
-            | 't4g.micro'
-            | 't3a.micro'
-            | 't3.micro'
-            | 't4g.small'
-            | 't3a.small'
-            | 't3.small'
-            | 't4g.medium'
-            | 't3a.medium'
-            | 't3.medium'
-            | 'm6g.medium'
-            | 'm7g.medium'
-            | 'm8g.medium'
-            | 'm9g.medium'
-            | 'c6g.medium'
-            | 'c7g.medium'
-            | 'c8g.medium'
-            | 'm6g.large'
-            | 'm6a.large'
-            | 'm6i.large'
-            | 'm7i.large'
-            | 'm8i.large'
-            | 'm7a.large'
-            | 'm8a.large'
-            | 'c6a.large'
-            | 'm6g.xlarge'
-            | 'm6a.xlarge'
-            | 'm6i.xlarge'
-            | 'm7i.xlarge'
-            | 'm8i.xlarge'
-            | 'm7a.xlarge'
-            | 'm8a.xlarge'
-            | 'm6g.2xlarge'
-            | 'm6a.2xlarge'
-            | 'm6i.2xlarge'
-            | 'm7i.2xlarge'
-            | 'm8i.2xlarge'
-            | 'm7a.2xlarge'
-            | 'm8a.2xlarge'
-            | 'm6g.4xlarge'
-            | 'm6a.4xlarge'
-            | 'm6i.4xlarge'
-            | 'm7i.4xlarge'
-            | 'm8i.4xlarge'
-            | 'm7a.4xlarge'
-            | 'm8a.4xlarge'
-            | 'm6g.8xlarge'
-            | 'm6a.8xlarge'
-            | 'm6i.8xlarge'
-            | 'm7i.8xlarge'
-            | 'm8i.8xlarge'
-            | 'm7a.8xlarge'
-            | 'm8a.8xlarge'
-            | 'm6g.12xlarge'
-            | 'm6a.12xlarge'
-            | 'm6i.12xlarge'
-            | 'm7i.12xlarge'
-            | 'm8i.12xlarge'
-            | 'm7a.12xlarge'
-            | 'm8a.12xlarge'
-            | 'm6g.16xlarge'
-            | 'm6a.16xlarge'
-            | 'm6i.16xlarge'
-            | 'm7i.16xlarge'
-            | 'm8i.16xlarge'
-            | 'm7a.16xlarge'
-            | 'm8a.16xlarge'
-            | 'm8g.24xlarge'
-            | 'm6a.24xlarge'
-            | 'm6i.24xlarge'
-            | 'm7i.24xlarge'
-            | 'm8i.24xlarge'
-            | 'm7a.24xlarge'
-            | 'm8a.24xlarge'
-            | 'c8g.24xlarge'
             | 'c6a.24xlarge'
-            | 'c6i.24xlarge'
-            | 'c7i.24xlarge'
-            | 'c8i.24xlarge'
-            | 'c7a.24xlarge'
-            | 'c8a.24xlarge'
-            | 'r8g.24xlarge'
-            | 'r6a.24xlarge'
-            | 'r6i.24xlarge'
-            | 'r7i.24xlarge'
-            | 'r8i.24xlarge'
-            | 'r7a.24xlarge'
-            | 'r8a.24xlarge'
-            | 'x8g.24xlarge'
-            | 'x8i.24xlarge'
-            | 'm8g.48xlarge'
-            | 'm6a.48xlarge'
-            | 'm7i.48xlarge'
-            | 'm8i.48xlarge'
-            | 'm7a.48xlarge'
-            | 'm8a.48xlarge'
-            | 'c8g.48xlarge'
             | 'c6a.48xlarge'
-            | 'c7i.48xlarge'
-            | 'c8i.48xlarge'
+            | 'c6a.large'
+            | 'c6g.medium'
+            | 'c6i.24xlarge'
+            | 'c7a.24xlarge'
             | 'c7a.48xlarge'
+            | 'c7g.medium'
+            | 'c7i.24xlarge'
+            | 'c7i.48xlarge'
+            | 'c8a.24xlarge'
             | 'c8a.48xlarge'
-            | 'r8g.48xlarge'
+            | 'c8g.24xlarge'
+            | 'c8g.48xlarge'
+            | 'c8g.medium'
+            | 'c8i.24xlarge'
+            | 'c8i.48xlarge'
+            | 'm6a.12xlarge'
+            | 'm6a.16xlarge'
+            | 'm6a.24xlarge'
+            | 'm6a.2xlarge'
+            | 'm6a.48xlarge'
+            | 'm6a.4xlarge'
+            | 'm6a.8xlarge'
+            | 'm6a.large'
+            | 'm6a.xlarge'
+            | 'm6g.12xlarge'
+            | 'm6g.16xlarge'
+            | 'm6g.2xlarge'
+            | 'm6g.4xlarge'
+            | 'm6g.8xlarge'
+            | 'm6g.large'
+            | 'm6g.medium'
+            | 'm6g.xlarge'
+            | 'm6i.12xlarge'
+            | 'm6i.16xlarge'
+            | 'm6i.24xlarge'
+            | 'm6i.2xlarge'
+            | 'm6i.4xlarge'
+            | 'm6i.8xlarge'
+            | 'm6i.large'
+            | 'm6i.xlarge'
+            | 'm7a.12xlarge'
+            | 'm7a.16xlarge'
+            | 'm7a.24xlarge'
+            | 'm7a.2xlarge'
+            | 'm7a.48xlarge'
+            | 'm7a.4xlarge'
+            | 'm7a.8xlarge'
+            | 'm7a.large'
+            | 'm7a.xlarge'
+            | 'm7g.medium'
+            | 'm7i.12xlarge'
+            | 'm7i.16xlarge'
+            | 'm7i.24xlarge'
+            | 'm7i.2xlarge'
+            | 'm7i.48xlarge'
+            | 'm7i.4xlarge'
+            | 'm7i.8xlarge'
+            | 'm7i.large'
+            | 'm7i.xlarge'
+            | 'm8a.12xlarge'
+            | 'm8a.16xlarge'
+            | 'm8a.24xlarge'
+            | 'm8a.2xlarge'
+            | 'm8a.48xlarge'
+            | 'm8a.4xlarge'
+            | 'm8a.8xlarge'
+            | 'm8a.large'
+            | 'm8a.xlarge'
+            | 'm8g.24xlarge'
+            | 'm8g.48xlarge'
+            | 'm8g.medium'
+            | 'm8i.12xlarge'
+            | 'm8i.16xlarge'
+            | 'm8i.24xlarge'
+            | 'm8i.2xlarge'
+            | 'm8i.48xlarge'
+            | 'm8i.4xlarge'
+            | 'm8i.8xlarge'
+            | 'm8i.large'
+            | 'm8i.xlarge'
+            | 'm9g.medium'
+            | 'r6a.24xlarge'
             | 'r6a.48xlarge'
-            | 'r7i.48xlarge'
-            | 'r8i.48xlarge'
+            | 'r6i.24xlarge'
+            | 'r7a.24xlarge'
             | 'r7a.48xlarge'
+            | 'r7i.24xlarge'
+            | 'r7i.48xlarge'
+            | 'r8a.24xlarge'
             | 'r8a.48xlarge'
+            | 'r8g.24xlarge'
+            | 'r8g.48xlarge'
+            | 'r8i.24xlarge'
+            | 'r8i.48xlarge'
+            | 't3.medium'
+            | 't3.micro'
+            | 't3.nano'
+            | 't3.small'
+            | 't3a.medium'
+            | 't3a.micro'
+            | 't3a.nano'
+            | 't3a.small'
+            | 't4g.medium'
+            | 't4g.micro'
+            | 't4g.nano'
+            | 't4g.small'
+            | 't8i.nano'
+            | 'x8g.24xlarge'
             | 'x8g.48xlarge'
+            | 'x8i.24xlarge'
             | 'x8i.48xlarge'
           /**
            * @description Preferred architecture for WPP projects. Soft hint — the worker selects the cheapest region-available type for this arch and may cross to the other arch if no ODCR capacity is available. Cannot be set together with instance_type. Only for internal use.
            * @enum {string}
            */
-          preferred_arch?: 'x86_64' | 'arm64'
+          preferred_arch?: 'arm64' | 'x86_64'
           search_tags?: {
             [key: string]: string
           }
@@ -7388,25 +7464,25 @@ export interface components {
       db_sql?: string
       /** @enum {string} */
       desired_instance_size?:
-        | 'nano'
-        | 'micro'
-        | 'small'
-        | 'medium'
-        | 'large'
-        | 'xlarge'
-        | '2xlarge'
-        | '4xlarge'
-        | '8xlarge'
         | '12xlarge'
         | '16xlarge'
         | '24xlarge'
-        | '24xlarge_optimized_memory'
-        | '24xlarge_optimized_cpu'
         | '24xlarge_high_memory'
+        | '24xlarge_optimized_cpu'
+        | '24xlarge_optimized_memory'
+        | '2xlarge'
         | '48xlarge'
-        | '48xlarge_optimized_memory'
-        | '48xlarge_optimized_cpu'
         | '48xlarge_high_memory'
+        | '48xlarge_optimized_cpu'
+        | '48xlarge_optimized_memory'
+        | '4xlarge'
+        | '8xlarge'
+        | 'large'
+        | 'medium'
+        | 'micro'
+        | 'nano'
+        | 'small'
+        | 'xlarge'
       /** @description GitHub App installation ID. Must be provided together with github_repository_id to connect a GitHub repository during project creation. */
       github_installation_id?: number
       /** @description GitHub repository ID. Must be provided together with github_installation_id to connect a GitHub repository during project creation. */
@@ -7428,24 +7504,24 @@ export interface components {
              * @enum {string}
              */
             code:
+              | 'ap-east-1'
+              | 'ap-northeast-1'
+              | 'ap-northeast-2'
+              | 'ap-south-1'
+              | 'ap-southeast-1'
+              | 'ap-southeast-2'
+              | 'ca-central-1'
+              | 'eu-central-1'
+              | 'eu-central-2'
+              | 'eu-north-1'
+              | 'eu-west-1'
+              | 'eu-west-2'
+              | 'eu-west-3'
+              | 'sa-east-1'
               | 'us-east-1'
               | 'us-east-2'
               | 'us-west-1'
               | 'us-west-2'
-              | 'ap-east-1'
-              | 'ap-southeast-1'
-              | 'ap-northeast-1'
-              | 'ap-northeast-2'
-              | 'ap-southeast-2'
-              | 'eu-west-1'
-              | 'eu-west-2'
-              | 'eu-west-3'
-              | 'eu-north-1'
-              | 'eu-central-1'
-              | 'eu-central-2'
-              | 'ca-central-1'
-              | 'ap-south-1'
-              | 'sa-east-1'
             /** @enum {string} */
             type: 'specific'
           }
@@ -7455,7 +7531,7 @@ export interface components {
              * @example apac
              * @enum {string}
              */
-            code: 'americas' | 'emea' | 'apac'
+            code: 'americas' | 'apac' | 'emea'
             /** @enum {string} */
             type: 'smartGroup'
           }
@@ -7469,7 +7545,7 @@ export interface components {
        * @description Release channel. If not provided, GA will be used.
        * @enum {string}
        */
-      release_channel?: 'internal' | 'alpha' | 'beta' | 'ga' | 'withdrawn' | 'preview'
+      release_channel?: 'alpha' | 'beta' | 'ga' | 'internal' | 'preview' | 'withdrawn'
     }
     CreateProjectResponse_Output: {
       anon_key: string
@@ -7479,26 +7555,26 @@ export interface components {
       id: number
       /** @enum {string} */
       infra_compute_size?:
-        | 'pico'
-        | 'nano'
-        | 'micro'
-        | 'small'
-        | 'medium'
-        | 'large'
-        | 'xlarge'
-        | '2xlarge'
-        | '4xlarge'
-        | '8xlarge'
         | '12xlarge'
         | '16xlarge'
         | '24xlarge'
-        | '24xlarge_optimized_memory'
-        | '24xlarge_optimized_cpu'
         | '24xlarge_high_memory'
+        | '24xlarge_optimized_cpu'
+        | '24xlarge_optimized_memory'
+        | '2xlarge'
         | '48xlarge'
-        | '48xlarge_optimized_memory'
-        | '48xlarge_optimized_cpu'
         | '48xlarge_high_memory'
+        | '48xlarge_optimized_cpu'
+        | '48xlarge_optimized_memory'
+        | '4xlarge'
+        | '8xlarge'
+        | 'large'
+        | 'medium'
+        | 'micro'
+        | 'nano'
+        | 'pico'
+        | 'small'
+        | 'xlarge'
       inserted_at: string | null
       is_branch_enabled: boolean
       is_physical_backups_enabled: boolean | null
@@ -7576,7 +7652,7 @@ export interface components {
                              * @example day
                              * @enum {string}
                              */
-                            granularity?: 'hour' | 'day' | 'month' | 'year'
+                            granularity?: 'day' | 'hour' | 'month' | 'year'
                             /**
                              * @description Partition by a replicated `DATE`, `TIMESTAMP`, or `DATETIME` column
                              * @enum {string}
@@ -7616,7 +7692,7 @@ export interface components {
                              * @example day
                              * @enum {string}
                              */
-                            granularity?: 'hour' | 'day' | 'month' | 'year'
+                            granularity?: 'day' | 'hour' | 'month' | 'year'
                             /**
                              * @description Partition by the time at which BigQuery ingests each row
                              * @enum {string}
@@ -7710,7 +7786,7 @@ export interface components {
                    * @example path
                    * @enum {string|null}
                    */
-                  s3_url_style?: 'path' | 'vhost' | null
+                  s3_url_style?: null | 'path' | 'vhost'
                   /**
                    * @description Whether to use SSL for S3-compatible storage
                    * @default true
@@ -7840,7 +7916,7 @@ export interface components {
                          * @example path
                          * @enum {string|null}
                          */
-                        s3_url_style?: 'path' | 'vhost' | null
+                        s3_url_style?: null | 'path' | 'vhost'
                         /**
                          * @description Whether to use SSL for S3-compatible storage
                          * @default true
@@ -7978,13 +8054,13 @@ export interface components {
          * @example error
          * @enum {string|null}
          */
-        invalidated_slot_behavior?: 'error' | 'recreate' | null
+        invalidated_slot_behavior?: 'error' | null | 'recreate'
         /**
          * @description Replicator log level
          * @example info
          * @enum {string|null}
          */
-        log_level?: 'trace' | 'debug' | 'info' | 'warn' | 'error' | null
+        log_level?: 'debug' | 'error' | 'info' | null | 'trace' | 'warn'
         /** @description Maximum number of copy connections per table */
         max_copy_connections_per_table?: number | null
         /** @description Maximum number of table sync workers */
@@ -8075,25 +8151,6 @@ export interface components {
       name: string
       organization_slugs?: string[]
       permissions: (
-        | 'organizations_read'
-        | 'organizations_create'
-        | 'projects_read'
-        | 'snippets_read'
-        | 'organization_admin_read'
-        | 'organization_admin_write'
-        | 'audit_logs_read'
-        | 'billing_read'
-        | 'billing_write'
-        | 'organization_config_read'
-        | 'organization_config_write'
-        | 'members_read'
-        | 'members_write'
-        | 'organization_projects_read'
-        | 'organization_projects_create'
-        | 'platform_webhooks_organization_read'
-        | 'platform_webhooks_organization_write'
-        | 'project_admin_read'
-        | 'project_admin_write'
         | 'action_runs_read'
         | 'action_runs_write'
         | 'advisors_read'
@@ -8104,6 +8161,7 @@ export interface components {
         | 'api_gateway_keys_read'
         | 'api_gateway_keys_secret_read'
         | 'api_gateway_keys_write'
+        | 'audit_logs_read'
         | 'auth_config_read'
         | 'auth_config_write'
         | 'auth_hooks_read'
@@ -8114,6 +8172,8 @@ export interface components {
         | 'auth_users_write'
         | 'backups_read'
         | 'backups_write'
+        | 'billing_read'
+        | 'billing_write'
         | 'branching_development_create'
         | 'branching_development_delete'
         | 'branching_development_read'
@@ -8127,57 +8187,73 @@ export interface components {
         | 'data_api_config_read'
         | 'data_api_config_secret_read'
         | 'data_api_config_write'
-        | 'database_read'
-        | 'database_write'
         | 'database_config_read'
         | 'database_config_write'
         | 'database_jit_read'
         | 'database_jit_write'
+        | 'database_migrations_read'
+        | 'database_migrations_write'
         | 'database_network_bans_read'
         | 'database_network_bans_write'
         | 'database_network_restrictions_read'
         | 'database_network_restrictions_write'
-        | 'database_migrations_read'
-        | 'database_migrations_write'
         | 'database_pooling_config_read'
         | 'database_pooling_config_write'
+        | 'database_read'
         | 'database_readonly_config_read'
         | 'database_readonly_config_write'
         | 'database_ssl_config_read'
         | 'database_ssl_config_write'
         | 'database_webhooks_config_read'
         | 'database_webhooks_config_write'
+        | 'database_write'
         | 'edge_functions_read'
-        | 'edge_functions_write'
         | 'edge_functions_secrets_read'
         | 'edge_functions_secrets_write'
+        | 'edge_functions_write'
+        | 'environment_secrets_read'
+        | 'environment_secrets_write'
+        | 'environment_variables_read'
+        | 'environment_variables_write'
         | 'infra_add_ons_read'
         | 'infra_add_ons_write'
         | 'infra_disk_config_read'
         | 'infra_disk_config_write'
-        | 'project_operations_write'
         | 'infra_read_replicas_read'
         | 'infra_read_replicas_write'
-        | 'project_snippets_read'
-        | 'project_snippets_write'
-        | 'realtime_config_read'
-        | 'realtime_config_write'
-        | 'storage_read'
-        | 'storage_write'
-        | 'storage_config_read'
-        | 'storage_config_write'
-        | 'vanity_subdomain_read'
-        | 'vanity_subdomain_write'
+        | 'members_read'
+        | 'members_write'
+        | 'organization_admin_read'
+        | 'organization_admin_write'
+        | 'organization_config_read'
+        | 'organization_config_write'
+        | 'organization_projects_create'
+        | 'organization_projects_read'
+        | 'organizations_create'
+        | 'organizations_read'
+        | 'platform_webhooks_organization_read'
+        | 'platform_webhooks_organization_write'
         | 'platform_webhooks_projects_read'
         | 'platform_webhooks_projects_write'
-        | 'workers_read'
-        | 'workers_write'
+        | 'project_admin_read'
+        | 'project_admin_write'
         | 'project_notebooks_read'
         | 'project_notebooks_write'
-        | 'environment_variables_read'
-        | 'environment_variables_write'
-        | 'environment_secrets_read'
-        | 'environment_secrets_write'
+        | 'project_operations_write'
+        | 'project_snippets_read'
+        | 'project_snippets_write'
+        | 'projects_read'
+        | 'realtime_config_read'
+        | 'realtime_config_write'
+        | 'snippets_read'
+        | 'storage_config_read'
+        | 'storage_config_write'
+        | 'storage_read'
+        | 'storage_write'
+        | 'vanity_subdomain_read'
+        | 'vanity_subdomain_write'
+        | 'workers_read'
+        | 'workers_write'
       )[]
       project_refs?: string[]
     }
@@ -8199,7 +8275,7 @@ export interface components {
     }
     CreateStandbyJwkBody: {
       /** @enum {string} */
-      type: 'HS512' | 'ES256'
+      type: 'ES256' | 'HS512'
     }
     CreateStandbyJwkResponse_Output: {
       kid: string
@@ -8214,7 +8290,7 @@ export interface components {
       id: string
       public: boolean
       /** @enum {string} */
-      type?: 'STANDARD' | 'ANALYTICS'
+      type?: 'ANALYTICS' | 'STANDARD'
       /** @enum {string} */
       versioning_status?: 'DISABLED' | 'ENABLED'
     }
@@ -8427,13 +8503,13 @@ export interface components {
         | 'COMING_UP'
         | 'GOING_DOWN'
         | 'INIT_FAILED'
-        | 'REMOVED'
-        | 'RESTORING'
-        | 'UNKNOWN'
         | 'INIT_READ_REPLICA'
         | 'INIT_READ_REPLICA_FAILED'
-        | 'RESTARTING'
+        | 'REMOVED'
         | 'RESIZING'
+        | 'RESTARTING'
+        | 'RESTORING'
+        | 'UNKNOWN'
     }
     DatabaseStatusResponse_Output: {
       identifier: string
@@ -8477,13 +8553,13 @@ export interface components {
         | 'COMING_UP'
         | 'GOING_DOWN'
         | 'INIT_FAILED'
-        | 'REMOVED'
-        | 'RESTORING'
-        | 'UNKNOWN'
         | 'INIT_READ_REPLICA'
         | 'INIT_READ_REPLICA_FAILED'
-        | 'RESTARTING'
+        | 'REMOVED'
         | 'RESIZING'
+        | 'RESTARTING'
+        | 'RESTORING'
+        | 'UNKNOWN'
     }
     DbIntegritySubmitBody: {
       idempotency_key?: string
@@ -8545,7 +8621,7 @@ export interface components {
         signatory_name: string
         signatory_title: string
         /** @enum {string} */
-        status: 'pending' | 'accepted' | 'terminated' | 'cancelled'
+        status: 'accepted' | 'awaiting_acceptance' | 'cancelled' | 'terminated'
         /** Format: date-time */
         terminated_at: string | null
       }
@@ -8631,7 +8707,7 @@ export interface components {
                              * @example day
                              * @enum {string}
                              */
-                            granularity?: 'hour' | 'day' | 'month' | 'year'
+                            granularity?: 'day' | 'hour' | 'month' | 'year'
                             /**
                              * @description Partition by a replicated `DATE`, `TIMESTAMP`, or `DATETIME` column
                              * @enum {string}
@@ -8671,7 +8747,7 @@ export interface components {
                              * @example day
                              * @enum {string}
                              */
-                            granularity?: 'hour' | 'day' | 'month' | 'year'
+                            granularity?: 'day' | 'hour' | 'month' | 'year'
                             /**
                              * @description Partition by the time at which BigQuery ingests each row
                              * @enum {string}
@@ -8881,7 +8957,7 @@ export interface components {
                                * @example day
                                * @enum {string}
                                */
-                              granularity?: 'hour' | 'day' | 'month' | 'year'
+                              granularity?: 'day' | 'hour' | 'month' | 'year'
                               /**
                                * @description Partition by a replicated `DATE`, `TIMESTAMP`, or `DATETIME` column
                                * @enum {string}
@@ -8921,7 +8997,7 @@ export interface components {
                                * @example day
                                * @enum {string}
                                */
-                              granularity?: 'hour' | 'day' | 'month' | 'year'
+                              granularity?: 'day' | 'hour' | 'month' | 'year'
                               /**
                                * @description Partition by the time at which BigQuery ingests each row
                                * @enum {string}
@@ -9176,7 +9252,7 @@ export interface components {
         isPhysicalBackup: boolean
         project_id: number
         /** @enum {string} */
-        status: 'COMPLETED' | 'FAILED' | 'PENDING' | 'REMOVED' | 'ARCHIVED' | 'CANCELLED'
+        status: 'ARCHIVED' | 'CANCELLED' | 'COMPLETED' | 'FAILED' | 'PENDING' | 'REMOVED'
       }[]
       /** @enum {string} */
       status: 'ok' | 'physical-backups-enabled' | 'project-not-active'
@@ -9266,16 +9342,16 @@ export interface components {
         signatory_name: string
         signatory_title: string
         /** @enum {string} */
-        status: 'pending' | 'accepted' | 'terminated' | 'cancelled'
+        status: 'accepted' | 'awaiting_acceptance' | 'cancelled' | 'terminated'
         /** Format: date-time */
         terminated_at: string | null
       } | null
       self_serve_eligibility: {
         /** @enum {string} */
-        status: 'eligible' | 'upgrade_required' | 'contact_sales'
+        status: 'contact_sales' | 'eligible' | 'upgrade_required'
       }
       /** @enum {string} */
-      status: 'not_enabled' | 'pending_agreement' | 'incomplete' | 'enabled' | 'disabled'
+      status: 'disabled' | 'enabled' | 'incomplete' | 'not_enabled' | 'pending_agreement'
     }
     GetJwtSecretUpdateStatus_Output: {
       update_status: {
@@ -9294,13 +9370,13 @@ export interface components {
       domain: string
       expires_at: string
       /** @enum {string} */
-      grant_kind: 'organization_bound' | 'member_bound'
+      grant_kind: 'member_bound' | 'organization_bound'
       icon?: string
       name: string
       project_scoping_mode: boolean
       redirect_uri: string
       /** @enum {string} */
-      registration_type: 'manual' | 'dynamic'
+      registration_type: 'dynamic' | 'manual'
       scopes: (
         | 'analytics:read'
         | 'analytics:write'
@@ -9360,7 +9436,7 @@ export interface components {
       prefix?: string
       sortBy?: {
         /** @enum {string} */
-        column: 'name' | 'updated_at' | 'created_at'
+        column: 'created_at' | 'name' | 'updated_at'
         /** @enum {string} */
         order?: 'asc' | 'desc'
       }
@@ -9464,23 +9540,23 @@ export interface components {
          * @enum {string}
          */
         status:
-          | 'CREATING'
-          | 'READY'
-          | 'ASSOCIATION_REQUEST_EXPIRED'
           | 'ASSOCIATION_ACCEPTED'
+          | 'ASSOCIATION_REQUEST_EXPIRED'
+          | 'CREATING'
           | 'CREATION_FAILED'
           | 'DELETING'
+          | 'READY'
       }[]
     }
     GetProjectLintsResponse_Output: {
       cache_key: string
-      categories: ('PERFORMANCE' | 'SECURITY' | 'HEALTH')[]
+      categories: ('HEALTH' | 'PERFORMANCE' | 'SECURITY')[]
       description: string
       detail: string
       /** @enum {string} */
       facing: 'EXTERNAL'
       /** @enum {string} */
-      level: 'ERROR' | 'WARN' | 'INFO'
+      level: 'ERROR' | 'INFO' | 'WARN'
       metadata?: {
         entity?: string
         fkey_columns?: number[]
@@ -9489,63 +9565,63 @@ export interface components {
         schema?: string
         /** @enum {string} */
         type?:
+          | 'auth'
+          | 'compliance'
+          | 'extension'
+          | 'foreign table'
+          | 'function'
+          | 'health'
+          | 'materialized view'
           | 'table'
           | 'view'
-          | 'materialized view'
-          | 'foreign table'
-          | 'auth'
-          | 'function'
-          | 'extension'
-          | 'compliance'
-          | 'health'
       }
       /** @enum {string} */
       name:
-        | 'unindexed_foreign_keys'
-        | 'auth_users_exposed'
-        | 'auth_rls_initplan'
-        | 'no_primary_key'
-        | 'unused_index'
-        | 'multiple_permissive_policies'
-        | 'policy_exists_rls_disabled'
-        | 'rls_enabled_no_policy'
-        | 'duplicate_index'
-        | 'security_definer_view'
-        | 'function_search_path_mutable'
-        | 'rls_disabled_in_public'
-        | 'extension_in_public'
-        | 'rls_references_user_metadata'
-        | 'materialized_view_in_api'
-        | 'foreign_table_in_api'
-        | 'unsupported_reg_types'
+        | 'advisor_check_unavailable'
+        | 'auth_insufficient_mfa_options'
+        | 'auth_leaked_password_protection'
         | 'auth_otp_long_expiry'
         | 'auth_otp_short_length'
-        | 'ssl_not_enforced'
-        | 'log_connections_not_enabled'
-        | 'network_restrictions_not_set'
-        | 'password_requirements_min_length'
-        | 'pitr_not_enabled'
-        | 'auth_leaked_password_protection'
-        | 'auth_insufficient_mfa_options'
         | 'auth_password_policy_missing'
-        | 'leaked_service_key'
-        | 'no_backup_admin'
-        | 'vulnerable_postgres_version'
-        | 'db_not_reachable'
+        | 'auth_rls_initplan'
+        | 'auth_users_exposed'
         | 'db_connection_failing'
         | 'db_connection_limit_reached'
-        | 'instance_telemetry_lost'
-        | 'instance_db_down'
+        | 'db_not_reachable'
+        | 'duplicate_index'
+        | 'extension_in_public'
+        | 'foreign_table_in_api'
+        | 'function_search_path_mutable'
         | 'instance_alert_firing'
-        | 'log_data_api_error_rate_high'
+        | 'instance_db_down'
+        | 'instance_telemetry_lost'
+        | 'leaked_service_key'
         | 'log_auth_error_rate_high'
-        | 'log_storage_error_rate_high'
+        | 'log_connections_not_enabled'
+        | 'log_data_api_error_rate_high'
         | 'log_edge_function_error_rate_high'
-        | 'realtime_authorization_timeouts'
-        | 'realtime_postgres_changes_spike'
-        | 'realtime_concurrent_users_near_limit'
+        | 'log_storage_error_rate_high'
+        | 'materialized_view_in_api'
+        | 'multiple_permissive_policies'
+        | 'network_restrictions_not_set'
+        | 'no_backup_admin'
+        | 'no_primary_key'
+        | 'password_requirements_min_length'
+        | 'pitr_not_enabled'
+        | 'policy_exists_rls_disabled'
         | 'project_not_active'
-        | 'advisor_check_unavailable'
+        | 'realtime_authorization_timeouts'
+        | 'realtime_concurrent_users_near_limit'
+        | 'realtime_postgres_changes_spike'
+        | 'rls_disabled_in_public'
+        | 'rls_enabled_no_policy'
+        | 'rls_references_user_metadata'
+        | 'security_definer_view'
+        | 'ssl_not_enforced'
+        | 'unindexed_foreign_keys'
+        | 'unsupported_reg_types'
+        | 'unused_index'
+        | 'vulnerable_postgres_version'
       /** Format: date-time */
       observed_at?: string
       remediation: string
@@ -9629,7 +9705,7 @@ export interface components {
           height?: number
           quality?: number
           /** @enum {string} */
-          resize?: 'cover' | 'contain' | 'fill'
+          resize?: 'contain' | 'cover' | 'fill'
           width?: number
         }
         /** Format: uuid */
@@ -9647,7 +9723,7 @@ export interface components {
       permissions: string[]
       project_refs?: string[]
       /** @enum {string} */
-      scope: 'user' | 'organization' | 'project'
+      scope: 'organization' | 'project' | 'user'
       token_alias: string
     }
     GetScopedAccessTokensResponse_Output: {
@@ -9671,7 +9747,7 @@ export interface components {
           height?: number
           quality?: number
           /** @enum {string} */
-          resize?: 'cover' | 'contain' | 'fill'
+          resize?: 'contain' | 'cover' | 'fill'
           width?: number
         }
         /** Format: uuid */
@@ -9710,57 +9786,57 @@ export interface components {
       payment_method_type: string
       plan: {
         /** @enum {string} */
-        id: 'free' | 'pro' | 'team' | 'enterprise' | 'platform'
+        id: 'enterprise' | 'free' | 'platform' | 'pro' | 'team'
         name: string
       }
       project_addons: {
         addons: {
           /** @enum {string} */
           type:
-            | 'custom_domain'
-            | 'compute_instance'
-            | 'pitr'
-            | 'ipv4'
             | 'auth_mfa_phone'
             | 'auth_mfa_web_authn'
-            | 'log_drain'
+            | 'compute_instance'
+            | 'custom_domain'
             | 'etl_pipeline'
+            | 'ipv4'
+            | 'log_drain'
+            | 'pitr'
           variant: {
             /** @enum {string} */
             identifier:
-              | 'ci_micro'
-              | 'ci_small'
-              | 'ci_medium'
-              | 'ci_large'
-              | 'ci_xlarge'
-              | 'ci_2xlarge'
-              | 'ci_4xlarge'
-              | 'ci_8xlarge'
+              | 'auth_mfa_phone_default'
+              | 'auth_mfa_web_authn_default'
+              | 'cd_default'
               | 'ci_12xlarge'
               | 'ci_16xlarge'
               | 'ci_24xlarge'
+              | 'ci_24xlarge_high_memory'
               | 'ci_24xlarge_optimized_cpu'
               | 'ci_24xlarge_optimized_memory'
-              | 'ci_24xlarge_high_memory'
+              | 'ci_2xlarge'
               | 'ci_48xlarge'
+              | 'ci_48xlarge_high_memory'
               | 'ci_48xlarge_optimized_cpu'
               | 'ci_48xlarge_optimized_memory'
-              | 'ci_48xlarge_high_memory'
-              | 'cd_default'
-              | 'pitr_7'
+              | 'ci_4xlarge'
+              | 'ci_8xlarge'
+              | 'ci_large'
+              | 'ci_medium'
+              | 'ci_micro'
+              | 'ci_small'
+              | 'ci_xlarge'
+              | 'etl_pipeline_default'
+              | 'ipv4_default'
+              | 'log_drain_default'
               | 'pitr_14'
               | 'pitr_28'
-              | 'ipv4_default'
-              | 'auth_mfa_phone_default'
-              | 'auth_mfa_web_authn_default'
-              | 'log_drain_default'
-              | 'etl_pipeline_default'
+              | 'pitr_7'
             meta?: components['schemas']['JsonValue']
             name: string
             price: number
             price_description: string
             /** @enum {string} */
-            price_interval: 'monthly' | 'hourly'
+            price_interval: 'hourly' | 'monthly'
             /** @enum {string} */
             price_type: 'fixed' | 'usage'
           }
@@ -9784,10 +9860,10 @@ export interface components {
       owner_id: number
       project_id: number
       /** @enum {string} */
-      type: 'sql' | 'report' | 'log_sql' | 'notebook'
+      type: 'log_sql' | 'notebook' | 'report' | 'sql'
       updated_at: string
       /** @enum {string} */
-      visibility: 'user' | 'project' | 'org' | 'public'
+      visibility: 'org' | 'project' | 'public' | 'user'
     }
     GetUserContentFolderResponse_Output: {
       cursor?: string
@@ -9803,10 +9879,10 @@ export interface components {
           owner_id: number
           project_id: number
           /** @enum {string} */
-          type: 'sql' | 'report' | 'log_sql' | 'notebook'
+          type: 'log_sql' | 'notebook' | 'report' | 'sql'
           updated_at: string
           /** @enum {string} */
-          visibility: 'user' | 'project' | 'org' | 'public'
+          visibility: 'org' | 'project' | 'public' | 'user'
         }[]
         folders: {
           id: string
@@ -9837,14 +9913,14 @@ export interface components {
         owner_id: number
         project_id: number
         /** @enum {string} */
-        type: 'sql' | 'report' | 'log_sql' | 'notebook'
+        type: 'log_sql' | 'notebook' | 'report' | 'sql'
         updated_at: string
         updated_by: {
           id: number
           username: string
         } | null
         /** @enum {string} */
-        visibility: 'user' | 'project' | 'org' | 'public'
+        visibility: 'org' | 'project' | 'public' | 'user'
       }[]
     }
     GetUserOrganizationIntegrationResponse: {
@@ -9902,7 +9978,7 @@ export interface components {
       CUSTOM_OAUTH_MAX_PROVIDERS: number
       DB_MAX_POOL_SIZE: number | null
       /** @enum {string|null} */
-      DB_MAX_POOL_SIZE_UNIT: 'connections' | 'percent' | null
+      DB_MAX_POOL_SIZE_UNIT: 'connections' | null | 'percent'
       DISABLE_SIGNUP: boolean
       EXTERNAL_ANONYMOUS_USERS_ENABLED: boolean
       EXTERNAL_APPLE_ADDITIONAL_CLIENT_IDS: string
@@ -10336,18 +10412,18 @@ export interface components {
       readonly token: string
       /** @enum {string} */
       type:
-        | 'postgres'
+        | 'axiom'
         | 'bigquery'
         | 'clickhouse'
-        | 'webhook'
         | 'datadog'
-        | 'loki'
-        | 'sentry'
-        | 's3'
-        | 'axiom'
         | 'last9'
+        | 'loki'
         | 'otlp'
+        | 'postgres'
+        | 's3'
+        | 'sentry'
         | 'syslog'
+        | 'webhook'
       readonly user_id: number
     }
     LinkClazarBuyerBody: {
@@ -10372,70 +10448,70 @@ export interface components {
         feature: {
           /** @enum {string} */
           key:
+            | 'api.members.invitations'
+            | 'api.members.roles'
+            | 'assistant.advance_model'
+            | 'audit_log_drains'
+            | 'auth.advanced_auth_settings'
+            | 'auth.custom_jwt_template'
+            | 'auth.custom_oauth.max_providers'
+            | 'auth.hooks'
+            | 'auth.leaked_password_protection'
+            | 'auth.mfa_enhanced_security'
+            | 'auth.mfa_phone'
+            | 'auth.mfa_web_authn'
+            | 'auth.password_hibp'
+            | 'auth.performance_settings'
+            | 'auth.platform.sso'
+            | 'auth.saml_2'
+            | 'auth.user_sessions'
+            | 'backup.restore_to_new_project'
+            | 'backup.retention_days'
+            | 'backup.schedule'
+            | 'branching_limit'
+            | 'branching_persistent'
+            | 'custom_domain'
+            | 'dedicated_pooler'
+            | 'function.max_count'
+            | 'function.size_limit_mb'
             | 'instances.compute_update_available_sizes'
-            | 'instances.read_replicas'
             | 'instances.disk_modifications'
             | 'instances.high_availability'
             | 'instances.orioledb'
-            | 'replication.etl'
-            | 'storage.max_file_size'
-            | 'storage.max_file_size.configurable'
-            | 'storage.image_transformations'
-            | 'storage.vector_buckets'
-            | 'storage.iceberg_catalog'
-            | 'storage.purge_cache'
-            | 'security.audit_logs_days'
-            | 'security.questionnaire'
-            | 'security.soc2_report'
-            | 'security.iso27001_certificate'
-            | 'security.private_link'
-            | 'security.enforce_mfa'
-            | 'log.retention_days'
-            | 'custom_domain'
-            | 'vanity_subdomain'
+            | 'instances.read_replicas'
+            | 'integrations.github_connections'
+            | 'integrations.github_push_webhooks_limit'
             | 'ipv4'
-            | 'pitr.available_variants'
+            | 'log.retention_days'
             | 'log_drains'
-            | 'audit_log_drains'
-            | 'branching_limit'
-            | 'branching_persistent'
-            | 'auth.mfa_phone'
-            | 'auth.mfa_web_authn'
-            | 'auth.mfa_enhanced_security'
-            | 'auth.hooks'
-            | 'auth.platform.sso'
-            | 'auth.custom_jwt_template'
-            | 'auth.saml_2'
-            | 'auth.user_sessions'
-            | 'auth.leaked_password_protection'
-            | 'auth.advanced_auth_settings'
-            | 'auth.performance_settings'
-            | 'auth.password_hibp'
-            | 'auth.custom_oauth.max_providers'
-            | 'backup.retention_days'
-            | 'backup.restore_to_new_project'
-            | 'backup.schedule'
-            | 'function.max_count'
-            | 'function.size_limit_mb'
+            | 'observability.dashboard_advanced_metrics'
+            | 'pitr.available_variants'
+            | 'project_cloning'
+            | 'project_pausing'
+            | 'project_restore_after_expiry'
+            | 'project_scoped_roles'
+            | 'realtime.max_bytes_per_second'
+            | 'realtime.max_channels_per_client'
             | 'realtime.max_concurrent_users'
             | 'realtime.max_events_per_second'
             | 'realtime.max_joins_per_second'
-            | 'realtime.max_channels_per_client'
-            | 'realtime.max_bytes_per_second'
-            | 'realtime.max_presence_events_per_second'
             | 'realtime.max_payload_size_in_kb'
-            | 'project_scoped_roles'
+            | 'realtime.max_presence_events_per_second'
+            | 'replication.etl'
+            | 'security.audit_logs_days'
+            | 'security.enforce_mfa'
+            | 'security.iso27001_certificate'
             | 'security.member_roles'
-            | 'project_pausing'
-            | 'project_cloning'
-            | 'project_restore_after_expiry'
-            | 'assistant.advance_model'
-            | 'integrations.github_connections'
-            | 'integrations.github_push_webhooks_limit'
-            | 'dedicated_pooler'
-            | 'observability.dashboard_advanced_metrics'
-            | 'api.members.invitations'
-            | 'api.members.roles'
+            | 'security.private_link'
+            | 'security.questionnaire'
+            | 'security.soc2_report'
+            | 'storage.iceberg_catalog'
+            | 'storage.image_transformations'
+            | 'storage.max_file_size'
+            | 'storage.max_file_size.configurable'
+            | 'storage.purge_cache'
+            | 'storage.vector_buckets'
+            | 'vanity_subdomain'
           /** @enum {string} */
           type: 'boolean' | 'numeric' | 'set'
         }
@@ -10574,7 +10650,7 @@ export interface components {
             grant_id: string
           } | null
           /** @enum {string} */
-          target: 'organization' | 'members' | 'organization_and_members'
+          target: 'members' | 'organization' | 'organization_and_members'
         }
         /**
          * Format: uuid
@@ -10648,7 +10724,7 @@ export interface components {
            * @description Whether the grant is bound to the organization or to a single member
            * @enum {string}
            */
-          kind: 'organization_bound' | 'member_bound'
+          kind: 'member_bound' | 'organization_bound'
           /** @description Projects the grant is limited to, or null if it applies to all projects */
           projects:
             | {
@@ -10761,26 +10837,26 @@ export interface components {
         id: number
         /** @enum {string} */
         infra_compute_size?:
-          | 'pico'
-          | 'nano'
-          | 'micro'
-          | 'small'
-          | 'medium'
-          | 'large'
-          | 'xlarge'
-          | '2xlarge'
-          | '4xlarge'
-          | '8xlarge'
           | '12xlarge'
           | '16xlarge'
           | '24xlarge'
-          | '24xlarge_optimized_memory'
-          | '24xlarge_optimized_cpu'
           | '24xlarge_high_memory'
+          | '24xlarge_optimized_cpu'
+          | '24xlarge_optimized_memory'
+          | '2xlarge'
           | '48xlarge'
-          | '48xlarge_optimized_memory'
-          | '48xlarge_optimized_cpu'
           | '48xlarge_high_memory'
+          | '48xlarge_optimized_cpu'
+          | '48xlarge_optimized_memory'
+          | '4xlarge'
+          | '8xlarge'
+          | 'large'
+          | 'medium'
+          | 'micro'
+          | 'nano'
+          | 'pico'
+          | 'small'
+          | 'xlarge'
         inserted_at: string | null
         is_branch_enabled: boolean
         is_physical_backups_enabled: boolean | null
@@ -10973,9 +11049,9 @@ export interface components {
       meta: components['schemas']['JsonValue_Output']
       name: string
       /** @enum {string} */
-      priority: 'Critical' | 'Warning' | 'Info'
+      priority: 'Critical' | 'Info' | 'Warning'
       /** @enum {string} */
-      status: 'new' | 'seen' | 'archived'
+      status: 'archived' | 'new' | 'seen'
     }
     NotificationsSummary_Output: {
       has_critical: boolean
@@ -10990,14 +11066,14 @@ export interface components {
       created_at?: string
       created_by?: string
       /** @enum {string} */
-      grant_kind?: 'organization_bound' | 'member_bound'
+      grant_kind?: 'member_bound' | 'organization_bound'
       icon?: string
       id: string
       name: string
       project_scoping_mode?: boolean
       redirect_uris?: string[]
       /** @enum {string} */
-      registration_type: 'manual' | 'dynamic'
+      registration_type: 'dynamic' | 'manual'
       scopes?: (
         | 'analytics:read'
         | 'analytics:write'
@@ -11041,7 +11117,7 @@ export interface components {
                * @description The role level; `no-access` means the user has no role at the level that was checked
                * @enum {string}
                */
-              name: 'owner' | 'administrator' | 'developer' | 'read-only' | 'no-access'
+              name: 'administrator' | 'developer' | 'no-access' | 'owner' | 'read-only'
             }
             /** @enum {string} */
             scope_target: 'organization'
@@ -11055,7 +11131,7 @@ export interface components {
                * @description The role level; `no-access` means the user has no role at the level that was checked
                * @enum {string}
                */
-              name: 'owner' | 'administrator' | 'developer' | 'read-only' | 'no-access'
+              name: 'administrator' | 'developer' | 'no-access' | 'owner' | 'read-only'
             }
             /** @enum {string} */
             scope_target: 'all_projects'
@@ -11076,7 +11152,7 @@ export interface components {
                  * @description The role level; `no-access` means the user has no role at the level that was checked
                  * @enum {string}
                  */
-                name: 'owner' | 'administrator' | 'developer' | 'read-only' | 'no-access'
+                name: 'administrator' | 'developer' | 'no-access' | 'owner' | 'read-only'
               }
             }[]
             /** @enum {string} */
@@ -11112,26 +11188,26 @@ export interface components {
           identifier: string
           /** @enum {string} */
           infra_compute_size?:
-            | 'pico'
-            | 'nano'
-            | 'micro'
-            | 'small'
-            | 'medium'
-            | 'large'
-            | 'xlarge'
-            | '2xlarge'
-            | '4xlarge'
-            | '8xlarge'
             | '12xlarge'
             | '16xlarge'
             | '24xlarge'
-            | '24xlarge_optimized_memory'
-            | '24xlarge_optimized_cpu'
             | '24xlarge_high_memory'
+            | '24xlarge_optimized_cpu'
+            | '24xlarge_optimized_memory'
+            | '2xlarge'
             | '48xlarge'
-            | '48xlarge_optimized_memory'
-            | '48xlarge_optimized_cpu'
             | '48xlarge_high_memory'
+            | '48xlarge_optimized_cpu'
+            | '48xlarge_optimized_memory'
+            | '4xlarge'
+            | '8xlarge'
+            | 'large'
+            | 'medium'
+            | 'micro'
+            | 'nano'
+            | 'pico'
+            | 'small'
+            | 'xlarge'
           region: string
           /** @enum {string} */
           status:
@@ -11140,13 +11216,13 @@ export interface components {
             | 'COMING_UP'
             | 'GOING_DOWN'
             | 'INIT_FAILED'
-            | 'REMOVED'
-            | 'RESTORING'
-            | 'UNKNOWN'
             | 'INIT_READ_REPLICA'
             | 'INIT_READ_REPLICA_FAILED'
-            | 'RESTARTING'
+            | 'REMOVED'
             | 'RESIZING'
+            | 'RESTARTING'
+            | 'RESTORING'
+            | 'UNKNOWN'
           /** @enum {string} */
           type: 'PRIMARY' | 'READ_REPLICA'
         }[]
@@ -11158,29 +11234,29 @@ export interface components {
         region: string
         /** @enum {string} */
         status:
-          | 'INACTIVE'
           | 'ACTIVE_HEALTHY'
           | 'ACTIVE_UNHEALTHY'
           | 'COMING_UP'
-          | 'UNKNOWN'
           | 'GOING_DOWN'
+          | 'INACTIVE'
           | 'INIT_FAILED'
-          | 'REMOVED'
-          | 'RESTORING'
-          | 'UPGRADING'
-          | 'PAUSING'
-          | 'RESTORE_FAILED'
-          | 'RESTARTING'
           | 'PAUSE_FAILED'
-          | 'RESIZING'
+          | 'PAUSING'
           | 'PROMOTING'
+          | 'REMOVED'
+          | 'RESIZING'
+          | 'RESTARTING'
+          | 'RESTORE_FAILED'
+          | 'RESTORING'
           | 'RIGHTSIZING'
+          | 'UNKNOWN'
+          | 'UPGRADING'
       }[]
     }
     OrganizationResponse_Output: {
       billing_email: string | null
       /** @enum {string|null} */
-      billing_partner: 'aws_marketplace' | 'vercel_marketplace' | null
+      billing_partner: 'aws_marketplace' | null | 'vercel_marketplace'
       id: number
       integration_source: string | null
       is_owner: boolean
@@ -11191,7 +11267,7 @@ export interface components {
       organization_requires_mfa: boolean
       plan: {
         /** @enum {string} */
-        id: 'free' | 'pro' | 'team' | 'enterprise' | 'platform'
+        id: 'enterprise' | 'free' | 'platform' | 'pro' | 'team'
         name: string
       }
       requires_indirect_tax_declaration: boolean
@@ -11227,21 +11303,21 @@ export interface components {
           }
         }
         violations?: (
-          | 'exceed_db_size_quota'
-          | 'exceed_egress_quota'
           | 'exceed_cached_egress_quota'
+          | 'exceed_db_size_quota'
           | 'exceed_edge_functions_count_quota'
           | 'exceed_edge_functions_invocations_quota'
+          | 'exceed_egress_quota'
+          | 'exceed_log_query_quota'
           | 'exceed_monthly_active_users_quota'
           | 'exceed_realtime_connection_count_quota'
           | 'exceed_realtime_message_count_quota'
           | 'exceed_storage_size_quota'
-          | 'exceed_log_query_quota'
           | 'overdue_payment'
         )[]
       } | null
       /** @enum {string|null} */
-      restriction_status: 'grace_period' | 'grace_period_over' | 'restricted' | null
+      restriction_status: 'grace_period' | 'grace_period_over' | null | 'restricted'
       slug: string
       stripe_customer_id: string | null
       subscription_id: string | null
@@ -11288,24 +11364,25 @@ export interface components {
         /** @enum {string} */
         postgres_engine: '15' | '17' | '17-oriole'
         /** @enum {string} */
-        release_channel: 'internal' | 'alpha' | 'beta' | 'ga' | 'withdrawn' | 'preview'
+        release_channel: 'alpha' | 'beta' | 'ga' | 'internal' | 'preview' | 'withdrawn'
         version: string
       }[]
     }
     OrganizationSlugResponse_Output: {
       billing_email: string | null
       /** @enum {string|null} */
-      billing_partner: 'aws_marketplace' | 'vercel_marketplace' | null
+      billing_partner: 'aws_marketplace' | null | 'vercel_marketplace'
       /** Format: date-time */
       created_at: string
       has_oriole_project: boolean
       id: number
       integration_source: string | null
+      is_trusted_partner: boolean
       name: string
       opt_in_tags: string[]
       plan: {
         /** @enum {string} */
-        id: 'free' | 'pro' | 'team' | 'enterprise' | 'platform'
+        id: 'enterprise' | 'free' | 'platform' | 'pro' | 'team'
         name: string
       }
       restriction_data: {
@@ -11340,21 +11417,21 @@ export interface components {
           }
         }
         violations?: (
-          | 'exceed_db_size_quota'
-          | 'exceed_egress_quota'
           | 'exceed_cached_egress_quota'
+          | 'exceed_db_size_quota'
           | 'exceed_edge_functions_count_quota'
           | 'exceed_edge_functions_invocations_quota'
+          | 'exceed_egress_quota'
+          | 'exceed_log_query_quota'
           | 'exceed_monthly_active_users_quota'
           | 'exceed_realtime_connection_count_quota'
           | 'exceed_realtime_message_count_quota'
           | 'exceed_storage_size_quota'
-          | 'exceed_log_query_quota'
           | 'overdue_payment'
         )[]
       } | null
       /** @enum {string|null} */
-      restriction_status: 'grace_period' | 'grace_period_over' | 'restricted' | null
+      restriction_status: 'grace_period' | 'grace_period_over' | null | 'restricted'
       slug: string
       usage_billing_enabled: boolean
     }
@@ -11373,58 +11450,58 @@ export interface components {
         date: string
         /** @enum {string} */
         metric:
-          | 'EGRESS'
-          | 'CACHED_EGRESS'
-          | 'DATABASE_SIZE'
-          | 'STORAGE_SIZE'
-          | 'MONTHLY_ACTIVE_USERS'
-          | 'MONTHLY_ACTIVE_SSO_USERS'
-          | 'FUNCTION_INVOCATIONS'
-          | 'FUNCTION_CPU_MILLISECONDS'
-          | 'STORAGE_IMAGES_TRANSFORMED'
-          | 'REALTIME_MESSAGE_COUNT'
-          | 'REALTIME_PEAK_CONNECTIONS'
-          | 'DISK_SIZE_GB_HOURS_GP3'
-          | 'DISK_SIZE_GB_HOURS_IO2'
+          | 'ACTIVE_COMPUTE_HOURS'
           | 'AUTH_MFA_PHONE'
           | 'AUTH_MFA_WEB_AUTHN'
-          | 'LOG_DRAIN_EVENTS'
-          | 'MONTHLY_ACTIVE_THIRD_PARTY_USERS'
-          | 'DISK_THROUGHPUT_GP3'
-          | 'DISK_IOPS_GP3'
-          | 'DISK_IOPS_IO2'
-          | 'COMPUTE_HOURS_BRANCH'
-          | 'COMPUTE_HOURS_XS'
-          | 'COMPUTE_HOURS_SM'
-          | 'COMPUTE_HOURS_MD'
-          | 'COMPUTE_HOURS_L'
-          | 'COMPUTE_HOURS_XL'
-          | 'COMPUTE_HOURS_2XL'
-          | 'COMPUTE_HOURS_4XL'
-          | 'COMPUTE_HOURS_8XL'
+          | 'CACHED_EGRESS'
           | 'COMPUTE_HOURS_12XL'
           | 'COMPUTE_HOURS_16XL'
           | 'COMPUTE_HOURS_24XL'
+          | 'COMPUTE_HOURS_24XL_HIGH_MEMORY'
           | 'COMPUTE_HOURS_24XL_OPTIMIZED_CPU'
           | 'COMPUTE_HOURS_24XL_OPTIMIZED_MEMORY'
-          | 'COMPUTE_HOURS_24XL_HIGH_MEMORY'
+          | 'COMPUTE_HOURS_2XL'
           | 'COMPUTE_HOURS_48XL'
+          | 'COMPUTE_HOURS_48XL_HIGH_MEMORY'
           | 'COMPUTE_HOURS_48XL_OPTIMIZED_CPU'
           | 'COMPUTE_HOURS_48XL_OPTIMIZED_MEMORY'
-          | 'COMPUTE_HOURS_48XL_HIGH_MEMORY'
+          | 'COMPUTE_HOURS_4XL'
+          | 'COMPUTE_HOURS_8XL'
+          | 'COMPUTE_HOURS_BRANCH'
+          | 'COMPUTE_HOURS_L'
+          | 'COMPUTE_HOURS_MD'
+          | 'COMPUTE_HOURS_SM'
+          | 'COMPUTE_HOURS_XL'
+          | 'COMPUTE_HOURS_XS'
           | 'CUSTOM_DOMAIN'
-          | 'PITR_7'
-          | 'PITR_14'
-          | 'PITR_28'
-          | 'IPV4'
-          | 'LOG_DRAIN'
+          | 'DATABASE_SIZE'
+          | 'DISK_IOPS_GP3'
+          | 'DISK_IOPS_IO2'
+          | 'DISK_SIZE_GB_HOURS_GP3'
+          | 'DISK_SIZE_GB_HOURS_IO2'
+          | 'DISK_THROUGHPUT_GP3'
+          | 'EGRESS'
+          | 'ETL_COPY_BACKFILL_DATA'
           | 'ETL_PIPELINE'
           | 'ETL_REPLICATED_DATA'
-          | 'ETL_COPY_BACKFILL_DATA'
+          | 'FUNCTION_CPU_MILLISECONDS'
+          | 'FUNCTION_INVOCATIONS'
+          | 'IPV4'
+          | 'LOG_DRAIN'
+          | 'LOG_DRAIN_EVENTS'
           | 'LOG_INGESTION'
           | 'LOG_QUERYING'
           | 'LOG_STORAGE'
-          | 'ACTIVE_COMPUTE_HOURS'
+          | 'MONTHLY_ACTIVE_SSO_USERS'
+          | 'MONTHLY_ACTIVE_THIRD_PARTY_USERS'
+          | 'MONTHLY_ACTIVE_USERS'
+          | 'PITR_14'
+          | 'PITR_28'
+          | 'PITR_7'
+          | 'REALTIME_MESSAGE_COUNT'
+          | 'REALTIME_PEAK_CONNECTIONS'
+          | 'STORAGE_IMAGES_TRANSFORMED'
+          | 'STORAGE_SIZE'
         usage: number
         usage_original: number
       }[]
@@ -11440,64 +11517,64 @@ export interface components {
         cost: number
         /** @enum {string} */
         metric:
-          | 'EGRESS'
-          | 'CACHED_EGRESS'
-          | 'DATABASE_SIZE'
-          | 'STORAGE_SIZE'
-          | 'MONTHLY_ACTIVE_USERS'
-          | 'MONTHLY_ACTIVE_SSO_USERS'
-          | 'FUNCTION_INVOCATIONS'
-          | 'FUNCTION_CPU_MILLISECONDS'
-          | 'STORAGE_IMAGES_TRANSFORMED'
-          | 'REALTIME_MESSAGE_COUNT'
-          | 'REALTIME_PEAK_CONNECTIONS'
-          | 'DISK_SIZE_GB_HOURS_GP3'
-          | 'DISK_SIZE_GB_HOURS_IO2'
+          | 'ACTIVE_COMPUTE_HOURS'
           | 'AUTH_MFA_PHONE'
           | 'AUTH_MFA_WEB_AUTHN'
-          | 'LOG_DRAIN_EVENTS'
-          | 'MONTHLY_ACTIVE_THIRD_PARTY_USERS'
-          | 'DISK_THROUGHPUT_GP3'
-          | 'DISK_IOPS_GP3'
-          | 'DISK_IOPS_IO2'
-          | 'COMPUTE_HOURS_BRANCH'
-          | 'COMPUTE_HOURS_XS'
-          | 'COMPUTE_HOURS_SM'
-          | 'COMPUTE_HOURS_MD'
-          | 'COMPUTE_HOURS_L'
-          | 'COMPUTE_HOURS_XL'
-          | 'COMPUTE_HOURS_2XL'
-          | 'COMPUTE_HOURS_4XL'
-          | 'COMPUTE_HOURS_8XL'
+          | 'CACHED_EGRESS'
           | 'COMPUTE_HOURS_12XL'
           | 'COMPUTE_HOURS_16XL'
           | 'COMPUTE_HOURS_24XL'
+          | 'COMPUTE_HOURS_24XL_HIGH_MEMORY'
           | 'COMPUTE_HOURS_24XL_OPTIMIZED_CPU'
           | 'COMPUTE_HOURS_24XL_OPTIMIZED_MEMORY'
-          | 'COMPUTE_HOURS_24XL_HIGH_MEMORY'
+          | 'COMPUTE_HOURS_2XL'
           | 'COMPUTE_HOURS_48XL'
+          | 'COMPUTE_HOURS_48XL_HIGH_MEMORY'
           | 'COMPUTE_HOURS_48XL_OPTIMIZED_CPU'
           | 'COMPUTE_HOURS_48XL_OPTIMIZED_MEMORY'
-          | 'COMPUTE_HOURS_48XL_HIGH_MEMORY'
+          | 'COMPUTE_HOURS_4XL'
+          | 'COMPUTE_HOURS_8XL'
+          | 'COMPUTE_HOURS_BRANCH'
+          | 'COMPUTE_HOURS_L'
+          | 'COMPUTE_HOURS_MD'
+          | 'COMPUTE_HOURS_SM'
+          | 'COMPUTE_HOURS_XL'
+          | 'COMPUTE_HOURS_XS'
           | 'CUSTOM_DOMAIN'
-          | 'PITR_7'
-          | 'PITR_14'
-          | 'PITR_28'
-          | 'IPV4'
-          | 'LOG_DRAIN'
+          | 'DATABASE_SIZE'
+          | 'DISK_IOPS_GP3'
+          | 'DISK_IOPS_IO2'
+          | 'DISK_SIZE_GB_HOURS_GP3'
+          | 'DISK_SIZE_GB_HOURS_IO2'
+          | 'DISK_THROUGHPUT_GP3'
+          | 'EGRESS'
+          | 'ETL_COPY_BACKFILL_DATA'
           | 'ETL_PIPELINE'
           | 'ETL_REPLICATED_DATA'
-          | 'ETL_COPY_BACKFILL_DATA'
+          | 'FUNCTION_CPU_MILLISECONDS'
+          | 'FUNCTION_INVOCATIONS'
+          | 'IPV4'
+          | 'LOG_DRAIN'
+          | 'LOG_DRAIN_EVENTS'
           | 'LOG_INGESTION'
           | 'LOG_QUERYING'
           | 'LOG_STORAGE'
-          | 'ACTIVE_COMPUTE_HOURS'
+          | 'MONTHLY_ACTIVE_SSO_USERS'
+          | 'MONTHLY_ACTIVE_THIRD_PARTY_USERS'
+          | 'MONTHLY_ACTIVE_USERS'
+          | 'PITR_14'
+          | 'PITR_28'
+          | 'PITR_7'
+          | 'REALTIME_MESSAGE_COUNT'
+          | 'REALTIME_PEAK_CONNECTIONS'
+          | 'STORAGE_IMAGES_TRANSFORMED'
+          | 'STORAGE_SIZE'
         pricing_free_units?: number
         pricing_package_price?: number
         pricing_package_size?: number
         pricing_per_unit_price?: number
         /** @enum {string} */
-        pricing_strategy: 'UNIT' | 'PACKAGE' | 'TIERED' | 'NONE'
+        pricing_strategy: 'NONE' | 'PACKAGE' | 'TIERED' | 'UNIT'
         project_allocations: {
           hours?: number | null
           name: string
@@ -11522,7 +11599,7 @@ export interface components {
           manage?: string
         }
         /** @enum {string} */
-        status: 'installing' | 'ready' | 'error'
+        status: 'error' | 'installing' | 'ready'
         user_alert?: {
           message: string
         }
@@ -11543,7 +11620,7 @@ export interface components {
           manage?: string
         }
         /** @enum {string} */
-        status: 'installing' | 'ready' | 'error'
+        status: 'error' | 'installing' | 'ready'
         user_alert?: {
           message: string
         }
@@ -11604,7 +11681,7 @@ export interface components {
       max_client_conn?: number | null
       pgbouncer_enabled: boolean
       /** @enum {string} */
-      pool_mode: 'transaction' | 'session' | 'statement'
+      pool_mode: 'session' | 'statement' | 'transaction'
       query_wait_timeout?: number | null
       reserve_pool_size?: number | null
       server_idle_timeout?: number | null
@@ -11664,7 +11741,7 @@ export interface components {
          * @example reserved
          * @enum {string|null}
          */
-        wal_status?: 'reserved' | 'extended' | 'unreserved' | 'lost' | 'unknown' | null
+        wal_status?: 'extended' | 'lost' | null | 'reserved' | 'unknown' | 'unreserved'
         /**
          * @description Write lag expressed in milliseconds.
          * @example 1500
@@ -11784,7 +11861,7 @@ export interface components {
            * @example reserved
            * @enum {string|null}
            */
-          wal_status?: 'reserved' | 'extended' | 'unreserved' | 'lost' | 'unknown' | null
+          wal_status?: 'extended' | 'lost' | null | 'reserved' | 'unknown' | 'unreserved'
           /**
            * @description Write lag expressed in milliseconds.
            * @example 1500
@@ -11825,13 +11902,13 @@ export interface components {
          * @example error
          * @enum {string|null}
          */
-        invalidated_slot_behavior?: 'error' | 'recreate' | null
+        invalidated_slot_behavior?: 'error' | null | 'recreate'
         /**
          * @description Replicator log level
          * @example info
          * @enum {string|null}
          */
-        log_level?: 'trace' | 'debug' | 'info' | 'warn' | 'error' | null
+        log_level?: 'debug' | 'error' | 'info' | null | 'trace' | 'warn'
         /** @description Maximum number of copy connections per table */
         max_copy_connections_per_table?: number | null
         /** @description Maximum number of table sync workers */
@@ -11926,6 +12003,12 @@ export interface components {
        */
       id: string
       /**
+       * @description What the platform is doing to this copy of the pipeline in its cluster, independent of whether it runs. Only `ready` pipelines accept every change. A `creating` or `deleting` pipeline, whose create or deletion did not finish, can only be stopped and deleted. A `moving` pipeline accepts no changes until its move finishes. A `moved` copy was left behind in its old cluster by a finished move and accepts no changes. An `unknown` copy is not tracked by the platform and accepts no changes.
+       * @example ready
+       * @enum {string}
+       */
+      lifecycle_state: 'creating' | 'deleting' | 'moved' | 'moving' | 'ready' | 'unknown'
+      /**
        * @description Replicator id
        * @example 9001
        */
@@ -11979,13 +12062,13 @@ export interface components {
            * @example error
            * @enum {string|null}
            */
-          invalidated_slot_behavior?: 'error' | 'recreate' | null
+          invalidated_slot_behavior?: 'error' | null | 'recreate'
           /**
            * @description Replicator log level
            * @example info
            * @enum {string|null}
            */
-          log_level?: 'trace' | 'debug' | 'info' | 'warn' | 'error' | null
+          log_level?: 'debug' | 'error' | 'info' | null | 'trace' | 'warn'
           /** @description Maximum number of copy connections per table */
           max_copy_connections_per_table?: number | null
           /** @description Maximum number of table sync workers */
@@ -12080,6 +12163,12 @@ export interface components {
          */
         id: string
         /**
+         * @description What the platform is doing to this copy of the pipeline in its cluster, independent of whether it runs. Only `ready` pipelines accept every change. A `creating` or `deleting` pipeline, whose create or deletion did not finish, can only be stopped and deleted. A `moving` pipeline accepts no changes until its move finishes. A `moved` copy was left behind in its old cluster by a finished move and accepts no changes. An `unknown` copy is not tracked by the platform and accepts no changes.
+         * @example ready
+         * @enum {string}
+         */
+        lifecycle_state: 'creating' | 'deleting' | 'moved' | 'moving' | 'ready' | 'unknown'
+        /**
          * @description Replicator id
          * @example 9001
          */
@@ -12106,13 +12195,13 @@ export interface components {
       diagnostic?: {
         /** @enum {string} */
         code:
-          | 'out_of_memory'
-          | 'process_exited'
+          | 'configuration_error'
           | 'crash_loop'
           | 'image_unavailable'
-          | 'configuration_error'
-          | 'startup_failed'
+          | 'out_of_memory'
+          | 'process_exited'
           | 'runtime_failed'
+          | 'startup_failed'
         message: string
       } | null
       /**
@@ -12126,7 +12215,7 @@ export interface components {
          * @example started
          * @enum {string}
          */
-        name: 'stopped' | 'starting' | 'started' | 'stopping' | 'unknown' | 'failed'
+        name: 'failed' | 'started' | 'starting' | 'stopped' | 'stopping' | 'unknown'
       }
     }
     PipelineVersionResponse_Output: {
@@ -12203,11 +12292,11 @@ export interface components {
     PlansResponse_Output: {
       plans: {
         /** @enum {string} */
-        change_type: 'upgrade' | 'downgrade' | 'none'
+        change_type: 'downgrade' | 'none' | 'upgrade'
         /** @enum {string} */
-        effective_at?: 'now' | 'end_of_billing_period' | 'none'
+        effective_at?: 'end_of_billing_period' | 'none' | 'now'
         /** @enum {string} */
-        id: 'free' | 'pro' | 'team' | 'enterprise' | 'platform'
+        id: 'enterprise' | 'free' | 'platform' | 'pro' | 'team'
         is_current: boolean
         name: string
         price: number
@@ -12224,7 +12313,7 @@ export interface components {
         grantor: string
         is_grantable: boolean
         /** @enum {string} */
-        privilege_type: 'ALL' | 'SELECT' | 'INSERT' | 'UPDATE' | 'REFERENCES'
+        privilege_type: 'ALL' | 'INSERT' | 'REFERENCES' | 'SELECT' | 'UPDATE'
       }[]
       relation_name: string
       relation_schema: string
@@ -12246,7 +12335,7 @@ export interface components {
         format: string
         id: string
         /** @enum {string|null} */
-        identity_generation: 'BY DEFAULT' | 'ALWAYS' | null
+        identity_generation: 'ALWAYS' | 'BY DEFAULT' | null
         is_generated: boolean
         is_identity: boolean
         is_nullable: boolean
@@ -12273,7 +12362,7 @@ export interface components {
         format: string
         id: string
         /** @enum {string|null} */
-        identity_generation: 'BY DEFAULT' | 'ALWAYS' | null
+        identity_generation: 'ALWAYS' | 'BY DEFAULT' | null
         is_generated: boolean
         is_identity: boolean
         is_nullable: boolean
@@ -12296,7 +12385,7 @@ export interface components {
       action: 'PERMISSIVE' | 'RESTRICTIVE'
       check: string | null
       /** @enum {string} */
-      command: 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE' | 'ALL'
+      command: 'ALL' | 'DELETE' | 'INSERT' | 'SELECT' | 'UPDATE'
       definition: string | null
       id: number
       name: string
@@ -12332,7 +12421,7 @@ export interface components {
         format: string
         id: string
         /** @enum {string|null} */
-        identity_generation: 'BY DEFAULT' | 'ALWAYS' | null
+        identity_generation: 'ALWAYS' | 'BY DEFAULT' | null
         is_generated: boolean
         is_identity: boolean
         is_nullable: boolean
@@ -12366,7 +12455,7 @@ export interface components {
         target_table_schema: string
       }[]
       /** @enum {string} */
-      replica_identity: 'DEFAULT' | 'INDEX' | 'FULL' | 'NOTHING'
+      replica_identity: 'DEFAULT' | 'FULL' | 'INDEX' | 'NOTHING'
       rls_enabled: boolean
       rls_forced: boolean
       schema: string
@@ -12377,7 +12466,7 @@ export interface components {
       activation: 'AFTER' | 'BEFORE'
       condition: string | null
       /** @enum {string} */
-      enabled_mode: 'ORIGIN' | 'REPLICA' | 'ALWAYS' | 'DISABLED'
+      enabled_mode: 'ALWAYS' | 'DISABLED' | 'ORIGIN' | 'REPLICA'
       events: string[]
       function_args: string[]
       function_name: string
@@ -12408,7 +12497,7 @@ export interface components {
         format: string
         id: string
         /** @enum {string|null} */
-        identity_generation: 'BY DEFAULT' | 'ALWAYS' | null
+        identity_generation: 'ALWAYS' | 'BY DEFAULT' | null
         is_generated: boolean
         is_identity: boolean
         is_nullable: boolean
@@ -12453,7 +12542,7 @@ export interface components {
         total_amount_including_tax: number
       } | null
       /** @enum {string} */
-      tax_status: 'calculated' | 'not_applicable' | 'failed'
+      tax_status: 'calculated' | 'failed' | 'not_applicable'
       total: number
     }
     PreviewOrganizationCreationBody: {
@@ -12471,7 +12560,7 @@ export interface components {
         value: string
       }
       /** @enum {string} */
-      tier: 'tier_free' | 'tier_pro' | 'tier_payg' | 'tier_team'
+      tier: 'tier_free' | 'tier_payg' | 'tier_pro' | 'tier_team'
     }
     PreviewOrganizationCreationResponse_Output: {
       currency: string
@@ -12484,7 +12573,7 @@ export interface components {
         total_amount_including_tax: number
       } | null
       /** @enum {string} */
-      tax_status: 'calculated' | 'not_applicable' | 'failed'
+      tax_status: 'calculated' | 'failed' | 'not_applicable'
       total: number
     }
     PreviewProjectTransferResponse_Output: {
@@ -12503,9 +12592,9 @@ export interface components {
         name: string
       }[]
       /** @enum {string} */
-      source_subscription_plan: 'free' | 'pro' | 'team' | 'enterprise' | 'platform'
+      source_subscription_plan: 'enterprise' | 'free' | 'platform' | 'pro' | 'team'
       /** @enum {string|null} */
-      target_subscription_plan: 'free' | 'pro' | 'team' | 'enterprise' | 'platform' | null
+      target_subscription_plan: 'enterprise' | 'free' | null | 'platform' | 'pro' | 'team'
       valid: boolean
       warnings: {
         key: string
@@ -12516,47 +12605,47 @@ export interface components {
       active_projects: {
         /** @enum {string} */
         instance_size?:
-          | 'pico'
-          | 'nano'
-          | 'micro'
-          | 'small'
-          | 'medium'
-          | 'large'
-          | 'xlarge'
-          | '2xlarge'
-          | '4xlarge'
-          | '8xlarge'
           | '12xlarge'
           | '16xlarge'
           | '24xlarge'
-          | '24xlarge_optimized_memory'
-          | '24xlarge_optimized_cpu'
           | '24xlarge_high_memory'
+          | '24xlarge_optimized_cpu'
+          | '24xlarge_optimized_memory'
+          | '2xlarge'
           | '48xlarge'
-          | '48xlarge_optimized_memory'
-          | '48xlarge_optimized_cpu'
           | '48xlarge_high_memory'
+          | '48xlarge_optimized_cpu'
+          | '48xlarge_optimized_memory'
+          | '4xlarge'
+          | '8xlarge'
+          | 'large'
+          | 'medium'
+          | 'micro'
+          | 'nano'
+          | 'pico'
+          | 'small'
+          | 'xlarge'
         name: string
         ref: string
         /** @enum {string} */
         status:
-          | 'INACTIVE'
           | 'ACTIVE_HEALTHY'
           | 'ACTIVE_UNHEALTHY'
           | 'COMING_UP'
-          | 'UNKNOWN'
           | 'GOING_DOWN'
+          | 'INACTIVE'
           | 'INIT_FAILED'
-          | 'REMOVED'
-          | 'RESTORING'
-          | 'UPGRADING'
-          | 'PAUSING'
-          | 'RESTORE_FAILED'
-          | 'RESTARTING'
           | 'PAUSE_FAILED'
-          | 'RESIZING'
+          | 'PAUSING'
           | 'PROMOTING'
+          | 'REMOVED'
+          | 'RESIZING'
+          | 'RESTARTING'
+          | 'RESTORE_FAILED'
+          | 'RESTORING'
           | 'RIGHTSIZING'
+          | 'UNKNOWN'
+          | 'UPGRADING'
       }[]
       billed_via_partner: boolean
       breakdown: {
@@ -12564,47 +12653,47 @@ export interface components {
           amount?: number
           /** @enum {string} */
           project_db_instance_size?:
-            | 'pico'
-            | 'nano'
-            | 'micro'
-            | 'small'
-            | 'medium'
-            | 'large'
-            | 'xlarge'
-            | '2xlarge'
-            | '4xlarge'
-            | '8xlarge'
             | '12xlarge'
             | '16xlarge'
             | '24xlarge'
-            | '24xlarge_optimized_memory'
-            | '24xlarge_optimized_cpu'
             | '24xlarge_high_memory'
+            | '24xlarge_optimized_cpu'
+            | '24xlarge_optimized_memory'
+            | '2xlarge'
             | '48xlarge'
-            | '48xlarge_optimized_memory'
-            | '48xlarge_optimized_cpu'
             | '48xlarge_high_memory'
+            | '48xlarge_optimized_cpu'
+            | '48xlarge_optimized_memory'
+            | '4xlarge'
+            | '8xlarge'
+            | 'large'
+            | 'medium'
+            | 'micro'
+            | 'nano'
+            | 'pico'
+            | 'small'
+            | 'xlarge'
           project_name: string
           project_ref: string
           /** @enum {string} */
           project_status?:
-            | 'INACTIVE'
             | 'ACTIVE_HEALTHY'
             | 'ACTIVE_UNHEALTHY'
             | 'COMING_UP'
-            | 'UNKNOWN'
             | 'GOING_DOWN'
+            | 'INACTIVE'
             | 'INIT_FAILED'
-            | 'REMOVED'
-            | 'RESTORING'
-            | 'UPGRADING'
-            | 'PAUSING'
-            | 'RESTORE_FAILED'
-            | 'RESTARTING'
             | 'PAUSE_FAILED'
-            | 'RESIZING'
+            | 'PAUSING'
             | 'PROMOTING'
+            | 'REMOVED'
+            | 'RESIZING'
+            | 'RESTARTING'
+            | 'RESTORE_FAILED'
+            | 'RESTORING'
             | 'RIGHTSIZING'
+            | 'UNKNOWN'
+            | 'UPGRADING'
           usage: number
         }[]
         description: string
@@ -12614,12 +12703,12 @@ export interface components {
         unit_price_desc?: string
       }[]
       /** @enum {string} */
-      monthly_invoice_tax_status: 'calculated' | 'not_applicable' | 'failed'
+      monthly_invoice_tax_status: 'calculated' | 'failed' | 'not_applicable'
       number_of_projects: number
       /** @enum {boolean} */
       pending_subscription_flow: true
       /** @enum {string} */
-      plan_change_type: 'upgrade' | 'downgrade' | 'none'
+      plan_change_type: 'downgrade' | 'none' | 'upgrade'
       slug: string
       upfront_charge: {
         customer_balance: number
@@ -12632,7 +12721,7 @@ export interface components {
           total_amount_including_tax: number
         } | null
         /** @enum {string} */
-        tax_status: 'calculated' | 'not_applicable' | 'failed'
+        tax_status: 'calculated' | 'failed' | 'not_applicable'
         taxable_amount: number
         total: number
       } | null
@@ -12662,50 +12751,50 @@ export interface components {
         name: string
         /** @enum {string} */
         type:
-          | 'custom_domain'
-          | 'compute_instance'
-          | 'pitr'
-          | 'ipv4'
           | 'auth_mfa_phone'
           | 'auth_mfa_web_authn'
-          | 'log_drain'
+          | 'compute_instance'
+          | 'custom_domain'
           | 'etl_pipeline'
+          | 'ipv4'
+          | 'log_drain'
+          | 'pitr'
         variants: {
           /** @enum {string} */
           identifier:
-            | 'ci_micro'
-            | 'ci_small'
-            | 'ci_medium'
-            | 'ci_large'
-            | 'ci_xlarge'
-            | 'ci_2xlarge'
-            | 'ci_4xlarge'
-            | 'ci_8xlarge'
+            | 'auth_mfa_phone_default'
+            | 'auth_mfa_web_authn_default'
+            | 'cd_default'
             | 'ci_12xlarge'
             | 'ci_16xlarge'
             | 'ci_24xlarge'
+            | 'ci_24xlarge_high_memory'
             | 'ci_24xlarge_optimized_cpu'
             | 'ci_24xlarge_optimized_memory'
-            | 'ci_24xlarge_high_memory'
+            | 'ci_2xlarge'
             | 'ci_48xlarge'
+            | 'ci_48xlarge_high_memory'
             | 'ci_48xlarge_optimized_cpu'
             | 'ci_48xlarge_optimized_memory'
-            | 'ci_48xlarge_high_memory'
-            | 'cd_default'
-            | 'pitr_7'
+            | 'ci_4xlarge'
+            | 'ci_8xlarge'
+            | 'ci_large'
+            | 'ci_medium'
+            | 'ci_micro'
+            | 'ci_small'
+            | 'ci_xlarge'
+            | 'etl_pipeline_default'
+            | 'ipv4_default'
+            | 'log_drain_default'
             | 'pitr_14'
             | 'pitr_28'
-            | 'ipv4_default'
-            | 'auth_mfa_phone_default'
-            | 'auth_mfa_web_authn_default'
-            | 'log_drain_default'
-            | 'etl_pipeline_default'
+            | 'pitr_7'
           meta?: components['schemas']['JsonValue_Output']
           name: string
           price: number
           price_description: string
           /** @enum {string} */
-          price_interval: 'monthly' | 'hourly'
+          price_interval: 'hourly' | 'monthly'
           /** @enum {string} */
           price_type: 'fixed' | 'usage'
         }[]
@@ -12714,50 +12803,50 @@ export interface components {
       selected_addons: {
         /** @enum {string} */
         type:
-          | 'custom_domain'
-          | 'compute_instance'
-          | 'pitr'
-          | 'ipv4'
           | 'auth_mfa_phone'
           | 'auth_mfa_web_authn'
-          | 'log_drain'
+          | 'compute_instance'
+          | 'custom_domain'
           | 'etl_pipeline'
+          | 'ipv4'
+          | 'log_drain'
+          | 'pitr'
         variant: {
           /** @enum {string} */
           identifier:
-            | 'ci_micro'
-            | 'ci_small'
-            | 'ci_medium'
-            | 'ci_large'
-            | 'ci_xlarge'
-            | 'ci_2xlarge'
-            | 'ci_4xlarge'
-            | 'ci_8xlarge'
+            | 'auth_mfa_phone_default'
+            | 'auth_mfa_web_authn_default'
+            | 'cd_default'
             | 'ci_12xlarge'
             | 'ci_16xlarge'
             | 'ci_24xlarge'
+            | 'ci_24xlarge_high_memory'
             | 'ci_24xlarge_optimized_cpu'
             | 'ci_24xlarge_optimized_memory'
-            | 'ci_24xlarge_high_memory'
+            | 'ci_2xlarge'
             | 'ci_48xlarge'
+            | 'ci_48xlarge_high_memory'
             | 'ci_48xlarge_optimized_cpu'
             | 'ci_48xlarge_optimized_memory'
-            | 'ci_48xlarge_high_memory'
-            | 'cd_default'
-            | 'pitr_7'
+            | 'ci_4xlarge'
+            | 'ci_8xlarge'
+            | 'ci_large'
+            | 'ci_medium'
+            | 'ci_micro'
+            | 'ci_small'
+            | 'ci_xlarge'
+            | 'etl_pipeline_default'
+            | 'ipv4_default'
+            | 'log_drain_default'
             | 'pitr_14'
             | 'pitr_28'
-            | 'ipv4_default'
-            | 'auth_mfa_phone_default'
-            | 'auth_mfa_web_authn_default'
-            | 'log_drain_default'
-            | 'etl_pipeline_default'
+            | 'pitr_7'
           meta?: components['schemas']['JsonValue_Output']
           name: string
           price: number
           price_description: string
           /** @enum {string} */
-          price_interval: 'monthly' | 'hourly'
+          price_interval: 'hourly' | 'monthly'
           /** @enum {string} */
           price_type: 'fixed' | 'usage'
         }
@@ -12781,7 +12870,7 @@ export interface components {
         inserted_at: string | null
         project_id: number
         /** @enum {string} */
-        status: 'COMPLETED' | 'IN_PROGRESS' | 'FAILED' | 'REMOVED'
+        status: 'COMPLETED' | 'FAILED' | 'IN_PROGRESS' | 'REMOVED'
         target_project: {
           name: string
           ref: string
@@ -12802,26 +12891,26 @@ export interface components {
       id: number
       /** @enum {string} */
       infra_compute_size?:
-        | 'pico'
-        | 'nano'
-        | 'micro'
-        | 'small'
-        | 'medium'
-        | 'large'
-        | 'xlarge'
-        | '2xlarge'
-        | '4xlarge'
-        | '8xlarge'
         | '12xlarge'
         | '16xlarge'
         | '24xlarge'
-        | '24xlarge_optimized_memory'
-        | '24xlarge_optimized_cpu'
         | '24xlarge_high_memory'
+        | '24xlarge_optimized_cpu'
+        | '24xlarge_optimized_memory'
+        | '2xlarge'
         | '48xlarge'
-        | '48xlarge_optimized_memory'
-        | '48xlarge_optimized_cpu'
         | '48xlarge_high_memory'
+        | '48xlarge_optimized_cpu'
+        | '48xlarge_optimized_memory'
+        | '4xlarge'
+        | '8xlarge'
+        | 'large'
+        | 'medium'
+        | 'micro'
+        | 'nano'
+        | 'pico'
+        | 'small'
+        | 'xlarge'
       inserted_at: string
       integration_source: string | null
       is_branch_enabled: boolean
@@ -12837,23 +12926,23 @@ export interface components {
       restUrl: string
       /** @enum {string} */
       status:
-        | 'INACTIVE'
         | 'ACTIVE_HEALTHY'
         | 'ACTIVE_UNHEALTHY'
         | 'COMING_UP'
-        | 'UNKNOWN'
         | 'GOING_DOWN'
+        | 'INACTIVE'
         | 'INIT_FAILED'
-        | 'REMOVED'
-        | 'RESTORING'
-        | 'UPGRADING'
-        | 'PAUSING'
-        | 'RESTORE_FAILED'
-        | 'RESTARTING'
         | 'PAUSE_FAILED'
-        | 'RESIZING'
+        | 'PAUSING'
         | 'PROMOTING'
+        | 'REMOVED'
+        | 'RESIZING'
+        | 'RESTARTING'
+        | 'RESTORE_FAILED'
+        | 'RESTORING'
         | 'RIGHTSIZING'
+        | 'UNKNOWN'
+        | 'UPGRADING'
       subscription_id: string
       updated_at: string
       volumeSizeGb?: number | null
@@ -12872,22 +12961,22 @@ export interface components {
     }
     ProjectResourceWarningsResponse_Output: {
       /** @enum {string|null} */
-      auth_email_offender: 'critical' | 'warning' | null
+      auth_email_offender: 'critical' | null | 'warning'
       /** @enum {string|null} */
-      auth_rate_limit_exhaustion: 'critical' | 'warning' | null
+      auth_rate_limit_exhaustion: 'critical' | null | 'warning'
       /** @enum {string|null} */
-      auth_restricted_email_sending: 'critical' | 'warning' | null
+      auth_restricted_email_sending: 'critical' | null | 'warning'
       /** @enum {string|null} */
-      cpu_exhaustion: 'critical' | 'warning' | null
+      cpu_exhaustion: 'critical' | null | 'warning'
       /** @enum {string|null} */
-      disk_io_exhaustion: 'critical' | 'warning' | null
+      disk_io_exhaustion: 'critical' | null | 'warning'
       /** @enum {string|null} */
-      disk_space_exhaustion: 'critical' | 'warning' | null
+      disk_space_exhaustion: 'critical' | null | 'warning'
       is_readonly_mode_enabled: boolean
       /** @enum {string|null} */
-      memory_and_swap_exhaustion: 'critical' | 'warning' | null
+      memory_and_swap_exhaustion: 'critical' | null | 'warning'
       /** @enum {string|null} */
-      need_pitr: 'critical' | 'warning' | null
+      need_pitr: 'critical' | null | 'warning'
       project: string
     }
     ProjectSensitivityResponse_Output: {
@@ -12924,11 +13013,14 @@ export interface components {
       connection_string: string | null
       connection_string_read_only: string | null
     }
+    PromoteReadReplicaBody: {
+      database_identifier: string
+    }
     PublicationDetailsResponse_Output: {
       config:
         | {
             /** @description Data-change operations to publish */
-            operations: ('insert' | 'update' | 'delete' | 'truncate')[]
+            operations: ('delete' | 'insert' | 'truncate' | 'update')[]
             /**
              * @description PostgreSQL 18+ generated-column publication behavior
              * @enum {string}
@@ -12941,7 +13033,7 @@ export interface components {
           }
         | {
             /** @description Data-change operations to publish */
-            operations: ('insert' | 'update' | 'delete' | 'truncate')[]
+            operations: ('delete' | 'insert' | 'truncate' | 'update')[]
             /**
              * @description PostgreSQL 18+ generated-column publication behavior
              * @enum {string}
@@ -12956,7 +13048,7 @@ export interface components {
           }
         | {
             /** @description Data-change operations to publish */
-            operations: ('insert' | 'update' | 'delete' | 'truncate')[]
+            operations: ('delete' | 'insert' | 'truncate' | 'update')[]
             /**
              * @description PostgreSQL 18+ generated-column publication behavior
              * @enum {string}
@@ -13004,7 +13096,7 @@ export interface components {
          * @description Whether the table can own partitions
          * @enum {string}
          */
-        kind: 'table' | 'partitioned_table'
+        kind: 'partitioned_table' | 'table'
         /**
          * @description Table name
          * @example orders
@@ -13064,7 +13156,7 @@ export interface components {
       client_id: string
       created_at: string
       /** @enum {string} */
-      grant_kind: 'organization_bound' | 'member_bound'
+      grant_kind: 'member_bound' | 'organization_bound'
       icon?: string
       id: string
       name: string
@@ -13075,12 +13167,12 @@ export interface components {
     PutPublicationBody:
       | {
           /** @description Data-change operations to publish */
-          operations: ('insert' | 'update' | 'delete' | 'truncate')[]
+          operations: ('delete' | 'insert' | 'truncate' | 'update')[]
           /**
            * @description PostgreSQL 18+ generated-column publication behavior
            * @enum {string|null}
            */
-          publish_generated_columns?: 'none' | 'stored' | null
+          publish_generated_columns?: 'none' | null | 'stored'
           /** @description Whether partition changes use the partition root identity */
           publish_via_partition_root?: boolean
           /** @enum {string} */
@@ -13088,12 +13180,12 @@ export interface components {
         }
       | {
           /** @description Data-change operations to publish */
-          operations: ('insert' | 'update' | 'delete' | 'truncate')[]
+          operations: ('delete' | 'insert' | 'truncate' | 'update')[]
           /**
            * @description PostgreSQL 18+ generated-column publication behavior
            * @enum {string|null}
            */
-          publish_generated_columns?: 'none' | 'stored' | null
+          publish_generated_columns?: 'none' | null | 'stored'
           /** @description Whether partition changes use the partition root identity */
           publish_via_partition_root?: boolean
           /** @description Schemas whose tables are published */
@@ -13103,12 +13195,12 @@ export interface components {
         }
       | {
           /** @description Data-change operations to publish */
-          operations: ('insert' | 'update' | 'delete' | 'truncate')[]
+          operations: ('delete' | 'insert' | 'truncate' | 'update')[]
           /**
            * @description PostgreSQL 18+ generated-column publication behavior
            * @enum {string|null}
            */
-          publish_generated_columns?: 'none' | 'stored' | null
+          publish_generated_columns?: 'none' | null | 'stored'
           /** @description Whether partition changes use the partition root identity */
           publish_via_partition_root?: boolean
           tables: {
@@ -13166,7 +13258,7 @@ export interface components {
          * @description Whether the table can own partitions
          * @enum {string}
          */
-        kind: 'table' | 'partitioned_table'
+        kind: 'partitioned_table' | 'table'
         /**
          * @description Table name
          * @example orders
@@ -13218,41 +13310,41 @@ export interface components {
       checked_at: string
       message: string | null
       /** @enum {string} */
-      result: 'lifted' | 'still_restricted' | 'not_restricted' | 'not_eligible' | 'not_recheckable'
+      result: 'lifted' | 'not_eligible' | 'not_recheckable' | 'not_restricted' | 'still_restricted'
       /** @description Set with `not_recheckable`: recorded violations only support can review. Empty when the organization usage cannot be measured; `message` says so. */
       unrecheckable_violations: (
-        | 'exceed_db_size_quota'
-        | 'exceed_egress_quota'
         | 'exceed_cached_egress_quota'
+        | 'exceed_db_size_quota'
         | 'exceed_edge_functions_count_quota'
         | 'exceed_edge_functions_invocations_quota'
+        | 'exceed_egress_quota'
+        | 'exceed_log_query_quota'
         | 'exceed_monthly_active_users_quota'
         | 'exceed_realtime_connection_count_quota'
         | 'exceed_realtime_message_count_quota'
         | 'exceed_storage_size_quota'
-        | 'exceed_log_query_quota'
         | 'overdue_payment'
       )[]
       violations: {
         /** @enum {string} */
-        aggregation: 'sum' | 'period_average' | 'period_max'
+        aggregation: 'period_average' | 'period_max' | 'sum'
         current: number
         limit: number
         /** @enum {string} */
         type:
-          | 'exceed_db_size_quota'
-          | 'exceed_egress_quota'
           | 'exceed_cached_egress_quota'
+          | 'exceed_db_size_quota'
           | 'exceed_edge_functions_count_quota'
           | 'exceed_edge_functions_invocations_quota'
+          | 'exceed_egress_quota'
+          | 'exceed_log_query_quota'
           | 'exceed_monthly_active_users_quota'
           | 'exceed_realtime_connection_count_quota'
           | 'exceed_realtime_message_count_quota'
           | 'exceed_storage_size_quota'
-          | 'exceed_log_query_quota'
           | 'overdue_payment'
         /** @enum {string} */
-        unit: 'gigabyte' | 'count'
+        unit: 'count' | 'gigabyte'
       }[]
     }
     RegionsInfoPlatform_Output: {
@@ -13266,7 +13358,7 @@ export interface components {
         }
         smartGroup: {
           /** @enum {string} */
-          code: 'americas' | 'emea' | 'apac'
+          code: 'americas' | 'apac' | 'emea'
           name: string
           /** @enum {string} */
           type: 'smartGroup'
@@ -13274,24 +13366,24 @@ export interface components {
         specific: {
           /** @enum {string} */
           code:
+            | 'ap-east-1'
+            | 'ap-northeast-1'
+            | 'ap-northeast-2'
+            | 'ap-south-1'
+            | 'ap-southeast-1'
+            | 'ap-southeast-2'
+            | 'ca-central-1'
+            | 'eu-central-1'
+            | 'eu-central-2'
+            | 'eu-north-1'
+            | 'eu-west-1'
+            | 'eu-west-2'
+            | 'eu-west-3'
+            | 'sa-east-1'
             | 'us-east-1'
             | 'us-east-2'
             | 'us-west-1'
             | 'us-west-2'
-            | 'ap-southeast-1'
-            | 'ap-northeast-1'
-            | 'ap-northeast-2'
-            | 'ap-east-1'
-            | 'ap-southeast-2'
-            | 'eu-west-1'
-            | 'eu-west-2'
-            | 'eu-west-3'
-            | 'eu-north-1'
-            | 'eu-central-1'
-            | 'eu-central-2'
-            | 'ca-central-1'
-            | 'ap-south-1'
-            | 'sa-east-1'
           name: string
           /** @enum {string} */
           provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS'
@@ -13311,7 +13403,7 @@ export interface components {
         }
         smartGroup?: {
           /** @enum {string} */
-          code: 'americas' | 'emea' | 'apac'
+          code: 'americas' | 'apac' | 'emea'
           name: string
           /** @enum {string} */
           type: 'smartGroup'
@@ -13319,24 +13411,24 @@ export interface components {
         specific?: {
           /** @enum {string} */
           code:
+            | 'ap-east-1'
+            | 'ap-northeast-1'
+            | 'ap-northeast-2'
+            | 'ap-south-1'
+            | 'ap-southeast-1'
+            | 'ap-southeast-2'
+            | 'ca-central-1'
+            | 'eu-central-1'
+            | 'eu-central-2'
+            | 'eu-north-1'
+            | 'eu-west-1'
+            | 'eu-west-2'
+            | 'eu-west-3'
+            | 'sa-east-1'
             | 'us-east-1'
             | 'us-east-2'
             | 'us-west-1'
             | 'us-west-2'
-            | 'ap-southeast-1'
-            | 'ap-northeast-1'
-            | 'ap-northeast-2'
-            | 'ap-east-1'
-            | 'ap-southeast-2'
-            | 'eu-west-1'
-            | 'eu-west-2'
-            | 'eu-west-3'
-            | 'eu-north-1'
-            | 'eu-central-1'
-            | 'eu-central-2'
-            | 'ca-central-1'
-            | 'ap-south-1'
-            | 'sa-east-1'
           name: string
           /** @enum {string} */
           provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS'
@@ -13358,7 +13450,7 @@ export interface components {
     RequestUpgradeBody: {
       note?: string
       /** @enum {string} */
-      requested_plan: 'Pro' | 'Team' | 'Enterprise'
+      requested_plan: 'Enterprise' | 'Pro' | 'Team'
     }
     RequestUpgradeResponse_Output: {
       message: string
@@ -13374,7 +13466,7 @@ export interface components {
     }
     ResolveConversationBody: {
       /** @enum {string} */
-      aiSupportStatus: 'user_resolved' | 'bot_resolved'
+      aiSupportStatus: 'bot_resolved' | 'user_resolved'
       chatId: string
       conversationId: string
     }
@@ -13388,6 +13480,7 @@ export interface components {
         services: (
           | 'adminapi'
           | 'api-gateway'
+          | 'autoshutdown'
           | 'envoy'
           | 'functions'
           | 'gotrue'
@@ -13399,7 +13492,6 @@ export interface components {
           | 'realtime'
           | 'storage'
           | 'walg'
-          | 'autoshutdown'
         )[]
         source_notification_id?: string
       }
@@ -13641,7 +13733,7 @@ export interface components {
       name: string
       owner: string
       public: boolean
-      type?: ('STANDARD' | 'ANALYTICS') | string
+      type?: ('ANALYTICS' | 'STANDARD') | string
       updated_at: string
       /** @enum {string} */
       versioning_status?: 'DISABLED' | 'ENABLED' | 'SUSPENDED'
@@ -13654,7 +13746,7 @@ export interface components {
       }
       external: {
         /** @enum {string} */
-        upstreamTarget: 'main' | 'canary'
+        upstreamTarget: 'canary' | 'main'
       }
       features: {
         icebergCatalog: {
@@ -13723,7 +13815,7 @@ export interface components {
         name: string
         owner: string
         public: boolean
-        type?: ('STANDARD' | 'ANALYTICS') | string
+        type?: ('ANALYTICS' | 'STANDARD') | string
         updated_at: string
         /** @enum {string} */
         versioning_status?: 'DISABLED' | 'ENABLED' | 'SUSPENDED'
@@ -13747,7 +13839,7 @@ export interface components {
         creationTime?: number
         dataType: 'float32' | string
         dimension: number
-        distanceMetric: ('cosine' | 'euclidean' | 'dotproduct') | string
+        distanceMetric: ('cosine' | 'dotproduct' | 'euclidean') | string
         indexName: string
         metadataConfiguration?: {
           nonFilterableMetadataKeys?: string[]
@@ -13786,7 +13878,7 @@ export interface components {
       is_using_scram_auth: boolean
       max_client_conn: number | null
       /** @enum {string} */
-      pool_mode: 'transaction' | 'session'
+      pool_mode: 'session' | 'transaction'
     }
     SyncConversationMessagesBody: {
       affectedServices?: string
@@ -13802,7 +13894,7 @@ export interface components {
         content: string
         id: string
         /** @enum {string} */
-        role: 'user' | 'assistant'
+        role: 'assistant' | 'user'
       }[]
       organizationSlug?: string
       projectRef?: string
@@ -13903,7 +13995,7 @@ export interface components {
         /** @enum {string} */
         postgres_engine: '13' | '14' | '15' | '17' | '17-oriole'
         /** @enum {string} */
-        release_channel: 'internal' | 'alpha' | 'beta' | 'ga' | 'withdrawn' | 'preview'
+        release_channel: 'alpha' | 'beta' | 'ga' | 'internal' | 'preview' | 'withdrawn'
         version: string
       }[]
     }
@@ -13917,7 +14009,7 @@ export interface components {
        * @description Release channel version. If not provided, GeneralAvailability will be used.
        * @enum {string}
        */
-      release_channel?: 'internal' | 'alpha' | 'beta' | 'ga' | 'withdrawn' | 'preview'
+      release_channel?: 'alpha' | 'beta' | 'ga' | 'internal' | 'preview' | 'withdrawn'
     }
     UnpauseProjectResponse_Output: {
       back_ups: {
@@ -13945,47 +14037,47 @@ export interface components {
           amount?: number
           /** @enum {string} */
           project_db_instance_size?:
-            | 'pico'
-            | 'nano'
-            | 'micro'
-            | 'small'
-            | 'medium'
-            | 'large'
-            | 'xlarge'
-            | '2xlarge'
-            | '4xlarge'
-            | '8xlarge'
             | '12xlarge'
             | '16xlarge'
             | '24xlarge'
-            | '24xlarge_optimized_memory'
-            | '24xlarge_optimized_cpu'
             | '24xlarge_high_memory'
+            | '24xlarge_optimized_cpu'
+            | '24xlarge_optimized_memory'
+            | '2xlarge'
             | '48xlarge'
-            | '48xlarge_optimized_memory'
-            | '48xlarge_optimized_cpu'
             | '48xlarge_high_memory'
+            | '48xlarge_optimized_cpu'
+            | '48xlarge_optimized_memory'
+            | '4xlarge'
+            | '8xlarge'
+            | 'large'
+            | 'medium'
+            | 'micro'
+            | 'nano'
+            | 'pico'
+            | 'small'
+            | 'xlarge'
           project_name: string
           project_ref: string
           /** @enum {string} */
           project_status?:
-            | 'INACTIVE'
             | 'ACTIVE_HEALTHY'
             | 'ACTIVE_UNHEALTHY'
             | 'COMING_UP'
-            | 'UNKNOWN'
             | 'GOING_DOWN'
+            | 'INACTIVE'
             | 'INIT_FAILED'
-            | 'REMOVED'
-            | 'RESTORING'
-            | 'UPGRADING'
-            | 'PAUSING'
-            | 'RESTORE_FAILED'
-            | 'RESTARTING'
             | 'PAUSE_FAILED'
-            | 'RESIZING'
+            | 'PAUSING'
             | 'PROMOTING'
+            | 'REMOVED'
+            | 'RESIZING'
+            | 'RESTARTING'
+            | 'RESTORE_FAILED'
+            | 'RESTORING'
             | 'RIGHTSIZING'
+            | 'UNKNOWN'
+            | 'UPGRADING'
           usage: number
         }[]
         description: string
@@ -14005,58 +14097,58 @@ export interface components {
         usage_based: boolean
         /** @enum {string} */
         usage_metric?:
-          | 'EGRESS'
-          | 'CACHED_EGRESS'
-          | 'DATABASE_SIZE'
-          | 'STORAGE_SIZE'
-          | 'MONTHLY_ACTIVE_USERS'
-          | 'MONTHLY_ACTIVE_SSO_USERS'
-          | 'FUNCTION_INVOCATIONS'
-          | 'FUNCTION_CPU_MILLISECONDS'
-          | 'STORAGE_IMAGES_TRANSFORMED'
-          | 'REALTIME_MESSAGE_COUNT'
-          | 'REALTIME_PEAK_CONNECTIONS'
-          | 'DISK_SIZE_GB_HOURS_GP3'
-          | 'DISK_SIZE_GB_HOURS_IO2'
+          | 'ACTIVE_COMPUTE_HOURS'
           | 'AUTH_MFA_PHONE'
           | 'AUTH_MFA_WEB_AUTHN'
-          | 'LOG_DRAIN_EVENTS'
-          | 'MONTHLY_ACTIVE_THIRD_PARTY_USERS'
-          | 'DISK_THROUGHPUT_GP3'
-          | 'DISK_IOPS_GP3'
-          | 'DISK_IOPS_IO2'
-          | 'COMPUTE_HOURS_BRANCH'
-          | 'COMPUTE_HOURS_XS'
-          | 'COMPUTE_HOURS_SM'
-          | 'COMPUTE_HOURS_MD'
-          | 'COMPUTE_HOURS_L'
-          | 'COMPUTE_HOURS_XL'
-          | 'COMPUTE_HOURS_2XL'
-          | 'COMPUTE_HOURS_4XL'
-          | 'COMPUTE_HOURS_8XL'
+          | 'CACHED_EGRESS'
           | 'COMPUTE_HOURS_12XL'
           | 'COMPUTE_HOURS_16XL'
           | 'COMPUTE_HOURS_24XL'
+          | 'COMPUTE_HOURS_24XL_HIGH_MEMORY'
           | 'COMPUTE_HOURS_24XL_OPTIMIZED_CPU'
           | 'COMPUTE_HOURS_24XL_OPTIMIZED_MEMORY'
-          | 'COMPUTE_HOURS_24XL_HIGH_MEMORY'
+          | 'COMPUTE_HOURS_2XL'
           | 'COMPUTE_HOURS_48XL'
+          | 'COMPUTE_HOURS_48XL_HIGH_MEMORY'
           | 'COMPUTE_HOURS_48XL_OPTIMIZED_CPU'
           | 'COMPUTE_HOURS_48XL_OPTIMIZED_MEMORY'
-          | 'COMPUTE_HOURS_48XL_HIGH_MEMORY'
+          | 'COMPUTE_HOURS_4XL'
+          | 'COMPUTE_HOURS_8XL'
+          | 'COMPUTE_HOURS_BRANCH'
+          | 'COMPUTE_HOURS_L'
+          | 'COMPUTE_HOURS_MD'
+          | 'COMPUTE_HOURS_SM'
+          | 'COMPUTE_HOURS_XL'
+          | 'COMPUTE_HOURS_XS'
           | 'CUSTOM_DOMAIN'
-          | 'PITR_7'
-          | 'PITR_14'
-          | 'PITR_28'
-          | 'IPV4'
-          | 'LOG_DRAIN'
+          | 'DATABASE_SIZE'
+          | 'DISK_IOPS_GP3'
+          | 'DISK_IOPS_IO2'
+          | 'DISK_SIZE_GB_HOURS_GP3'
+          | 'DISK_SIZE_GB_HOURS_IO2'
+          | 'DISK_THROUGHPUT_GP3'
+          | 'EGRESS'
+          | 'ETL_COPY_BACKFILL_DATA'
           | 'ETL_PIPELINE'
           | 'ETL_REPLICATED_DATA'
-          | 'ETL_COPY_BACKFILL_DATA'
+          | 'FUNCTION_CPU_MILLISECONDS'
+          | 'FUNCTION_INVOCATIONS'
+          | 'IPV4'
+          | 'LOG_DRAIN'
+          | 'LOG_DRAIN_EVENTS'
           | 'LOG_INGESTION'
           | 'LOG_QUERYING'
           | 'LOG_STORAGE'
-          | 'ACTIVE_COMPUTE_HOURS'
+          | 'MONTHLY_ACTIVE_SSO_USERS'
+          | 'MONTHLY_ACTIVE_THIRD_PARTY_USERS'
+          | 'MONTHLY_ACTIVE_USERS'
+          | 'PITR_14'
+          | 'PITR_28'
+          | 'PITR_7'
+          | 'REALTIME_MESSAGE_COUNT'
+          | 'REALTIME_PEAK_CONNECTIONS'
+          | 'STORAGE_IMAGES_TRANSFORMED'
+          | 'STORAGE_SIZE'
         usage_original?: number
       }[]
       subscription_id: string
@@ -14068,7 +14160,7 @@ export interface components {
         total_amount_including_tax: number
       } | null
       /** @enum {string} */
-      tax_status: 'calculated' | 'not_applicable' | 'failed'
+      tax_status: 'calculated' | 'failed' | 'not_applicable'
       upcomingInvoice: {
         appliedCustomerBalance: number
         billing_cycle_end: string
@@ -14096,47 +14188,47 @@ export interface components {
                   breakdown: {
                     /** @enum {string} */
                     project_db_instance_size?:
-                      | 'pico'
-                      | 'nano'
-                      | 'micro'
-                      | 'small'
-                      | 'medium'
-                      | 'large'
-                      | 'xlarge'
-                      | '2xlarge'
-                      | '4xlarge'
-                      | '8xlarge'
                       | '12xlarge'
                       | '16xlarge'
                       | '24xlarge'
-                      | '24xlarge_optimized_memory'
-                      | '24xlarge_optimized_cpu'
                       | '24xlarge_high_memory'
+                      | '24xlarge_optimized_cpu'
+                      | '24xlarge_optimized_memory'
+                      | '2xlarge'
                       | '48xlarge'
-                      | '48xlarge_optimized_memory'
-                      | '48xlarge_optimized_cpu'
                       | '48xlarge_high_memory'
+                      | '48xlarge_optimized_cpu'
+                      | '48xlarge_optimized_memory'
+                      | '4xlarge'
+                      | '8xlarge'
+                      | 'large'
+                      | 'medium'
+                      | 'micro'
+                      | 'nano'
+                      | 'pico'
+                      | 'small'
+                      | 'xlarge'
                     project_name: string
                     project_ref: string
                     /** @enum {string} */
                     project_status?:
-                      | 'INACTIVE'
                       | 'ACTIVE_HEALTHY'
                       | 'ACTIVE_UNHEALTHY'
                       | 'COMING_UP'
-                      | 'UNKNOWN'
                       | 'GOING_DOWN'
+                      | 'INACTIVE'
                       | 'INIT_FAILED'
-                      | 'REMOVED'
-                      | 'RESTORING'
-                      | 'UPGRADING'
-                      | 'PAUSING'
-                      | 'RESTORE_FAILED'
-                      | 'RESTARTING'
                       | 'PAUSE_FAILED'
-                      | 'RESIZING'
+                      | 'PAUSING'
                       | 'PROMOTING'
+                      | 'REMOVED'
+                      | 'RESIZING'
+                      | 'RESTARTING'
+                      | 'RESTORE_FAILED'
+                      | 'RESTORING'
                       | 'RIGHTSIZING'
+                      | 'UNKNOWN'
+                      | 'UPGRADING'
                     total_pre_tax_amount?: number
                     total_usage: number
                     variants: {
@@ -14148,58 +14240,58 @@ export interface components {
                       usage: number
                       /** @enum {string} */
                       usage_metric:
-                        | 'EGRESS'
-                        | 'CACHED_EGRESS'
-                        | 'DATABASE_SIZE'
-                        | 'STORAGE_SIZE'
-                        | 'MONTHLY_ACTIVE_USERS'
-                        | 'MONTHLY_ACTIVE_SSO_USERS'
-                        | 'FUNCTION_INVOCATIONS'
-                        | 'FUNCTION_CPU_MILLISECONDS'
-                        | 'STORAGE_IMAGES_TRANSFORMED'
-                        | 'REALTIME_MESSAGE_COUNT'
-                        | 'REALTIME_PEAK_CONNECTIONS'
-                        | 'DISK_SIZE_GB_HOURS_GP3'
-                        | 'DISK_SIZE_GB_HOURS_IO2'
+                        | 'ACTIVE_COMPUTE_HOURS'
                         | 'AUTH_MFA_PHONE'
                         | 'AUTH_MFA_WEB_AUTHN'
-                        | 'LOG_DRAIN_EVENTS'
-                        | 'MONTHLY_ACTIVE_THIRD_PARTY_USERS'
-                        | 'DISK_THROUGHPUT_GP3'
-                        | 'DISK_IOPS_GP3'
-                        | 'DISK_IOPS_IO2'
-                        | 'COMPUTE_HOURS_BRANCH'
-                        | 'COMPUTE_HOURS_XS'
-                        | 'COMPUTE_HOURS_SM'
-                        | 'COMPUTE_HOURS_MD'
-                        | 'COMPUTE_HOURS_L'
-                        | 'COMPUTE_HOURS_XL'
-                        | 'COMPUTE_HOURS_2XL'
-                        | 'COMPUTE_HOURS_4XL'
-                        | 'COMPUTE_HOURS_8XL'
+                        | 'CACHED_EGRESS'
                         | 'COMPUTE_HOURS_12XL'
                         | 'COMPUTE_HOURS_16XL'
                         | 'COMPUTE_HOURS_24XL'
+                        | 'COMPUTE_HOURS_24XL_HIGH_MEMORY'
                         | 'COMPUTE_HOURS_24XL_OPTIMIZED_CPU'
                         | 'COMPUTE_HOURS_24XL_OPTIMIZED_MEMORY'
-                        | 'COMPUTE_HOURS_24XL_HIGH_MEMORY'
+                        | 'COMPUTE_HOURS_2XL'
                         | 'COMPUTE_HOURS_48XL'
+                        | 'COMPUTE_HOURS_48XL_HIGH_MEMORY'
                         | 'COMPUTE_HOURS_48XL_OPTIMIZED_CPU'
                         | 'COMPUTE_HOURS_48XL_OPTIMIZED_MEMORY'
-                        | 'COMPUTE_HOURS_48XL_HIGH_MEMORY'
+                        | 'COMPUTE_HOURS_4XL'
+                        | 'COMPUTE_HOURS_8XL'
+                        | 'COMPUTE_HOURS_BRANCH'
+                        | 'COMPUTE_HOURS_L'
+                        | 'COMPUTE_HOURS_MD'
+                        | 'COMPUTE_HOURS_SM'
+                        | 'COMPUTE_HOURS_XL'
+                        | 'COMPUTE_HOURS_XS'
                         | 'CUSTOM_DOMAIN'
-                        | 'PITR_7'
-                        | 'PITR_14'
-                        | 'PITR_28'
-                        | 'IPV4'
-                        | 'LOG_DRAIN'
+                        | 'DATABASE_SIZE'
+                        | 'DISK_IOPS_GP3'
+                        | 'DISK_IOPS_IO2'
+                        | 'DISK_SIZE_GB_HOURS_GP3'
+                        | 'DISK_SIZE_GB_HOURS_IO2'
+                        | 'DISK_THROUGHPUT_GP3'
+                        | 'EGRESS'
+                        | 'ETL_COPY_BACKFILL_DATA'
                         | 'ETL_PIPELINE'
                         | 'ETL_REPLICATED_DATA'
-                        | 'ETL_COPY_BACKFILL_DATA'
+                        | 'FUNCTION_CPU_MILLISECONDS'
+                        | 'FUNCTION_INVOCATIONS'
+                        | 'IPV4'
+                        | 'LOG_DRAIN'
+                        | 'LOG_DRAIN_EVENTS'
                         | 'LOG_INGESTION'
                         | 'LOG_QUERYING'
                         | 'LOG_STORAGE'
-                        | 'ACTIVE_COMPUTE_HOURS'
+                        | 'MONTHLY_ACTIVE_SSO_USERS'
+                        | 'MONTHLY_ACTIVE_THIRD_PARTY_USERS'
+                        | 'MONTHLY_ACTIVE_USERS'
+                        | 'PITR_14'
+                        | 'PITR_28'
+                        | 'PITR_7'
+                        | 'REALTIME_MESSAGE_COUNT'
+                        | 'REALTIME_PEAK_CONNECTIONS'
+                        | 'STORAGE_IMAGES_TRANSFORMED'
+                        | 'STORAGE_SIZE'
                     }[]
                   }[]
                   compute_credits_used: number | null
@@ -14213,55 +14305,55 @@ export interface components {
                   /** @enum {string} */
                   schema: 'compute'
                   /** @enum {string} */
-                  type: 'compute' | 'branch' | 'replica'
+                  type: 'branch' | 'compute' | 'replica'
                   /** @enum {string} */
-                  usage_unit: 'byte' | 'gigabyte' | 'count' | 'hour' | 'gbhr' | 'mbpshr' | 'iopshr'
+                  usage_unit: 'byte' | 'count' | 'gbhr' | 'gigabyte' | 'hour' | 'iopshr' | 'mbpshr'
                 }
               | {
                   breakdown: {
                     /** @enum {string} */
                     project_db_instance_size?:
-                      | 'pico'
-                      | 'nano'
-                      | 'micro'
-                      | 'small'
-                      | 'medium'
-                      | 'large'
-                      | 'xlarge'
-                      | '2xlarge'
-                      | '4xlarge'
-                      | '8xlarge'
                       | '12xlarge'
                       | '16xlarge'
                       | '24xlarge'
-                      | '24xlarge_optimized_memory'
-                      | '24xlarge_optimized_cpu'
                       | '24xlarge_high_memory'
+                      | '24xlarge_optimized_cpu'
+                      | '24xlarge_optimized_memory'
+                      | '2xlarge'
                       | '48xlarge'
-                      | '48xlarge_optimized_memory'
-                      | '48xlarge_optimized_cpu'
                       | '48xlarge_high_memory'
+                      | '48xlarge_optimized_cpu'
+                      | '48xlarge_optimized_memory'
+                      | '4xlarge'
+                      | '8xlarge'
+                      | 'large'
+                      | 'medium'
+                      | 'micro'
+                      | 'nano'
+                      | 'pico'
+                      | 'small'
+                      | 'xlarge'
                     project_name: string
                     project_ref: string
                     /** @enum {string} */
                     project_status?:
-                      | 'INACTIVE'
                       | 'ACTIVE_HEALTHY'
                       | 'ACTIVE_UNHEALTHY'
                       | 'COMING_UP'
-                      | 'UNKNOWN'
                       | 'GOING_DOWN'
+                      | 'INACTIVE'
                       | 'INIT_FAILED'
-                      | 'REMOVED'
-                      | 'RESTORING'
-                      | 'UPGRADING'
-                      | 'PAUSING'
-                      | 'RESTORE_FAILED'
-                      | 'RESTARTING'
                       | 'PAUSE_FAILED'
-                      | 'RESIZING'
+                      | 'PAUSING'
                       | 'PROMOTING'
+                      | 'REMOVED'
+                      | 'RESIZING'
+                      | 'RESTARTING'
+                      | 'RESTORE_FAILED'
+                      | 'RESTORING'
                       | 'RIGHTSIZING'
+                      | 'UNKNOWN'
+                      | 'UPGRADING'
                     total_pre_tax_amount?: number
                     total_usage: number
                     variants: {
@@ -14273,58 +14365,58 @@ export interface components {
                       usage: number
                       /** @enum {string} */
                       usage_metric:
-                        | 'EGRESS'
-                        | 'CACHED_EGRESS'
-                        | 'DATABASE_SIZE'
-                        | 'STORAGE_SIZE'
-                        | 'MONTHLY_ACTIVE_USERS'
-                        | 'MONTHLY_ACTIVE_SSO_USERS'
-                        | 'FUNCTION_INVOCATIONS'
-                        | 'FUNCTION_CPU_MILLISECONDS'
-                        | 'STORAGE_IMAGES_TRANSFORMED'
-                        | 'REALTIME_MESSAGE_COUNT'
-                        | 'REALTIME_PEAK_CONNECTIONS'
-                        | 'DISK_SIZE_GB_HOURS_GP3'
-                        | 'DISK_SIZE_GB_HOURS_IO2'
+                        | 'ACTIVE_COMPUTE_HOURS'
                         | 'AUTH_MFA_PHONE'
                         | 'AUTH_MFA_WEB_AUTHN'
-                        | 'LOG_DRAIN_EVENTS'
-                        | 'MONTHLY_ACTIVE_THIRD_PARTY_USERS'
-                        | 'DISK_THROUGHPUT_GP3'
-                        | 'DISK_IOPS_GP3'
-                        | 'DISK_IOPS_IO2'
-                        | 'COMPUTE_HOURS_BRANCH'
-                        | 'COMPUTE_HOURS_XS'
-                        | 'COMPUTE_HOURS_SM'
-                        | 'COMPUTE_HOURS_MD'
-                        | 'COMPUTE_HOURS_L'
-                        | 'COMPUTE_HOURS_XL'
-                        | 'COMPUTE_HOURS_2XL'
-                        | 'COMPUTE_HOURS_4XL'
-                        | 'COMPUTE_HOURS_8XL'
+                        | 'CACHED_EGRESS'
                         | 'COMPUTE_HOURS_12XL'
                         | 'COMPUTE_HOURS_16XL'
                         | 'COMPUTE_HOURS_24XL'
+                        | 'COMPUTE_HOURS_24XL_HIGH_MEMORY'
                         | 'COMPUTE_HOURS_24XL_OPTIMIZED_CPU'
                         | 'COMPUTE_HOURS_24XL_OPTIMIZED_MEMORY'
-                        | 'COMPUTE_HOURS_24XL_HIGH_MEMORY'
+                        | 'COMPUTE_HOURS_2XL'
                         | 'COMPUTE_HOURS_48XL'
+                        | 'COMPUTE_HOURS_48XL_HIGH_MEMORY'
                         | 'COMPUTE_HOURS_48XL_OPTIMIZED_CPU'
                         | 'COMPUTE_HOURS_48XL_OPTIMIZED_MEMORY'
-                        | 'COMPUTE_HOURS_48XL_HIGH_MEMORY'
+                        | 'COMPUTE_HOURS_4XL'
+                        | 'COMPUTE_HOURS_8XL'
+                        | 'COMPUTE_HOURS_BRANCH'
+                        | 'COMPUTE_HOURS_L'
+                        | 'COMPUTE_HOURS_MD'
+                        | 'COMPUTE_HOURS_SM'
+                        | 'COMPUTE_HOURS_XL'
+                        | 'COMPUTE_HOURS_XS'
                         | 'CUSTOM_DOMAIN'
-                        | 'PITR_7'
-                        | 'PITR_14'
-                        | 'PITR_28'
-                        | 'IPV4'
-                        | 'LOG_DRAIN'
+                        | 'DATABASE_SIZE'
+                        | 'DISK_IOPS_GP3'
+                        | 'DISK_IOPS_IO2'
+                        | 'DISK_SIZE_GB_HOURS_GP3'
+                        | 'DISK_SIZE_GB_HOURS_IO2'
+                        | 'DISK_THROUGHPUT_GP3'
+                        | 'EGRESS'
+                        | 'ETL_COPY_BACKFILL_DATA'
                         | 'ETL_PIPELINE'
                         | 'ETL_REPLICATED_DATA'
-                        | 'ETL_COPY_BACKFILL_DATA'
+                        | 'FUNCTION_CPU_MILLISECONDS'
+                        | 'FUNCTION_INVOCATIONS'
+                        | 'IPV4'
+                        | 'LOG_DRAIN'
+                        | 'LOG_DRAIN_EVENTS'
                         | 'LOG_INGESTION'
                         | 'LOG_QUERYING'
                         | 'LOG_STORAGE'
-                        | 'ACTIVE_COMPUTE_HOURS'
+                        | 'MONTHLY_ACTIVE_SSO_USERS'
+                        | 'MONTHLY_ACTIVE_THIRD_PARTY_USERS'
+                        | 'MONTHLY_ACTIVE_USERS'
+                        | 'PITR_14'
+                        | 'PITR_28'
+                        | 'PITR_7'
+                        | 'REALTIME_MESSAGE_COUNT'
+                        | 'REALTIME_PEAK_CONNECTIONS'
+                        | 'STORAGE_IMAGES_TRANSFORMED'
+                        | 'STORAGE_SIZE'
                     }[]
                   }[]
                   description: string
@@ -14342,60 +14434,60 @@ export interface components {
                   unit_price_desc: string | null
                   /** @enum {string} */
                   usage_metric?:
-                    | 'EGRESS'
-                    | 'CACHED_EGRESS'
-                    | 'DATABASE_SIZE'
-                    | 'STORAGE_SIZE'
-                    | 'MONTHLY_ACTIVE_USERS'
-                    | 'MONTHLY_ACTIVE_SSO_USERS'
-                    | 'FUNCTION_INVOCATIONS'
-                    | 'FUNCTION_CPU_MILLISECONDS'
-                    | 'STORAGE_IMAGES_TRANSFORMED'
-                    | 'REALTIME_MESSAGE_COUNT'
-                    | 'REALTIME_PEAK_CONNECTIONS'
-                    | 'DISK_SIZE_GB_HOURS_GP3'
-                    | 'DISK_SIZE_GB_HOURS_IO2'
+                    | 'ACTIVE_COMPUTE_HOURS'
                     | 'AUTH_MFA_PHONE'
                     | 'AUTH_MFA_WEB_AUTHN'
-                    | 'LOG_DRAIN_EVENTS'
-                    | 'MONTHLY_ACTIVE_THIRD_PARTY_USERS'
-                    | 'DISK_THROUGHPUT_GP3'
-                    | 'DISK_IOPS_GP3'
-                    | 'DISK_IOPS_IO2'
-                    | 'COMPUTE_HOURS_BRANCH'
-                    | 'COMPUTE_HOURS_XS'
-                    | 'COMPUTE_HOURS_SM'
-                    | 'COMPUTE_HOURS_MD'
-                    | 'COMPUTE_HOURS_L'
-                    | 'COMPUTE_HOURS_XL'
-                    | 'COMPUTE_HOURS_2XL'
-                    | 'COMPUTE_HOURS_4XL'
-                    | 'COMPUTE_HOURS_8XL'
+                    | 'CACHED_EGRESS'
                     | 'COMPUTE_HOURS_12XL'
                     | 'COMPUTE_HOURS_16XL'
                     | 'COMPUTE_HOURS_24XL'
+                    | 'COMPUTE_HOURS_24XL_HIGH_MEMORY'
                     | 'COMPUTE_HOURS_24XL_OPTIMIZED_CPU'
                     | 'COMPUTE_HOURS_24XL_OPTIMIZED_MEMORY'
-                    | 'COMPUTE_HOURS_24XL_HIGH_MEMORY'
+                    | 'COMPUTE_HOURS_2XL'
                     | 'COMPUTE_HOURS_48XL'
+                    | 'COMPUTE_HOURS_48XL_HIGH_MEMORY'
                     | 'COMPUTE_HOURS_48XL_OPTIMIZED_CPU'
                     | 'COMPUTE_HOURS_48XL_OPTIMIZED_MEMORY'
-                    | 'COMPUTE_HOURS_48XL_HIGH_MEMORY'
+                    | 'COMPUTE_HOURS_4XL'
+                    | 'COMPUTE_HOURS_8XL'
+                    | 'COMPUTE_HOURS_BRANCH'
+                    | 'COMPUTE_HOURS_L'
+                    | 'COMPUTE_HOURS_MD'
+                    | 'COMPUTE_HOURS_SM'
+                    | 'COMPUTE_HOURS_XL'
+                    | 'COMPUTE_HOURS_XS'
                     | 'CUSTOM_DOMAIN'
-                    | 'PITR_7'
-                    | 'PITR_14'
-                    | 'PITR_28'
-                    | 'IPV4'
-                    | 'LOG_DRAIN'
+                    | 'DATABASE_SIZE'
+                    | 'DISK_IOPS_GP3'
+                    | 'DISK_IOPS_IO2'
+                    | 'DISK_SIZE_GB_HOURS_GP3'
+                    | 'DISK_SIZE_GB_HOURS_IO2'
+                    | 'DISK_THROUGHPUT_GP3'
+                    | 'EGRESS'
+                    | 'ETL_COPY_BACKFILL_DATA'
                     | 'ETL_PIPELINE'
                     | 'ETL_REPLICATED_DATA'
-                    | 'ETL_COPY_BACKFILL_DATA'
+                    | 'FUNCTION_CPU_MILLISECONDS'
+                    | 'FUNCTION_INVOCATIONS'
+                    | 'IPV4'
+                    | 'LOG_DRAIN'
+                    | 'LOG_DRAIN_EVENTS'
                     | 'LOG_INGESTION'
                     | 'LOG_QUERYING'
                     | 'LOG_STORAGE'
-                    | 'ACTIVE_COMPUTE_HOURS'
+                    | 'MONTHLY_ACTIVE_SSO_USERS'
+                    | 'MONTHLY_ACTIVE_THIRD_PARTY_USERS'
+                    | 'MONTHLY_ACTIVE_USERS'
+                    | 'PITR_14'
+                    | 'PITR_28'
+                    | 'PITR_7'
+                    | 'REALTIME_MESSAGE_COUNT'
+                    | 'REALTIME_PEAK_CONNECTIONS'
+                    | 'STORAGE_IMAGES_TRANSFORMED'
+                    | 'STORAGE_SIZE'
                   /** @enum {string} */
-                  usage_unit?: 'byte' | 'gigabyte' | 'count' | 'hour' | 'gbhr' | 'mbpshr' | 'iopshr'
+                  usage_unit?: 'byte' | 'count' | 'gbhr' | 'gigabyte' | 'hour' | 'iopshr' | 'mbpshr'
                 }
             )[]
           }
@@ -14430,47 +14522,47 @@ export interface components {
                   breakdown: {
                     /** @enum {string} */
                     project_db_instance_size?:
-                      | 'pico'
-                      | 'nano'
-                      | 'micro'
-                      | 'small'
-                      | 'medium'
-                      | 'large'
-                      | 'xlarge'
-                      | '2xlarge'
-                      | '4xlarge'
-                      | '8xlarge'
                       | '12xlarge'
                       | '16xlarge'
                       | '24xlarge'
-                      | '24xlarge_optimized_memory'
-                      | '24xlarge_optimized_cpu'
                       | '24xlarge_high_memory'
+                      | '24xlarge_optimized_cpu'
+                      | '24xlarge_optimized_memory'
+                      | '2xlarge'
                       | '48xlarge'
-                      | '48xlarge_optimized_memory'
-                      | '48xlarge_optimized_cpu'
                       | '48xlarge_high_memory'
+                      | '48xlarge_optimized_cpu'
+                      | '48xlarge_optimized_memory'
+                      | '4xlarge'
+                      | '8xlarge'
+                      | 'large'
+                      | 'medium'
+                      | 'micro'
+                      | 'nano'
+                      | 'pico'
+                      | 'small'
+                      | 'xlarge'
                     project_name: string
                     project_ref: string
                     /** @enum {string} */
                     project_status?:
-                      | 'INACTIVE'
                       | 'ACTIVE_HEALTHY'
                       | 'ACTIVE_UNHEALTHY'
                       | 'COMING_UP'
-                      | 'UNKNOWN'
                       | 'GOING_DOWN'
+                      | 'INACTIVE'
                       | 'INIT_FAILED'
-                      | 'REMOVED'
-                      | 'RESTORING'
-                      | 'UPGRADING'
-                      | 'PAUSING'
-                      | 'RESTORE_FAILED'
-                      | 'RESTARTING'
                       | 'PAUSE_FAILED'
-                      | 'RESIZING'
+                      | 'PAUSING'
                       | 'PROMOTING'
+                      | 'REMOVED'
+                      | 'RESIZING'
+                      | 'RESTARTING'
+                      | 'RESTORE_FAILED'
+                      | 'RESTORING'
                       | 'RIGHTSIZING'
+                      | 'UNKNOWN'
+                      | 'UPGRADING'
                     total_pre_tax_amount?: number
                     total_usage: number
                     variants: {
@@ -14482,58 +14574,58 @@ export interface components {
                       usage: number
                       /** @enum {string} */
                       usage_metric:
-                        | 'EGRESS'
-                        | 'CACHED_EGRESS'
-                        | 'DATABASE_SIZE'
-                        | 'STORAGE_SIZE'
-                        | 'MONTHLY_ACTIVE_USERS'
-                        | 'MONTHLY_ACTIVE_SSO_USERS'
-                        | 'FUNCTION_INVOCATIONS'
-                        | 'FUNCTION_CPU_MILLISECONDS'
-                        | 'STORAGE_IMAGES_TRANSFORMED'
-                        | 'REALTIME_MESSAGE_COUNT'
-                        | 'REALTIME_PEAK_CONNECTIONS'
-                        | 'DISK_SIZE_GB_HOURS_GP3'
-                        | 'DISK_SIZE_GB_HOURS_IO2'
+                        | 'ACTIVE_COMPUTE_HOURS'
                         | 'AUTH_MFA_PHONE'
                         | 'AUTH_MFA_WEB_AUTHN'
-                        | 'LOG_DRAIN_EVENTS'
-                        | 'MONTHLY_ACTIVE_THIRD_PARTY_USERS'
-                        | 'DISK_THROUGHPUT_GP3'
-                        | 'DISK_IOPS_GP3'
-                        | 'DISK_IOPS_IO2'
-                        | 'COMPUTE_HOURS_BRANCH'
-                        | 'COMPUTE_HOURS_XS'
-                        | 'COMPUTE_HOURS_SM'
-                        | 'COMPUTE_HOURS_MD'
-                        | 'COMPUTE_HOURS_L'
-                        | 'COMPUTE_HOURS_XL'
-                        | 'COMPUTE_HOURS_2XL'
-                        | 'COMPUTE_HOURS_4XL'
-                        | 'COMPUTE_HOURS_8XL'
+                        | 'CACHED_EGRESS'
                         | 'COMPUTE_HOURS_12XL'
                         | 'COMPUTE_HOURS_16XL'
                         | 'COMPUTE_HOURS_24XL'
+                        | 'COMPUTE_HOURS_24XL_HIGH_MEMORY'
                         | 'COMPUTE_HOURS_24XL_OPTIMIZED_CPU'
                         | 'COMPUTE_HOURS_24XL_OPTIMIZED_MEMORY'
-                        | 'COMPUTE_HOURS_24XL_HIGH_MEMORY'
+                        | 'COMPUTE_HOURS_2XL'
                         | 'COMPUTE_HOURS_48XL'
+                        | 'COMPUTE_HOURS_48XL_HIGH_MEMORY'
                         | 'COMPUTE_HOURS_48XL_OPTIMIZED_CPU'
                         | 'COMPUTE_HOURS_48XL_OPTIMIZED_MEMORY'
-                        | 'COMPUTE_HOURS_48XL_HIGH_MEMORY'
+                        | 'COMPUTE_HOURS_4XL'
+                        | 'COMPUTE_HOURS_8XL'
+                        | 'COMPUTE_HOURS_BRANCH'
+                        | 'COMPUTE_HOURS_L'
+                        | 'COMPUTE_HOURS_MD'
+                        | 'COMPUTE_HOURS_SM'
+                        | 'COMPUTE_HOURS_XL'
+                        | 'COMPUTE_HOURS_XS'
                         | 'CUSTOM_DOMAIN'
-                        | 'PITR_7'
-                        | 'PITR_14'
-                        | 'PITR_28'
-                        | 'IPV4'
-                        | 'LOG_DRAIN'
+                        | 'DATABASE_SIZE'
+                        | 'DISK_IOPS_GP3'
+                        | 'DISK_IOPS_IO2'
+                        | 'DISK_SIZE_GB_HOURS_GP3'
+                        | 'DISK_SIZE_GB_HOURS_IO2'
+                        | 'DISK_THROUGHPUT_GP3'
+                        | 'EGRESS'
+                        | 'ETL_COPY_BACKFILL_DATA'
                         | 'ETL_PIPELINE'
                         | 'ETL_REPLICATED_DATA'
-                        | 'ETL_COPY_BACKFILL_DATA'
+                        | 'FUNCTION_CPU_MILLISECONDS'
+                        | 'FUNCTION_INVOCATIONS'
+                        | 'IPV4'
+                        | 'LOG_DRAIN'
+                        | 'LOG_DRAIN_EVENTS'
                         | 'LOG_INGESTION'
                         | 'LOG_QUERYING'
                         | 'LOG_STORAGE'
-                        | 'ACTIVE_COMPUTE_HOURS'
+                        | 'MONTHLY_ACTIVE_SSO_USERS'
+                        | 'MONTHLY_ACTIVE_THIRD_PARTY_USERS'
+                        | 'MONTHLY_ACTIVE_USERS'
+                        | 'PITR_14'
+                        | 'PITR_28'
+                        | 'PITR_7'
+                        | 'REALTIME_MESSAGE_COUNT'
+                        | 'REALTIME_PEAK_CONNECTIONS'
+                        | 'STORAGE_IMAGES_TRANSFORMED'
+                        | 'STORAGE_SIZE'
                     }[]
                   }[]
                   compute_credits_used: number | null
@@ -14547,55 +14639,55 @@ export interface components {
                   /** @enum {string} */
                   schema: 'compute'
                   /** @enum {string} */
-                  type: 'compute' | 'branch' | 'replica'
+                  type: 'branch' | 'compute' | 'replica'
                   /** @enum {string} */
-                  usage_unit: 'byte' | 'gigabyte' | 'count' | 'hour' | 'gbhr' | 'mbpshr' | 'iopshr'
+                  usage_unit: 'byte' | 'count' | 'gbhr' | 'gigabyte' | 'hour' | 'iopshr' | 'mbpshr'
                 }
               | {
                   breakdown: {
                     /** @enum {string} */
                     project_db_instance_size?:
-                      | 'pico'
-                      | 'nano'
-                      | 'micro'
-                      | 'small'
-                      | 'medium'
-                      | 'large'
-                      | 'xlarge'
-                      | '2xlarge'
-                      | '4xlarge'
-                      | '8xlarge'
                       | '12xlarge'
                       | '16xlarge'
                       | '24xlarge'
-                      | '24xlarge_optimized_memory'
-                      | '24xlarge_optimized_cpu'
                       | '24xlarge_high_memory'
+                      | '24xlarge_optimized_cpu'
+                      | '24xlarge_optimized_memory'
+                      | '2xlarge'
                       | '48xlarge'
-                      | '48xlarge_optimized_memory'
-                      | '48xlarge_optimized_cpu'
                       | '48xlarge_high_memory'
+                      | '48xlarge_optimized_cpu'
+                      | '48xlarge_optimized_memory'
+                      | '4xlarge'
+                      | '8xlarge'
+                      | 'large'
+                      | 'medium'
+                      | 'micro'
+                      | 'nano'
+                      | 'pico'
+                      | 'small'
+                      | 'xlarge'
                     project_name: string
                     project_ref: string
                     /** @enum {string} */
                     project_status?:
-                      | 'INACTIVE'
                       | 'ACTIVE_HEALTHY'
                       | 'ACTIVE_UNHEALTHY'
                       | 'COMING_UP'
-                      | 'UNKNOWN'
                       | 'GOING_DOWN'
+                      | 'INACTIVE'
                       | 'INIT_FAILED'
-                      | 'REMOVED'
-                      | 'RESTORING'
-                      | 'UPGRADING'
-                      | 'PAUSING'
-                      | 'RESTORE_FAILED'
-                      | 'RESTARTING'
                       | 'PAUSE_FAILED'
-                      | 'RESIZING'
+                      | 'PAUSING'
                       | 'PROMOTING'
+                      | 'REMOVED'
+                      | 'RESIZING'
+                      | 'RESTARTING'
+                      | 'RESTORE_FAILED'
+                      | 'RESTORING'
                       | 'RIGHTSIZING'
+                      | 'UNKNOWN'
+                      | 'UPGRADING'
                     total_pre_tax_amount?: number
                     total_usage: number
                     variants: {
@@ -14607,58 +14699,58 @@ export interface components {
                       usage: number
                       /** @enum {string} */
                       usage_metric:
-                        | 'EGRESS'
-                        | 'CACHED_EGRESS'
-                        | 'DATABASE_SIZE'
-                        | 'STORAGE_SIZE'
-                        | 'MONTHLY_ACTIVE_USERS'
-                        | 'MONTHLY_ACTIVE_SSO_USERS'
-                        | 'FUNCTION_INVOCATIONS'
-                        | 'FUNCTION_CPU_MILLISECONDS'
-                        | 'STORAGE_IMAGES_TRANSFORMED'
-                        | 'REALTIME_MESSAGE_COUNT'
-                        | 'REALTIME_PEAK_CONNECTIONS'
-                        | 'DISK_SIZE_GB_HOURS_GP3'
-                        | 'DISK_SIZE_GB_HOURS_IO2'
+                        | 'ACTIVE_COMPUTE_HOURS'
                         | 'AUTH_MFA_PHONE'
                         | 'AUTH_MFA_WEB_AUTHN'
-                        | 'LOG_DRAIN_EVENTS'
-                        | 'MONTHLY_ACTIVE_THIRD_PARTY_USERS'
-                        | 'DISK_THROUGHPUT_GP3'
-                        | 'DISK_IOPS_GP3'
-                        | 'DISK_IOPS_IO2'
-                        | 'COMPUTE_HOURS_BRANCH'
-                        | 'COMPUTE_HOURS_XS'
-                        | 'COMPUTE_HOURS_SM'
-                        | 'COMPUTE_HOURS_MD'
-                        | 'COMPUTE_HOURS_L'
-                        | 'COMPUTE_HOURS_XL'
-                        | 'COMPUTE_HOURS_2XL'
-                        | 'COMPUTE_HOURS_4XL'
-                        | 'COMPUTE_HOURS_8XL'
+                        | 'CACHED_EGRESS'
                         | 'COMPUTE_HOURS_12XL'
                         | 'COMPUTE_HOURS_16XL'
                         | 'COMPUTE_HOURS_24XL'
+                        | 'COMPUTE_HOURS_24XL_HIGH_MEMORY'
                         | 'COMPUTE_HOURS_24XL_OPTIMIZED_CPU'
                         | 'COMPUTE_HOURS_24XL_OPTIMIZED_MEMORY'
-                        | 'COMPUTE_HOURS_24XL_HIGH_MEMORY'
+                        | 'COMPUTE_HOURS_2XL'
                         | 'COMPUTE_HOURS_48XL'
+                        | 'COMPUTE_HOURS_48XL_HIGH_MEMORY'
                         | 'COMPUTE_HOURS_48XL_OPTIMIZED_CPU'
                         | 'COMPUTE_HOURS_48XL_OPTIMIZED_MEMORY'
-                        | 'COMPUTE_HOURS_48XL_HIGH_MEMORY'
+                        | 'COMPUTE_HOURS_4XL'
+                        | 'COMPUTE_HOURS_8XL'
+                        | 'COMPUTE_HOURS_BRANCH'
+                        | 'COMPUTE_HOURS_L'
+                        | 'COMPUTE_HOURS_MD'
+                        | 'COMPUTE_HOURS_SM'
+                        | 'COMPUTE_HOURS_XL'
+                        | 'COMPUTE_HOURS_XS'
                         | 'CUSTOM_DOMAIN'
-                        | 'PITR_7'
-                        | 'PITR_14'
-                        | 'PITR_28'
-                        | 'IPV4'
-                        | 'LOG_DRAIN'
+                        | 'DATABASE_SIZE'
+                        | 'DISK_IOPS_GP3'
+                        | 'DISK_IOPS_IO2'
+                        | 'DISK_SIZE_GB_HOURS_GP3'
+                        | 'DISK_SIZE_GB_HOURS_IO2'
+                        | 'DISK_THROUGHPUT_GP3'
+                        | 'EGRESS'
+                        | 'ETL_COPY_BACKFILL_DATA'
                         | 'ETL_PIPELINE'
                         | 'ETL_REPLICATED_DATA'
-                        | 'ETL_COPY_BACKFILL_DATA'
+                        | 'FUNCTION_CPU_MILLISECONDS'
+                        | 'FUNCTION_INVOCATIONS'
+                        | 'IPV4'
+                        | 'LOG_DRAIN'
+                        | 'LOG_DRAIN_EVENTS'
                         | 'LOG_INGESTION'
                         | 'LOG_QUERYING'
                         | 'LOG_STORAGE'
-                        | 'ACTIVE_COMPUTE_HOURS'
+                        | 'MONTHLY_ACTIVE_SSO_USERS'
+                        | 'MONTHLY_ACTIVE_THIRD_PARTY_USERS'
+                        | 'MONTHLY_ACTIVE_USERS'
+                        | 'PITR_14'
+                        | 'PITR_28'
+                        | 'PITR_7'
+                        | 'REALTIME_MESSAGE_COUNT'
+                        | 'REALTIME_PEAK_CONNECTIONS'
+                        | 'STORAGE_IMAGES_TRANSFORMED'
+                        | 'STORAGE_SIZE'
                     }[]
                   }[]
                   description: string
@@ -14676,60 +14768,60 @@ export interface components {
                   unit_price_desc: string | null
                   /** @enum {string} */
                   usage_metric?:
-                    | 'EGRESS'
-                    | 'CACHED_EGRESS'
-                    | 'DATABASE_SIZE'
-                    | 'STORAGE_SIZE'
-                    | 'MONTHLY_ACTIVE_USERS'
-                    | 'MONTHLY_ACTIVE_SSO_USERS'
-                    | 'FUNCTION_INVOCATIONS'
-                    | 'FUNCTION_CPU_MILLISECONDS'
-                    | 'STORAGE_IMAGES_TRANSFORMED'
-                    | 'REALTIME_MESSAGE_COUNT'
-                    | 'REALTIME_PEAK_CONNECTIONS'
-                    | 'DISK_SIZE_GB_HOURS_GP3'
-                    | 'DISK_SIZE_GB_HOURS_IO2'
+                    | 'ACTIVE_COMPUTE_HOURS'
                     | 'AUTH_MFA_PHONE'
                     | 'AUTH_MFA_WEB_AUTHN'
-                    | 'LOG_DRAIN_EVENTS'
-                    | 'MONTHLY_ACTIVE_THIRD_PARTY_USERS'
-                    | 'DISK_THROUGHPUT_GP3'
-                    | 'DISK_IOPS_GP3'
-                    | 'DISK_IOPS_IO2'
-                    | 'COMPUTE_HOURS_BRANCH'
-                    | 'COMPUTE_HOURS_XS'
-                    | 'COMPUTE_HOURS_SM'
-                    | 'COMPUTE_HOURS_MD'
-                    | 'COMPUTE_HOURS_L'
-                    | 'COMPUTE_HOURS_XL'
-                    | 'COMPUTE_HOURS_2XL'
-                    | 'COMPUTE_HOURS_4XL'
-                    | 'COMPUTE_HOURS_8XL'
+                    | 'CACHED_EGRESS'
                     | 'COMPUTE_HOURS_12XL'
                     | 'COMPUTE_HOURS_16XL'
                     | 'COMPUTE_HOURS_24XL'
+                    | 'COMPUTE_HOURS_24XL_HIGH_MEMORY'
                     | 'COMPUTE_HOURS_24XL_OPTIMIZED_CPU'
                     | 'COMPUTE_HOURS_24XL_OPTIMIZED_MEMORY'
-                    | 'COMPUTE_HOURS_24XL_HIGH_MEMORY'
+                    | 'COMPUTE_HOURS_2XL'
                     | 'COMPUTE_HOURS_48XL'
+                    | 'COMPUTE_HOURS_48XL_HIGH_MEMORY'
                     | 'COMPUTE_HOURS_48XL_OPTIMIZED_CPU'
                     | 'COMPUTE_HOURS_48XL_OPTIMIZED_MEMORY'
-                    | 'COMPUTE_HOURS_48XL_HIGH_MEMORY'
+                    | 'COMPUTE_HOURS_4XL'
+                    | 'COMPUTE_HOURS_8XL'
+                    | 'COMPUTE_HOURS_BRANCH'
+                    | 'COMPUTE_HOURS_L'
+                    | 'COMPUTE_HOURS_MD'
+                    | 'COMPUTE_HOURS_SM'
+                    | 'COMPUTE_HOURS_XL'
+                    | 'COMPUTE_HOURS_XS'
                     | 'CUSTOM_DOMAIN'
-                    | 'PITR_7'
-                    | 'PITR_14'
-                    | 'PITR_28'
-                    | 'IPV4'
-                    | 'LOG_DRAIN'
+                    | 'DATABASE_SIZE'
+                    | 'DISK_IOPS_GP3'
+                    | 'DISK_IOPS_IO2'
+                    | 'DISK_SIZE_GB_HOURS_GP3'
+                    | 'DISK_SIZE_GB_HOURS_IO2'
+                    | 'DISK_THROUGHPUT_GP3'
+                    | 'EGRESS'
+                    | 'ETL_COPY_BACKFILL_DATA'
                     | 'ETL_PIPELINE'
                     | 'ETL_REPLICATED_DATA'
-                    | 'ETL_COPY_BACKFILL_DATA'
+                    | 'FUNCTION_CPU_MILLISECONDS'
+                    | 'FUNCTION_INVOCATIONS'
+                    | 'IPV4'
+                    | 'LOG_DRAIN'
+                    | 'LOG_DRAIN_EVENTS'
                     | 'LOG_INGESTION'
                     | 'LOG_QUERYING'
                     | 'LOG_STORAGE'
-                    | 'ACTIVE_COMPUTE_HOURS'
+                    | 'MONTHLY_ACTIVE_SSO_USERS'
+                    | 'MONTHLY_ACTIVE_THIRD_PARTY_USERS'
+                    | 'MONTHLY_ACTIVE_USERS'
+                    | 'PITR_14'
+                    | 'PITR_28'
+                    | 'PITR_7'
+                    | 'REALTIME_MESSAGE_COUNT'
+                    | 'REALTIME_PEAK_CONNECTIONS'
+                    | 'STORAGE_IMAGES_TRANSFORMED'
+                    | 'STORAGE_SIZE'
                   /** @enum {string} */
-                  usage_unit?: 'byte' | 'gigabyte' | 'count' | 'hour' | 'gbhr' | 'mbpshr' | 'iopshr'
+                  usage_unit?: 'byte' | 'count' | 'gbhr' | 'gigabyte' | 'hour' | 'iopshr' | 'mbpshr'
                 }
             )[]
           }
@@ -14739,7 +14831,7 @@ export interface components {
           expectedAtEndOfCycle: number
           percentage: number
           /** @enum {string} */
-          status: 'calculated' | 'not_applicable' | 'failed'
+          status: 'calculated' | 'failed' | 'not_applicable'
         }
         total: {
           gross: {
@@ -14754,43 +14846,43 @@ export interface components {
     UpdateAddonBody: {
       /** @enum {string} */
       addon_type:
-        | 'custom_domain'
-        | 'compute_instance'
-        | 'pitr'
-        | 'ipv4'
         | 'auth_mfa_phone'
         | 'auth_mfa_web_authn'
-        | 'log_drain'
+        | 'compute_instance'
+        | 'custom_domain'
         | 'etl_pipeline'
+        | 'ipv4'
+        | 'log_drain'
+        | 'pitr'
       /** @enum {string} */
       addon_variant:
-        | 'ci_micro'
-        | 'ci_small'
-        | 'ci_medium'
-        | 'ci_large'
-        | 'ci_xlarge'
-        | 'ci_2xlarge'
-        | 'ci_4xlarge'
-        | 'ci_8xlarge'
+        | 'auth_mfa_phone_default'
+        | 'auth_mfa_web_authn_default'
+        | 'cd_default'
         | 'ci_12xlarge'
         | 'ci_16xlarge'
         | 'ci_24xlarge'
+        | 'ci_24xlarge_high_memory'
         | 'ci_24xlarge_optimized_cpu'
         | 'ci_24xlarge_optimized_memory'
-        | 'ci_24xlarge_high_memory'
+        | 'ci_2xlarge'
         | 'ci_48xlarge'
+        | 'ci_48xlarge_high_memory'
         | 'ci_48xlarge_optimized_cpu'
         | 'ci_48xlarge_optimized_memory'
-        | 'ci_48xlarge_high_memory'
-        | 'cd_default'
-        | 'pitr_7'
+        | 'ci_4xlarge'
+        | 'ci_8xlarge'
+        | 'ci_large'
+        | 'ci_medium'
+        | 'ci_micro'
+        | 'ci_small'
+        | 'ci_xlarge'
+        | 'etl_pipeline_default'
+        | 'ipv4_default'
+        | 'log_drain_default'
         | 'pitr_14'
         | 'pitr_28'
-        | 'ipv4_default'
-        | 'auth_mfa_phone_default'
-        | 'auth_mfa_web_authn_default'
-        | 'log_drain_default'
-        | 'etl_pipeline_default'
+        | 'pitr_7'
     }
     UpdateBackendParamsOpenapi: {
       config?:
@@ -14861,15 +14953,15 @@ export interface components {
       name?: string
       /** @enum {string} */
       type?:
-        | 'webhook'
-        | 'datadog'
-        | 'loki'
-        | 'sentry'
-        | 's3'
         | 'axiom'
+        | 'datadog'
         | 'last9'
+        | 'loki'
         | 'otlp'
+        | 's3'
+        | 'sentry'
         | 'syslog'
+        | 'webhook'
     }
     UpdateBucketLifecycleBody: {
       rules: {
@@ -14882,7 +14974,7 @@ export interface components {
           noncurrent_days: number
         }
         /** @enum {string} */
-        status: 'Enabled' | 'Disabled'
+        status: 'Disabled' | 'Enabled'
       }[]
     }
     UpdateContentFolderBody: {
@@ -14902,7 +14994,7 @@ export interface components {
     }
     UpdateConversationLifecycleResponse_Output: {
       /** @enum {string} */
-      aiSupportStatus: 'bot_active' | 'escalated' | 'user_resolved' | 'bot_resolved'
+      aiSupportStatus: 'bot_active' | 'bot_resolved' | 'escalated' | 'user_resolved'
       conversationId: string
       /** @enum {string} */
       result: 'success'
@@ -14966,7 +15058,7 @@ export interface components {
                              * @example day
                              * @enum {string}
                              */
-                            granularity?: 'hour' | 'day' | 'month' | 'year'
+                            granularity?: 'day' | 'hour' | 'month' | 'year'
                             /**
                              * @description Partition by a replicated `DATE`, `TIMESTAMP`, or `DATETIME` column
                              * @enum {string}
@@ -15006,7 +15098,7 @@ export interface components {
                              * @example day
                              * @enum {string}
                              */
-                            granularity?: 'hour' | 'day' | 'month' | 'year'
+                            granularity?: 'day' | 'hour' | 'month' | 'year'
                             /**
                              * @description Partition by the time at which BigQuery ingests each row
                              * @enum {string}
@@ -15036,7 +15128,7 @@ export interface components {
                * @example replacing_merge_tree
                * @enum {string|null}
                */
-              engine?: 'merge_tree' | 'replacing_merge_tree' | null
+              engine?: 'merge_tree' | null | 'replacing_merge_tree'
               /** @description ClickHouse password. Omit for passwordless access. */
               password?: string | null
               /**
@@ -15099,7 +15191,7 @@ export interface components {
                    * @example path
                    * @enum {string|null}
                    */
-                  s3_url_style?: 'path' | 'vhost' | null
+                  s3_url_style?: null | 'path' | 'vhost'
                   /**
                    * @description Whether to use SSL for S3-compatible storage
                    * @example false
@@ -15227,7 +15319,7 @@ export interface components {
                          * @example path
                          * @enum {string|null}
                          */
-                        s3_url_style?: 'path' | 'vhost' | null
+                        s3_url_style?: null | 'path' | 'vhost'
                         /**
                          * @description Whether to use SSL for S3-compatible storage
                          * @example false
@@ -15372,7 +15464,7 @@ export interface components {
       CUSTOM_OAUTH_ENABLED?: boolean
       DB_MAX_POOL_SIZE?: number | null
       /** @enum {string|null} */
-      DB_MAX_POOL_SIZE_UNIT?: 'connections' | 'percent' | null
+      DB_MAX_POOL_SIZE_UNIT?: 'connections' | null | 'percent'
       DISABLE_SIGNUP?: boolean | null
       EXTERNAL_ANONYMOUS_USERS_ENABLED?: boolean | null
       EXTERNAL_APPLE_ADDITIONAL_CLIENT_IDS?: string | null
@@ -15552,10 +15644,10 @@ export interface components {
       PASSWORD_MIN_LENGTH?: number | null
       /** @enum {string|null} */
       PASSWORD_REQUIRED_CHARACTERS?:
-        | 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ:0123456789'
+        | ''
         | 'abcdefghijklmnopqrstuvwxyz:ABCDEFGHIJKLMNOPQRSTUVWXYZ:0123456789'
         | 'abcdefghijklmnopqrstuvwxyz:ABCDEFGHIJKLMNOPQRSTUVWXYZ:0123456789:!@#$%^&*()_+-=[]{};\'\\\\:"|<>?,./`~'
-        | ''
+        | 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ:0123456789'
         | null
       RATE_LIMIT_ANONYMOUS_USERS?: number | null
       RATE_LIMIT_EMAIL_SENT?: number | null
@@ -15570,7 +15662,7 @@ export interface components {
       SAML_EXTERNAL_URL?: string | null
       SECURITY_CAPTCHA_ENABLED?: boolean | null
       /** @enum {string|null} */
-      SECURITY_CAPTCHA_PROVIDER?: 'turnstile' | 'hcaptcha' | null
+      SECURITY_CAPTCHA_PROVIDER?: 'hcaptcha' | null | 'turnstile'
       SECURITY_CAPTCHA_SECRET?: string | null
       SECURITY_MANUAL_LINKING_ENABLED?: boolean | null
       /** @description Refresh token reuse interval in seconds. Maximum 300 seconds (5 minutes). */
@@ -15592,7 +15684,7 @@ export interface components {
       SMS_OTP_EXP?: number | null
       SMS_OTP_LENGTH?: number
       /** @enum {string|null} */
-      SMS_PROVIDER?: 'messagebird' | 'textlocal' | 'twilio' | 'twilio_verify' | 'vonage' | null
+      SMS_PROVIDER?: 'messagebird' | null | 'textlocal' | 'twilio' | 'twilio_verify' | 'vonage'
       SMS_TEMPLATE?: string | null
       SMS_TEST_OTP?: string | null
       /** Format: date-time */
@@ -15657,7 +15749,7 @@ export interface components {
       /** Format: uuid */
       id: string
       /** @enum {string} */
-      status: 'new' | 'seen' | 'archived'
+      status: 'archived' | 'new' | 'seen'
     }[]
     UpdateNotificationExceptionBody: {
       /** Format: uuid */
@@ -15676,9 +15768,9 @@ export interface components {
       billing_email?: string
       name?: string
       opt_in_tags?: (
-        | 'AI_SQL_GENERATOR_OPT_IN'
         | 'AI_DATA_GENERATOR_OPT_IN'
         | 'AI_LOG_GENERATOR_OPT_IN'
+        | 'AI_SQL_GENERATOR_OPT_IN'
       )[]
     }
     UpdateOrganizationResponse_Output: {
@@ -15712,7 +15804,7 @@ export interface components {
        * @deprecated
        * @enum {string}
        */
-      pool_mode?: 'transaction' | 'session' | 'statement'
+      pool_mode?: 'session' | 'statement' | 'transaction'
       query_wait_timeout?: number
       reserve_pool_size?: number
       server_idle_timeout?: number
@@ -15744,13 +15836,13 @@ export interface components {
          * @example error
          * @enum {string|null}
          */
-        invalidated_slot_behavior?: 'error' | 'recreate' | null
+        invalidated_slot_behavior?: 'error' | null | 'recreate'
         /**
          * @description Replicator log level
          * @example info
          * @enum {string|null}
          */
-        log_level?: 'trace' | 'debug' | 'info' | 'warn' | 'error' | null
+        log_level?: 'debug' | 'error' | 'info' | null | 'trace' | 'warn'
         /** @description Maximum number of copy connections per table */
         max_copy_connections_per_table?: number | null
         /** @description Maximum number of table sync workers */
@@ -15851,25 +15943,6 @@ export interface components {
       description?: string
       name: string
       permissions: (
-        | 'organizations_read'
-        | 'organizations_create'
-        | 'projects_read'
-        | 'snippets_read'
-        | 'organization_admin_read'
-        | 'organization_admin_write'
-        | 'audit_logs_read'
-        | 'billing_read'
-        | 'billing_write'
-        | 'organization_config_read'
-        | 'organization_config_write'
-        | 'members_read'
-        | 'members_write'
-        | 'organization_projects_read'
-        | 'organization_projects_create'
-        | 'platform_webhooks_organization_read'
-        | 'platform_webhooks_organization_write'
-        | 'project_admin_read'
-        | 'project_admin_write'
         | 'action_runs_read'
         | 'action_runs_write'
         | 'advisors_read'
@@ -15880,6 +15953,7 @@ export interface components {
         | 'api_gateway_keys_read'
         | 'api_gateway_keys_secret_read'
         | 'api_gateway_keys_write'
+        | 'audit_logs_read'
         | 'auth_config_read'
         | 'auth_config_write'
         | 'auth_hooks_read'
@@ -15890,6 +15964,8 @@ export interface components {
         | 'auth_users_write'
         | 'backups_read'
         | 'backups_write'
+        | 'billing_read'
+        | 'billing_write'
         | 'branching_development_create'
         | 'branching_development_delete'
         | 'branching_development_read'
@@ -15903,57 +15979,73 @@ export interface components {
         | 'data_api_config_read'
         | 'data_api_config_secret_read'
         | 'data_api_config_write'
-        | 'database_read'
-        | 'database_write'
         | 'database_config_read'
         | 'database_config_write'
         | 'database_jit_read'
         | 'database_jit_write'
+        | 'database_migrations_read'
+        | 'database_migrations_write'
         | 'database_network_bans_read'
         | 'database_network_bans_write'
         | 'database_network_restrictions_read'
         | 'database_network_restrictions_write'
-        | 'database_migrations_read'
-        | 'database_migrations_write'
         | 'database_pooling_config_read'
         | 'database_pooling_config_write'
+        | 'database_read'
         | 'database_readonly_config_read'
         | 'database_readonly_config_write'
         | 'database_ssl_config_read'
         | 'database_ssl_config_write'
         | 'database_webhooks_config_read'
         | 'database_webhooks_config_write'
+        | 'database_write'
         | 'edge_functions_read'
-        | 'edge_functions_write'
         | 'edge_functions_secrets_read'
         | 'edge_functions_secrets_write'
+        | 'edge_functions_write'
+        | 'environment_secrets_read'
+        | 'environment_secrets_write'
+        | 'environment_variables_read'
+        | 'environment_variables_write'
         | 'infra_add_ons_read'
         | 'infra_add_ons_write'
         | 'infra_disk_config_read'
         | 'infra_disk_config_write'
-        | 'project_operations_write'
         | 'infra_read_replicas_read'
         | 'infra_read_replicas_write'
-        | 'project_snippets_read'
-        | 'project_snippets_write'
-        | 'realtime_config_read'
-        | 'realtime_config_write'
-        | 'storage_read'
-        | 'storage_write'
-        | 'storage_config_read'
-        | 'storage_config_write'
-        | 'vanity_subdomain_read'
-        | 'vanity_subdomain_write'
+        | 'members_read'
+        | 'members_write'
+        | 'organization_admin_read'
+        | 'organization_admin_write'
+        | 'organization_config_read'
+        | 'organization_config_write'
+        | 'organization_projects_create'
+        | 'organization_projects_read'
+        | 'organizations_create'
+        | 'organizations_read'
+        | 'platform_webhooks_organization_read'
+        | 'platform_webhooks_organization_write'
         | 'platform_webhooks_projects_read'
         | 'platform_webhooks_projects_write'
-        | 'workers_read'
-        | 'workers_write'
+        | 'project_admin_read'
+        | 'project_admin_write'
         | 'project_notebooks_read'
         | 'project_notebooks_write'
-        | 'environment_variables_read'
-        | 'environment_variables_write'
-        | 'environment_secrets_read'
-        | 'environment_secrets_write'
+        | 'project_operations_write'
+        | 'project_snippets_read'
+        | 'project_snippets_write'
+        | 'projects_read'
+        | 'realtime_config_read'
+        | 'realtime_config_write'
+        | 'snippets_read'
+        | 'storage_config_read'
+        | 'storage_config_write'
+        | 'storage_read'
+        | 'storage_write'
+        | 'vanity_subdomain_read'
+        | 'vanity_subdomain_write'
+        | 'workers_read'
+        | 'workers_write'
       )[]
     }
     UpdatePlatformAppInstallationResponse_Output: {
@@ -15976,13 +16068,13 @@ export interface components {
       max_client_conn?: number | null
       pgbouncer_enabled: boolean
       /** @enum {string} */
-      pgbouncer_status: 'COMING_UP' | 'COMING_DOWN' | 'RELOADING' | 'ENABLED' | 'DISABLED'
+      pgbouncer_status: 'COMING_DOWN' | 'COMING_UP' | 'DISABLED' | 'ENABLED' | 'RELOADING'
       /**
        * @deprecated
        * @description Cannot be changed, this is ignored
        * @enum {string|null}
        */
-      pool_mode?: 'transaction' | 'session' | 'statement' | null
+      pool_mode?: null | 'session' | 'statement' | 'transaction'
       server_idle_timeout?: number | null
       server_lifetime?: number | null
     }
@@ -16108,7 +16200,7 @@ export interface components {
                              * @example day
                              * @enum {string}
                              */
-                            granularity?: 'hour' | 'day' | 'month' | 'year'
+                            granularity?: 'day' | 'hour' | 'month' | 'year'
                             /**
                              * @description Partition by a replicated `DATE`, `TIMESTAMP`, or `DATETIME` column
                              * @enum {string}
@@ -16148,7 +16240,7 @@ export interface components {
                              * @example day
                              * @enum {string}
                              */
-                            granularity?: 'hour' | 'day' | 'month' | 'year'
+                            granularity?: 'day' | 'hour' | 'month' | 'year'
                             /**
                              * @description Partition by the time at which BigQuery ingests each row
                              * @enum {string}
@@ -16178,7 +16270,7 @@ export interface components {
                * @example replacing_merge_tree
                * @enum {string|null}
                */
-              engine?: 'merge_tree' | 'replacing_merge_tree' | null
+              engine?: 'merge_tree' | null | 'replacing_merge_tree'
               /** @description ClickHouse password. Omit for passwordless access. */
               password?: string | null
               /**
@@ -16241,7 +16333,7 @@ export interface components {
                    * @example path
                    * @enum {string|null}
                    */
-                  s3_url_style?: 'path' | 'vhost' | null
+                  s3_url_style?: null | 'path' | 'vhost'
                   /**
                    * @description Whether to use SSL for S3-compatible storage
                    * @example false
@@ -16369,7 +16461,7 @@ export interface components {
                          * @example path
                          * @enum {string|null}
                          */
-                        s3_url_style?: 'path' | 'vhost' | null
+                        s3_url_style?: null | 'path' | 'vhost'
                         /**
                          * @description Whether to use SSL for S3-compatible storage
                          * @example false
@@ -16506,13 +16598,13 @@ export interface components {
          * @example error
          * @enum {string|null}
          */
-        invalidated_slot_behavior?: 'error' | 'recreate' | null
+        invalidated_slot_behavior?: 'error' | null | 'recreate'
         /**
          * @description Replicator log level
          * @example info
          * @enum {string|null}
          */
-        log_level?: 'trace' | 'debug' | 'info' | 'warn' | 'error' | null
+        log_level?: 'debug' | 'error' | 'info' | null | 'trace' | 'warn'
         /** @description Maximum number of copy connections per table */
         max_copy_connections_per_table?: number | null
         /** @description Maximum number of table sync workers */
@@ -16612,17 +16704,17 @@ export interface components {
       versioning_status?: 'ENABLED' | 'SUSPENDED'
     }
     /** @example {
-     *       "fileSizeLimit": 10485760,
      *       "features": {
      *         "imageTransformation": {
      *           "enabled": true
      *         }
-     *       }
+     *       },
+     *       "fileSizeLimit": 10485760
      *     } */
     UpdateStorageConfigBody: {
       external?: {
         /** @enum {string} */
-        upstreamTarget: 'main' | 'canary'
+        upstreamTarget: 'canary' | 'main'
       }
       features?: {
         icebergCatalog?: {
@@ -16666,7 +16758,7 @@ export interface components {
         value: string
       }
       /** @enum {string} */
-      tier: 'tier_free' | 'tier_pro' | 'tier_payg' | 'tier_team'
+      tier: 'tier_free' | 'tier_payg' | 'tier_pro' | 'tier_team'
     }
     UpdateSubscriptionResponse_Output: {
       pending_payment_intent_secret: string | null
@@ -16718,7 +16810,7 @@ export interface components {
       updated_at?: string
     }
     UpdateVercelConnectionsBody: {
-      env_sync_targets?: ('production' | 'preview' | 'development')[]
+      env_sync_targets?: ('development' | 'preview' | 'production')[]
       public_env_var_prefix?: string
     }
     UpdateWarehouseCatalogBody: {
@@ -16751,7 +16843,7 @@ export interface components {
                   sql: string
                   title?: string
                   /** @enum {string} */
-                  view?: 'table' | 'chart'
+                  view?: 'chart' | 'table'
                 }
               | {
                   _id?: string
@@ -16780,11 +16872,11 @@ export interface components {
                         _tag: 'relative_time_range'
                         amount: number
                         /** @enum {string} */
-                        unit: 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year'
+                        unit: 'day' | 'hour' | 'minute' | 'month' | 'week' | 'year'
                       }
                   title?: string
                   /** @enum {string} */
-                  view?: 'table' | 'chart'
+                  view?: 'chart' | 'table'
                 }
               | {
                   _id?: string
@@ -16808,9 +16900,9 @@ export interface components {
       owner_id?: number
       project_id?: number
       /** @enum {string} */
-      type: 'sql' | 'report' | 'log_sql' | 'notebook'
+      type: 'log_sql' | 'notebook' | 'report' | 'sql'
       /** @enum {string} */
-      visibility: 'user' | 'project' | 'org' | 'public'
+      visibility: 'org' | 'project' | 'public' | 'user'
     }
     UserAuditLogsResponse_Output: {
       result: {
@@ -16916,10 +17008,10 @@ export interface components {
           permissions: string[]
           ref: string
           /** @enum {string} */
-          role: 'member' | 'readonly' | 'developer' | 'administrator' | 'owner'
+          role: 'administrator' | 'developer' | 'member' | 'owner' | 'readonly'
         }[]
         /** @enum {string} */
-        role: 'member' | 'readonly' | 'developer' | 'administrator' | 'owner'
+        role: 'administrator' | 'developer' | 'member' | 'owner' | 'readonly'
         slug: string
       }[]
     }
@@ -16967,7 +17059,7 @@ export interface components {
                              * @example day
                              * @enum {string}
                              */
-                            granularity?: 'hour' | 'day' | 'month' | 'year'
+                            granularity?: 'day' | 'hour' | 'month' | 'year'
                             /**
                              * @description Partition by a replicated `DATE`, `TIMESTAMP`, or `DATETIME` column
                              * @enum {string}
@@ -17007,7 +17099,7 @@ export interface components {
                              * @example day
                              * @enum {string}
                              */
-                            granularity?: 'hour' | 'day' | 'month' | 'year'
+                            granularity?: 'day' | 'hour' | 'month' | 'year'
                             /**
                              * @description Partition by the time at which BigQuery ingests each row
                              * @enum {string}
@@ -17101,7 +17193,7 @@ export interface components {
                    * @example path
                    * @enum {string|null}
                    */
-                  s3_url_style?: 'path' | 'vhost' | null
+                  s3_url_style?: null | 'path' | 'vhost'
                   /**
                    * @description Whether to use SSL for S3-compatible storage
                    * @default true
@@ -17231,7 +17323,7 @@ export interface components {
                          * @example path
                          * @enum {string|null}
                          */
-                        s3_url_style?: 'path' | 'vhost' | null
+                        s3_url_style?: null | 'path' | 'vhost'
                         /**
                          * @description Whether to use SSL for S3-compatible storage
                          * @default true
@@ -17364,13 +17456,13 @@ export interface components {
          * @example error
          * @enum {string|null}
          */
-        invalidated_slot_behavior?: 'error' | 'recreate' | null
+        invalidated_slot_behavior?: 'error' | null | 'recreate'
         /**
          * @description Replicator log level
          * @example info
          * @enum {string|null}
          */
-        log_level?: 'trace' | 'debug' | 'info' | 'warn' | 'error' | null
+        log_level?: 'debug' | 'error' | 'info' | null | 'trace' | 'warn'
         /** @description Maximum number of copy connections per table */
         max_copy_connections_per_table?: number | null
         /** @description Maximum number of table sync workers */
@@ -17502,13 +17594,13 @@ export interface components {
          * @example error
          * @enum {string|null}
          */
-        invalidated_slot_behavior?: 'error' | 'recreate' | null
+        invalidated_slot_behavior?: 'error' | null | 'recreate'
         /**
          * @description Replicator log level
          * @example info
          * @enum {string|null}
          */
-        log_level?: 'trace' | 'debug' | 'info' | 'warn' | 'error' | null
+        log_level?: 'debug' | 'error' | 'info' | null | 'trace' | 'warn'
         /** @description Maximum number of copy connections per table */
         max_copy_connections_per_table?: number | null
         /** @description Maximum number of table sync workers */
@@ -17689,16 +17781,16 @@ export interface components {
     WarehouseMetricsResponse_Output: {
       metrics: {
         /** @enum {string} */
-        aggregation: 'rate' | 'sum' | 'mean' | 'p50' | 'p95' | 'p99' | 'occupied' | 'max'
+        aggregation: 'max' | 'mean' | 'occupied' | 'p50' | 'p95' | 'p99' | 'rate' | 'sum'
         /** @enum {string} */
         availability:
+          | 'disabled'
+          | 'insufficient_data'
+          | 'no_data'
+          | 'not_provisioned'
           | 'ok'
           | 'partial'
           | 'stale'
-          | 'no_data'
-          | 'insufficient_data'
-          | 'not_provisioned'
-          | 'disabled'
           | 'unavailable'
         definition: string
         effective: {
@@ -17711,61 +17803,61 @@ export interface components {
         last_sample_at: number | null
         /** @enum {string} */
         metric:
-          | 'query_rate'
-          | 'query_error_rate'
-          | 'query_timeout_rate'
+          | 'activation_duration_mean'
+          | 'activation_duration_p95'
+          | 'activation_rate'
+          | 'admission_rejection_rate'
+          | 'assignment_wait_mean'
+          | 'assignment_wait_p95'
+          | 'catalog_active_data_files'
+          | 'catalog_deletion_backlog_bytes'
+          | 'catalog_deletion_backlog_files'
+          | 'catalog_oldest_deletion_age'
+          | 'catalog_oldest_snapshot_age'
+          | 'catalog_snapshots'
+          | 'duckdb_duration_mean'
+          | 'ingestion_bytes_processed_rate'
+          | 'ingestion_bytes_received_rate'
+          | 'ingestion_events_processed_rate'
+          | 'ingestion_events_received_rate'
+          | 'inline_flush_duration_mean'
+          | 'inline_flush_rows_mean'
+          | 'inline_flush_rows_rate'
+          | 'maintenance_cleaned_up_files_rate'
+          | 'maintenance_expired_snapshots_rate'
+          | 'maintenance_merge_adjacent_files_created_rate'
+          | 'maintenance_pause_active'
+          | 'maintenance_pause_duration_mean'
+          | 'maintenance_request_rate'
+          | 'maintenance_results_available'
+          | 'maintenance_rewrite_data_files_created_rate'
+          | 'maintenance_run_rate'
           | 'query_canceled_rate'
           | 'query_duration_mean'
           | 'query_duration_p50'
           | 'query_duration_p95'
           | 'query_duration_p99'
-          | 'duckdb_duration_mean'
-          | 'assignment_wait_mean'
-          | 'assignment_wait_p95'
+          | 'query_error_rate'
           | 'query_in_flight'
-          | 'admission_rejection_rate'
-          | 'worker_admission_limit'
-          | 'worker_admission_active'
-          | 'worker_admission_pending'
-          | 'worker_admission_occupied'
-          | 'activation_rate'
-          | 'activation_duration_mean'
-          | 'activation_duration_p95'
-          | 'rpc_rate'
+          | 'query_rate'
+          | 'query_timeout_rate'
+          | 'replication_receive_wal_lag_bytes'
+          | 'replication_wal_lag_bytes'
           | 'rpc_duration_mean'
           | 'rpc_duration_p95'
-          | 'ingestion_events_received_rate'
-          | 'ingestion_events_processed_rate'
-          | 'ingestion_bytes_received_rate'
-          | 'ingestion_bytes_processed_rate'
-          | 'replication_wal_lag_bytes'
-          | 'replication_receive_wal_lag_bytes'
-          | 'maintenance_request_rate'
-          | 'maintenance_pause_active'
-          | 'maintenance_pause_duration_mean'
-          | 'maintenance_run_rate'
-          | 'maintenance_results_available'
-          | 'maintenance_merge_adjacent_files_created_rate'
-          | 'maintenance_rewrite_data_files_created_rate'
-          | 'maintenance_expired_snapshots_rate'
-          | 'maintenance_cleaned_up_files_rate'
-          | 'inline_flush_rows_rate'
-          | 'inline_flush_rows_mean'
-          | 'inline_flush_duration_mean'
-          | 'table_active_data_files_mean'
+          | 'rpc_rate'
           | 'table_active_data_bytes_mean'
           | 'table_active_data_file_avg_size_bytes_mean'
-          | 'table_small_file_ratio_mean'
-          | 'table_active_delete_files_mean'
+          | 'table_active_data_files_mean'
           | 'table_active_delete_bytes_mean'
+          | 'table_active_delete_files_mean'
           | 'table_deleted_row_ratio_mean'
           | 'table_inlined_data_bytes'
-          | 'catalog_active_data_files'
-          | 'catalog_snapshots'
-          | 'catalog_oldest_snapshot_age'
-          | 'catalog_deletion_backlog_files'
-          | 'catalog_deletion_backlog_bytes'
-          | 'catalog_oldest_deletion_age'
+          | 'table_small_file_ratio_mean'
+          | 'worker_admission_active'
+          | 'worker_admission_limit'
+          | 'worker_admission_occupied'
+          | 'worker_admission_pending'
         /**
          * @description Present for sampled ETL health: successful source-observation freshness is unknown. last_sample_at reports scrape receipt only, not a successful catalog or table sample.
          * @enum {string}
@@ -17776,61 +17868,61 @@ export interface components {
           end: number
           /** @enum {string} */
           metric:
-            | 'query_rate'
-            | 'query_error_rate'
-            | 'query_timeout_rate'
+            | 'activation_duration_mean'
+            | 'activation_duration_p95'
+            | 'activation_rate'
+            | 'admission_rejection_rate'
+            | 'assignment_wait_mean'
+            | 'assignment_wait_p95'
+            | 'catalog_active_data_files'
+            | 'catalog_deletion_backlog_bytes'
+            | 'catalog_deletion_backlog_files'
+            | 'catalog_oldest_deletion_age'
+            | 'catalog_oldest_snapshot_age'
+            | 'catalog_snapshots'
+            | 'duckdb_duration_mean'
+            | 'ingestion_bytes_processed_rate'
+            | 'ingestion_bytes_received_rate'
+            | 'ingestion_events_processed_rate'
+            | 'ingestion_events_received_rate'
+            | 'inline_flush_duration_mean'
+            | 'inline_flush_rows_mean'
+            | 'inline_flush_rows_rate'
+            | 'maintenance_cleaned_up_files_rate'
+            | 'maintenance_expired_snapshots_rate'
+            | 'maintenance_merge_adjacent_files_created_rate'
+            | 'maintenance_pause_active'
+            | 'maintenance_pause_duration_mean'
+            | 'maintenance_request_rate'
+            | 'maintenance_results_available'
+            | 'maintenance_rewrite_data_files_created_rate'
+            | 'maintenance_run_rate'
             | 'query_canceled_rate'
             | 'query_duration_mean'
             | 'query_duration_p50'
             | 'query_duration_p95'
             | 'query_duration_p99'
-            | 'duckdb_duration_mean'
-            | 'assignment_wait_mean'
-            | 'assignment_wait_p95'
+            | 'query_error_rate'
             | 'query_in_flight'
-            | 'admission_rejection_rate'
-            | 'worker_admission_limit'
-            | 'worker_admission_active'
-            | 'worker_admission_pending'
-            | 'worker_admission_occupied'
-            | 'activation_rate'
-            | 'activation_duration_mean'
-            | 'activation_duration_p95'
-            | 'rpc_rate'
+            | 'query_rate'
+            | 'query_timeout_rate'
+            | 'replication_receive_wal_lag_bytes'
+            | 'replication_wal_lag_bytes'
             | 'rpc_duration_mean'
             | 'rpc_duration_p95'
-            | 'ingestion_events_received_rate'
-            | 'ingestion_events_processed_rate'
-            | 'ingestion_bytes_received_rate'
-            | 'ingestion_bytes_processed_rate'
-            | 'replication_wal_lag_bytes'
-            | 'replication_receive_wal_lag_bytes'
-            | 'maintenance_request_rate'
-            | 'maintenance_pause_active'
-            | 'maintenance_pause_duration_mean'
-            | 'maintenance_run_rate'
-            | 'maintenance_results_available'
-            | 'maintenance_merge_adjacent_files_created_rate'
-            | 'maintenance_rewrite_data_files_created_rate'
-            | 'maintenance_expired_snapshots_rate'
-            | 'maintenance_cleaned_up_files_rate'
-            | 'inline_flush_rows_rate'
-            | 'inline_flush_rows_mean'
-            | 'inline_flush_duration_mean'
-            | 'table_active_data_files_mean'
+            | 'rpc_rate'
             | 'table_active_data_bytes_mean'
             | 'table_active_data_file_avg_size_bytes_mean'
-            | 'table_small_file_ratio_mean'
-            | 'table_active_delete_files_mean'
+            | 'table_active_data_files_mean'
             | 'table_active_delete_bytes_mean'
+            | 'table_active_delete_files_mean'
             | 'table_deleted_row_ratio_mean'
             | 'table_inlined_data_bytes'
-            | 'catalog_active_data_files'
-            | 'catalog_snapshots'
-            | 'catalog_oldest_snapshot_age'
-            | 'catalog_deletion_backlog_files'
-            | 'catalog_deletion_backlog_bytes'
-            | 'catalog_oldest_deletion_age'
+            | 'table_small_file_ratio_mean'
+            | 'worker_admission_active'
+            | 'worker_admission_limit'
+            | 'worker_admission_occupied'
+            | 'worker_admission_pending'
           start: number
           step?: number
         }
@@ -17851,16 +17943,16 @@ export interface components {
         }[]
         /** @enum {string} */
         unit:
-          | 'per_second'
-          | 'seconds'
-          | 'queries'
-          | 'grants'
+          | 'boolean'
           | 'bytes'
           | 'bytes_per_second'
           | 'files'
-          | 'rows'
+          | 'grants'
+          | 'per_second'
+          | 'queries'
           | 'ratio'
-          | 'boolean'
+          | 'rows'
+          | 'seconds'
           | 'snapshots'
       }[]
     }
@@ -17946,7 +18038,7 @@ export interface components {
          * @example live
          * @enum {string}
          */
-        state: 'syncing' | 'live' | 'error'
+        state: 'error' | 'live' | 'syncing'
         /**
          * @description Warehouse table size in bytes, when available
          * @example 197912092672
@@ -17962,7 +18054,7 @@ export interface components {
         hostname: string
         region: string
         /** @enum {string} */
-        status: 'pending' | 'ready' | 'error' | 'removed'
+        status: 'error' | 'pending' | 'ready' | 'removed'
       }
       /** @description Warehouse cleanup failure, when present. */
       error?: string
@@ -18010,14 +18102,14 @@ export interface components {
        * @enum {string}
        */
       setup_status:
+        | 'complete'
+        | 'copying'
+        | 'deletion_failed'
+        | 'disabled'
+        | 'disabling'
+        | 'error'
         | 'not_started'
         | 'setting_up'
-        | 'copying'
-        | 'complete'
-        | 'error'
-        | 'disabling'
-        | 'disabled'
-        | 'deletion_failed'
       /** @description Warehouse setup phases in execution order */
       steps: {
         /**
@@ -18030,13 +18122,13 @@ export interface components {
          * @example warehouse_copy
          * @enum {string}
          */
-        name: 'warehouse_pipeline' | 'warehouse_copy' | 'warehouse_fdw'
+        name: 'warehouse_copy' | 'warehouse_fdw' | 'warehouse_pipeline'
         /**
          * @description Derived Warehouse setup step status
          * @example running
          * @enum {string}
          */
-        status: 'waiting' | 'running' | 'completed' | 'skipped' | 'error'
+        status: 'completed' | 'error' | 'running' | 'skipped' | 'waiting'
       }[]
       /** @description Warehouse linked tables and replication-derived sync state */
       tables: {
@@ -18071,7 +18163,7 @@ export interface components {
          * @example live
          * @enum {string}
          */
-        state: 'syncing' | 'live' | 'error'
+        state: 'error' | 'live' | 'syncing'
         /**
          * @description Warehouse table size in bytes, when available
          * @example 197912092672
@@ -18144,7 +18236,7 @@ export interface components {
          * @example live
          * @enum {string}
          */
-        state: 'syncing' | 'live' | 'error'
+        state: 'error' | 'live' | 'syncing'
         /**
          * @description Warehouse table size in bytes, when available
          * @example 197912092672
@@ -18161,11 +18253,11 @@ export interface components {
       /** @enum {string} */
       status:
         | 'CREATING_PROJECT'
-        | 'RUNNING_MIGRATIONS'
-        | 'MIGRATIONS_PASSED'
-        | 'MIGRATIONS_FAILED'
         | 'FUNCTIONS_DEPLOYED'
         | 'FUNCTIONS_FAILED'
+        | 'MIGRATIONS_FAILED'
+        | 'MIGRATIONS_PASSED'
+        | 'RUNNING_MIGRATIONS'
       updated_at: string
       workdir: string | null
     }
@@ -18553,17 +18645,17 @@ export interface operations {
         template:
           | 'confirmation'
           | 'email-change'
-          | 'invite'
-          | 'magic-link'
-          | 'recovery'
-          | 'reauthentication'
-          | 'password-changed-notification'
           | 'email-changed-notification'
-          | 'phone-changed-notification'
-          | 'mfa-factor-enrolled-notification'
-          | 'mfa-factor-unenrolled-notification'
           | 'identity-linked-notification'
           | 'identity-unlinked-notification'
+          | 'invite'
+          | 'magic-link'
+          | 'mfa-factor-enrolled-notification'
+          | 'mfa-factor-unenrolled-notification'
+          | 'password-changed-notification'
+          | 'phone-changed-notification'
+          | 'reauthentication'
+          | 'recovery'
       }
       cookie?: never
     }
@@ -18593,17 +18685,17 @@ export interface operations {
         template:
           | 'confirmation'
           | 'email-change'
-          | 'invite'
-          | 'magic-link'
-          | 'recovery'
-          | 'reauthentication'
-          | 'password-changed-notification'
           | 'email-changed-notification'
-          | 'phone-changed-notification'
-          | 'mfa-factor-enrolled-notification'
-          | 'mfa-factor-unenrolled-notification'
           | 'identity-linked-notification'
           | 'identity-unlinked-notification'
+          | 'invite'
+          | 'magic-link'
+          | 'mfa-factor-enrolled-notification'
+          | 'mfa-factor-unenrolled-notification'
+          | 'password-changed-notification'
+          | 'phone-changed-notification'
+          | 'reauthentication'
+          | 'recovery'
       }
       cookie?: never
     }
@@ -19965,6 +20057,59 @@ export interface operations {
       }
     }
   }
+  DelegatedHipaaAgreementController_acceptAgreement: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AcceptDelegatedHipaaAgreementBody']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AcceptHipaaAgreementResponse_Output']
+        }
+      }
+      /** @description Invalid request or organization is not eligible for self-serve HIPAA */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description The HIPAA acceptance link is invalid or expired */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description HIPAA is already active or another operation is in progress */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Failed to accept the agreement or activate HIPAA. If activation fails after acceptance, the agreement remains accepted. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
   IntegrationsController_getUserInstallations: {
     parameters: {
       query?: never
@@ -21124,13 +21269,13 @@ export interface operations {
         content: {
           'application/json':
             | {
-                pending_payment_intent_secret: string | null
+                pending_payment_intent_secret: null | string
               }
             | {
-                billing_email: string | null
+                billing_email: null | string
                 billing_partner: ('aws_marketplace' | 'vercel_marketplace') | null
                 id: number
-                integration_source: string | null
+                integration_source: null | string
                 is_owner: boolean
                 name: string
                 opt_in_tags: string[]
@@ -21139,7 +21284,7 @@ export interface operations {
                 organization_requires_mfa: boolean
                 plan: {
                   /** @enum {string} */
-                  id: 'free' | 'pro' | 'team' | 'enterprise' | 'platform'
+                  id: 'enterprise' | 'free' | 'platform' | 'pro' | 'team'
                   name: string
                 }
                 requires_indirect_tax_declaration: boolean
@@ -21175,23 +21320,23 @@ export interface operations {
                     }
                   }
                   violations?: (
-                    | 'exceed_db_size_quota'
-                    | 'exceed_egress_quota'
                     | 'exceed_cached_egress_quota'
+                    | 'exceed_db_size_quota'
                     | 'exceed_edge_functions_count_quota'
                     | 'exceed_edge_functions_invocations_quota'
+                    | 'exceed_egress_quota'
+                    | 'exceed_log_query_quota'
                     | 'exceed_monthly_active_users_quota'
                     | 'exceed_realtime_connection_count_quota'
                     | 'exceed_realtime_message_count_quota'
                     | 'exceed_storage_size_quota'
-                    | 'exceed_log_query_quota'
                     | 'overdue_payment'
                   )[]
                 } | null
                 restriction_status: ('grace_period' | 'grace_period_over' | 'restricted') | null
                 slug: string
-                stripe_customer_id: string | null
-                subscription_id: string | null
+                stripe_customer_id: null | string
+                subscription_id: null | string
                 usage_billing_enabled: boolean
               }
         }
@@ -23752,7 +23897,7 @@ export interface operations {
         }
         content?: never
       }
-      /** @description Pending HIPAA agreement not found for this organization */
+      /** @description No HIPAA agreement awaiting acceptance was found for this organization */
       404: {
         headers: {
           [name: string]: unknown
@@ -23795,7 +23940,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description The pending agreement was cancelled */
+      /** @description The delegated agreement was cancelled */
       204: {
         headers: {
           [name: string]: unknown
@@ -23816,7 +23961,7 @@ export interface operations {
         }
         content?: never
       }
-      /** @description Pending HIPAA agreement not found for this organization */
+      /** @description No HIPAA agreement awaiting acceptance was found for this organization */
       404: {
         headers: {
           [name: string]: unknown
@@ -23881,7 +24026,7 @@ export interface operations {
         }
         content?: never
       }
-      /** @description Pending HIPAA agreement not found for this organization */
+      /** @description No HIPAA agreement awaiting acceptance was found for this organization */
       404: {
         headers: {
           [name: string]: unknown
@@ -24083,7 +24228,7 @@ export interface operations {
       }
     }
   }
-  MembersController_assignMemberRoleV2_2: {
+  MembersController_assignMemberRoleV2: {
     parameters: {
       query?: never
       header?: never
@@ -24643,12 +24788,12 @@ export interface operations {
         }
         /** @description Sort field, prefixed with `-` for descending order. Nulls sort last in ascending order and first in descending order. Defaults to `name`. */
         sort?:
-          | 'name'
+          | '-created_by'
+          | '-last_approved_at'
           | '-name'
           | 'created_by'
-          | '-created_by'
           | 'last_approved_at'
-          | '-last_approved_at'
+          | 'name'
       }
       header?: never
       path: {
@@ -24750,7 +24895,7 @@ export interface operations {
           size?: string
         }
         /** @description Sort field, prefixed with `-` for descending order. `user_email` sorts by the member email, falling back to username, and places the organization-bound grant (which has no user) first in ascending order and last in descending order. Defaults to `user_email`. */
-        sort?: 'user_email' | '-user_email' | 'approved_at' | '-approved_at'
+        sort?: '-approved_at' | '-user_email' | 'approved_at' | 'user_email'
       }
       header?: never
       path: {
@@ -24797,7 +24942,7 @@ export interface operations {
   OAuthAppsController_listOAuthApps: {
     parameters: {
       query: {
-        type: 'published' | 'authorized'
+        type: 'authorized' | 'published'
       }
       header?: never
       path: {
@@ -25298,6 +25443,62 @@ export interface operations {
       }
     }
   }
+  OrganizationOAuthAuthorizationsController_getAuthorizationDatabaseAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Oauth authorization id */
+        id: string
+        /** @description Project ref */
+        ref: string
+        /** @description Organization slug */
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AuthorizationDatabaseAccessResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden action, or the app is not a Trusted Partner app requesting database access. When the failure is an insufficient organization role, the body is `role_validation_failed` with the missing role details. */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['OAuthRoleValidationFailureResponse']
+        }
+      }
+      /** @description Authorization or project not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
   PaymentsController_getPaymentMethods: {
     parameters: {
       query?: never
@@ -25514,7 +25715,7 @@ export interface operations {
         /** @description Search projects by name, or by exact project ref */
         search?: string
         /** @description Sort order for projects */
-        sort?: 'name_asc' | 'name_desc' | 'created_asc' | 'created_desc'
+        sort?: 'created_asc' | 'created_desc' | 'name_asc' | 'name_desc'
         /** @description A comma-separated list of project statuses to filter by.
          *
          *     The following values are supported: `ACTIVE_HEALTHY`, `INACTIVE`. */
@@ -25683,9 +25884,9 @@ export interface operations {
                 join_org_on_signup_role?:
                   | 'Administrator'
                   | 'Developer'
+                  | 'None'
                   | 'Owner'
                   | 'Read-only'
-                  | 'None'
                 last_name_mapping?: string[]
                 metadata_xml_file: string
                 /** Format: uri */
@@ -25704,9 +25905,9 @@ export interface operations {
                 join_org_on_signup_role?:
                   | 'Administrator'
                   | 'Developer'
+                  | 'None'
                   | 'Owner'
                   | 'Read-only'
-                  | 'None'
                 last_name_mapping?: string[]
                 metadata_xml_file?: string
                 metadata_xml_url: string
@@ -25762,9 +25963,9 @@ export interface operations {
               join_org_on_signup_role?:
                 | 'Administrator'
                 | 'Developer'
+                | 'None'
                 | 'Owner'
                 | 'Read-only'
-                | 'None'
               last_name_mapping?: string[]
               metadata_xml_file: string
               /** Format: uri */
@@ -25783,9 +25984,9 @@ export interface operations {
               join_org_on_signup_role?:
                 | 'Administrator'
                 | 'Developer'
+                | 'None'
                 | 'Owner'
                 | 'Read-only'
-                | 'None'
               last_name_mapping?: string[]
               metadata_xml_file?: string
               metadata_xml_url: string
@@ -25812,9 +26013,9 @@ export interface operations {
                 join_org_on_signup_role?:
                   | 'Administrator'
                   | 'Developer'
+                  | 'None'
                   | 'Owner'
                   | 'Read-only'
-                  | 'None'
                 last_name_mapping?: string[]
                 metadata_xml_file: string
                 /** Format: uri */
@@ -25833,9 +26034,9 @@ export interface operations {
                 join_org_on_signup_role?:
                   | 'Administrator'
                   | 'Developer'
+                  | 'None'
                   | 'Owner'
                   | 'Read-only'
-                  | 'None'
                 last_name_mapping?: string[]
                 metadata_xml_file?: string
                 metadata_xml_url: string
@@ -25891,9 +26092,9 @@ export interface operations {
               join_org_on_signup_role?:
                 | 'Administrator'
                 | 'Developer'
+                | 'None'
                 | 'Owner'
                 | 'Read-only'
-                | 'None'
               last_name_mapping?: string[]
               metadata_xml_file: string
               /** Format: uri */
@@ -25912,9 +26113,9 @@ export interface operations {
               join_org_on_signup_role?:
                 | 'Administrator'
                 | 'Developer'
+                | 'None'
                 | 'Owner'
                 | 'Read-only'
-                | 'None'
               last_name_mapping?: string[]
               metadata_xml_file?: string
               metadata_xml_url: string
@@ -25941,9 +26142,9 @@ export interface operations {
                 join_org_on_signup_role?:
                   | 'Administrator'
                   | 'Developer'
+                  | 'None'
                   | 'Owner'
                   | 'Read-only'
-                  | 'None'
                 last_name_mapping?: string[]
                 metadata_xml_file: string
                 /** Format: uri */
@@ -25962,9 +26163,9 @@ export interface operations {
                 join_org_on_signup_role?:
                   | 'Administrator'
                   | 'Developer'
+                  | 'None'
                   | 'Owner'
                   | 'Read-only'
-                  | 'None'
                 last_name_mapping?: string[]
                 metadata_xml_file?: string
                 metadata_xml_url: string
@@ -26255,13 +26456,13 @@ export interface operations {
         content: {
           'application/json':
             | {
-                pending_payment_intent_secret: string | null
+                pending_payment_intent_secret: null | string
               }
             | {
-                billing_email: string | null
+                billing_email: null | string
                 billing_partner: ('aws_marketplace' | 'vercel_marketplace') | null
                 id: number
-                integration_source: string | null
+                integration_source: null | string
                 is_owner: boolean
                 name: string
                 opt_in_tags: string[]
@@ -26270,7 +26471,7 @@ export interface operations {
                 organization_requires_mfa: boolean
                 plan: {
                   /** @enum {string} */
-                  id: 'free' | 'pro' | 'team' | 'enterprise' | 'platform'
+                  id: 'enterprise' | 'free' | 'platform' | 'pro' | 'team'
                   name: string
                 }
                 requires_indirect_tax_declaration: boolean
@@ -26306,23 +26507,23 @@ export interface operations {
                     }
                   }
                   violations?: (
-                    | 'exceed_db_size_quota'
-                    | 'exceed_egress_quota'
                     | 'exceed_cached_egress_quota'
+                    | 'exceed_db_size_quota'
                     | 'exceed_edge_functions_count_quota'
                     | 'exceed_edge_functions_invocations_quota'
+                    | 'exceed_egress_quota'
+                    | 'exceed_log_query_quota'
                     | 'exceed_monthly_active_users_quota'
                     | 'exceed_realtime_connection_count_quota'
                     | 'exceed_realtime_message_count_quota'
                     | 'exceed_storage_size_quota'
-                    | 'exceed_log_query_quota'
                     | 'overdue_payment'
                   )[]
                 } | null
                 restriction_status: ('grace_period' | 'grace_period_over' | 'restricted') | null
                 slug: string
-                stripe_customer_id: string | null
-                subscription_id: string | null
+                stripe_customer_id: null | string
+                subscription_id: null | string
                 usage_billing_enabled: boolean
               }
         }
@@ -27026,70 +27227,70 @@ export interface operations {
     parameters: {
       query?: {
         featureKey?:
+          | 'api.members.invitations'
+          | 'api.members.roles'
+          | 'assistant.advance_model'
+          | 'audit_log_drains'
+          | 'auth.advanced_auth_settings'
+          | 'auth.custom_jwt_template'
+          | 'auth.custom_oauth.max_providers'
+          | 'auth.hooks'
+          | 'auth.leaked_password_protection'
+          | 'auth.mfa_enhanced_security'
+          | 'auth.mfa_phone'
+          | 'auth.mfa_web_authn'
+          | 'auth.password_hibp'
+          | 'auth.performance_settings'
+          | 'auth.platform.sso'
+          | 'auth.saml_2'
+          | 'auth.user_sessions'
+          | 'backup.restore_to_new_project'
+          | 'backup.retention_days'
+          | 'backup.schedule'
+          | 'branching_limit'
+          | 'branching_persistent'
+          | 'custom_domain'
+          | 'dedicated_pooler'
+          | 'function.max_count'
+          | 'function.size_limit_mb'
           | 'instances.compute_update_available_sizes'
-          | 'instances.read_replicas'
           | 'instances.disk_modifications'
           | 'instances.high_availability'
           | 'instances.orioledb'
-          | 'replication.etl'
-          | 'storage.max_file_size'
-          | 'storage.max_file_size.configurable'
-          | 'storage.image_transformations'
-          | 'storage.vector_buckets'
-          | 'storage.iceberg_catalog'
-          | 'storage.purge_cache'
-          | 'security.audit_logs_days'
-          | 'security.questionnaire'
-          | 'security.soc2_report'
-          | 'security.iso27001_certificate'
-          | 'security.private_link'
-          | 'security.enforce_mfa'
-          | 'log.retention_days'
-          | 'custom_domain'
-          | 'vanity_subdomain'
+          | 'instances.read_replicas'
+          | 'integrations.github_connections'
+          | 'integrations.github_push_webhooks_limit'
           | 'ipv4'
-          | 'pitr.available_variants'
+          | 'log.retention_days'
           | 'log_drains'
-          | 'audit_log_drains'
-          | 'branching_limit'
-          | 'branching_persistent'
-          | 'auth.mfa_phone'
-          | 'auth.mfa_web_authn'
-          | 'auth.mfa_enhanced_security'
-          | 'auth.hooks'
-          | 'auth.platform.sso'
-          | 'auth.custom_jwt_template'
-          | 'auth.saml_2'
-          | 'auth.user_sessions'
-          | 'auth.leaked_password_protection'
-          | 'auth.advanced_auth_settings'
-          | 'auth.performance_settings'
-          | 'auth.password_hibp'
-          | 'auth.custom_oauth.max_providers'
-          | 'backup.retention_days'
-          | 'backup.restore_to_new_project'
-          | 'backup.schedule'
-          | 'function.max_count'
-          | 'function.size_limit_mb'
+          | 'observability.dashboard_advanced_metrics'
+          | 'pitr.available_variants'
+          | 'project_cloning'
+          | 'project_pausing'
+          | 'project_restore_after_expiry'
+          | 'project_scoped_roles'
+          | 'realtime.max_bytes_per_second'
+          | 'realtime.max_channels_per_client'
           | 'realtime.max_concurrent_users'
           | 'realtime.max_events_per_second'
           | 'realtime.max_joins_per_second'
-          | 'realtime.max_channels_per_client'
-          | 'realtime.max_bytes_per_second'
-          | 'realtime.max_presence_events_per_second'
           | 'realtime.max_payload_size_in_kb'
-          | 'project_scoped_roles'
+          | 'realtime.max_presence_events_per_second'
+          | 'replication.etl'
+          | 'security.audit_logs_days'
+          | 'security.enforce_mfa'
+          | 'security.iso27001_certificate'
           | 'security.member_roles'
-          | 'project_pausing'
-          | 'project_cloning'
-          | 'project_restore_after_expiry'
-          | 'assistant.advance_model'
-          | 'integrations.github_connections'
-          | 'integrations.github_push_webhooks_limit'
-          | 'dedicated_pooler'
-          | 'observability.dashboard_advanced_metrics'
-          | 'api.members.invitations'
-          | 'api.members.roles'
+          | 'security.private_link'
+          | 'security.questionnaire'
+          | 'security.soc2_report'
+          | 'storage.iceberg_catalog'
+          | 'storage.image_transformations'
+          | 'storage.max_file_size'
+          | 'storage.max_file_size.configurable'
+          | 'storage.purge_cache'
+          | 'storage.vector_buckets'
+          | 'vanity_subdomain'
       }
       header?: never
       path?: never
@@ -27368,12 +27569,12 @@ export interface operations {
         }
         /** @description Sort field, prefixed with `-` for descending order. Defaults to `app_name`. */
         sort?:
-          | 'app_name'
           | '-app_name'
-          | 'organization_name'
-          | '-organization_name'
-          | 'approved_at'
           | '-approved_at'
+          | '-organization_name'
+          | 'app_name'
+          | 'approved_at'
+          | 'organization_name'
       }
       header?: never
       path?: never
@@ -27584,7 +27785,7 @@ export interface operations {
         /** @description Search projects by name */
         search?: string
         /** @description Sort order for projects */
-        sort?: 'name_asc' | 'name_desc' | 'created_asc' | 'created_desc'
+        sort?: 'created_asc' | 'created_desc' | 'name_asc' | 'name_desc'
       }
       header?: never
       path?: never
@@ -27846,7 +28047,7 @@ export interface operations {
   AuthMetricsController_getAuthMetrics: {
     parameters: {
       query: {
-        interval: '15min' | '1hr' | '3hr' | '1day' | '3day' | '7day'
+        interval: '15min' | '1day' | '1hr' | '3day' | '3hr' | '7day'
       }
       header?: never
       path: {
@@ -27899,7 +28100,7 @@ export interface operations {
     parameters: {
       query: {
         function_id: string
-        interval: '15min' | '1hr' | '3hr' | '1day'
+        interval: '15min' | '1day' | '1hr' | '3hr'
       }
       header?: never
       path: {
@@ -27952,7 +28153,7 @@ export interface operations {
     parameters: {
       query: {
         function_id: string
-        interval: '15min' | '1hr' | '3hr' | '1day'
+        interval: '15min' | '1day' | '1hr' | '3hr'
       }
       header?: never
       path: {
@@ -28005,7 +28206,7 @@ export interface operations {
     parameters: {
       query: {
         function_id: string
-        interval: '15min' | '1hr' | '3hr' | '1day'
+        interval: '15min' | '1day' | '1hr' | '3hr'
       }
       header?: never
       path: {
@@ -28384,7 +28585,7 @@ export interface operations {
   ProjectMetricsController_getProjectMetrics: {
     parameters: {
       query: {
-        interval: '15min' | '1hr' | '3hr' | '1day' | '3day' | '7day'
+        interval: '15min' | '1day' | '1hr' | '3day' | '3hr' | '7day'
       }
       header?: never
       path: {
@@ -28436,7 +28637,7 @@ export interface operations {
   ProjectMetricsOtelController_getProjectMetricsOtel: {
     parameters: {
       query: {
-        interval: '15min' | '1hr' | '3hr' | '1day' | '3day' | '7day'
+        interval: '15min' | '1day' | '1hr' | '3day' | '3hr' | '7day'
       }
       header?: never
       path: {
@@ -28544,7 +28745,7 @@ export interface operations {
   UsageApiController_getApiCounts: {
     parameters: {
       query?: {
-        interval?: '15min' | '30min' | '1hr' | '3hr' | '1day' | '3day' | '7day'
+        interval?: '15min' | '1day' | '1hr' | '30min' | '3day' | '3hr' | '7day'
       }
       header?: never
       path: {
@@ -28973,6 +29174,8 @@ export interface operations {
   'scrape-project-metrics': {
     parameters: {
       query?: {
+        /** @description Identifier of the instance to scrape, either the project ref/primary database identifier or a read replica identifier. Defaults to the project ref. */
+        instance_id?: string
         /** @description Project service to include in the scrape. Valid values are `database`. Defaults to `database`. */
         services?: string
       }
@@ -29289,33 +29492,33 @@ export interface operations {
       header?: never
       path: {
         addon_variant:
-          | 'ci_micro'
-          | 'ci_small'
-          | 'ci_medium'
-          | 'ci_large'
-          | 'ci_xlarge'
-          | 'ci_2xlarge'
-          | 'ci_4xlarge'
-          | 'ci_8xlarge'
+          | 'auth_mfa_phone_default'
+          | 'auth_mfa_web_authn_default'
+          | 'cd_default'
           | 'ci_12xlarge'
           | 'ci_16xlarge'
           | 'ci_24xlarge'
+          | 'ci_24xlarge_high_memory'
           | 'ci_24xlarge_optimized_cpu'
           | 'ci_24xlarge_optimized_memory'
-          | 'ci_24xlarge_high_memory'
+          | 'ci_2xlarge'
           | 'ci_48xlarge'
+          | 'ci_48xlarge_high_memory'
           | 'ci_48xlarge_optimized_cpu'
           | 'ci_48xlarge_optimized_memory'
-          | 'ci_48xlarge_high_memory'
-          | 'cd_default'
-          | 'pitr_7'
+          | 'ci_4xlarge'
+          | 'ci_8xlarge'
+          | 'ci_large'
+          | 'ci_medium'
+          | 'ci_micro'
+          | 'ci_small'
+          | 'ci_xlarge'
+          | 'etl_pipeline_default'
+          | 'ipv4_default'
+          | 'log_drain_default'
           | 'pitr_14'
           | 'pitr_28'
-          | 'ipv4_default'
-          | 'auth_mfa_phone_default'
-          | 'auth_mfa_web_authn_default'
-          | 'log_drain_default'
-          | 'etl_pipeline_default'
+          | 'pitr_7'
         /** @description Project ref */
         ref: string
       }
@@ -30025,9 +30228,9 @@ export interface operations {
         favorite?: string
         limit?: string
         name?: string
-        sort_by?: 'name' | 'inserted_at'
+        sort_by?: 'inserted_at' | 'name'
         sort_order?: 'asc' | 'desc'
-        type?: 'sql' | 'report' | 'log_sql' | 'notebook'
+        type?: 'log_sql' | 'notebook' | 'report' | 'sql'
         visibility?: string
       }
       header?: never
@@ -30185,7 +30388,7 @@ export interface operations {
     parameters: {
       query?: {
         name?: string
-        type?: 'sql' | 'report' | 'log_sql' | 'notebook'
+        type?: 'log_sql' | 'notebook' | 'report' | 'sql'
       }
       header?: never
       path: {
@@ -30240,9 +30443,9 @@ export interface operations {
         cursor?: string
         limit?: string
         name?: string
-        sort_by?: 'name' | 'inserted_at'
+        sort_by?: 'inserted_at' | 'name'
         sort_order?: 'asc' | 'desc'
-        type?: 'sql' | 'report' | 'log_sql' | 'notebook'
+        type?: 'log_sql' | 'notebook' | 'report' | 'sql'
         visibility?: string
       }
       header?: never
@@ -30399,7 +30602,7 @@ export interface operations {
         cursor?: string
         limit?: string
         name?: string
-        sort_by?: 'name' | 'inserted_at'
+        sort_by?: 'inserted_at' | 'name'
         sort_order?: 'asc' | 'desc'
       }
       header?: never
@@ -30560,26 +30763,26 @@ export interface operations {
     parameters: {
       query: {
         attribute:
-          | 'total_realtime_requests'
-          | 'total_realtime_egress'
-          | 'total_egress'
-          | 'total_cached_egress'
-          | 'total_requests'
-          | 'total_delete_requests'
-          | 'total_supavisor_egress_bytes'
-          | 'total_rest_egress'
-          | 'total_rest_requests'
           | 'total_auth_billing_period_mau'
           | 'total_auth_billing_period_sso_mau'
           | 'total_auth_egress'
           | 'total_auth_requests'
-          | 'total_storage_ingress'
+          | 'total_cached_egress'
+          | 'total_delete_requests'
+          | 'total_egress'
+          | 'total_func_cpu_time_ms'
+          | 'total_func_invocations'
+          | 'total_logdrain_egress'
+          | 'total_realtime_egress'
+          | 'total_realtime_requests'
+          | 'total_requests'
+          | 'total_rest_egress'
+          | 'total_rest_requests'
           | 'total_storage_egress'
           | 'total_storage_image_render_count'
+          | 'total_storage_ingress'
           | 'total_storage_requests'
-          | 'total_logdrain_egress'
-          | 'total_func_invocations'
-          | 'total_func_cpu_time_ms'
+          | 'total_supavisor_egress_bytes'
         endDate: string
         startDate: string
       }
@@ -31035,130 +31238,130 @@ export interface operations {
     parameters: {
       query: {
         attribute?:
+          | 'avg_cpu_usage'
+          | 'client_connections_authenticator'
+          | 'client_connections_other'
+          | 'client_connections_pgbouncer'
+          | 'client_connections_postgres'
+          | 'client_connections_supabase_admin'
+          | 'client_connections_supabase_auth_admin'
+          | 'client_connections_supabase_storage_admin'
           | 'cpu_usage'
-          | 'cpu_usage_busy_system'
-          | 'cpu_usage_busy_user'
+          | 'cpu_usage_busy_idle'
           | 'cpu_usage_busy_iowait'
           | 'cpu_usage_busy_irqs'
           | 'cpu_usage_busy_other'
-          | 'cpu_usage_busy_idle'
-          | 'max_cpu_usage'
-          | 'avg_cpu_usage'
-          | 'ram_usage'
-          | 'ram_usage_total'
-          | 'ram_usage_available'
-          | 'ram_usage_used'
-          | 'ram_usage_free'
-          | 'ram_usage_cache_and_buffers'
-          | 'ram_usage_swap'
-          | 'ram_commit_used'
-          | 'ram_commit_limit'
-          | 'swap_usage'
-          | 'client_connections_pgbouncer'
-          | 'network_receive_bytes'
-          | 'network_transmit_bytes'
-          | 'pgbouncer_pools_client_active_connections'
-          | 'supavisor_connections_active'
-          | 'client_connections_postgres'
-          | 'client_connections_authenticator'
-          | 'client_connections_supabase_auth_admin'
-          | 'client_connections_supabase_storage_admin'
-          | 'client_connections_supabase_admin'
-          | 'client_connections_other'
-          | 'realtime_connections_connected'
-          | 'realtime_channel_joins'
-          | 'realtime_channel_events'
-          | 'realtime_channel_presence_events'
-          | 'realtime_channel_db_events'
-          | 'realtime_authorization_rls_execution_time'
-          | 'realtime_read_authorization_rls_execution_time'
-          | 'realtime_write_authorization_rls_execution_time'
-          | 'realtime_payload_size'
-          | 'realtime_replication_connection_lag'
-          | 'realtime_sum_connections_connected'
+          | 'cpu_usage_busy_system'
+          | 'cpu_usage_busy_user'
+          | 'disk_bytes_read'
+          | 'disk_bytes_written'
+          | 'disk_fs_avail'
+          | 'disk_fs_size'
+          | 'disk_fs_used'
+          | 'disk_fs_used_system'
+          | 'disk_fs_used_wal'
           | 'disk_io_budget'
           | 'disk_io_consumption'
           | 'disk_io_usage'
           | 'disk_iops_read'
           | 'disk_iops_write'
-          | 'disk_bytes_read'
-          | 'disk_bytes_written'
-          | 'pg_database_size'
-          | 'orioledb_undo_size'
-          | 'disk_fs_size'
-          | 'disk_fs_avail'
-          | 'disk_fs_used'
-          | 'disk_fs_used_wal'
-          | 'disk_fs_used_system'
-          | 'physical_replication_lag_physical_replication_lag_seconds'
-          | 'pg_stat_database_num_backends'
+          | 'max_cpu_usage'
           | 'max_db_connections'
+          | 'network_receive_bytes'
+          | 'network_transmit_bytes'
+          | 'orioledb_undo_size'
+          | 'pg_database_size'
+          | 'pg_stat_database_num_backends'
+          | 'pgbouncer_pools_client_active_connections'
+          | 'physical_replication_lag_physical_replication_lag_seconds'
+          | 'ram_commit_limit'
+          | 'ram_commit_used'
+          | 'ram_usage'
+          | 'ram_usage_available'
+          | 'ram_usage_cache_and_buffers'
+          | 'ram_usage_free'
+          | 'ram_usage_swap'
+          | 'ram_usage_total'
+          | 'ram_usage_used'
+          | 'realtime_authorization_rls_execution_time'
+          | 'realtime_channel_db_events'
+          | 'realtime_channel_events'
+          | 'realtime_channel_joins'
+          | 'realtime_channel_presence_events'
+          | 'realtime_connections_connected'
+          | 'realtime_payload_size'
+          | 'realtime_read_authorization_rls_execution_time'
+          | 'realtime_replication_connection_lag'
+          | 'realtime_sum_connections_connected'
+          | 'realtime_write_authorization_rls_execution_time'
+          | 'supavisor_connections_active'
+          | 'swap_usage'
         /** @description Comma-separated list of enums or array of enums. */
         attributes?:
           | string
           | (
+              | 'avg_cpu_usage'
+              | 'client_connections_authenticator'
+              | 'client_connections_other'
+              | 'client_connections_pgbouncer'
+              | 'client_connections_postgres'
+              | 'client_connections_supabase_admin'
+              | 'client_connections_supabase_auth_admin'
+              | 'client_connections_supabase_storage_admin'
               | 'cpu_usage'
-              | 'cpu_usage_busy_system'
-              | 'cpu_usage_busy_user'
+              | 'cpu_usage_busy_idle'
               | 'cpu_usage_busy_iowait'
               | 'cpu_usage_busy_irqs'
               | 'cpu_usage_busy_other'
-              | 'cpu_usage_busy_idle'
-              | 'max_cpu_usage'
-              | 'avg_cpu_usage'
-              | 'ram_usage'
-              | 'ram_usage_total'
-              | 'ram_usage_available'
-              | 'ram_usage_used'
-              | 'ram_usage_free'
-              | 'ram_usage_cache_and_buffers'
-              | 'ram_usage_swap'
-              | 'ram_commit_used'
-              | 'ram_commit_limit'
-              | 'swap_usage'
-              | 'client_connections_pgbouncer'
-              | 'network_receive_bytes'
-              | 'network_transmit_bytes'
-              | 'pgbouncer_pools_client_active_connections'
-              | 'supavisor_connections_active'
-              | 'client_connections_postgres'
-              | 'client_connections_authenticator'
-              | 'client_connections_supabase_auth_admin'
-              | 'client_connections_supabase_storage_admin'
-              | 'client_connections_supabase_admin'
-              | 'client_connections_other'
-              | 'realtime_connections_connected'
-              | 'realtime_channel_joins'
-              | 'realtime_channel_events'
-              | 'realtime_channel_presence_events'
-              | 'realtime_channel_db_events'
-              | 'realtime_authorization_rls_execution_time'
-              | 'realtime_read_authorization_rls_execution_time'
-              | 'realtime_write_authorization_rls_execution_time'
-              | 'realtime_payload_size'
-              | 'realtime_replication_connection_lag'
-              | 'realtime_sum_connections_connected'
+              | 'cpu_usage_busy_system'
+              | 'cpu_usage_busy_user'
+              | 'disk_bytes_read'
+              | 'disk_bytes_written'
+              | 'disk_fs_avail'
+              | 'disk_fs_size'
+              | 'disk_fs_used'
+              | 'disk_fs_used_system'
+              | 'disk_fs_used_wal'
               | 'disk_io_budget'
               | 'disk_io_consumption'
               | 'disk_io_usage'
               | 'disk_iops_read'
               | 'disk_iops_write'
-              | 'disk_bytes_read'
-              | 'disk_bytes_written'
-              | 'pg_database_size'
-              | 'orioledb_undo_size'
-              | 'disk_fs_size'
-              | 'disk_fs_avail'
-              | 'disk_fs_used'
-              | 'disk_fs_used_wal'
-              | 'disk_fs_used_system'
-              | 'physical_replication_lag_physical_replication_lag_seconds'
-              | 'pg_stat_database_num_backends'
+              | 'max_cpu_usage'
               | 'max_db_connections'
+              | 'network_receive_bytes'
+              | 'network_transmit_bytes'
+              | 'orioledb_undo_size'
+              | 'pg_database_size'
+              | 'pg_stat_database_num_backends'
+              | 'pgbouncer_pools_client_active_connections'
+              | 'physical_replication_lag_physical_replication_lag_seconds'
+              | 'ram_commit_limit'
+              | 'ram_commit_used'
+              | 'ram_usage'
+              | 'ram_usage_available'
+              | 'ram_usage_cache_and_buffers'
+              | 'ram_usage_free'
+              | 'ram_usage_swap'
+              | 'ram_usage_total'
+              | 'ram_usage_used'
+              | 'realtime_authorization_rls_execution_time'
+              | 'realtime_channel_db_events'
+              | 'realtime_channel_events'
+              | 'realtime_channel_joins'
+              | 'realtime_channel_presence_events'
+              | 'realtime_connections_connected'
+              | 'realtime_payload_size'
+              | 'realtime_read_authorization_rls_execution_time'
+              | 'realtime_replication_connection_lag'
+              | 'realtime_sum_connections_connected'
+              | 'realtime_write_authorization_rls_execution_time'
+              | 'supavisor_connections_active'
+              | 'swap_usage'
             )[]
         databaseIdentifier?: string
         endDate: string
-        interval?: '1m' | '5m' | '10m' | '30m' | '1h' | '1d'
+        interval?: '10m' | '1d' | '1h' | '1m' | '30m' | '5m'
         startDate: string
       }
       header?: never
@@ -31824,6 +32027,58 @@ export interface operations {
       }
     }
   }
+  'v0-promote-a-read-replica': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PromoteReadReplicaBody']
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Failed to promote read replica */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
   ResizeController_resizeDatabase: {
     parameters: {
       query?: never
@@ -32471,25 +32726,25 @@ export interface operations {
       query: {
         cloud_provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS'
         desired_instance_size?:
-          | 'nano'
-          | 'micro'
-          | 'small'
-          | 'medium'
-          | 'large'
-          | 'xlarge'
-          | '2xlarge'
-          | '4xlarge'
-          | '8xlarge'
           | '12xlarge'
           | '16xlarge'
           | '24xlarge'
-          | '24xlarge_optimized_memory'
-          | '24xlarge_optimized_cpu'
           | '24xlarge_high_memory'
+          | '24xlarge_optimized_cpu'
+          | '24xlarge_optimized_memory'
+          | '2xlarge'
           | '48xlarge'
-          | '48xlarge_optimized_memory'
-          | '48xlarge_optimized_cpu'
           | '48xlarge_high_memory'
+          | '48xlarge_optimized_cpu'
+          | '48xlarge_optimized_memory'
+          | '4xlarge'
+          | '8xlarge'
+          | 'large'
+          | 'medium'
+          | 'micro'
+          | 'nano'
+          | 'small'
+          | 'xlarge'
         high_availability?: string
         organization_slug: string
       }
@@ -35106,7 +35361,7 @@ export interface operations {
         /** @description Search buckets by name */
         search?: string
         /** @description Sort column for buckets */
-        sortColumn?: 'name' | 'created_at' | 'updated_at'
+        sortColumn?: 'created_at' | 'name' | 'updated_at'
         /** @description Sort order for buckets */
         sortOrder?: 'asc' | 'desc'
       }
@@ -35693,7 +35948,7 @@ export interface operations {
         limit?: number
         offset?: number
         search?: string
-        sortColumn?: 'id' | 'name' | 'updated_at' | 'created_at'
+        sortColumn?: 'created_at' | 'id' | 'name' | 'updated_at'
         sortOrder?: 'asc' | 'desc'
       }
       header?: never
@@ -37948,7 +38203,7 @@ export interface operations {
     parameters: {
       query?: {
         /** @description Permanently delete the managed DuckLake catalog schema and dedicated Storage bucket. Legacy shared buckets and their objects are retained. Defaults to false. */
-        delete_data?: 'true' | 'false'
+        delete_data?: 'false' | 'true'
       }
       header?: never
       path: {
@@ -38147,125 +38402,125 @@ export interface operations {
     parameters: {
       query: {
         attribute?:
-          | 'query_rate'
-          | 'query_error_rate'
-          | 'query_timeout_rate'
+          | 'activation_duration_mean'
+          | 'activation_duration_p95'
+          | 'activation_rate'
+          | 'admission_rejection_rate'
+          | 'assignment_wait_mean'
+          | 'assignment_wait_p95'
+          | 'catalog_active_data_files'
+          | 'catalog_deletion_backlog_bytes'
+          | 'catalog_deletion_backlog_files'
+          | 'catalog_oldest_deletion_age'
+          | 'catalog_oldest_snapshot_age'
+          | 'catalog_snapshots'
+          | 'duckdb_duration_mean'
+          | 'ingestion_bytes_processed_rate'
+          | 'ingestion_bytes_received_rate'
+          | 'ingestion_events_processed_rate'
+          | 'ingestion_events_received_rate'
+          | 'inline_flush_duration_mean'
+          | 'inline_flush_rows_mean'
+          | 'inline_flush_rows_rate'
+          | 'maintenance_cleaned_up_files_rate'
+          | 'maintenance_expired_snapshots_rate'
+          | 'maintenance_merge_adjacent_files_created_rate'
+          | 'maintenance_pause_active'
+          | 'maintenance_pause_duration_mean'
+          | 'maintenance_request_rate'
+          | 'maintenance_results_available'
+          | 'maintenance_rewrite_data_files_created_rate'
+          | 'maintenance_run_rate'
           | 'query_canceled_rate'
           | 'query_duration_mean'
           | 'query_duration_p50'
           | 'query_duration_p95'
           | 'query_duration_p99'
-          | 'duckdb_duration_mean'
-          | 'assignment_wait_mean'
-          | 'assignment_wait_p95'
+          | 'query_error_rate'
           | 'query_in_flight'
-          | 'admission_rejection_rate'
-          | 'worker_admission_limit'
-          | 'worker_admission_active'
-          | 'worker_admission_pending'
-          | 'worker_admission_occupied'
-          | 'activation_rate'
-          | 'activation_duration_mean'
-          | 'activation_duration_p95'
-          | 'rpc_rate'
+          | 'query_rate'
+          | 'query_timeout_rate'
+          | 'replication_receive_wal_lag_bytes'
+          | 'replication_wal_lag_bytes'
           | 'rpc_duration_mean'
           | 'rpc_duration_p95'
-          | 'ingestion_events_received_rate'
-          | 'ingestion_events_processed_rate'
-          | 'ingestion_bytes_received_rate'
-          | 'ingestion_bytes_processed_rate'
-          | 'replication_wal_lag_bytes'
-          | 'replication_receive_wal_lag_bytes'
-          | 'maintenance_request_rate'
-          | 'maintenance_pause_active'
-          | 'maintenance_pause_duration_mean'
-          | 'maintenance_run_rate'
-          | 'maintenance_results_available'
-          | 'maintenance_merge_adjacent_files_created_rate'
-          | 'maintenance_rewrite_data_files_created_rate'
-          | 'maintenance_expired_snapshots_rate'
-          | 'maintenance_cleaned_up_files_rate'
-          | 'inline_flush_rows_rate'
-          | 'inline_flush_rows_mean'
-          | 'inline_flush_duration_mean'
-          | 'table_active_data_files_mean'
+          | 'rpc_rate'
           | 'table_active_data_bytes_mean'
           | 'table_active_data_file_avg_size_bytes_mean'
-          | 'table_small_file_ratio_mean'
-          | 'table_active_delete_files_mean'
+          | 'table_active_data_files_mean'
           | 'table_active_delete_bytes_mean'
+          | 'table_active_delete_files_mean'
           | 'table_deleted_row_ratio_mean'
           | 'table_inlined_data_bytes'
-          | 'catalog_active_data_files'
-          | 'catalog_snapshots'
-          | 'catalog_oldest_snapshot_age'
-          | 'catalog_deletion_backlog_files'
-          | 'catalog_deletion_backlog_bytes'
-          | 'catalog_oldest_deletion_age'
+          | 'table_small_file_ratio_mean'
+          | 'worker_admission_active'
+          | 'worker_admission_limit'
+          | 'worker_admission_occupied'
+          | 'worker_admission_pending'
         /** @description Up to 8 distinct measurements, as a comma-separated list or array. */
         attributes?:
           | string
           | (
-              | 'query_rate'
-              | 'query_error_rate'
-              | 'query_timeout_rate'
+              | 'activation_duration_mean'
+              | 'activation_duration_p95'
+              | 'activation_rate'
+              | 'admission_rejection_rate'
+              | 'assignment_wait_mean'
+              | 'assignment_wait_p95'
+              | 'catalog_active_data_files'
+              | 'catalog_deletion_backlog_bytes'
+              | 'catalog_deletion_backlog_files'
+              | 'catalog_oldest_deletion_age'
+              | 'catalog_oldest_snapshot_age'
+              | 'catalog_snapshots'
+              | 'duckdb_duration_mean'
+              | 'ingestion_bytes_processed_rate'
+              | 'ingestion_bytes_received_rate'
+              | 'ingestion_events_processed_rate'
+              | 'ingestion_events_received_rate'
+              | 'inline_flush_duration_mean'
+              | 'inline_flush_rows_mean'
+              | 'inline_flush_rows_rate'
+              | 'maintenance_cleaned_up_files_rate'
+              | 'maintenance_expired_snapshots_rate'
+              | 'maintenance_merge_adjacent_files_created_rate'
+              | 'maintenance_pause_active'
+              | 'maintenance_pause_duration_mean'
+              | 'maintenance_request_rate'
+              | 'maintenance_results_available'
+              | 'maintenance_rewrite_data_files_created_rate'
+              | 'maintenance_run_rate'
               | 'query_canceled_rate'
               | 'query_duration_mean'
               | 'query_duration_p50'
               | 'query_duration_p95'
               | 'query_duration_p99'
-              | 'duckdb_duration_mean'
-              | 'assignment_wait_mean'
-              | 'assignment_wait_p95'
+              | 'query_error_rate'
               | 'query_in_flight'
-              | 'admission_rejection_rate'
-              | 'worker_admission_limit'
-              | 'worker_admission_active'
-              | 'worker_admission_pending'
-              | 'worker_admission_occupied'
-              | 'activation_rate'
-              | 'activation_duration_mean'
-              | 'activation_duration_p95'
-              | 'rpc_rate'
+              | 'query_rate'
+              | 'query_timeout_rate'
+              | 'replication_receive_wal_lag_bytes'
+              | 'replication_wal_lag_bytes'
               | 'rpc_duration_mean'
               | 'rpc_duration_p95'
-              | 'ingestion_events_received_rate'
-              | 'ingestion_events_processed_rate'
-              | 'ingestion_bytes_received_rate'
-              | 'ingestion_bytes_processed_rate'
-              | 'replication_wal_lag_bytes'
-              | 'replication_receive_wal_lag_bytes'
-              | 'maintenance_request_rate'
-              | 'maintenance_pause_active'
-              | 'maintenance_pause_duration_mean'
-              | 'maintenance_run_rate'
-              | 'maintenance_results_available'
-              | 'maintenance_merge_adjacent_files_created_rate'
-              | 'maintenance_rewrite_data_files_created_rate'
-              | 'maintenance_expired_snapshots_rate'
-              | 'maintenance_cleaned_up_files_rate'
-              | 'inline_flush_rows_rate'
-              | 'inline_flush_rows_mean'
-              | 'inline_flush_duration_mean'
-              | 'table_active_data_files_mean'
+              | 'rpc_rate'
               | 'table_active_data_bytes_mean'
               | 'table_active_data_file_avg_size_bytes_mean'
-              | 'table_small_file_ratio_mean'
-              | 'table_active_delete_files_mean'
+              | 'table_active_data_files_mean'
               | 'table_active_delete_bytes_mean'
+              | 'table_active_delete_files_mean'
               | 'table_deleted_row_ratio_mean'
               | 'table_inlined_data_bytes'
-              | 'catalog_active_data_files'
-              | 'catalog_snapshots'
-              | 'catalog_oldest_snapshot_age'
-              | 'catalog_deletion_backlog_files'
-              | 'catalog_deletion_backlog_bytes'
-              | 'catalog_oldest_deletion_age'
+              | 'table_small_file_ratio_mean'
+              | 'worker_admission_active'
+              | 'worker_admission_limit'
+              | 'worker_admission_occupied'
+              | 'worker_admission_pending'
             )[]
         /** @description No later than now; clock skew up to 60 seconds is clamped to server time. */
         endDate: string
         /** @description Defaults to 1m; effective step increases to stay within 1441 points per series. */
-        interval?: '1m' | '5m' | '10m' | '30m' | '1h' | '1d'
+        interval?: '10m' | '1d' | '1h' | '1m' | '30m' | '5m'
         /** @description Within the last 30 days; overruns up to 60 seconds are clamped for request delay. */
         startDate: string
       }

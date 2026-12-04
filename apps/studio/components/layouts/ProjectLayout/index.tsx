@@ -468,6 +468,7 @@ const ContentWrapper = ({ children }: ContentWrapperProps) => {
 
   const isRestarting = selectedProject?.status === PROJECT_STATUS.RESTARTING
   const isResizing = selectedProject?.status === PROJECT_STATUS.RESIZING
+  const isPromoting = selectedProject?.status === PROJECT_STATUS.PROMOTING
   const isProjectUpgrading = selectedProject?.status === PROJECT_STATUS.UPGRADING
   const isProjectRestoring = selectedProject?.status === PROJECT_STATUS.RESTORING
   const isProjectRestoreFailed = selectedProject?.status === PROJECT_STATUS.RESTORE_FAILED
@@ -505,6 +506,15 @@ const ContentWrapper = ({ children }: ContentWrapperProps) => {
 
   if (isResizing && !isBackupsPage) {
     return <ResizingState />
+  }
+
+  if (isPromoting && !isBackupsPage) {
+    return (
+      <ResizingState
+        title="Promoting read replica"
+        description="Your read replica is becoming your primary database. Writes pause briefly during the switch, and the previous primary database is removed once promotion completes. This can take a few minutes."
+      />
+    )
   }
 
   if (isProjectUpgrading && !isBackupsPage) {

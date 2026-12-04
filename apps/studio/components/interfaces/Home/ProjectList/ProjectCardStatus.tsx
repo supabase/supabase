@@ -56,6 +56,8 @@ export const ProjectCardStatus = ({
         return renderMode === 'badge' ? 'Restarting' : 'Project is restarting'
       case 'isResizing':
         return renderMode === 'badge' ? 'Resizing' : 'Project is resizing'
+      case 'isPromoting':
+        return renderMode === 'badge' ? 'Promoting' : 'Project is promoting a read replica'
       case 'isComingUp':
         return renderMode === 'badge' ? 'Starting' : 'Project is coming up'
       case 'isRestoring':
@@ -86,6 +88,7 @@ export const ProjectCardStatus = ({
         return 'The pause process will complete in a few minutes'
       case 'isRestarting':
       case 'isResizing':
+      case 'isPromoting':
       case 'isComingUp':
       case 'isRestoring':
       case 'isUpgrading':
@@ -175,7 +178,7 @@ export const ProjectCardStatus = ({
       >
         {['isPaused', 'isPausing'].includes(projectStatus ?? '') ? (
           <PauseCircleIcon strokeWidth={1.5} size={14} />
-        ) : ['isRestoring', 'isComingUp', 'isRestarting', 'isResizing'].includes(
+        ) : ['isRestoring', 'isComingUp', 'isRestarting', 'isResizing', 'isPromoting'].includes(
             projectStatus ?? ''
           ) ? (
           <RefreshCcwIcon strokeWidth={1.5} size={14} />
