@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { http, HttpResponse } from 'msw'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { toast } from 'sonner'
+import { Upload } from 'tus-js-client'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createStorageExplorerState } from './storage-explorer'
 import {
@@ -58,6 +60,42 @@ function createState(bucket: Bucket, clientEndpoint = '') {
     clientEndpoint,
   })
 }
+
+describe('uploadFiles', () => {
+  it('reports only the failed file when the remaining upload is cancelled', async ({
+    onTestFinished,
+  }) => {
+    onTestFinished(() => vi.restoreAllMocks())
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/list',
+      response: BUCKET_A_LISTING,
+    })
+    const state = createState(makeBucket('bucket-a'))
+    state.columns = [
+      { id: null, name: 'bucket-a', path: '', status: STORAGE_ROW_STATUS.READY, items: [] },
+    ]
+    const toastId = 'upload-progress'
+    vi.spyOn(state, 'onUploadProgress').mockReturnValue(toastId)
+    const errorToast = vi.spyOn(toast, 'error')
+    vi.spyOn(Upload.prototype, 'findPreviousUploads').mockResolvedValue([])
+    vi.spyOn(Upload.prototype, 'abort').mockResolvedValue(undefined)
+    vi.spyOn(Upload.prototype, 'start')
+      .mockImplementationOnce(function (this: Upload) {
+        this.options.onError?.(new Error('Upload failed'))
+      })
+      .mockImplementationOnce(() => state.abortUploads(toastId))
+
+    const files = [new File(['a'], 'a.txt'), new File(['b'], 'b.txt')] as unknown as FileList
+    await state.uploadFiles({ files, columnIndex: 0 })
+
+    expect(state.columns[0]?.items.map((item) => item.name)).toEqual(['only-in-bucket-a.png'])
+    expect(errorToast).toHaveBeenCalledWith(
+      'Failed to upload 1 file!',
+      expect.objectContaining({ id: toastId })
+    )
+  })
+})
 
 describe('fetchFoldersByPath', () => {
   beforeEach(() => {
