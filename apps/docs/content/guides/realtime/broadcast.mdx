@@ -1472,7 +1472,7 @@ Replay returns only messages that Realtime still stores and whose `ttl` hasn't p
 
 Use Replay to:
 
-- Catch up after a disconnect. A phone goes offline, a browser tab sleeps, or a network drops. When the client joins again, it replays what it missed. The JavaScript client sends the same `since` when it rejoins, so it also gets messages it already has. Skip them by `meta.id`. If more than `limit` messages were sent, the client gets only the most recent ones.
+- Catch up after a disconnect. A phone goes offline, a browser tab sleeps, or a network drops. When the client joins again, it replays what it missed. The JavaScript client sends the same `since` when it rejoins, so it also gets messages it already has. To skip them, put your own ID in each message payload and skip IDs the client already has. Replay sends at most `limit` messages, the most recent ones. If the client missed more than that, it doesn't get the older ones.
 - Give late joiners context. A user who joins a chat room, a live event feed, or a dashboard gets the most recent messages.
 - Show what is new right now. Store news items, scores, or status updates with a short `ttl`. Replay stops returning each one after its `ttl` passes.
 - Replay a session. Store each step of a chat, a game, or an AI agent run. A new viewer replays the most recent steps, in the order each sender sent them. A step that Realtime fails to store leaves a gap, so send with `ack: true` to find out.
