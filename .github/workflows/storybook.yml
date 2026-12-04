@@ -75,5 +75,5 @@ jobs:
           pnpm run test --passWithNoTests \
             ${{ (steps.filter.outputs.ui == 'true' && 'packages/ui/') || '' }} \
             ${{ (steps.filter.outputs.ui-patterns == 'true' && 'packages/ui-patterns/') || '' }} \
-            ${{ (steps.filter.outputs.studio == 'true' && 'apps/studio/') || '' }}
+            ${{ (steps.filter.outputs.studio == 'true' && 'apps/studio/') || '' }};
         working-directory: ./apps/storybook
