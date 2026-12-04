@@ -1,6 +1,7 @@
 name: Docs PR Tracker
 
-# Scheduled jobs that keep docs PRs moving. Runs on weekday mornings.
+# Scheduled jobs that keep docs PRs moving. Runs Monday through Friday at 11:00 UTC
+# (6 AM Eastern in winter, 7 AM during daylight saving time).
 on:
   schedule:
     - cron: '0 11 * * 1-5'
