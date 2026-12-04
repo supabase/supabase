@@ -902,6 +902,10 @@
     "./types/assets.d": {
       "import": "./src/types/assets.d.ts",
       "types": "./src/types/assets.d.ts"
+    },
+    "./text-array-field": {
+      "import": "./src/text-array-field/text-array-field.tsx",
+      "types": "./src/text-array-field/text-array-field.tsx"
     }
   },
   "dependencies": {
