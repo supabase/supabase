@@ -87,16 +87,25 @@ where defaclnamespace = 'public'::regnamespace
 
 ## Fix
 
-To remove the default grants on new tables in `public`, run the following SQL. The API roles can't access a new table until you grant them access.
+To remove the default grants on new tables in `public`:
 
-```sql
-alter default privileges for role postgres in schema public
-  revoke all on tables from anon, authenticated, service_role;
-```
+1. Open the SQL Editor in your project.
+2. Run the following SQL. The API roles can't access a new table until you grant them access.
+
+   ```sql
+   alter default privileges for role postgres in schema public
+     revoke all on tables from anon, authenticated, service_role;
+   ```
 
 ## Verify
 
 To check the new default, run the list query again. No row for `postgres` lists the API roles on tables.
+
+## Related resources
+
+To read more about these defaults, see this page:
+
+- [Securing your API](/docs/guides/api/securing-your-api#revoke-default-privileges): the Data API setting that changes the `postgres` defaults.
 ````
 
 ## Checklist
