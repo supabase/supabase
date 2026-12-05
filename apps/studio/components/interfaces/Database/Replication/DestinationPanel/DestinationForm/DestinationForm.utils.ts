@@ -260,7 +260,7 @@ const parseBigQueryPartitionBy = (
 const parseBigQueryTableOption = (option: BigQueryTableOptionResponse): BigQueryTableOption => ({
   tableId: option.table_id,
   partitionBy: option.partition_by ? parseBigQueryPartitionBy(option.partition_by) : undefined,
-  clusterBy: option.cluster_by ?? [],
+  clusterBy: [...(option.cluster_by ?? [])],
 })
 
 const buildBigQueryConfig = (
@@ -381,12 +381,12 @@ export const buildDestinationConfig = ({
 const getValidationFailureKey = (failure: ValidationFailure) =>
   JSON.stringify([failure.failure_type, failure.name, failure.reason])
 
-const getSortedValidationFailureKeys = (failures: ValidationFailure[]) =>
+const getSortedValidationFailureKeys = (failures: readonly ValidationFailure[]) =>
   failures.map(getValidationFailureKey).sort((a, b) => a.localeCompare(b))
 
 export const areValidationFailuresEqual = (
-  previousFailures: ValidationFailure[],
-  nextFailures: ValidationFailure[]
+  previousFailures: readonly ValidationFailure[],
+  nextFailures: readonly ValidationFailure[]
 ) => {
   const previousKeys = getSortedValidationFailureKeys(previousFailures)
   const nextKeys = getSortedValidationFailureKeys(nextFailures)

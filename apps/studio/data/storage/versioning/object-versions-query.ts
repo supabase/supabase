@@ -46,7 +46,7 @@ export type ObjectVersionsError = StudioError
 const MAX_VERSIONS = 1000
 
 /** Current first, then newest archived version. The oldest upload has no explicit flag. */
-export const toObjectVersions = (objects: StorageObject[]): ObjectVersion[] => {
+export const toObjectVersions = (objects: readonly StorageObject[]): ObjectVersion[] => {
   const versions = objects
     .filter((object) => !!object.version)
     .map((object) => ({

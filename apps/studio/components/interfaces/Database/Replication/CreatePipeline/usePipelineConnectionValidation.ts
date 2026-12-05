@@ -25,7 +25,7 @@ export const usePipelineConnectionValidation = ({
   const [result, setResult] = useState<{
     snapshot: string
     type: typeof type
-    failures: ValidationFailure[]
+    failures: readonly ValidationFailure[]
     verified: boolean
   }>()
   const [isValidating, setIsValidating] = useState(false)

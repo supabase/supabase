@@ -14,12 +14,12 @@ interface RestartCostEstimateProps {
   projectRef?: string
   sourceId?: number
   publicationName?: string
-  tables: Pick<ReplicationTableIdentity, 'schema' | 'name'>[]
+  tables: readonly Pick<ReplicationTableIdentity, 'schema' | 'name'>[]
 }
 
 export const calculateRestartCostEstimate = (
-  estimates: TableCopyEstimate[],
-  tables: Pick<ReplicationTableIdentity, 'schema' | 'name'>[]
+  estimates: readonly TableCopyEstimate[],
+  tables: readonly Pick<ReplicationTableIdentity, 'schema' | 'name'>[]
 ) => summarizeTableCopyEstimate(estimates, tables)
 
 export const RestartCostEstimate = ({

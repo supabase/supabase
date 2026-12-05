@@ -18,7 +18,7 @@ export function getApiEndpoint({
   selectedDatabaseId: string | undefined
   projectRef: string | undefined
   resolvedEndpoint: string | undefined
-  loadBalancers: Array<LoadBalancer> | undefined
+  loadBalancers: ReadonlyArray<LoadBalancer> | undefined
   selectedDatabase: Database | undefined
 }): string {
   const loadBalancerSelected = selectedDatabaseId === 'load-balancer'

@@ -1,9 +1,16 @@
-import { debounce, memoize } from 'lodash'
+import { debounce, isEqual, memoize } from 'lodash'
 
-import { statusOnSaveError, statusOnSaveStart, statusOnSaveSuccess } from './sql-editor-lifecycle'
+import {
+  statusOnEdit,
+  statusOnPersisted,
+  statusOnSaveError,
+  statusOnSaveStart,
+  statusOnSaveSuccess,
+} from './sql-editor-lifecycle'
 import { buildUpsertPayload, isLoadedSnippet } from './sql-editor-rules'
 import type { StateSnippet, StateSnippetFolder } from './types'
 import type { UpsertContentPayload } from '@/data/content/content-upsert-mutation'
+import type { SnippetStatus } from '@/data/content/snippet-status'
 import type { SnippetFolder } from '@/data/content/sql-folders-query'
 import { getErrorMessage } from '@/lib/get-error-message'
 import type { Notifier } from '@/lib/notifier'
@@ -83,6 +90,11 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
 
   type PersistResult = { status: 'skipped' | 'success' } | { status: 'error'; error: unknown }
 
+  // The most recent save started for each snippet. Only it may settle the snippet's status, so an
+  // older request that finishes late can't overwrite a newer request's outcome. An older request
+  // that succeeds still records that the snippet is persisted.
+  const latestSaves = new Map<string, symbol>()
+
   /**
    * Upsert a snippet's full current state and reflect the outcome in its
    * `status`. Shared by the debounced content save and the immediate favorite
@@ -95,14 +107,36 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     if (snippet === undefined || !isLoadedSnippet(snippet)) return { status: 'skipped' }
 
     const payload = buildPayload(snippet, id)
+    const save = Symbol(id)
+    latestSaves.set(id, save)
+    const isLatest = () => latestSaves.get(id) === save
+
+    // Edits such as renames and favorites replace the snippet object while the request is in
+    // flight, so the outcome is written to whichever snippet the store holds when it settles.
+    const settle = (nextStatus: (live: StateSnippet['snippet']) => SnippetStatus) => {
+      const live = state.snippets[id]?.snippet
+      if (live) live.status = nextStatus(live)
+    }
+
+    snippet.status = statusOnSaveStart(snippet.status)
     try {
-      snippet.status = statusOnSaveStart(snippet.status)
       await upsertContent({ projectRef, payload })
-      snippet.status = statusOnSaveSuccess()
+      if (isLatest()) {
+        // Content edited during the request is still unsaved; other fields save on their own.
+        settle((live) =>
+          isEqual({ ...live.content, content_id: id }, payload.content)
+            ? statusOnSaveSuccess()
+            : statusOnEdit(statusOnSaveSuccess())
+        )
+      } else {
+        settle((live) => statusOnPersisted(live.status))
+      }
       return { status: 'success' }
     } catch (error) {
-      snippet.status = statusOnSaveError(snippet.status)
+      if (isLatest()) settle((live) => statusOnSaveError(live.status))
       return { status: 'error', error }
+    } finally {
+      if (isLatest()) latestSaves.delete(id)
     }
   }
 
@@ -148,8 +182,10 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
       notify.error(
         `Failed to update favorite: ${getErrorMessage(result.error) ?? GENERIC_ERROR_MESSAGE}`
       )
-      const snippet = state.snippets[id]?.snippet
-      if (snippet) snippet.favorite = previousFavorite
+      const storeSnippet = state.snippets[id]
+      if (storeSnippet) {
+        storeSnippet.snippet = { ...storeSnippet.snippet, favorite: previousFavorite }
+      }
     }
   }
 
@@ -178,7 +214,7 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
       notify.error(`Failed to save folder: ${getErrorMessage(error) ?? GENERIC_ERROR_MESSAGE}`)
       // Roll back the optimistic rename to this folder's own previous name.
       if (storeFolder.previousName !== undefined) {
-        storeFolder.folder.name = storeFolder.previousName
+        storeFolder.folder = { ...storeFolder.folder, name: storeFolder.previousName }
       }
     } finally {
       storeFolder.status = 'idle'

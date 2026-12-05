@@ -10,7 +10,7 @@ export type { Installation, PrivateApp } from './PrivateApps.types'
 
 interface PrivateAppsContextValue {
   slug: string | undefined
-  apps: PrivateApp[]
+  apps: readonly PrivateApp[]
   isLoading: boolean
   isLoadingInstallations: boolean
   installations: Installation[]

@@ -212,7 +212,7 @@ export const PlanUpdateSidePanel = () => {
     taxId: debouncedTaxId ?? undefined,
   })
 
-  const availablePlans: OrgPlan[] = plans?.plans ?? []
+  const availablePlans: readonly OrgPlan[] = plans?.plans ?? []
 
   useTrackPanelOpened(visible, selectedOrganization?.plan.name)
 

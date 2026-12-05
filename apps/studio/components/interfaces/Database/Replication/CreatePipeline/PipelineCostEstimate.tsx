@@ -34,7 +34,7 @@ export const PipelineCostEstimate = ({
 }: {
   estimate?: ReplicationCostEstimateData
   isLoading?: boolean
-  publicationTables: ReplicationTableIdentity[]
+  publicationTables: readonly ReplicationTableIdentity[]
   tableSyncCopy?: TableSyncCopyConfig
 }) => {
   const copyTargets = useMemo(

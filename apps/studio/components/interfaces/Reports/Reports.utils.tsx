@@ -124,7 +124,7 @@ export const formatTimestamp = (
 /**
  * Extracts distinct status codes from log data rows
  */
-export function extractStatusCodesFromData(data: any[]): string[] {
+export function extractStatusCodesFromData(data: readonly any[]): string[] {
   const statusCodes = new Set<string>()
 
   data.forEach((item: any) => {
@@ -151,7 +151,7 @@ export function generateStatusCodeAttributes(statusCodes: string[]) {
  * Pivots rows of { timestamp, status_code, count } into { timestamp, [status_code]: count }
  * and normalizes timestamps to ISO strings (UTC), filling missing codes with 0 per timestamp
  */
-export function transformStatusCodeData(data: any[], statusCodes: string[]) {
+export function transformStatusCodeData(data: readonly any[], statusCodes: string[]) {
   const pivotedData = data.reduce((acc: Record<string, any>, d: any) => {
     const timestamp = isUnixMicro(d.timestamp)
       ? unixMicroToIsoTimestamp(d.timestamp)

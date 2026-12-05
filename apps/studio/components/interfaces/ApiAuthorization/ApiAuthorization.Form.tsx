@@ -98,7 +98,7 @@ export function ApiAuthorizationMainView({
 }: ApiAuthorizationMainViewProps): ReactNode {
   const isExpired = dayjs().isAfter(dayjs(requester.expires_at))
   const showReadyContent = !isExpired && organizations._tag === 'success'
-  const redirectUrl = requester.redirect_uri ?? requester.website
+  const redirectUrl = requester.redirect_uri
   const externalRedirectUrl = isExternalRedirectUrl(redirectUrl) ? redirectUrl : undefined
 
   return (

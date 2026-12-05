@@ -63,7 +63,7 @@ const BillingEmail = () => {
     resolver: zodResolver(formSchema),
     defaultValues: {
       billingEmail: customerProfile?.email ?? '',
-      additionalBillingEmails: customerProfile?.additional_emails ?? [],
+      additionalBillingEmails: [...(customerProfile?.additional_emails ?? [])],
     },
   })
   const additionalBillingEmails = useWatch({
@@ -101,7 +101,7 @@ const BillingEmail = () => {
     if (customerProfile && !isDirty) {
       form.reset({
         billingEmail: customerProfile.email ?? '',
-        additionalBillingEmails: customerProfile.additional_emails ?? [],
+        additionalBillingEmails: [...(customerProfile.additional_emails ?? [])],
       })
     }
   }, [form, customerProfile, isDirty])

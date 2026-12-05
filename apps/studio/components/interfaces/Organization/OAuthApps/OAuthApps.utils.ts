@@ -131,7 +131,7 @@ export function getRequesterLogo({
   redirectUri,
   useDarkVariant,
 }: {
-  icon: string | null
+  icon?: string
   name?: string | null
   redirectUri: string | null | undefined
   useDarkVariant: boolean
