@@ -44,7 +44,7 @@ await supabase.storage.from('avatars').copy('public/avatar1.png', 'YOUR_USER_ID/
 
 You can move objects between buckets or within the same bucket. Currently only objects up to 5GB can be moved using the API.
 
-When moving an object, the owner of the new object will be the user who initiated the move operation. Once the object is moved, the original object will no longer exist.
+When a user moves an object, that user becomes its owner. A move with an API key (publishable, secret, legacy `anon`, or legacy `service_role`) or in the Supabase Dashboard keeps the existing owner only when both buckets have [object versioning](/docs/guides/storage/buckets/object-versioning) set to `DISABLED`. If either bucket is `ENABLED` or `SUSPENDED`, the new object has no owner (`owner_id` is null). Once the object is moved, the original object no longer exists.
 
 ### Moving objects within the same bucket
 
