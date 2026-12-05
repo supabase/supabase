@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
+import { toast } from 'sonner'
 
 import {
   ALL_PRIVILEGE_TYPES,
@@ -23,6 +24,7 @@ import {
   TablePrivilegesRevoke,
 } from '@/data/privileges/table-privileges-revoke-mutation'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { getErrorMessage } from '@/lib/get-error-message'
 
 export interface PrivilegeOperation {
   object: 'table' | 'column'
@@ -318,38 +320,46 @@ export function useApplyPrivilegeOperations({
           privilege_type: op.privilege_type as ColumnPrivilegesRevoke['privilege_type'],
         }))
 
-      // annoyingly these can't be run all at once
-      // as postgres can't process them in parallel
+      let hasFailed = false
+      try {
+        // annoyingly these can't be run all at once
+        // as postgres can't process them in parallel
 
-      if (revokeTableOperations.length > 0) {
-        await revokeTablePrivileges({
-          projectRef: project.ref,
-          connectionString: project.connectionString,
-          revokes: revokeTableOperations,
-        })
-      }
-      if (grantTableOperations.length > 0) {
-        await grantTablePrivileges({
-          projectRef: project.ref,
-          connectionString: project.connectionString,
-          grants: grantTableOperations,
-        })
-      }
-      if (revokeColumnOperations.length > 0) {
-        await revokeColumnPrivileges({
-          projectRef: project.ref,
-          connectionString: project.connectionString,
-          revokes: revokeColumnOperations,
-        })
-      }
-      if (grantColumnOperations.length > 0) {
-        await grantColumnPrivileges({
-          projectRef: project.ref,
-          connectionString: project.connectionString,
-          grants: grantColumnOperations,
-        })
+        if (revokeTableOperations.length > 0) {
+          await revokeTablePrivileges({
+            projectRef: project.ref,
+            connectionString: project.connectionString,
+            revokes: revokeTableOperations,
+          })
+        }
+        if (grantTableOperations.length > 0) {
+          await grantTablePrivileges({
+            projectRef: project.ref,
+            connectionString: project.connectionString,
+            grants: grantTableOperations,
+          })
+        }
+        if (revokeColumnOperations.length > 0) {
+          await revokeColumnPrivileges({
+            projectRef: project.ref,
+            connectionString: project.connectionString,
+            revokes: revokeColumnOperations,
+          })
+        }
+        if (grantColumnOperations.length > 0) {
+          await grantColumnPrivileges({
+            projectRef: project.ref,
+            connectionString: project.connectionString,
+            grants: grantColumnOperations,
+          })
+        }
+      } catch (error) {
+        hasFailed = true
+        toast.error(`Failed to update privileges: ${getErrorMessage(error, 'Unknown error')}`)
       }
 
+      // Refetch even after a failure: the statements run one at a time, so the
+      // ones before the failing statement have already been applied.
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: privilegeKeys.tablePrivilegesList(project.ref, [schema]),
@@ -361,7 +371,7 @@ export function useApplyPrivilegeOperations({
 
       setIsLoading(false)
 
-      onSuccess?.()
+      if (!hasFailed) onSuccess?.()
     },
     [onSuccess, project, queryClient, schema, table]
   )
