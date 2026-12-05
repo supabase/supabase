@@ -188,6 +188,27 @@ describe('DiskManagement.utils.ts:calculateIOPSPrice', () => {
     expect(result.oldPrice).toBe('357.00')
     expect(result.newPrice).toBe('595.00')
   })
+  test('IO2 with 5000 to GP3 with 5000', () => {
+    const result = calculateIOPSPrice({
+      oldStorageType: DiskType.IO2,
+      oldProvisionedIOPS: 5000,
+      newStorageType: DiskType.GP3,
+      newProvisionedIOPS: 5000,
+    })
+    expect(result.oldPrice).toBe('595.00')
+    expect(result.newPrice).toBe('48.00')
+  })
+  test('IO2 to GP3 with read replicas', () => {
+    const result = calculateIOPSPrice({
+      oldStorageType: DiskType.IO2,
+      oldProvisionedIOPS: 3000,
+      newStorageType: DiskType.GP3,
+      newProvisionedIOPS: 3000,
+      numReplicas: 1,
+    })
+    expect(result.oldPrice).toBe('714.00')
+    expect(result.newPrice).toBe('0.00')
+  })
   test('includes IOPS charges for read replicas', () => {
     const result = calculateIOPSPrice({
       oldStorageType: DiskType.GP3,

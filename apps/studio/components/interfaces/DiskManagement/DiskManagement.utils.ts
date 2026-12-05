@@ -98,7 +98,7 @@ export const calculateIOPSPrice = ({
   if (newStorageType === DiskType.GP3) {
     const oldChargeableIOPS = Math.max(
       0,
-      oldProvisionedIOPS - DISK_LIMITS[DiskType.GP3].includedIops
+      oldProvisionedIOPS - DISK_LIMITS[oldStorageType].includedIops
     )
     const newChargeableIOPS = Math.max(
       0,
