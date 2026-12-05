@@ -270,3 +270,165 @@ const PreviewBranchActions = ({
   })
   const pushBranchGrant = useBranchGrant('POST /v1/branches/{branch_id_or_ref}/push', {
     projectRef,
+    isDefault: branch.is_default,
+  })
+  const resetBranchGrant = useBranchGrant('POST /v1/branches/{branch_id_or_ref}/reset', {
+    projectRef,
+    isDefault: branch.is_default,
+  })
+  const restoreBranchGrant = useBranchGrant('POST /v1/branches/{branch_id_or_ref}/restore', {
+    projectRef,
+    isDefault: branch.is_default,
+  })
+  const deleteBranchGrant = useBranchGrant('DELETE /v1/branches/{branch_id_or_ref}', {
+    projectRef,
+    isDefault: branch.is_default,
+  })
+  const canUpdateBranches = updateBranchGrant.status === 'granted'
+  const canPushBranches = pushBranchGrant.status === 'granted'
+  const canResetBranches = resetBranchGrant.status === 'granted'
+  const canRestoreBranches = restoreBranchGrant.status === 'granted'
+  const canDeleteBranches = deleteBranchGrant.status === 'granted'
+
+  const { data } = useQuery(branchQueryOptions({ projectRef, branchRef, grant: branchGrant.grant }))
+  const isBranchActiveHealthy = data?.status === 'ACTIVE_HEALTHY'
+  const isPersistentBranch = branch.persistent
+
+  const { hasAccess: hasAccessToPersistentBranching } = useCheckEntitlements('branching_persistent')
+
+  const [showConfirmResetModal, setShowConfirmResetModal] = useState(false)
+  const [showBranchModeSwitch, setShowBranchModeSwitch] = useState(false)
+  const [
+    showPersistentBranchDeleteConfirmationModal,
+    setShowPersistentBranchDeleteConfirmationModal,
+  ] = useState(false)
+  const [showEditBranchModal, setShowEditBranchModal] = useState(false)
+  const [showConfirmRetriggersModal, setShowConfirmRetriggersModal] = useState(false)
+
+  const { mutate: resetBranch, isPending: isResetting } = useBranchResetMutation({
+    onSuccess() {
+      toast.success('Success! Please allow a few seconds for the branch to reset.')
+      setShowConfirmResetModal(false)
+    },
+  })
+
+  const { mutate: updateBranch, isPending: isUpdatingBranch } = useBranchUpdateMutation({
+    onSuccess() {
+      toast.success('Successfully updated branch')
+      setShowBranchModeSwitch(false)
+      if (projectRef) {
+        queryClient.invalidateQueries({ queryKey: branchKeys.list(projectRef) })
+      }
+    },
+  })
+  const { mutate: restoreBranch } = useBranchRestoreMutation({
+    onSuccess() {
+      toast.success('Success! Please allow a few minutes for the branch to restore.')
+      setShowBranchModeSwitch(false)
+    },
+  })
+
+  const { mutate: branchPushMutate, isPending: isRetriggering } = useBranchPushMutation({
+    onSuccess() {
+      toast.success('Success! Please allow a few minutes for the branch to update.')
+      setShowConfirmRetriggersModal(false)
+    },
+    onError: (data) => {
+      toast.error(`Failed to trigger workflow: ${data.message}`)
+    },
+  })
+
+  const onRetriggerBranch = () => {
+    if (pushBranchGrant.status !== 'granted') return
+    branchPushMutate({ grant: pushBranchGrant.grant, branchRef, projectRef })
+  }
+
+  const onRestoreBranch = () => {
+    if (restoreBranchGrant.status !== 'granted') return
+    restoreBranch({ grant: restoreBranchGrant.grant, branchRef, projectRef })
+  }
+
+  const onConfirmReset = () => {
+    if (resetBranchGrant.status !== 'granted') return
+    resetBranch({ grant: resetBranchGrant.grant, branchRef, projectRef })
+  }
+
+  const onTogglePersistent = () => {
+    if (updateBranchGrant.status !== 'granted') return
+    updateBranch({
+      grant: updateBranchGrant.grant,
+      branchRef,
+      projectRef,
+      persistent: !branch.persistent,
+    })
+  }
+
+  const getResetDisabledReason = () => {
+    if (!canResetBranches) return 'You need additional permissions to reset branches'
+    if (!isBranchActiveHealthy) {
+      return 'Branch is still initializing. Please wait for it to become healthy before resetting.'
+    }
+    return undefined
+  }
+
+  const getModeSwitchDisabledReason = () => {
+    if (!canUpdateBranches) return 'You need additional permissions to edit branches'
+    if (!isBranchActiveHealthy) {
+      return 'Branch is still initializing. Please wait for it to become healthy before switching.'
+    }
+    if (!branch.persistent && !hasAccessToPersistentBranching) {
+      return 'Upgrade your plan to access persistent branches'
+    }
+    return undefined
+  }
+
+  const onDeleteBranch = (e: Event | React.MouseEvent<HTMLDivElement>) => {
+    if (isPersistentBranch) {
+      setShowPersistentBranchDeleteConfirmationModal(true)
+    } else {
+      e.stopPropagation()
+      onSelectDeleteBranch()
+    }
+  }
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="text"
+            aria-label={`More actions for ${branch.name}`}
+            icon={<MoreVerticalIcon />}
+            className="px-1"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="w-56" side="bottom" align="end">
+          <DropdownMenuItemTooltip
+            className="gap-x-2"
+            disabled={!canUpdateBranches || !isBranchActiveHealthy || isUpdatingBranch}
+            onSelect={(e) => {
+              e.stopPropagation()
+              setShowEditBranchModal(true)
+            }}
+            onClick={(e) => {
+              e.stopPropagation()
+              setShowEditBranchModal(true)
+            }}
+            tooltip={{
+              content: {
+                side: 'left',
+                text: !canUpdateBranches
+                  ? 'You need additional permissions to edit branches'
+                  : !isBranchActiveHealthy
+                    ? 'Branch is still initializing. Please wait for it to become healthy before editing.'
+                    : undefined,
+              },
+            }}
+          >
+            <PencilIcon size={14} /> Edit branch
+          </DropdownMenuItemTooltip>
+
+          {!branch.deletion_scheduled_at && (
+            <>
+              {isPersistentBranch && (
