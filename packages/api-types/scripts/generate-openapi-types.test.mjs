@@ -68,6 +68,27 @@ test('emits openapi-fetch shaped paths, operations, and components', () => {
   )
 })
 
+test('keeps nullable enums nullable and components named like 3.0 keywords', () => {
+  const output = generateOpenApiTypesSource({
+    openapi: '3.0.0',
+    components: {
+      schemas: {
+        Status: { type: 'string', enum: ['active'], nullable: true },
+        example: { type: 'object', properties: { id: { type: 'string' } } },
+        Wrapper: {
+          type: 'object',
+          properties: { inner: { $ref: '#/components/schemas/example' } },
+        },
+      },
+    },
+    paths: {},
+  })
+
+  assert.match(output, /export type Status = "active" \| null/)
+  assert.match(output, /schemas: \{[^}]*\bexample: Example\n/)
+  assert.match(output, /export type Wrapper = \{ readonly "inner"\?: Example \}/)
+})
+
 test('detects circular local $ref chains instead of looping infinitely', () => {
   const spec = {
     openapi: '3.1.0',

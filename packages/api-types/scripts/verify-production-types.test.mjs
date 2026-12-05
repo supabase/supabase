@@ -92,14 +92,23 @@ test('fetches and parses every OpenAPI specification', async () => {
     fetchOpenApiSpecifications(specifications),
     httpClient((request) =>
       Effect.succeed(
-        HttpClientResponse.fromWeb(request, Response.json({ info: { url: request.url } }))
+        HttpClientResponse.fromWeb(
+          request,
+          Response.json({ openapi: '3.0.0', info: { url: request.url } })
+        )
       )
     )
   )
 
   assert.deepEqual(parsed, [
-    { name: 'api-v1', spec: { info: { url: 'https://example.com/api/v1-json' } } },
-    { name: 'platform', spec: { info: { url: 'https://example.com/api/platform-json' } } },
+    {
+      name: 'api-v1',
+      spec: { openapi: '3.0.0', info: { url: 'https://example.com/api/v1-json' } },
+    },
+    {
+      name: 'platform',
+      spec: { openapi: '3.0.0', info: { url: 'https://example.com/api/platform-json' } },
+    },
   ])
 })
 
@@ -140,6 +149,7 @@ test('rejects unsuccessful OpenAPI responses', () => rejectsFetch(respondWith('d
 test('rejects malformed OpenAPI responses', async () => {
   await rejectsFetch(respondWith('{bad json'))
   await rejectsFetch(respondWith('[]'))
+  await rejectsFetch(respondWith('{"status":"ok"}'))
 })
 
 test('rejects failed OpenAPI requests', () =>

@@ -63,7 +63,9 @@ export class TypesMismatchError extends Schema.TaggedError()('TypesMismatchError
   }
 }
 
-const OpenApiSpecification = Schema.Record(Schema.String, Schema.Unknown)
+const OpenApiSpecification = Schema.StructWithRest(Schema.Struct({ openapi: Schema.String }), [
+  Schema.Record(Schema.String, Schema.Unknown),
+])
 
 // oxfmt's `format()` API does not discover config files, so read the repository config directly.
 // Its `overrides` and `ignorePatterns` only target other paths in the monorepo.
