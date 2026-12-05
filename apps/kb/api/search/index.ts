@@ -40,25 +40,50 @@ async function fetchContent(href: string): Promise<string | null> {
 }
 
 /** Turns a pasted error into the words an article has. Other queries do not change. */
-function toSearchText(query: string): string {
-  // a js stack frame or a postgres detail line. a search input removes line breaks, so this does not use them
+const toSearchText = (rawQuery: string): string => {
+  // no search needs more text, and the cap limits the regex work on hostile input
+  const query = rawQuery.slice(0, 2000)
+  // a js stack frame or a postgres detail line, matched without line breaks. a time such as 00:00:00 is not a frame
   const trailer = query.search(
-    /\s+(?:at\s+(?:async\s+|new\s+)?(?:\S+\s+\(\S+:\d+:\d+\)|\S+:\d+:\d+)|(?:DETAIL|HINT|CONTEXT|LINE \d+):)/
+    /\s+(?:at\s+(?:async\s+|new\s+)?(?:\S+(?:\s+\[as \S+\])?\s+\(\S*[A-Za-z/]\S*:\d+:\d+\)|\S*[A-Za-z/]\S*:\d+:\d+)|(?:DETAIL|HINT|CONTEXT|QUERY|STATEMENT|LINE \d+):)/
   )
-  // the error class before the message, e.g. "Uncaught (in promise) AuthApiError:" or "ERROR:"
+  // the error class before the message, e.g. "Uncaught (in promise) AuthApiError:", "ERROR:" or "error: Uncaught"
   const line = (trailer === -1 ? query : query.slice(0, trailer))
-    .replace(/^(?:Uncaught (?:\(in promise\) )?)?(?:[\w.]*Error:\s*)+/i, '')
+    .replace(/^(?:(?:Uncaught(?: \(in promise\))?(?=\s+[\w.]*Error:)|[\w.]*Error:)\s*)+/i, '')
     .trim()
-  // the fields of an error object pasted from a log: JSON, a logged JS object or a Python dict
-  const message =
-    query.match(/\bmessage['"]?\s*:\s*(['"])((?:\\.|(?!\1).)*)\1/)?.[2]?.replace(/\\(.)/g, '$1') ??
-    line
-  const code = query.match(/\bcode['"]?\s*:\s*(['"])((?:\\.|(?!\1).)*)\1/)?.[2]
+  // a leading sqlstate or postgrest code, e.g. "42P01: relation does not exist". a sqlstate always has a digit
+  const lineCode = line.match(/^((?=[0-9A-Z]*\d)[0-9A-Z]{5}|PGRST\d{3}):\s*(.*)$/s)
+  // an error object field from a log or an auth response. the second branch skips backslashes, so nothing backtracks
+  const field = (name: string) =>
+    query
+      .match(new RegExp(String.raw`\b${name}['"]?\s*:\s*(['"])((?:\\.|(?!\1)[^\\])*)\1`))?.[2]
+      ?.replace(/\\(.)/g, '$1')
+  const code = field('(?:error_)?code') ?? lineCode?.[1]
+  const message = field('(?:message|msg)') ?? lineCode?.[2] ?? line
   return code ? `${code} or ${message}` : message || query
 }
 
-function topScore(rows: { score: number }[] | null): number {
-  return rows?.[0]?.score ?? 0
+const topScore = (rows: { score: number }[] | null): number => rows?.[0]?.score ?? 0
+
+/** Searches the text of a pasted error, then without the user's quoted names when that finds a better match. */
+const searchKb = async ({ query, limit }: { query: string; limit: number }) => {
+  const run = (text: string) =>
+    supabase().rpc('search_kb', { query_text: text, match_limit: limit })
+  const text = toSearchText(query)
+  const first = await run(text)
+  // postgres quotes the table and column names of the user, and they stop a strict match
+  const withoutNames = text.replace(/\s*"[^"\s]*"/g, '').trim()
+  // strict matches score 3000 and more. fewer than 3 other words is a person's search, so its quotes stay
+  if (
+    first.error ||
+    topScore(first.data) >= 3000 ||
+    withoutNames === text ||
+    withoutNames.split(/\s+/).length < 3
+  )
+    return first
+  const retry = await run(withoutNames)
+  if (retry.error) console.warn('Error running the kb search retry:', retry.error)
+  return !retry.error && topScore(retry.data) > topScore(first.data) ? retry : first
 }
 
 export function OPTIONS() {
@@ -74,19 +99,7 @@ export async function GET(request: Request) {
     if (!query)
       return Response.json({ error: 'Missing q parameter' }, { status: 400, headers: corsHeaders })
 
-    const searchKb = (text: string) =>
-      supabase().rpc('search_kb', { query_text: text, match_limit: limit })
-    const text = toSearchText(query)
-    const first = await searchKb(text)
-    // postgres quotes the table and column names of the user, and they stop a strict match
-    const withoutNames = text.replace(/\s*"[^"\s]*"/g, '').trim()
-    // search_kb gives 2000 and more to strict and prefix matches only, so retry on looser matches
-    const retry =
-      !first.error && withoutNames !== text && topScore(first.data) < 2000
-        ? await searchKb(withoutNames)
-        : undefined
-    const { data, error } =
-      retry && !retry.error && topScore(retry.data) > topScore(first.data) ? retry : first
+    const { data, error } = await searchKb({ query, limit })
     if (error) {
       console.error('Error running kb search:', error)
       Sentry.captureException(new Error(error.message), {

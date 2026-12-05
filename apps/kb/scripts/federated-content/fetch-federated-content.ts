@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Octokit } from '@octokit/core'
 import { retry } from '@octokit/plugin-retry'
+import { z } from 'astro/zod'
 import matter from 'gray-matter'
 
 import { githubAuthOptions } from './github-auth.ts'
@@ -65,13 +66,18 @@ function slugFromFilename(filename: string): string {
 }
 
 // one line per listed error, e.g. "401 PGRST303: JWT issued at future", so search can match the exact text
-function errorLine(entry: unknown): string {
-  if (typeof entry !== 'object' || entry === null) return ''
-  const [status, code, message] = ['http_status_code', 'code', 'message'].map((key) => {
-    const value: unknown = Reflect.get(entry, key)
-    return typeof value === 'string' || typeof value === 'number' ? String(value) : ''
-  })
-  const label = [status, code].filter(Boolean).join(' ')
+export const errorLine = (entry: unknown): string => {
+  const parsed = z
+    .object({
+      http_status_code: z.number().optional(),
+      // yaml reads an unquoted code such as 42501 as a number
+      code: z.union([z.string(), z.number()]).optional(),
+      message: z.string().optional(),
+    })
+    .safeParse(entry)
+  if (!parsed.success) return ''
+  const { http_status_code, code, message = '' } = parsed.data
+  const label = [http_status_code, code].filter((part) => part !== undefined).join(' ')
   return label && message ? `${label}: ${message}` : label || message
 }
 
@@ -134,6 +140,8 @@ async function fetchFederatedContent() {
   )
 }
 
-fetchFederatedContent().catch((error) => {
-  throw error
-})
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  fetchFederatedContent().catch((error) => {
+    throw error
+  })
+}
