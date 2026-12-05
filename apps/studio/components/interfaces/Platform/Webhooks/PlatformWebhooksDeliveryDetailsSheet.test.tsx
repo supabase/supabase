@@ -14,10 +14,6 @@ vi.mock('@/components/ui/ShortcutTooltip', () => ({
   ShortcutTooltip: ({ children }: { children: unknown }) => <>{children}</>,
 }))
 
-vi.mock('@/state/shortcuts/useShortcut', () => ({
-  useShortcut: vi.fn(),
-}))
-
 vi.mock('ui-patterns/TimestampInfo', () => ({
   TimestampInfo: ({ utcTimestamp }: { utcTimestamp: string }) => <span>{utcTimestamp}</span>,
 }))

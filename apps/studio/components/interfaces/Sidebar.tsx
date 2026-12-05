@@ -54,7 +54,6 @@ import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganizati
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export const ICON_SIZE = 32
 export const ICON_STROKE_WIDTH = 1.5
@@ -237,7 +236,7 @@ export function SideBarNavLink({
       {hasShortcut ? (
         <Shortcut
           label={
-            route.shortcutId === SHORTCUT_IDS.NAV_ADVISORS || route.key === 'explorer'
+            route.shortcutId === 'nav.advisors' || route.key === 'explorer'
               ? `Go to ${route.label}`
               : undefined
           }
@@ -315,7 +314,7 @@ const ProjectLinks = () => {
               icon: <Home size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
               link: `/project/${ref}`,
               linkElement: <ProjectIndexPageLink projectRef={ref} />,
-              shortcutId: SHORTCUT_IDS.NAV_HOME,
+              shortcutId: 'nav.home' as const,
             }}
           />
           {toolRoutes.map((route, i) => (
@@ -421,28 +420,28 @@ const OrganizationLinks = () => {
       href: `/org/${organizationSlug}`,
       key: 'projects',
       icon: <BoxesIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
-      shortcutId: SHORTCUT_IDS.NAV_ORG_PROJECTS,
+      shortcutId: 'nav.org-projects' as const,
     },
     {
       label: 'Team',
       href: `/org/${organizationSlug}/team`,
       key: 'team',
       icon: <UsersIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
-      shortcutId: SHORTCUT_IDS.NAV_ORG_TEAM,
+      shortcutId: 'nav.org-team' as const,
     },
     {
       label: 'Integrations',
       href: `/org/${organizationSlug}/integrations`,
       key: 'integrations',
       icon: <BlocksIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
-      shortcutId: SHORTCUT_IDS.NAV_ORG_INTEGRATIONS,
+      shortcutId: 'nav.org-integrations' as const,
     },
     {
       label: 'Usage',
       href: `/org/${organizationSlug}/usage`,
       key: 'usage',
       icon: <ChartAreaIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
-      shortcutId: SHORTCUT_IDS.NAV_ORG_USAGE,
+      shortcutId: 'nav.org-usage' as const,
     },
     ...(showBilling
       ? [
@@ -451,7 +450,7 @@ const OrganizationLinks = () => {
             href: `/org/${organizationSlug}/billing`,
             key: 'billing',
             icon: <ReceiptIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
-            shortcutId: SHORTCUT_IDS.NAV_ORG_BILLING,
+            shortcutId: 'nav.org-billing' as const,
           },
         ]
       : []),
@@ -460,7 +459,7 @@ const OrganizationLinks = () => {
       href: `/org/${organizationSlug}/general`,
       key: 'settings',
       icon: <SettingsIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
-      shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS,
+      shortcutId: 'nav.org-settings' as const,
     },
   ]
 

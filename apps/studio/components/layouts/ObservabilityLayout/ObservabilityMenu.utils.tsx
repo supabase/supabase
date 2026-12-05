@@ -1,3 +1,4 @@
+import type { AppHotkeyId } from '@tanstack/react-hotkeys'
 import { useLocation } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 
@@ -6,14 +7,13 @@ import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useIsWarehouseEnabled } from '@/hooks/misc/useIsWarehouseEnabled'
 import { IS_PLATFORM } from '@/lib/constants'
 import type { SearchRecord } from '@/lib/router-search-params'
-import { SHORTCUT_IDS, type ShortcutId } from '@/state/shortcuts/registry'
 import { type Dashboards } from '@/types'
 
 interface ObservabilityMenuItem {
   name: string
   key: string
   url: string
-  shortcutId?: ShortcutId
+  shortcutId?: AppHotkeyId
 }
 
 export interface ObservabilityMenuSection {
@@ -57,7 +57,7 @@ export const useGenerateObservabilityMenu = () => {
             name: 'Overview',
             key: 'observability',
             url: `${baseUrl}${preservedQueryParams}`,
-            shortcutId: SHORTCUT_IDS.NAV_OBSERVABILITY_OVERVIEW,
+            shortcutId: 'nav.observability-overview' as const,
           },
         ]
       : []),
@@ -65,7 +65,7 @@ export const useGenerateObservabilityMenu = () => {
       name: 'Query Performance',
       key: 'query-performance',
       url: `${baseUrl}/query-performance${preservedQueryParams}`,
-      shortcutId: SHORTCUT_IDS.NAV_OBSERVABILITY_QUERY_PERFORMANCE,
+      shortcutId: 'nav.observability-query-performance' as const,
     },
     ...(IS_PLATFORM
       ? [
@@ -73,7 +73,7 @@ export const useGenerateObservabilityMenu = () => {
             name: 'API Gateway',
             key: 'api-overview',
             url: `${baseUrl}/api-overview${preservedQueryParams}`,
-            shortcutId: SHORTCUT_IDS.NAV_OBSERVABILITY_API_GATEWAY,
+            shortcutId: 'nav.observability-api-gateway' as const,
           },
         ]
       : []),
@@ -81,7 +81,7 @@ export const useGenerateObservabilityMenu = () => {
       name: 'Database Connections',
       key: 'connections',
       url: `${baseUrl}/connections`,
-      shortcutId: SHORTCUT_IDS.NAV_OBSERVABILITY_CONNECTIONS,
+      shortcutId: 'nav.observability-connections' as const,
     },
   ]
 
@@ -90,25 +90,25 @@ export const useGenerateObservabilityMenu = () => {
       name: 'Database',
       key: 'database',
       url: `${baseUrl}/database${preservedQueryParams}`,
-      shortcutId: SHORTCUT_IDS.NAV_OBSERVABILITY_DATABASE,
+      shortcutId: 'nav.observability-database' as const,
     },
     {
       name: 'Data API',
       key: 'postgrest',
       url: `${baseUrl}/postgrest${preservedQueryParams}`,
-      shortcutId: SHORTCUT_IDS.NAV_OBSERVABILITY_DATA_API,
+      shortcutId: 'nav.observability-data-api' as const,
     },
     {
       name: 'Auth',
       key: 'auth',
       url: `${baseUrl}/auth${preservedQueryParams}`,
-      shortcutId: SHORTCUT_IDS.NAV_OBSERVABILITY_AUTH,
+      shortcutId: 'nav.observability-auth' as const,
     },
     {
       name: 'Edge Functions',
       key: 'edge-functions',
       url: `${baseUrl}/edge-functions${preservedQueryParams}`,
-      shortcutId: SHORTCUT_IDS.NAV_OBSERVABILITY_FUNCTIONS,
+      shortcutId: 'nav.observability-functions' as const,
     },
     ...(storageSupported
       ? [
@@ -116,7 +116,7 @@ export const useGenerateObservabilityMenu = () => {
             name: 'Storage',
             key: 'storage',
             url: `${baseUrl}/storage${preservedQueryParams}`,
-            shortcutId: SHORTCUT_IDS.NAV_OBSERVABILITY_STORAGE,
+            shortcutId: 'nav.observability-storage' as const,
           },
         ]
       : []),
@@ -124,7 +124,7 @@ export const useGenerateObservabilityMenu = () => {
       name: 'Realtime',
       key: 'realtime',
       url: `${baseUrl}/realtime${preservedQueryParams}`,
-      shortcutId: SHORTCUT_IDS.NAV_OBSERVABILITY_REALTIME,
+      shortcutId: 'nav.observability-realtime' as const,
     },
     ...(isWarehouseEnabled
       ? [{ name: 'Warehouse', key: 'warehouse', url: `${baseUrl}/warehouse` }]

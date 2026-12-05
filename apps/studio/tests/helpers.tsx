@@ -1,3 +1,4 @@
+import { HotkeysProvider } from '@tanstack/react-hotkeys'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterContextProvider } from '@tanstack/react-router'
 import { fireEvent, getByText, render as originalRender, screen } from '@testing-library/react'
@@ -9,6 +10,7 @@ import { CommandProvider } from 'ui-patterns/CommandMenu'
 
 import type { OrgProject } from '@/data/projects/org-projects-infinite-query'
 import { ProjectInfoInfinite } from '@/data/projects/projects-infinite-query'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 import { createTestRouter } from '@/tests/lib/custom-render'
 import type { Organization } from '@/types'
 
@@ -185,7 +187,9 @@ const ReactQueryTestConfig: React.FC<React.PropsWithChildren> = ({ children }) =
     <RouterContextProvider router={router}>
       <TooltipProvider>
         <QueryClientProvider client={queryClient}>
-          <CommandProvider openKey="">{children}</CommandProvider>
+          <HotkeysProvider appHotkeys={appHotkeys}>
+            <CommandProvider openKey="">{children}</CommandProvider>
+          </HotkeysProvider>
         </QueryClientProvider>
       </TooltipProvider>
     </RouterContextProvider>

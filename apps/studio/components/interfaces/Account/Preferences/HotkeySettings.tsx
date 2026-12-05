@@ -1,3 +1,4 @@
+import { useAppHotkeyList } from '@tanstack/react-hotkeys'
 import { Card } from 'ui'
 import {
   PageSection,
@@ -9,13 +10,10 @@ import {
 } from 'ui-patterns/PageSection'
 
 import { HotkeyToggle } from './HotkeyToggle'
-import { SHORTCUT_DEFINITIONS } from '@/state/shortcuts/registry'
-
-const SHORTCUT_ORDER = Object.values(SHORTCUT_DEFINITIONS).filter(
-  (definition) => definition.showInSettings !== false
-)
 
 export const HotkeySettings = () => {
+  const items = useAppHotkeyList().filter((item) => item.appHotkey.meta?.showInSettings !== false)
+
   return (
     <PageSection>
       <PageSectionMeta>
@@ -28,12 +26,8 @@ export const HotkeySettings = () => {
       </PageSectionMeta>
       <PageSectionContent>
         <Card>
-          {SHORTCUT_ORDER.map((definition, index) => (
-            <HotkeyToggle
-              key={definition.id}
-              definition={definition}
-              isLast={index === SHORTCUT_ORDER.length - 1}
-            />
+          {items.map((item, index) => (
+            <HotkeyToggle key={item.appHotkey.id} item={item} isLast={index === items.length - 1} />
           ))}
         </Card>
       </PageSectionContent>

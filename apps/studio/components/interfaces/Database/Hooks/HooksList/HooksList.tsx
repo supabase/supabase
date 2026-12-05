@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useQuery } from '@tanstack/react-query'
 import { includes, map as lodashMap, uniqBy } from 'lodash'
 import { SearchIcon } from 'lucide-react'
@@ -18,8 +19,7 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 import { getWriteGrantTooltip, useGrant } from '@/lib/grants'
 import { onSearchInputEscape } from '@/lib/keyboard'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export const HooksList = () => {
   const { data: project } = useSelectedProjectQuery()
@@ -62,18 +62,18 @@ export const HooksList = () => {
 
   const searchInputRef = useRef<HTMLInputElement>(null)
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search webhooks' }
+    { meta: { name: 'Search webhooks' } }
   )
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => setFilterString(''))
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_NEW_ITEM, () => setShowCreateHookForm(true), {
-    label: 'Create webhook',
+  useHotkey(appHotkeys['list-page.reset-filters'], () => setFilterString(''))
+  useHotkey(appHotkeys['list-page.new-item'], () => setShowCreateHookForm(true), {
     enabled: canCreateWebhooks,
+    meta: { name: 'Create webhook' },
   })
 
   return (

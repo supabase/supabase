@@ -1,9 +1,9 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { noop } from 'lodash'
 import { PropsWithChildren, useCallback, useState } from 'react'
 import { Button, KeyboardShortcut } from 'ui'
 
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 interface ActionBarProps {
   loading?: boolean
@@ -51,7 +51,7 @@ export const ActionBar = ({
     }
   }, [isRunning, loading, disableApply, hideApply, formId, applyFunction, onSelectApply])
 
-  useShortcut(SHORTCUT_IDS.ACTION_BAR_SAVE, handleSave, { enabled: visible })
+  useHotkey(appHotkeys['action-bar.save'], handleSave, { enabled: visible })
 
   return (
     <div className="flex w-full items-center gap-3 border-t border-default px-3 py-4">

@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useNavigate } from '@tanstack/react-router'
 import {
   ChevronRightIcon,
@@ -33,8 +34,7 @@ import type { WebhookEndpoint } from './PlatformWebhooks.types'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { createNavigationHandler } from '@/lib/navigation'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 interface PlatformWebhooksEndpointListProps {
   filteredEndpoints: WebhookEndpoint[]
@@ -58,8 +58,8 @@ export const PlatformWebhooksEndpointList = ({
   const navigate = useNavigate()
   const searchInputRef = useRef<HTMLInputElement>(null)
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH, () => searchInputRef.current?.focus(), {
-    label: 'Search endpoints',
+  useHotkey(appHotkeys['list-page.focus-search'], () => searchInputRef.current?.focus(), {
+    meta: { name: 'Search endpoints' },
   })
 
   const formatEventCount = (eventTypes: string[]) => {
@@ -124,11 +124,7 @@ export const PlatformWebhooksEndpointList = ({
           onKeyDown={onSearchInputEscape(search, onSearchChange)}
         />
 
-        <Shortcut
-          id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
-          label="New endpoint"
-          onTrigger={onCreateEndpoint}
-        >
+        <Shortcut id={'list-page.new-item'} label="New endpoint" onTrigger={onCreateEndpoint}>
           <Button variant="primary" icon={<PlusIcon />} onClick={onCreateEndpoint}>
             New endpoint
           </Button>

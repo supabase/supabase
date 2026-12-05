@@ -1,7 +1,7 @@
-import { useHotkeyRegistrations, type SequenceRegistrationView } from '@tanstack/react-hotkeys'
+import { useHotkeyRegistrations, type HotkeyRegistrationView } from '@tanstack/react-hotkeys'
 import { useFlag } from 'common'
 import { CircleXIcon } from 'lucide-react'
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useState } from 'react'
 import {
   Button,
   KeyboardShortcut,
@@ -21,7 +21,6 @@ import {
   SHORTCUT_REFERENCE_GROUP_ORDER,
   SHORTCUT_REFERENCE_GROUPS,
 } from '@/state/shortcuts/referenceGroups'
-import type { ShortcutHotkeyMeta } from '@/state/shortcuts/types'
 
 interface ShortcutsReferenceSheetProps {
   open: boolean
@@ -85,36 +84,33 @@ const isScopedNavigationGroup = (group: string) =>
 const normalizeSearchValue = (value: string) => value.trim().toLowerCase()
 
 const toActiveDefinition = (
-  registration: SequenceRegistrationView
+  registration: HotkeyRegistrationView
 ): ActiveShortcutDefinition | null => {
-  const meta = registration.options.meta as ShortcutHotkeyMeta | undefined
-  if (!meta?.id || !meta.name) return null
+  const { meta, appHotkeyId } = registration.options
+  if (!meta?.name) return null
   return {
-    id: meta.id,
+    id: appHotkeyId ?? registration.id,
     label: meta.name,
-    sequence: registration.sequence,
-    referenceGroup: meta.referenceGroup,
+    sequence:
+      typeof registration.hotkey === 'string' ? [registration.hotkey] : [...registration.hotkey],
+    referenceGroup: meta.group,
   }
 }
 
 const useActiveShortcuts = (): ActiveShortcutDefinition[] => {
-  const { sequences } = useHotkeyRegistrations()
+  const registrations = useHotkeyRegistrations()
+  const definitions: ActiveShortcutDefinition[] = []
+  const seen = new Set<string>()
 
-  return useMemo(() => {
-    const definitions: ActiveShortcutDefinition[] = []
-    const seen = new Set<string>()
+  for (const registration of registrations) {
+    if (registration.status === 'disabled') continue
+    const definition = toActiveDefinition(registration)
+    if (!definition || seen.has(definition.id)) continue
+    seen.add(definition.id)
+    definitions.push(definition)
+  }
 
-    for (const registration of sequences) {
-      if (registration.options.enabled === false) continue
-      const definition = toActiveDefinition(registration)
-      if (!definition) continue
-      if (seen.has(definition.id)) continue
-      seen.add(definition.id)
-      definitions.push(definition)
-    }
-
-    return definitions
-  }, [sequences])
+  return definitions
 }
 
 const groupDefinitions = (activeShortcuts: ActiveShortcutDefinition[]): ShortcutGroup[] => {

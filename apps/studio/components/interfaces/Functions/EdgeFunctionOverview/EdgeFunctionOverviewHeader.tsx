@@ -18,7 +18,6 @@ import CopyButton from '@/components/ui/CopyButton'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
 import { useEdgeFunctionQuery } from '@/data/edge-functions/edge-function-query'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 interface EdgeFunctionOverviewHeaderProps {
   actions?: ReactNode
@@ -60,7 +59,7 @@ export const EdgeFunctionOverviewHeader = ({ actions }: EdgeFunctionOverviewHead
             {!!functionUrl && (
               <span className="flex items-center gap-x-2">
                 <span className="break-all">{functionUrl}</span>
-                <ShortcutTooltip shortcutId={SHORTCUT_IDS.FUNCTION_DETAIL_COPY_URL} side="bottom">
+                <ShortcutTooltip shortcutId={'functions-detail.copy-url'} side="bottom">
                   <CopyButton
                     iconOnly
                     variant="text"

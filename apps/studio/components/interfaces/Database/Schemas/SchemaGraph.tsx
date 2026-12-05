@@ -1,6 +1,7 @@
 import '@xyflow/react/dist/style.css'
 
 import type { PGSchema } from '@supabase/pg-meta'
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { Link } from '@tanstack/react-router'
 import {
   Background,
@@ -82,8 +83,7 @@ import {
 import { tablesToSQL } from '@/lib/helpers'
 import type { SafePostgresTable } from '@/lib/postgres-types'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 import { useTableEditorStateSnapshot } from '@/state/table-editor'
 
 // [Joshen] Persisting logic: Only save positions to local storage WHEN a node is moved OR when explicitly clicked to reset layout
@@ -309,14 +309,14 @@ export const SchemaGraph = () => {
 
   const shortcutsEnabled = isSuccessSchemas && !hasNoTables
 
-  useShortcut(SHORTCUT_IDS.SCHEMA_VISUALIZER_COPY_SQL, copyAsSQL, { enabled: shortcutsEnabled })
-  useShortcut(SHORTCUT_IDS.SCHEMA_VISUALIZER_COPY_MARKDOWN, copyAsMarkdown, {
+  useHotkey(appHotkeys['schema-visualizer.copy-sql'], copyAsSQL, { enabled: shortcutsEnabled })
+  useHotkey(appHotkeys['schema-visualizer.copy-markdown'], copyAsMarkdown, {
     enabled: shortcutsEnabled && !isMarkdownDataLoading,
   })
-  useShortcut(SHORTCUT_IDS.SCHEMA_VISUALIZER_DOWNLOAD_PNG, () => downloadImage('png'), {
+  useHotkey(appHotkeys['schema-visualizer.download-png'], () => downloadImage('png'), {
     enabled: shortcutsEnabled,
   })
-  useShortcut(SHORTCUT_IDS.SCHEMA_VISUALIZER_DOWNLOAD_SVG, () => downloadImage('svg'), {
+  useHotkey(appHotkeys['schema-visualizer.download-svg'], () => downloadImage('svg'), {
     enabled: shortcutsEnabled,
   })
 
@@ -413,7 +413,7 @@ export const SchemaGraph = () => {
           <>
             <div className="flex items-center gap-x-2">
               <Shortcut
-                id={SHORTCUT_IDS.SCHEMA_VISUALIZER_FOCUS_SCHEMA}
+                id={'schema-visualizer.focus-schema'}
                 onTrigger={() => setSchemaSelectorOpen(true)}
                 options={{ enabled: isSuccessSchemas }}
                 side="bottom"
@@ -432,7 +432,7 @@ export const SchemaGraph = () => {
               </Shortcut>
               {!hasNoTables && (
                 <Shortcut
-                  id={SHORTCUT_IDS.SCHEMA_VISUALIZER_FIND_TABLE}
+                  id={'schema-visualizer.find-table'}
                   onTrigger={() => setFindTableOpen(true)}
                   options={{ enabled: shortcutsEnabled }}
                   side="bottom"
@@ -526,7 +526,7 @@ export const SchemaGraph = () => {
                 </SplitButtonGroup>
                 <AlertDialog open={autoLayoutDialogOpen} onOpenChange={setAutoLayoutDialogOpen}>
                   <Shortcut
-                    id={SHORTCUT_IDS.SCHEMA_VISUALIZER_AUTO_LAYOUT}
+                    id={'schema-visualizer.auto-layout'}
                     onTrigger={() => setAutoLayoutDialogOpen(true)}
                     options={{ enabled: shortcutsEnabled }}
                     side="bottom"

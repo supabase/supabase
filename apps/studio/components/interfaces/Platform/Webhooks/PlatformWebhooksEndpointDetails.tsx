@@ -38,7 +38,6 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DataTableColumnStatusCode } from '@/components/ui/DataTable/DataTableColumn/DataTableColumnStatusCode'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import type { StudioError } from '@/lib/errors/studio-errors'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 interface DetailItemProps {
   label: string
@@ -219,7 +218,7 @@ export const PlatformWebhooksEndpointDetails = ({
               <DetailItem label="URL" ddClassName="flex items-start gap-2 text-sm">
                 <span className="break-all">{selectedEndpoint.url}</span>
                 <ShortcutTooltip
-                  shortcutId={SHORTCUT_IDS.PLATFORM_WEBHOOKS_COPY_ENDPOINT_URL}
+                  shortcutId={'platform-webhooks.copy-endpoint-url'}
                   label="Copy endpoint URL"
                 >
                   <Button

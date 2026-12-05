@@ -1,15 +1,15 @@
+import { useAppHotkeys } from '@tanstack/react-hotkeys'
 import { AiIconAnimation, cn, KeyboardShortcut } from 'ui'
 
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useIsShortcutEnabled } from '@/state/shortcuts/useIsShortcutEnabled'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
 export const AssistantButton = () => {
   const { activeSidebar, toggleSidebar } = useSidebarManagerSnapshot()
-  const isAIAssistantHotkeyEnabled = useIsShortcutEnabled(SHORTCUT_IDS.AI_ASSISTANT_TOGGLE)
+  const effectiveHotkeys = useAppHotkeys()
+  const isAIAssistantHotkeyEnabled = effectiveHotkeys['ai-assistant.toggle'].hotkey !== null
   const track = useTrack()
 
   const isOpen = activeSidebar?.id === SIDEBAR_KEYS.AI_ASSISTANT

@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { Link, useLocation } from '@tanstack/react-router'
 import { IS_PLATFORM, useParams } from 'common'
 import saveAs from 'file-saver'
@@ -28,8 +29,7 @@ import {
 import { QuerySearchParamsType } from '../UnifiedLogs.types'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useGetUnifiedLogsMutation } from '@/data/logs/get-unified-logs'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 const DEFAULT_NUM_ROWS = '100'
 const DEFAULT_DURATION = '1'
@@ -47,9 +47,7 @@ export const DownloadLogsButton = ({ searchParameters }: DownloadLogsButtonProps
   const [selectedFormat, setSelectedFormat] = useState<'csv' | 'json'>()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
 
-  useShortcut(SHORTCUT_IDS.UNIFIED_LOGS_DOWNLOAD, () => setIsMenuOpen(true), {
-    registerInCommandMenu: true,
-  })
+  useHotkey(appHotkeys['unified-logs.download'], () => setIsMenuOpen(true))
 
   const { mutate: retrieveLogs, isPending } = useGetUnifiedLogsMutation({
     onSuccess: (res) => {
@@ -100,7 +98,7 @@ export const DownloadLogsButton = ({ searchParameters }: DownloadLogsButtonProps
   return (
     <>
       <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
-        <ShortcutTooltip shortcutId={SHORTCUT_IDS.UNIFIED_LOGS_DOWNLOAD} side="bottom">
+        <ShortcutTooltip shortcutId={'unified-logs.download'} side="bottom">
           <DropdownMenuTrigger asChild>
             <Button
               className="w-[26px]"

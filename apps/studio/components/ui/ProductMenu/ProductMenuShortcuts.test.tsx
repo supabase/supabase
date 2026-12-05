@@ -1,18 +1,15 @@
+import { HotkeyManager } from '@tanstack/react-hotkeys'
 import { waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import type { ProductMenuGroup } from './ProductMenu.types'
 import { ProductMenuShortcuts } from './ProductMenuShortcuts'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { customRender } from '@/tests/lib/custom-render'
+import { getAppHotkeyRegistration, getRegistrations } from '@/tests/lib/hotkeys'
 
-const { mockUseShortcut } = vi.hoisted(() => ({
-  mockUseShortcut: vi.fn(),
-}))
-
-vi.mock('@/state/shortcuts/useShortcut', () => ({
-  useShortcut: mockUseShortcut,
-}))
+afterEach(() => {
+  HotkeyManager.resetInstance()
+})
 
 const menu: ProductMenuGroup[] = [
   {
@@ -22,20 +19,20 @@ const menu: ProductMenuGroup[] = [
         name: 'Tables',
         key: 'tables',
         url: '/project/ref/database/tables',
-        shortcutId: SHORTCUT_IDS.NAV_DATABASE_TABLES,
+        shortcutId: 'nav.database-tables',
       },
       {
         name: 'Functions',
         key: 'functions',
         url: '/project/ref/database/functions',
-        shortcutId: SHORTCUT_IDS.NAV_DATABASE_FUNCTIONS,
+        shortcutId: 'nav.database-functions',
         disabled: true,
       },
       {
         name: 'External',
         key: 'external',
         url: 'https://example.com',
-        shortcutId: SHORTCUT_IDS.NAV_DATABASE_EXTENSIONS,
+        shortcutId: 'nav.database-extensions',
         isExternal: true,
       },
       {
@@ -54,19 +51,15 @@ describe('ProductMenuShortcuts', () => {
   it('registers visible enabled internal shortcut items', () => {
     renderShortcuts(menu)
 
-    expect(mockUseShortcut).toHaveBeenCalledTimes(1)
-    expect(mockUseShortcut).toHaveBeenCalledWith(
-      SHORTCUT_IDS.NAV_DATABASE_TABLES,
-      expect.any(Function),
-      { label: undefined }
-    )
+    expect(getRegistrations().map((registration) => registration.options.appHotkeyId)).toEqual([
+      'nav.database-tables',
+    ])
   })
 
   it('navigates to the item url when the shortcut fires', async () => {
     const { router } = renderShortcuts(menu)
 
-    const callback = mockUseShortcut.mock.calls[0][1]
-    callback()
+    getAppHotkeyRegistration('nav.database-tables')?.trigger()
 
     await waitFor(() => {
       expect(router.state.location.href).toBe('/project/ref/database/tables')
@@ -87,7 +80,7 @@ describe('ProductMenuShortcuts', () => {
                 name: 'Indexes',
                 key: 'indexes',
                 url: '/project/ref/database/indexes',
-                shortcutId: SHORTCUT_IDS.NAV_DATABASE_INDEXES,
+                shortcutId: 'nav.database-indexes',
               },
             ],
           },
@@ -95,10 +88,6 @@ describe('ProductMenuShortcuts', () => {
       },
     ])
 
-    expect(mockUseShortcut).toHaveBeenCalledWith(
-      SHORTCUT_IDS.NAV_DATABASE_INDEXES,
-      expect.any(Function),
-      { label: undefined }
-    )
+    expect(getAppHotkeyRegistration('nav.database-indexes')).toBeDefined()
   })
 })

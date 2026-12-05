@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import {
   ClipboardIcon,
   MessageSquareIcon,
@@ -26,10 +27,9 @@ import {
 import { useExplorerDeleteItem } from '@/components/layouts/ExplorerLayout/ExplorerProvider'
 import { AIAssistantMetadataWarning } from '@/components/ui/AIAssistantPanel/AIAssistantMetadataWarning'
 import type { AssistantChatHeaderProps } from '@/components/ui/AIAssistantPanel/AssistantChat'
-import { ShortcutPills } from '@/components/ui/ShortcutTooltip'
+import { ShortcutBadge } from '@/components/ui/ShortcutBadge'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
-import { SHORTCUT_DEFINITIONS, SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 interface ExplorerChatToolbarProps extends AssistantChatHeaderProps {
   chatId: string
@@ -57,10 +57,10 @@ export const ExplorerChatToolbar = ({
     if (name.trim()) snap.renameChat(chatId, name.trim())
   }
 
-  useShortcut(SHORTCUT_IDS.AI_ASSISTANT_COPY_CHAT_ID, handleCopyChatId, {
+  useHotkey(appHotkeys['ai-assistant.copy-chat-id'], handleCopyChatId, {
     enabled: shortcutsEnabled && !isChatLoading,
   })
-  useShortcut(SHORTCUT_IDS.AI_ASSISTANT_OPEN_PERMISSIONS, () => setIsOptInModalOpen(true), {
+  useHotkey(appHotkeys['ai-assistant.open-permissions'], () => setIsOptInModalOpen(true), {
     enabled: shortcutsEnabled && !isChatLoading,
   })
 
@@ -86,9 +86,7 @@ export const ExplorerChatToolbar = ({
                   <ClipboardIcon size={14} />
                   <span>Copy chat ID</span>
                 </div>
-                <ShortcutPills
-                  sequence={SHORTCUT_DEFINITIONS[SHORTCUT_IDS.AI_ASSISTANT_COPY_CHAT_ID].sequence}
-                />
+                <ShortcutBadge shortcutId="ai-assistant.copy-chat-id" variant="pill" />
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="justify-between"
@@ -98,11 +96,7 @@ export const ExplorerChatToolbar = ({
                   <SettingsIcon size={14} />
                   <span>Permission settings</span>
                 </div>
-                <ShortcutPills
-                  sequence={
-                    SHORTCUT_DEFINITIONS[SHORTCUT_IDS.AI_ASSISTANT_OPEN_PERMISSIONS].sequence
-                  }
-                />
+                <ShortcutBadge shortcutId="ai-assistant.open-permissions" variant="pill" />
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem

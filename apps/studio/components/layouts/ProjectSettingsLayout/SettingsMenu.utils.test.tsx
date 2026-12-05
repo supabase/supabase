@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useGenerateSettingsMenu } from './SettingsMenu.utils'
 import { useIsPlatformWebhooksEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 const getShortcutId = (item: unknown) => (item as { shortcutId?: string } | undefined)?.shortcutId
 
@@ -98,7 +97,7 @@ describe('useGenerateSettingsMenu (self-hosted)', () => {
     expect(configKeys).not.toContain('infrastructure')
     expect(configKeys).not.toContain('addons')
     expect(getShortcutId(configGroup?.items.find((item) => item.key === 'log-drains'))).toBe(
-      SHORTCUT_IDS.NAV_PROJECT_SETTINGS_LOG_DRAINS
+      'nav.project-settings-log-drains'
     )
     expect(integrationKeys).toEqual(expect.arrayContaining(['api', 'vault']))
     expect(result.current.some((group) => group.title === 'Billing')).toBe(false)
@@ -198,17 +197,15 @@ describe('useGenerateSettingsMenu', () => {
       configurationGroup?.items.map((item) => [item.key, getShortcutId(item)]) ?? []
     )
 
-    expect(shortcutByKey.get('general')).toBe(SHORTCUT_IDS.NAV_PROJECT_SETTINGS_GENERAL)
-    expect(shortcutByKey.get('infrastructure')).toBe(
-      SHORTCUT_IDS.NAV_PROJECT_SETTINGS_INFRASTRUCTURE
-    )
-    expect(shortcutByKey.get('integrations')).toBe(SHORTCUT_IDS.NAV_PROJECT_SETTINGS_INTEGRATIONS)
-    expect(shortcutByKey.get('webhooks')).toBe(SHORTCUT_IDS.NAV_PROJECT_SETTINGS_WEBHOOKS)
-    expect(shortcutByKey.get('api-keys')).toBe(SHORTCUT_IDS.NAV_PROJECT_SETTINGS_API_KEYS)
-    expect(shortcutByKey.get('jwt')).toBe(SHORTCUT_IDS.NAV_PROJECT_SETTINGS_JWT_KEYS)
-    expect(shortcutByKey.get('log-drains')).toBe(SHORTCUT_IDS.NAV_PROJECT_SETTINGS_LOG_DRAINS)
-    expect(shortcutByKey.get('addons')).toBe(SHORTCUT_IDS.NAV_PROJECT_SETTINGS_ADDONS)
-    expect(shortcutByKey.get('dashboard')).toBe(SHORTCUT_IDS.NAV_PROJECT_SETTINGS_DASHBOARD)
+    expect(shortcutByKey.get('general')).toBe('nav.project-settings-general')
+    expect(shortcutByKey.get('infrastructure')).toBe('nav.project-settings-infrastructure')
+    expect(shortcutByKey.get('integrations')).toBe('nav.project-settings-integrations')
+    expect(shortcutByKey.get('webhooks')).toBe('nav.project-settings-webhooks')
+    expect(shortcutByKey.get('api-keys')).toBe('nav.project-settings-api-keys')
+    expect(shortcutByKey.get('jwt')).toBe('nav.project-settings-jwt-keys')
+    expect(shortcutByKey.get('log-drains')).toBe('nav.project-settings-log-drains')
+    expect(shortcutByKey.get('addons')).toBe('nav.project-settings-addons')
+    expect(shortcutByKey.get('dashboard')).toBe('nav.project-settings-dashboard')
   })
 
   it('does not add settings shortcuts to external integration or billing items', () => {

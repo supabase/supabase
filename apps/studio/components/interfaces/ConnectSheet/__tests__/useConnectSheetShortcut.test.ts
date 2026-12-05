@@ -1,23 +1,22 @@
 // @vitest-environment jsdom
+import { HotkeyManager } from '@tanstack/react-hotkeys'
 import { renderHook } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useConnectSheetShortcut } from '../useConnectSheetShortcut'
 import { PROJECT_STATUS } from '@/lib/constants'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
+import { getAppHotkeyRegistration } from '@/tests/lib/hotkeys'
 
 const {
   mockSetCommandMenuOpen,
   mockSetConnectSheetSource,
   mockSetShowConnect,
   mockUseSelectedProjectQuery,
-  mockUseShortcut,
 } = vi.hoisted(() => ({
   mockSetCommandMenuOpen: vi.fn(),
   mockSetConnectSheetSource: vi.fn(),
   mockSetShowConnect: vi.fn(),
   mockUseSelectedProjectQuery: vi.fn(),
-  mockUseShortcut: vi.fn(),
 }))
 
 vi.mock('ui-patterns/CommandMenu', () => ({
@@ -37,9 +36,9 @@ vi.mock('@/state/app-state', () => ({
   useAppStateSnapshot: () => ({ setConnectSheetSource: mockSetConnectSheetSource }),
 }))
 
-vi.mock('@/state/shortcuts/useShortcut', () => ({
-  useShortcut: mockUseShortcut,
-}))
+afterEach(() => {
+  HotkeyManager.resetInstance()
+})
 
 describe('useConnectSheetShortcut', () => {
   beforeEach(() => {
@@ -51,18 +50,13 @@ describe('useConnectSheetShortcut', () => {
   it('registers the Connect sheet shortcut when the selected project can connect', () => {
     renderHook(() => useConnectSheetShortcut())
 
-    expect(mockUseShortcut).toHaveBeenCalledWith(
-      SHORTCUT_IDS.CONNECT_OPEN_SHEET,
-      expect.any(Function),
-      { enabled: true }
-    )
+    expect(getAppHotkeyRegistration('connect.open-sheet')?.status).toBe('active')
   })
 
   it('opens the Connect sheet from the keyboard shortcut', () => {
     renderHook(() => useConnectSheetShortcut())
 
-    const shortcutCallback = mockUseShortcut.mock.calls[0][1]
-    shortcutCallback()
+    getAppHotkeyRegistration('connect.open-sheet')?.trigger()
 
     expect(mockSetConnectSheetSource).toHaveBeenCalledWith('keyboard_shortcut')
     expect(mockSetCommandMenuOpen).toHaveBeenCalledWith(false)
@@ -76,10 +70,6 @@ describe('useConnectSheetShortcut', () => {
 
     renderHook(() => useConnectSheetShortcut())
 
-    expect(mockUseShortcut).toHaveBeenCalledWith(
-      SHORTCUT_IDS.CONNECT_OPEN_SHEET,
-      expect.any(Function),
-      { enabled: false }
-    )
+    expect(getAppHotkeyRegistration('connect.open-sheet')?.status).toBe('disabled')
   })
 })

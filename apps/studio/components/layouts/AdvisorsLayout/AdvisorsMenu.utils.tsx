@@ -7,7 +7,6 @@ import type {
   ProductMenuGroupItem,
 } from '@/components/ui/ProductMenu/ProductMenu.types'
 import { IS_PLATFORM } from '@/lib/constants'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export const generateAdvisorsMenu = ({
   ref,
@@ -28,7 +27,7 @@ export const generateAdvisorsMenu = ({
             key: 'health',
             url: `/project/${ref}/advisors/health`,
             items: [],
-            shortcutId: SHORTCUT_IDS.NAV_ADVISORS_HEALTH,
+            shortcutId: 'nav.advisors-health' as const,
           },
         ]
       : []),
@@ -37,14 +36,14 @@ export const generateAdvisorsMenu = ({
       key: 'security',
       url: `/project/${ref}/advisors/security`,
       items: [],
-      shortcutId: SHORTCUT_IDS.NAV_ADVISORS_SECURITY,
+      shortcutId: 'nav.advisors-security' as const,
     },
     {
       name: 'Performance Advisor',
       key: 'performance',
       url: `/project/${ref}/advisors/performance`,
       items: [],
-      shortcutId: SHORTCUT_IDS.NAV_ADVISORS_PERFORMANCE,
+      shortcutId: 'nav.advisors-performance' as const,
     },
     {
       name: 'Query Performance',
@@ -70,7 +69,7 @@ export const generateAdvisorsMenu = ({
                 key: 'rules',
                 url: `/project/${ref}/advisors/rules/security`,
                 items: [],
-                shortcutId: SHORTCUT_IDS.NAV_ADVISORS_RULES,
+                shortcutId: 'nav.advisors-rules' as const,
               },
             ],
           },

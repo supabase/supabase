@@ -1,6 +1,3 @@
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
-
 interface UseEdgeFunctionOverviewShortcutsParams {
   onSetInterval: (key: string) => void
   onRefresh: () => void
@@ -21,10 +18,13 @@ export function useEdgeFunctionOverviewShortcuts({
   onRefresh,
   onOpenLogs,
 }: UseEdgeFunctionOverviewShortcutsParams) {
-  useShortcut(SHORTCUT_IDS.FUNCTION_OVERVIEW_INTERVAL_15MIN, () => onSetInterval('15min'))
-  useShortcut(SHORTCUT_IDS.FUNCTION_OVERVIEW_INTERVAL_1HR, () => onSetInterval('1hr'))
-  useShortcut(SHORTCUT_IDS.FUNCTION_OVERVIEW_INTERVAL_3HR, () => onSetInterval('3hr'))
-  useShortcut(SHORTCUT_IDS.FUNCTION_OVERVIEW_INTERVAL_1DAY, () => onSetInterval('1day'))
-  useShortcut(SHORTCUT_IDS.FUNCTION_OVERVIEW_REFRESH, onRefresh)
-  useShortcut(SHORTCUT_IDS.FUNCTION_OVERVIEW_OPEN_LOGS, onOpenLogs)
+  useHotkey(appHotkeys['functions-overview.interval-15min'], () => onSetInterval('15min'))
+  useHotkey(appHotkeys['functions-overview.interval-1hr'], () => onSetInterval('1hr'))
+  useHotkey(appHotkeys['functions-overview.interval-3hr'], () => onSetInterval('3hr'))
+  useHotkey(appHotkeys['functions-overview.interval-1day'], () => onSetInterval('1day'))
+  useHotkey(appHotkeys['functions-overview.refresh'], onRefresh)
+  useHotkey(appHotkeys['functions-overview.open-logs'], onOpenLogs)
 }
+import { useHotkey } from '@tanstack/react-hotkeys'
+
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'

@@ -5,7 +5,6 @@ import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { LogDrainDestinationSheetForm } from './LogDrainDestinationSheetForm'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { render } from '@/tests/helpers'
 
 const { mockShortcut, trackMock, useFlagMock, useLogDrainsQueryMock, useParamsMock, useTrackMock } =
@@ -115,7 +114,7 @@ describe('LogDrainDestinationSheetForm', () => {
 
     expect(mockShortcut).toHaveBeenCalledWith(
       expect.objectContaining({
-        id: SHORTCUT_IDS.LOG_DRAINS_SAVE_DESTINATION,
+        id: 'log-drains.save-destination',
         options: { enabled: true },
       }),
       undefined

@@ -44,7 +44,6 @@ import {
   useRoleImpersonationStateSnapshot,
   useSubscribeToImpersonatedRole,
 } from '@/state/role-impersonation-state'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useTableEditorStateSnapshot } from '@/state/table-editor'
 import { useTableEditorTableStateSnapshot } from '@/state/table-editor-table'
 
@@ -410,9 +409,8 @@ const RowHeader = ({ rows: visibleRows, tableQueriesEnabled = true }: RowHeaderP
                 <Separator orientation="vertical" className="bg-border" />
               </div>
               <Shortcut
-                id={SHORTCUT_IDS.TABLE_EDITOR_SELECT_ALL_IN_TABLE}
+                id={'table-editor.select-all-in-table'}
                 onTrigger={onToggleSelectAllInTable}
-                options={{ registerInCommandMenu: true }}
                 side="bottom"
               >
                 <Button variant="text" onClick={onToggleSelectAllInTable}>
@@ -425,11 +423,10 @@ const RowHeader = ({ rows: visibleRows, tableQueriesEnabled = true }: RowHeaderP
 
         {snap.editable && (
           <Shortcut
-            id={SHORTCUT_IDS.TABLE_EDITOR_DELETE_SELECTED_ROWS}
+            id={'table-editor.delete-selected-rows'}
             onTrigger={onRowsDelete}
             side="bottom"
             options={{
-              registerInCommandMenu: true,
               enabled: !(snap.allRowsSelected && isImpersonatingRole),
             }}
           >
