@@ -12,7 +12,7 @@ theirs. Agents read most of these pages and match words in the title, opening, a
 - **One symptom, several causes**: one page. Sort the causes in Diagnose, with one fix each.
 - **One cause, several error messages**: one page, named for the most common message. List all of them in `errors`.
 - **Two symptoms with different causes**: two pages. Link them if readers confuse them.
-- **A list of "common issues"**: split it into one page for each symptom.
+- **A list of "common issues"**: group by cause. Symptoms that one Fix section resolves share a page. Split one out when its fix differs, or when a KB article already covers it.
 
 ## Frontmatter
 

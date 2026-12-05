@@ -996,8 +996,12 @@ const ormQuickstarts: NavMenuSection = {
       items: [
         { name: 'Connecting with Prisma', url: '/guides/database/prisma' as `/${string}` },
         {
-          name: 'Prisma troubleshooting',
+          name: 'Prisma connection errors',
           url: '/guides/database/prisma/prisma-troubleshooting' as `/${string}`,
+        },
+        {
+          name: 'Prisma migration errors',
+          url: '/guides/database/prisma/prisma-migration-errors' as `/${string}`,
         },
       ],
     },
