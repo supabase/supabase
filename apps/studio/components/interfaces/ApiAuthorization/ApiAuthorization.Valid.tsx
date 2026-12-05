@@ -139,7 +139,7 @@ export function ApiAuthorizationValidScreen({
     isError,
     error,
   } = useApiAuthorizationQuery({ id: auth_id })
-  const isApproved = (requester?.approved_at ?? null) !== null
+  const isApproved = Boolean(requester?.approved_at)
 
   const {
     mutate: approveRequest,
