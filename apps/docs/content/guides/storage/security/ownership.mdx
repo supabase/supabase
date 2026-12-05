@@ -9,12 +9,12 @@ Knowing who owns a Storage object lets you write access rules scoped to that use
 
 ## How Storage assigns an owner
 
-Storage records an owner for each bucket and object, except those created with an API key or in the Supabase Dashboard:
+Storage assigns an owner to each bucket and object that a signed-in user creates:
 
 - The owner is the user who created the resource, taken from the `sub` claim in the JWT. This applies to every [user](/docs/guides/auth/users), permanent or anonymous.
 - When a user copies or moves an object, the owner of the new object is the user who initiated the operation. For details, see [Copy objects](/docs/guides/storage/management/copy-move-objects).
 - Storage keeps the owner in the `owner_id` column of the [Storage schema](/docs/guides/storage/schema/design). The schema also has an `owner` column, which is deprecated. Use `owner_id` instead.
-- A request made with an API key (publishable, secret, legacy `anon`, or legacy `service_role`) or in the Supabase Dashboard carries no user. A new object from an upload or copy has a null `owner_id`. For how a move affects the owner, see [Move objects](/docs/guides/storage/management/copy-move-objects#move-objects).
+- A request made with an API key (publishable, secret, legacy `anon`, or legacy `service_role`) or in the Supabase Dashboard carries no user, so a new object from an upload or copy has a null `owner_id`. For how a move affects the owner, see [Move objects](/docs/guides/storage/management/copy-move-objects#move-objects).
 
 ## Access control
 
