@@ -79,6 +79,22 @@ static_resources:
                             cluster: rest_a
                             prefix_rewrite: /
                             timeout: 30s
+                        - name: project_a_storage_signed
+                          match:
+                            prefix: /storage/v1/object/sign/
+                          route:
+                            cluster: storage_api
+                            prefix_rewrite: /object/sign/
+                            timeout: 30s
+                          typed_per_filter_config:
+                            envoy.filters.http.jwt_authn:
+                              "@type": type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.PerRouteConfig
+                              disabled: true
+                          request_headers_to_add:
+                            - header:
+                                key: x-forwarded-prefix
+                                value: /storage/v1
+                              append_action: OVERWRITE_IF_EXISTS_OR_ADD
                         - name: project_a_storage
                           match:
                             prefix: /storage/v1/
@@ -153,6 +169,22 @@ static_resources:
                             cluster: rest_b
                             prefix_rewrite: /
                             timeout: 30s
+                        - name: project_b_storage_signed
+                          match:
+                            prefix: /storage/v1/object/sign/
+                          route:
+                            cluster: storage_api
+                            prefix_rewrite: /object/sign/
+                            timeout: 30s
+                          typed_per_filter_config:
+                            envoy.filters.http.jwt_authn:
+                              "@type": type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.PerRouteConfig
+                              disabled: true
+                          request_headers_to_add:
+                            - header:
+                                key: x-forwarded-prefix
+                                value: /storage/v1
+                              append_action: OVERWRITE_IF_EXISTS_OR_ADD
                         - name: project_b_storage
                           match:
                             prefix: /storage/v1/
@@ -201,13 +233,17 @@ static_resources:
                         tenant_a_apikey:
                           from_headers:
                             - name: apikey
-                          forward: false
+                          from_params:
+                            - apikey
+                          forward: true
                           local_jwks:
                             inline_string: '__TENANT_A_JWKS__'
                         tenant_b_apikey:
                           from_headers:
                             - name: apikey
-                          forward: false
+                          from_params:
+                            - apikey
+                          forward: true
                           local_jwks:
                             inline_string: '__TENANT_B_JWKS__'
                       requirement_map:

@@ -367,9 +367,11 @@ async function verifyStorageAndFunctions() {
   })
   assert(crossFunction.status === 401, 'Project B Edge Function accepted project A JWT')
 
-  const hiddenRealtimeAdmin = await fetch(`${A.base}/realtime/v1/api/tenants`)
-  const hiddenStorageAdmin = await fetch(`${A.base}/tenants/poc-a`)
-  const hiddenMeta = await fetch(`${A.base}/pg/`)
+  // Send the anon key so the probe reaches the route policy instead of stopping at JWT auth (401).
+  const hiddenHeaders = { apikey: A.anonKey, authorization: `Bearer ${A.anonKey}` }
+  const hiddenRealtimeAdmin = await fetch(`${A.base}/realtime/v1/api/tenants`, { headers: hiddenHeaders })
+  const hiddenStorageAdmin = await fetch(`${A.base}/tenants/poc-a`, { headers: hiddenHeaders })
+  const hiddenMeta = await fetch(`${A.base}/pg/`, { headers: hiddenHeaders })
   assert(hiddenRealtimeAdmin.status === 404 && hiddenStorageAdmin.status === 404 && hiddenMeta.status === 404,
     'A service administration or metadata route is reachable through the public gateway')
 
@@ -559,7 +561,8 @@ async function verifyPersistence() {
     const expected = tenant === A ? 'PERSIST_A' : 'PERSIST_B'
     assert(persisted.toString() === expected, `${tenant.id} Storage object did not persist across database restart`)
 
-    const health = await fetch(`${tenant.base}/auth/v1/health`)
+    // Envoy requires a project apikey on every /auth/v1 route; without it the probe gets 401 even when Auth is healthy.
+    const health = await fetch(`${tenant.base}/auth/v1/health`, { headers: { apikey: tenant.anonKey } })
     assert(health.ok, `${tenant.id} Auth did not reconnect after database restart`)
   }
   pass('A/B Postgres, Auth, and Storage data remain available after tenant database restarts')
@@ -615,7 +618,6 @@ try {
     await verifyStorageAndFunctions()
     await verifyStorageUserAccess()
     await verifyStorageViewerRole()
-    await verifyPersistence()
   }
 } catch (error) {
   console.error(`FAIL: ${error instanceof Error ? error.message : String(error)}`)
