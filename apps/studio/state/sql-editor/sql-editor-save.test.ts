@@ -399,6 +399,28 @@ describe('save mechanism — overlapping saves', () => {
     expect(t.state.snippets['snippet-1']!.snippet.status).toBe('saved')
   })
 
+  it('records that an older save persisted a new snippet when a newer save fails', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'new' }) } })
+    const pending = deferredUpserts(t)
+
+    const first = t.mechanism.saveFavorite({
+      id: 'snippet-1',
+      projectRef: 'ref',
+      previousFavorite: false,
+    })
+    const second = t.mechanism.saveFavorite({
+      id: 'snippet-1',
+      projectRef: 'ref',
+      previousFavorite: false,
+    })
+    pending[1].reject(new Error('boom'))
+    await second
+    pending[0].resolve()
+    await first
+
+    expect(t.state.snippets['snippet-1']!.snippet.status).toBe('save_failed')
+  })
+
   it('leaves the snippet unsaved when its content changed during the request', async () => {
     const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'saved' }) } })
     const pending = deferredUpserts(t)

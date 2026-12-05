@@ -2,6 +2,7 @@ import { debounce, isEqual, memoize } from 'lodash'
 
 import {
   statusOnEdit,
+  statusOnPersisted,
   statusOnSaveError,
   statusOnSaveStart,
   statusOnSaveSuccess,
@@ -90,7 +91,8 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
   type PersistResult = { status: 'skipped' | 'success' } | { status: 'error'; error: unknown }
 
   // The most recent save started for each snippet. Only it may settle the snippet's status, so an
-  // older request that finishes late can't overwrite a newer request's outcome.
+  // older request that finishes late can't overwrite a newer request's outcome. An older request
+  // that succeeds still records that the snippet is persisted.
   const latestSaves = new Map<string, symbol>()
 
   /**
@@ -107,12 +109,11 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     const payload = buildPayload(snippet, id)
     const save = Symbol(id)
     latestSaves.set(id, save)
+    const isLatest = () => latestSaves.get(id) === save
 
     // Edits such as renames and favorites replace the snippet object while the request is in
     // flight, so the outcome is written to whichever snippet the store holds when it settles.
     const settle = (nextStatus: (live: StateSnippet['snippet']) => SnippetStatus) => {
-      if (latestSaves.get(id) !== save) return
-      latestSaves.delete(id)
       const live = state.snippets[id]?.snippet
       if (live) live.status = nextStatus(live)
     }
@@ -120,16 +121,22 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     snippet.status = statusOnSaveStart(snippet.status)
     try {
       await upsertContent({ projectRef, payload })
-      // Content edited during the request is still unsaved; other fields save on their own.
-      settle((live) =>
-        isEqual({ ...live.content, content_id: id }, payload.content)
-          ? statusOnSaveSuccess()
-          : statusOnEdit(statusOnSaveSuccess())
-      )
+      if (isLatest()) {
+        // Content edited during the request is still unsaved; other fields save on their own.
+        settle((live) =>
+          isEqual({ ...live.content, content_id: id }, payload.content)
+            ? statusOnSaveSuccess()
+            : statusOnEdit(statusOnSaveSuccess())
+        )
+      } else {
+        settle((live) => statusOnPersisted(live.status))
+      }
       return { status: 'success' }
     } catch (error) {
-      settle((live) => statusOnSaveError(live.status))
+      if (isLatest()) settle((live) => statusOnSaveError(live.status))
       return { status: 'error', error }
+    } finally {
+      if (isLatest()) latestSaves.delete(id)
     }
   }
 
