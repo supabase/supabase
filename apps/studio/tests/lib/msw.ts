@@ -21,7 +21,7 @@ type RemapParams<T extends string> = T extends `${infer Before}{${infer Param}}$
 
 type TrimQueryParams<T extends string> = T extends `${infer Endpoint}?${string}` ? Endpoint : T
 
-// We need to remap all keys from our openapi-typescript generated types
+// We need to remap all keys from our generated OpenAPI path types
 // so that they follow MSW's parameter formatting
 type RemapPaths = {
   [K in keyof paths as RemapParams<K>]: paths[K]

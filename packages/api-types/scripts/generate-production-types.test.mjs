@@ -1,59 +1,57 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 
+import { NodeServices } from '@effect/platform-node'
+import { Effect, Layer } from 'effect'
+import { HttpClient, HttpClientResponse } from 'effect/http'
+
 import { generateTypes } from './verify-production-types.mjs'
 
-const validSpecification = JSON.stringify({
+const specification = {
+  openapi: '3.0.0',
   components: {
     schemas: {
       CreateScopedAccessTokenBody: {
-        properties: { permissions: { items: { enum: ['project_admin_read'] } } },
+        type: 'object',
+        properties: {
+          permissions: { type: 'array', items: { type: 'string', enum: ['project_admin_read'] } },
+        },
       },
     },
   },
   paths: {
-    '/v1/projects': { get: { 'x-fga-permissions': [['project_admin_read']] } },
+    '/v1/projects': {
+      get: {
+        operationId: 'v1-list-projects',
+        'x-fga-permissions': [['project_admin_read']],
+        responses: { 200: { description: 'OK' } },
+      },
+    },
   },
-})
+}
 
-const specifications = [{ name: 'api-v1', url: 'https://example.com/api/v1-json' }]
-
-test('generateTypes fetches specifications and generates types straight into the given directory', async (t) => {
+test('generateTypes fetches specifications and writes formatted types into the given directory', async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'api-types-generate-'))
   t.after(() => rm(directory, { recursive: true, force: true }))
-  const temporaryDirectory = join(directory, 'fetched')
-  const generatedTypesDirectory = join(directory, 'output')
-  await mkdir(temporaryDirectory)
-  await mkdir(generatedTypesDirectory)
-  const runCalls = []
+  const httpClient = Layer.succeed(
+    HttpClient.HttpClient,
+    HttpClient.make((request) =>
+      Effect.succeed(HttpClientResponse.fromWeb(request, Response.json(specification)))
+    )
+  )
 
-  await generateTypes(specifications, {
-    temporaryDirectory,
-    generatedTypesDirectory,
-    fetchImpl: async (url) => ({ ok: true, text: async () => validSpecification }),
-    runImpl: async (command, args) => {
-      runCalls.push([command, args])
-      return { stdout: '' }
-    },
-  })
+  await Effect.runPromise(
+    generateTypes([{ name: 'api-v1', url: 'https://example.com/api/v1-json' }], directory).pipe(
+      Effect.provide(Layer.merge(NodeServices.layer, httpClient))
+    )
+  )
 
-  const specification = await readFile(join(temporaryDirectory, 'api-v1.json'), 'utf8')
-  assert.equal(specification, validSpecification)
-
-  const fga = await readFile(join(generatedTypesDirectory, 'fga-requirements.ts'), 'utf8')
-  assert.match(fga, /"GET \/v1\/projects": \[\["project_admin_read"\]\]/)
-
-  const redocly = await readFile(join(temporaryDirectory, 'redocly.yaml'), 'utf8')
-  assert.match(redocly, new RegExp(`output: ${generatedTypesDirectory}/api-v1.d.ts`))
-
-  assert.equal(runCalls.length, 2)
-  assert.deepEqual(runCalls[0][0], 'pnpm')
-  assert.ok(runCalls[0][1].includes('openapi-typescript'))
-  assert.ok(runCalls[1][1].includes('oxfmt'))
-  assert.ok(runCalls[1][1].includes('--config'))
-  assert.ok(runCalls[1][1].includes(join(generatedTypesDirectory, 'api-v1.d.ts')))
-  assert.ok(runCalls[1][1].includes(join(generatedTypesDirectory, 'fga-requirements.ts')))
+  // Single quotes show that oxfmt ran with the repository config.
+  const declarations = await readFile(join(directory, 'api-v1.d.ts'), 'utf8')
+  assert.match(declarations, /get: operations\['v1-list-projects'\]/)
+  const fga = await readFile(join(directory, 'fga-requirements.ts'), 'utf8')
+  assert.match(fga, /'GET \/v1\/projects': \[\['project_admin_read'\]\]/)
 })
