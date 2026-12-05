@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { getFlattenedSections, notFound } = vi.hoisted(() => ({
   getFlattenedSections: vi.fn(),
@@ -13,6 +13,10 @@ vi.mock('next/navigation', () => ({ notFound }))
 import { notFoundForNonexistentReferenceSection, parseReferencePath } from './Reference.utils'
 
 describe('reference path handling', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
   it('does not throw for an empty slug', () => {
     expect(parseReferencePath([])).toEqual({ __type: 'UNIMPLEMENTED' })
   })
@@ -30,6 +34,23 @@ describe('reference path handling', () => {
 
     await expect(
       notFoundForNonexistentReferenceSection('javascript', 'v2', ['does-not-exist'])
+    ).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(notFound).toHaveBeenCalledOnce()
+  })
+
+  it('allows a known self-hosting section', async () => {
+    getFlattenedSections.mockResolvedValue([{ slug: 'introduction', type: 'markdown' }])
+
+    await notFoundForNonexistentReferenceSection('self-hosting-auth', 'latest', ['introduction'])
+
+    expect(notFound).not.toHaveBeenCalled()
+  })
+
+  it('throws Next not-found for an unknown self-hosting section', async () => {
+    getFlattenedSections.mockResolvedValue([{ slug: 'introduction', type: 'markdown' }])
+
+    await expect(
+      notFoundForNonexistentReferenceSection('self-hosting-auth', 'latest', ['does-not-exist-xyz'])
     ).rejects.toThrow('NEXT_NOT_FOUND')
     expect(notFound).toHaveBeenCalledOnce()
   })

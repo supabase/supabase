@@ -58,6 +58,9 @@ export default async function ReferencePage(props: { params: Promise<{ slug: Arr
   } else if (isApiReference) {
     return <ApiReferencePage path={parsedPath.path} />
   } else if (isSelfHostingReference) {
+    const reference = REFERENCES[parsedPath.servicePath.replaceAll('-', '_')]
+    if (!reference || reference.type !== 'self-hosting') notFound()
+    await notFoundForNonexistentReferenceSection(parsedPath.servicePath, 'latest', parsedPath.path)
     return (
       <SelfHostingReferencePage service={parsedPath.service} servicePath={parsedPath.servicePath} />
     )
