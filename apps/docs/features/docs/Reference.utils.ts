@@ -32,22 +32,20 @@ export function parseReferencePath(slug: Array<string>) {
   const isSelfHostingReference = slug[0]?.startsWith('self-hosting-') ?? false
 
   if (isClientSdkReference) {
-    let sdkId: string
-    let maybeVersion: string | null
-    let maybeCrawlers: string | null
-    let path: string[]
-    ;[sdkId, maybeVersion, maybeCrawlers, ...path] = slug
-    if (!/^v\d+$/.test(maybeVersion)) {
-      maybeVersion = null
-      path = [maybeCrawlers, ...path]
-      maybeCrawlers = maybeVersion
-    }
-    if (maybeCrawlers !== 'crawlers') {
-      if (typeof maybeCrawlers === 'string') {
-        path = [maybeCrawlers, ...path]
-      }
-      maybeCrawlers = null
-    }
+    const [sdkId, secondSegment, thirdSegment, ...remainingPath] = slug
+    const hasVersion = typeof secondSegment === 'string' && /^v\d+$/.test(secondSegment)
+    const maybeVersion = hasVersion ? secondSegment : null
+    const crawlerSegment = hasVersion ? thirdSegment : secondSegment
+    const maybeCrawlers = crawlerSegment === 'crawlers' ? 'crawlers' : null
+    const path = (
+      maybeCrawlers
+        ? hasVersion
+          ? remainingPath
+          : [thirdSegment, ...remainingPath]
+        : hasVersion
+          ? [thirdSegment, ...remainingPath]
+          : [secondSegment, thirdSegment, ...remainingPath]
+    ).filter((segment): segment is string => typeof segment === 'string')
 
     return {
       __type: 'clientSdk' as const,

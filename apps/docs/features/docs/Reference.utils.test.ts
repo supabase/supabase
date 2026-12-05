@@ -21,6 +21,51 @@ describe('reference path handling', () => {
     expect(parseReferencePath([])).toEqual({ __type: 'UNIMPLEMENTED' })
   })
 
+  it.each([
+    {
+      slug: ['javascript'],
+      expected: { sdkId: 'javascript', maybeVersion: null, maybeCrawlers: null, path: [] },
+    },
+    {
+      slug: ['javascript', 'select', 'nested'],
+      expected: {
+        sdkId: 'javascript',
+        maybeVersion: null,
+        maybeCrawlers: null,
+        path: ['select', 'nested'],
+      },
+    },
+    {
+      slug: ['javascript', 'crawlers', 'select', 'nested'],
+      expected: {
+        sdkId: 'javascript',
+        maybeVersion: null,
+        maybeCrawlers: 'crawlers',
+        path: ['select', 'nested'],
+      },
+    },
+    {
+      slug: ['javascript', 'v2', 'select', 'nested'],
+      expected: {
+        sdkId: 'javascript',
+        maybeVersion: 'v2',
+        maybeCrawlers: null,
+        path: ['select', 'nested'],
+      },
+    },
+    {
+      slug: ['javascript', 'v2', 'crawlers', 'select', 'nested'],
+      expected: {
+        sdkId: 'javascript',
+        maybeVersion: 'v2',
+        maybeCrawlers: 'crawlers',
+        path: ['select', 'nested'],
+      },
+    },
+  ])('parses SDK paths with or without versions, crawlers, and sections', ({ slug, expected }) => {
+    expect(parseReferencePath(slug)).toEqual({ __type: 'clientSdk', ...expected })
+  })
+
   it('allows a known SDK section', async () => {
     getFlattenedSections.mockResolvedValue([{ slug: 'select', type: 'function' }])
 
@@ -34,6 +79,22 @@ describe('reference path handling', () => {
 
     await expect(
       notFoundForNonexistentReferenceSection('javascript', 'v2', ['does-not-exist'])
+    ).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(notFound).toHaveBeenCalledOnce()
+  })
+
+  it('uses the first section from a versionless parsed path for not-found validation', async () => {
+    getFlattenedSections.mockResolvedValue([{ slug: 'select', type: 'function' }])
+    const parsedPath = parseReferencePath(['python', 'does-not-exist-xyz'])
+
+    if (parsedPath.__type !== 'clientSdk') throw new Error('expected a client SDK path')
+
+    await expect(
+      notFoundForNonexistentReferenceSection(
+        parsedPath.sdkId,
+        parsedPath.maybeVersion ?? 'latest',
+        parsedPath.path
+      )
     ).rejects.toThrow('NEXT_NOT_FOUND')
     expect(notFound).toHaveBeenCalledOnce()
   })
