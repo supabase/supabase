@@ -23,6 +23,11 @@ TENANTS = [
     {"suffix": "B", "id": "poc-b", "service": "postgres-b", "email": "owner-b@example.test", "bucket": "tenant-b-files", "role": "editor"},
     # Read-only member of tenant A's bucket; verify_services.mjs checks it cannot write or delete.
     {"suffix": "A", "id": "poc-a", "service": "postgres-a", "email": "viewer-a@example.test", "bucket": "tenant-a-files", "role": "viewer", "password_key": "TENANT_A_VIEWER_PASSWORD"},
+    # Admin of tenant A's bucket; may manage members of that bucket but not its own row.
+    {"suffix": "A", "id": "poc-a", "service": "postgres-a", "email": "admin-a@example.test", "bucket": "tenant-a-files", "role": "admin", "password_key": "TENANT_A_ADMIN_STORAGE_PASSWORD"},
+    # Same roles on tenant B's bucket, so each role is checked in both projects.
+    {"suffix": "B", "id": "poc-b", "service": "postgres-b", "email": "viewer-b@example.test", "bucket": "tenant-b-files", "role": "viewer", "password_key": "TENANT_B_VIEWER_PASSWORD"},
+    {"suffix": "B", "id": "poc-b", "service": "postgres-b", "email": "admin-b@example.test", "bucket": "tenant-b-files", "role": "admin", "password_key": "TENANT_B_ADMIN_STORAGE_PASSWORD"},
 ]
 
 # GoTrue codes for an account that already exists. Any other 422 (weak password, invalid email) is a real error.
@@ -118,9 +123,17 @@ def ensure_user(base: str, key: str, email: str, password: str) -> None:
         return
     message = str(body.get("msg") or body.get("message") or "")
     if status == 422 and (body.get("error_code") in EXISTING_USER_CODES or "already registered" in message.lower()):
-        return 
+        return
     code = body.get("error_code") or "no error code"
     raise RuntimeError(f"Auth admin could not create {email} (HTTP {status}, {code}): {message or 'no detail'}")
+
+
+def sync_password(base: str, key: str, user_id: str, email: str, password: str) -> None:
+    # Existing users keep their old password on create, so always push the value from .env.dev.
+    status, body = api("PUT", f"{base}/auth/v1/admin/users/{user_id}", key, {"password": password})
+    if status != 200:
+        code = body.get("error_code") or "no error code"
+        raise RuntimeError(f"Auth admin could not update the password of {email} (HTTP {status}, {code})")
 
 
 def main() -> None:
@@ -145,6 +158,7 @@ def main() -> None:
         )
         if not user_id:
             raise RuntimeError(f"No Auth user exists for {tenant['email']} in {tenant['id']}")
+        sync_password(base, service_key, user_id, tenant["email"], password)
 
         psql(
             tenant["service"],
