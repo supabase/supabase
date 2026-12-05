@@ -86,11 +86,7 @@ const renderPage = () =>
   })
 
 async function openMenuFor(branchName: string) {
-  const row = (await screen.findByText(branchName)).closest('div[role], li, div') as HTMLElement
-  const trigger = within(row.parentElement as HTMLElement).getByRole('button', {
-    name: 'More branch actions',
-  })
-  await userEvent.click(trigger)
+  await userEvent.click(await screen.findByRole('button', { name: `More actions for ${branchName}` }))
   return screen.findByRole('menu')
 }
 
