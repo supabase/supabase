@@ -29,7 +29,7 @@ export function parseReferencePath(slug: Array<string>) {
   const isClientSdkReference = clientSdkIds.includes(slug[0])
   const isCliReference = slug[0] === 'cli'
   const isApiReference = slug[0] === 'api'
-  const isSelfHostingReference = slug[0].startsWith('self-hosting-')
+  const isSelfHostingReference = slug[0]?.startsWith('self-hosting-') ?? false
 
   if (isClientSdkReference) {
     let sdkId: string

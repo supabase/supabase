@@ -23,7 +23,7 @@ export default async function ReferencePage(props: { params: Promise<{ slug: Arr
     ? (originalPath.split('/reference/')[1]?.split('/').filter(Boolean) ?? params.slug)
     : params.slug
 
-  if (!Object.keys(REFERENCES).includes(slug[0].replaceAll('-', '_'))) {
+  if (!slug[0] || !Object.keys(REFERENCES).includes(slug[0].replaceAll('-', '_'))) {
     notFound()
   }
 
