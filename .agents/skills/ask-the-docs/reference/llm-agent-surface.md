@@ -25,15 +25,15 @@ source directories.
 
 ### Key source files
 
-| What                  | Monorepo path                                    | Public URL (prod)                                 |
-| --------------------- | ------------------------------------------------ | ------------------------------------------------- |
-| `llms.txt` route      | `apps/www/app/llms.txt/route.ts`                 | `https://supabase.com/llms.txt`                   |
-| `llms-full.txt` route | `apps/www/app/llms-full.txt/route.ts`            | `https://supabase.com/llms-full.txt`              |
-| Guide proxy           | `apps/docs/proxy.ts`                             | Negotiates markdown, rewrites to guides-md        |
-| WWW proxy             | `apps/www/proxy.ts`                              | Product-page markdown negotiation                 |
-| Negotiation logic     | `packages/common/markdown-negotiation.ts`        | Shared by both proxy files                        |
-| Guides markdown API   | `apps/docs/app/api/guides-md/[...slug]/route.ts` | Reads `public/markdown/guides/` at runtime        |
-| Markdown manifest     | `apps/docs/public/markdown/manifest.json`        | Slugs eligible for `.md` negotiation              |
+| What                  | Monorepo path                                    | Public URL (prod)                          |
+| --------------------- | ------------------------------------------------ | ------------------------------------------ |
+| `llms.txt` route      | `apps/www/app/llms.txt/route.ts`                 | `https://supabase.com/llms.txt`            |
+| `llms-full.txt` route | `apps/www/app/llms-full.txt/route.ts`            | `https://supabase.com/llms-full.txt`       |
+| Guide proxy           | `apps/docs/proxy.ts`                             | Negotiates markdown, rewrites to guides-md |
+| WWW proxy             | `apps/www/proxy.ts`                              | Product-page markdown negotiation          |
+| Negotiation logic     | `packages/common/markdown-negotiation.ts`        | Shared by both proxy files                 |
+| Guides markdown API   | `apps/docs/app/api/guides-md/[...slug]/route.ts` | Reads `public/markdown/guides/` at runtime |
+| Markdown manifest     | `apps/docs/public/markdown/manifest.json`        | Slugs eligible for `.md` negotiation       |
 
 ## Build outputs → serving paths
 
