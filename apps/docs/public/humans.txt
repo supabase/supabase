@@ -240,7 +240,6 @@ Kevin Grüneberg
 Kevin Shaffer-Morrison
 Kevin Strong-Holte
 Kevin Webb
-Kody Jackson
 Kostas Botsas
 Krishna Sai Vandavasi
 Lakshan Perera
@@ -325,6 +324,7 @@ Ping-Min Lin
 Prashansa Kulshrestha
 Qiao Han
 Quintin Willison
+Rachel Macasek
 Rafael Chacón
 Rakesh Patel
 Raminder Singh
@@ -352,6 +352,7 @@ Sagar Shedge
 Sam Meech-Ward
 Sam Rome
 Sam Rose
+Sam Ruberti
 Samir Ketema
 Sana Cordeaux
 Santos Flores de Leon
