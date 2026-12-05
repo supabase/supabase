@@ -371,5 +371,378 @@ const PreviewBranchActions = ({
     return undefined
   }
 
-  const getModeSwitchDisabledReason =
-    
+  const getModeSwitchDisabledReason = () => {
+    if (!canUpdateBranches) return 'You need additional permissions to edit branches'
+    if (!isBranchActiveHealthy) {
+      return 'Branch is still initializing. Please wait for it to become healthy before switching.'
+    }
+    if (!branch.persistent && !hasAccessToPersistentBranching) {
+      return 'Upgrade your plan to access persistent branches'
+    }
+    return undefined
+  }
+
+  const onDeleteBranch = (e: Event | React.MouseEvent<HTMLDivElement>) => {
+    if (isPersistentBranch) {
+      setShowPersistentBranchDeleteConfirmationModal(true)
+    } else {
+      e.stopPropagation()
+      onSelectDeleteBranch()
+    }
+  }
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="text"
+            aria-label={`More actions for ${branch.name}`}
+            icon={<MoreVerticalIcon />}
+            className="px-1"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="w-56" side="bottom" align="end">
+          <DropdownMenuItemTooltip
+            className="gap-x-2"
+            disabled={!canUpdateBranches || !isBranchActiveHealthy || isUpdatingBranch}
+            onSelect={(e) => {
+              e.stopPropagation()
+              setShowEditBranchModal(true)
+            }}
+            onClick={(e) => {
+              e.stopPropagation()
+              setShowEditBranchModal(true)
+            }}
+            tooltip={{
+              content: {
+                side: 'left',
+                text: !canUpdateBranches
+                  ? 'You need additional permissions to edit branches'
+                  : !isBranchActiveHealthy
+                    ? 'Branch is still initializing. Please wait for it to become healthy before editing.'
+                    : undefined,
+              },
+            }}
+          >
+            <PencilIcon size={14} /> Edit branch
+          </DropdownMenuItemTooltip>
+
+          {!branch.deletion_scheduled_at && (
+            <>
+              <DropdownMenuItemTooltip
+                className="gap-x-2"
+                disabled={!canPushBranches || isRetriggering}
+                onSelect={(e) => {
+                  e.stopPropagation()
+                  setShowConfirmRetriggersModal(true)
+                }}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setShowConfirmRetriggersModal(true)
+                }}
+                tooltip={{
+                  content: {
+                    side: 'left',
+                    text: !canPushBranches
+                      ? `You need additional permissions to ${branch.git_branch ? 'resync' : 'rebase'} branches`
+                      : undefined,
+                  },
+                }}
+              >
+                <RedoIcon size={14} />{' '}
+                {branch.git_branch ? <span>Resync branch</span> : <span>Rebase branch</span>}
+              </DropdownMenuItemTooltip>
+              {isPersistentBranch ? (
+                <DropdownMenuLabel className="text-foreground-lighter">
+                  Persistent branches cannot be reset
+                </DropdownMenuLabel>
+              ) : (
+                <DropdownMenuItemTooltip
+                  className="gap-x-2"
+                  disabled={!canResetBranches || isResetting || !isBranchActiveHealthy}
+                  onSelect={(e) => {
+                    e.stopPropagation()
+                    setShowConfirmResetModal(true)
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setShowConfirmResetModal(true)
+                  }}
+                  tooltip={{
+                    content: {
+                      side: 'left',
+                      text: getResetDisabledReason(),
+                    },
+                  }}
+                >
+                  <RefreshCwIcon size={14} /> Reset branch
+                </DropdownMenuItemTooltip>
+              )}
+              <DropdownMenuItemTooltip
+                className="gap-x-2"
+                disabled={
+                  !canUpdateBranches ||
+                  !isBranchActiveHealthy ||
+                  (!branch.persistent && !hasAccessToPersistentBranching)
+                }
+                onSelect={(e) => {
+                  e.stopPropagation()
+                  setShowBranchModeSwitch(true)
+                }}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setShowBranchModeSwitch(true)
+                }}
+                tooltip={{
+                  content: {
+                    side: 'left',
+                    text: getModeSwitchDisabledReason(),
+                  },
+                }}
+              >
+                {branch.persistent ? (
+                  <>
+                    <ClockIcon size={14} /> Switch to preview
+                  </>
+                ) : (
+                  <>
+                    <InfinityIcon size={14} className="scale-110" /> Switch to persistent
+                  </>
+                )}
+              </DropdownMenuItemTooltip>
+            </>
+          )}
+
+          {/* Create PR if applicable */}
+          {branch.git_branch && branch.pr_number === undefined && (
+            <DropdownMenuItem asChild className="gap-x-2">
+              <a
+                target="_blank"
+                rel="noreferrer"
+                href={generateCreatePullRequestURL(branch.git_branch)}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <ExternalLinkIcon size={14} /> Create pull request
+              </a>
+            </DropdownMenuItem>
+          )}
+          {branch.deletion_scheduled_at && (
+            <DropdownMenuItemTooltip
+              className="gap-x-2"
+              disabled={!canRestoreBranches || branch.preview_project_status !== 'INACTIVE'}
+              onSelect={(e) => {
+                e.stopPropagation()
+                onRestoreBranch()
+              }}
+              onClick={(e) => {
+                e.stopPropagation()
+                onRestoreBranch()
+              }}
+              tooltip={{
+                content: {
+                  side: 'left',
+                  text: !canRestoreBranches
+                    ? 'You need additional permissions to restore branches'
+                    : branch.preview_project_status !== 'INACTIVE'
+                      ? 'Preview project is not fully paused or already coming up. Please wait for it to become fully paused before restoring.'
+                      : undefined,
+                },
+              }}
+            >
+              <ClockIcon size={14} /> Restore branch
+            </DropdownMenuItemTooltip>
+          )}
+
+          <DropdownMenuSeparator />
+
+          <DropdownMenuItemTooltip
+            className="gap-x-2"
+            disabled={!canDeleteBranches}
+            onSelect={onDeleteBranch}
+            onClick={onDeleteBranch}
+            tooltip={{
+              content: {
+                side: 'left',
+                text: !canDeleteBranches
+                  ? 'You need additional permissions to delete branches'
+                  : undefined,
+              },
+            }}
+          >
+            <Trash2Icon size={14} /> Delete branch
+          </DropdownMenuItemTooltip>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <TextConfirmModal
+        variant="warning"
+        visible={showConfirmResetModal}
+        onCancel={() => setShowConfirmResetModal(false)}
+        onConfirm={onConfirmReset}
+        loading={isResetting}
+        title="Reset branch"
+        confirmLabel="Reset branch"
+        confirmPlaceholder="Type in name of branch"
+        confirmString={branch?.name ?? ''}
+        alert={{
+          title: `Are you sure you want to reset the "${branch.name}" branch? All data will be deleted.`,
+        }}
+      />
+
+      <ConfirmationModal
+        variant="default"
+        visible={showBranchModeSwitch}
+        confirmLabel={branch.persistent ? 'Switch to preview' : 'Switch to persistent'}
+        title="Confirm branch mode switch"
+        loading={isUpdatingBranch}
+        onCancel={() => setShowBranchModeSwitch(false)}
+        onConfirm={onTogglePersistent}
+      >
+        <p className="text-sm text-foreground-light">
+          Are you sure you want to switch the branch "{branch.name}" to{' '}
+          {branch.persistent ? <span>preview</span> : <span>persistent</span>}
+          <span>?</span>
+        </p>
+      </ConfirmationModal>
+
+      <ConfirmationModal
+        variant="default"
+        visible={showConfirmRetriggersModal}
+        confirmLabel={branch.git_branch ? 'Resync' : 'Rebase'}
+        title={branch.git_branch ? 'Confirm branch resync' : 'Confirm branch rebase'}
+        loading={isRetriggering}
+        onCancel={() => setShowConfirmRetriggersModal(false)}
+        onConfirm={onRetriggerBranch}
+      >
+        <p className="text-sm text-foreground-light">
+          {branch.git_branch
+            ? 'This will re-run all steps of the workflow based on the latest git branch state.'
+            : 'This will re-run all steps of the workflow based on the latest dashboard state.'}
+        </p>
+      </ConfirmationModal>
+
+      <SwitchToPreviewModal
+        branch={branch}
+        open={showPersistentBranchDeleteConfirmationModal}
+        onClose={() => setShowPersistentBranchDeleteConfirmationModal(false)}
+      />
+
+      <EditBranchModal
+        branch={branch}
+        visible={showEditBranchModal}
+        onClose={() => setShowEditBranchModal(false)}
+      />
+    </>
+  )
+}
+
+// Actions for main (production) branch
+const MainBranchActions = ({ branch, repo }: { branch: Branch; repo: string }) => {
+  const { project_ref: branchRef, parent_project_ref: projectRef } = branch
+
+  const updateBranchGrant = useBranchGrant('PATCH /v1/branches/{branch_id_or_ref}', {
+    projectRef,
+    isDefault: branch.is_default,
+  })
+  const pushBranchGrant = useBranchGrant('POST /v1/branches/{branch_id_or_ref}/push', {
+    projectRef,
+    isDefault: branch.is_default,
+  })
+  const canUpdateBranches = updateBranchGrant.status === 'granted'
+  const canPushBranches = pushBranchGrant.status === 'granted'
+  const { mutate: branchPushMutate, isPending: isRetriggering } = useBranchPushMutation({
+    onSuccess() {
+      toast.success('Success! Please allow a few minutes for the branch to update.')
+      setShowConfirmRetriggersModal(false)
+    },
+    onError: (data) => {
+      toast.error(`Failed to trigger workflow: ${data.message}`)
+    },
+  })
+  const [showEditBranchModal, setShowEditBranchModal] = useState(false)
+  const [showConfirmRetriggersModal, setShowConfirmRetriggersModal] = useState(false)
+
+  const onRetriggerBranch = () => {
+    if (pushBranchGrant.status !== 'granted') return
+    branchPushMutate({ grant: pushBranchGrant.grant, branchRef, projectRef })
+  }
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <ButtonTooltip
+            variant="text"
+            icon={<MoreVerticalIcon />}
+            className="px-1"
+            tooltip={{ content: { side: 'bottom', text: 'More options' } }}
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="w-56" side="bottom" align="end">
+          {repo ? (
+            <DropdownMenuItem asChild className="gap-x-2">
+              <Link to="/project/$ref/settings/integrations" params={{ ref: projectRef ?? '_' }}>
+                <PencilIcon size={14} />
+                Change production branch
+              </Link>
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem
+              className="gap-x-2"
+              disabled={!canUpdateBranches}
+              onSelect={() => setShowEditBranchModal(true)}
+              onClick={() => setShowEditBranchModal(true)}
+            >
+              <PencilIcon size={14} /> Edit Branch
+            </DropdownMenuItem>
+          )}
+          {branch.git_branch ? (
+            <DropdownMenuItemTooltip
+              className="gap-x-2"
+              disabled={!canPushBranches || isRetriggering}
+              onSelect={(e) => {
+                e.stopPropagation()
+                setShowConfirmRetriggersModal(true)
+              }}
+              onClick={(e) => {
+                e.stopPropagation()
+                setShowConfirmRetriggersModal(true)
+              }}
+              tooltip={{
+                content: {
+                  side: 'left',
+                  text: !canPushBranches
+                    ? `You need additional permissions to resync branches`
+                    : undefined,
+                },
+              }}
+            >
+              <RefreshCwIcon size={14} /> Resync branch
+            </DropdownMenuItemTooltip>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <EditBranchModal
+        branch={branch}
+        visible={showEditBranchModal}
+        onClose={() => setShowEditBranchModal(false)}
+      />
+      <ConfirmationModal
+        variant="default"
+        visible={showConfirmRetriggersModal}
+        confirmLabel="Resync"
+        title="Confirm branch resync"
+        loading={isRetriggering}
+        onCancel={() => setShowConfirmRetriggersModal(false)}
+        onConfirm={onRetriggerBranch}
+      >
+        <p className="text-sm text-foreground-light">
+          This will re-run all steps of the workflow based on the latest git branch state.
+        </p>
+      </ConfirmationModal>
+    </>
+  )
+}
