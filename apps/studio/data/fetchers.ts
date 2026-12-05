@@ -22,8 +22,6 @@ import {
 import { MalformedResponseError, type StudioError } from '@/lib/errors/studio-errors'
 import { uuidv4 } from '@/lib/helpers'
 
-// generated from openapi-typescript
-
 const DEFAULT_HEADERS = { Accept: 'application/json' }
 
 // The OpenAPI path pattern of each in-flight request, recorded by `onRequest` (which receives
