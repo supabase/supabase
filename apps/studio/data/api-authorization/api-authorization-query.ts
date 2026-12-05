@@ -15,7 +15,7 @@ export type ApiAuthorizationResponse = {
   icon: string | null
   domain: string
   redirect_uri?: string
-  scopes: OAuthScope[]
+  scopes: readonly OAuthScope[]
   expires_at: string
   approved_at: string | null
   approved_organization_slug?: string

@@ -27,7 +27,7 @@ export async function getAuthorizedApps({ slug }: AuthorizedAppsVariables) {
   })
 
   if (error) handleError(error)
-  return data as AuthorizedApp[]
+  return data as readonly AuthorizedApp[]
 }
 
 export type AuthorizedAppsData = Awaited<ReturnType<typeof getAuthorizedApps>>

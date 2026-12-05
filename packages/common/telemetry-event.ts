@@ -31,6 +31,12 @@ export function setTelemetryFeatureFlags(flags: Record<string, unknown>) {
   )
 }
 
+function withoutUnknownGroups(groups: NonNullable<EventBody['groups']>): Pick<EventBody, 'groups'> {
+  if (groups.project !== 'Unknown') return { groups }
+  if (groups.organization === 'Unknown') return {}
+  return { groups: { organization: groups.organization } }
+}
+
 // no auth imports here: apps without a dashboard session (kb) send events through this
 export function buildTelemetryEventRequest(
   API_URL: string,
@@ -52,16 +58,8 @@ export function buildTelemetryEventRequest(
       ...('properties' in event ? event.properties : {}),
       ...(platform && { platform }),
     },
-    groups: 'groups' in event ? { ...event.groups } : {},
-  }
-
-  if (event.action.startsWith('explorer_')) body.page_title = 'Explorer'
-
-  if (body.groups?.project === 'Unknown') {
-    delete body.groups.project
-    if (body.groups?.organization === 'Unknown') {
-      delete body.groups
-    }
+    ...(event.action.startsWith('explorer_') && { page_title: 'Explorer' }),
+    ...withoutUnknownGroups('groups' in event ? { ...event.groups } : {}),
   }
 
   return {

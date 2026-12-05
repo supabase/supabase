@@ -25,7 +25,7 @@ export const generateNodes = ({
 }: {
   primary: Database
   replicas: Database[]
-  loadBalancers: LoadBalancer[]
+  loadBalancers: readonly LoadBalancer[]
   /** Abstract size label (e.g. "Small") — replicas always match the primary's compute size */
   computeSize?: string
 }): Node[] => {

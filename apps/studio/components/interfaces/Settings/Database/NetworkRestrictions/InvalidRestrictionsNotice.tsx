@@ -8,8 +8,8 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 
 interface InvalidRestrictionsNoticeProps {
   projectRef: string
-  ipv4: string[]
-  ipv6: string[]
+  ipv4: readonly string[]
+  ipv6: readonly string[]
   disabledReason?: string
 }
 
