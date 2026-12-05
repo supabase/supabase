@@ -93,7 +93,7 @@ A few things here are intentional, not bugs to fix:
 - Most source files use TOML frontmatter, which the script can't parse — those are filtered out (not written
   to disk) and summarized in a build warning, rather than guessed at.
 - No link rewriting or markdown reprocessing — body content is written exactly as fetched.
-- Output is `.md`, not `.mdx` — this source isn't MDX-safe (e.g. GFM autolinks break MDX's JSX parser).
+- Output is `.mdx` so Astro renders callouts in troubleshooting articles. The sync scripts read `.mdx` files.
 - `topics` are passed through verbatim from the source, unvalidated against `TOPIC_NAMES` — unlike `guides`.
   `description` is optional too, since the source doesn't provide one.
 
