@@ -45,6 +45,20 @@ const withoutJson = (node) => {
 }
 
 const NULL_SCHEMA = { type: 'null' }
+// Keyed by names rather than keywords, so their keys are kept and only their values converted.
+const NAMED_MAPS = new Set([
+  'properties',
+  'patternProperties',
+  'dependentSchemas',
+  '$defs',
+  'definitions',
+  'schemas',
+  'parameters',
+  'requestBodies',
+  'responses',
+  'headers',
+  'pathItems',
+])
 const EXCLUSIVE_BOUNDS = [
   ['minimum', 'exclusiveMinimum'],
   ['maximum', 'exclusiveMaximum'],
@@ -53,6 +67,8 @@ const EXCLUSIVE_BOUNDS = [
 // Adds `null` to a schema the way OpenAPI 3.0's `nullable: true` intends.
 function withNull(schema) {
   const { type, anyOf, oneOf, allOf, $ref, enum: values } = schema
+  // An enum rejects `null` unless it lists it, whatever `type` allows.
+  if (values && !values.includes(null)) return withNull({ ...schema, enum: [...values, null] })
   if (Predicate.isString(type)) return { ...schema, type: [type, 'null'] }
   if (Array.isArray(type))
     return type.includes('null') ? schema : { ...schema, type: [...type, 'null'] }
@@ -63,7 +79,6 @@ function withNull(schema) {
   if ($ref) return { ...Record.remove(schema, '$ref'), anyOf: [{ $ref }, NULL_SCHEMA] }
   if ('const' in schema)
     return { ...Record.remove(schema, 'const'), anyOf: [{ const: schema.const }, NULL_SCHEMA] }
-  if (values) return values.includes(null) ? schema : { ...schema, enum: [...values, null] }
   if (schema.properties) return { ...schema, type: ['object', 'null'] }
   if (schema.items) return { ...schema, type: ['array', 'null'] }
   return schema
@@ -81,8 +96,7 @@ function toOpenApi31(node) {
   const out = Object.fromEntries(
     Object.entries(rest).map(([key, value]) => [
       key,
-      // Property names are not keywords, so only their schemas are converted.
-      key === 'properties' && Predicate.isObject(value)
+      NAMED_MAPS.has(key) && Predicate.isObject(value) && !Array.isArray(value)
         ? Record.map(value, toOpenApi31)
         : toOpenApi31(value),
     ])
