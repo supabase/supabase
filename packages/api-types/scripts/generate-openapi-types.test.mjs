@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import { generateOpenApiTypesSource } from './generate-openapi-types.mjs'
+
+const json = (schema) => ({ content: { 'application/json': { schema } } })
+
+test('emits openapi-fetch shaped paths, operations, and components', () => {
+  const output = generateOpenApiTypesSource({
+    openapi: '3.0.0',
+    components: {
+      schemas: {
+        Item: {
+          type: 'object',
+          required: ['id', 'nullable'],
+          properties: {
+            id: { type: 'string' },
+            nullable: { type: 'boolean' },
+            region: { type: 'string', nullable: true, example: 'us-east-1' },
+            parent: { $ref: '#/components/schemas/Item', nullable: true },
+            score: { type: 'number', minimum: 0, exclusiveMinimum: true },
+            metadata: {},
+          },
+        },
+      },
+    },
+    paths: {
+      '/items/{id}': {
+        get: {
+          operationId: 'get-item',
+          deprecated: true,
+          parameters: [
+            { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+            { name: 'verbose', in: 'query', schema: { type: 'boolean' } },
+          ],
+          responses: { 200: json({ $ref: '#/components/schemas/Item' }), 204: {} },
+        },
+        post: {
+          operationId: 'createItem',
+          requestBody: { required: true, ...json({ type: 'object', properties: {} }) },
+          responses: {
+            201: json({ type: 'array', items: { $ref: '#/components/schemas/Item' } }),
+          },
+        },
+      },
+    },
+  })
+
+  assert.match(output, /\/\*\* @deprecated \*\/\n\s*get: operations\["get-item"\]/)
+  // Identifier-like operation ids must still be string literals when indexing `operations`.
+  assert.match(output, /post: operations\["createItem"\]/)
+  assert.match(output, /query\?: GetItemQuery\n\s*header\?: never\n\s*path: GetItemPath/)
+  assert.match(output, /200: \{[^}]*\}\n\s*content: \{\n\s*"application\/json": Item\n/)
+  assert.match(output, /204: \{[^}]*\}\n\s*content\?: never/)
+  assert.match(
+    output,
+    /requestBody: \{\n\s*content: \{\n\s*"application\/json": CreateItemRequestApplicationJson/
+  )
+  assert.match(output, /export type CreateItem201ApplicationJson = globalThis\.ReadonlyArray<Item>/)
+  assert.match(output, /schemas: \{\n\s*Item: Item\n/)
+  assert.doesNotMatch(output, /Schema\.|^import /m)
+
+  // OpenAPI 3.0 keywords are lifted to 3.1 without touching properties that share their names, and
+  // unconstrained schemas become `unknown` instead of Effect's `Schema.Json`.
+  assert.match(
+    output,
+    /export type Item = \{ readonly "id": string, readonly "nullable": boolean, readonly "region"\?: string \| null, readonly "parent"\?: Item \| null, readonly "score"\?: number, readonly "metadata"\?: unknown \}/
+  )
+})
+
+test('detects circular local $ref chains instead of looping infinitely', () => {
+  const spec = {
+    openapi: '3.1.0',
+    components: {
+      responses: {
+        A: { $ref: '#/components/responses/B' },
+        B: { $ref: '#/components/responses/A' },
+      },
+    },
+    paths: { '/loop': { get: { responses: { 200: { $ref: '#/components/responses/A' } } } } },
+  }
+
+  assert.throws(() => generateOpenApiTypesSource(spec), /Circular local \$ref detected/)
+})

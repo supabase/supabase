@@ -12,6 +12,8 @@ enableGlobalVirtualStore: false
 
 catalog:
   '@base-ui/react': ^1.9.0
+  '@effect/openapi-generator': ^4.2.0
+  '@effect/platform-node': ^4.2.0
   '@monaco-editor/react': 4.8.0-rc.3
   '@sentry/nextjs': ^10.75.2
   '@sentry/node': ^10.75.2
@@ -37,6 +39,7 @@ catalog:
   '@vitest/coverage-v8': ^5.1.1
   '@vitest/ui': ^5.1.1
   cn: ^0.4.0
+  effect: ^4.2.0
   lodash: ^4.18.1
   lodash-es: ^4.18.1
   # Latest v1.x that satisfies minimumReleaseAge (72h). Newer patch releases
