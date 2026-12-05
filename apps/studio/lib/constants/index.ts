@@ -85,7 +85,7 @@ export const OPT_IN_TAGS = {
   AI_SQL: 'AI_SQL_GENERATOR_OPT_IN',
   AI_DATA: 'AI_DATA_GENERATOR_OPT_IN',
   AI_LOG: 'AI_LOG_GENERATOR_OPT_IN',
-}
+} as const
 
 export const GB = 1024 * 1024 * 1024
 export const MB = 1024 * 1024

@@ -12,7 +12,7 @@ export type OrganizationUpdateVariables = {
   name?: string
   billing_email?: string
   additional_billing_emails?: readonly string[]
-  opt_in_tags?: readonly string[]
+  opt_in_tags?: components['schemas']['UpdateOrganizationBody']['opt_in_tags']
 }
 
 export async function updateOrganization({
@@ -25,7 +25,7 @@ export async function updateOrganization({
   const payload: components['schemas']['UpdateOrganizationBody'] = {
     ...(name ? { name } : {}),
     ...(billing_email ? { billing_email } : {}),
-    ...(opt_in_tags ? { opt_in_tags: opt_in_tags as any } : {}),
+    ...(opt_in_tags ? { opt_in_tags } : {}),
     ...(additional_billing_emails ? { additional_billing_emails } : {}),
   }
 

@@ -1,7 +1,7 @@
-import type { OAuthScope } from '@supabase/shared-types/out/constants'
 import { useQuery } from '@tanstack/react-query'
 
 import { resourceKeys } from './keys'
+import type { components } from '@/data/api'
 import { get, handleError, unguarded } from '@/data/fetchers'
 import { UseCustomQueryOptions } from '@/types'
 
@@ -9,18 +9,7 @@ export type ApiAuthorizationVariables = {
   id?: string
 }
 
-export type ApiAuthorizationResponse = {
-  name: string
-  website: string
-  icon: string | null
-  domain: string
-  redirect_uri?: string
-  scopes: readonly OAuthScope[]
-  expires_at: string
-  approved_at: string | null
-  approved_organization_slug?: string
-  registration_type: string
-}
+export type ApiAuthorizationResponse = components['schemas']['GetOAuthAuthorizationResponse_Output']
 
 export async function getApiAuthorizationDetails(
   { id }: ApiAuthorizationVariables,
@@ -35,7 +24,7 @@ export async function getApiAuthorizationDetails(
   })
 
   if (error) handleError(error)
-  return data as ApiAuthorizationResponse
+  return data
 }
 
 export type ResourceData = Awaited<ReturnType<typeof getApiAuthorizationDetails>>
