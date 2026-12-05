@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Octokit } from '@octokit/core'
 import { retry } from '@octokit/plugin-retry'
+import { z } from 'astro/zod'
 import matter from 'gray-matter'
 
 import { githubAuthOptions } from './github-auth.ts'
@@ -64,11 +65,29 @@ function slugFromFilename(filename: string): string {
   return filename.replace(/\.mdx?$/, '')
 }
 
+// one line per listed error, e.g. "401 PGRST303: JWT issued at future", so search can match the exact text
+export const errorLine = (entry: unknown): string => {
+  const parsed = z
+    .object({
+      http_status_code: z.number().optional(),
+      // yaml reads an unquoted code such as 42501 as a number
+      code: z.union([z.string(), z.number()]).optional(),
+      message: z.string().optional(),
+    })
+    .safeParse(entry)
+  if (!parsed.success) return ''
+  const { http_status_code, code, message = '' } = parsed.data
+  const label = [http_status_code, code].filter((part) => part !== undefined).join(' ')
+  return label && message ? `${label}: ${message}` : label || message
+}
+
 // Most source files use TOML frontmatter (`title = "..."`), which gray-matter
 // can't parse (it assumes YAML) — it either throws or silently returns
 // garbage. Detected here by gray-matter failing to produce a `title` string,
 // and skipped entirely rather than guessed at.
-function parseGuide(raw: string): { title: string; topics: string[]; body: string } | null {
+function parseGuide(
+  raw: string
+): { title: string; topics: string[]; errors: string[]; body: string } | null {
   let data: Record<string, unknown>
   let body: string
   try {
@@ -77,7 +96,12 @@ function parseGuide(raw: string): { title: string; topics: string[]; body: strin
     return null
   }
   if (typeof data.title !== 'string') return null
-  return { title: data.title, topics: Array.isArray(data.topics) ? data.topics : [], body }
+  return {
+    title: data.title,
+    topics: Array.isArray(data.topics) ? data.topics : [],
+    errors: Array.isArray(data.errors) ? data.errors.map(errorLine).filter(Boolean) : [],
+    body,
+  }
 }
 
 async function fetchPage(filename: string): Promise<'fetched' | 'legacy-toml'> {
@@ -88,6 +112,7 @@ async function fetchPage(filename: string): Promise<'fetched' | 'legacy-toml'> {
   const frontmatter = {
     title: guide.title,
     topics: guide.topics,
+    errors: guide.errors,
   }
   const output = matter.stringify(guide.body, frontmatter)
   await writeFile(join(TROUBLESHOOTING_DIRECTORY, `${slugFromFilename(filename)}.mdx`), output)
@@ -115,6 +140,8 @@ async function fetchFederatedContent() {
   )
 }
 
-fetchFederatedContent().catch((error) => {
-  throw error
-})
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  fetchFederatedContent().catch((error) => {
+    throw error
+  })
+}

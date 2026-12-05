@@ -114,13 +114,19 @@ export function absolutizeLinks(body: string): string {
 
 /**
  * Renders the export: the title as an h1, then the description, the
- * last-updated date, and the body.
+ * last-updated date, the errors a troubleshooting article covers, and the body.
  */
 export function renderMarkdown(data: Frontmatter, body: string, lastUpdated?: Date): string {
   const heading = data.title ? `# ${data.title}\n\n` : ''
   const lead = data.description ? `${data.description}\n\n` : ''
   const updated = lastUpdated ? `Last updated: ${toIsoDay(lastUpdated)}\n\n` : ''
-  return `${heading}${lead}${updated}${absolutizeLinks(body.trim())}`
+  const errorLines = Array.isArray(data.errors)
+    ? data.errors.filter((error): error is string => typeof error === 'string')
+    : []
+  const errors = errorLines.length
+    ? `This article covers these errors:\n\n${errorLines.map((error) => `- \`${error}\``).join('\n')}\n\n`
+    : ''
+  return `${heading}${lead}${updated}${errors}${absolutizeLinks(body.trim())}`
 }
 
 /**
