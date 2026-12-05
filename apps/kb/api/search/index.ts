@@ -39,6 +39,28 @@ async function fetchContent(href: string): Promise<string | null> {
   }
 }
 
+/** Turns a pasted error into the words an article has. Other queries do not change. */
+function toSearchText(query: string): string {
+  // a js stack frame or a postgres detail line. a search input removes line breaks, so this does not use them
+  const trailer = query.search(
+    /\s+(?:at\s+(?:async\s+|new\s+)?(?:\S+\s+\(\S+:\d+:\d+\)|\S+:\d+:\d+)|(?:DETAIL|HINT|CONTEXT|LINE \d+):)/
+  )
+  // the error class before the message, e.g. "Uncaught (in promise) AuthApiError:" or "ERROR:"
+  const line = (trailer === -1 ? query : query.slice(0, trailer))
+    .replace(/^(?:Uncaught (?:\(in promise\) )?)?(?:[\w.]*Error:\s*)+/i, '')
+    .trim()
+  // the fields of an error object pasted from a log: JSON, a logged JS object or a Python dict
+  const message =
+    query.match(/\bmessage['"]?\s*:\s*(['"])((?:\\.|(?!\1).)*)\1/)?.[2]?.replace(/\\(.)/g, '$1') ??
+    line
+  const code = query.match(/\bcode['"]?\s*:\s*(['"])((?:\\.|(?!\1).)*)\1/)?.[2]
+  return code ? `${code} or ${message}` : message || query
+}
+
+function topScore(rows: { score: number }[] | null): number {
+  return rows?.[0]?.score ?? 0
+}
+
 export function OPTIONS() {
   return new Response(null, { headers: corsHeaders })
 }
@@ -52,10 +74,19 @@ export async function GET(request: Request) {
     if (!query)
       return Response.json({ error: 'Missing q parameter' }, { status: 400, headers: corsHeaders })
 
-    const { data, error } = await supabase().rpc('search_kb', {
-      query_text: query,
-      match_limit: limit,
-    })
+    const searchKb = (text: string) =>
+      supabase().rpc('search_kb', { query_text: text, match_limit: limit })
+    const text = toSearchText(query)
+    const first = await searchKb(text)
+    // postgres quotes the table and column names of the user, and they stop a strict match
+    const withoutNames = text.replace(/\s*"[^"\s]*"/g, '').trim()
+    // search_kb gives 2000 and more to strict and prefix matches only, so retry on looser matches
+    const retry =
+      !first.error && withoutNames !== text && topScore(first.data) < 2000
+        ? await searchKb(withoutNames)
+        : undefined
+    const { data, error } =
+      retry && !retry.error && topScore(retry.data) > topScore(first.data) ? retry : first
     if (error) {
       console.error('Error running kb search:', error)
       Sentry.captureException(new Error(error.message), {

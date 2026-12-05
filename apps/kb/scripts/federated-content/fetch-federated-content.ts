@@ -64,11 +64,24 @@ function slugFromFilename(filename: string): string {
   return filename.replace(/\.mdx?$/, '')
 }
 
+// one line per listed error, e.g. "401 PGRST303: JWT issued at future", so search can match the exact text
+function errorLine(entry: unknown): string {
+  if (typeof entry !== 'object' || entry === null) return ''
+  const [status, code, message] = ['http_status_code', 'code', 'message'].map((key) => {
+    const value: unknown = Reflect.get(entry, key)
+    return typeof value === 'string' || typeof value === 'number' ? String(value) : ''
+  })
+  const label = [status, code].filter(Boolean).join(' ')
+  return label && message ? `${label}: ${message}` : label || message
+}
+
 // Most source files use TOML frontmatter (`title = "..."`), which gray-matter
 // can't parse (it assumes YAML) — it either throws or silently returns
 // garbage. Detected here by gray-matter failing to produce a `title` string,
 // and skipped entirely rather than guessed at.
-function parseGuide(raw: string): { title: string; topics: string[]; body: string } | null {
+function parseGuide(
+  raw: string
+): { title: string; topics: string[]; errors: string[]; body: string } | null {
   let data: Record<string, unknown>
   let body: string
   try {
@@ -77,7 +90,12 @@ function parseGuide(raw: string): { title: string; topics: string[]; body: strin
     return null
   }
   if (typeof data.title !== 'string') return null
-  return { title: data.title, topics: Array.isArray(data.topics) ? data.topics : [], body }
+  return {
+    title: data.title,
+    topics: Array.isArray(data.topics) ? data.topics : [],
+    errors: Array.isArray(data.errors) ? data.errors.map(errorLine).filter(Boolean) : [],
+    body,
+  }
 }
 
 async function fetchPage(filename: string): Promise<'fetched' | 'legacy-toml'> {
@@ -88,6 +106,7 @@ async function fetchPage(filename: string): Promise<'fetched' | 'legacy-toml'> {
   const frontmatter = {
     title: guide.title,
     topics: guide.topics,
+    errors: guide.errors,
   }
   const output = matter.stringify(guide.body, frontmatter)
   await writeFile(join(TROUBLESHOOTING_DIRECTORY, `${slugFromFilename(filename)}.mdx`), output)
