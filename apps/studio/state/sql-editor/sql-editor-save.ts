@@ -148,8 +148,10 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
       notify.error(
         `Failed to update favorite: ${getErrorMessage(result.error) ?? GENERIC_ERROR_MESSAGE}`
       )
-      const snippet = state.snippets[id]?.snippet
-      if (snippet) snippet.favorite = previousFavorite
+      const storeSnippet = state.snippets[id]
+      if (storeSnippet) {
+        storeSnippet.snippet = { ...storeSnippet.snippet, favorite: previousFavorite }
+      }
     }
   }
 
@@ -178,7 +180,7 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
       notify.error(`Failed to save folder: ${getErrorMessage(error) ?? GENERIC_ERROR_MESSAGE}`)
       // Roll back the optimistic rename to this folder's own previous name.
       if (storeFolder.previousName !== undefined) {
-        storeFolder.folder.name = storeFolder.previousName
+        storeFolder.folder = { ...storeFolder.folder, name: storeFolder.previousName }
       }
     } finally {
       storeFolder.status = 'idle'

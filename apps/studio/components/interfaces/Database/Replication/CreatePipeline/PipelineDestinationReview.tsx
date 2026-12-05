@@ -56,7 +56,7 @@ export const PipelineDestinationReview = ({
   control: Control<DestinationPanelSchemaType>
   onEditDestination?: () => void
   onEditConnection?: () => void
-  validationFailures?: ValidationFailure[]
+  validationFailures?: readonly ValidationFailure[]
 }) => {
   const [
     name,

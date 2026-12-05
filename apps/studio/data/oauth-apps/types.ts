@@ -14,14 +14,14 @@ export type OAuthScopeValidationResult =
   | {
       scope_target: 'all_projects'
       role: OAuthValidationRole
-      failed_scopes: string[]
+      failed_scopes: readonly string[]
     }
   | {
       scope_target: 'projects'
-      failures: Array<{
+      failures: ReadonlyArray<{
         ref: string
         role: OAuthValidationRole
-        failed_scopes: string[]
+        failed_scopes: readonly string[]
       }>
     }
 

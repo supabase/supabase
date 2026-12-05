@@ -174,9 +174,12 @@ export const formatMonthlyAddonPrice = (price: number | undefined, prefix = '') 
 
 /** Lowest paid variant price for an add-on type, ignoring free and excluded variants */
 export const getLowestPaidPrice = (
-  availableAddons: { type: string; variants: { identifier: string; price: number }[] }[],
+  availableAddons: ReadonlyArray<{
+    type: string
+    variants: ReadonlyArray<{ identifier: string; price: number }>
+  }>,
   type: string,
-  excludedIdentifiers: string[] = []
+  excludedIdentifiers: readonly string[] = []
 ) => {
   const prices = (availableAddons.find((addon) => addon.type === type)?.variants ?? [])
     .filter((variant) => !excludedIdentifiers.includes(variant.identifier) && variant.price > 0)

@@ -98,7 +98,7 @@ export function hasSelectionChanged(
  * the publication ends up fully checked on its own.
  */
 export function buildSelectionFromPublicationTables(
-  publicationTables: { schema: string; name: string }[]
+  publicationTables: readonly { schema: string; name: string }[]
 ): SchemaTableSelection {
   return publicationTables.reduce<SchemaTableSelection>((selection, table) => {
     selection[getSchemaTableKey(table.schema, table.name)] = true

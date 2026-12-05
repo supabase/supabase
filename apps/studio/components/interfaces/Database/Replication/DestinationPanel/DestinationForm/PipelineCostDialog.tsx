@@ -40,7 +40,7 @@ interface PipelineCostDialogProps {
   open: boolean
   isConfirming: boolean
   publicationName?: string
-  publicationTables: ReplicationTableIdentity[]
+  publicationTables: readonly ReplicationTableIdentity[]
   tableSyncCopy?: TableSyncCopyConfig
   onOpenChange: (open: boolean) => void
   onConfirm: () => void

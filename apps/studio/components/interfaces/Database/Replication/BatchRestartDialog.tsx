@@ -29,7 +29,7 @@ interface BatchRestartDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   mode: 'all' | 'errored'
-  tables: ReplicationPipelineTableStatus[]
+  tables: readonly ReplicationPipelineTableStatus[]
   sourceId?: number
   publicationName?: string
   tableSyncCopy?: TableSyncCopyConfig | null

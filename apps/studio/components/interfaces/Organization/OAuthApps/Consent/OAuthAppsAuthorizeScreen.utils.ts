@@ -5,7 +5,7 @@ import { OrgProject } from '@/data/projects/org-projects-infinite-query'
 
 const DATABASE_TOKEN_ACCESS = 'database_token_access'
 
-export function groupScopesByLevel(scopes: string[]) {
+export function groupScopesByLevel(scopes: readonly string[]) {
   const read = new Set<string>()
   const write = new Set<string>()
   const readWrite = new Set<string>()
@@ -73,8 +73,8 @@ export const getDiffBetweenScopes = ({
   scopes,
   previousScopes,
 }: {
-  scopes: string[]
-  previousScopes: string[]
+  scopes: readonly string[]
+  previousScopes: readonly string[]
 }) => {
   const unchanged: ScopeGroup = { 'read-write': [], write: [], read: [] }
   const changed: DiffScopeGroup = { 'read-write': [], write: [], read: [], removed: [] }
@@ -117,7 +117,7 @@ export const getDiffBetweenScopes = ({
   return { unchanged, changed }
 }
 
-export const getPermissionsWithLevel = (scopes: string[]) => {
+export const getPermissionsWithLevel = (scopes: readonly string[]) => {
   const scopesWithLevel: Partial<Record<ScopePermission, ScopeGroupLevel>> = {}
 
   for (const scope of scopes) {
@@ -162,7 +162,7 @@ type OAuthScopeValidationProjectFailure = Extract<
 
 export function getFailedProjects(
   failure: OAuthScopeValidationResult | null | undefined
-): OAuthScopeValidationProjectFailure[] {
+): readonly OAuthScopeValidationProjectFailure[] {
   if (!failure) return []
   return failure.scope_target === 'projects' ? failure.failures : []
 }
@@ -171,8 +171,8 @@ export function getPreselectedProjectRefs({
   projectRefs,
   liveProjects,
 }: {
-  projectRefs: string[] | undefined
-  liveProjects: Pick<OrgProject, 'ref'>[]
+  projectRefs: readonly string[] | undefined
+  liveProjects: readonly Pick<OrgProject, 'ref'>[]
 }): string[] {
   const liveRefs = new Set(liveProjects.map((project) => project.ref))
   const candidates = projectRefs?.length ? projectRefs : []

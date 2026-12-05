@@ -250,24 +250,28 @@ test('opens the date picker with its report shortcut', async () => {
 })
 
 test('shows query outcomes without treating missing measurements as zero', async () => {
-  const data = response(null)
-  const metric = data.metrics[0]
-  data.metrics.push(
-    {
-      ...metric,
-      metric: 'query_in_flight',
-      availability: 'ok',
-      series: [{ ...metric.series[0], points: [{ timestamp: 1794877260, value: 0 }] }],
-    },
-    {
-      ...metric,
-      metric: 'query_error_rate',
-      availability: 'partial',
-      series: [{ ...metric.series[0], points: [{ timestamp: 1794877260, value: 0.1 }] }],
-    },
-    { ...metric, metric: 'query_timeout_rate', availability: 'no_data' },
-    { ...metric, metric: 'query_canceled_rate', availability: 'unavailable' }
-  )
+  const base = response(null)
+  const metric = base.metrics[0]
+  const data: WarehouseMetricsResponse = {
+    ...base,
+    metrics: [
+      ...base.metrics,
+      {
+        ...metric,
+        metric: 'query_in_flight',
+        availability: 'ok',
+        series: [{ ...metric.series[0], points: [{ timestamp: 1794877260, value: 0 }] }],
+      },
+      {
+        ...metric,
+        metric: 'query_error_rate',
+        availability: 'partial',
+        series: [{ ...metric.series[0], points: [{ timestamp: 1794877260, value: 0.1 }] }],
+      },
+      { ...metric, metric: 'query_timeout_rate', availability: 'no_data' },
+      { ...metric, metric: 'query_canceled_rate', availability: 'unavailable' },
+    ],
+  }
   addAPIMock({
     method: 'get',
     path: '/platform/warehouse/:ref/metrics',

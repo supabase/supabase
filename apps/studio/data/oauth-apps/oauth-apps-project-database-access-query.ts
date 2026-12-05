@@ -15,7 +15,7 @@ function getNextCursor(next: string | null | undefined) {
 }
 
 async function fetchAllPages<T>(
-  fetchPage: (cursor?: string) => Promise<{ data: T[]; links: { next?: string | null } }>
+  fetchPage: (cursor?: string) => Promise<{ data: readonly T[]; links: { next?: string | null } }>
 ) {
   const items: T[] = []
   let cursor: string | undefined

@@ -15,7 +15,7 @@ import {
 
 interface UseCapabilitySummaryArgs {
   selection: PermissionSelection
-  grantedScopes: string[]
+  grantedScopes: readonly string[]
   permissionScopeMap: PermissionScopeMap | undefined
 }
 

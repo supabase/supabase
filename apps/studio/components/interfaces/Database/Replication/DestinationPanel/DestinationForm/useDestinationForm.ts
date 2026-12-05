@@ -32,11 +32,11 @@ export const useDestinationForm = ({ selectedType }: { selectedType: Destination
 
   const [hasRunValidation, setHasRunValidation] = useState(false)
   const [destinationValidationFailures, setDestinationValidationFailures] = useState<
-    ValidationFailure[]
+    readonly ValidationFailure[]
   >([])
-  const [pipelineValidationFailures, setPipelineValidationFailures] = useState<ValidationFailure[]>(
-    []
-  )
+  const [pipelineValidationFailures, setPipelineValidationFailures] = useState<
+    readonly ValidationFailure[]
+  >([])
 
   const { data: sourcesData } = useReplicationSourcesQuery({ projectRef })
   const sourceId = sourcesData?.sources.find((s) => s.name === projectRef)?.id

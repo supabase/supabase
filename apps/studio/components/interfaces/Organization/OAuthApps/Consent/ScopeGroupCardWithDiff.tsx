@@ -9,8 +9,8 @@ import {
 import { ScopePermissionLabel } from './ScopeGroupCardItem'
 
 export interface ScopeGroupCardProps {
-  scopes: string[]
-  previousScopes: string[]
+  scopes: readonly string[]
+  previousScopes: readonly string[]
 }
 
 const scopeLabels: Record<ScopeGroupLevel, string> = {

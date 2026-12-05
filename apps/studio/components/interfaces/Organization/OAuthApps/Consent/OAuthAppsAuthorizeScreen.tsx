@@ -228,7 +228,7 @@ export const OAuthAppsAuthorizeScreen = ({
       return
     }
 
-    let projectRefs = projectRef != undefined ? [projectRef] : []
+    let projectRefs: readonly string[] = projectRef != undefined ? [projectRef] : []
 
     if (grant?.project_refs) {
       projectRefs = grant.project_refs

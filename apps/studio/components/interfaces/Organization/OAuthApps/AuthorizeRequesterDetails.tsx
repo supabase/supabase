@@ -32,7 +32,7 @@ const PERMISSION_DETAILS_TRIGGER_CLASSNAME =
 export interface AuthorizeRequesterDetailsProps {
   name: string
   domain: string
-  scopes: OAuthScope[]
+  scopes: readonly OAuthScope[]
   showOnlyScopes?: boolean
 }
 
@@ -392,7 +392,7 @@ type RequestedPermission = PermissionItem & {
   level: PermissionLevel
 }
 
-function getRequestedPermissions(scopes: OAuthScope[]): RequestedPermission[] {
+function getRequestedPermissions(scopes: readonly OAuthScope[]): RequestedPermission[] {
   return PERMISSION_GROUPS.flatMap((group) =>
     group.items.flatMap((item) => {
       const hasReadScope = !!item.read && scopes.includes(item.read)

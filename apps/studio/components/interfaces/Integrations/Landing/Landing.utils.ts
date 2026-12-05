@@ -34,11 +34,11 @@ export const isStripeSyncEngineInstalled = (schemas: Schema[]) => {
 }
 
 export type ProjectOAuthIntegrationData = {
-  apiKeys: APIKey[]
-  edgeFunctionSecrets: ProjectSecret[]
+  apiKeys: readonly APIKey[]
+  edgeFunctionSecrets: readonly ProjectSecret[]
   authConfig: ProjectAuthConfigData | null
-  partnerIntegrations: IntegrationStatus[]
-  oauthApps: AuthorizedApp[]
+  partnerIntegrations: readonly IntegrationStatus[]
+  oauthApps: readonly AuthorizedApp[]
 }
 
 const isPermissionError = (error: unknown): error is StudioError =>
