@@ -36,8 +36,8 @@ static_resources:
                           - safe_regex:
                               regex: ".*"
                         allow_methods: "GET,POST,PUT,PATCH,DELETE,OPTIONS,HEAD"
-                        allow_headers: "authorization,apikey,content-type,x-client-info,x-supabase-api-version,x-upsert"
-                        expose_headers: "content-range,location,range,server-timing"
+                        allow_headers: "authorization,apikey,content-type,x-client-info,x-supabase-api-version,x-upsert,tus-resumable,upload-length,upload-metadata,upload-offset,upload-concat,upload-defer-length,cache-control,x-signature,x-source"
+                        expose_headers: "content-range,location,range,server-timing,tus-resumable,upload-offset,upload-length,upload-metadata"
                         max_age: "3600"
                       typed_per_filter_config:
                         envoy.filters.http.jwt_authn:
