@@ -202,12 +202,6 @@ catalogs:
     '@base-ui/react':
       specifier: ^1.9.0
       version: 1.9.0
-    '@effect/openapi-generator':
-      specifier: ^4.2.0
-      version: 4.2.0
-    '@effect/platform-node':
-      specifier: ^4.2.0
-      version: 4.2.0
     '@monaco-editor/react':
       specifier: 4.8.0-rc.3
       version: 4.8.0-rc.3
@@ -2560,10 +2554,10 @@ importers:
   packages/api-types:
     devDependencies:
       '@effect/openapi-generator':
-        specifier: 'catalog:'
+        specifier: ^4.2.0
         version: 4.2.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.2.0)(encoding@0.1.13)
       '@effect/platform-node':
-        specifier: 'catalog:'
+        specifier: ^4.2.0
         version: 4.2.0(effect@4.2.0)(redis@6.4.0(@opentelemetry/api@1.9.1))
       effect:
         specifier: 'catalog:'

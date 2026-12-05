@@ -15,8 +15,8 @@
   "author": "",
   "license": "MIT",
   "devDependencies": {
-    "@effect/openapi-generator": "catalog:",
-    "@effect/platform-node": "catalog:",
+    "@effect/openapi-generator": "^4.2.0",
+    "@effect/platform-node": "^4.2.0",
     "effect": "catalog:",
     "jsonc-parser": "^3.3.1",
     "oxfmt": "catalog:"
