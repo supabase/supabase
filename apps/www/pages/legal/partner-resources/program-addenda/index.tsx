@@ -6,7 +6,6 @@ import { getAddendaList, type AddendumSummary } from '~/lib/addenda'
 import { FileText } from 'lucide-react'
 import { NextSeo } from 'next-seo'
 import Link from 'next/link'
-import { Badge } from 'ui'
 
 export async function getStaticProps() {
   return { props: { addenda: getAddendaList() } }
@@ -53,7 +52,6 @@ export default function ProgramAddendaPage({ addenda }: { addenda: AddendumSumma
               >
                 {item.title}
               </Link>
-              <Badge>Effective {item.versions[0].effectiveDate}</Badge>
             </div>
           ))}
         </div>
