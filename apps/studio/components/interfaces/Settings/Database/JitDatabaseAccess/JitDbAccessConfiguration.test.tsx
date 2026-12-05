@@ -21,7 +21,7 @@ test('keeps member token access usable without checking platform apps when self-
   expect(await screen.findByText('member-0@example.com')).toBeInTheDocument()
   expect(toggle).toHaveAttribute('aria-busy', 'false')
   expect(toggle).toBeEnabled()
-  expect(screen.queryByRole('heading', { name: 'Apps' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'OAuth apps' })).not.toBeInTheDocument()
   expect(screen.queryByText('Loading authorized apps...')).not.toBeInTheDocument()
 
   fireEvent.click(toggle)
