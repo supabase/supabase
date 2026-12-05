@@ -158,10 +158,9 @@ Read the [lifecycle policy docs](/docs/guides/storage/buckets/lifecycle-policies
 
 ## Limits
 
-- Versioning protects a bucket only from the day you turn versioning on. A file deleted or overwritten before that day stays gone.
 - Versioning is in public alpha. While versioning is in alpha, keep your own copy of any file you can't afford to lose.
 - You can pause versioning on a bucket, but you can never turn versioning off.
-- Anyone with delete permission can delete a version for good by naming its ID. Emptying a bucket deletes every version for good.
+- Emptying a bucket deletes every version for good.
 - A user who can read a file can also read its earlier versions. The [object versioning docs](/docs/guides/storage/buckets/object-versioning) show how to limit reads to the current version.
 - On self-hosted Supabase, versioning is off by default, and the dashboard doesn't support versioning there yet.
 
