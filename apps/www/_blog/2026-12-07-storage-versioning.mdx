@@ -42,12 +42,14 @@ In the dashboard, open Storage, edit a bucket, and turn on Object versioning.
 
 With supabase-js, set `versioningStatus` on the bucket:
 
+{/* prettier-ignore */}
 ```js
 // Turn on versioning for a bucket
-await supabase.storage.updateBucket('avatars', {
-  public: false,
-  versioningStatus: 'ENABLED',
-})
+await supabase.storage
+  .updateBucket('avatars', {
+    public: false,
+    versioningStatus: 'ENABLED',
+  })
 ```
 
 `updateBucket` requires `public`, so pass the bucket's current value.
@@ -61,9 +63,11 @@ When you upload to an existing path with `upsert: true`, Storage keeps the earli
 // overwrite
 await supabase.storage
   .from('avatars')
-  .upload('sidney/profile.png', newFile, {
-    upsert: true,
-  })
+  .upload(
+    'sidney/profile.png',
+    newFile,
+    { upsert: true }
+  )
 
 // remove
 await supabase.storage
@@ -75,7 +79,8 @@ await supabase.storage
 
 {/* prettier-ignore */}
 ```js
-const { data, error } = await supabase.storage
+const { data, error } =
+  await supabase.storage
   .from('avatars')
   .listV2({
     prefix: 'sidney/profile.png',
@@ -99,12 +104,18 @@ To restore a version, move the file onto the same path and pass the version ID a
 {/* prettier-ignore */}
 ```js
 // restore a specific version
-// works the same for a deleted file
+// works the same for
+// a deleted file
 await supabase.storage
   .from('avatars')
-  .move('sidney/profile.png', 'sidney/profile.png', {
-    sourceVersionId: 'eaa8bdb5-2e00-4767-b5a9-d2502efe2196',
-  })
+  .move(
+    'sidney/profile.png',
+    'sidney/profile.png',
+    {
+      sourceVersionId:
+        'eaa8bdb5-2e00-4767-b5a9-d2502efe2196',
+    }
+  )
 ```
 
 The restored file becomes the current version and gets a new version ID. Storage deletes the version you restored from, so list the versions again for the new ID. The same call brings back a deleted file. In the dashboard, open the menu on a version and choose "Restore as current."
@@ -124,7 +135,8 @@ A lifecycle policy holds the rules for how long earlier versions stay. A rule se
 
 {/* prettier-ignore */}
 ```js
-const { data, error } = await supabase.storage
+const { data, error } =
+  await supabase.storage
   .updateBucketLifecycle('avatars', {
     rules: [
       {
