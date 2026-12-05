@@ -1,84 +1,182 @@
-import { execFile } from 'node:child_process'
-import { appendFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
+
+import { NodeRuntime, NodeServices } from '@effect/platform-node'
+import { Config, Console, Effect, FileSystem, Layer, Path, Schema, Stream } from 'effect'
+import { FetchHttpClient, HttpClient, HttpClientResponse } from 'effect/http'
+import { ChildProcess, ChildProcessSpawner } from 'effect/process'
+import { parse as parseJsonc } from 'jsonc-parser'
+import { format } from 'oxfmt'
 
 import { generateFgaRequirementsSource } from './fga-requirements.mjs'
+import { generateOpenApiTypesSource } from './generate-openapi-types.mjs'
 
-const run = promisify(execFile)
-const packageDirectory = dirname(dirname(fileURLToPath(import.meta.url)))
-const typesDirectory = process.env.API_TYPES_DIRECTORY ?? join(packageDirectory, 'types')
-const platformApiUrl =
-  process.env.PLATFORM_API_OPENAPI_URL ?? 'https://api.supabase.com/api/platform-json'
-const fetchTimeout = 30_000
+const oxfmtConfigPath = fileURLToPath(new URL('../../../.oxfmtrc.jsonc', import.meta.url))
 
 export const FGA_REQUIREMENTS_FILENAME = 'fga-requirements.ts'
 
-export const specifications = [
-  { name: 'api-v1', url: 'https://api.supabase.com/api/v1-json' },
-  { name: 'api-v2', url: 'https://api.supabase.com/api/v2-json' },
-  { name: 'platform', url: platformApiUrl },
+export const typesDirectory = Config.String('API_TYPES_DIRECTORY').pipe(
+  Config.withDefault(fileURLToPath(new URL('../types', import.meta.url)))
+)
+
+export const productionSpecifications = Config.String('PLATFORM_API_OPENAPI_URL').pipe(
+  Config.withDefault('https://api.supabase.com/api/platform-json'),
+  Config.map((platformUrl) => [
+    { name: 'api-v1', url: 'https://api.supabase.com/api/v1-json' },
+    { name: 'api-v2', url: 'https://api.supabase.com/api/v2-json' },
+    { name: 'platform', url: platformUrl },
+  ])
+)
+
+export class SpecificationFetchError extends Schema.TaggedError()('SpecificationFetchError', {
+  specification: Schema.String,
+  url: Schema.String,
+  cause: Schema.Defect(),
+}) {
+  get message() {
+    return `Could not fetch the ${this.specification} OpenAPI specification from ${this.url}.`
+  }
+}
+
+export class FormatError extends Schema.TaggedError()('FormatError', {
+  filename: Schema.String,
+  cause: Schema.Defect(),
+}) {
+  get message() {
+    return `Could not format the generated ${this.filename}.`
+  }
+}
+
+export class DiffError extends Schema.TaggedError()('DiffError', {
+  filename: Schema.String,
+  exitCode: Schema.Number,
+}) {
+  get message() {
+    return `diff exited with code ${this.exitCode} while comparing ${this.filename}.`
+  }
+}
+
+export class TypesMismatchError extends Schema.TaggedError()('TypesMismatchError', {
+  files: Schema.Array(Schema.String),
+}) {
+  get message() {
+    return `Committed API types do not match production: ${this.files.join(', ')}`
+  }
+}
+
+const OpenApiSpecification = Schema.Record(Schema.String, Schema.Unknown)
+
+// oxfmt's `format()` API does not discover config files, so read the repository config directly.
+// Its `overrides` and `ignorePatterns` only target other paths in the monorepo.
+const loadFormatConfig = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem
+  const { $schema, overrides, ignorePatterns, ...config } = parseJsonc(
+    yield* fs.readFileString(oxfmtConfigPath)
+  )
+  return config
+})
+
+const formatSource = Effect.fn('formatSource')(function* (filename, source, config) {
+  const { code, errors } = yield* Effect.tryPromise({
+    try: () => format(filename, source, config),
+    catch: (cause) => new FormatError({ filename, cause }),
+  })
+  if (errors.length > 0) return yield* new FormatError({ filename, cause: errors })
+  return code
+})
+
+export const generatedFilenames = (specifications) => [
+  ...specifications.map(({ name }) => `${name}.d.ts`),
+  FGA_REQUIREMENTS_FILENAME,
 ]
 
-export async function fetchOpenApiSpecifications(
-  specifications,
-  { fetchImpl = fetch, writeFileImpl = writeFile, temporaryDirectory, generatedTypesDirectory }
-) {
-  return Promise.all(
-    specifications.map(async ({ name, url }) => {
-      let response
-
-      try {
-        response = await fetchImpl(url, {
-          signal: AbortSignal.timeout(fetchTimeout),
-        })
-      } catch {
-        throw new Error(`Could not fetch ${name} OpenAPI specification from ${url}.`)
-      }
-
-      if (!response.ok) {
-        throw new Error(
-          `Could not fetch ${name} OpenAPI specification from ${url}: ${response.status}.`
-        )
-      }
-
-      await writeFileImpl(join(temporaryDirectory, `${name}.json`), await response.text())
-
-      return `  ${name}:\n    root: ${join(temporaryDirectory, `${name}.json`)}\n    x-openapi-ts:\n      output: ${join(generatedTypesDirectory, `${name}.d.ts`)}`
-    })
-  )
-}
-
-export async function findMismatchedTypes(
-  specifications,
-  { readFileImpl = readFile, generatedTypesDirectory, typesDirectory }
-) {
-  const filenames = [...specifications.map(({ name }) => `${name}.d.ts`), FGA_REQUIREMENTS_FILENAME]
-  const mismatches = await Promise.all(
-    filenames.map(async (filename) => {
-      const [generated, committed] = await Promise.all([
-        readFileImpl(join(generatedTypesDirectory, filename), 'utf8'),
-        readFileImpl(join(typesDirectory, filename), 'utf8'),
-      ])
-
-      return generated === committed ? undefined : filename
-    })
-  )
-
-  return mismatches.filter((filename) => filename !== undefined)
-}
-
-export async function reportTypeDifferences(
-  filenames,
-  {
-    generatedTypesDirectory,
-    typesDirectory,
-    summaryPath = process.env.GITHUB_STEP_SUMMARY,
-    log = console.log,
+export const fetchOpenApiSpecifications = Effect.fn('fetchOpenApiSpecifications')(
+  function* (specifications) {
+    const client = HttpClient.filterStatusOk(yield* HttpClient.HttpClient)
+    return yield* Effect.forEach(
+      specifications,
+      ({ name, url }) =>
+        client.get(url).pipe(
+          Effect.flatMap(HttpClientResponse.schemaBodyJson(OpenApiSpecification)),
+          Effect.timeout('30 seconds'),
+          Effect.map((spec) => ({ name, spec })),
+          Effect.mapError(
+            (cause) => new SpecificationFetchError({ specification: name, url, cause })
+          )
+        ),
+      { concurrency: 'unbounded' }
+    )
   }
+)
+
+// Fetches the given OpenAPI specifications and writes types generated from them into `directory`,
+// formatted with the repository's oxfmt config. Shared by `verifyProductionTypes` (which generates
+// into a throwaway directory to diff against the committed types) and the `generate-*-types.mjs`
+// scripts (which generate directly into the committed types directory).
+export const generateTypes = Effect.fn('generateTypes')(function* (specifications, directory) {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const [fetched, formatConfig] = yield* Effect.all(
+    [fetchOpenApiSpecifications(specifications), loadFormatConfig],
+    { concurrency: 'unbounded' }
+  )
+
+  const files = [
+    ...fetched.map(({ name, spec }) => [`${name}.d.ts`, generateOpenApiTypesSource(spec)]),
+    [FGA_REQUIREMENTS_FILENAME, generateFgaRequirementsSource(fetched)],
+  ]
+  yield* Effect.forEach(
+    files,
+    ([filename, source]) =>
+      formatSource(filename, source, formatConfig).pipe(
+        Effect.flatMap((code) => fs.writeFileString(path.join(directory, filename), code))
+      ),
+    { concurrency: 'unbounded', discard: true }
+  )
+})
+
+export const findMismatchedTypes = Effect.fn('findMismatchedTypes')(function* (
+  specifications,
+  { generatedTypesDirectory, typesDirectory }
 ) {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  return yield* Effect.filter(generatedFilenames(specifications), (filename) =>
+    Effect.all([
+      fs.readFileString(path.join(generatedTypesDirectory, filename)),
+      fs.readFileString(path.join(typesDirectory, filename)),
+    ]).pipe(Effect.map(([generated, committed]) => generated !== committed))
+  )
+})
+
+const unifiedDiff = Effect.fn('unifiedDiff')(function* (filename, committedFile, generatedFile) {
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
+  const handle = yield* spawner.spawn(
+    ChildProcess.make('diff', [
+      '-u',
+      '--label',
+      `committed/${filename}`,
+      '--label',
+      `production/${filename}`,
+      committedFile,
+      generatedFile,
+    ])
+  )
+  const [diff, exitCode] = yield* Effect.all(
+    [handle.stdout.pipe(Stream.decodeText(), Stream.mkString), handle.exitCode],
+    { concurrency: 'unbounded' }
+  )
+  // diff exits with 1 when the files differ and 2 when it could not compare them.
+  if (exitCode > 1) return yield* new DiffError({ filename, exitCode })
+  return diff
+}, Effect.scoped)
+
+export const reportTypeDifferences = Effect.fn('reportTypeDifferences')(function* (
+  filenames,
+  { generatedTypesDirectory, typesDirectory }
+) {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const summaryPath = yield* Config.String('GITHUB_STEP_SUMMARY').pipe(Config.withDefault(''))
   const summary = [
     '## Production API type differences',
     '',
@@ -87,28 +185,12 @@ export async function reportTypeDifferences(
   ]
 
   for (const filename of filenames) {
-    let diff
-    try {
-      const result = await run(
-        'diff',
-        [
-          '-u',
-          '--label',
-          `committed/${filename}`,
-          '--label',
-          `production/${filename}`,
-          join(typesDirectory, filename),
-          join(generatedTypesDirectory, filename),
-        ],
-        { maxBuffer: 32 * 1024 * 1024 }
-      )
-      diff = result.stdout
-    } catch (error) {
-      if (error.code !== 1) throw error
-      diff = error.stdout
-    }
-
-    log(`${filename}\n${diff}`)
+    const diff = yield* unifiedDiff(
+      filename,
+      path.join(typesDirectory, filename),
+      path.join(generatedTypesDirectory, filename)
+    )
+    yield* Console.log(`${filename}\n${diff}`)
     const preview = diff.slice(0, 60_000)
     const escaped = preview.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
     summary.push(`### ${filename}`, '', `<pre>${escaped}</pre>`, '')
@@ -117,98 +199,34 @@ export async function reportTypeDifferences(
     }
   }
 
-  if (summaryPath) await appendFile(summaryPath, `${summary.join('\n')}\n`)
-}
+  if (summaryPath) yield* fs.writeFileString(summaryPath, `${summary.join('\n')}\n`, { flag: 'a' })
+})
 
-// Fetches the given OpenAPI specifications and generates types for them into
-// `generatedTypesDirectory`, formatted with the repository's oxfmt config. Shared by
-// `verifyProductionTypes` (which generates into a throwaway directory to diff against the
-// committed types) and `generate-production-types.mjs` (which generates directly into the
-// committed types directory).
-export async function generateTypes(
-  specifications,
-  {
-    temporaryDirectory,
-    generatedTypesDirectory,
-    runImpl = run,
-    fetchImpl,
-    writeFileImpl,
-    readFileImpl = readFile,
+export const verifyProductionTypes = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem
+  const specifications = yield* productionSpecifications
+  const directories = {
+    typesDirectory: yield* typesDirectory,
+    generatedTypesDirectory: yield* fs.makeTempDirectoryScoped({ prefix: 'api-types-' }),
   }
-) {
-  const config = await fetchOpenApiSpecifications(specifications, {
-    temporaryDirectory,
-    generatedTypesDirectory,
-    fetchImpl,
-    writeFileImpl,
-  })
 
-  const parsedSpecifications = await Promise.all(
-    specifications.map(async ({ name }) => ({
-      name,
-      spec: JSON.parse(await readFileImpl(join(temporaryDirectory, `${name}.json`), 'utf8')),
-    }))
-  )
-  await writeFile(
-    join(generatedTypesDirectory, FGA_REQUIREMENTS_FILENAME),
-    generateFgaRequirementsSource(parsedSpecifications)
-  )
-
-  await writeFile(join(temporaryDirectory, 'redocly.yaml'), `apis:\n${config.join('\n')}`)
-  await runImpl(
-    'pnpm',
-    [
-      'exec',
-      'openapi-typescript',
-      '--redocly',
-      join(temporaryDirectory, 'redocly.yaml'),
-      '--alphabetize',
-      '--default-non-nullable=false',
-    ],
-    { cwd: packageDirectory }
-  )
-
-  // oxfmt resolves its config from the formatted file's location. The generated files live
-  // in a temporary directory outside the repository, so pass the repository config explicitly
-  // or they are formatted with oxfmt's defaults and never match the committed files.
-  const oxfmtConfigPath = resolve(packageDirectory, '../../.oxfmtrc.jsonc')
-
-  await runImpl(
-    'pnpm',
-    [
-      'exec',
-      'oxfmt',
-      '--config',
-      oxfmtConfigPath,
-      ...specifications.map(({ name }) => join(generatedTypesDirectory, `${name}.d.ts`)),
-      join(generatedTypesDirectory, FGA_REQUIREMENTS_FILENAME),
-    ],
-    { cwd: packageDirectory }
-  )
-}
-
-export async function verifyProductionTypes() {
-  const temporaryDirectory = await mkdtemp(join(tmpdir(), 'api-types-'))
-  const generatedTypesDirectory = join(temporaryDirectory, 'types')
-
-  try {
-    await mkdir(generatedTypesDirectory)
-    await generateTypes(specifications, { temporaryDirectory, generatedTypesDirectory })
-
-    const changedTypes = await findMismatchedTypes(specifications, {
-      generatedTypesDirectory,
-      typesDirectory,
-    })
-
-    if (changedTypes.length > 0) {
-      await reportTypeDifferences(changedTypes, { generatedTypesDirectory, typesDirectory })
-      throw new Error(`Committed API types do not match production: ${changedTypes.join(', ')}`)
-    }
-  } finally {
-    await rm(temporaryDirectory, { force: true, recursive: true })
+  yield* generateTypes(specifications, directories.generatedTypesDirectory)
+  const changedTypes = yield* findMismatchedTypes(specifications, directories)
+  if (changedTypes.length > 0) {
+    yield* reportTypeDifferences(changedTypes, directories)
+    return yield* new TypesMismatchError({ files: changedTypes })
   }
-}
+}).pipe(Effect.scoped, Effect.withSpan('verifyProductionTypes'))
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  await verifyProductionTypes()
-}
+export const regenerateCommittedTypes = Effect.fn('regenerateCommittedTypes')(
+  function* (specifications) {
+    yield* generateTypes(yield* specifications, yield* typesDirectory)
+  }
+)
+
+export const runMain = (program) =>
+  NodeRuntime.runMain(
+    program.pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, FetchHttpClient.layer)))
+  )
+
+if (import.meta.main) runMain(verifyProductionTypes)

@@ -4,32 +4,64 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 
+import { NodeServices } from '@effect/platform-node'
+import { ConfigProvider, Console, Effect, Layer } from 'effect'
+import { HttpClient, HttpClientError, HttpClientResponse } from 'effect/http'
+
 import {
   fetchOpenApiSpecifications,
   findMismatchedTypes,
   reportTypeDifferences,
 } from './verify-production-types.mjs'
 
-test('reports unified diffs in logs and appends an escaped, bounded Actions summary', async (t) => {
-  const directory = await mkdtemp(join(tmpdir(), 'api-types-report-'))
+const run = (effect, layer = Layer.empty) =>
+  Effect.runPromise(effect.pipe(Effect.provide(Layer.merge(NodeServices.layer, layer))))
+
+const httpClient = (respond) =>
+  Layer.succeed(
+    HttpClient.HttpClient,
+    HttpClient.make((request) => respond(request))
+  )
+
+const respondWith = (body, status = 200) =>
+  httpClient((request) =>
+    Effect.succeed(HttpClientResponse.fromWeb(request, new Response(body, { status })))
+  )
+
+const makeTypesDirectories = async (t, files) => {
+  const directory = await mkdtemp(join(tmpdir(), 'api-types-test-'))
   t.after(() => rm(directory, { recursive: true, force: true }))
-  const typesDirectory = join(directory, 'committed')
-  const generatedTypesDirectory = join(directory, 'production')
-  const summaryPath = join(directory, 'summary.md')
-  await mkdir(typesDirectory)
-  await mkdir(generatedTypesDirectory)
-  await writeFile(summaryPath, 'Existing summary\n')
-  await writeFile(join(typesDirectory, 'api-v1.d.ts'), 'type A = string\n')
-  await writeFile(join(generatedTypesDirectory, 'api-v1.d.ts'), 'type A = Array<number>\n')
-  await writeFile(join(typesDirectory, 'platform.d.ts'), 'old\n')
-  await writeFile(join(generatedTypesDirectory, 'platform.d.ts'), 'new\n'.repeat(20_000))
-  const logs = []
-  await reportTypeDifferences(['api-v1.d.ts', 'platform.d.ts'], {
-    typesDirectory,
-    generatedTypesDirectory,
-    summaryPath,
-    log: (value) => logs.push(value),
+  const directories = {
+    typesDirectory: join(directory, 'committed'),
+    generatedTypesDirectory: join(directory, 'production'),
+  }
+  await mkdir(directories.typesDirectory)
+  await mkdir(directories.generatedTypesDirectory)
+  for (const [filename, [committed, generated]] of Object.entries(files)) {
+    await writeFile(join(directories.typesDirectory, filename), committed)
+    await writeFile(join(directories.generatedTypesDirectory, filename), generated)
+  }
+  return { directory, ...directories }
+}
+
+test('reports unified diffs in logs and appends an escaped, bounded Actions summary', async (t) => {
+  const { directory, ...directories } = await makeTypesDirectories(t, {
+    'api-v1.d.ts': ['type A = string\n', 'type A = Array<number>\n'],
+    'platform.d.ts': ['old\n', 'new\n'.repeat(20_000)],
   })
+  const summaryPath = join(directory, 'summary.md')
+  await writeFile(summaryPath, 'Existing summary\n')
+  const logs = []
+  const testConsole = Object.assign(Object.create(console), { log: (value) => logs.push(value) })
+  const report = (filenames, config) =>
+    run(
+      reportTypeDifferences(filenames, directories).pipe(
+        Effect.provideService(Console.Console, testConsole)
+      ),
+      ConfigProvider.layer(ConfigProvider.fromUnknown(config))
+    )
+
+  await report(['api-v1.d.ts', 'platform.d.ts'], { GITHUB_STEP_SUMMARY: summaryPath })
   assert.equal(logs.length, 2)
   assert.match(logs[0], /--- committed\/api-v1.d.ts\n\+\+\+ production\/api-v1.d.ts/)
   assert.match(logs[0], /@@ -1 \+1 @@/)
@@ -42,20 +74,11 @@ test('reports unified diffs in logs and appends an escaped, bounded Actions summ
   assert.match(summary, /Diff preview truncated/)
   assert.ok(summary.length < 62_000)
 
-  await reportTypeDifferences(['api-v1.d.ts'], {
-    typesDirectory,
-    generatedTypesDirectory,
-    summaryPath: '',
-    log: () => {},
-  })
+  await report(['api-v1.d.ts'], {})
+  assert.equal(await readFile(summaryPath, 'utf8'), summary)
   await assert.rejects(
-    reportTypeDifferences(['missing.d.ts'], {
-      typesDirectory,
-      generatedTypesDirectory,
-      summaryPath: '',
-      log: () => {},
-    }),
-    (error) => error.code === 2
+    report(['missing.d.ts'], {}),
+    (error) => error._tag === 'DiffError' && error.exitCode === 2
   )
 })
 
@@ -64,93 +87,71 @@ const specifications = [
   { name: 'platform', url: 'https://example.com/api/platform-json' },
 ]
 
-test('writes fetched specifications and returns their Redocly configuration', async () => {
-  const writes = []
-  const config = await fetchOpenApiSpecifications(specifications, {
-    temporaryDirectory: '/tmp/api-types',
-    generatedTypesDirectory: '/tmp/api-types/types',
-    fetchImpl: async (url) => ({
-      ok: true,
-      text: async () => `OpenAPI specification from ${url}`,
-    }),
-    writeFileImpl: async (path, content) => writes.push({ path, content }),
-  })
+test('fetches and parses every OpenAPI specification', async () => {
+  const parsed = await run(
+    fetchOpenApiSpecifications(specifications),
+    httpClient((request) =>
+      Effect.succeed(
+        HttpClientResponse.fromWeb(request, Response.json({ info: { url: request.url } }))
+      )
+    )
+  )
 
-  assert.deepEqual(writes, [
-    {
-      path: '/tmp/api-types/api-v1.json',
-      content: 'OpenAPI specification from https://example.com/api/v1-json',
-    },
-    {
-      path: '/tmp/api-types/platform.json',
-      content: 'OpenAPI specification from https://example.com/api/platform-json',
-    },
-  ])
-  assert.deepEqual(config, [
-    '  api-v1:\n    root: /tmp/api-types/api-v1.json\n    x-openapi-ts:\n      output: /tmp/api-types/types/api-v1.d.ts',
-    '  platform:\n    root: /tmp/api-types/platform.json\n    x-openapi-ts:\n      output: /tmp/api-types/types/platform.d.ts',
+  assert.deepEqual(parsed, [
+    { name: 'api-v1', spec: { info: { url: 'https://example.com/api/v1-json' } } },
+    { name: 'platform', spec: { info: { url: 'https://example.com/api/platform-json' } } },
   ])
 })
 
-test('returns no mismatches when generated types match committed types', async () => {
-  const mismatches = await findMismatchedTypes(specifications, {
-    generatedTypesDirectory: '/generated',
-    typesDirectory: '/committed',
-    readFileImpl: async (path) =>
-      path.includes('/generated/') ? 'generated type' : 'generated type',
+test('returns no mismatches when generated types match committed types', async (t) => {
+  const directories = await makeTypesDirectories(t, {
+    'api-v1.d.ts': ['same', 'same'],
+    'platform.d.ts': ['same', 'same'],
+    'fga-requirements.ts': ['same', 'same'],
   })
 
-  assert.deepEqual(mismatches, [])
+  assert.deepEqual(await run(findMismatchedTypes(specifications, directories)), [])
 })
 
-test('reports every generated type that differs from its committed counterpart', async () => {
-  const mismatches = await findMismatchedTypes(specifications, {
-    generatedTypesDirectory: '/generated',
-    typesDirectory: '/committed',
-    readFileImpl: async (path) => {
-      if (!path.endsWith('platform.d.ts')) return 'matching type'
-      return path.includes('/generated/') ? 'new platform type' : 'committed platform type'
-    },
+test('reports every generated file that differs from its committed counterpart', async (t) => {
+  const directories = await makeTypesDirectories(t, {
+    'api-v1.d.ts': ['same', 'same'],
+    'platform.d.ts': ['committed platform type', 'new platform type'],
+    'fga-requirements.ts': ['committed requirements', 'new requirements'],
   })
 
-  assert.deepEqual(mismatches, ['platform.d.ts'])
+  assert.deepEqual(await run(findMismatchedTypes(specifications, directories)), [
+    'platform.d.ts',
+    'fga-requirements.ts',
+  ])
 })
 
-test('reports fga-requirements.ts when it differs from the committed file', async () => {
-  const mismatches = await findMismatchedTypes(specifications, {
-    generatedTypesDirectory: '/generated',
-    typesDirectory: '/committed',
-    readFileImpl: async (path) => {
-      if (!path.endsWith('fga-requirements.ts')) return 'matching type'
-      return path.includes('/generated/') ? 'new requirements' : 'committed requirements'
-    },
-  })
-
-  assert.deepEqual(mismatches, ['fga-requirements.ts'])
-})
-
-test('rejects unsuccessful OpenAPI responses', async () => {
-  await assert.rejects(
-    fetchOpenApiSpecifications([specifications[0]], {
-      temporaryDirectory: '/tmp/api-types',
-      generatedTypesDirectory: '/tmp/api-types/types',
-      fetchImpl: async () => ({ ok: false, status: 503 }),
-      writeFileImpl: async () => assert.fail('does not write an unsuccessful response'),
-    }),
-    /Could not fetch api-v1 OpenAPI specification from https:\/\/example\.com\/api\/v1-json: 503\./
+const rejectsFetch = (layer) =>
+  assert.rejects(
+    run(fetchOpenApiSpecifications([specifications[0]]), layer),
+    (error) =>
+      error._tag === 'SpecificationFetchError' &&
+      error.message ===
+        'Could not fetch the api-v1 OpenAPI specification from https://example.com/api/v1-json.'
   )
+
+test('rejects unsuccessful OpenAPI responses', () => rejectsFetch(respondWith('down', 503)))
+
+test('rejects malformed OpenAPI responses', async () => {
+  await rejectsFetch(respondWith('{bad json'))
+  await rejectsFetch(respondWith('[]'))
 })
 
-test('rejects failed OpenAPI requests', async () => {
-  await assert.rejects(
-    fetchOpenApiSpecifications([specifications[0]], {
-      temporaryDirectory: '/tmp/api-types',
-      generatedTypesDirectory: '/tmp/api-types/types',
-      fetchImpl: async () => {
-        throw new Error('network unavailable')
-      },
-      writeFileImpl: async () => assert.fail('does not write a failed response'),
-    }),
-    /Could not fetch api-v1 OpenAPI specification from https:\/\/example\.com\/api\/v1-json\./
-  )
-})
+test('rejects failed OpenAPI requests', () =>
+  rejectsFetch(
+    httpClient((request) =>
+      Effect.fail(
+        new HttpClientError.HttpClientError({
+          reason: new HttpClientError.TransportError({
+            request,
+            cause: new Error('network unavailable'),
+          }),
+        })
+      )
+    )
+  ))

@@ -53,6 +53,7 @@ export const CONFIG_FIELD_REGISTRY: Record<string, ConfigFieldDefinition> = {
     settingHref: toDataApiSettingsHref,
     label: 'Auto-expose new tables',
   },
+  'api.db_pool': { settingHref: toProjectHref, label: 'Database pool size' },
   'api.enabled': { settingHref: toDataApiSettingsHref, label: 'API enabled' },
   'api.extra_search_path': { settingHref: toDataApiSettingsHref, label: 'Extra search path' },
   'api.max_rows': { settingHref: toDataApiSettingsHref, label: 'Max rows' },
@@ -132,6 +133,10 @@ export const CONFIG_FIELD_REGISTRY: Record<string, ConfigFieldDefinition> = {
   },
   'auth.email.otp_expiry': { settingHref: toAuthProvidersHref('email'), label: 'Email OTP expiry' },
   'auth.email.otp_length': { settingHref: toAuthProvidersHref('email'), label: 'Email OTP length' },
+  'auth.email.require_current_password': {
+    settingHref: toAuthProvidersHref('email'),
+    label: 'Require current password',
+  },
   'auth.email.secure_password_change': {
     settingHref: toAuthProvidersHref('email'),
     label: 'Secure password change',
