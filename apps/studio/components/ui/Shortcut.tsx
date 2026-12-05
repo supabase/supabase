@@ -1,9 +1,4 @@
-import {
-  useHotkey,
-  type AppHotkeyId,
-  type RegisteredAppHotkeys,
-  type UseAppHotkeyOptions,
-} from '@tanstack/react-hotkeys'
+import { useHotkey, type AppHotkeyId, type UseHotkeyOptions } from '@tanstack/react-hotkeys'
 import type { ReactNode } from 'react'
 import { TooltipContentProps } from 'ui'
 
@@ -17,8 +12,11 @@ interface ShortcutProps<T extends AppHotkeyId> {
   onTrigger: () => void
   /** Element to bind the shortcut to and wrap in the tooltip. */
   children: ReactNode
-  /** `useHotkey` options for this registration, such as `enabled`. */
-  options?: UseAppHotkeyOptions<RegisteredAppHotkeys[T]>
+  /**
+   * `useHotkey` options for this registration, such as `enabled`. Only the
+   * options every hotkey kind shares, since the id is generic here.
+   */
+  options?: UseHotkeyOptions
   side?: TooltipContentProps['side']
   align?: TooltipContentProps['align']
   sideOffset?: number

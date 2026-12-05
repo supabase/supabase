@@ -1,5 +1,5 @@
 import { HotkeyManager } from '@tanstack/react-hotkeys'
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { GlobalShortcuts } from './GlobalShortcuts'
@@ -40,6 +40,15 @@ describe('GlobalShortcuts', () => {
     })
 
     expect(mockSetCommandMenuOpen).toHaveBeenCalledWith(false)
+    expect(screen.getByTestId('shortcuts-reference-sheet')).toHaveAttribute('data-open', 'true')
+  })
+
+  // The hotkey is `?`, the symbol Shift types, so the press reports Shift too.
+  it('opens the shortcuts reference sheet when Shift+/ types ?', () => {
+    render(<GlobalShortcuts />)
+
+    fireEvent.keyDown(document, { key: '?', code: 'Slash', shiftKey: true })
+
     expect(screen.getByTestId('shortcuts-reference-sheet')).toHaveAttribute('data-open', 'true')
   })
 })

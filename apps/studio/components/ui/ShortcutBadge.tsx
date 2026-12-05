@@ -1,4 +1,4 @@
-import { useAppHotkeys, type AppHotkeyId } from '@tanstack/react-hotkeys'
+import { resolvePlatformHotkey, useAppHotkeys, type AppHotkeyId } from '@tanstack/react-hotkeys'
 import { Fragment } from 'react'
 import { cn, KeyboardShortcut } from 'ui'
 
@@ -35,7 +35,7 @@ export const ShortcutBadge = ({
 }: ShortcutBadgeProps) => {
   // The effective hotkey, so a user's custom binding shows here.
   const appHotkey = useAppHotkeys()[shortcutId]
-  const hotkey = showDefault ? appHotkey.defaultHotkey : appHotkey.hotkey
+  const hotkey = resolvePlatformHotkey(showDefault ? appHotkey.defaultHotkey : appHotkey.hotkey)
   if (!hotkey) return null
   const sequence = typeof hotkey === 'string' ? [hotkey] : hotkey
 

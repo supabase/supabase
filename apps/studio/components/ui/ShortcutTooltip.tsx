@@ -1,4 +1,9 @@
-import { useAppHotkeys, type AppHotkeyId, type Hotkey } from '@tanstack/react-hotkeys'
+import {
+  resolvePlatformHotkey,
+  useAppHotkeys,
+  type AppHotkeyId,
+  type Hotkey,
+} from '@tanstack/react-hotkeys'
 import { Fragment, useState, type ReactNode } from 'react'
 import { KeyboardShortcut, Tooltip, TooltipContent, TooltipContentProps, TooltipTrigger } from 'ui'
 
@@ -50,6 +55,7 @@ export const ShortcutTooltip = ({
 }: ShortcutTooltipProps) => {
   // The effective hotkey, so a user's custom binding shows here.
   const appHotkey = useAppHotkeys()[shortcutId]
+  const hotkey = resolvePlatformHotkey(appHotkey.hotkey)
   const label = labelOverride ?? appHotkey.meta?.name
 
   const [hoverOpen, setHoverOpen] = useState(false)
@@ -65,7 +71,7 @@ export const ShortcutTooltip = ({
         className="flex items-center gap-2"
       >
         <span>{label}</span>
-        {appHotkey.hotkey && <ShortcutPills hotkey={appHotkey.hotkey} />}
+        {hotkey && <ShortcutPills hotkey={hotkey} />}
       </TooltipContent>
     </Tooltip>
   )

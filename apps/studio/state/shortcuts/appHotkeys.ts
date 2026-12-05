@@ -278,7 +278,7 @@ export const appHotkeys = defineAppHotkeys({
     },
   },
   'shortcuts.open-reference': {
-    hotkey: 'Shift+?',
+    hotkey: '?',
     meta: { name: 'Show all keyboard shortcuts', showInSettings: false, commandMenu: true },
     options: { ignoreInputs: true },
   },
