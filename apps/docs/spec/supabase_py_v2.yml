@@ -3782,16 +3782,17 @@ functions:
         response: |
           ```json
           {
-            "_raw_error": {
-              "code": "23505",
-              "details": "Key (id)=(1) already exists.",
-              "hint": null,
-              "message": "duplicate key value violates unique constraint \"characters_pkey\""
-            },
-            "message": "duplicate key value violates unique constraint \"characters_pkey\"",
-            "code": "23505",
-            "hint": null,
-            "details": "Key (id)=(1) already exists."
+            "data": [
+                          {
+                "id": 1,
+                "name": "Frodo"
+              },
+              {
+                "id": 2,
+                "name": "Sam"
+              }
+            ],
+            "count": null
           }
           ```
         description: |
