@@ -3769,9 +3769,9 @@ functions:
                   ])
                   .execute()
               )
-              return response
+              print(response)
           except Exception as exception:
-              return exception
+              print(exception)
           ```
         data:
           sql: |
