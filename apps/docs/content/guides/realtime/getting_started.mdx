@@ -405,7 +405,7 @@ await broadcast.Send("message_sent", new MessageBroadcast
 
 #### 5.2 using HTTP/REST API
 
-Send messages via HTTP requests, perfect for server-side applications:
+Send a message from your server using the [Realtime Broadcast HTTP API](/docs/guides/realtime/broadcast#broadcast-using-the-rest-api). The URL identifies the topic and event, and the request body contains the payload. Keep the secret key on your server.
 
 <Tabs
   scrollable
@@ -418,21 +418,16 @@ Send messages via HTTP requests, perfect for server-side applications:
 
 ```ts
 // Send message via REST API
-const response = await fetch(`https://<project>.supabase.co/rest/v1/rpc/broadcast`, {
+const response = await fetch(`https://<project>.supabase.co/realtime/v1/api/broadcast/room:lobby:messages/events/message_sent?private=true`, {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json',
     -H "apikey: <SECRET_KEY>"
   },
   body: JSON.stringify({
-    topic: 'room:lobby:messages',
-    event: 'message_sent',
-    payload: {
-      text: 'Hello from server!',
-      user: 'system',
-      timestamp: new Date().toISOString(),
-    },
-    private: true,
+    text: 'Hello from server!',
+    user: 'system',
+    timestamp: new Date().toISOString(),
   }),
 })
 ```
@@ -447,20 +442,15 @@ import 'dart:convert';
 
 // Send message via REST API
 final response = await http.post(
-  Uri.parse('https://<project>.supabase.co/rest/v1/rpc/broadcast'),
+  Uri.parse('https://<project>.supabase.co/realtime/v1/api/broadcast/room:lobby:messages/events/message_sent?private=true'),
   headers: {
     'Content-Type': 'application/json',
     -H "apikey: <SECRET_KEY>"
   },
   body: jsonEncode({
-    'topic': 'room:lobby:messages',
-    'event': 'message_sent',
-    'payload': {
-      'text': 'Hello from server!',
-      'user': 'system',
-      'timestamp': DateTime.now().toIso8601String(),
-    },
-    'private': true,
+    'text': 'Hello from server!',
+    'user': 'system',
+    'timestamp': DateTime.now().toIso8601String(),
   }),
 );
 ```
@@ -474,22 +464,17 @@ final response = await http.post(
 import Foundation
 
 // Send message via REST API
-let url = URL(string: "https://<project>.supabase.co/rest/v1/rpc/broadcast")!
+let url = URL(string: "https://<project>.supabase.co/realtime/v1/api/broadcast/room:lobby:messages/events/message_sent?private=true")!
 var request = URLRequest(url: url)
 request.httpMethod = "POST"
 request.setValue("application/json", forHTTPHeaderField: "Content-Type")
 request.setValue("<SECRET_KEY>", forHTTPHeaderField: "apikey")
 
 let payload = [
-  "topic": "room:lobby:messages",
-  "event": "message_sent",
-  "payload": [
-    "text": "Hello from server!",
-    "user": "system",
-    "timestamp": ISO8601DateFormatter().string(from: Date())
-  ],
-  "private": true
-] as [String: Any]
+  "text": "Hello from server!",
+  "user": "system",
+  "timestamp": ISO8601DateFormatter().string(from: Date())
+]
 
 request.httpBody = try JSONSerialization.data(withJSONObject: payload)
 
@@ -507,20 +492,15 @@ from datetime import datetime
 
 # Send message via REST API
 response = requests.post(
-    'https://<project>.supabase.co/rest/v1/rpc/broadcast',
+    'https://<project>.supabase.co/realtime/v1/api/broadcast/room:lobby:messages/events/message_sent?private=true',
     headers={
         'Content-Type': 'application/json',
         'apikey': '<SECRET_KEY>'
     },
     json={
-        'topic': 'room:lobby:messages',
-        'event': 'message_sent',
-        'payload': {
-            'text': 'Hello from server!',
-            'user': 'system',
-            'timestamp': datetime.now().isoformat()
-        },
-        'private': True
+        'text': 'Hello from server!',
+        'user': 'system',
+        'timestamp': datetime.now().isoformat()
     }
 )
 ```
