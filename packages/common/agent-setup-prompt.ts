@@ -87,7 +87,7 @@ const listNames = (names: string[]) =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 
 const ipNote = (hasIpv4Addon: boolean) =>
-  hasIpv4Addon ? 'works over IPv4 with my add-on' : 'IPv6 only unless I add the IPv4 add-on'
+  hasIpv4Addon ? ' (works over IPv4 with my add-on)' : ' (IPv6 only unless I add the IPv4 add-on)'
 
 /**
  * Lists each distinct connection string once. Projects without a pooler (local
@@ -96,10 +96,15 @@ const ipNote = (hasIpv4Addon: boolean) =>
 export function buildConnectionStringLines({
   connectionStrings = {},
   hasIpv4Addon = false,
-}: Pick<AgentSetupProject, 'connectionStrings' | 'hasIpv4Addon'>): string[] {
+  isPlatform = true,
+}: Pick<AgentSetupProject, 'connectionStrings' | 'hasIpv4Addon'> & {
+  isPlatform?: boolean
+}): string[] {
+  // The IPv6-only limit and the IPv4 add-on only exist on the hosted platform
+  const ip = isPlatform ? ipNote(hasIpv4Addon) : ''
   const options = [
     {
-      label: `Direct, for long-running servers and migrations (${ipNote(hasIpv4Addon)})`,
+      label: `Direct, for long-running servers and migrations${ip}`,
       uri: connectionStrings.direct,
     },
     { label: 'Session pooler, for IPv4 networks', uri: connectionStrings.sessionPooler },
@@ -108,7 +113,7 @@ export function buildConnectionStringLines({
       uri: connectionStrings.transactionPooler,
     },
     {
-      label: `Dedicated pooler, for lower latency in transaction mode (${ipNote(hasIpv4Addon)})`,
+      label: `Dedicated pooler, for lower latency in transaction mode${ip}`,
       uri: connectionStrings.dedicatedPooler,
     },
   ]
@@ -124,7 +129,7 @@ export function buildConnectionStringLines({
 function buildProjectDetails({ project, isPlatform }: Context): string[] {
   if (!project) return []
   const { ref, apiUrl, publishableKey, jwksUrl, mcpUrl } = project
-  const connectionStrings = buildConnectionStringLines(project)
+  const connectionStrings = buildConnectionStringLines({ ...project, isPlatform })
 
   const lines = [
     isPlatform && ref ? `- Project ref: ${code(ref)}` : null,

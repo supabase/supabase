@@ -247,4 +247,14 @@ describe('buildConnectionStringLines', () => {
     expect(withoutAddon).toContain('IPv6 only')
     expect(withAddon).toContain('works over IPv4')
   })
+
+  test('leaves out the IPv6 note for self-hosted projects, which have no IPv4 add-on', () => {
+    const [line] = buildConnectionStringLines({
+      connectionStrings: { direct: DIRECT },
+      isPlatform: false,
+    })
+
+    expect(line).not.toContain('IPv6')
+    expect(line).not.toContain('add-on')
+  })
 })
