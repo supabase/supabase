@@ -462,20 +462,22 @@ test.each([false, true])(
       profileContext: createMockProfileContext(),
       authContext: createMockAuthContext(),
     })
-    const button = await screen.findByRole('button', { name: 'Enable SSL enforcement' })
-    if (!canUpdateSSL) expect(button).toHaveAttribute('aria-disabled', 'true')
-    act(() => button.focus())
     if (canUpdateSSL) {
+      const button = await screen.findByRole('button', { name: 'Enable SSL enforcement' })
+      act(() => button.focus())
       expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
-    } else {
-      expect(await screen.findByRole('tooltip')).toHaveTextContent(
-        'You need additional permissions to enable SSL enforcement'
-      )
-    }
-    await userEvent.click(button)
-    if (canUpdateSSL) {
+      await userEvent.click(button)
       expect(await screen.findByRole('alertdialog')).toHaveTextContent('Enforce SSL on connections')
     } else {
+      expect(
+        await screen.findByText(
+          'Token access is unavailable because SSL enforcement is off. Contact your project’s owner or administrator to turn it on.'
+        )
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: 'Enable SSL enforcement' })
+      ).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Contact support' })).not.toBeInTheDocument()
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     }
   }

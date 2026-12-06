@@ -304,8 +304,9 @@ export const JitDbAccessConfiguration = () => {
     if (unavailableReason === 'ssl_enforcement_required') {
       return {
         title: 'SSL enforcement required',
-        description:
-          'Token access requires SSL enforcement so that database connections are encrypted.',
+        description: canUpdateSSLEnforcement
+          ? 'Token access requires SSL enforcement so that database connections are encrypted.'
+          : 'Token access is unavailable because SSL enforcement is off. Contact your project’s owner or administrator to turn it on.',
       }
     }
     return {
@@ -425,26 +426,16 @@ export const JitDbAccessConfiguration = () => {
                   <Button asChild>
                     <DynamicLink href={getServiceVersionsPath(ref)}>Upgrade Postgres</DynamicLink>
                   </Button>
-                ) : unavailableReason === 'ssl_enforcement_required' && ref ? (
-                  <SSLEnforcementConfirmDialog
-                    isSubmitting={isEnablingSSLEnforcement}
-                    onConfirm={handleEnableSSLEnforcement}
-                  >
-                    <ButtonTooltip
-                      disabled={!canUpdateSSLEnforcement}
-                      loading={isEnablingSSLEnforcement}
-                      tooltip={{
-                        content: {
-                          side: 'bottom',
-                          text: !canUpdateSSLEnforcement
-                            ? 'You need additional permissions to enable SSL enforcement'
-                            : undefined,
-                        },
-                      }}
+                ) : unavailableReason === 'ssl_enforcement_required' ? (
+                  ref &&
+                  canUpdateSSLEnforcement && (
+                    <SSLEnforcementConfirmDialog
+                      isSubmitting={isEnablingSSLEnforcement}
+                      onConfirm={handleEnableSSLEnforcement}
                     >
-                      Enable SSL enforcement
-                    </ButtonTooltip>
-                  </SSLEnforcementConfirmDialog>
+                      <Button loading={isEnablingSSLEnforcement}>Enable SSL enforcement</Button>
+                    </SSLEnforcementConfirmDialog>
+                  )
                 ) : (
                   <Button asChild>
                     <SupportLink
