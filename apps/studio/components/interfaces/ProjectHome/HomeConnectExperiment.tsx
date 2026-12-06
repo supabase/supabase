@@ -26,13 +26,11 @@ export const HomeConnectExperiment = () => {
 
   const hasTrackedExposure = useRef(false)
   useEffect(() => {
-    if (!assignment || !hasAcceptedAnalytics) return
+    // Users outside the experiment see the connect tiles without an exposure, so the event only counts enrolled users
+    if (!assignment?.variant || !hasAcceptedAnalytics) return
     if (hasTrackedExposure.current) return
     hasTrackedExposure.current = true
-    track(
-      'home_connect_section_exposed',
-      assignment.variant ? { experiment_id: EXPERIMENT_ID, variant: assignment.variant } : {}
-    )
+    track('home_agent_prompt_experiment_exposed', { variant: assignment.variant })
   }, [assignment, hasAcceptedAnalytics, track])
 
   if (!assignment) return null

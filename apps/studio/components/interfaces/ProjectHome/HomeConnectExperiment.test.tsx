@@ -58,8 +58,7 @@ describe('HomeConnectExperiment', () => {
 
     expect(screen.getByText('agent prompt card')).toBeInTheDocument()
     expect(mocks.track).toHaveBeenCalledTimes(1)
-    expect(mocks.track).toHaveBeenCalledWith('home_connect_section_exposed', {
-      experiment_id: 'homeAgentPrompt',
+    expect(mocks.track).toHaveBeenCalledWith('home_agent_prompt_experiment_exposed', {
       variant: 'test',
     })
   })
@@ -71,14 +70,13 @@ describe('HomeConnectExperiment', () => {
     render(<HomeConnectExperiment />)
 
     expect(screen.getByText('connect tiles')).toBeInTheDocument()
-    expect(mocks.track).toHaveBeenCalledWith('home_connect_section_exposed', {
-      experiment_id: 'homeAgentPrompt',
+    expect(mocks.track).toHaveBeenCalledWith('home_agent_prompt_experiment_exposed', {
       variant: 'control',
     })
   })
 
   it.each([false, undefined] as const)(
-    'renders the connect tiles and tracks an exposure without a variant when the flag is %s',
+    'renders the connect tiles without an exposure for users outside the experiment (flag is %s)',
     (flagValue) => {
       mocks.flagValue = flagValue
       mocks.hasFlagsForSignedInUser = true
@@ -86,7 +84,7 @@ describe('HomeConnectExperiment', () => {
       render(<HomeConnectExperiment />)
 
       expect(screen.getByText('connect tiles')).toBeInTheDocument()
-      expect(mocks.track).toHaveBeenCalledWith('home_connect_section_exposed', {})
+      expect(mocks.track).not.toHaveBeenCalled()
     }
   )
 
@@ -104,6 +102,7 @@ describe('HomeConnectExperiment', () => {
   })
 
   it('keeps the arm it first rendered and recorded when a later flag fetch returns another value', () => {
+    mocks.flagValue = 'control'
     mocks.hasFlagsForSignedInUser = true
 
     const { rerender } = render(<HomeConnectExperiment />)
@@ -113,7 +112,9 @@ describe('HomeConnectExperiment', () => {
     expect(screen.getByText('connect tiles')).toBeInTheDocument()
     expect(screen.queryByText('agent prompt card')).not.toBeInTheDocument()
     expect(mocks.track).toHaveBeenCalledTimes(1)
-    expect(mocks.track).toHaveBeenCalledWith('home_connect_section_exposed', {})
+    expect(mocks.track).toHaveBeenCalledWith('home_agent_prompt_experiment_exposed', {
+      variant: 'control',
+    })
   })
 
   it('tracks the exposure when analytics consent is given after the section rendered', () => {
@@ -129,8 +130,7 @@ describe('HomeConnectExperiment', () => {
     rerender(<HomeConnectExperiment />)
 
     expect(mocks.track).toHaveBeenCalledTimes(1)
-    expect(mocks.track).toHaveBeenCalledWith('home_connect_section_exposed', {
-      experiment_id: 'homeAgentPrompt',
+    expect(mocks.track).toHaveBeenCalledWith('home_agent_prompt_experiment_exposed', {
       variant: 'test',
     })
   })

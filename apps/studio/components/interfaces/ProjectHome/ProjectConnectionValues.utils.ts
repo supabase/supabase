@@ -1,7 +1,12 @@
+import type { HomeProjectCredentialCopiedEvent } from 'common/telemetry-constants'
+
 import type { ConnectionStringPooler } from '@/components/interfaces/ConnectSheet/Connect.types'
 
 export type ConnectionOption = {
-  valueType: 'session_pooler' | 'direct' | 'transaction_pooler' | 'dedicated_pooler'
+  credentialType: Exclude<
+    HomeProjectCredentialCopiedEvent['properties']['credentialType'],
+    'project_url' | 'publishable_key'
+  >
   label: string
   /** When to use this connection, in a few words */
   description: string
@@ -25,13 +30,13 @@ export function getConnectionOptions(pooler?: ConnectionStringPooler): Connectio
 
   const candidates: ConnectionOption[] = [
     {
-      valueType: 'session_pooler',
+      credentialType: 'session_pooler_connection_string',
       label: 'Session pooler',
       description: 'For persistent servers on IPv4 networks.',
       uri: pooler.sessionShared,
     },
     {
-      valueType: 'direct',
+      credentialType: 'direct_connection_string',
       label: 'Direct connection',
       description: `For persistent servers and migrations.${ipv6Note}`,
       uri: pooler.direct ?? '',
@@ -39,13 +44,13 @@ export function getConnectionOptions(pooler?: ConnectionStringPooler): Connectio
     ...(hasDedicatedPooler
       ? [
           {
-            valueType: 'dedicated_pooler' as const,
+            credentialType: 'dedicated_pooler_connection_string' as const,
             label: 'Transaction pooler',
             description: `For serverless and edge functions, through your dedicated pooler.${ipv6Note}`,
             uri: pooler.transactionDedicated ?? '',
           },
           {
-            valueType: 'transaction_pooler' as const,
+            credentialType: 'transaction_pooler_connection_string' as const,
             label: 'Transaction pooler (IPv4)',
             description: 'For serverless and edge functions on IPv4 networks.',
             uri: pooler.transactionShared,
@@ -53,7 +58,7 @@ export function getConnectionOptions(pooler?: ConnectionStringPooler): Connectio
         ]
       : [
           {
-            valueType: 'transaction_pooler' as const,
+            credentialType: 'transaction_pooler_connection_string' as const,
             label: 'Transaction pooler',
             description: 'For serverless and edge functions with many short-lived connections.',
             uri: pooler.transactionShared,

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import type { HomeProjectCredentialCopiedEvent } from 'common/telemetry-constants'
 import { CheckIcon, ChevronDownIcon, CopyIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
@@ -21,7 +22,7 @@ import { IS_PLATFORM } from '@/lib/constants'
 import { useGrant } from '@/lib/grants'
 import { useTrack } from '@/lib/telemetry/track'
 
-type ValueType = 'project_url' | 'publishable_key' | ConnectionOption['valueType']
+type CredentialType = HomeProjectCredentialCopiedEvent['properties']['credentialType']
 
 const COPY_BUTTON_CLASS = 'px-1.5 text-foreground-light hover:text-foreground'
 
@@ -122,7 +123,7 @@ function ConnectionStringMenu({
       <DropdownMenuContent align="start" className="w-80">
         {options.map((option) => (
           <DropdownMenuItem
-            key={option.valueType}
+            key={option.credentialType}
             className="flex-col items-start gap-0"
             onSelect={() =>
               copyToClipboard(option.uri, () => {
@@ -164,7 +165,8 @@ export const ProjectConnectionValues = ({ projectRef }: ProjectConnectionValuesP
   // Self-hosted projects may not have a publishable key configured, so hide it there when missing
   const showPublishableKey = IS_PLATFORM || !!publishableKey
 
-  const trackCopy = (valueType: ValueType) => track('home_connection_value_copied', { valueType })
+  const trackCopy = (credentialType: CredentialType) =>
+    track('home_project_credential_copied', { credentialType })
 
   if (isLoadingApiUrl) return <ShimmeringLoader className="mt-3 w-80" />
 
@@ -193,7 +195,7 @@ export const ProjectConnectionValues = ({ projectRef }: ProjectConnectionValuesP
       {connectionOptions.length > 0 && (
         <ConnectionStringMenu
           options={connectionOptions}
-          onCopied={(option) => trackCopy(option.valueType)}
+          onCopied={(option) => trackCopy(option.credentialType)}
         />
       )}
     </div>
