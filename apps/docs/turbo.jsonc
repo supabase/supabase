@@ -58,6 +58,7 @@
       "dependsOn": ["build:federated-content"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/examples/prompts/**",
         { "mode": "jit", "globs": ["content/guides/**", "features/docs/generated/**"] },
       ],
       "env": [

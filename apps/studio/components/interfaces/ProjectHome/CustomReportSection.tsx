@@ -328,9 +328,8 @@ export function CustomReportSection() {
       // Handle success optimistically
       toast.success(`Successfully created new query: ${label}`, { id: toastId })
       addSnippetToReport({ id: payload.id, name: label })
-      track('custom_report_assistant_sql_block_added')
     },
-    [ref, profile, project, upsertContent, addSnippetToReport, track]
+    [ref, profile, project, upsertContent, addSnippetToReport]
   )
 
   const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
