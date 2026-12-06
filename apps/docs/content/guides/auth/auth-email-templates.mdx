@@ -57,7 +57,9 @@ Where you edit templates depends on how you run Supabase.
 
 Edit templates on the [Email Templates](/dashboard/project/_/auth/templates) page in the dashboard. The template builder uses the same [template variables](#terminology).
 
-You can also manage email templates using the Management API:
+You can also manage email templates using the Management API.
+
+The example PATCH replaces every subject and template listed in its request body and enables the listed notifications. Before running it against your project, save the current settings from the dashboard or the unfiltered GET response. Remove any fields you do not want to change.
 
 ```bash
 # Get your access token from https://supabase.com/dashboard/account/tokens
