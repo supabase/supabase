@@ -436,7 +436,9 @@ export const JitDbAccessConfiguration = () => {
                       tooltip={{
                         content: {
                           side: 'bottom',
-                          text: 'You need additional permissions to enable SSL enforcement',
+                          text: !canUpdateSSLEnforcement
+                            ? 'You need additional permissions to enable SSL enforcement'
+                            : undefined,
                         },
                       }}
                     >

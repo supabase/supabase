@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import { JitDbAccessApps } from './JitDbAccessApps'
 import { JitDbAccessConfiguration } from './JitDbAccessConfiguration'
 import { mockAccess } from './JitDbAccessConfiguration.test-fixtures'
+import { FGA_PERMISSIONS } from '@/hooks/misc/useCheckPermissionsV2'
 import { API_URL } from '@/lib/constants'
 import { createMockAuthContext } from '@/tests/lib/auth-helpers'
 import { customRender } from '@/tests/lib/custom-render'
@@ -433,3 +434,49 @@ describe('Temporary access confirmations', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   })
 })
+
+test.each([false, true])(
+  'opens SSL confirmation only with update permission (%s)',
+  async (canUpdateSSL) => {
+    mockAccess()
+    const permissions = allPermissionsFor(['test-org'])
+    if (!canUpdateSSL) {
+      for (const organization of permissions.organizations) {
+        organization.permissions = organization.permissions.filter(
+          (permission) => permission !== FGA_PERMISSIONS.PROJECT.DATABASE_SSL_CONFIG_WRITE
+        )
+      }
+    }
+    mockPermissions(permissions)
+    addAPIMock({
+      method: 'get',
+      path: '/v1/projects/:ref/jit-access',
+      response: () =>
+        HttpResponse.json<Configuration>({
+          state: 'unavailable',
+          unavailableReason: 'ssl_enforcement_required',
+          appliedSuccessfully: false,
+        }),
+    })
+    customRender(<JitDbAccessConfiguration />, {
+      profileContext: createMockProfileContext(),
+      authContext: createMockAuthContext(),
+    })
+    const button = await screen.findByRole('button', { name: 'Enable SSL enforcement' })
+    if (!canUpdateSSL) expect(button).toHaveAttribute('aria-disabled', 'true')
+    act(() => button.focus())
+    if (canUpdateSSL) {
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    } else {
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(
+        'You need additional permissions to enable SSL enforcement'
+      )
+    }
+    await userEvent.click(button)
+    if (canUpdateSSL) {
+      expect(await screen.findByRole('alertdialog')).toHaveTextContent('Enforce SSL on connections')
+    } else {
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    }
+  }
+)
