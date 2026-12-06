@@ -1,6 +1,7 @@
 import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { EllipsisVerticalIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { parseAsBoolean, useQueryState } from 'nuqs'
 import {
   Badge,
   Button,
@@ -25,7 +26,6 @@ import {
 
 import type { JitUserRule } from './JitDbAccess.types'
 import { computeStatusFromGrants, createEmptyGrant, getJitStatusDisplay } from './JitDbAccess.utils'
-import { JitDbAccessInfo } from './JitDbAccessInfo'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useJitDbAccessStatusQuery } from '@/data/jit-db-access/jit-db-access-status-query'
@@ -55,6 +55,7 @@ export function JitDbAccessRulesTable({
 }: JitDbAccessRulesTableProps) {
   const { ref: projectRef } = useParams()
   const { profile } = useProfile()
+  const [, setIsViewingOwnAccess] = useQueryState('jit_view', parseAsBoolean.withDefault(false))
 
   const addDisabled = disableActions || !canUpdate || allProjectMembersHaveRules
   const addRuleTooltip = !canUpdate
@@ -165,8 +166,13 @@ export function JitDbAccessRulesTable({
                 const isCurrentUser = user.memberId === profile?.gotrue_id
                 const statusDisplay = getJitStatusDisplay(user.status)
                 const enabledGrants = user.grants.filter((grant) => grant.enabled)
-                const rowIsInteractive =
+                const canEditRule =
                   canUpdate && !disableActions && users.some((rule) => rule.id === user.id)
+                const rowIsInteractive = canEditRule || isCurrentUser
+                const handleOpenRule = () => {
+                  if (canEditRule) onEditRule(user)
+                  else setIsViewingOwnAccess(true)
+                }
 
                 return (
                   <TableRow
@@ -176,7 +182,7 @@ export function JitDbAccessRulesTable({
                       rowIsInteractive
                         ? (event) => {
                             if ((event.target as HTMLElement).closest('button')) return
-                            onEditRule(user)
+                            handleOpenRule()
                           }
                         : undefined
                     }
@@ -186,7 +192,7 @@ export function JitDbAccessRulesTable({
                             if ((event.target as HTMLElement).closest('button')) return
                             if (event.key === 'Enter' || event.key === ' ') {
                               event.preventDefault()
-                              onEditRule(user)
+                              handleOpenRule()
                             }
                           }
                         : undefined
@@ -218,9 +224,6 @@ export function JitDbAccessRulesTable({
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-x-2">
-                        {isCurrentUser && jitDbAccess && jitDbAccess.user_roles.length > 0 && (
-                          <JitDbAccessInfo roles={jitDbAccess.user_roles} />
-                        )}
                         {canManageJitDbAccess && users.some((rule) => rule.id === user.id) && (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -237,7 +240,7 @@ export function JitDbAccessRulesTable({
                                 className="gap-x-2"
                                 onClick={(event) => {
                                   event.stopPropagation()
-                                  onEditRule(user)
+                                  handleOpenRule()
                                 }}
                                 disabled={!canUpdate || disableActions}
                               >
