@@ -195,19 +195,13 @@ export function JitDbAccessRulesTable({
                   >
                     <TableCell className="text-sm">
                       <div className="flex items-center gap-x-2">
-                        {user.name && <p>{user.name}</p>}
+                        <p>{user.name || user.email}</p>
                         {isCurrentUser && <Badge>You</Badge>}
                       </div>
-                      <p className="text-foreground-lighter">{user.email}</p>
+                      {user.name && <p className="text-foreground-lighter">{user.email}</p>}
                     </TableCell>
                     <TableCell className="text-sm text-foreground-light">
-                      {isCurrentUser && jitDbAccess?.user_roles.length ? (
-                        <JitDbAccessInfo roles={jitDbAccess.user_roles} />
-                      ) : (
-                        <>
-                          {enabledGrants.length} {enabledGrants.length === 1 ? 'role' : 'roles'}
-                        </>
-                      )}
+                      {`${enabledGrants.length} ${enabledGrants.length === 1 ? 'role' : 'roles'}`}
                     </TableCell>
                     <TableCell className="text-sm text-foreground-light">
                       {statusDisplay.badges.length > 0 ? (
@@ -221,61 +215,51 @@ export function JitDbAccessRulesTable({
                       ) : (
                         <Badge>No access</Badge>
                       )}
-                      {isCurrentUser && user.status.active === 0 && (
-                        <p className="mt-1 text-xs text-foreground-lighter">
-                          {canManageJitDbAccess && enabledGrants.length > 0 && (
-                            <span>Edit your access rule to renew your access.</span>
-                          )}
-                          {canManageJitDbAccess && enabledGrants.length === 0 && (
-                            <span>Add an access rule to connect.</span>
-                          )}
-                          {!canManageJitDbAccess && (
-                            <span>
-                              Contact your project’s owner or administrator to request access.
-                            </span>
-                          )}
-                        </p>
-                      )}
                     </TableCell>
                     <TableCell className="text-right">
-                      {canManageJitDbAccess && users.some((rule) => rule.id === user.id) && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              icon={<EllipsisVerticalIcon />}
-                              aria-label="More actions"
-                              size="tiny"
-                              className="w-7 hit-area-2"
-                              disabled={!canUpdate || disableActions}
-                            />
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" side="bottom" className="w-40">
-                            <DropdownMenuItem
-                              className="gap-x-2"
-                              onClick={(event) => {
-                                event.stopPropagation()
-                                onEditRule(user)
-                              }}
-                              disabled={!canUpdate || disableActions}
-                            >
-                              <PencilIcon size={14} className="text-foreground-lighter" />
-                              Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              className="gap-x-2"
-                              onClick={(event) => {
-                                event.stopPropagation()
-                                onDeleteRule(user)
-                              }}
-                              disabled={!canUpdate || disableActions}
-                            >
-                              <Trash2Icon size={14} className="text-foreground-lighter" />
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      )}
+                      <div className="flex items-center justify-end gap-x-2">
+                        {isCurrentUser && jitDbAccess && jitDbAccess.user_roles.length > 0 && (
+                          <JitDbAccessInfo roles={jitDbAccess.user_roles} />
+                        )}
+                        {canManageJitDbAccess && users.some((rule) => rule.id === user.id) && (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                icon={<EllipsisVerticalIcon />}
+                                aria-label="More actions"
+                                size="tiny"
+                                className="w-7 hit-area-2"
+                                disabled={!canUpdate || disableActions}
+                              />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" side="bottom" className="w-40">
+                              <DropdownMenuItem
+                                className="gap-x-2"
+                                onClick={(event) => {
+                                  event.stopPropagation()
+                                  onEditRule(user)
+                                }}
+                                disabled={!canUpdate || disableActions}
+                              >
+                                <PencilIcon size={14} className="text-foreground-lighter" />
+                                Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                className="gap-x-2"
+                                onClick={(event) => {
+                                  event.stopPropagation()
+                                  onDeleteRule(user)
+                                }}
+                                disabled={!canUpdate || disableActions}
+                              >
+                                <Trash2Icon size={14} className="text-foreground-lighter" />
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 )

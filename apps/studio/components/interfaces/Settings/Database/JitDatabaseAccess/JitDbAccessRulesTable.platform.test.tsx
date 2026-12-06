@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import type { components } from 'api-types'
+import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
 import { expect, test, vi } from 'vitest'
 
@@ -11,6 +12,8 @@ import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 import { NO_PERMISSIONS } from '@/tests/lib/permissions-fixtures'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
 import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
+
+mockAnimationsApi()
 
 type AccessStatus = components['schemas']['JitAccessResponse_Output']
 
@@ -62,11 +65,16 @@ test('shows only your access in the table when you cannot manage other members',
   const table = await screen.findByRole('table')
   expect(within(table).getByText('test@example.com')).toBeInTheDocument()
   expect(within(table).getByText('You')).toBeInTheDocument()
-  expect(within(table).getByText('supabase_read_only_user')).toBeInTheDocument()
+  expect(within(table).getByText('1 role')).toBeInTheDocument()
+  expect(screen.queryByText('supabase_read_only_user')).not.toBeInTheDocument()
   expect(within(table).getByText('Active')).toBeInTheDocument()
   expect(screen.queryByText('other@example.com')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Add member' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
+
+  fireEvent.click(within(table).getByRole('button', { name: 'View your access' }))
+  expect(await screen.findByText('supabase_read_only_user')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Copy connection string' })).toBeInTheDocument()
 })
 
 test('keeps your row visible when no access rule exists', async () => {
@@ -91,6 +99,9 @@ test('shows expired access in your row without offering a connection string', as
   const table = await screen.findByRole('table')
   expect(within(table).getByText('test@example.com')).toBeInTheDocument()
   expect(within(table).getByText('Expired')).toBeInTheDocument()
+  expect(screen.queryByText('Edit your access rule to renew your access.')).not.toBeInTheDocument()
+  fireEvent.click(within(table).getByRole('button', { name: 'View your access' }))
+  expect(await screen.findByText('supabase_read_only_user')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Copy connection string' })).not.toBeInTheDocument()
 })
 
