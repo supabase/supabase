@@ -90,8 +90,8 @@ type CiOidcProvider = {
   name: string
   /** Patterns for the normalized issuer, host plus path, see `normalizeOidcUrl`. */
   issuers: RegExp[]
-  /** Path of the provider's JWKS URL, relative to its issuer. Providers without one match on the issuer only. */
-  jwksPath?: string
+  /** Paths of the provider's JWKS URL, relative to its issuer. Providers without one match on the issuer only. */
+  jwksPaths?: string[]
 }
 
 /**
@@ -108,16 +108,21 @@ const CI_OIDC_PROVIDERS: CiOidcProvider[] = [
       /^token\.actions\.[a-z0-9-]+\.ghe\.com(\/[^/]+)?$/,
       /^[^/]+\/_services\/token$/,
     ],
+    jwksPaths: ['/.well-known/jwks'],
   },
-  { name: 'GitLab CI/CD', issuers: [/^gitlab\.com$/], jwksPath: '/oauth/discovery/keys' },
+  {
+    name: 'GitLab CI/CD',
+    issuers: [/^gitlab\.com$/],
+    jwksPaths: ['/oauth/discovery/keys', '/-/jwks'],
+  },
   { name: 'CircleCI', issuers: [/^oidc\.circleci\.com(\/org\/[^/]+)?$/] },
   {
     name: 'Bitbucket Pipelines',
     issuers: [/^api\.bitbucket\.org\/2\.0\/workspaces\/[^/]+\/pipelines-config\/identity\/oidc$/],
-    jwksPath: '/keys.json',
+    jwksPaths: ['/keys.json'],
   },
-  { name: 'Buildkite', issuers: [/^agent\.buildkite\.com$/], jwksPath: '/.well-known/jwks' },
-  { name: 'HCP Terraform', issuers: [/^app\.terraform\.io$/], jwksPath: '/.well-known/jwks' },
+  { name: 'Buildkite', issuers: [/^agent\.buildkite\.com$/], jwksPaths: ['/.well-known/jwks'] },
+  { name: 'HCP Terraform', issuers: [/^app\.terraform\.io$/], jwksPaths: ['/.well-known/jwks'] },
   { name: 'Semaphore', issuers: [/^[a-z0-9-]+\.semaphoreci\.com$/] },
   // The next five are not verified against public vendor docs. They match on the issuer only.
   { name: 'Azure DevOps', issuers: [/^vstoken\.dev\.azure\.com\/[^/]+$/] },
@@ -151,10 +156,13 @@ const matchesCiOidcProvider = (
   jwks: string | undefined
 ) => {
   if (issuer && provider.issuers.some((pattern) => pattern.test(issuer))) return true
-  if (!jwks || !provider.jwksPath || !jwks.endsWith(provider.jwksPath)) return false
+  if (!jwks) return false
 
-  const jwksIssuer = jwks.slice(0, -provider.jwksPath.length)
-  return provider.issuers.some((pattern) => pattern.test(jwksIssuer))
+  return (provider.jwksPaths ?? []).some((path) => {
+    if (!jwks.endsWith(path)) return false
+    const jwksIssuer = jwks.slice(0, -path.length)
+    return provider.issuers.some((pattern) => pattern.test(jwksIssuer))
+  })
 }
 
 /**

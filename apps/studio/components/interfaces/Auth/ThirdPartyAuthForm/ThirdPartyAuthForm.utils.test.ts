@@ -90,7 +90,17 @@ describe('findCiOidcProviders', () => {
   })
 
   it.each([
+    ['https://token.actions.githubusercontent.com/.well-known/jwks', 'GitHub Actions'],
+    [
+      'https://token.actions.githubusercontent.com/my-enterprise/.well-known/jwks',
+      'GitHub Actions',
+    ],
+    ['https://token.actions.my-sub.ghe.com/.well-known/jwks', 'GitHub Actions'],
+    ['https://token.actions.my-sub.ghe.com/my-enterprise/.well-known/jwks', 'GitHub Actions'],
+    ['https://github.example.com/_services/token/.well-known/jwks', 'GitHub Actions'],
     ['https://gitlab.com/oauth/discovery/keys', 'GitLab CI/CD'],
+    ['https://gitlab.com/-/jwks', 'GitLab CI/CD'],
+    ['https://gitlab.com/-/jwks/', 'GitLab CI/CD'],
     [
       'https://api.bitbucket.org/2.0/workspaces/my-workspace/pipelines-config/identity/oidc/keys.json',
       'Bitbucket Pipelines',
@@ -173,8 +183,23 @@ describe('findCiOidcProviders', () => {
 
   it.each([
     'https://token.actions.githubusercontent.com',
-    'https://token.actions.githubusercontent.com/.well-known/jwks',
+    'https://token.actions.githubusercontent.com/a/b/.well-known/jwks',
+    'https://token.actions.githubusercontent.com/.well-known/jwks.json',
+    'https://token.actions.githubusercontent.com.evil.example/.well-known/jwks',
+    'https://token.actions.ghe.com/.well-known/jwks',
+    'https://token.actions.my-sub.ghe.com/a/b/.well-known/jwks',
+    'https://github.example.com/.well-known/jwks',
+    'https://github.example.com/_services/token/extra/.well-known/jwks',
+    'http://token.actions.githubusercontent.com/.well-known/jwks',
+    'https://token.actions.githubusercontent.com/.well-known/jwks#x',
     'https://gitlab.com/oauth/discovery/keys/extra',
+    'https://gitlab.com/-/jwks/extra',
+    'https://gitlab.com/group/-/jwks',
+    'https://gitlab.com/group/subgroup/-/jwks',
+    'https://gitlab.example.com/-/jwks',
+    'https://gitlab.com.evil.example/-/jwks',
+    'https://gitlab.com:8443/-/jwks',
+    'https://gitlab.com/-/jwks?x=1',
     'https://gitlab.com/OAuth/discovery/keys',
     'https://gitlab.com.evil.example/oauth/discovery/keys',
     'https://evil.example/oauth/discovery/keys',
