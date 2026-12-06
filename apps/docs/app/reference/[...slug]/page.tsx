@@ -1,3 +1,4 @@
+import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 
 import { REFERENCES } from '~/content/navigation.references'
@@ -9,7 +10,7 @@ import {
   generateReferenceMetadata,
   generateReferenceStaticParams,
   parseReferencePath,
-  redirectNonexistentReferenceSection,
+  notFoundForNonexistentReferenceSection,
 } from '~/features/docs/Reference.utils'
 
 export const dynamicParams = false
@@ -17,9 +18,12 @@ export const dynamicParams = false
 export default async function ReferencePage(props: { params: Promise<{ slug: Array<string> }> }) {
   const params = await props.params
 
-  const { slug } = params
+  const originalPath = (await headers()).get('x-reference-original-path')
+  const slug = originalPath
+    ? (originalPath.split('/reference/')[1]?.split('/').filter(Boolean) ?? params.slug)
+    : params.slug
 
-  if (!Object.keys(REFERENCES).includes(slug[0].replaceAll('-', '_'))) {
+  if (!slug[0] || !Object.keys(REFERENCES).includes(slug[0].replaceAll('-', '_'))) {
     notFound()
   }
 
@@ -40,14 +44,23 @@ export default async function ReferencePage(props: { params: Promise<{ slug: Arr
     const latestVersion = sdkData.versions[0]
     const version = maybeVersion ?? latestVersion
 
-    await redirectNonexistentReferenceSection(sdkId, version, path, version === latestVersion)
+    await notFoundForNonexistentReferenceSection(sdkId, version, path)
 
     return <ClientSdkReferencePage sdkId={sdkId} libVersion={version} />
   } else if (isCliReference) {
+    if (parsedPath.path[0]) {
+      const sections = await import('~/features/docs/Reference.generated.singleton').then(
+        ({ getFlattenedSections }) => getFlattenedSections('cli', 'latest')
+      )
+      if (!sections?.some((section) => section.slug === parsedPath.path[0])) notFound()
+    }
     return <CliReferencePage />
   } else if (isApiReference) {
     return <ApiReferencePage path={parsedPath.path} />
   } else if (isSelfHostingReference) {
+    const reference = REFERENCES[parsedPath.servicePath.replaceAll('-', '_')]
+    if (!reference || reference.type !== 'self-hosting') notFound()
+    await notFoundForNonexistentReferenceSection(parsedPath.servicePath, 'latest', parsedPath.path)
     return (
       <SelfHostingReferencePage service={parsedPath.service} servicePath={parsedPath.servicePath} />
     )

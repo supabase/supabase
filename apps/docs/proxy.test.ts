@@ -209,12 +209,35 @@ describe('docs proxy — reference paths', () => {
     expect(api).toContain('<https://supabase.com/llms/api.txt>')
   })
 
+  it('preserves the original reference path when rewriting browser requests', () => {
+    const req = makeRequest('/docs/reference/cli/does-not-exist-xyz')
+    const response = proxy(req)
+    expect(response.headers.get(REWRITE_HEADER)).toBe('https://supabase.com/docs/reference/cli')
+    expect(response.headers.get('x-middleware-request-x-reference-original-path')).toBe(
+      '/docs/reference/cli/does-not-exist-xyz'
+    )
+  })
+
   it('sends the Kotlin root to the crawler renderer for bots', () => {
     expect(
       proxy(makeRequest('/docs/reference/kotlin', { userAgent: 'Googlebot' })).headers.get(
         REWRITE_HEADER
       )
     ).toBe('https://supabase.com/docs/api/crawlers')
+  })
+
+  it('rewrites versioned SDK sections to the generated root while preserving the requested path', () => {
+    for (const path of [
+      '/docs/reference/javascript/v2/select',
+      '/docs/reference/javascript/v1/select',
+    ]) {
+      const response = proxy(makeRequest(path))
+
+      expect(response.headers.get(REWRITE_HEADER)).toBe(
+        'https://supabase.com/docs/reference/javascript'
+      )
+      expect(response.headers.get('x-middleware-request-x-reference-original-path')).toBe(path)
+    }
   })
 })
 
