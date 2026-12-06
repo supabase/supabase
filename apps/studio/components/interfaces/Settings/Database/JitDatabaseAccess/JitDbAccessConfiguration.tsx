@@ -467,6 +467,15 @@ export const JitDbAccessConfiguration = () => {
               }
             />
           )}
+          {!parentProjectRef && isErrorJitDbAccessConfiguration && (
+            <AlertError
+              projectRef={ref}
+              subject="Failed to load database token access"
+              error={jitDbAccessConfigurationError as { message: string } | null}
+              showInstructions={false}
+              className="mb-0 rounded-none border-0"
+            />
+          )}
         </Card>
 
         {parentProjectRef && (
@@ -483,15 +492,6 @@ export const JitDbAccessConfiguration = () => {
                 to manage member access rules.
               </>
             }
-          />
-        )}
-
-        {!parentProjectRef && isErrorJitDbAccessConfiguration && (
-          <AlertError
-            projectRef={ref}
-            subject="Failed to load database token access"
-            error={jitDbAccessConfigurationError as { message: string } | null}
-            showInstructions={false}
           />
         )}
       </div>
