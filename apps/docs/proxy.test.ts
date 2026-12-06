@@ -225,6 +225,20 @@ describe('docs proxy — reference paths', () => {
       )
     ).toBe('https://supabase.com/docs/api/crawlers')
   })
+
+  it('rewrites versioned SDK sections to the generated root while preserving the requested path', () => {
+    for (const path of [
+      '/docs/reference/javascript/v2/select',
+      '/docs/reference/javascript/v1/select',
+    ]) {
+      const response = proxy(makeRequest(path))
+
+      expect(response.headers.get(REWRITE_HEADER)).toBe(
+        'https://supabase.com/docs/reference/javascript'
+      )
+      expect(response.headers.get('x-middleware-request-x-reference-original-path')).toBe(path)
+    }
+  })
 })
 
 describe('docs proxy — forced IA nav variant', () => {

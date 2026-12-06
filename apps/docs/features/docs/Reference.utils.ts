@@ -238,6 +238,14 @@ export async function notFoundForNonexistentReferenceSection(
 ) {
   const initialSelectedSection = path[0]
 
+  const reference = REFERENCES[sdkId as keyof typeof REFERENCES]
+  if (
+    reference?.type === 'sdk' &&
+    !reference.versions.some((supportedVersion) => supportedVersion === version)
+  ) {
+    notFound()
+  }
+
   const validSlugs = await getFlattenedSections(sdkId, version)
 
   if (

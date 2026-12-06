@@ -144,8 +144,8 @@ export function proxy(request: NextRequest) {
   }
 
   if (clientSdkIds.includes(lib)) {
-    const version = /^v\d+$/.test(maybeVersion) ? maybeVersion : null
-    const rewritePath = [REFERENCE_PATH, lib, version].filter(Boolean).join('/')
+    // The catch-all route pre-renders SDK roots only; the rewrite helper preserves the requested path for validation.
+    const rewritePath = [REFERENCE_PATH, lib].join('/')
     return rewriteReference(new URL(rewritePath, request.url), request)
   }
 

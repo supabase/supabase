@@ -74,6 +74,14 @@ describe('reference path handling', () => {
     expect(notFound).not.toHaveBeenCalled()
   })
 
+  it('throws Next not-found for an unknown SDK version before loading sections', async () => {
+    await expect(
+      notFoundForNonexistentReferenceSection('javascript', 'v99', ['select'])
+    ).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(notFound).toHaveBeenCalledOnce()
+    expect(getFlattenedSections).not.toHaveBeenCalled()
+  })
+
   it('throws Next not-found for an unknown SDK section', async () => {
     getFlattenedSections.mockResolvedValue([{ slug: 'select', type: 'function' }])
 
