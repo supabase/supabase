@@ -455,7 +455,6 @@ test.each([false, true])(
         HttpResponse.json<Configuration>({
           state: 'unavailable',
           unavailableReason: 'ssl_enforcement_required',
-          appliedSuccessfully: false,
         }),
     })
     customRender(<JitDbAccessConfiguration />, {
