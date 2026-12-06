@@ -100,7 +100,7 @@ describe('reference path handling', () => {
     await expect(
       notFoundForNonexistentReferenceSection(
         parsedPath.sdkId,
-        parsedPath.maybeVersion ?? 'latest',
+        parsedPath.maybeVersion ?? 'v2',
         parsedPath.path
       )
     ).rejects.toThrow('NEXT_NOT_FOUND')
