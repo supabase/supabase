@@ -62,6 +62,7 @@ This list is the authority. `packages/common/telemetry-constants.ts` still holds
 - Inconsistent names across similar events (e.g., `assistantType` in one event, `aiType` in a related event)
 - Mixing camelCase and snake_case within the same event
 - A name another event already sends with a different type. PostHog keeps one type per property name across the whole project, so values of another type can read as empty in insights. Generic names (`step`, `type`, `status`, `count`) collide most: search `packages/common/telemetry-constants.ts` for the name first
+- A property shared across events that reuses a name an existing event already sends with a different set of values (e.g. a shared `source` enum when events already send their own `source` values). A breakdown on that name then mixes both sets: pick a name no event uses yet
 
 ## What NOT to Track
 
