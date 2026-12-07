@@ -254,4 +254,3 @@ test('marks your saved access rule with You for a manager', async () => {
   const table = await screen.findByRole('table')
   expect(within(table).getByText('You')).toBeInTheDocument()
 })
-
