@@ -8,15 +8,15 @@ import type {
 
 const STUDIO_BASE_PATH = '/dashboard'
 
-const PROJECT_FEATURE_AREAS: Readonly<Record<string, TelemetryFeatureArea>> = {
-  editor: 'Table Editor',
-  sql: 'SQL Editor',
-  explorer: 'SQL Editor',
-  auth: 'Auth',
-  storage: 'Storage',
-  functions: 'Edge Functions',
-  database: 'Database',
-}
+const PROJECT_FEATURE_AREAS = new Map<string, TelemetryFeatureArea>([
+  ['editor', 'Table Editor'],
+  ['sql', 'SQL Editor'],
+  ['explorer', 'SQL Editor'],
+  ['auth', 'Auth'],
+  ['storage', 'Storage'],
+  ['functions', 'Edge Functions'],
+  ['database', 'Database'],
+])
 
 const ORG_SETTINGS_SECTIONS = new Set([
   'general',
@@ -102,7 +102,7 @@ export function getTelemetryFeatureArea(pathname?: string): TelemetryFeatureArea
 
   if (root === 'project' && scope && scope !== '_') {
     if (section === 'settings') return subSection === 'billing' ? 'Billing' : 'Settings'
-    return (section && PROJECT_FEATURE_AREAS[section]) || 'other'
+    return PROJECT_FEATURE_AREAS.get(section ?? '') ?? 'other'
   }
 
   if (root === 'org' && scope && scope !== '_') {

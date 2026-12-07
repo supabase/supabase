@@ -31,6 +31,7 @@ describe('getTelemetryFeatureArea', () => {
     { pathname: '/project/[ref]/logs/explorer', expected: 'other' },
     { pathname: '/project/[ref]/observability/database', expected: 'other' },
     { pathname: '/project/_/editor', expected: 'other' },
+    { pathname: '/project/abc/toString', expected: 'other' },
     { pathname: '/org/_', expected: 'other' },
     { pathname: '/org/[slug]', expected: 'other' },
     { pathname: '/new/[slug]', expected: 'other' },
