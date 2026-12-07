@@ -406,4 +406,44 @@ describe('getUnimportedFiles', () => {
     const files = [file('index.ts', 'import x '.repeat(200_000)), file('other.ts')]
     expect(getUnimportedFiles(files, 'index.ts')).toEqual(['other.ts'])
   })
+
+  it('keeps imports of files outside the entrypoint folder', () => {
+    const files = [
+      file('index.ts', `import { cors } from '../_shared/cors.ts'`),
+      file('../_shared/cors.ts', `import './util.ts'`),
+      file('../_shared/util.ts'),
+      file('../_shared/unused.ts'),
+    ]
+    expect(getUnimportedFiles(files, 'index.ts')).toEqual(['../_shared/unused.ts'])
+  })
+
+  it('reads JSONC where a comment sits between a trailing comma and the closing bracket', () => {
+    const files = [
+      file('index.ts', `import '@a'`),
+      file('deno.jsonc', `{"imports":{"@a":"./a.ts", /* comment */}}`),
+      file('a.ts'),
+      file('orphan.ts'),
+    ]
+    expect(getUnimportedFiles(files, 'index.ts')).toEqual(['orphan.ts'])
+  })
+
+  it('treats a root-directory import map target as covering the folder', () => {
+    const files = [
+      file('index.ts'),
+      file('deno.json', JSON.stringify({ imports: { '@/': './' } })),
+      file('utils.ts'),
+      file('lib/a.ts'),
+    ]
+    expect(getUnimportedFiles(files, 'index.ts')).toEqual([])
+  })
+
+  it('reads the function’s configured import map even when it has a custom name', () => {
+    const files = [
+      file('index.ts', `import '@utils'`),
+      file('deps.json', JSON.stringify({ imports: { '@utils': './utils.ts' } })),
+      file('utils.ts'),
+    ]
+    expect(getUnimportedFiles(files, 'index.ts', 'deps.json')).toEqual([])
+    expect(getUnimportedFiles(files, 'index.ts')).toEqual(['utils.ts'])
+  })
 })

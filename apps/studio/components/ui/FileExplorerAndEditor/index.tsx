@@ -398,6 +398,13 @@ export const FileExplorerAndEditor = ({
         )}
       </AnimatePresence>
 
+      {/* Always mounted so screen readers announce changes to the count as it updates */}
+      <div role="status" className="sr-only">
+        {unimportedFileNames.length > 0
+          ? `${unimportedFileNames.length} ${unimportedFileNames.length === 1 ? 'file isn’t' : 'files aren’t'} imported and won’t be deployed`
+          : ''}
+      </div>
+
       <div className="min-w-64 w-64 border-r bg-surface-200 flex flex-col">
         <div className="py-4 px-6 border-b flex items-center justify-between">
           <h3 className="text-sm font-normal font-mono uppercase text-lighter tracking-wide">

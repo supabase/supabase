@@ -242,49 +242,65 @@ const IMPORT_SPECIFIER_REGEXES = [
   /\bimport\s*\(\s*['"]([^'"\n]+)['"]/g, // import('…')
 ]
 
+// Names can start with `..` (a file outside the entrypoint folder, e.g. `../_shared/cors.ts`), so
+// this resolves relative to the importing file but keeps any leading `..` segments.
 const resolveRelativeImport = (fromFile: string, specifier: string): string => {
   const dir = dirname(fromFile)
-  return resolveAbsolute(`/${dir === '.' ? '' : dir}/${specifier}`).slice(1)
+  return normalizeString(`${dir === '.' ? '' : dir}/${specifier}`, true)
 }
+
+// `deno.jsonc` allows comments and trailing commas. Each pass matches strings first so `//` inside
+// a URL, or `,}` inside a string, isn't touched. Comments go first, since one can sit between a
+// trailing comma and the closing bracket.
+const parseJsonc = (content: string) =>
+  JSON.parse(
+    content
+      .replace(
+        /("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
+        (_match, string?: string) => string ?? ''
+      )
+      .replace(/("(?:\\.|[^"\\])*")|,(?=\s*[}\]])/g, (_match, string?: string) => string ?? '')
+  )
+
+type ImportMapTarget = { path: string; isDirectory: boolean }
 
 // Import map entries (e.g. `"@utils": "./utils.ts"`) are treated as reachable so that files
 // referenced through an alias aren't reported. A trailing `/` maps a whole folder.
-// `deno.jsonc` allows comments and trailing commas. Strings are matched first so `//` inside a URL
-// isn't mistaken for a comment.
-const parseJsonc = (content: string) =>
-  JSON.parse(
-    content.replace(
-      /("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\/|,(?=\s*[}\]])/g,
-      (_match, string?: string) => string ?? ''
-    )
-  )
-
 // Returns undefined when the import map can't be parsed, so callers can skip the check rather than
 // report files that may be referenced through it.
 const getImportMapTargets = (importMap: {
   name: string
   content: string
-}): string[] | undefined => {
+}): ImportMapTarget[] | undefined => {
   try {
     const { imports = {}, scopes = {} } = parseJsonc(importMap.content)
     const entries = [imports, ...Object.values<Record<string, unknown>>(scopes)]
     return entries
       .flatMap((entry) => Object.values(entry ?? {}))
       .filter((value): value is string => typeof value === 'string' && value.startsWith('.'))
-      .map((value) => {
-        const resolved = resolveRelativeImport(importMap.name, value)
-        return value.endsWith('/') ? `${resolved}/` : resolved
-      })
+      .map((value) => ({
+        path: resolveRelativeImport(importMap.name, value),
+        isDirectory: value.endsWith('/'),
+      }))
   } catch {
     return undefined
   }
+}
+
+// A directory target matches everything beneath it. The root folder (`./`) resolves to an empty
+// path, which matches every file that doesn't sit above the root.
+const isUnderImportMapTarget = (name: string, { path, isDirectory }: ImportMapTarget) => {
+  if (!isDirectory) return name === path
+  if (path === '') return !name.startsWith('..')
+  return name.startsWith(`${path}/`)
 }
 
 // Edge Functions are bundled from the entrypoint, so a JS/TS file that nothing imports is left out
 // of the deployed bundle. Returns those files so the UI can warn before they silently disappear.
 export const getUnimportedFiles = (
   files: { name: string; content: string }[],
-  entrypointName?: string
+  entrypointName?: string,
+  importMapName?: string
 ): string[] => {
   const filesByName = new Map(files.map((file) => [file.name, file]))
   const entrypoint =
@@ -293,15 +309,14 @@ export const getUnimportedFiles = (
       : getFallbackEntrypointPath(files)
 
   const importMapTargetLists = files
-    .filter(({ name }) => IMPORT_MAP_REGEX.test(name))
+    // A function can be deployed with a custom import map name (e.g. `deps.json`)
+    .filter(({ name }) => IMPORT_MAP_REGEX.test(name) || name === importMapName)
     .map(getImportMapTargets)
   // An import map we can't read may reference any file, so don't risk a wrong warning
   if (importMapTargetLists.some((targets) => targets === undefined)) return []
-  const importMapTargets = importMapTargetLists.flat() as string[]
+  const importMapTargets = importMapTargetLists.flat() as ImportMapTarget[]
   const isImportMapTarget = (name: string) =>
-    importMapTargets.some(
-      (target) => name === target || (target.endsWith('/') && name.startsWith(target))
-    )
+    importMapTargets.some((target) => isUnderImportMapTarget(name, target))
 
   const reachable = new Set<string>()
   const queue = [entrypoint, ...files.map((f) => f.name).filter(isImportMapTarget)]

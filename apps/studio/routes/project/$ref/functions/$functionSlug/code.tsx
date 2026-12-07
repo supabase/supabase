@@ -149,7 +149,8 @@ function CodePage() {
         files,
         (functionBody?.metadata?.deno2_entrypoint_path ?? selectedFunction?.entrypoint_path)
           ?.split('/')
-          .pop()
+          .pop(),
+        selectedFunction?.import_map_path?.split('/').pop()
       )
     : []
 
