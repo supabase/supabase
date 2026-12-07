@@ -31,14 +31,7 @@ static_resources:
                       domains:
                         - "poc-a.localhost:18000"
                         - "poc-a.localhost:8000"
-                      cors: &cors
-                        allow_origin_string_match:
-                          - safe_regex:
-                              regex: ".*"
-                        allow_methods: "GET,POST,PUT,PATCH,DELETE,OPTIONS,HEAD"
-                        allow_headers: "authorization,apikey,content-type,x-client-info,x-supabase-api-version,x-upsert,tus-resumable,upload-length,upload-metadata,upload-offset,upload-concat,upload-defer-length,cache-control,x-signature,x-source"
-                        expose_headers: "content-range,location,range,server-timing,tus-resumable,upload-offset,upload-length,upload-metadata"
-                        max_age: "3600"
+                      cors: __TENANT_A_CORS__
                       typed_per_filter_config:
                         envoy.filters.http.jwt_authn:
                           "@type": type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.PerRouteConfig
@@ -136,7 +129,7 @@ static_resources:
                       domains:
                         - "poc-b.localhost:18000"
                         - "poc-b.localhost:8000"
-                      cors: *cors
+                      cors: __TENANT_B_CORS__
                       typed_per_filter_config:
                         envoy.filters.http.jwt_authn:
                           "@type": type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.PerRouteConfig
