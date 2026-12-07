@@ -122,9 +122,9 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     try {
       await upsertContent({ projectRef, payload })
       if (isLatest()) {
-        // Content edited during the request is still unsaved; other fields save on their own.
+        // Content edited during the request stays unsaved; unloaded or unchanged content is saved.
         settle((live) =>
-          isEqual({ ...live.content, content_id: id }, payload.content)
+          !isLoadedSnippet(live) || isEqual({ ...live.content, content_id: id }, payload.content)
             ? statusOnSaveSuccess()
             : statusOnEdit(statusOnSaveSuccess())
         )
