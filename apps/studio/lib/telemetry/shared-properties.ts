@@ -136,8 +136,7 @@ function getActionResourceType(
     action.startsWith('org_project_') ||
     action.startsWith('org_projects_') ||
     action.startsWith('home_project_') ||
-    action === 'start_project_button_clicked' ||
-    action === 'example_project_card_clicked'
+    action === 'start_project_button_clicked'
   ) {
     return 'project'
   }
@@ -213,11 +212,7 @@ export function getTelemetrySource(
 
   if (action.startsWith('command_menu_')) return 'cmd_k'
 
-  if (
-    action.startsWith('assistant_') ||
-    action.startsWith('support_assistant_') ||
-    action.startsWith('custom_report_assistant_')
-  ) {
+  if (action.startsWith('assistant_') || action.startsWith('support_assistant_')) {
     return 'assistant'
   }
 

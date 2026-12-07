@@ -61,6 +61,9 @@ export type TelemetrySource = (typeof TELEMETRY_SOURCES)[number]
  * Shared properties injected onto Studio telemetry events by the shared tracking helper.
  * `feature_area` is derived from the route; `resource_type` and `source` are inferred and may
  * be overridden at call sites.
+ *
+ * Uses snake_case (`feature_area`, `resource_type`) as an explicit exception to the camelCase
+ * event-property guideline to match the cross-event analytics contract (FE-5263).
  */
 export type TelemetrySharedProperties = {
   feature_area: TelemetryFeatureArea
