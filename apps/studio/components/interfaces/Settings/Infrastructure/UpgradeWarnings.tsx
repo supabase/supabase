@@ -52,6 +52,8 @@ const getValidationErrorTitle = (error: ProjectUpgradeEligibilityValidationError
       return error.slot_name
     case 'table_using_reg_type':
       return `${error.schema_name}.${error.table_name}`
+    case 'table_using_aclitem_type':
+      return `${error.schema_name}.${error.table_name}`
     case 'project_hibernating':
       return 'Project is hibernating'
     case 'x86_architecture':
@@ -79,6 +81,8 @@ const getValidationErrorDescription = (error: ProjectUpgradeEligibilityValidatio
       return 'Drop the active replication slot'
     case 'table_using_reg_type':
       return `Change the type of column ${error.column_name}, which uses the unsupported type ${error.type_name}`
+    case 'table_using_aclitem_type':
+      return `Change the type of column ${error.column_name}, which uses the unsupported type ${error.type_name}`
     case 'project_hibernating':
       return 'The project is currently hibernating and will wake on next supported request'
     case 'x86_architecture':
@@ -101,6 +105,7 @@ const ValidationErrorItem = ({ error }: { error: ProjectUpgradeEligibilityValida
       case 'indexes_referencing_ll_to_earth':
         return `/project/${projectRef}/database/indexes?schema=${encode(error.schema_name)}&search=${encode(error.index_name)}`
       case 'table_using_reg_type':
+      case 'table_using_aclitem_type':
       case 'unlogged_table_with_persistent_sequence':
         return `/project/${projectRef}/database/tables?schema=${encode(error.schema_name)}&search=${encode(error.table_name)}`
       case 'user_defined_objects_in_internal_schemas':
