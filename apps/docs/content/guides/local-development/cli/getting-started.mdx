@@ -280,7 +280,7 @@ For the steps, see [Pushing to a remote project](/docs/guides/local-development/
 
 ## Change your CLI version
 
-These sections cover the CLI itself rather than your local project.
+These sections cover your CLI version, which also sets the service versions that your local stack runs.
 
 ### Use the beta channel [#beta-channel]
 
@@ -343,6 +343,10 @@ Beta builds are attached to [GitHub pre-releases](https://github.com/supabase/cl
 ### Update the Supabase CLI [#updating-the-supabase-cli]
 
 Update the CLI with the same package manager you installed it with. See the [CLI releases page](https://github.com/supabase/cli/releases) for available versions.
+
+Each CLI release pins the Docker image versions of the local services, such as Postgres, Auth, PostgREST, Realtime, Storage, and Studio. A fix on the Supabase Platform reaches your local stack when a CLI release ships the fixed image and you update to that release.
+
+A linked project is the exception for Postgres, Auth, PostgREST, and Storage. `supabase link` saves the versions that the hosted project runs, and `supabase start` runs those versions instead of the CLI's defaults. To refresh the saved versions, run `supabase link` again, then stop and start the local stack.
 
 <Tabs
   scrollable
@@ -442,6 +446,14 @@ If you have any Supabase containers running locally, stop them and delete their 
    ```sh
    supabase stop --no-backup
    ```
+
+After the upgrade, run `supabase start` to pull and run the updated images.
+
+To compare your local versions with the hosted project's, use `supabase services`. It lists the image version that the local stack uses for each service. For a linked project, it also lists the hosted version of Postgres, Auth, PostgREST, and Storage:
+
+```sh
+supabase services
+```
 
 ## Telemetry
 
