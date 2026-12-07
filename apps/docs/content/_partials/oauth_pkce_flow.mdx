@@ -1,4 +1,4 @@
-For a PKCE flow, for example in Server-Side Auth, you need an extra step to handle the code exchange. When calling `signInWithOAuth`, provide a `redirectTo` URL which points to a callback route. This redirect URL should be added to your [redirect allow list](/docs/guides/auth/redirect-urls).
+For a PKCE flow, for example in Server-Side Auth, you need an extra step to handle the code exchange. When calling `signInWithOAuth`, provide a `redirectTo` URL which points to a callback route. Add this URL to your [redirect allowlist](/docs/guides/auth/redirect-urls). If Supabase Auth doesn't allow the URL, it ignores it and redirects to your Site URL instead.
 
 <Tabs
   scrollable
@@ -11,12 +11,21 @@ For a PKCE flow, for example in Server-Side Auth, you need an extra step to hand
 
 In the browser, `signInWithOAuth` automatically redirects to the OAuth provider's authentication endpoint, which then redirects to your endpoint.
 
-```js
-import { createClient, type Provider } from '@supabase/supabase-js';
-const supabase = createClient('https://your-project-id.supabase.co', 'sb_publishable_...')
+In a server-side rendering (SSR) app, call `signInWithOAuth` with the browser client from `@supabase/ssr`, which you create in [Creating a Supabase client for SSR](/docs/guides/auth/server-side/creating-a-client). This client always uses the PKCE flow. It stores the session and the PKCE code verifier in cookies. Your callback route on the server reads the verifier from them to exchange the code.
+
+<Admonition type="caution">
+
+In an SSR app, sign-in started with `createClient` from `@supabase/supabase-js` leaves your server with no session. That client defaults to the [implicit flow](/docs/guides/auth/sessions/implicit-flow) and stores the session in local storage. Supabase Auth then redirects back with tokens in the URL fragment instead of a `code`, so your callback route has nothing to exchange. Use the `@supabase/ssr` browser client instead.
+
+</Admonition>
+
+```ts
+import { createBrowserClient } from '@supabase/ssr'
+import type { Provider } from '@supabase/supabase-js'
+
+const supabase = createBrowserClient('https://your-project-id.supabase.co', 'sb_publishable_...')
 const provider = 'provider' as Provider
 
-// ---cut---
 await supabase.auth.signInWithOAuth({
   provider,
   options: {

@@ -25,6 +25,8 @@ Supabase supports a suite of social providers. Follow these guides to configure 
 
 <$Partial path="custom_oauth_providers_note.mdx" />
 
+In a server-side rendering (SSR) app, social sign-in also needs a callback route. The route exchanges the auth code that Supabase Auth returns for a session. The provider guides show this route, for example the [Google guide](/docs/guides/auth/social-sign-in/auth-google#application-code).
+
 ## Provider tokens
 
 You can use the provider token and provider refresh token returned to make API calls to the OAuth provider. For example, you can use the Google provider token to access Google APIs on behalf of your user.
