@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { HomeProjectCredentialCopiedEvent } from 'common/telemetry-constants'
 import { CheckIcon, ChevronDownIcon, CopyIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
 import {
   Button,
   copyToClipboard,
@@ -13,6 +12,7 @@ import {
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { getConnectionOptions, type ConnectionOption } from './ProjectConnectionValues.utils'
+import { useCopiedState } from './useCopiedState'
 import { useConnectionStringDatabases } from '@/components/interfaces/ConnectSheet/useConnectionStringDatabases'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { apiKeysQueryOptions, getKeys } from '@/data/api-keys/api-keys-query'
@@ -39,18 +39,6 @@ const getPublishableKeyDescription = ({
   if (grantStatus === 'denied') return "You don't have permission to view API keys."
   if (grantStatus === 'error') return 'Failed to check API key permissions'
   return publishableKey ?? 'Publishable key unavailable'
-}
-
-function useCopiedState() {
-  const [isCopied, setIsCopied] = useState(false)
-
-  useEffect(() => {
-    if (!isCopied) return
-    const timer = setTimeout(() => setIsCopied(false), 2000)
-    return () => clearTimeout(timer)
-  }, [isCopied])
-
-  return { isCopied, markCopied: () => setIsCopied(true) }
 }
 
 interface CopyValueButtonProps {

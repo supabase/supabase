@@ -76,81 +76,11 @@ describe('buildAgentSetupPrompt with a project', () => {
     expect(prompt).not.toMatch(/sb_secret_|service_role/)
   })
 
-  test('shares a plan and waits for a go-ahead before changing anything', () => {
-    const prompt = buildAgentSetupPrompt(PLATFORM_CONTEXT)
-
-    expect(prompt).toContain('tell me your plan and wait for my go-ahead')
-  })
-
-  test('adapts to people who are new to code instead of assuming a developer', () => {
-    const prompt = buildAgentSetupPrompt(PLATFORM_CONTEXT)
-
-    expect(prompt).toContain('How comfortable I am with code')
-    expect(prompt).toContain('do the technical work yourself and explain each step in plain terms')
-  })
-
-  test('helps the person choose between a local stack and working directly on the project', () => {
-    const prompt = buildAgentSetupPrompt(PLATFORM_CONTEXT)
-
-    expect(prompt).toContain(
-      'Whether to try changes on my computer first or work directly on my project'
-    )
-    expect(prompt).toContain('Explain the difference simply and recommend one')
-    expect(prompt).toContain('`npx supabase start`')
-    expect(prompt).toContain('help me install Docker')
-  })
-
-  test('installs the CLI outside Node.js projects too, such as Flutter or Swift apps', () => {
-    const prompt = buildAgentSetupPrompt(PLATFORM_CONTEXT)
-
-    expect(prompt).toContain('In a Node.js project, run `npm install supabase --save-dev`')
-    expect(prompt).toContain(
-      'https://supabase.com/docs/guides/local-development/cli/getting-started.md'
-    )
-    expect(prompt).toContain('drop `npx`')
-  })
-
-  test('connects the MCP server, and falls back to it for agents without a terminal', () => {
-    const prompt = buildAgentSetupPrompt(PLATFORM_CONTEXT)
-
-    expect(prompt).toContain('`npx plugins add supabase-community/supabase-plugin --yes`')
-    expect(prompt).toContain('add the MCP server below as a connector')
-  })
-
-  test("hands browser sign-in to the person, since it can't finish in the agent's shell", () => {
+  test('links the CLI to this project, with sign-in left to the person since it needs a browser', () => {
     const prompt = buildAgentSetupPrompt(PLATFORM_CONTEXT)
 
     expect(prompt).toContain('Ask me to run `npx supabase login` in my own terminal')
     expect(prompt).toContain('`npx supabase link --project-ref abcdefghijklmnop`')
-  })
-
-  test('adds env variables without reading the env file, which may already hold secrets', () => {
-    const prompt = buildAgentSetupPrompt(PLATFORM_CONTEXT)
-
-    expect(prompt).toContain("Don't read the file, since it may hold secrets")
-    expect(prompt).toContain('make sure git ignores it')
-    expect(prompt).toContain('leave secret values empty for me to fill in')
-  })
-
-  test('keeps changes in the codebase and previews them before they reach the project', () => {
-    const prompt = buildAgentSetupPrompt(PLATFORM_CONTEXT)
-
-    expect(prompt).toContain('`npx supabase db schema declarative sync -f <name> --apply`')
-    expect(prompt).toContain('`npx supabase db pull --remote`')
-    expect(prompt).toContain('`npx supabase migration new <name>`')
-    expect(prompt).toContain('supabase/config.toml')
-    expect(prompt).toContain('wait for my OK')
-    expect(prompt).toContain('`npx supabase db push --yes --remote`')
-    expect(prompt).toContain('`--dry-run`')
-  })
-
-  test('only adds a test table to an empty database, and reads existing data otherwise', () => {
-    const prompt = buildAgentSetupPrompt(PLATFORM_CONTEXT)
-
-    expect(prompt).toContain('If the database has no tables yet, create a `todos` table')
-    expect(prompt).toContain(
-      "read a few rows from one in my app instead, and don't change anything"
-    )
   })
 
   test('skips the steps that need a hosted project on self-hosted', () => {

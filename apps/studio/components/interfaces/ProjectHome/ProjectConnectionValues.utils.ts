@@ -1,6 +1,7 @@
 import type { HomeProjectCredentialCopiedEvent } from 'common/telemetry-constants'
 
 import type { ConnectionStringPooler } from '@/components/interfaces/ConnectSheet/Connect.types'
+import { toSafeConnectionString } from '@/components/interfaces/ConnectSheet/ConnectionString.utils'
 
 export type ConnectionOption = {
   credentialType: Exclude<
@@ -11,6 +12,16 @@ export type ConnectionOption = {
   /** When to use this connection, in a few words */
   description: string
   uri: string
+}
+
+/** A database's connection strings, each in the form the Connect sheet copies */
+export function getCopyableConnectionStrings(pooler: ConnectionStringPooler) {
+  return {
+    direct: toSafeConnectionString(pooler.direct ?? ''),
+    sessionPooler: toSafeConnectionString(pooler.sessionShared),
+    transactionPooler: toSafeConnectionString(pooler.transactionShared),
+    dedicatedPooler: toSafeConnectionString(pooler.transactionDedicated ?? ''),
+  }
 }
 
 /**
@@ -26,20 +37,21 @@ export function getConnectionOptions(pooler?: ConnectionStringPooler): Connectio
 
   // The IPv4 add-on makes direct and dedicated pooler connections reachable over IPv4
   const ipv6Note = pooler.ipv4SupportedForDedicatedPooler ? '' : ' IPv6 only.'
-  const hasDedicatedPooler = !!pooler.transactionDedicated
+  const strings = getCopyableConnectionStrings(pooler)
+  const hasDedicatedPooler = !!strings.dedicatedPooler
 
   const candidates: ConnectionOption[] = [
     {
       credentialType: 'session_pooler_connection_string',
       label: 'Session pooler',
       description: 'For persistent servers on IPv4 networks.',
-      uri: pooler.sessionShared,
+      uri: strings.sessionPooler,
     },
     {
       credentialType: 'direct_connection_string',
       label: 'Direct connection',
       description: `For persistent servers and migrations.${ipv6Note}`,
-      uri: pooler.direct ?? '',
+      uri: strings.direct,
     },
     ...(hasDedicatedPooler
       ? [
@@ -47,13 +59,13 @@ export function getConnectionOptions(pooler?: ConnectionStringPooler): Connectio
             credentialType: 'dedicated_pooler_connection_string' as const,
             label: 'Transaction pooler',
             description: `For serverless and edge functions, through your dedicated pooler.${ipv6Note}`,
-            uri: pooler.transactionDedicated ?? '',
+            uri: strings.dedicatedPooler,
           },
           {
             credentialType: 'transaction_pooler_connection_string' as const,
             label: 'Transaction pooler (IPv4)',
             description: 'For serverless and edge functions on IPv4 networks.',
-            uri: pooler.transactionShared,
+            uri: strings.transactionPooler,
           },
         ]
       : [
@@ -61,14 +73,16 @@ export function getConnectionOptions(pooler?: ConnectionStringPooler): Connectio
             credentialType: 'transaction_pooler_connection_string' as const,
             label: 'Transaction pooler',
             description: 'For serverless and edge functions with many short-lived connections.',
-            uri: pooler.transactionShared,
+            uri: strings.transactionPooler,
           },
         ]),
   ]
 
   const seen = new Set<string>()
-  return candidates.filter(({ uri }) => {
+  return candidates.filter(({ credentialType, uri }) => {
     if (!uri || seen.has(uri)) return false
+    // Without a pooler every slot holds the direct string, which keeps its own name
+    if (uri === strings.direct && credentialType !== 'direct_connection_string') return false
     seen.add(uri)
     return true
   })

@@ -61,7 +61,7 @@ describe('getConnectionOptions', () => {
     expect(directWithAddon.description).toBe('For persistent servers and migrations.')
   })
 
-  test('offers a single option when every string resolves to the direct connection', () => {
+  test('offers only the direct connection, under its own name, when a project has no pooler', () => {
     const options = getConnectionOptions({
       sessionShared: DIRECT,
       transactionShared: DIRECT,
@@ -69,8 +69,27 @@ describe('getConnectionOptions', () => {
       ipv4SupportedForDedicatedPooler: false,
     })
 
-    expect(options).toHaveLength(1)
-    expect(options[0].uri).toBe(DIRECT)
+    expect(options).toEqual([
+      expect.objectContaining({
+        label: 'Direct connection',
+        credentialType: 'direct_connection_string',
+        uri: DIRECT,
+      }),
+    ])
+  })
+
+  test('copies each string in the form the Connect sheet does, so a pasted value matches either place', () => {
+    // The API returns pooler strings with its own scheme and password placeholder
+    const options = getConnectionOptions({
+      sessionShared: 'postgresql://postgres.ref:[YOUR-PASSWORD]@pooler.supabase.com:5432/postgres',
+      transactionShared:
+        'postgresql://postgres.ref:[YOUR-PASSWORD]@pooler.supabase.com:6543/postgres',
+      transactionDedicated: 'postgres://postgres:[YOUR-PASSWORD]@db.ref.supabase.co:6543/postgres',
+      direct: DIRECT,
+      ipv4SupportedForDedicatedPooler: false,
+    })
+
+    expect(options.map((option) => option.uri)).toEqual([SESSION, DIRECT, DEDICATED, TRANSACTION])
   })
 
   test('returns nothing while connection details are loading', () => {

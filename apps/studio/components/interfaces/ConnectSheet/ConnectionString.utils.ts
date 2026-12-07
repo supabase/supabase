@@ -93,6 +93,13 @@ export const buildSafeConnectionString = (
   return `postgresql://${params.user}:${PASSWORD_PLACEHOLDER}@${params.host}:${params.port}/${params.database}${params.search}`
 }
 
+/**
+ * A connection string in the form the Connect sheet copies. Pooler strings come
+ * from the API with their own scheme and password placeholder.
+ */
+export const toSafeConnectionString = (connectionString: string) =>
+  buildSafeConnectionString(connectionString, parseConnectionParams(connectionString))
+
 export const buildPsqlCommand = (params: ConnectionParams) =>
   params.search
     ? // Query params (e.g. sslmode) can't be expressed as psql flags, so fall

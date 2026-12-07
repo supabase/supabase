@@ -1,11 +1,12 @@
 import { CheckIcon, CopyIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { parseAsBoolean, useQueryState } from 'nuqs'
-import { useEffect, useId, useState } from 'react'
+import { useId } from 'react'
 import { Button, Card, copyToClipboard } from 'ui'
 import { getMcpClientIconSrc } from 'ui-patterns/McpUrlBuilder/utils/getMcpIconSrc'
 
 import { useAgentPrompt } from './useAgentPrompt'
+import { useCopiedState } from './useCopiedState'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAppStateSnapshot } from '@/state/app-state'
 
@@ -79,17 +80,11 @@ function DashedGrid() {
 }
 
 function CopyPromptButton({ prompt, onCopied }: { prompt: string; onCopied: () => void }) {
-  const [isCopied, setIsCopied] = useState(false)
-
-  useEffect(() => {
-    if (!isCopied) return
-    const timer = setTimeout(() => setIsCopied(false), 2000)
-    return () => clearTimeout(timer)
-  }, [isCopied])
+  const { isCopied, markCopied } = useCopiedState()
 
   const handleCopy = () => {
     copyToClipboard(prompt, () => {
-      setIsCopied(true)
+      markCopied()
       onCopied()
     })
   }
