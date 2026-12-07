@@ -84,6 +84,8 @@ export function JitDbAccessRulesTable({
 
   return (
     <>
+      <JitDbAccessInfo />
+
       <CardContent className="p-0">
         <CardHeader className="bg flex flex-row items-center justify-between">
           <div className="flex flex-col gap-y-0.5 mb-0">
@@ -101,8 +103,6 @@ export function JitDbAccessRulesTable({
             </ButtonTooltip>
           )}
         </CardHeader>
-
-        <JitDbAccessInfo />
 
         {canManageJitDbAccess && (
           <Table>
