@@ -73,7 +73,7 @@ export const VercelEnvSyncTargetsField = ({
             ) : (
               <span>Branching</span>
             )}{' '}
-            instead.
+            <span>instead.</span>
           </p>
         </Admonition>
       )}
