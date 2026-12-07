@@ -16,6 +16,16 @@ The following table lists each limit, what it's counted by, and whether you can 
 
 <$Partial path="auth_rate_limits.mdx" />
 
+## How rate limits combine in a single flow
+
+A single user flow can pass through several rate limit checks. For example, a magic link sign-in checks:
+
+1. **Sign-ups (email/phone), Sign-ins (OTP, magic link), recovery, resends and user updates** (`RATE_LIMIT_OTP`) when the user requests the link.
+2. **Send OTP or magic link by email** (`SMTP_MAX_FREQUENCY`) and **Emails sent by Supabase Auth** (`RATE_LIMIT_EMAIL_SENT`) when Supabase Auth sends the email.
+3. **Token Verification** (`RATE_LIMIT_VERIFY`) when the user selects the link.
+
+An email and password sign-in only checks **Sign-ins (PKCE flow, Passwords, ID token) and Refresh Tokens** (`RATE_LIMIT_TOKEN_REFRESH`).
+
 ## Rate limit behavior
 
 The following notes apply to the limits in the table:
