@@ -22,7 +22,7 @@ import {
   type ClientTelemetryEvent,
   type SessionRecordingOptions,
 } from './posthog-client'
-import { TelemetryEvent } from './telemetry-constants'
+import { TelemetryEvent, type TelemetrySharedProperties } from './telemetry-constants'
 import { buildTelemetryEventRequest } from './telemetry-event'
 import { clearFirstTouchData, getFirstTouchData } from './telemetry-first-touch-store'
 import { redactUrlKeywords, setTelemetryPlatform, type TelemetryPlatform } from './telemetry-utils'
@@ -74,6 +74,7 @@ export const PageTelemetry = ({
   organizationSlug,
   projectRef,
   sessionReplay,
+  getEventSharedProperties,
 }: {
   API_URL: string
   platform: TelemetryPlatform
@@ -83,6 +84,10 @@ export const PageTelemetry = ({
   projectRef?: string
   /** Masking policy for session replay. Omit to disable recording. */
   sessionReplay?: SessionRecordingOptions
+  getEventSharedProperties?: (
+    event: TelemetryEvent,
+    pathname?: string
+  ) => Partial<TelemetrySharedProperties>
 }) => {
   setTelemetryPlatform(platform)
 
@@ -106,6 +111,7 @@ export const PageTelemetry = ({
   const routeKey = asPath ?? pathname
   const pathnameRef = useLatest(pathname)
   const featureFlagsRef = useLatest(featureFlags.posthog)
+  const getEventSharedPropertiesRef = useLatest(getEventSharedProperties)
 
   const sendPageTelemetry = useCallback(() => {
     if (!(enabled && hasAcceptedConsent)) return Promise.resolve()
@@ -211,10 +217,16 @@ export const PageTelemetry = ({
       const examplePath = anchor.href.match(EXAMPLE_LINK_PATTERN)?.[1].replace(/\/$/, '')
       if (!examplePath) return
 
+      const telemetryEvent = {
+        action: 'example_link_clicked' as const,
+        properties: { examplePath },
+      }
+
       sendTelemetryEvent(
         API_URL,
-        { action: 'example_link_clicked', properties: { examplePath } },
-        pathnameRef.current
+        telemetryEvent,
+        pathnameRef.current,
+        getEventSharedPropertiesRef.current?.(telemetryEvent, pathnameRef.current)
       )
     }
 
@@ -230,8 +242,13 @@ export const PageTelemetry = ({
 const EXAMPLE_LINK_PATTERN =
   /^https:\/\/github\.com\/supabase\/supabase\/(?:tree|blob)\/[^/]+\/examples\/([^?#]+)/
 
-export function sendTelemetryEvent(API_URL: string, event: TelemetryEvent, pathname?: string) {
-  const request = buildTelemetryEventRequest(API_URL, event, pathname)
+export function sendTelemetryEvent(
+  API_URL: string,
+  event: TelemetryEvent,
+  pathname?: string,
+  sharedProperties?: Partial<TelemetrySharedProperties>
+) {
+  const request = buildTelemetryEventRequest(API_URL, event, pathname, sharedProperties)
   if (!request) return
 
   // keepalive lets the request survive a navigation that starts right after
