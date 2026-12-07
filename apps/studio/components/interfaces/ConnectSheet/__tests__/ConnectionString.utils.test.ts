@@ -288,7 +288,7 @@ describe('applyTemporaryAccessToConnectionString', () => {
     })
 
     expect(withJit).toBe(
-      `postgresql://analytics.projref:${TOKEN_PASSWORD_PLACEHOLDER}@aws-0-eu-west-1.pooler.supabase.com:6543/postgres?sslmode=require&options=-c+jit%3Dtrue`
+      `postgresql://analytics.projref:${TOKEN_PASSWORD_PLACEHOLDER}@aws-0-eu-west-1.pooler.supabase.com:6543/postgres?sslmode=require&options=-c%20jit%3Dtrue`
     )
     expect(
       applyTemporaryAccessToConnectionString(withJit, {
@@ -316,8 +316,8 @@ describe('applyTemporaryAccessToPooler', () => {
     expect(rewritten.direct).toBe(
       `postgresql://analytics:${TOKEN_PASSWORD_PLACEHOLDER}@db.host:5432/postgres?sslmode=require`
     )
-    expect(rewritten.transactionShared).toContain('sslmode=require&options=-c+jit%3Dtrue')
-    expect(rewritten.sessionShared).toContain('sslmode=require&options=-c+jit%3Dtrue')
+    expect(rewritten.transactionShared).toContain('sslmode=require&options=-c%20jit%3Dtrue')
+    expect(rewritten.sessionShared).toContain('sslmode=require&options=-c%20jit%3Dtrue')
     expect(rewritten.transactionDedicated).toBeUndefined()
     expect(rewritten.sessionDedicated).toBeUndefined()
   })
@@ -337,7 +337,7 @@ test('uses shared transaction pooling with a granted role when a dedicated poole
       },
     })
   ).toBe(
-    `postgresql://analytics.proj:${TOKEN_PASSWORD_PLACEHOLDER}@shared:6543/postgres?sslmode=require&options=-c+jit%3Dtrue`
+    `postgresql://analytics.proj:${TOKEN_PASSWORD_PLACEHOLDER}@shared:6543/postgres?sslmode=require&options=-c%20jit%3Dtrue`
   )
 })
 
@@ -363,7 +363,7 @@ describe('buildTokenConnectionString', () => {
   test('uses the project-qualified role and token option for shared pooler connections while preserving options', () => {
     const uri = buildTokenConnectionString({
       connectionString:
-        'postgresql://postgres.project:secret@pooler.example.com:5432/postgres?options=reference%3Dproject&sslmode=verify-full',
+        'postgresql://postgres.project:secret@pooler.example.com:5432/postgres?options=reference%3Dproject&sslmode=verify-full&application_name=report%2Bexport%20job',
       role: 'reader/one',
       projectRef: 'project',
       method: 'session',
@@ -375,6 +375,10 @@ describe('buildTokenConnectionString', () => {
     expect(parsed.searchParams.get('sslmode')).toBe('verify-full')
     expect(parsed.searchParams.get('options')).toContain('reference=project')
     expect(parsed.searchParams.get('options')).toContain('-c jit=true')
+    expect(uri).toContain('options=reference%3Dproject%20-c%20jit%3Dtrue')
+    expect(uri).not.toContain('+')
+    expect(uri).toContain('application_name=report%2Bexport%20job')
+    expect(parsed.searchParams.get('application_name')).toBe('report+export job')
     expect(uri).toContain('[ACCOUNT_ACCESS_TOKEN]')
     expect(uri).not.toContain('secret')
   })

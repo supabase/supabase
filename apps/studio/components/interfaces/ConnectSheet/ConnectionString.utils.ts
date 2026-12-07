@@ -220,7 +220,7 @@ export const buildTokenConnectionString = ({
     }
   }
   const user = method === 'session' ? `${role}.${projectRef}` : role
-  return `${protocol}//${encodeURIComponent(user)}:[ACCOUNT_ACCESS_TOKEN]@${params.host}:${params.port}/${params.database}?${search.toString()}`
+  return `${protocol}//${encodeURIComponent(user)}:[ACCOUNT_ACCESS_TOKEN]@${params.host}:${params.port}/${params.database}?${search.toString().replaceAll('+', '%20')}`
 }
 
 export const applyTemporaryAccessToConnectionString = (
