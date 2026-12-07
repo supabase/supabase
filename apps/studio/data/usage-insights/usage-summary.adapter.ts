@@ -1,6 +1,6 @@
 import type { components } from 'api-types'
 
-import { getBucketAggregation, isLevelMeter, isSummedMeter } from './meter-catalog.utils'
+import { isLevelMeter, isSummedMeter } from './meter-catalog.utils'
 import type {
   MeterCatalog,
   MeterCatalogEntry,
@@ -13,7 +13,6 @@ import type {
 } from './usage-insights.types'
 
 export type UsageSummaryResponse = components['schemas']['V2GetUsageSummaryResponse_Output']
-export type UsageMeterResponse = components['schemas']['V2GetUsageMeterResponse_Output']
 
 type SummaryMeter = UsageSummaryResponse['data'][number]['attributes']
 type SummaryVariant = SummaryMeter['variants'][number]
@@ -66,28 +65,14 @@ function toUsageQuota(
  * meters, the day's level for levels, the running peak for `gauge_max` and the cumulative value
  * for `gauge_last`.
  */
-function toDailyPoints(meter: MeterCatalogEntry, daily: SummaryMeter['daily']): UsageSeriesPoint[] {
+function toDailyPoints(
+  meter: MeterCatalogEntry,
+  daily: SummaryVariant['daily']
+): UsageSeriesPoint[] {
   return daily.map((day) => ({
     t: day.date,
     value: isLevelMeter(meter) ? day.usage : day.cumulative_usage,
   }))
-}
-
-/** The same reading for one variant, from the daily buckets of the meter endpoint. */
-function toVariantDailyPoints(
-  meter: MeterCatalogEntry,
-  response: UsageMeterResponse,
-  variant: string
-): UsageSeriesPoint[] {
-  const aggregation = getBucketAggregation(meter)
-  let running = 0
-  return response.data.map(({ attributes }) => {
-    const value = attributes.variants.find((entry) => entry.variant === variant)?.value ?? 0
-    if (aggregation === 'sum') running += value
-    else if (aggregation === 'max') running = Math.max(running, value)
-    else running = value
-    return { t: attributes.timestamp, value: aggregation === 'last' ? value : running }
-  })
 }
 
 /** The first day a running total reached the quota. Only summed meters have one. */
@@ -145,7 +130,7 @@ function buildLine(
     value: line.value,
     quota: quota && { ...quota, used_up_at: usedUpAt },
     quota_note: quota ? null : getBillingNote(line.variants),
-    cost: response.meta.pricing_basis === 'current_prices' ? (line.cost ?? 0) : null,
+    cost: PLAN_IDS[response.meta.plan] !== 'free' ? (line.cost ?? 0) : null,
     not_charged_reason: isCapped && isOverCapped ? 'spend_cap' : null,
     // TODO(usage-insights): the summary doesn't rank projects, so lines carry none
     project_count: 0,
@@ -163,28 +148,17 @@ function buildLine(
 const hasVariantQuotas = (summary: SummaryMeter) =>
   summary.variants.length > 1 && summary.variants.some((variant) => variant.quota)
 
-/** Meters whose variants need daily series of their own, read from `GET .../usage/meters/{meter}`. */
-export const getMetersWithVariantQuotas = (response: UsageSummaryResponse) =>
-  response.data
-    .filter(({ attributes }) => hasVariantQuotas(attributes))
-    .map(({ attributes }) => attributes.meter)
-
 /**
  * The meters of `GET /v2/organizations/{slug}/usage/summary` as the lines of the usage page.
- * `variantSeries` holds the daily series of the meters from `getMetersWithVariantQuotas`.
  */
 export function toUsageSummary(
   response: UsageSummaryResponse,
   catalog: MeterCatalog,
-  {
-    cycleOffset = 0,
-    variantSeries = {},
-  }: { cycleOffset?: number; variantSeries?: Record<string, UsageMeterResponse> } = {}
+  { cycleOffset = 0 }: { cycleOffset?: number } = {}
 ): UsageSummary {
   const { meta } = response
   const planId = PLAN_IDS[meta.plan]
   const isPaid = planId !== 'free'
-  const hasCosts = meta.pricing_basis === 'current_prices'
   const isCapped = planId === 'pro' && !meta.usage_billing_enabled
 
   const lines: UsageSummaryLine[] = []
@@ -194,7 +168,6 @@ export function toUsageSummary(
     const context: LineContext = { meter, summary, response, isCapped }
 
     if (hasVariantQuotas(summary)) {
-      const series = variantSeries[summary.meter]
       for (const variant of summary.variants) {
         lines.push(
           buildLine(context, {
@@ -202,7 +175,7 @@ export function toUsageSummary(
             value: variant.usage,
             cost: variant.cost?.amount ?? null,
             quota: variant.quota,
-            daily: series ? toVariantDailyPoints(meter, series, variant.variant) : [],
+            daily: toDailyPoints(meter, variant.daily),
             variants: [variant],
           })
         )
@@ -232,8 +205,8 @@ export function toUsageSummary(
     lines,
     // TODO(usage-insights): the summary has no credits, so they only show on the upcoming invoice
     credits: [],
-    totals: isPaid && hasCosts ? { before_credits: total, credits: 0, total } : null,
-    daily_costs: hasCosts
+    totals: isPaid ? { before_credits: total, credits: 0, total } : null,
+    daily_costs: isPaid
       ? response.data.flatMap(({ attributes }) => {
           const points = attributes.daily.map((day): UsageCostPoint => ({
             t: day.date,

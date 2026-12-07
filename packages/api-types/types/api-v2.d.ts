@@ -277,7 +277,7 @@ export interface paths {
     }
     /**
      * Get an organization's usage, quotas and estimated cost for a billing cycle
-     * @description Returns every meter with usage or a quota in the billing cycle, for the whole organization: cycle-to-date usage, quotas, estimated cost and a daily series of usage and cost. The response has the same shape on every plan. Costs are estimated with today’s prices; when the cycle was on a different plan, `meta.pricing_basis` is `unavailable` and quotas and costs are null. Use `GET /v2/organizations/{slug}/usage/meters/{meter}` for other intervals and filters.
+     * @description Returns every meter with usage or a quota in the billing cycle, for the whole organization: cycle-to-date usage, quotas, estimated cost and a daily series of usage and cost. The response has the same shape on every plan. Quotas and costs come from the organization’s current subscription, also for past cycles, so they are estimates for cycles before a plan change. Costs are null on the Free plan. Use `GET /v2/organizations/{slug}/usage/meters/{meter}` for other intervals and filters.
      *
      *     This endpoint is currently in its **Alpha** stage.
      */
@@ -3230,7 +3230,7 @@ export interface components {
             date: string
             /** @description True when the cycle or loaded data covers only part of the day. */
             partial: boolean
-            /** @description Usage on the day, in the meter’s base unit, combined across hours by the meter kind. */
+            /** @description Usage on the day, in the meter’s base unit, combined across hours by the meter kind: the sum for counters, the level at the end of the day for levels such as storage size, the peak for `gauge_max`. */
             usage: number
           }[]
           /** @enum {string} */
@@ -3303,7 +3303,23 @@ export interface components {
               /** @example 250 included, then $0.09 per GB */
               unit_price_description: string
             } | null
-            /** @description Null when no quota applies, or the cycle was on a plan other than today. */
+            /** @description The variant’s usage and cost per UTC day, with the same meaning as the meter’s `daily`. A price that covers several variants splits a day’s cost by their usage that day. */
+            daily: {
+              /** @description Estimated cost added on the day in USD: the change in cycle-to-date cost, so it stays 0 until the included amount is used up. Null when the meter is not priced. */
+              cost: number | null
+              /** @description Cycle-to-date usage at the end of the day: the running sum for counters, the running peak for gauges. */
+              cumulative_usage: number
+              /**
+               * Format: date-time
+               * @description Start of the UTC day.
+               */
+              date: string
+              /** @description True when the cycle or loaded data covers only part of the day. */
+              partial: boolean
+              /** @description Usage on the day, in the meter’s base unit, combined across hours by the meter kind: the sum for counters, the level at the end of the day for levels such as storage size, the peak for `gauge_max`. */
+              usage: number
+            }[]
+            /** @description Null when no quota applies. */
             quota: {
               /**
                * @description `capped`: usage beyond the quota is not billed and can lead to restrictions. `billed`: usage beyond the quota is billed.
@@ -3347,8 +3363,6 @@ export interface components {
       meta: {
         /** Format: date-time */
         cycle_end: string
-        /** @description Plans the organization was on during the cycle, from the usage data. */
-        cycle_plans: string[]
         /** Format: date-time */
         cycle_start: string
         /**
@@ -3356,7 +3370,7 @@ export interface components {
          * @description Latest fully loaded hour. Null when no usage has been loaded yet.
          */
         data_through: string | null
-        /** @description Sum of the meters’ estimated costs in USD, before credits. Excludes the plan fee and credits. Null unless `pricing_basis` is `current_prices`. */
+        /** @description Sum of the meters’ estimated costs in USD, before credits. Excludes the plan fee and credits. Null on the Free plan. */
         estimated_total: number | null
         /**
          * Format: date-time
@@ -3368,11 +3382,6 @@ export interface components {
          * @enum {string}
          */
         plan: 'free' | 'pro' | 'payg' | 'team' | 'enterprise' | 'platform'
-        /**
-         * @description `current_prices`: the cycle was on the current plan and costs use today’s prices, an estimate for past cycles. `free_plan`: the cycle was on Free, which has quotas and no cost. `unavailable`: the cycle was on another plan; quotas and costs are not available.
-         * @enum {string}
-         */
-        pricing_basis: 'current_prices' | 'free_plan' | 'unavailable'
         /** @description True when usage beyond quotas is billed rather than capped. */
         usage_billing_enabled: boolean
       }

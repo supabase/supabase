@@ -3,8 +3,7 @@ import type { QueryClient } from '@tanstack/react-query'
 
 import { usageInsightsKeys } from './keys'
 import { ensureMeterCatalog } from './meter-catalog-query'
-import { getMetersWithVariantQuotas, toUsageSummary } from './usage-summary.adapter'
-import type { UsageMeterResponse } from './usage-summary.adapter'
+import { toUsageSummary } from './usage-summary.adapter'
 import { get, handleError, unguarded } from '@/data/fetchers'
 import type { StudioError } from '@/lib/errors/studio-errors'
 
@@ -32,33 +31,7 @@ async function getUsageSummary(
   if (error) handleError(error)
   if (!response) throw new Error('Usage summary response is empty')
 
-  // Variants with their own quotas (egress) need their own daily series, which the summary only
-  // serves for the meter as a whole
-  const variantSeries: Record<string, UsageMeterResponse> = {}
-  await Promise.all(
-    getMetersWithVariantQuotas(response).map(async (meter) => {
-      const { data, error: meterError } = await get(
-        '/v2/organizations/{slug}/usage/meters/{meter}',
-        {
-          params: {
-            path: { slug, meter },
-            query: {
-              interval: 'daily',
-              period_start: response.meta.cycle_start,
-              period_end: response.meta.period_end,
-            },
-          },
-          signal,
-          grant: unguarded.migrating,
-        }
-      )
-      if (meterError) handleError(meterError)
-      if (!data) throw new Error(`Usage meter response is empty: ${meter}`)
-      variantSeries[meter] = data
-    })
-  )
-
-  return toUsageSummary(response, catalog, { cycleOffset, variantSeries })
+  return toUsageSummary(response, catalog, { cycleOffset })
 }
 
 export type UsageSummaryData = Awaited<ReturnType<typeof getUsageSummary>>

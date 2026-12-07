@@ -7,7 +7,7 @@ import type { UrlUpdateEvent } from 'nuqs/adapters/testing'
 import { describe, expect, it, vi } from 'vitest'
 
 import { UsageSummaryPage } from './UsageSummaryPage'
-import { createEgressMeterResponse, createUsageSummaryResponse } from './UsageSummaryPage.fixture'
+import { createUsageSummaryResponse } from './UsageSummaryPage.fixture'
 import { USAGE_CATALOG_FIXTURE } from '@/data/usage-insights/usage-catalog.fixture'
 import type { ProfileContextType } from '@/lib/profile'
 import { createMockOrganizationResponse } from '@/tests/helpers'
@@ -82,9 +82,6 @@ const renderPage = (organization: Partial<OrganizationResponse>, searchParams = 
           usageBillingEnabled: organization.usage_billing_enabled ?? true,
         })
       )
-    ),
-    http.get('*/v2/organizations/:slug/usage/meters/:meter', () =>
-      HttpResponse.json(createEgressMeterResponse(plan))
     )
   )
   addAPIMock({
