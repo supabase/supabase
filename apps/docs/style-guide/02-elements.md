@@ -25,6 +25,7 @@ Start from the information type, per [`03-page-structure.md`](./03-page-structur
 | Actions the reader performs in order              | A [procedure](#procedures)                         |
 | A stage-by-stage explanation                      | Prose, or a when/then [table](#tables)             |
 | The parts of something                            | A [table](#tables) or a [diagram](#diagrams)       |
+| How systems connect, or a flow across them        | A [diagram](#diagrams)                             |
 | A warning or a rule the reader must not miss      | An [admonition](#admonitions)                      |
 | A definition or an idea                           | Prose, a [list](#lists), or a [diagram](#diagrams) |
 | Alternative instructions per platform or language | [Tabs](#tabs)                                      |
@@ -437,6 +438,13 @@ cells, it needs two tables.
 
 ### Diagrams
 
+#### Use a diagram when the text explains how parts connect
+
+Add a diagram when a passage explains how three or more components connect, or a
+sequence of steps across systems, such as a request that goes from the client through
+the pooler to Postgres. A reader gets that structure faster from a diagram than from a
+long paragraph. Keep the prose as well, per the next rule.
+
 #### Use a diagram to support the prose
 
 A rendered diagram reaches fewer readers than the sentence next to it, so the text near
@@ -456,16 +464,23 @@ through the shared `Mermaid` component, so theming follows light and dark mode
 automatically. For the full syntax, see the [Mermaid diagram
 reference](https://mermaid.js.org/intro/syntax-reference.html).
 
+<!-- prettier-ignore -->
 ````mdx
 ```mermaid
-sequenceDiagram accTitle: Sign-in token exchange accDescr { A user clicks Sign in. The
-browser requests authorization from Supabase, and Supabase returns a token to the
-browser. }
+sequenceDiagram
+  accTitle: Sign-in token exchange
+  accDescr {
+    A user clicks Sign in. The browser requests authorization from Supabase,
+    and Supabase returns a token to the browser.
+  }
 
-participant User participant Browser participant Supabase
+  participant User
+  participant Browser
+  participant Supabase
 
-User->>Browser: Clicks "Sign in" Browser->>Supabase: Request authorization
-Supabase->>Browser: Return token
+  User->>Browser: Clicks "Sign in"
+  Browser->>Supabase: Request authorization
+  Supabase->>Browser: Return token
 ```
 ````
 
