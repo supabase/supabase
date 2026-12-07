@@ -1,3 +1,4 @@
+import { visible } from '@tanstack/react-start/hydration'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { EllipsisVerticalIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
@@ -87,6 +88,7 @@ export function JitDbAccessRulesTable({
     hasExpiry: role.expires_at !== undefined,
     expiry: role.expires_at !== undefined ? dayjs.unix(role.expires_at).toISOString() : '',
   }))
+
   const currentUser: JitUserRule = {
     id: profile?.gotrue_id ?? '',
     memberId: profile?.gotrue_id ?? '',
@@ -95,11 +97,19 @@ export function JitDbAccessRulesTable({
     grants: ownGrants,
     status: computeStatusFromGrants(ownGrants),
   }
+
   const getVisibleUsers = () => {
-    if (canManageJitDbAccess) return users
+    if (canManageJitDbAccess) {
+      // Pin the current user's rule to the top, keeping the order of everyone else
+      return [
+        ...users.filter((user) => user.memberId === profile?.gotrue_id),
+        ...users.filter((user) => user.memberId !== profile?.gotrue_id),
+      ]
+    }
     if (accessError || !profile || ownGrants.length === 0) return []
     return [currentUser]
   }
+
   const visibleUsers = getVisibleUsers()
 
   if (isLoading || isLoadingUserJitDbAccess) {
