@@ -208,7 +208,15 @@ export const auth: NavMenuConstant = {
           url: '/guides/auth/password-security',
           enabled: authFullSecurityEnabled,
         },
-        { name: 'Rate limits', url: '/guides/auth/rate-limits', enabled: authFullSecurityEnabled },
+        {
+          name: 'Rate limits',
+          enabled: authFullSecurityEnabled,
+          items: [
+            { name: 'Limits', url: '/guides/auth/rate-limits' },
+            { name: 'Change limits', url: '/guides/auth/rate-limits/change' },
+            { name: 'Forward end-user IPs', url: '/guides/auth/rate-limits/ip-forwarding' },
+          ],
+        },
         {
           name: 'Bot detection (CAPTCHA)',
           url: '/guides/auth/auth-captcha',
