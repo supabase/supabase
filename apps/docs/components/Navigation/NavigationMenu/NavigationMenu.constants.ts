@@ -269,7 +269,6 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
             icon: 'reference-kotlin',
             href: '/reference/kotlin' as `/${string}`,
             level: 'reference_kotlin',
-            community: true,
             enabled: sdkKotlinEnabled,
           },
         ],
@@ -829,6 +828,14 @@ export const auth: NavMenuConstant = {
           name: 'Anonymous Sign-Ins',
           url: '/guides/auth/auth-anonymous',
           enabled: allAuthProvidersEnabled,
+          items: [
+            { name: 'Overview', url: '/guides/auth/auth-anonymous' },
+            { name: 'Convert an anonymous user', url: '/guides/auth/auth-anonymous/convert' },
+            {
+              name: 'Restrict anonymous user access',
+              url: '/guides/auth/auth-anonymous/access-control',
+            },
+          ],
         },
         {
           name: 'Web3 (Ethereum or Solana)',
@@ -939,7 +946,16 @@ export const auth: NavMenuConstant = {
           url: '/guides/auth/password-security',
           enabled: authFullSecurityEnabled,
         },
-        { name: 'Rate Limits', url: '/guides/auth/rate-limits', enabled: authFullSecurityEnabled },
+        {
+          name: 'Rate Limits',
+          url: '/guides/auth/rate-limits',
+          enabled: authFullSecurityEnabled,
+          items: [
+            { name: 'Limits', url: '/guides/auth/rate-limits' },
+            { name: 'Change limits', url: '/guides/auth/rate-limits/change' },
+            { name: 'Forward end-user IPs', url: '/guides/auth/rate-limits/ip-forwarding' },
+          ],
+        },
         {
           name: 'Bot Detection (CAPTCHA)',
           url: '/guides/auth/auth-captcha',
@@ -2030,6 +2046,10 @@ export const realtime: NavMenuConstant = {
           name: 'Postgres Changes',
           url: '/guides/realtime/postgres-changes' as `/${string}`,
         },
+        {
+          name: 'Postgres Changes filters',
+          url: '/guides/realtime/postgres-changes-filters' as `/${string}`,
+        },
         { name: 'Settings', url: '/guides/realtime/settings' },
       ],
     },
@@ -2101,7 +2121,7 @@ export const storage: NavMenuConstant = {
         { name: 'Quickstart', url: '/guides/storage/quickstart' },
         { name: 'Fundamentals', url: '/guides/storage/buckets/fundamentals' },
         {
-          name: 'Creating Buckets',
+          name: 'Creating buckets',
           url: '/guides/storage/buckets/creating-buckets' as `/${string}`,
         },
         {
@@ -2894,12 +2914,18 @@ export const platform: NavMenuConstant = {
           url: '/guides/platform/network-restrictions' as `/${string}`,
         },
         {
-          name: 'Temporary Access',
-          url: '/guides/platform/temporary-access' as `/${string}`,
-        },
-        {
-          name: 'Map team members to Postgres roles',
-          url: '/guides/platform/team-database-access' as `/${string}`,
+          name: 'Database token access',
+          url: undefined,
+          items: [
+            {
+              name: 'Overview',
+              url: '/guides/platform/database-token-access' as `/${string}`,
+            },
+            {
+              name: 'Member access rules',
+              url: '/guides/platform/database-token-access/member-access-rules' as `/${string}`,
+            },
+          ],
         },
         { name: 'Performance Tuning', url: '/guides/platform/performance' as `/${string}` },
         { name: 'SSL Enforcement', url: '/guides/platform/ssl-enforcement' as `/${string}` },
@@ -3378,6 +3404,10 @@ export const integrations: NavMenuConstant = {
       name: 'Build Your Own',
       items: [
         {
+          name: 'Build a Supabase Integration',
+          url: '/guides/integrations/build-a-supabase-integration',
+        },
+        {
           name: 'Supabase OAuth Integration',
           url: '/guides/integrations/build-a-supabase-oauth-integration',
           items: [
@@ -3388,6 +3418,30 @@ export const integrations: NavMenuConstant = {
             {
               name: 'OAuth scopes',
               url: '/guides/integrations/build-a-supabase-oauth-integration/oauth-scopes',
+            },
+            {
+              name: 'Scoped access',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/scoped-access',
+            },
+            {
+              name: 'Update your app',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/update-for-scoped-access',
+            },
+            {
+              name: 'Test on staging',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/test-scoped-access',
+            },
+            {
+              name: 'Manage app access',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access',
+            },
+            {
+              name: 'MCP with scoped access',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/mcp-scoped-access',
+            },
+            {
+              name: 'Database token access for Trusted Partners',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/database-token-access-for-trusted-partners',
             },
           ],
         },
@@ -3660,6 +3714,17 @@ export const reference_kotlin_v3 = {
   pkg: {
     name: '@supabase-community/supabase-kt',
     repo: 'https://github.com/supabase-community/supabase-kt',
+  },
+}
+
+export const reference_kotlin_v4 = {
+  icon: 'reference-kotlin',
+  title: 'kotlin',
+  url: 'guides/reference/kotlin',
+  parent: '/reference',
+  pkg: {
+    name: 'supabase-kt',
+    repo: 'https://github.com/supabase/supabase-kt',
   },
 }
 
