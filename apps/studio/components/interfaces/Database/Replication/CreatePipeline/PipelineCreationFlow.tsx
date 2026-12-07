@@ -39,6 +39,7 @@ import { SteppedFlow, SteppedFlowHeader } from '@/components/ui/SteppedFlow/Step
 import { useReplicationSourceId } from '@/data/replication/sources-query'
 import { DOCS_URL } from '@/lib/constants'
 import { navigateToUrl } from '@/lib/navigation'
+import { useReplicationClusterId } from '@/state/replication-cluster'
 
 const getDocsUrl = (step: string, destination: DestinationType) => {
   if (step === 'connection') return `${DOCS_URL}${DESTINATION_DOCS_PATHS[destination]}`
@@ -78,9 +79,10 @@ export const PipelineCreationFlow = ({
     if (!isSubmitting) requestNavigation(onClose)
   }
   const { ref: projectRef } = useParams()
+  const clusterId = useReplicationClusterId()
   const { validateConnection, resetValidation, isValidating, isConnectionVerified, failures } =
     usePipelineConnectionValidation({ projectRef, type, form })
-  const sourceId = useReplicationSourceId({ projectRef })
+  const sourceId = useReplicationSourceId({ projectRef, clusterId })
   const {
     validateData,
     isValidatingData,
