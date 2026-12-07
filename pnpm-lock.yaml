@@ -214,6 +214,24 @@ catalogs:
     '@sentry/tanstackstart-react':
       specifier: ^10.75.2
       version: 10.76.2
+    '@storybook/addon-a11y':
+      specifier: ^11.0.2
+      version: 11.0.2
+    '@storybook/addon-docs':
+      specifier: ^11.0.2
+      version: 11.0.2
+    '@storybook/addon-themes':
+      specifier: ^11.0.2
+      version: 11.0.2
+    '@storybook/addon-vitest':
+      specifier: ^11.0.2
+      version: 11.0.2
+    '@storybook/react':
+      specifier: ^11.0.2
+      version: 11.0.2
+    '@storybook/react-vite':
+      specifier: ^11.0.2
+      version: 11.0.2
     '@supabase/auth-js':
       specifier: 2.117.3
       version: 2.117.3
@@ -295,6 +313,9 @@ catalogs:
     shiki:
       specifier: ^4.5.0
       version: 4.5.0
+    storybook:
+      specifier: ^11.0.2
+      version: 11.0.2
     tailwindcss:
       specifier: ^4.2.4
       version: 4.2.4
@@ -1252,19 +1273,19 @@ importers:
         version: link:../../packages/ui-patterns
     devDependencies:
       '@storybook/addon-a11y':
-        specifier: ^11.0.2
+        specifier: 'catalog:'
         version: 11.0.2(storybook@11.0.2(@types/react@19.2.14)(prettier@3.8.1)(react@19.2.6))
       '@storybook/addon-docs':
-        specifier: ^11.0.2
+        specifier: 'catalog:'
         version: 11.0.2(@types/react@19.2.14)(storybook@11.0.2(@types/react@19.2.14)(prettier@3.8.1)(react@19.2.6))
       '@storybook/addon-themes':
-        specifier: ^11.0.2
+        specifier: 'catalog:'
         version: 11.0.2(storybook@11.0.2(@types/react@19.2.14)(prettier@3.8.1)(react@19.2.6))
       '@storybook/addon-vitest':
-        specifier: ^11.0.2
+        specifier: 'catalog:'
         version: 11.0.2(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(react@19.2.6)(storybook@11.0.2(@types/react@19.2.14)(prettier@3.8.1)(react@19.2.6))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.77.4)(terser@5.51.4)(tsx@4.22.4)(yaml@2.9.1))(vitest@5.1.1)
       '@storybook/react-vite':
-        specifier: ^11.0.2
+        specifier: 'catalog:'
         version: 11.0.2(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(storybook@11.0.2(@types/react@19.2.14)(prettier@3.8.1)(react@19.2.6))(typescript@6.0.2)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.77.4)(terser@5.51.4)(tsx@4.22.4)(yaml@2.9.1))
       '@tailwindcss/vite':
         specifier: 4.2.4
@@ -1294,7 +1315,7 @@ importers:
         specifier: ^4.0.1
         version: 4.0.1(supports-color@8.1.1)
       storybook:
-        specifier: ^11.0.2
+        specifier: 'catalog:'
         version: 11.0.2(@types/react@19.2.14)(prettier@3.8.1)(react@19.2.6)
       typescript:
         specifier: 'catalog:'
@@ -2749,19 +2770,19 @@ importers:
         version: 0.5.19(tailwindcss@4.2.4)
     devDependencies:
       '@storybook/addon-a11y':
-        specifier: ^11.0.2
+        specifier: 'catalog:'
         version: 11.0.2(storybook@11.0.2(@types/react@19.2.14)(prettier@3.9.9)(react@19.2.6))
       '@storybook/addon-docs':
-        specifier: ^11.0.2
+        specifier: 'catalog:'
         version: 11.0.2(@types/react@19.2.14)(storybook@11.0.2(@types/react@19.2.14)(prettier@3.9.9)(react@19.2.6))
       '@storybook/addon-themes':
-        specifier: ^11.0.2
+        specifier: 'catalog:'
         version: 11.0.2(storybook@11.0.2(@types/react@19.2.14)(prettier@3.9.9)(react@19.2.6))
       '@storybook/addon-vitest':
-        specifier: ^11.0.2
+        specifier: 'catalog:'
         version: 11.0.2(@vitest/browser-playwright@5.1.2)(@vitest/browser@5.1.2(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.1)(msw@2.11.3(@types/node@26.6.6)(typescript@6.0.2))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.77.4)(terser@5.51.4)(tsx@4.22.4)(yaml@2.9.1))(vitest@5.1.1))(@vitest/ui@5.1.1)(react@19.2.6)(storybook@11.0.2(@types/react@19.2.14)(prettier@3.9.9)(react@19.2.6))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.77.4)(terser@5.51.4)(tsx@4.22.4)(yaml@2.9.1))(vitest@5.1.1)
       '@storybook/react-vite':
-        specifier: ^11.0.2
+        specifier: 'catalog:'
         version: 11.0.2(@types/react@19.2.14)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(storybook@11.0.2(@types/react@19.2.14)(prettier@3.9.9)(react@19.2.6))(typescript@6.0.2)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.77.4)(terser@5.51.4)(tsx@4.22.4)(yaml@2.9.1))
       '@tailwindcss/postcss':
         specifier: ^4.2.4
@@ -3397,10 +3418,10 @@ importers:
         version: 3.25.76
     devDependencies:
       '@storybook/addon-docs':
-        specifier: ^11.0.2
+        specifier: 'catalog:'
         version: 11.0.2(@types/react@19.2.14)(storybook@11.0.2(@types/react@19.2.14)(prettier@3.9.9)(react@19.2.6))
       '@storybook/react':
-        specifier: ^11.0.2
+        specifier: 'catalog:'
         version: 11.0.2(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(storybook@11.0.2(@types/react@19.2.14)(prettier@3.9.9)(react@19.2.6))(typescript@6.0.2)
       '@testing-library/dom':
         specifier: ^10.0.0
@@ -3451,7 +3472,7 @@ importers:
         specifier: workspace:*
         version: link:../config
       storybook:
-        specifier: ^11.0.2
+        specifier: 'catalog:'
         version: 11.0.2(@types/react@19.2.14)(prettier@3.9.9)(react@19.2.6)
       tailwindcss:
         specifier: ^4.2.4

@@ -16,11 +16,11 @@
     "ui-patterns": "workspace:*"
   },
   "devDependencies": {
-    "@storybook/addon-a11y": "^11.0.2",
-    "@storybook/addon-docs": "^11.0.2",
-    "@storybook/addon-themes": "^11.0.2",
-    "@storybook/addon-vitest": "^11.0.2",
-    "@storybook/react-vite": "^11.0.2",
+    "@storybook/addon-a11y": "catalog:",
+    "@storybook/addon-docs": "catalog:",
+    "@storybook/addon-themes": "catalog:",
+    "@storybook/addon-vitest": "catalog:",
+    "@storybook/react-vite": "catalog:",
     "@tailwindcss/vite": "4.2.4",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
@@ -30,7 +30,7 @@
     "eslint-config-supabase": "workspace:*",
     "playwright": "latest",
     "remark-gfm": "^4.0.1",
-    "storybook": "^11.0.2",
+    "storybook": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

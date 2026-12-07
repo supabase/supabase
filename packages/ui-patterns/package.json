@@ -961,8 +961,8 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@storybook/addon-docs": "^11.0.2",
-    "@storybook/react": "^11.0.2",
+    "@storybook/addon-docs": "catalog:",
+    "@storybook/react": "catalog:",
     "@testing-library/dom": "^10.0.0",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
@@ -979,7 +979,7 @@
     "@vitest/coverage-v8": "catalog:",
     "api-types": "workspace:*",
     "config": "workspace:*",
-    "storybook": "^11.0.2",
+    "storybook": "catalog:",
     "tailwindcss": "^4.2.4",
     "tsx": "catalog:",
     "typescript": "catalog:",
