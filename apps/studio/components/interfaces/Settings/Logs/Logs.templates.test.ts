@@ -7,8 +7,23 @@ const bigQueryConstructs =
   /unnest|cross join|left join|regexp_contains|cast\(\s*timestamp|count\(\*\)/i
 
 describe('getLogsTemplates', () => {
-  it('returns the original templates when the OTEL engine is off', () => {
-    expect(getLogsTemplates(false)).toBe(TEMPLATES)
+  it('returns the original templates on the platform when the OTEL engine is off', () => {
+    expect(getLogsTemplates(false, true)).toBe(TEMPLATES)
+  })
+
+  it('queries auth_logs for Auth Audit Logs on self-hosted', () => {
+    const selfHosted = getLogsTemplates(false, false)
+    const auditLogs = selfHosted.find((t) => t.label === 'Auth Audit Logs')!.searchString
+    expect(auditLogs).toMatch(/from auth_logs/i)
+    expect(auditLogs).not.toMatch(/auth_audit_logs/i)
+
+    for (const template of selfHosted.filter((t) => t.label !== 'Auth Audit Logs')) {
+      expect(template).toBe(TEMPLATES.find((t) => t.label === template.label))
+    }
+  })
+
+  it('uses the ClickHouse rewrites on self-hosted when the OTEL engine is on', () => {
+    expect(getLogsTemplates(true, false)).toEqual(getLogsTemplates(true, true))
   })
 
   it('gives every custom template a ClickHouse rewrite when OTEL is on', () => {

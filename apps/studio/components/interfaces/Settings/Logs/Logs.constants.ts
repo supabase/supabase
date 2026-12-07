@@ -426,15 +426,42 @@ limit 100`,
 }
 
 /**
+ * Self-hosted Logflare's `logs.all` endpoint has no `auth_audit_logs` source, but
+ * GoTrue also writes its audit events to `auth_logs`, tagged with `auth_audit_event`.
+ * Matches on `event_message::text`, like the self-hosted pg_cron logs query.
+ */
+export const SELF_HOSTED_AUTH_AUDIT_LOGS_QUERY = safeSql`select
+  timestamp,
+  event_message,
+  metadata
+from auth_logs
+where event_message::text like '%auth_audit_event%'
+order by timestamp desc
+limit 10`
+
+const SELF_HOSTED_TEMPLATE_SEARCH_STRINGS: Record<string, string> = {
+  'Auth Audit Logs': SELF_HOSTED_AUTH_AUDIT_LOGS_QUERY,
+}
+
+/**
  * Returns the log templates for the active engine. On the OTEL/ClickHouse engine
  * the custom templates, written for BigQuery, are swapped for their ClickHouse
- * rewrites; everything else is returned unchanged.
+ * rewrites. On self-hosted, templates that query sources self-hosted Logflare
+ * doesn't define are swapped for equivalents. Everything else is returned unchanged.
  */
-export function getLogsTemplates(useOtel: boolean): LogTemplate[] {
-  if (!useOtel) return TEMPLATES
+export function getLogsTemplates(
+  useOtel: boolean,
+  isPlatform: boolean = IS_PLATFORM
+): LogTemplate[] {
+  if (useOtel) return replaceTemplateSearchStrings(OTEL_TEMPLATE_SEARCH_STRINGS)
+  if (!isPlatform) return replaceTemplateSearchStrings(SELF_HOSTED_TEMPLATE_SEARCH_STRINGS)
+  return TEMPLATES
+}
+
+function replaceTemplateSearchStrings(searchStrings: Record<string, string>): LogTemplate[] {
   return TEMPLATES.map((template) => {
-    const otelSearchString = template.label && OTEL_TEMPLATE_SEARCH_STRINGS[template.label]
-    return otelSearchString ? { ...template, searchString: otelSearchString } : template
+    const searchString = template.label && searchStrings[template.label]
+    return searchString ? { ...template, searchString } : template
   })
 }
 
@@ -597,6 +624,18 @@ export const LOGS_SOURCE_DESCRIPTION = {
   [LogsTableName.PIPELINES]: 'Logs from Pipelines replicating data to your destinations',
   [LogsTableName.MULTIGRES]: 'Logs from the Multigres high availability service',
 }
+
+/**
+ * Sources that self-hosted Logflare's `logs.all` endpoint doesn't define, so
+ * querying them on self-hosted always fails.
+ */
+export const LOGS_SOURCES_UNAVAILABLE_ON_SELF_HOSTED: ReadonlySet<LogsTableName> = new Set([
+  LogsTableName.AUTH_AUDIT,
+  LogsTableName.SUPAVISOR,
+  LogsTableName.PG_UPGRADE,
+  LogsTableName.PIPELINES,
+  LogsTableName.MULTIGRES,
+])
 
 export const FILTER_OPTIONS: FilterTableSet = {
   // Postgres logs
