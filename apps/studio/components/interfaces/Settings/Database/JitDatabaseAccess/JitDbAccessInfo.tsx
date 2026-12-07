@@ -60,8 +60,8 @@ export const JitDbAccessConnectionString = ({ role }: { role: string }) => {
     : ''
 
   return (
-    <div className="w-full mt-4 border-t border-dashed pt-4 flex flex-col gap-y-2">
-      <p className="text-sm font-normal text-foreground">Connection string</p>
+    <div className="w-full mt-3 border-t border-dashed pt-4 flex flex-col gap-y-2">
+      <p className="text-sm text-foreground">Connection string</p>
       <Input
         aria-label={`Connection string for ${role}`}
         readOnly
@@ -74,9 +74,9 @@ export const JitDbAccessConnectionString = ({ role }: { role: string }) => {
         onCopied={() => toast.success('Connection string copied')}
       />
       <p className="text-xs text-foreground-lighter">
-        Replace [ACCOUNT_ACCESS_TOKEN] with a token from{' '}
+        Replace “[ACCOUNT_ACCESS_TOKEN]” with a token from{' '}
         <InlineLink href="/account/tokens">Access Tokens</InlineLink>. Scope it to this project with
-        Database token access: Read only, or use a full-access token.
+        “Database token access: Read only” or use a full-access token.
       </p>
     </div>
   )
