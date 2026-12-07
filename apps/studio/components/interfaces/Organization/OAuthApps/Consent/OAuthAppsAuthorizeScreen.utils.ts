@@ -1,5 +1,7 @@
 import { capitalize } from 'lodash'
 
+import type { OAuthAppsAuthorizeRequestData } from '@/data/oauth-apps/oauth-apps-authorize-request-query'
+import type { OAuthAppsPreflightValidationData } from '@/data/oauth-apps/oauth-apps-preflight-validation-query'
 import { OAuthScope, OAuthScopeValidationResult } from '@/data/oauth-apps/types'
 import { OrgProject } from '@/data/projects/org-projects-infinite-query'
 
@@ -177,4 +179,37 @@ export function getPreselectedProjectRefs({
   const liveRefs = new Set(liveProjects.map((project) => project.ref))
   const candidates = projectRefs?.length ? projectRefs : []
   return candidates.filter((ref) => liveRefs.has(ref))
+}
+
+export type EffectiveAppSettings = {
+  grantKind: OAuthAppsAuthorizeRequestData['grant_kind'] | undefined
+  isProjectScopingModeEnabled: boolean
+  allowPartialGrants: boolean
+}
+
+/**
+ * The authorization request carries the app's own settings. Outside the scoped OAuth rollout the
+ * server approves the app as organization-bound with project scoping and partial grants off, and
+ * reports that in the preflight response. A server that predates the field, or a preflight that
+ * hasn't resolved or failed, leaves us on the app's own settings.
+ */
+export function getEffectiveAppSettings({
+  request,
+  preflight,
+}: {
+  request:
+    | Pick<
+        OAuthAppsAuthorizeRequestData,
+        'grant_kind' | 'project_scoping_mode' | 'allow_partial_grants'
+      >
+    | null
+    | undefined
+  preflight: Partial<Pick<OAuthAppsPreflightValidationData, 'effective_app_settings'>> | undefined
+}): EffectiveAppSettings {
+  const settings = preflight?.effective_app_settings ?? request
+  return {
+    grantKind: settings?.grant_kind,
+    isProjectScopingModeEnabled: settings?.project_scoping_mode === true,
+    allowPartialGrants: settings?.allow_partial_grants === true,
+  }
 }

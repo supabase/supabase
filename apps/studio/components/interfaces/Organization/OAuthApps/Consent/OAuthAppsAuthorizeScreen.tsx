@@ -11,7 +11,11 @@ import { AuthorizeSuccessScreen } from './AuthorizeSuccessScreen'
 import { AuthorizingAsCard } from './AuthorizingAsCard'
 import { DatabaseAccessProjectIssues } from './DatabaseAccessProjectIssues'
 import { NoProjectsNotice } from './NoProjectsNotice'
-import { getFailedProjects, getPreselectedProjectRefs } from './OAuthAppsAuthorizeScreen.utils'
+import {
+  getEffectiveAppSettings,
+  getFailedProjects,
+  getPreselectedProjectRefs,
+} from './OAuthAppsAuthorizeScreen.utils'
 import { OrganizationSelect } from './OrganizationSelect'
 import { MAX_SELECTED_PROJECTS, ProjectMultiSelect } from './ProjectMultiSelect'
 import { ScopeGroupCard } from './ScopeGroupCard'
@@ -66,8 +70,6 @@ export const OAuthAppsAuthorizeScreen = ({
   } = useQuery(getOAuthAppsAuthorizeRequestQueryOptions({ id: authId }))
 
   const databaseAccess = getDatabaseTokenAccess(request?.scopes)
-  const grantKind = request?.grant_kind
-  const isProjectScopingModeEnabled = request?.project_scoping_mode === true
 
   const [selectedProjectRefs, setSelectedProjectRefs] = useState<string[]>([])
   const [allProjectsSelected, setAllProjectsSelected] = useState(false)
@@ -158,6 +160,13 @@ export const OAuthAppsAuthorizeScreen = ({
       enabled: !isPendingRequest && !isPendingMemberOrg && memberOrg != null,
     }
   )
+
+  // Until preflight resolves the screen renders the loading state, so the app's own settings only
+  // seed the queries below. Nothing derived from them is shown to the user before they're replaced.
+  const { grantKind, isProjectScopingModeEnabled, allowPartialGrants } = getEffectiveAppSettings({
+    request,
+    preflight: preflightData,
+  })
 
   useEffect(() => {
     if (preflightData?.validation_failure) {
@@ -369,11 +378,11 @@ export const OAuthAppsAuthorizeScreen = ({
     roleFailure != null && ['projects', 'all_projects'].includes(roleFailure.scope_target)
   const hasFlaggedRefs = flaggedRefs.length > 0
   const primaryActionLabel =
-    hasRoleFailure && !request?.allow_partial_grants && hasFlaggedRefs
+    hasRoleFailure && !allowPartialGrants && hasFlaggedRefs
       ? `Deselect ${flaggedRefs.length} ${flaggedRefs.length === 1 ? 'project' : 'projects'}`
       : `Authorize ${request?.name}`
   const primaryActionVariant =
-    (hasRoleFailure && !request?.allow_partial_grants && hasFlaggedRefs) || isSubmitting
+    (hasRoleFailure && !allowPartialGrants && hasFlaggedRefs) || isSubmitting
       ? 'default'
       : 'primary'
 
@@ -507,9 +516,7 @@ export const OAuthAppsAuthorizeScreen = ({
     setSelectedProjectRefs((refs) => refs.filter((ref) => !flaggedRefs.includes(ref)))
 
   const needsOrganizationRole =
-    !usesSelectedProjects &&
-    !request.allow_partial_grants &&
-    roleFailure?.scope_target === 'all_projects'
+    !usesSelectedProjects && !allowPartialGrants && roleFailure?.scope_target === 'all_projects'
 
   const preflightRoleError =
     isOAuthRoleValidationError(preflightError) &&
@@ -522,14 +529,14 @@ export const OAuthAppsAuthorizeScreen = ({
     hasNoSelection ||
     isBlockedOnProjects ||
     cannotGrantRequestedAccess ||
-    (hasRoleFailure && request.allow_partial_grants && !hasApprovedPartialGrant) ||
+    (hasRoleFailure && allowPartialGrants && !hasApprovedPartialGrant) ||
     hasBlockedProjects ||
     isCheckingReadiness ||
     Boolean(readinessError)
 
   const handleApprove = () => {
     if (cannotSubmit || isPendingPreflight) return
-    const partial = request.allow_partial_grants && hasApprovedPartialGrant ? true : undefined
+    const partial = allowPartialGrants && hasApprovedPartialGrant ? true : undefined
     const approveBody = usesSelectedProjects
       ? { project_refs: selectedProjectRefs, partial }
       : { partial }
@@ -571,7 +578,7 @@ export const OAuthAppsAuthorizeScreen = ({
     >
       <div className="flex flex-col gap-6 px-6 pb-6">
         {roleFailure && ['projects', 'all_projects'].includes(roleFailure.scope_target) ? (
-          request.allow_partial_grants ? (
+          allowPartialGrants ? (
             <Admonition
               type="warning"
               title="Some features might not work"
@@ -616,7 +623,11 @@ export const OAuthAppsAuthorizeScreen = ({
         ) : null}
 
         <fieldset disabled={isSubmitting} className="contents">
-          <AuthorizingAsCard email={email} onSignOut={handleSignOut} request={request} />
+          <AuthorizingAsCard
+            email={email}
+            onSignOut={handleSignOut}
+            settings={{ grantKind, isProjectScopingModeEnabled }}
+          />
           <OrganizationSelect
             organization={memberOrg}
             onOrganizationChange={handleOrganizationChange}
@@ -779,7 +790,7 @@ export const OAuthAppsAuthorizeScreen = ({
             disabled={cannotSubmit}
             aria-label={primaryActionLabel}
             onClick={
-              hasRoleFailure && !request.allow_partial_grants && hasFlaggedRefs
+              hasRoleFailure && !allowPartialGrants && hasFlaggedRefs
                 ? handleDeselectFlagged
                 : handleApprove
             }
