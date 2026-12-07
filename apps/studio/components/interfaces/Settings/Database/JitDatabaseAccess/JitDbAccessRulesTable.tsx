@@ -182,7 +182,21 @@ export function JitDbAccessRulesTable({
                 }
 
                 return (
-                  <TableRow key={user.id}>
+                  <TableRow
+                    key={user.id}
+                    className={rowIsInteractive ? 'cursor-pointer' : undefined}
+                    onClick={
+                      rowIsInteractive
+                        ? (event) => {
+                            if (
+                              (event.target as HTMLElement).closest('button, a, [role="menuitem"]')
+                            )
+                              return
+                            handleOpenRule()
+                          }
+                        : undefined
+                    }
+                  >
                     <TableCell className="text-sm">
                       {rowIsInteractive ? (
                         <button
@@ -241,7 +255,7 @@ export function JitDbAccessRulesTable({
                                 className="gap-x-2"
                                 onClick={(event) => {
                                   event.stopPropagation()
-                                  handleOpenRule()
+                                  onEditRule(user)
                                 }}
                                 disabled={!canUpdate || disableActions}
                               >

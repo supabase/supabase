@@ -93,9 +93,10 @@ test('opens your read-only access sheet without exposing other members or manage
   expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
 
   expect(screen.queryByRole('button', { name: 'View your access' })).not.toBeInTheDocument()
-  fireEvent.click(within(table).getByText('test@example.com'))
+  fireEvent.click(within(table).getByText('1 role'))
   expect(await screen.findByText('supabase_read_only_user')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument()
+  expect(screen.queryByRole('combobox', { name: 'Connect as' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Save rule' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Create rule' })).not.toBeInTheDocument()
   expect(privilegedRequest).not.toHaveBeenCalled()
@@ -206,29 +207,34 @@ test('keeps connection copying in your editable member sheet', async () => {
   expect(await within(sheet).findByRole('button', { name: 'Copy' })).toBeInTheDocument()
 })
 
-test('shows IP restrictions and separate connection strings for each active personal role', async () => {
+test('shows IP restrictions and selects the active role for a single read-only connection string', async () => {
   mockStatus([
     {
       role: 'supabase_read_only_user',
       allowed_networks: { allowed_cidrs: [{ cidr: '192.0.2.0/24' }] },
     },
     { role: 'reporting_reader' },
+    { role: 'expired_reader', expires_at: 1 },
   ])
   renderTable({ withSheet: true })
 
   const table = await screen.findByRole('table')
-  expect(within(table).getByText('2 roles')).toBeInTheDocument()
-  expect(within(table).getByText('Active · IP')).toBeInTheDocument()
+  expect(within(table).getByText('3 roles')).toBeInTheDocument()
+  expect(within(table).getByText('2 active · 1 IP')).toBeInTheDocument()
   fireEvent.click(within(table).getByRole('button', { name: /Open member access rule for/ }))
   const sheet = await screen.findByRole('dialog')
-  const fields = within(sheet).getAllByRole('textbox', { name: 'Connection string' })
-  expect(fields).toHaveLength(2)
-  expect(fields[0]).toHaveValue(
+  const field = within(sheet).getByRole('textbox', { name: 'Connection string' })
+  expect(within(sheet).getAllByRole('textbox', { name: 'Connection string' })).toHaveLength(1)
+  expect(field).toHaveValue(
     'postgres://supabase_read_only_user:[ACCOUNT_ACCESS_TOKEN]@db.default.supabase.co:5432/postgres'
   )
-  expect(fields[1]).toHaveValue(
+  fireEvent.click(within(sheet).getByRole('combobox', { name: 'Connect as' }))
+  const options = await screen.findByRole('listbox')
+  expect(within(options).queryByRole('option', { name: 'expired_reader' })).not.toBeInTheDocument()
+  fireEvent.click(within(options).getByRole('option', { name: 'reporting_reader' }))
+  expect(field).toHaveValue(
     'postgres://reporting_reader:[ACCOUNT_ACCESS_TOKEN]@db.default.supabase.co:5432/postgres'
   )
-  expect(within(sheet).getAllByRole('button', { name: 'Copy' })).toHaveLength(2)
+  expect(within(sheet).getAllByRole('button', { name: 'Copy' })).toHaveLength(1)
   expect(within(sheet).getByText('192.0.2.0/24')).toBeInTheDocument()
 })
