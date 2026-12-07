@@ -53,6 +53,8 @@ const getValidationErrorTitle = (error: ProjectUpgradeEligibilityValidationError
     case 'table_using_reg_type':
     case 'table_using_aclitem_type':
       return `${error.schema_name}.${error.table_name}`
+    case 'table_using_aclitem_type':
+      return `${error.schema_name}.${error.table_name}`
     case 'project_hibernating':
       return 'Project is hibernating'
     case 'x86_architecture':
@@ -79,6 +81,8 @@ const getValidationErrorDescription = (error: ProjectUpgradeEligibilityValidatio
     case 'active_replication_slot':
       return 'Drop the active replication slot'
     case 'table_using_reg_type':
+    case 'table_using_aclitem_type':
+      return `Change the type of column ${error.column_name}, which uses the unsupported type ${error.type_name}`
     case 'table_using_aclitem_type':
       return `Change the type of column ${error.column_name}, which uses the unsupported type ${error.type_name}`
     case 'project_hibernating':
