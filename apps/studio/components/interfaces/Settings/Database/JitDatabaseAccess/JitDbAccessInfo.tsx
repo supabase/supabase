@@ -177,10 +177,7 @@ export const JitDbAccessConnectionString = ({ role }: { role: string }) => {
   return (
     <div className="w-full flex flex-col gap-y-2">
       <div className="flex flex-col gap-y-2 mb-2">
-        <label
-          htmlFor={methodId}
-          className="text-sm text-foreground-light"
-        >
+        <label htmlFor={methodId} className="text-sm text-foreground-light">
           Connection method
         </label>
         <Select
@@ -215,10 +212,7 @@ export const JitDbAccessConnectionString = ({ role }: { role: string }) => {
       )}
       {hasConnectionString && (
         <>
-          <label
-            htmlFor={inputId}
-            className="text-sm text-foreground-light"
-          >
+          <label htmlFor={inputId} className="text-sm text-foreground-light">
             Connection string
           </label>
           <Input
@@ -231,7 +225,7 @@ export const JitDbAccessConnectionString = ({ role }: { role: string }) => {
             onCopied={() => toast.success('Connection string copied')}
           />
           <p className="text-xs text-foreground-lighter">
-            Replace “[ACCOUNT_ACCESS_TOKEN]” with a token from{' '}
+            Replace <code>[ACCOUNT_ACCESS_TOKEN]</code> with a token from{' '}
             <InlineLink href="/account/tokens">Access Tokens</InlineLink>. Scope it to this project
             with “Database token access: Read only” or use a full-access token.
           </p>
