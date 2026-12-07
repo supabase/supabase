@@ -1,5 +1,3 @@
-'use client'
-
 import { Auth, EdgeFunctions, Storage } from 'icons'
 import { DatabaseIcon } from 'lucide-react'
 import { lazy, Suspense } from 'react'

@@ -11,6 +11,8 @@ import {
   MultiSelectorTrigger,
 } from 'ui-patterns/multi-select'
 
+import type { OAuthDatabaseAccessReadiness } from '@/data/oauth-apps/oauth-apps-database-access-readiness-query'
+
 export const MAX_SELECTED_PROJECTS = 10
 
 export interface ProjectMultiSelectProps {
@@ -22,6 +24,7 @@ export interface ProjectMultiSelectProps {
   error?: string
   flaggedRefs?: string[]
   unavailableRefs?: string[]
+  readinessIssues?: Partial<Record<string, OAuthDatabaseAccessReadiness>>
   allProjectsSelected?: boolean
   onAllProjectsChange?: (selected: boolean) => void
   onSearchChange: (query: string) => void
@@ -37,6 +40,7 @@ export const ProjectMultiSelect = ({
   error,
   flaggedRefs = [],
   unavailableRefs = [],
+  readinessIssues = {},
   allProjectsSelected = false,
   onAllProjectsChange,
   onSearchChange,
@@ -61,6 +65,24 @@ export const ProjectMultiSelect = ({
     if (nextRefs.length > maxSelected) return
     onChange(nextRefs)
   }
+
+  const renderProjectName = (ref: string, name: string) => (
+    <>
+      {Boolean(readinessIssues[ref]?.issues.length || readinessIssues[ref]?.enables_ssl) && (
+        <>
+          <span
+            className={cn(
+              'mr-1.5 inline-block size-1.5 rounded-full group-data-[state=open]:hidden',
+              Boolean(readinessIssues[ref]?.issues.length) ? 'bg-warning' : 'bg-foreground-muted/75'
+            )}
+            aria-hidden
+          />
+          <span className="sr-only">Database setup notice: </span>
+        </>
+      )}
+      {name}
+    </>
+  )
 
   return (
     <div className="flex w-full flex-col gap-2">
@@ -108,16 +130,21 @@ export const ProjectMultiSelect = ({
             values={selectedProjectRefs}
             onValuesChange={handleValuesChange}
             onSearchChange={onSearchChange}
+            shouldFilter={false}
           >
             <MultiSelectorTrigger
               id="projects"
               aria-labelledby={labelId}
+              className="group"
               aria-describedby="projects-description"
               label="Select projects..."
               badgeLimit={2}
               deletableBadge
               renderValue={(value) =>
-                selectedProjects.find((project) => project.ref === value)?.name ?? value
+                renderProjectName(
+                  value,
+                  selectedProjects.find((project) => project.ref === value)?.name ?? value
+                )
               }
             />
             <MultiSelectorContent>
@@ -131,10 +158,33 @@ export const ProjectMultiSelect = ({
                       value={project.ref}
                       disabled={atCap && !isSelected}
                     >
-                      {project.name}
-                      {unavailableRefs.includes(project.ref) && (
-                        <span className="text-foreground-lighter"> - Unavailable</span>
-                      )}
+                      <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                        <span>
+                          {project.name}
+                          {unavailableRefs.includes(project.ref) && (
+                            <span className="text-foreground-lighter"> - Permission issues</span>
+                          )}
+                        </span>
+                        {Boolean(readinessIssues[project.ref]?.issues.length) && (
+                          <>
+                            <span
+                              className="size-1.5 shrink-0 rounded-full bg-warning"
+                              aria-hidden
+                            />
+                            <span className="sr-only">Blocks authorization</span>
+                          </>
+                        )}
+                        {!readinessIssues[project.ref]?.issues.length &&
+                          readinessIssues[project.ref]?.enables_ssl && (
+                            <>
+                              <span
+                                className="size-1.5 shrink-0 rounded-full bg-foreground-muted/75"
+                                aria-hidden
+                              />
+                              <span className="sr-only">SSL enforcement will be enabled</span>
+                            </>
+                          )}
+                      </span>
                     </MultiSelectorItem>
                   )
                 })}

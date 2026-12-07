@@ -42,8 +42,12 @@ describe('Sentry beforeSend filtering functions', () => {
               value: 'Regular error',
               stacktrace: {
                 frames: [
-                  { filename: 'app:///_next/static/chunks/main.js' } as StackFrame,
-                  { filename: 'app:///_next/static/chunks/pages/index.js' } as StackFrame,
+                  {
+                    filename: 'https://supabase.com/dashboard/assets/main-abc123.js',
+                  } as StackFrame,
+                  {
+                    filename: 'https://supabase.com/dashboard/assets/index-def456.js',
+                  } as StackFrame,
                 ],
               },
             },
@@ -330,7 +334,11 @@ describe('Sentry beforeSend filtering functions', () => {
               type: 'TypeError',
               value: 'Cannot read property "foo" of undefined',
               stacktrace: {
-                frames: [{ filename: 'app:///_next/static/chunks/pages/index.js' } as StackFrame],
+                frames: [
+                  {
+                    filename: 'https://supabase.com/dashboard/assets/index-def456.js',
+                  } as StackFrame,
+                ],
               },
             },
           ],
@@ -451,44 +459,24 @@ describe('buildSentryClientOptions', () => {
   }
 
   it('preserves the default integrations passed in by Sentry.init', () => {
-    for (const includeThirdPartyErrorFilter of [true, false]) {
-      const names = getIntegrationNames(buildSentryClientOptions({ includeThirdPartyErrorFilter }))
-      // browserSessionIntegration is what sends the session envelope on every
-      // page load; globalHandlers is window.onerror / unhandledrejection.
-      expect(names).toContain('BrowserSession')
-      expect(names).toContain('GlobalHandlers')
-    }
+    const names = getIntegrationNames(buildSentryClientOptions())
+    // browserSessionIntegration is what sends the session envelope on every
+    // page load; globalHandlers is window.onerror / unhandledrejection.
+    expect(names).toContain('BrowserSession')
+    expect(names).toContain('GlobalHandlers')
   })
 
   it('sets the release only when one is provided', () => {
-    const withRelease = buildSentryClientOptions({
-      includeThirdPartyErrorFilter: false,
-      release: 'abc123',
-    })
+    const withRelease = buildSentryClientOptions({ release: 'abc123' })
     expect(withRelease.release).toBe('abc123')
 
     // The key is absent when no release is passed.
-    const withoutRelease = buildSentryClientOptions({ includeThirdPartyErrorFilter: true })
+    const withoutRelease = buildSentryClientOptions()
     expect('release' in withoutRelease).toBe(false)
-  })
-
-  it('includes the third-party error filter only when the build annotates frames', () => {
-    // Builds whose bundler annotates frames with the applicationKey.
-    expect(
-      getIntegrationNames(buildSentryClientOptions({ includeThirdPartyErrorFilter: true }))
-    ).toContain('ThirdPartyErrorsFilter')
-
-    // TanStack/Vite build: no bundler metadata — including the integration
-    // would tag every event third_party_code=true and beforeSend would drop
-    // them all.
-    expect(
-      getIntegrationNames(buildSentryClientOptions({ includeThirdPartyErrorFilter: false }))
-    ).not.toContain('ThirdPartyErrorsFilter')
   })
 
   it('appends build-specific extra integrations', () => {
     const options = buildSentryClientOptions({
-      includeThirdPartyErrorFilter: false,
       extraIntegrations: [{ name: 'FakeRouterTracing' }],
     })
 
@@ -496,24 +484,10 @@ describe('buildSentryClientOptions', () => {
   })
 
   it('no longer ignores insert/remove node errors, so beforeSend can sample them', () => {
-    const { ignoreErrors = [] } = buildSentryClientOptions({ includeThirdPartyErrorFilter: true })
+    const { ignoreErrors = [] } = buildSentryClientOptions()
     expect(ignoreErrors).not.toContain("NotFoundError: Failed to execute 'removeChild' on 'Node'")
     expect(ignoreErrors).not.toContain('NotFoundError: The object can not be found here.')
     expect(ignoreErrors).toContain("Cannot read properties of null (reading 'parentNode')")
-  })
-
-  it('builds the same shared options for both builds (parity)', () => {
-    const nextOptions = buildSentryClientOptions({ includeThirdPartyErrorFilter: true })
-    const tanstackOptions = buildSentryClientOptions({ includeThirdPartyErrorFilter: false })
-
-    // Everything except the integrations array must be identical between the
-    // two runtimes.
-    const { integrations: _next, ...nextRest } = nextOptions
-    const { integrations: _tanstack, ...tanstackRest } = tanstackOptions
-    expect(Object.keys(nextRest)).toEqual(Object.keys(tanstackRest))
-    expect(nextRest.tracesSampleRate).toBe(tanstackRest.tracesSampleRate)
-    expect(nextRest.allowUrls).toEqual(tanstackRest.allowUrls)
-    expect(nextRest.ignoreErrors).toEqual(tanstackRest.ignoreErrors)
   })
 })
 
@@ -532,7 +506,7 @@ describe('which errors Studio sends to Sentry', () => {
       consentState.hasConsented = previousConsent
     }
     const { buildSentryClientOptions } = await import('./sentry-client-options')
-    const options = buildSentryClientOptions({ includeThirdPartyErrorFilter: true })
+    const options = buildSentryClientOptions()
     if (!options.beforeSend) throw new Error('Missing Sentry beforeSend')
     beforeSend = options.beforeSend
   })
