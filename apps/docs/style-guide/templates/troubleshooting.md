@@ -12,7 +12,8 @@ theirs. Agents read most of these pages and match words in the title, opening, a
 - **One symptom, several causes**: one page. Sort the causes in Diagnose, with one fix each.
 - **One cause, several error messages**: one page, named for the most common message. List all of them in `errors`.
 - **Two symptoms with different causes**: two pages. Link them if readers confuse them.
-- **A list of "common issues"**: group by cause. Symptoms that one Fix section resolves share a page. Split one out when its fix differs, unless the exception under Headings applies, or when a KB article already covers it.
+- **A list of "common issues"**: group by cause. Symptoms that one Fix section resolves share a page. Split one out when its fix differs, unless the exception under Headings applies. Also split one out when a KB article already covers it.
+- **Several symptoms from one task, each with its own fix**: one page, as the exception under Headings describes.
 
 ## Frontmatter
 
@@ -42,6 +43,20 @@ theirs. Agents read most of these pages and match words in the title, opening, a
 Use the words on the reader's screen, with the error message exact. Don't open with `This page explains why…` or name an H3 `Step 1`.
 
 **Several symptoms on one page:** when one Fix resolves them all, use the headings above. As an exception to the split rule, symptoms that come from one task, such as connecting with a token, and need their own fixes can share a page. Put them under `## Errors` with one H3 for each, named for the exact message. Give each H3 the same H4s, `Causes` or `Cause and fix`, `Fix` where it differs, and `Verify`, so no H4 stands alone. Give each repeated H4 its own ID, such as `#### Verify [#verify-max-client-connections]`, because headings with the same text produce duplicate IDs.
+
+For the exception, the heading order is:
+
+```text
+<opening, no heading>
+## Errors
+### <exact error message>
+#### Causes or Cause and fix
+#### Fix                 <- where it differs
+#### Verify
+## Related resources
+```
+
+This replaces the `## Diagnose`, `## Fix`, and `## Verify` H2s. Required items 3 to 5 apply to each error under its H3.
 
 ## Example
 
