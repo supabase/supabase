@@ -1,9 +1,10 @@
 import { useParams } from 'common'
+import dayjs from 'dayjs'
 import { EllipsisVerticalIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { parseAsBoolean, useQueryState } from 'nuqs'
 import {
   Badge,
   Button,
-  Card,
   CardContent,
   CardDescription,
   CardFooter,
@@ -24,11 +25,17 @@ import {
 } from 'ui'
 
 import type { JitUserRule } from './JitDbAccess.types'
-import { getJitStatusDisplay } from './JitDbAccess.utils'
-import { JitDbAccessInfo } from './JitDbAccessInfo'
+import {
+  computeStatusFromGrants,
+  createEmptyGrant,
+  getJitStatusDisplay,
+  serializeAllowedNetworks,
+} from './JitDbAccess.utils'
+import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useJitDbAccessStatusQuery } from '@/data/jit-db-access/jit-db-access-status-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { useProfile } from '@/lib/profile'
 
 interface JitDbAccessRulesTableProps {
   users: JitUserRule[]
@@ -52,48 +59,80 @@ export function JitDbAccessRulesTable({
   onDeleteRule,
 }: JitDbAccessRulesTableProps) {
   const { ref: projectRef } = useParams()
+  const { profile } = useProfile()
+  const [, setIsViewingOwnAccess] = useQueryState('jit_view', parseAsBoolean.withDefault(false))
 
   const addDisabled = disableActions || !canUpdate || allProjectMembersHaveRules
   const addRuleTooltip = !canUpdate
     ? 'Additional permissions required'
     : allProjectMembersHaveRules
-      ? 'All project members already have temporary access rules'
+      ? 'All project members already have access rules'
       : undefined
 
   const { can: canManageJitDbAccess } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.DATABASE_JIT_WRITE
   )
 
-  const { data: jitDbAccess, isPending: isLoadingUserJitDbAccess } = useJitDbAccessStatusQuery({
-    projectRef,
-  })
+  const {
+    data: jitDbAccess,
+    isPending: isLoadingUserJitDbAccess,
+    error: accessError,
+  } = useJitDbAccessStatusQuery({ projectRef })
+
+  const ownGrants = (jitDbAccess?.user_roles ?? []).map((role) => ({
+    ...createEmptyGrant(role.role),
+    enabled: true,
+    branchesOnly: role.branches_only ?? false,
+    ipRanges: serializeAllowedNetworks(role).map((cidr) => ({ value: cidr })),
+    hasExpiry: role.expires_at !== undefined,
+    expiry: role.expires_at !== undefined ? dayjs.unix(role.expires_at).toISOString() : '',
+  }))
+
+  const currentUser: JitUserRule = {
+    id: profile?.gotrue_id ?? '',
+    memberId: profile?.gotrue_id ?? '',
+    email: profile?.primary_email ?? '',
+    name: profile?.username ?? undefined,
+    grants: ownGrants,
+    status: computeStatusFromGrants(ownGrants),
+  }
+
+  const getVisibleUsers = () => {
+    if (canManageJitDbAccess) {
+      // Pin the current user's rule to the top, keeping the order of everyone else
+      return [
+        ...users.filter((user) => user.memberId === profile?.gotrue_id),
+        ...users.filter((user) => user.memberId !== profile?.gotrue_id),
+      ]
+    }
+    if (accessError || !profile || ownGrants.length === 0) return []
+    return [currentUser]
+  }
+
+  const visibleUsers = getVisibleUsers()
 
   if (isLoading || isLoadingUserJitDbAccess) {
     return (
-      <Card>
-        <CardContent className="space-y-4 p-4">
-          <div className="flex items-center justify-between">
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-4 w-64" />
-            </div>
-            <Skeleton className="h-9 w-24" />
+      <CardContent className="space-y-4 p-4">
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-4 w-64" />
           </div>
-          <Skeleton className="h-32 w-full" />
-        </CardContent>
-      </Card>
+          <Skeleton className="h-9 w-24" />
+        </div>
+        <Skeleton className="h-32 w-full" />
+      </CardContent>
     )
   }
 
   return (
-    <Card>
+    <>
       <CardContent className="p-0">
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="bg flex flex-row items-center justify-between">
           <div className="flex flex-col gap-y-0.5 mb-0">
-            <CardTitle>Temporary access rules</CardTitle>
-            <CardDescription>
-              Manage member access, allowed roles, and expiry settings.
-            </CardDescription>
+            <CardTitle>Members</CardTitle>
+            <CardDescription>Database token access for project members.</CardDescription>
           </div>
           {canManageJitDbAccess && (
             <ButtonTooltip
@@ -102,141 +141,141 @@ export function JitDbAccessRulesTable({
               disabled={addDisabled}
               tooltip={{ content: { side: 'bottom', text: addRuleTooltip } }}
             >
-              Add rule
+              Add member
             </ButtonTooltip>
           )}
         </CardHeader>
 
-        <JitDbAccessInfo />
-
-        {canManageJitDbAccess && (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Member</TableHead>
-                <TableHead>Roles</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="w-1">
-                  <span className="sr-only">Actions</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {users.length === 0 ? (
-                <TableRow className="[&>td]:hover:bg-inherit">
-                  <TableCell colSpan={4}>
-                    <p className="text-sm text-foreground">No rules yet</p>
-                    <p className="text-sm text-foreground-lighter">
-                      Add your first temporary access rule above
-                    </p>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                users.map((user) => {
-                  const statusDisplay = getJitStatusDisplay(user.status)
-                  const enabledGrants = user.grants.filter((grant) => grant.enabled)
-                  const rowIsInteractive = canUpdate && !disableActions
-
-                  return (
-                    <TableRow
-                      key={user.id}
-                      className={
-                        rowIsInteractive ? 'relative focus-inset cursor-pointer' : undefined
-                      }
-                      onClick={
-                        rowIsInteractive
-                          ? (event) => {
-                              if ((event.target as HTMLElement).closest('button')) return
-                              onEditRule(user)
-                            }
-                          : undefined
-                      }
-                      onKeyDown={
-                        rowIsInteractive
-                          ? (event) => {
-                              if ((event.target as HTMLElement).closest('button')) return
-                              if (event.key === 'Enter' || event.key === ' ') {
-                                event.preventDefault()
-                                onEditRule(user)
-                              }
-                            }
-                          : undefined
-                      }
-                      tabIndex={rowIsInteractive ? 0 : undefined}
-                    >
-                      <TableCell className="text-sm">
-                        {user.name && <p>{user.name}</p>}
-                        <p className="text-foreground-lighter">{user.email}</p>
-                      </TableCell>
-                      <TableCell className="text-sm text-foreground-light">
-                        {enabledGrants.length} role
-                        {enabledGrants.length === 1 ? '' : <span>s</span>}
-                      </TableCell>
-                      <TableCell className="text-sm text-foreground-light">
-                        {statusDisplay.badges.length > 0 ? (
-                          <span className="flex flex-wrap gap-1.5">
-                            {statusDisplay.badges.map((badge) => (
-                              <Badge key={badge.label} variant={badge.variant}>
-                                {badge.label}
-                              </Badge>
-                            ))}
-                          </span>
-                        ) : null}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              icon={<EllipsisVerticalIcon />}
-                              aria-label="More actions"
-                              size="tiny"
-                              className="w-7 hit-area-2"
-                              disabled={!canUpdate || disableActions}
-                            />
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" side="bottom" className="w-40">
-                            <DropdownMenuItem
-                              className="gap-x-2"
-                              onClick={(event) => {
-                                event.stopPropagation()
-                                onEditRule(user)
-                              }}
-                              disabled={!canUpdate || disableActions}
-                            >
-                              <PencilIcon size={14} className="text-foreground-lighter" />
-                              Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              className="gap-x-2"
-                              onClick={(event) => {
-                                event.stopPropagation()
-                                onDeleteRule(user)
-                              }}
-                              disabled={!canUpdate || disableActions}
-                            >
-                              <Trash2Icon size={14} className="text-foreground-lighter" />
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })
-              )}
-            </TableBody>
-          </Table>
+        {accessError && (
+          <AlertError
+            subject="Failed to retrieve member access status"
+            projectRef={projectRef}
+            error={accessError}
+            className="rounded-none border-0"
+          />
         )}
+        <Table>
+          <TableHeader className="[&>tr]:bg-background">
+            <TableRow>
+              <TableHead>Member</TableHead>
+              <TableHead>Roles</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="w-1">
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {visibleUsers.length === 0 && !accessError ? (
+              <TableRow className="[&>td]:hover:bg-inherit">
+                <TableCell colSpan={4}>
+                  {canManageJitDbAccess ? (
+                    <>
+                      <p className="text-sm text-foreground">No rules yet</p>
+                      <p className="text-sm text-foreground-lighter">
+                        Add a member access rule to grant a database role
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-sm text-foreground-lighter">
+                      You don’t have database token access. Contact your project’s owner or
+                      administrator to request access.
+                    </p>
+                  )}
+                </TableCell>
+              </TableRow>
+            ) : (
+              visibleUsers.map((user) => {
+                const isCurrentUser = user.memberId === profile?.gotrue_id
+                const statusDisplay = getJitStatusDisplay(user.status)
+                const enabledGrants = user.grants.filter((grant) => grant.enabled)
+
+                return (
+                  <TableRow key={user.id}>
+                    <TableCell className="text-sm">
+                      <span className="flex items-center gap-x-2">
+                        <span>{user.name || user.email}</span>
+                        {isCurrentUser && <Badge>You</Badge>}
+                      </span>
+                      {user.name && <p className="text-foreground-lighter">{user.email}</p>}
+                    </TableCell>
+                    <TableCell className="text-sm text-foreground-light">
+                      {`${enabledGrants.length} ${enabledGrants.length === 1 ? 'role' : 'roles'}`}
+                    </TableCell>
+                    <TableCell className="text-sm text-foreground-light">
+                      {statusDisplay.badges.length > 0 ? (
+                        <span className="flex flex-wrap gap-1.5">
+                          {statusDisplay.badges.map((badge) => (
+                            <Badge key={badge.label} variant={badge.variant}>
+                              {badge.label}
+                            </Badge>
+                          ))}
+                        </span>
+                      ) : (
+                        <Badge>No access</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-x-2">
+                        {isCurrentUser && (
+                          <Button onClick={() => setIsViewingOwnAccess(true)}>View access</Button>
+                        )}
+                        {canManageJitDbAccess && users.some((rule) => rule.id === user.id) && (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                icon={<EllipsisVerticalIcon />}
+                                aria-label="More actions"
+                                size="tiny"
+                                className="px-1 hit-area-2"
+                                disabled={!canUpdate || disableActions}
+                              />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" side="bottom" className="w-32">
+                              <DropdownMenuItem
+                                className="gap-x-2"
+                                onClick={(event) => {
+                                  event.stopPropagation()
+                                  onEditRule(user)
+                                }}
+                                disabled={!canUpdate || disableActions}
+                              >
+                                <PencilIcon size={14} className="text-foreground-lighter" />
+                                Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                className="gap-x-2"
+                                onClick={(event) => {
+                                  event.stopPropagation()
+                                  onDeleteRule(user)
+                                }}
+                                disabled={!canUpdate || disableActions}
+                              >
+                                <Trash2Icon size={14} className="text-foreground-lighter" />
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )
+              })
+            )}
+          </TableBody>
+        </Table>
       </CardContent>
 
-      {!canManageJitDbAccess && jitDbAccess?.user_id !== undefined && (
-        <CardFooter>
+      {!canManageJitDbAccess && visibleUsers.length > 0 && (
+        <CardFooter className="border-b last:border-b-0">
           <p className="text-foreground-lighter text-sm">
-            You need additional permissions to manage temporary database access
+            Only your access is shown. You need additional permissions to view and manage other
+            members.
           </p>
         </CardFooter>
       )}
-    </Card>
+    </>
   )
 }

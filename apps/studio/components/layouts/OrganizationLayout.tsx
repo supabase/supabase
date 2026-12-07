@@ -94,7 +94,7 @@ const OrganizationLayoutContent = ({
     false
   )
 
-  // Keep title intent close to each page (getLayout) to avoid route-to-title drift in this layout.
+  // Keep title intent close to each route to avoid route-to-title drift in this layout.
   const isSettingsSurface = ORG_SETTINGS_ROUTES.some((x) => routePattern.endsWith(`/${x}`))
   const pageTitle = buildStudioPageTitle({
     section: title,
