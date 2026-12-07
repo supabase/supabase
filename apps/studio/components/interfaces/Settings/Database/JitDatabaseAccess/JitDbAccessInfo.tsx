@@ -1,6 +1,7 @@
 import dayjs from 'dayjs'
 import { useId } from 'react'
 import { toast } from 'sonner'
+import { cn } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
@@ -21,32 +22,38 @@ export const JitDbAccessInfo = ({ roles }: { roles: JitDbAccessStatusData['user_
         ]
 
         return (
-          <div key={role.role} className="flex flex-col items-start gap-y-1">
-            <code className="max-w-full break-all">{role.role}</code>
-            <span className="text-xs text-foreground-lighter">
-              {role.expires_at !== undefined ? (
-                <>
-                  {isExpired ? 'Expired on ' : 'Expires on '}
-                  <TimestampInfo className="text-xs" utcTimestamp={role.expires_at * 1000} />
-                </>
-              ) : (
-                'Never expires'
+          <div key={role.role} className="flex flex-col gap-y-8">
+            <div className="flex flex-col items-start gap-y-1">
+              <code className="max-w-full break-all">{role.role}</code>
+              <span className="text-xs text-foreground-lighter">
+                {role.expires_at !== undefined ? (
+                  <>
+                    {isExpired ? 'Expired on ' : 'Expires on '}
+                    <TimestampInfo className="text-xs" utcTimestamp={role.expires_at * 1000} />
+                  </>
+                ) : (
+                  'Never expires'
+                )}
+              </span>
+              {role.branches_only && (
+                <p className="text-xs text-foreground-lighter">Preview branches only</p>
               )}
-            </span>
-            {role.branches_only && (
-              <p className="text-xs text-foreground-lighter">Preview branches only</p>
-            )}
-            {allowedCidrs.length > 0 && (
-              <div className="text-xs text-foreground-lighter">
-                <p>Allowed IP ranges</p>
-                {allowedCidrs.map(({ cidr }) => (
-                  <p key={cidr} className="font-mono break-all">
-                    {cidr}
-                  </p>
-                ))}
+              {allowedCidrs.length > 0 && (
+                <div className="text-xs text-foreground-lighter">
+                  <p>Allowed IP ranges</p>
+                  {allowedCidrs.map(({ cidr }) => (
+                    <p key={cidr} className="font-mono break-all">
+                      {cidr}
+                    </p>
+                  ))}
+                </div>
+              )}
+            </div>
+            {!isExpired && (
+              <div className="w-full">
+                <JitDbAccessConnectionString role={role.role} variant="read-only" />
               </div>
             )}
-            {!isExpired && <JitDbAccessConnectionString role={role.role} />}
           </div>
         )
       })}
@@ -54,7 +61,13 @@ export const JitDbAccessInfo = ({ roles }: { roles: JitDbAccessStatusData['user_
   )
 }
 
-export const JitDbAccessConnectionString = ({ role }: { role: string }) => {
+export const JitDbAccessConnectionString = ({
+  role,
+  variant = 'editable',
+}: {
+  role: string
+  variant?: 'editable' | 'read-only'
+}) => {
   const inputId = useId()
   const { data: project } = useSelectedProjectQuery()
   const connectionString = project?.db_host
@@ -62,8 +75,19 @@ export const JitDbAccessConnectionString = ({ role }: { role: string }) => {
     : ''
 
   return (
-    <div className="w-full mt-3 border-t border-dashed pt-4 flex flex-col gap-y-2">
-      <label htmlFor={inputId} className="text-sm text-foreground">
+    <div
+      className={cn(
+        'w-full flex flex-col gap-y-2',
+        variant === 'editable' && 'mt-3 border-t border-dashed pt-4'
+      )}
+    >
+      <label
+        htmlFor={inputId}
+        className={cn(
+          'text-sm',
+          variant === 'read-only' ? 'text-foreground-light' : 'text-foreground'
+        )}
+      >
         Connection string
       </label>
       <Input
