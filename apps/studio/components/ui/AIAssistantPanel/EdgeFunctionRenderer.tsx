@@ -83,6 +83,7 @@ export const EdgeFunctionRenderer = ({
     <Confirm
       className="my-4"
       state={confirmState}
+      toolType="edge_function"
       message="Assistant wants to deploy this Edge Function"
       cancelLabel="Skip"
       confirmLabel="Deploy"

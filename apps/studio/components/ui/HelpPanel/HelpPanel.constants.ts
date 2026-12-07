@@ -6,6 +6,8 @@ export type HelpOptionId =
   | 'status'
   | 'support'
 
+export type HelpOptionsSource = 'help_panel' | 'feedback_dropdown'
+
 export const HELP_OPTION_IDS = [
   'assistant',
   'docs',

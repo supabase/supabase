@@ -1,8 +1,12 @@
+import type { AssistantToolConfirmationClickedEvent } from 'common/telemetry-constants'
 import { CheckIcon, XIcon } from 'lucide-react'
 import { type PropsWithChildren, type ReactNode } from 'react'
 import { Button, cn } from 'ui'
 
 import { getConfirmFooterBar, type ConfirmFooterApprovalState } from './Confirm.utils'
+import { useTrack } from '@/lib/telemetry/track'
+
+type AssistantToolType = AssistantToolConfirmationClickedEvent['properties']['toolType']
 
 interface ConfirmFooterProps {
   message: string
@@ -104,6 +108,8 @@ interface ConfirmProps {
   className?: string
   /** Omit the confirm button so only Skip remains. */
   denyOnly?: boolean
+  /** The tool the Assistant asked to run. When set, approve and skip clicks are tracked. */
+  toolType?: AssistantToolType
   onCancel?: () => void | Promise<void>
   onConfirm?: () => void | Promise<void>
 }
@@ -130,9 +136,11 @@ export const Confirm = ({
   fill = false,
   className,
   denyOnly = false,
+  toolType,
   onCancel,
   onConfirm,
 }: PropsWithChildren<ConfirmProps>) => {
+  const track = useTrack()
   const bar = getConfirmFooterBar(state)
   const showLoading = bar.isLoading || extraLoading || isLoading
   const isApprovalRequested = state === 'approval-requested'
@@ -170,8 +178,24 @@ export const Confirm = ({
           showActions={showActions}
           action={footerAction}
           denyOnly={denyOnly}
-          onCancel={onCancel}
-          onConfirm={onConfirm}
+          onCancel={
+            onCancel &&
+            (() => {
+              if (toolType) {
+                track('assistant_tool_confirmation_clicked', { toolType, decision: 'deny' })
+              }
+              return onCancel()
+            })
+          }
+          onConfirm={
+            onConfirm &&
+            (() => {
+              if (toolType) {
+                track('assistant_tool_confirmation_clicked', { toolType, decision: 'approve' })
+              }
+              return onConfirm()
+            })
+          }
         />
       )}
     </div>

@@ -158,6 +158,7 @@ export const AssistantQueryCell = ({
       fill
       className="w-full max-w-3xl mx-auto"
       state={confirmState}
+      toolType="sql"
       message="Assistant wants to run this query"
       cancelLabel="Skip"
       confirmLabel="Run query"

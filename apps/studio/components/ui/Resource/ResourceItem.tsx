@@ -92,7 +92,7 @@ export const ResourceItem = forwardRef<HTMLDivElement, ResourceItemProps>(
             </DropdownMenuContent>
           </DropdownMenu>
         ) : (
-          onClick && <ChevronRightIcon strokeWidth={1.5} size={16} />
+          onClick && !href && <ChevronRightIcon strokeWidth={1.5} size={16} />
         )}
       </>
     )
@@ -110,6 +110,7 @@ export const ResourceItem = forwardRef<HTMLDivElement, ResourceItemProps>(
           href={href}
           target={target}
           rel={rel}
+          onClick={onClick}
           className={cn('py-4 px-(--card-padding-x) border-b last:border-none', rootClassName)}
         >
           {content}

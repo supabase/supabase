@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import SVG from 'react-inlinesvg'
 import { AiIconAnimation } from 'ui'
 
-import type { HelpOptionId } from './HelpPanel.constants'
+import type { HelpOptionId, HelpOptionsSource } from './HelpPanel.constants'
 import { HELP_OPTION_IDS } from './HelpPanel.constants'
 import type { SupportFormUrlKeys } from '@/components/interfaces/Support/SupportForm.utils'
 import { createSupportFormUrl } from '@/components/interfaces/Support/SupportForm.utils'
@@ -13,6 +13,7 @@ import { ResourceList } from '@/components/ui/Resource/ResourceList'
 import { takeBreadcrumbSnapshot } from '@/lib/breadcrumbs'
 import { BASE_PATH, DOCS_URL } from '@/lib/constants'
 import { navigateToUrl } from '@/lib/navigation'
+import { useTrack } from '@/lib/telemetry/track'
 
 const DISCORD_URL = 'https://discord.supabase.com'
 const STATUS_URL = 'https://status.supabase.com'
@@ -20,6 +21,7 @@ const STATUS_URL = 'https://status.supabase.com'
 type HelpOptionsListProps = {
   excludeIds?: HelpOptionId[]
   isPlatform: boolean
+  source: HelpOptionsSource
   projectRef: string | undefined
   supportLinkQueryParams: Partial<SupportFormUrlKeys> | undefined
   onAssistantClick?: () => void
@@ -37,12 +39,14 @@ type HelpOption = {
 export const HelpOptionsList = ({
   excludeIds = [],
   isPlatform,
+  source,
   projectRef,
   supportLinkQueryParams,
   onAssistantClick,
   onSupportClick,
 }: HelpOptionsListProps) => {
   const navigate = useNavigate()
+  const track = useTrack()
 
   const ids = HELP_OPTION_IDS.filter((id) => !excludeIds.includes(id))
 
@@ -114,6 +118,10 @@ export const HelpOptionsList = ({
     <ResourceList className="rounded-none border-0 bg-transparent shadow-none">
       {filteredIds.map((id) => {
         const option = options[id]
+        const handleClick = () => {
+          track('help_panel_option_clicked', { option: id, source })
+          option.onClick?.()
+        }
 
         if (option.href) {
           return (
@@ -125,6 +133,7 @@ export const HelpOptionsList = ({
               href={option.href}
               target="_blank"
               rel="noreferrer noopener"
+              onClick={handleClick}
             >
               {renderOption(option.title, option.description)}
             </ResourceItem>
@@ -136,7 +145,7 @@ export const HelpOptionsList = ({
             key={id}
             className="!border-b"
             media={option.media}
-            onClick={option.onClick}
+            onClick={option.onClick && handleClick}
           >
             {renderOption(option.title, option.description)}
           </ResourceItem>

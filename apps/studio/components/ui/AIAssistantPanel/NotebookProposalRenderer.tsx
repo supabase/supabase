@@ -223,6 +223,7 @@ function NotebookConfirm({
     <Confirm
       className="my-4"
       state={confirmState}
+      toolType="notebook"
       message={message ?? copy.confirmMessage}
       cancelLabel="Skip"
       confirmLabel={confirmLabel ?? copy.confirmLabel}

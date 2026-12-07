@@ -55,6 +55,7 @@ export const NotebookRunRenderer = ({
       <Confirm
         className="my-4"
         state={confirmState}
+        toolType="notebook_run"
         message="Assistant wants to run a notebook"
         denyOnly
         onCancel={onDeny}
@@ -109,6 +110,7 @@ export const NotebookRunRenderer = ({
           <Confirm
             className="my-4"
             state={confirmState}
+            toolType="notebook_run"
             message="Assistant wants to run a notebook"
             denyOnly
             onCancel={onDeny}
@@ -162,6 +164,7 @@ export const NotebookRunRenderer = ({
       <Confirm
         className="my-4"
         state={confirmState}
+        toolType="notebook_run"
         message={`Assistant wants to run "${notebook.name}"`}
         cancelLabel="Skip"
         confirmLabel="Run notebook"

@@ -87,6 +87,7 @@ export const FeedbackDropdown = ({ className }: { className?: string }) => {
               <HelpSection
                 excludeIds={[]}
                 isPlatform={IS_PLATFORM}
+                source="feedback_dropdown"
                 projectRef={projectRef}
                 supportLinkQueryParams={supportLinkQueryParams}
                 onAssistantClick={() => {

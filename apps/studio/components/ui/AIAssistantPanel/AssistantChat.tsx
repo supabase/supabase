@@ -216,6 +216,29 @@ export const AssistantChat = ({
     [state, setMessages, messagesRef, isChatLoadingRef, stop, chatId]
   )
 
+  // Read through a ref so the message callbacks stay stable and memoized messages don't rerender
+  const trackRef = useLatest(track)
+
+  const handleDeleteMessage = useCallback(
+    (messageId: string) => {
+      trackRef.current('assistant_message_action_clicked', { action: 'delete' })
+      deleteMessageFromHere(messageId)
+    },
+    [trackRef, deleteMessageFromHere]
+  )
+
+  const handleBranchMessage = useCallback(
+    (messageId: string) => {
+      trackRef.current('assistant_message_action_clicked', { action: 'branch' })
+      onBranchChat(messageId)
+    },
+    [trackRef, onBranchChat]
+  )
+
+  const handleCopyMessage = useCallback(() => {
+    trackRef.current('assistant_message_action_clicked', { action: 'copy' })
+  }, [trackRef])
+
   const editMessage = useCallback(
     (messageId: string) => {
       const messages = messagesRef.current
@@ -325,7 +348,7 @@ export const AssistantChat = ({
               isLoading={chatStatus === 'submitted' || chatStatus === 'streaming'}
               readOnly={message.role === 'user'}
               addToolApprovalResponse={addToolApprovalResponse}
-              onDelete={deleteMessageFromHere}
+              onDelete={handleDeleteMessage}
               onEdit={editMessage}
               isAfterEditedMessage={isAfterEditedMessage}
               isBeingEdited={isBeingEdited}
@@ -333,7 +356,8 @@ export const AssistantChat = ({
               isLastMessage={isLastMessage}
               onRate={handleRateMessage}
               rating={messageRatings[message.id] ?? null}
-              onBranch={onBranchChat}
+              onBranch={handleBranchMessage}
+              onCopy={handleCopyMessage}
             />
             {branchedConversation && branchedFrom?.messageId === message.id && (
               <div className="flex items-center gap-2 mt-6">
@@ -356,7 +380,7 @@ export const AssistantChat = ({
       }),
     [
       chatMessages,
-      deleteMessageFromHere,
+      handleDeleteMessage,
       editMessage,
       cancelEdit,
       editingMessageId,
@@ -368,7 +392,8 @@ export const AssistantChat = ({
       branchedConversation,
       branchedFrom,
       onSelectChat,
-      onBranchChat,
+      handleBranchMessage,
+      handleCopyMessage,
     ]
   )
 
@@ -541,6 +566,7 @@ export const AssistantChat = ({
               sendMessageToAssistant(finalMessage)
             }}
             onStop={() => {
+              track('assistant_stop_button_clicked')
               stop()
               // to save partial responses from the AI
               // Read the live SDK state: the rendered snapshot may trail the stream by 50ms.
