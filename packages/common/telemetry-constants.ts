@@ -17,6 +17,61 @@ export type TelemetryGroups = {
   organization: string
 }
 
+/**
+ * Product area attached automatically to Studio telemetry events from the active route.
+ */
+export const TELEMETRY_FEATURE_AREAS = [
+  'Table Editor',
+  'SQL Editor',
+  'Auth',
+  'Storage',
+  'Edge Functions',
+  'Database',
+  'Settings',
+  'Billing',
+  'other',
+] as const
+
+export type TelemetryFeatureArea = (typeof TELEMETRY_FEATURE_AREAS)[number]
+
+/**
+ * Resource kind targeted by a Studio telemetry event.
+ */
+export const TELEMETRY_RESOURCE_TYPES = [
+  'table',
+  'function',
+  'bucket',
+  'key',
+  'policy',
+  'user',
+  'project',
+  'other',
+] as const
+
+export type TelemetryResourceType = (typeof TELEMETRY_RESOURCE_TYPES)[number]
+
+/**
+ * Entry-point or surface origin of a Studio telemetry event.
+ */
+export const TELEMETRY_ENTRY_SOURCES = ['sidebar', 'cmd_k', 'link', 'assistant', 'other'] as const
+
+export type TelemetryEntrySource = (typeof TELEMETRY_ENTRY_SOURCES)[number]
+
+/**
+ * Shared properties injected onto Studio telemetry events by the shared tracking helpers.
+ * `feature_area` is derived from the route; `resource_type` and `entry_source` are inferred from
+ * the action, properties, and route. `entry_source` is distinct from existing event-specific
+ * `source` properties so every event carries the shared enum without collisions.
+ *
+ * Uses snake_case as an explicit exception to the camelCase event-property guideline to match the
+ * cross-event analytics contract (FE-5263).
+ */
+export type TelemetrySharedProperties = {
+  feature_area: TelemetryFeatureArea
+  resource_type: TelemetryResourceType
+  entry_source: TelemetryEntrySource
+}
+
 export const TABLE_EVENT_ACTIONS = {
   TableCreated: 'table_created',
   TableDataAdded: 'table_data_added',
@@ -633,17 +688,17 @@ export interface FreeTierGeneralRegionDocsLinkClickedEvent {
 }
 
 /**
- * User clicked a "Docs" button rendered by the shared DocsButton component.
+ * User clicked a link to the Supabase docs rendered by the shared DocsButton or InlineLink component.
  *
  * @group Events
  * @source studio
- * @page any page that renders a DocsButton; the page is identified by the pathname sent with every event
+ * @page any page that renders a DocsButton, or an InlineLink with a docs href; the page is identified by the pathname sent with every event
  */
-export interface DocsButtonClickedEvent {
-  action: 'docs_button_clicked'
+export interface StudioDocsLinkClickedEvent {
+  action: 'studio_docs_link_clicked'
   properties: {
-    /** Fixed topic label passed to the button, e.g. the feature the docs link covers. Omitted when the button has no topic. */
-    topic?: string
+    /** Docs path the link opens, relative to the docs root, with any #anchor kept, e.g. `/guides/auth#redirect-urls`. The query string is removed, except the `lint` param that identifies an advisor lint doc, e.g. `/guides/observability/advisors?lint=0001_unindexed_foreign_keys`. */
+    docsPath: string
   }
   // Rendered on project, organization, and account pages, so either group can be missing
   groups: Partial<TelemetryGroups>
@@ -1204,18 +1259,6 @@ export interface AssistantEditInSqlEditorClickedEvent {
  */
 export interface CustomReportAddSqlBlockClickedEvent {
   action: 'custom_report_add_sql_block_clicked'
-  groups: TelemetryGroups
-}
-
-/**
- * User dragged and dropped a SQL block from the Assistant Panel into the custom report while on a custom report page.
- *
- * @group Events
- * @source studio
- * @page /dashboard/project/{ref}/reports/{id}
- */
-export interface CustomReportAssistantSqlBlockAddedEvent {
-  action: 'custom_report_assistant_sql_block_added'
   groups: TelemetryGroups
 }
 
@@ -1805,7 +1848,7 @@ export interface DocsProjectConfigVariablesCopyButtonClickedEvent {
 }
 
 /**
- * User clicked the framework quickstart card on the homepage, leading to the specific framework documentation.
+ * User clicked the docs link for the selected framework in the homepage frameworks section, leading to that framework's quickstart.
  *
  * @group Events
  * @source www
@@ -1815,7 +1858,7 @@ export interface HomepageFrameworkQuickstartClickedEvent {
   action: 'homepage_framework_quickstart_clicked'
   properties: {
     /**
-     * The name of the framework quickstart card clicked.
+     * The name of the selected framework.
      */
     frameworkName: string
   }
@@ -1915,7 +1958,7 @@ export interface HomepageDiscordButtonClickedEvent {
 }
 
 /**
- * User clicked a customer story card in the homepage.
+ * User clicked the "Read the story" link on a customer story card in the homepage.
  *
  * @group Events
  * @source www
@@ -1925,10 +1968,6 @@ export interface HomepageCustomerStoryCardClickedEvent {
   action: 'homepage_customer_story_card_clicked'
   properties: {
     customer?: string
-    /**
-     * The size of the card clicked.
-     */
-    cardType: 'expanded' | 'narrow'
   }
 }
 
@@ -1983,7 +2022,7 @@ export interface StartProjectButtonClickedEvent {
 }
 
 /**
- * User clicked the "See Documentation" button usually next to the "Start Project" button in various locations described in properties.
+ * User clicked the "Documentation" button next to the "Start your project" button in a product page hero.
  *
  * @group Events
  * @source www
@@ -1992,7 +2031,7 @@ export interface SeeDocumentationButtonClickedEvent {
   action: 'see_documentation_button_clicked'
   properties: {
     /**
-     * The source of the button click, e.g. homepage hero, product page header - product name.
+     * Where the button sits, e.g. Product Page Hero - Database. Same value as the start_project_button_clicked button beside it.
      */
     buttonLocation: string
   }
@@ -2051,24 +2090,6 @@ export interface HelpButtonClickedEvent {
 export interface SendFeedbackButtonClickedEvent {
   action: 'send_feedback_button_clicked'
   groups: Partial<TelemetryGroups>
-}
-
-/**
- * User clicked on an example project card.
- *
- * @group Events
- * @source studio
- * @page /project/{ref}
- */
-export interface ExampleProjectCardClickedEvent {
-  action: 'example_project_card_clicked'
-  properties: {
-    /**
-     * The title of the example project card clicked.
-     */
-    cardTitle: string
-  }
-  groups: TelemetryGroups
 }
 
 /**
@@ -2321,18 +2342,6 @@ export interface StudioPricingPlanChangeCompletedEvent {
 }
 
 /**
- * User clicks on grafana banner in studio Reports page.
- *
- * @group Events
- * @source studio
- * @page /reports/database
- */
-export interface ReportsDatabaseGrafanaBannerClickedEvent {
-  action: 'reports_database_grafana_banner_clicked'
-  groups: TelemetryGroups
-}
-
-/**
  * User clicked the enable button for Index Advisor, either from the banner or the confirmation dialog.
  *
  * @group Events
@@ -2392,8 +2401,7 @@ export interface DatabaseConnectionsLiveModeClickedEvent {
 
 /**
  * The Explorer feature preview banner was rendered in studio project pages, fired at most once
- * per page load. Acts as the denominator for the banner's dismiss and CTA rates; dedupe per
- * session or per user at query time.
+ * per browser per week. Acts as the weekly denominator for the banner's dismiss and CTA rates.
  *
  * @group Events
  * @source studio
@@ -3718,42 +3726,6 @@ export interface TableRlsEnabledEvent {
 }
 
 /**
- * User clicked the generate policies button in the table editor.
- *
- * @group Events
- * @source studio
- * @page /dashboard/project/{ref}/editor
- */
-export interface RlsGeneratePoliciesClickedEvent {
-  action: 'rls_generate_policies_clicked'
-  groups: TelemetryGroups
-}
-
-/**
- * User removed a generated policy from the table editor.
- *
- * @group Events
- * @source studio
- * @page /dashboard/project/{ref}/editor
- */
-export interface RlsGeneratedPolicyRemovedEvent {
-  action: 'rls_generated_policy_removed'
-  groups: TelemetryGroups
-}
-
-/**
- * User successfully created generated RLS policies for a table.
- *
- * @group Events
- * @source studio
- * @page /dashboard/project/{ref}/editor
- */
-export interface RlsGeneratedPoliciesCreatedEvent {
-  action: 'rls_generated_policies_created'
-  groups: TelemetryGroups
-}
-
-/**
  * User picked a different schema in the Table Editor sidebar schema selector. Re-selecting the
  * current schema doesn't fire.
  *
@@ -4585,6 +4557,48 @@ export interface RequestUpgradeSubmittedEvent {
     currentPlan?: string
   }
   groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * User clicked the Configure button on a row of the project Add-ons page.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/settings/addons
+ */
+export interface AddonConfigureButtonClickedEvent {
+  action: 'addon_configure_button_clicked'
+  properties: {
+    /** Add-on the row belongs to */
+    addon:
+      | 'ipv4'
+      | 'customDomain'
+      | 'computeSize'
+      | 'readReplicas'
+      | 'pitr'
+      | 'advancedDisk'
+      | 'pipelines'
+      | 'logDrains'
+      | 'smsMfa'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User opened an add-on side panel on the project Add-ons page, from a row's Configure button,
+ * the PITR alert, or a URL that already carries the panel.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/settings/addons
+ */
+export interface AddonSidePanelOpenedEvent {
+  action: 'addon_side_panel_opened'
+  properties: {
+    /** Add-on the side panel configures */
+    addon: 'pitr' | 'customDomain' | 'ipv4'
+  }
+  groups: TelemetryGroups
 }
 
 /**
@@ -5662,7 +5676,7 @@ export interface LegacyApiKeysUpdatedEvent {
  */
 export type TelemetryEvent =
   | AccountRecoveryReminderExposedEvent
-  | DocsButtonClickedEvent
+  | StudioDocsLinkClickedEvent
   | AccountRecoveryActionClickedEvent
   | AccountRecoveryTaskCompletedEvent
   | AccountRecoveryReminderClosedEvent
@@ -5783,14 +5797,12 @@ export type TelemetryEvent =
   | HomepageCustomerStoryCardClickedEvent
   | HomepageProjectTemplateCardClickedEvent
   | CustomReportAddSqlBlockClickedEvent
-  | CustomReportAssistantSqlBlockAddedEvent
   | OpenSourceRepoCardClickedEvent
   | StartProjectButtonClickedEvent
   | SeeDocumentationButtonClickedEvent
   | RequestDemoButtonClickedEvent
   | SignInButtonClickedEvent
   | HelpButtonClickedEvent
-  | ExampleProjectCardClickedEvent
   | ImportDataButtonClickedEvent
   | ImportDataDropzoneFileAddedEvent
   | ImportDataAddedEvent
@@ -5810,7 +5822,6 @@ export type TelemetryEvent =
   | StudioPricingPlanChangeDocsLinkClickedEvent
   | StudioPricingPlanChangeConfirmClickedEvent
   | StudioPricingPlanChangeCompletedEvent
-  | ReportsDatabaseGrafanaBannerClickedEvent
   | IndexAdvisorEnableButtonClickedEvent
   | IndexAdvisorBannerDismissButtonClickedEvent
   | IndexAdvisorTabClickedEvent
@@ -5887,9 +5898,6 @@ export type TelemetryEvent =
   | TableCreatedEvent
   | TableDataAddedEvent
   | TableRlsEnabledEvent
-  | RlsGeneratePoliciesClickedEvent
-  | RlsGeneratedPolicyRemovedEvent
-  | RlsGeneratedPoliciesCreatedEvent
   | TableEditorSchemaSelectorUpdatedEvent
   | TableEditorNewItemClickedEvent
   | TableEditorTableSearchSubmittedEvent
@@ -5921,6 +5929,8 @@ export type TelemetryEvent =
   | ProjectSecurityCtaClickedEvent
   | RequestUpgradeModalOpenedEvent
   | RequestUpgradeSubmittedEvent
+  | AddonConfigureButtonClickedEvent
+  | AddonSidePanelOpenedEvent
   | DashboardErrorCreatedEvent
   | InlineErrorTroubleshooterExposedEvent
   | InlineErrorTroubleshooterStepClickedEvent

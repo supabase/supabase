@@ -115,7 +115,7 @@ const grant =
     : { kind: 'specific', projectRefs: tokens.project_refs }
 ```
 
-For a specific-project grant, only call project endpoints for the stored refs. `GET /v1/projects` returns only the granted projects for either kind of grant, so you can also use it to list what your app can reach.
+When the grant covers specific projects, only call project endpoints for the stored refs. `GET /v1/projects` returns only the granted projects for either kind of grant, so you can also use it to list what your app can reach.
 
 ### Preselect a project
 
@@ -131,13 +131,13 @@ url.searchParams.set('project_ref', 'abcdefghijklmnopqrst')
 
 ### Let people add projects
 
-For a specific-project grant, projects created after authorization aren't part of the grant. To add a project, send the person through authorization again. The consent screen starts with their current selection, and the person can add projects or switch to **All current and future projects**.
+When the grant covers specific projects, projects created after authorization aren't part of the grant. To add a project, send the person through authorization again. The consent screen starts with their current selection, and the person can add projects or switch to **All current and future projects**.
 
 The new selection replaces the old one. If the person deselects a project, your app loses access to it. After re-authorization, replace the stored grant with the one from the new token response.
 
 ### Handle a project your app can't reach
 
-For a specific-project grant, a request for a project outside the grant returns `403 Forbidden`. When your app references a project that's missing from `project_refs`, show it as not connected and offer to re-authorize.
+When the grant covers specific projects, a request for a project outside the grant returns `403 Forbidden`. When your app references a project that's missing from `project_refs`, show it as not connected and offer to re-authorize.
 
 ## Handle a canceled authorization
 
