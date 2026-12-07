@@ -276,8 +276,8 @@ export interface paths {
       cookie?: never
     }
     /**
-     * Get an organization's usage, quotas and estimated cost for a billing cycle
-     * @description Returns every meter with usage or a quota in the billing cycle, for the whole organization: cycle-to-date usage, quotas, estimated cost and a daily series of usage and cost. The response has the same shape on every plan. Quotas and costs come from the organization’s current subscription, also for past cycles, so they are estimates for cycles before a plan change. Costs are null on the Free plan. Use `GET /v2/organizations/{slug}/usage/meters/{meter}` for other intervals and filters.
+     * Get an organization's usage, quotas and estimated cost over a date range
+     * @description Returns every meter with usage or a quota over a date range (default: the current billing cycle), for the whole organization: usage, quotas, estimated cost and a daily series of usage and cost. The range does not have to match a billing cycle: quotas apply per cycle, so cumulative usage and cost restart at each cycle start inside it. The response has the same shape on every plan. Quotas and costs come from the organization’s current subscription, also for past cycles, so they are estimates for cycles before a plan change. Costs are null on the Free plan. Use `GET /v2/organizations/{slug}/usage/meters/{meter}` for other intervals and filters.
      *
      *     This endpoint is currently in its **Alpha** stage.
      */
@@ -3261,7 +3261,7 @@ export interface components {
              * @enum {string}
              */
             unit: 'byte' | 'gigabyte' | 'count' | 'hour' | 'gbhr' | 'mbpshr' | 'iopshr'
-            /** @description Cycle-to-date usage the quota is measured against, in `unit`. */
+            /** @description Usage of the cycle at the end of the range the quota is measured against, in `unit`. */
             used: number
           } | null
           /** @enum {string} */
@@ -3340,7 +3340,7 @@ export interface components {
                * @enum {string}
                */
               unit: 'byte' | 'gigabyte' | 'count' | 'hour' | 'gbhr' | 'mbpshr' | 'iopshr'
-              /** @description Cycle-to-date usage the quota is measured against, in `unit`. */
+              /** @description Usage of the cycle at the end of the range the quota is measured against, in `unit`. */
               used: number
             } | null
             /** @description Cycle-to-date usage of the variant, in the meter’s base unit. */
@@ -3361,27 +3361,35 @@ export interface components {
         type: 'usage_summary_meter'
       }[]
       meta: {
-        /** Format: date-time */
-        cycle_end: string
-        /** Format: date-time */
-        cycle_start: string
+        /** @description The billing cycles the range overlaps, oldest first. Cumulative usage and cost restart at each cycle start. Quotas are those of the current plan in every cycle. */
+        cycles: {
+          /** Format: date-time */
+          end: string
+          /** Format: date-time */
+          start: string
+        }[]
         /**
          * Format: date-time
          * @description Latest fully loaded hour. Null when no usage has been loaded yet.
          */
         data_through: string | null
-        /** @description Sum of the meters’ estimated costs in USD, before credits. Excludes the plan fee and credits. Null on the Free plan. */
-        estimated_total: number | null
         /**
          * Format: date-time
-         * @description End of the data that was read: the cycle end, clamped to `data_through`.
+         * @description End of the range served, clamped to `data_through`.
          */
-        period_end: string
+        end: string
+        /** @description Sum of the meters’ estimated costs in USD, before credits. Excludes the plan fee and credits. Null on the Free plan. */
+        estimated_total: number | null
         /**
          * @description The organization’s current plan.
          * @enum {string}
          */
         plan: 'free' | 'pro' | 'payg' | 'team' | 'enterprise' | 'platform'
+        /**
+         * Format: date-time
+         * @description Start of the range served: the UTC day start.
+         */
+        start: string
         /** @description True when usage beyond quotas is billed rather than capped. */
         usage_billing_enabled: boolean
       }
@@ -7449,8 +7457,10 @@ export interface operations {
   'v2-get-organization-usage-summary': {
     parameters: {
       query?: {
-        /** @description Billing cycles back from the current one: 0 is the current cycle, 1 the previous one, up to 12. */
-        cycle_offset?: number
+        /** @description End of the range (exclusive), clamped to the latest loaded hour. */
+        end?: string
+        /** @description Start of the range, floored to the UTC day. Give it with `end`; without both, the current billing cycle is returned. */
+        start?: string
       }
       header?: never
       path: {
@@ -7469,7 +7479,7 @@ export interface operations {
           'application/json': components['schemas']['V2GetUsageSummaryResponse_Output']
         }
       }
-      /** @description validation_failed: Invalid cycle_offset */
+      /** @description validation_failed: Invalid range */
       400: {
         headers: {
           [name: string]: unknown

@@ -118,9 +118,9 @@ export const createUsageSummaryResponse = (
     ],
     meta: {
       plan,
-      cycle_start: DAYS[0],
-      cycle_end: '2027-01-01T00:00:00.000Z',
-      period_end: DAYS[3],
+      start: DAYS[0],
+      end: '2026-12-04T13:00:00.000Z',
+      cycles: [{ start: DAYS[0], end: '2027-01-01T00:00:00.000Z' }],
       data_through: '2026-12-04T13:00:00.000Z',
       estimated_total: isFree ? null : 177.57,
       usage_billing_enabled: usageBillingEnabled,

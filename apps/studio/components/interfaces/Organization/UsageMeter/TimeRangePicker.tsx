@@ -18,12 +18,19 @@ interface TimeRange {
   to: string
 }
 
+interface RangePreset {
+  label: string
+  range: TimeRange
+}
+
 interface TimeRangePickerProps {
   /** The range on screen. `null` while the default range is loading. */
   range: TimeRange | null
   /** Freshness watermark. Ranges end here at the latest. */
   dataThrough: string
   onChange: (range: TimeRange) => void
+  /** Ranges listed before the standard presets, e.g. billing cycles. */
+  extraPresets?: RangePreset[]
 }
 
 /** A UTC date as a local calendar day, as the calendar works in local days. */
@@ -32,13 +39,25 @@ const toCalendarDay = (time: string) => {
   return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
 }
 
-/** Shows only the range: no billing cycles. Presets end at the freshness watermark. */
-export const TimeRangePicker = ({ range, dataThrough, onChange }: TimeRangePickerProps) => {
+const isSameRange = (a: TimeRange, b: TimeRange) => a.from === b.from && a.to === b.to
+
+/** Presets end at the freshness watermark. Extra presets are fixed ranges, such as billing cycles. */
+export const TimeRangePicker = ({
+  range,
+  dataThrough,
+  onChange,
+  extraPresets = [],
+}: TimeRangePickerProps) => {
   const [open, setOpen] = useState(false)
   const [selection, setSelection] = useState<DateRange | undefined>()
 
   const activePreset = range ? getMatchingPreset(range, dataThrough) : undefined
-  const triggerLabel = range ? formatRange(range) : `Last ${DEFAULT_RANGE_DAYS} days`
+  const activeExtra = range && extraPresets.find((preset) => isSameRange(preset.range, range))
+  const triggerLabel = activeExtra
+    ? activeExtra.label
+    : range
+      ? formatRange(range)
+      : `Last ${DEFAULT_RANGE_DAYS} days`
 
   const handleOpenChange = (isOpen: boolean) => {
     setOpen(isOpen)
@@ -72,6 +91,21 @@ export const TimeRangePicker = ({ range, dataThrough, onChange }: TimeRangePicke
           aria-label="Presets"
           className="flex flex-col gap-1 border-b p-2 sm:border-b-0 sm:border-r"
         >
+          {extraPresets.map((preset) => (
+            <li key={preset.label}>
+              <Button
+                variant="text"
+                className={cn('w-full justify-start', activeExtra === preset && 'bg-surface-300')}
+                aria-pressed={activeExtra === preset}
+                onClick={() => {
+                  onChange(preset.range)
+                  setOpen(false)
+                }}
+              >
+                {preset.label}
+              </Button>
+            </li>
+          ))}
           {TIME_RANGE_PRESETS.map((preset) => (
             <li key={preset.value}>
               <Button

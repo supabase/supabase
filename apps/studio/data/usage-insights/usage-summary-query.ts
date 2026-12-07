@@ -9,13 +9,13 @@ import type { StudioError } from '@/lib/errors/studio-errors'
 
 export type UsageSummaryVariables = {
   slug?: string
-  /** Billing cycles back from the current one. Default: the current cycle. */
-  cycleOffset?: number
+  /** Default: the current billing cycle. */
+  range?: { from: string; to: string }
 }
 
 async function getUsageSummary(
   client: QueryClient,
-  { slug, cycleOffset = 0 }: UsageSummaryVariables,
+  { slug, range }: UsageSummaryVariables,
   signal?: AbortSignal
 ) {
   if (!slug) throw new Error('slug is required')
@@ -23,7 +23,7 @@ async function getUsageSummary(
   const [catalog, { data: response, error }] = await Promise.all([
     ensureMeterCatalog(client),
     get('/v2/organizations/{slug}/usage/summary', {
-      params: { path: { slug }, query: { cycle_offset: cycleOffset } },
+      params: { path: { slug }, query: range ? { start: range.from, end: range.to } : {} },
       signal,
       grant: unguarded.migrating,
     }),
@@ -31,15 +31,15 @@ async function getUsageSummary(
   if (error) handleError(error)
   if (!response) throw new Error('Usage summary response is empty')
 
-  return toUsageSummary(response, catalog, { cycleOffset })
+  return toUsageSummary(response, catalog, { isCycleView: !range })
 }
 
 export type UsageSummaryData = Awaited<ReturnType<typeof getUsageSummary>>
 export type UsageSummaryError = StudioError
 
-export const usageSummaryQueryOptions = ({ slug, cycleOffset = 0 }: UsageSummaryVariables) =>
+export const usageSummaryQueryOptions = ({ slug, range }: UsageSummaryVariables) =>
   queryOptions({
-    queryKey: usageInsightsKeys.usageSummary(slug, { cycle_offset: cycleOffset }),
-    queryFn: ({ client, signal }) => getUsageSummary(client, { slug, cycleOffset }, signal),
+    queryKey: usageInsightsKeys.usageSummary(slug, { start: range?.from, end: range?.to }),
+    queryFn: ({ client, signal }) => getUsageSummary(client, { slug, range }, signal),
     enabled: typeof slug !== 'undefined',
   })

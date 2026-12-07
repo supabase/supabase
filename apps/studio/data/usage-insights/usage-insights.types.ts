@@ -447,8 +447,10 @@ export interface UsageCycle {
 
 /** Parameters of `GET /v2/organizations/{slug}/usage/summary`. */
 export interface UsageSummaryRequest {
-  /** Billing cycles back from the current one: 0 (the default) is the current cycle. */
-  cycle_offset?: number
+  /** Range start, ISO timestamp. Sent with `end`. Without a range, the current billing cycle is read. */
+  start?: string
+  /** Range end (exclusive), ISO timestamp. */
+  end?: string
 }
 
 export interface UsageQuota {
@@ -511,8 +513,22 @@ export interface UsageSummaryLine {
    * cumulative value (`gauge_last`). For `project`-scoped quotas, the reported project's days.
    */
   daily: UsageSeriesPoint[]
+  /** The days of the range, for the usage cards. */
+  days: UsageSummaryDay[]
   /** Levels only: average growth per day this cycle, in the base unit. */
   growth_per_day: number | null
+}
+
+/** One UTC day of a line. */
+export interface UsageSummaryDay {
+  /** Day start, ISO timestamp (UTC). */
+  t: string
+  /** The day's usage, in the meter's base unit, read like the line's `value`. */
+  usage: number
+  /** Usage of the billing cycle up to the end of the day, restarting at each cycle start. */
+  cumulative: number
+  /** Estimated cost added that day. `null` when the line isn't priced. */
+  cost: number | null
 }
 
 export interface UsageSummaryCredit {
@@ -540,7 +556,10 @@ export interface UsageSummary {
   data_through: string
   /** How often usage data refreshes, e.g. `hourly`. */
   update_cadence: string
+  /** The billing cycle shown, or for a custom range, the range itself (`is_current` is then `false`). */
   cycle: UsageCycle
+  /** The billing cycles the range overlaps, oldest first. Quotas restart with each one. */
+  cycles: Pick<UsageCycle, 'start' | 'end'>[]
   plan: {
     id: UsagePlanId
     name: string

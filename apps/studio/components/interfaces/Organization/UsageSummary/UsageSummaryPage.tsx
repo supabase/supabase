@@ -25,7 +25,7 @@ import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganizati
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 
 const FREE_SUBTITLE =
-  'Free plan includes a fixed amount of each resource per cycle. There are no usage charges.'
+  'Free plan includes a fixed amount of each resource per billing cycle. There are no usage charges.'
 
 const CONTAINER_CLASSNAME = 'flex flex-col gap-6 py-8'
 
@@ -93,20 +93,20 @@ const UsageSummaryContent = ({
   const isFree = isFreePlan(organization.plan.id)
   const isSpendCapEnabled = isSpendCapOn(organization.plan.id, organization.usage_billing_enabled)
   const paramsApi = useUsageSummaryParams()
-  const cycleOffset = paramsApi.params.cycle ?? 0
+  const { range } = paramsApi
   const { billingAll: canShowBilling, billingInvoices: canShowInvoices } = useIsFeatureEnabled([
     'billing:all',
     'billing:invoices',
   ])
   const summaryQuery = useQuery({
-    ...usageSummaryQueryOptions({ slug, cycleOffset }),
-    // Keep the previous view on screen while another cycle loads
+    ...usageSummaryQueryOptions({ slug, range }),
+    // Keep the previous view on screen while another range loads
     placeholderData: keepPreviousData,
   })
   // The cycles to choose from are counted back from the current one
   const currentCycleQuery = useQuery({
-    ...usageSummaryQueryOptions({ slug, cycleOffset: 0 }),
-    enabled: cycleOffset !== 0,
+    ...usageSummaryQueryOptions({ slug }),
+    enabled: range !== undefined,
   })
   const quotaProjectRefs = [
     ...new Set(
@@ -123,17 +123,17 @@ const UsageSummaryContent = ({
     rawSummary &&
     filterUsageSummaryMeters(
       withQuotaProjects(rawSummary, projectNamesQuery.data ?? {}),
-      isFree ? [] : paramsApi.params.meter
+      paramsApi.params.meter
     )
-  const currentCycle = cycleOffset === 0 ? summary?.cycle : currentCycleQuery.data?.cycle
-  const cycles =
-    summary &&
-    currentCycle &&
-    getUsageCycles(currentCycle).map((cycle, offset) =>
-      offset === cycleOffset ? summary.cycle : cycle
-    )
+  const currentCycle = range ? currentCycleQuery.data?.cycle : summary?.cycle
+  const cycles = currentCycle && getUsageCycles(currentCycle)
+  const shownRange =
+    range ?? (summary ? { from: summary.cycle.start, to: summary.cycle.end } : undefined)
   // The fair-use process applies to Pro plans with the spend cap on (Free plans: not shown for now)
-  const fairUse = !isFree && isSpendCapEnabled ? toFairUseStatus(organization, catalog) : undefined
+  const fairUse =
+    !isFree && isSpendCapEnabled && summary?.cycle.is_current
+      ? toFairUseStatus(organization, catalog)
+      : undefined
 
   return (
     <>
@@ -163,10 +163,9 @@ const UsageSummaryContent = ({
           <UsageSummaryFilters
             catalog={catalog}
             cycles={cycles}
-            selectedOffset={cycleOffset}
+            range={shownRange}
             dataThrough={summary?.data_through}
             paramsApi={paramsApi}
-            isFree={isFree}
           />
         </UsageSummaryHeader>
 
@@ -195,9 +194,7 @@ const UsageSummaryContent = ({
             }
           />
         )}
-        {summary && isFree && (
-          <FreeUsageLayout slug={slug} summary={summary} catalog={catalog} paramsApi={paramsApi} />
-        )}
+        {summary && isFree && <FreeUsageLayout slug={slug} summary={summary} catalog={catalog} />}
         {summary && !isFree && (
           <PaidUsageLayout
             slug={slug}

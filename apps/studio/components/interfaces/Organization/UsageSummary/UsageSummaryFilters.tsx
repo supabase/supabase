@@ -1,5 +1,6 @@
 import { FilterTriggerLabel } from '../UsageMeter/FilterTriggerLabel'
-import { CycleSelect } from './CycleSelect'
+import { TimeRangePicker } from '../UsageMeter/TimeRangePicker'
+import { formatCycle } from './UsageSummary.utils'
 import type { UsageSummaryParamsApi } from './useUsageSummaryParams'
 import { FilterPopover } from '@/components/ui/FilterPopover'
 import { getServiceGroup } from '@/data/usage-insights/meter-catalog.utils'
@@ -7,11 +8,12 @@ import type { MeterCatalog, UsageCycle } from '@/data/usage-insights/usage-insig
 
 interface UsageSummaryFiltersProps {
   catalog: MeterCatalog
+  /** Newest first. `null` until the current cycle is known. */
   cycles: UsageCycle[] | undefined
-  selectedOffset: number
+  /** The range on screen: the chosen one, or the current billing cycle. */
+  range: { from: string; to: string } | undefined
   dataThrough: string | undefined
   paramsApi: UsageSummaryParamsApi
-  isFree: boolean
 }
 
 interface Option {
@@ -19,13 +21,19 @@ interface Option {
   label: string
 }
 
+const CYCLE_PRESET_LIMIT = 3
+
+const getCycleLabel = (cycle: UsageCycle, offset: number) => {
+  if (offset === 0) return 'Current billing cycle'
+  return offset === 1 ? 'Previous billing cycle' : formatCycle(cycle)
+}
+
 export const UsageSummaryFilters = ({
   catalog,
   cycles,
-  selectedOffset,
+  range,
   dataThrough,
   paramsApi,
-  isFree,
 }: UsageSummaryFiltersProps) => {
   const { params } = paramsApi
   const meterOptions: Option[] = Object.values(catalog)
@@ -35,40 +43,50 @@ export const UsageSummaryFilters = ({
     }))
     .sort((a, b) => a.label.localeCompare(b.label))
 
+  const currentCycle = cycles?.[0]
+  const cyclePresets = (cycles ?? []).slice(0, CYCLE_PRESET_LIMIT).map((cycle, offset) => ({
+    label: getCycleLabel(cycle, offset),
+    range: { from: cycle.start, to: cycle.end },
+  }))
+
   return (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filters">
-      {cycles && dataThrough && (
-        <CycleSelect
-          cycles={cycles}
-          selectedOffset={selectedOffset}
+      {range && dataThrough && (
+        <TimeRangePicker
+          range={range}
           dataThrough={dataThrough}
-          showProgress={isFree}
-          onChange={paramsApi.setCycle}
+          extraPresets={cyclePresets}
+          onChange={(next) =>
+            // The current cycle is the default view, so it needs no range in the URL
+            paramsApi.setRange(
+              currentCycle && next.from === currentCycle.start && next.to === currentCycle.end
+                ? null
+                : next
+            )
+          }
         />
       )}
 
-      {!isFree && (
-        <FilterPopover<Option, 'value'>
-          name="Meters"
-          title="Show meters"
-          buttonType="default"
-          options={meterOptions}
-          activeOptions={params.meter}
-          valueKey="value"
-          labelKey="label"
-          triggerLabel={
-            params.meter.length === 0 ? (
-              <FilterTriggerLabel label="All meters" detail={`${meterOptions.length}`} />
-            ) : (
-              <FilterTriggerLabel
-                label="Meters"
-                detail={`${params.meter.length} of ${meterOptions.length}`}
-              />
-            )
-          }
-          onSaveFilters={paramsApi.setMeters}
-        />
-      )}
+      <FilterPopover<Option, 'value'>
+        name="Meters"
+        title="Show meters"
+        buttonType="default"
+        options={meterOptions}
+        activeOptions={params.meter}
+        valueKey="value"
+        labelKey="label"
+        triggerLabel={
+          params.meter.length === 0 ? (
+            <FilterTriggerLabel label="All meters" detail={`${meterOptions.length}`} />
+          ) : (
+            <FilterTriggerLabel
+              label="Meters"
+              detail={`${params.meter.length} of ${meterOptions.length}`}
+            />
+          )
+        }
+        onSaveFilters={paramsApi.setMeters}
+      />
     </div>
   )
 }

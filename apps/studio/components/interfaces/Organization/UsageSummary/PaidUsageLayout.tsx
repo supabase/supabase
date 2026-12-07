@@ -1,7 +1,7 @@
 import { DailyCostChart } from './DailyCostChart'
 import { FairUseStatusSection } from './FairUseStatusSection'
+import { UsageCards } from './UsageCards'
 import { PaidUsageFooterNote } from './UsageFooterNote'
-import { UsageLineItemsTable } from './UsageLineItemsTable'
 import type { UsageSummaryParamsApi } from './useUsageSummaryParams'
 import type {
   FairUseStatus,
@@ -20,8 +20,8 @@ interface PaidUsageLayoutProps {
 }
 
 /**
- * Layout A, the cost ledger: what the organization is charged this cycle, and what's over quota.
- * The estimated charges sit in the page header.
+ * Paid plans: the daily cost by meter, then a card per meter with its running total against the quota
+ * and its estimated cost. The estimated charges sit in the page header.
  */
 export const PaidUsageLayout = ({
   slug,
@@ -54,14 +54,7 @@ export const PaidUsageLayout = ({
         isCumulative={params.cum}
         onChangeCumulative={paramsApi.setCumulative}
       />
-      <UsageLineItemsTable
-        variant="paid"
-        slug={slug}
-        summary={summary}
-        catalog={catalog}
-        isFocused={params.issues}
-        onChangeFocus={paramsApi.setIssues}
-      />
+      <UsageCards slug={slug} summary={summary} catalog={catalog} mode="running" />
       <PaidUsageFooterNote />
     </>
   )

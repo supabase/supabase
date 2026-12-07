@@ -9,6 +9,7 @@ import type {
   UsageQuota,
   UsageSeriesPoint,
   UsageSummary,
+  UsageSummaryDay,
   UsageSummaryLine,
 } from './usage-insights.types'
 
@@ -75,6 +76,15 @@ function toDailyPoints(
   }))
 }
 
+function toDays(daily: SummaryVariant['daily']): UsageSummaryDay[] {
+  return daily.map((day) => ({
+    t: day.date,
+    usage: day.usage,
+    cumulative: day.cumulative_usage,
+    cost: day.cost,
+  }))
+}
+
 /** The first day a running total reached the quota. Only summed meters have one. */
 function getUsedUpAt(
   meter: MeterCatalogEntry,
@@ -116,6 +126,7 @@ function buildLine(
     cost: number | null
     quota: SummaryQuota | null
     daily: UsageSeriesPoint[]
+    days: UsageSummaryDay[]
     variants: SummaryVariant[]
   }
 ): UsageSummaryLine {
@@ -137,6 +148,7 @@ function buildLine(
     projects: [],
     top_breakdown: null,
     daily: line.daily,
+    days: line.days,
     growth_per_day: getGrowthPerDay(meter, line.daily),
   }
 }
@@ -154,7 +166,7 @@ const hasVariantQuotas = (summary: SummaryMeter) =>
 export function toUsageSummary(
   response: UsageSummaryResponse,
   catalog: MeterCatalog,
-  { cycleOffset = 0 }: { cycleOffset?: number } = {}
+  { isCycleView = true }: { isCycleView?: boolean } = {}
 ): UsageSummary {
   const { meta } = response
   const planId = PLAN_IDS[meta.plan]
@@ -176,6 +188,7 @@ export function toUsageSummary(
             cost: variant.cost?.amount ?? null,
             quota: variant.quota,
             daily: toDailyPoints(meter, variant.daily),
+            days: toDays(variant.daily),
             variants: [variant],
           })
         )
@@ -190,16 +203,21 @@ export function toUsageSummary(
         cost: summary.cost,
         quota: summary.quota ?? summary.variants.find((variant) => variant.quota)?.quota ?? null,
         daily: toDailyPoints(meter, summary.daily),
+        days: toDays(summary.daily),
         variants: summary.variants,
       })
     )
   }
 
   const total = meta.estimated_total ?? 0
+  const cycles = meta.cycles.length > 0 ? meta.cycles : [{ start: meta.start, end: meta.end }]
   return {
-    data_through: meta.data_through ?? meta.cycle_start,
+    data_through: meta.data_through ?? meta.start,
     update_cadence: 'hourly',
-    cycle: { start: meta.cycle_start, end: meta.cycle_end, is_current: cycleOffset === 0 },
+    cycle: isCycleView
+      ? { ...cycles.at(-1)!, is_current: true }
+      : { start: meta.start, end: meta.end, is_current: false },
+    cycles,
     plan: { id: planId, name: PLAN_NAMES[planId], fee_label: PLAN_FEE_LABELS[planId] ?? null },
     spend_cap_enabled: isCapped,
     lines,

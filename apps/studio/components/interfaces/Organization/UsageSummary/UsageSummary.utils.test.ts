@@ -61,6 +61,7 @@ const line = (overrides: Partial<UsageSummaryLine> & { used?: number }): UsageSu
     projects: [],
     top_breakdown: null,
     daily: [],
+    days: [],
     growth_per_day: null,
     ...rest,
   }
