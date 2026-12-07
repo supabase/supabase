@@ -152,3 +152,38 @@ export const buildConnectionParameters = (params: ConnectionParams) => [
   { key: 'database', value: params.database },
   { key: 'user', value: params.user },
 ]
+
+export const buildTokenConnectionString = ({
+  connectionString,
+  role,
+  projectRef,
+  method,
+}: {
+  connectionString: string
+  role: string
+  projectRef?: string
+  method: 'direct' | 'session'
+}): string => {
+  if (!connectionString || !role || (method === 'session' && !projectRef)) return ''
+
+  let protocol: string
+  try {
+    const source = new URL(connectionString)
+    if (!['postgres:', 'postgresql:'].includes(source.protocol) || !source.hostname) return ''
+    protocol = source.protocol
+  } catch {
+    return ''
+  }
+
+  const params = parseConnectionParams(connectionString)
+  const search = new URLSearchParams(withRequiredSslmode(params.search))
+  if (!['require', 'verify-ca', 'verify-full'].includes(search.get('sslmode') ?? '')) {
+    search.set('sslmode', 'require')
+  }
+  if (method === 'session') {
+    const options = search.get('options') ?? ''
+    search.set('options', `${options} -c jit=true`.trim())
+  }
+  const user = method === 'session' ? `${role}.${projectRef}` : role
+  return `${protocol}//${encodeURIComponent(user)}:[ACCOUNT_ACCESS_TOKEN]@${params.host}:${params.port}/${params.database}?${search.toString()}`
+}

@@ -5,9 +5,21 @@ import { cn, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } fro
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
+import {
+  buildTokenConnectionString,
+  resolveConnectionString,
+} from '@/components/interfaces/ConnectSheet/ConnectionString.utils'
+import {
+  appendHighAvailabilitySslParams,
+  buildConnectionStringPooler,
+  getConnectionStrings,
+} from '@/components/interfaces/ConnectSheet/DatabaseSettings.utils'
+import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
+import { useSupavisorConfigurationQuery } from '@/data/database/supavisor-configuration-query'
 import type { JitDbAccessStatusData } from '@/data/jit-db-access/jit-db-access-status-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { IS_PLATFORM } from '@/lib/constants'
 
 export const JitDbAccessInfo = ({ roles }: { roles: JitDbAccessStatusData['user_roles'] }) => {
   const [selectedRole, setSelectedRole] = useState('')
@@ -96,10 +108,66 @@ export const JitDbAccessConnectionString = ({
   variant?: 'editable' | 'read-only'
 }) => {
   const inputId = useId()
-  const { data: project } = useSelectedProjectQuery()
-  const connectionString = project?.db_host
-    ? `postgres://${encodeURIComponent(role)}:[ACCOUNT_ACCESS_TOKEN]@${project.db_host}:5432/postgres?sslmode=require`
-    : ''
+  const methodId = useId()
+  const [method, setMethod] = useState<'direct' | 'session'>('direct')
+  const { data: project, isPending: isProjectPending } = useSelectedProjectQuery()
+  const supportsSharedPooler = IS_PLATFORM && !!project && !project.high_availability
+  const pooler = useSupavisorConfigurationQuery(
+    { projectRef: project?.ref },
+    { enabled: method === 'session' && supportsSharedPooler }
+  )
+  const sharedConfiguration = pooler.data?.find(
+    (configuration) => configuration.database_type === 'PRIMARY'
+  )
+  const connectionInfo = {
+    db_host: project?.db_host ?? '',
+    db_name: 'postgres',
+    db_user: 'postgres',
+    db_port: 5432,
+  }
+  const connectionStringsShared = getConnectionStrings({
+    connectionInfo,
+    poolingInfo: sharedConfiguration
+      ? {
+          connectionString: sharedConfiguration.connection_string,
+          db_host: sharedConfiguration.db_host,
+          db_name: sharedConfiguration.db_name,
+          db_port: sharedConfiguration.db_port,
+          db_user: sharedConfiguration.db_user,
+        }
+      : undefined,
+    metadata: { projectRef: project?.ref },
+  })
+  const connectionStringPooler = buildConnectionStringPooler({
+    deploymentMode: { isPlatform: true, isCli: false, isSelfHosted: false },
+    connectionInfo,
+    connectionStringsShared,
+    ipv4Addon: false,
+    isHighAvailability: false,
+  })
+  const directSource = project?.db_host ? connectionStringsShared.direct.uri : ''
+  const directConnectionString =
+    project?.high_availability && directSource
+      ? appendHighAvailabilitySslParams(directSource)
+      : directSource
+  const source =
+    method === 'direct'
+      ? directConnectionString
+      : resolveConnectionString({
+          connectionMethod: 'session',
+          useSharedPooler: true,
+          connectionStringPooler,
+        })
+  const connectionString = buildTokenConnectionString({
+    connectionString: source,
+    role,
+    projectRef: project?.ref,
+    method,
+  })
+  const isPoolerPending = method === 'session' && supportsSharedPooler && pooler.isPending
+  const poolerError = method === 'session' ? pooler.error : null
+  const isConnectionPending = isProjectPending || isPoolerPending
+  const hasConnectionString = !!connectionString && !poolerError && !isConnectionPending
 
   return (
     <div
@@ -108,31 +176,73 @@ export const JitDbAccessConnectionString = ({
         variant === 'editable' && 'mt-3 border-t border-dashed pt-4'
       )}
     >
-      <label
-        htmlFor={inputId}
-        className={cn(
-          'text-sm',
-          variant === 'read-only' ? 'text-foreground-light' : 'text-foreground'
-        )}
-      >
-        Connection string
-      </label>
-      <Input
-        id={inputId}
-        readOnly
-        copy={!!connectionString}
-        disabled={!connectionString}
-        value={connectionString}
-        placeholder="Loading connection string..."
-        className="font-mono"
-        containerClassName="w-full"
-        onCopied={() => toast.success('Connection string copied')}
-      />
-      <p className="text-xs text-foreground-lighter">
-        Replace “[ACCOUNT_ACCESS_TOKEN]” with a token from{' '}
-        <InlineLink href="/account/tokens">Access Tokens</InlineLink>. Scope it to this project with
-        “Database token access: Read only” or use a full-access token.
-      </p>
+      <div className="flex flex-col gap-y-2 mb-2">
+        <label
+          htmlFor={methodId}
+          className={cn(
+            'text-sm',
+            variant === 'read-only' ? 'text-foreground-light' : 'text-foreground'
+          )}
+        >
+          Connection method
+        </label>
+        <Select
+          value={method}
+          onValueChange={(value) => {
+            if (value === 'direct' || value === 'session') setMethod(value)
+          }}
+        >
+          <SelectTrigger id={methodId}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="direct">Direct connection</SelectItem>
+            <SelectItem value="session" disabled={!supportsSharedPooler}>
+              Shared pooler (session mode)
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      {poolerError && (
+        <AlertError
+          subject="Failed to load shared pooler connection"
+          error={poolerError}
+          projectRef={project?.ref}
+        />
+      )}
+      {isConnectionPending && (
+        <p className="text-xs text-foreground-lighter">Loading connection string...</p>
+      )}
+      {!isConnectionPending && !hasConnectionString && (
+        <p className="text-xs text-foreground-lighter">Connection string unavailable.</p>
+      )}
+      {hasConnectionString && (
+        <>
+          <label
+            htmlFor={inputId}
+            className={cn(
+              'text-sm',
+              variant === 'read-only' ? 'text-foreground-light' : 'text-foreground'
+            )}
+          >
+            Connection string
+          </label>
+          <Input
+            id={inputId}
+            readOnly
+            copy
+            value={connectionString}
+            className="font-mono"
+            containerClassName="w-full"
+            onCopied={() => toast.success('Connection string copied')}
+          />
+          <p className="text-xs text-foreground-lighter">
+            Replace “[ACCOUNT_ACCESS_TOKEN]” with a token from{' '}
+            <InlineLink href="/account/tokens">Access Tokens</InlineLink>. Scope it to this project
+            with “Database token access: Read only” or use a full-access token.
+          </p>
+        </>
+      )}
     </div>
   )
 }
