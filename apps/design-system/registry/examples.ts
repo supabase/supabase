@@ -1010,6 +1010,11 @@ export const examples: Registry = [
     files: ['example/hatched-skeleton-drift.tsx'],
   },
   {
+    name: 'hatched-skeleton-noise',
+    type: 'components:example',
+    files: ['example/hatched-skeleton-noise.tsx'],
+  },
+  {
     name: 'dithered-skeleton-gif-no-shine',
     type: 'components:example',
     files: ['example/dithered-skeleton-gif-no-shine.tsx'],

@@ -1,6 +1,7 @@
 import type { CSSProperties, HTMLAttributes } from 'react'
 
 import { cn } from '../../lib/utils/cn'
+import noiseStyles from './hatched-noise.module.css'
 import styles from './hatched-skeleton.module.css'
 
 const BASE_SWEEP_SECONDS = 1.8
@@ -13,6 +14,11 @@ export interface HatchedSkeletonProps extends HTMLAttributes<HTMLDivElement> {
   inset?: boolean
   /** Slides the hairlines continuously to the right, looping on one stripe period. */
   drift?: boolean
+  /**
+   * Replaces the static hairlines with a soft, animated noise from a tiny looping GIF. With
+   * `drift`, the drifting hairlines sit on top of the noise.
+   */
+  noise?: boolean
 }
 
 /**
@@ -25,7 +31,9 @@ export function HatchedSkeleton({
   speed = 1,
   inset = false,
   drift = false,
+  noise = false,
   style,
+  children: _children,
   ...props
 }: HatchedSkeletonProps) {
   const safeSpeed = Math.max(speed, 0.01)
@@ -39,6 +47,7 @@ export function HatchedSkeleton({
         styles.root,
         inset && styles.inset,
         drift && styles.drift,
+        noise && [styles.noise, noiseStyles.noise],
         'rounded-md bg-muted text-foreground-lighter',
         className
       )}
@@ -50,6 +59,8 @@ export function HatchedSkeleton({
         } as CSSProperties
       }
       {...props}
-    />
+    >
+      {noise && <span aria-hidden className={styles.noiseLayer} />}
+    </div>
   )
 }

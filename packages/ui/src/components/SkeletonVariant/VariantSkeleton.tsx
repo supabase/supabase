@@ -45,6 +45,10 @@ export function VariantSkeleton({ original, className, ref, ...props }: VariantS
       return <HatchedSkeleton {...shared} />
     case 'hatched-drift':
       return <HatchedSkeleton drift {...shared} />
+    case 'noise':
+      return <HatchedSkeleton noise {...shared} />
+    case 'noise-hatched-drift':
+      return <HatchedSkeleton noise drift {...shared} />
     case 'hatched-inset':
       return <HatchedSkeleton inset {...shared} />
     case 'lite':

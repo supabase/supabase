@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { hash } from '../dither'
+import { lzw, subBlocks, u16 } from './gif-encoder'
 
 // One GIF pixel is one grain cell: one CSS pixel by default, scaled with `image-rendering: pixelated`.
 const TILE = 96
@@ -151,67 +152,6 @@ function renderFrames() {
   }
   return { base, highlight }
 }
-
-// Minimal GIF89a LZW encoder, following the reference variable-width code scheme.
-function lzw(indices: Uint8Array, minCodeSize: number) {
-  const clearCode = 1 << minCodeSize
-  const endCode = clearCode + 1
-  const bytes: number[] = []
-  let codeSize = minCodeSize + 1
-  let nextCode = endCode + 1
-  let table = new Map<number, number>()
-  let buffer = 0
-  let bufferBits = 0
-
-  const emit = (code: number) => {
-    buffer |= code << bufferBits
-    bufferBits += codeSize
-    while (bufferBits >= 8) {
-      bytes.push(buffer & 0xff)
-      buffer >>>= 8
-      bufferBits -= 8
-    }
-  }
-
-  emit(clearCode)
-  let prefix = indices[0]
-  for (let i = 1; i < indices.length; i++) {
-    const symbol = indices[i]
-    const key = (prefix << 8) | symbol
-    const existing = table.get(key)
-    if (existing !== undefined) {
-      prefix = existing
-      continue
-    }
-    emit(prefix)
-    if (nextCode === 4096) {
-      emit(clearCode)
-      table = new Map()
-      codeSize = minCodeSize + 1
-      nextCode = endCode + 1
-    } else {
-      if (nextCode >= 1 << codeSize) codeSize++
-      table.set(key, nextCode++)
-    }
-    prefix = symbol
-  }
-  emit(prefix)
-  emit(endCode)
-  if (bufferBits > 0) bytes.push(buffer & 0xff)
-  return bytes
-}
-
-function subBlocks(data: number[]) {
-  const out: number[] = []
-  for (let i = 0; i < data.length; i += 255) {
-    const chunk = data.slice(i, i + 255)
-    out.push(chunk.length, ...chunk)
-  }
-  out.push(0)
-  return out
-}
-
-const u16 = (value: number) => [value & 0xff, value >> 8]
 
 // Index 0 is "off" (black), 1 is "on" (white), and 2 is transparent, meaning "unchanged". The
 // first frame is complete, then each frame only stores the cells that flipped inside their bounding

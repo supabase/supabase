@@ -28,6 +28,16 @@ export const SKELETON_VARIANTS = [
     description: 'Hatched, with the hairlines sliding continuously to the right.',
   },
   {
+    id: 'noise',
+    label: 'Noise',
+    description: 'Hatched drift, with a soft animated noise instead of the hairlines.',
+  },
+  {
+    id: 'noise-hatched-drift',
+    label: 'Noise + hatched drift',
+    description: 'Soft animated noise, with the hairlines drifting on top.',
+  },
+  {
     id: 'hatched-inset',
     label: 'Hatched inset',
     description: 'Hatched, pressed slightly into the surface.',
