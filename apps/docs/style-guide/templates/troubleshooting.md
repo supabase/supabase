@@ -126,7 +126,7 @@ To read more about these defaults, see this page:
 
 ## Checklist
 
-- [ ] One symptom, named in the title, with every error code and message in `errors`.
-- [ ] The opening names the symptom, the cause, and the fix, and links to the fix.
-- [ ] Each check and fix is copy-paste. With several checks or causes, each has an H3 named for what it does. Verify names the output that means it worked.
+- [ ] One symptom, named in the title, with every error code and message in `errors`. On an exception page, each error is an H3 named for its exact message.
+- [ ] The opening names the symptom, the cause, and the fix, and links to the fix, or to `## Errors` on an exception page.
+- [ ] Each check and fix is copy-paste. With several checks or causes, each has an H3 named for what it does, or on an exception page, a list item under its error. Verify names the output that means it worked.
 - [ ] Related resources come last, each with a reason.
