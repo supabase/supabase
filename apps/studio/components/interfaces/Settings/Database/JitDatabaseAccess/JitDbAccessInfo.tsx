@@ -91,7 +91,7 @@ export const JitDbAccessInfo = ({ roles }: { roles: JitDbAccessStatusData['user_
                   </SelectContent>
                 </Select>
               </div>
-              <JitDbAccessConnectionString role={connectionRole} variant="read-only" />
+              <JitDbAccessConnectionString role={connectionRole} />
             </>
           )}
         </div>
@@ -100,13 +100,7 @@ export const JitDbAccessInfo = ({ roles }: { roles: JitDbAccessStatusData['user_
   )
 }
 
-export const JitDbAccessConnectionString = ({
-  role,
-  variant = 'editable',
-}: {
-  role: string
-  variant?: 'editable' | 'read-only'
-}) => {
+export const JitDbAccessConnectionString = ({ role }: { role: string }) => {
   const inputId = useId()
   const { data: project } = useSelectedProjectQuery()
   const connectionString = project?.db_host
@@ -114,19 +108,8 @@ export const JitDbAccessConnectionString = ({
     : ''
 
   return (
-    <div
-      className={cn(
-        'w-full flex flex-col gap-y-2',
-        variant === 'editable' && 'mt-3 border-t border-dashed pt-4'
-      )}
-    >
-      <label
-        htmlFor={inputId}
-        className={cn(
-          'text-sm',
-          variant === 'read-only' ? 'text-foreground-light' : 'text-foreground'
-        )}
-      >
+    <div className={cn('w-full flex flex-col gap-y-2')}>
+      <label htmlFor={inputId} className="text-sm text-foreground-light">
         Connection string
       </label>
       <Input
