@@ -175,8 +175,7 @@ function JitDbAccessReadOnlySheet({ onClose }: { onClose: () => void }) {
               />
             )}
             {data && !error && (
-              <div className="flex flex-col gap-y-3">
-                <p className="text-sm text-foreground-light">Roles and settings</p>
+              <>
                 {data.user_roles.length > 0 ? (
                   <JitDbAccessInfo roles={data.user_roles} />
                 ) : (
@@ -185,7 +184,7 @@ function JitDbAccessReadOnlySheet({ onClose }: { onClose: () => void }) {
                     administrator to request access.
                   </p>
                 )}
-              </div>
+              </>
             )}
           </div>
         </ScrollArea>

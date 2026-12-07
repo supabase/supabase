@@ -1,7 +1,16 @@
 import dayjs from 'dayjs'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
-import { cn, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from 'ui'
+import {
+  Card,
+  CardContent,
+  cn,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
@@ -31,72 +40,75 @@ export const JitDbAccessInfo = ({ roles }: { roles: JitDbAccessStatusData['user_
     activeRoles.find((role) => role.role === selectedRole)?.role ?? activeRoles[0]?.role
 
   return (
-    <div className="flex flex-col gap-y-8 text-left">
-      {roles.map((role) => {
-        const isExpired =
-          role.expires_at !== undefined && dayjs.unix(role.expires_at).isBefore(dayjs())
+    <>
+      <div className="flex flex-col gap-y-3">
+        <p className="text-sm text-foreground-light">Roles and settings</p>
+        <Card>
+          {roles.map((role) => {
+            const isExpired =
+              role.expires_at !== undefined && dayjs.unix(role.expires_at).isBefore(dayjs())
 
-        const allowedCidrs = [
-          ...(role.allowed_networks?.allowed_cidrs ?? []),
-          ...(role.allowed_networks?.allowed_cidrs_v6 ?? []),
-        ]
-
-        return (
-          <div key={role.role} className="flex flex-col gap-y-8">
-            <div className="flex flex-col items-start gap-y-1">
-              <code className="max-w-full break-all">{role.role}</code>
-              <span className="text-xs text-foreground-lighter">
-                {role.expires_at !== undefined ? (
-                  <>
-                    {isExpired ? 'Expired on ' : 'Expires on '}
-                    <TimestampInfo className="text-xs" utcTimestamp={role.expires_at * 1000} />
-                  </>
-                ) : (
-                  'Never expires'
-                )}
-              </span>
-              {role.branches_only && (
-                <p className="text-xs text-foreground-lighter">Preview branches only</p>
-              )}
-              {allowedCidrs.length > 0 && (
-                <div className="text-xs text-foreground-lighter">
-                  <p>Allowed IP ranges</p>
-                  {allowedCidrs.map(({ cidr }) => (
-                    <p key={cidr} className="font-mono break-all">
-                      {cidr}
-                    </p>
-                  ))}
+            const allowedCidrs = [
+              ...(role.allowed_networks?.allowed_cidrs ?? []),
+              ...(role.allowed_networks?.allowed_cidrs_v6 ?? []),
+            ]
+            return (
+              <CardContent key={role.role}>
+                <div className="flex items-center justify-between mb-1">
+                  <code className="text-sm max-w-full break-all">{role.role}</code>
+                  <p className="text-xs text-foreground-lighter">
+                    {role.expires_at !== undefined ? (
+                      <>
+                        {isExpired ? 'Expired on ' : 'Expires on '}
+                        <TimestampInfo className="text-xs" utcTimestamp={role.expires_at * 1000} />
+                      </>
+                    ) : (
+                      'Never expires'
+                    )}
+                  </p>
                 </div>
-              )}
-            </div>
-          </div>
-        )
-      })}
+                {role.branches_only && (
+                  <p className="text-xs text-foreground-lighter">Preview branches only</p>
+                )}
+                {allowedCidrs.length > 0 && (
+                  <p className="text-xs text-foreground-lighter flex items-center gap-x-1">
+                    <span>Allowed IP ranges:</span>
+                    {allowedCidrs.map((x) => x.cidr).join(', ')}
+                  </p>
+                )}
+              </CardContent>
+            )
+          })}
+        </Card>
+      </div>
+
       {connectionRole && (
         <div className="flex flex-col gap-y-4">
-          {activeRoles.length > 1 && (
-            <div className="flex flex-col gap-y-2">
-              <label htmlFor={roleSelectId} className="text-sm text-foreground-light">
-                Connect as
-              </label>
-              <Select value={connectionRole} onValueChange={setSelectedRole}>
-                <SelectTrigger id={roleSelectId}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {activeRoles.map((role) => (
-                    <SelectItem key={role.role} value={role.role}>
-                      {role.role}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          {activeRoles.length > 0 && (
+            <>
+              <div className="flex flex-col gap-y-2">
+                <label htmlFor={roleSelectId} className="text-sm text-foreground-light">
+                  Connect as
+                </label>
+                <Select value={connectionRole} onValueChange={setSelectedRole}>
+                  <SelectTrigger id={roleSelectId}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {activeRoles.map((role) => (
+                      <SelectItem key={role.role} value={role.role}>
+                        {role.role}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <JitDbAccessConnectionString role={connectionRole} variant="read-only" />
+            </>
           )}
-          <JitDbAccessConnectionString role={connectionRole} variant="read-only" />
         </div>
       )}
-    </div>
+    </>
   )
 }
 
