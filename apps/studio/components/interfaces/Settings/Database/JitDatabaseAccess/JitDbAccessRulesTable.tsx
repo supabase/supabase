@@ -294,7 +294,7 @@ export function JitDbAccessRulesTable({
         </Table>
       </CardContent>
 
-      {!canManageJitDbAccess && (
+      {!canManageJitDbAccess && visibleUsers.length > 0 && (
         <CardFooter className="border-b last:border-b-0">
           <p className="text-foreground-lighter text-sm">
             Only your access is shown. You need additional permissions to view and manage other
