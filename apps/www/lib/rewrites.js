@@ -40,13 +40,7 @@ const rewrites = [
     destination: `${process.env.NEXT_PUBLIC_STUDIO_URL}/:path*`,
   },
   ...(process.env.NEXT_PUBLIC_VERCEL_ENV === 'production'
-    ? [
-        {
-          source: '/docs/',
-          destination: `${process.env.NEXT_PUBLIC_DOCS_URL}`,
-        },
-        ...zoneRewrites('/docs', process.env.NEXT_PUBLIC_DOCS_URL),
-      ]
+    ? zoneRewrites('/docs', process.env.NEXT_PUBLIC_DOCS_URL)
     : []),
   ...zoneRewrites('/library', LIBRARY_URL),
   ...zoneRewrites('/design-system', process.env.NEXT_PUBLIC_DESIGN_SYSTEM_URL),
