@@ -24,6 +24,18 @@ import { buildSentryClientOptions } from '@/lib/sentry-client-options'
 
 let isInitialized = false
 
+// Studio serves one prerendered `_shell.html` to every visitor (or a prerendered sign-in page), so
+// the `sentry-trace` and `baggage` meta tags baked into it describe the build-time render, not this
+// visit. The pageload span continues the trace from those tags, which would give every full load
+// the same trace ID and the same frozen sampling decision (`sample_rand`): a build whose frozen
+// value is above the route rate could never sample a pageload. Removing them before `Sentry.init`
+// makes each pageload start its own trace, sampled at the route rate by `tracesSampler`.
+function removeFrozenTraceMeta() {
+  document
+    .querySelectorAll('meta[name="sentry-trace"], meta[name="baggage"]')
+    .forEach((meta) => meta.remove())
+}
+
 export function initSentryTanStackClient(router: AnyRouter) {
   // Client-only: getRouter() also runs during SSR/prerender; the server is
   // initialized separately by instrument.server.mjs.
@@ -33,17 +45,13 @@ export function initSentryTanStackClient(router: AnyRouter) {
   if (isInitialized) return
   isInitialized = true
 
+  removeFrozenTraceMeta()
+
   // No-ops cleanly when NEXT_PUBLIC_SENTRY_DSN is unset (local/self-hosted):
   // `init` without a dsn creates a disabled client, and beforeSend drops
   // everything when !IS_PLATFORM regardless.
   Sentry.init(
     buildSentryClientOptions({
-      // The Vite build doesn't run a Sentry bundler plugin, so stack frames
-      // carry no `supabase-studio` applicationKey metadata. Without the
-      // metadata the integration would tag EVERY event third_party_code=true
-      // and beforeSend would drop them all. Leave it off until the Vite build
-      // annotates frames (@sentry/vite-plugin moduleMetadata).
-      includeThirdPartyErrorFilter: false,
       extraIntegrations: [
         Sentry.tanstackRouterBrowserTracingIntegration(router, {
           // Skip the per-asset resource-timing spans. The Vite/Rolldown build

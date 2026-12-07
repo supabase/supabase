@@ -136,6 +136,17 @@ describe('/authorize', () => {
   test('renders loading interstitial while the authorization request loads', async () => {
     flags.consent = true
 
+    addAPIMock({
+      path: '/platform/oauth/authorizations/:id',
+      method: 'get',
+      response: () => new Promise<Response>(() => {}),
+    })
+    addAPIMock({
+      path: '/platform/organizations',
+      method: 'get',
+      response: () => HttpResponse.json<Organization[]>([]),
+    })
+
     await renderAuthorize('/authorize?auth_id=some_id')
 
     expect(screen.getByText('Loading...')).toBeInTheDocument()
@@ -146,6 +157,13 @@ describe('/authorize', () => {
 
     expect(screen.getByText('Missing authorization link')).toBeInTheDocument()
     expect(screen.queryByText(/is connected/)).not.toBeInTheDocument()
+  })
+
+  test('does not let a draft preview parameter bypass the consent feature flag', async () => {
+    await renderAuthorize('/authorize?mock_scenario=trusted_partner_read')
+
+    expect(screen.getByText('Missing authorization link')).toBeInTheDocument()
+    expect(screen.queryByText('Example Partner')).not.toBeInTheDocument()
   })
 
   test('updates the document title with the requester name in the legacy authorize screen', async () => {

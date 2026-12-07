@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { cn } from 'ui'
 
 import SectionContainer from '@/components/Layouts/SectionContainer'
+import { useSendTelemetryEvent } from '@/lib/telemetry'
 
 const customerStories = [
   {
@@ -124,6 +125,7 @@ const INACTIVE_COL_WIDTH = INACTIVE_PAD * 2 + ICON_PX // = 76px
 
 export function CustomerStoriesSection() {
   const [activeIdx, setActiveIdx] = useState(0)
+  const sendTelemetryEvent = useSendTelemetryEvent()
   const active = customerStories[activeIdx]
 
   return (
@@ -209,6 +211,12 @@ export function CustomerStoriesSection() {
                     </div>
                     <Link
                       href={`/customers/${story.slug}`}
+                      onClick={() =>
+                        sendTelemetryEvent({
+                          action: 'homepage_customer_story_card_clicked',
+                          properties: { customer: story.name },
+                        })
+                      }
                       className="text-xs underline"
                       style={{ color: isDark ? '#555' : 'rgba(255,255,255,0.7)' }}
                     >
@@ -325,6 +333,12 @@ export function CustomerStoriesSection() {
                     </motion.div>
                     <Link
                       href={`/customers/${story.slug}`}
+                      onClick={() =>
+                        sendTelemetryEvent({
+                          action: 'homepage_customer_story_card_clicked',
+                          properties: { customer: story.name },
+                        })
+                      }
                       className="text-xs underline"
                       style={{ color: isDark ? '#555' : 'rgba(255,255,255,0.7)' }}
                     >
