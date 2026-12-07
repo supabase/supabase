@@ -234,14 +234,12 @@ function JitDbAccessRuleFormSheet({
     [jitMembers, projectMembers, roleOptions]
   )
   const user = users.find((x) => x.id === ruleIdToEdit)
-  const { data: ownAccess } = useJitDbAccessStatusQuery(
-    { projectRef },
-    { enabled: !!user && !!profile && user.memberId === profile.gotrue_id }
-  )
-  const activeOwnRoles = (ownAccess?.user_roles ?? []).filter(
+  const isOwnRule = !!user && !!profile && user.memberId === profile.gotrue_id
+  const { data: ownAccess } = useJitDbAccessStatusQuery({ projectRef }, { enabled: isOwnRule })
+  const activeOwnRoles = (isOwnRule ? (ownAccess?.user_roles ?? []) : []).filter(
     (role) => role.expires_at === undefined || dayjs.unix(role.expires_at).isAfter(dayjs())
   )
-  const mode: SheetMode = !!user ? 'edit' : 'add'
+  const mode: SheetMode = user ? 'edit' : 'add'
 
   const isDataReady = isSuccessDatabaseRoles && isSuccessJitMembers && isSuccessProjectMembers
   const open = isNewRule || (!!ruleIdToEdit && !!user)

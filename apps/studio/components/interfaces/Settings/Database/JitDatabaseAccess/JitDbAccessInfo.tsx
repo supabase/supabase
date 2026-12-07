@@ -129,7 +129,7 @@ export const JitDbAccessConnectionString = ({
         onCopied={() => toast.success('Connection string copied')}
       />
       <p className="text-xs text-foreground-lighter">
-        Replace “[ACCOUNT_ACCESS_TOKEN]” with a token from{' '}
+        Replace <code>[ACCOUNT_ACCESS_TOKEN]</code> with a token from{' '}
         <InlineLink href="/account/tokens">Access Tokens</InlineLink>. Scope it to this project with
         “Database token access: Read only” or use a full-access token.
       </p>
