@@ -69,21 +69,15 @@ const EXCLUSIVE_BOUNDS = [
 // Adds `null` to a schema the way OpenAPI 3.0's `nullable: true` intends.
 function withNull(schema) {
   const { type, anyOf, oneOf, allOf, $ref, enum: values } = schema
+  // Combinators, $ref, and const constrain the whole value, so wrap the full non-null schema
+  // rather than widening `type` alone (which leaves sibling constraints rejecting `null`).
+  if (anyOf || oneOf || allOf?.length || $ref || 'const' in schema)
+    return { anyOf: [schema, NULL_SCHEMA] }
   // An enum rejects `null` unless it lists it, whatever `type` allows.
   if (values && !values.includes(null)) return withNull({ ...schema, enum: [...values, null] })
   if (Predicate.isString(type)) return { ...schema, type: [type, 'null'] }
   if (Array.isArray(type))
     return type.includes('null') ? schema : { ...schema, type: [...type, 'null'] }
-  if (anyOf) return { ...schema, anyOf: [...anyOf, NULL_SCHEMA] }
-  if (oneOf) return { ...schema, oneOf: [...oneOf, NULL_SCHEMA] }
-  if (allOf?.length)
-    return {
-      ...Record.remove(schema, 'allOf'),
-      anyOf: [allOf.length === 1 ? allOf[0] : { allOf }, NULL_SCHEMA],
-    }
-  if ($ref) return { ...Record.remove(schema, '$ref'), anyOf: [{ $ref }, NULL_SCHEMA] }
-  if ('const' in schema)
-    return { ...Record.remove(schema, 'const'), anyOf: [{ const: schema.const }, NULL_SCHEMA] }
   if (schema.properties) return { ...schema, type: ['object', 'null'] }
   if (schema.items) return { ...schema, type: ['array', 'null'] }
   return schema
@@ -131,10 +125,10 @@ function resolveLocalRef(spec, value, seen = new Set()) {
 }
 
 const parameterSchema = (parameter) => {
-  if (parameter.schema) return parameter.schema
+  if (parameter.schema !== undefined) return parameter.schema
   const schemas = sortedEntries(parameter.content)
     .map(([, media]) => media?.schema)
-    .filter(Boolean)
+    .filter((schema) => schema !== undefined)
   if (schemas.length === 1) return schemas[0]
   if (schemas.length > 1) return { anyOf: schemas }
   return {}
@@ -165,7 +159,7 @@ export function generateOpenApiTypesSource(openApiSpec) {
   }
 
   const schemaType = (name, schema) => {
-    if (!schema) return 'unknown'
+    if (!Predicate.isObject(schema)) return schema === false ? 'never' : 'unknown'
     const component = componentRef(schema)
     if (component) return binding(component)
     let unique = name
@@ -266,7 +260,14 @@ export function generateOpenApiTypesSource(openApiSpec) {
     paths.push([propertyKey(path), [['parameters', pathParameterTypes], ...methods]])
   }
 
-  const module = new Codegen.Module(['paths', 'webhooks', 'components', '$defs', 'operations'])
+  const module = new Codegen.Module([
+    'paths',
+    'webhooks',
+    'components',
+    '$defs',
+    'operations',
+    'Record',
+  ])
   const names = Object.keys(roots)
   if (names.length > 0) {
     const definitions = Record.map(
