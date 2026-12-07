@@ -2041,7 +2041,6 @@ A bucket keeps earlier versions from the day you turn versioning on, so a file d
 ## Get started
 - In the dashboard, open Storage, edit a file bucket, and turn on Object versioning. With supabase-js, call \`updateBucket\` with \`versioningStatus: 'ENABLED'\` and the bucket's current \`public\` value.
 - Read [Object versioning](https://supabase.com/docs/guides/storage/buckets/object-versioning) to list, read, and restore versions with supabase-js.
-- Read the [Supabase Storage: Versioning blog post](https://supabase.com/blog/storage-versioning) for one example in four steps: a migration script overwrites a profile photo, and you restore the earlier photo.
 `,
     icon: FileStack,
     products: [PRODUCT_SHORTNAMES.STORAGE],
