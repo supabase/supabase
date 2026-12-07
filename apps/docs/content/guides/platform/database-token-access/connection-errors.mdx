@@ -15,7 +15,7 @@ The shared pooler accepts token connections only over SSL. Connect with `sslmode
 
 #### Verify [#verify-ssl-connection-required]
 
-Connect again. If the error no longer appears, the fix worked.
+Connect again. If the connection succeeds, the fix worked.
 
 ### `JIT authentication is not enabled for user`
 
@@ -25,7 +25,7 @@ The connection sets `jit=true` while database token access is off for the projec
 
 #### Verify [#verify-jit-authentication-not-enabled]
 
-Connect again. If the error no longer appears, the fix worked.
+Connect again. If the connection succeeds, the fix worked.
 
 ### `server requested a cleartext password`
 
@@ -35,7 +35,7 @@ Your client accepts only SCRAM authentication, for example libpq with `require_a
 
 #### Verify [#verify-cleartext-password]
 
-Connect again. If the error no longer appears, the fix worked.
+Connect again. If the connection succeeds, the fix worked.
 
 ### `too many authentication failures`
 
@@ -45,7 +45,7 @@ The shared pooler blocks an address for two minutes after 10 failed authenticati
 
 #### Verify [#verify-too-many-authentication-failures]
 
-Connect again. If the error no longer appears, the fix worked.
+Connect again. If the connection succeeds, the fix worked.
 
 ### `password authentication failed` or `PAM authentication failed`
 
@@ -62,7 +62,7 @@ The database rejected the token. Check that:
 
 #### Verify [#verify-password-authentication-failed]
 
-Connect again. If the error no longer appears, the fix worked.
+Connect again. If the connection succeeds, the fix worked.
 
 ### `Authentication credentials are invalid` [#authentication-credentials-are-invalid]
 
@@ -78,7 +78,7 @@ Reconnect with a valid token. The pooler then uses it to open new database conne
 
 #### Verify [#verify-authentication-credentials-invalid]
 
-Connect again. If the error no longer appears, the fix worked.
+Connect again. If the connection succeeds, the fix worked.
 
 ### `failed to reach JIT provider for user`
 
@@ -93,7 +93,7 @@ If neither applies, retry the connection. The check might have failed for a temp
 
 #### Verify [#verify-failed-to-reach-jit-provider]
 
-Connect again. If the error no longer appears, the fix worked.
+Connect again. If the connection succeeds, the fix worked.
 
 ### The dashboard says database token access is unavailable
 

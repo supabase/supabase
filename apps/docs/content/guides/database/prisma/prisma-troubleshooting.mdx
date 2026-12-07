@@ -106,7 +106,7 @@ According to this [GitHub Issue for Prisma](https://github.com/prisma/orm/discus
 
 #### Verify [#verify-server-has-closed-the-connection]
 
-Run the query that failed again. If the error no longer appears, the fix worked.
+For a read query, run the query that failed again. For a write, confirm that the write was not applied, or make the statement idempotent, before you run it again. If the error no longer appears, the fix worked.
 
 ---
 
@@ -132,3 +132,15 @@ Postgres or the pooler rejected a request for more connections.
 #### Verify [#verify-max-client-connections-reached]
 
 Run the query that failed again. If the error no longer appears, the fix worked.
+
+## Migration errors
+
+These errors moved to [Prisma migration errors](/docs/guides/database/prisma/prisma-migration-errors).
+
+### Drift detected: Your database schema is not in sync with your migration history
+
+For the cause and fix, see [Drift detected](/docs/guides/database/prisma/prisma-migration-errors#drift-detected-your-database-schema-is-not-in-sync-with-your-migration-history).
+
+### Cross schema references are only allowed when the target schema is listed in the schemas property of your data-source
+
+For the cause and fix, see [Cross schema references](/docs/guides/database/prisma/prisma-migration-errors#cross-schema-references-are-only-allowed-when-the-target-schema-is-listed-in-the-schemas-property-of-your-data-source).
