@@ -9,8 +9,8 @@ import type { UseCustomMutationOptions } from '@/types'
 
 export type NetworkRestrictionsApplyVariables = {
   projectRef: string
-  dbAllowedCidrs: string[]
-  dbAllowedCidrsV6: string[]
+  dbAllowedCidrs: readonly string[]
+  dbAllowedCidrsV6: readonly string[]
 }
 
 export async function applyNetworkRestrictions({

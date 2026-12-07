@@ -33,7 +33,7 @@ export async function getAuthorizedApps({ slug }: AuthorizedAppsVariables) {
 
   if (error) handleError(error)
   // The spec merges the published and authorized app shapes into one response schema.
-  return data as AuthorizedApp[]
+  return data as readonly AuthorizedApp[]
 }
 
 export type AuthorizedAppsData = Awaited<ReturnType<typeof getAuthorizedApps>>
