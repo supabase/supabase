@@ -96,11 +96,9 @@ export function JitDbAccessRulesTable({
     status: computeStatusFromGrants(ownGrants),
   }
   const getVisibleUsers = () => {
-    if (!canManageJitDbAccess) return accessError || !profile ? [] : [currentUser]
-    if (users.some((user) => user.memberId === profile?.gotrue_id) || accessError || !profile) {
-      return users
-    }
-    return [currentUser, ...users]
+    if (canManageJitDbAccess) return users
+    if (accessError || !profile || ownGrants.length === 0) return []
+    return [currentUser]
   }
   const visibleUsers = getVisibleUsers()
 
@@ -162,10 +160,19 @@ export function JitDbAccessRulesTable({
             {visibleUsers.length === 0 && !accessError ? (
               <TableRow className="[&>td]:hover:bg-inherit">
                 <TableCell colSpan={4}>
-                  <p className="text-sm text-foreground">No rules yet</p>
-                  <p className="text-sm text-foreground-lighter">
-                    Add a member access rule to grant a database role
-                  </p>
+                  {canManageJitDbAccess ? (
+                    <>
+                      <p className="text-sm text-foreground">No rules yet</p>
+                      <p className="text-sm text-foreground-lighter">
+                        Add a member access rule to grant a database role
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-sm text-foreground-lighter">
+                      You don’t have database token access. Contact your project’s owner or
+                      administrator to request access.
+                    </p>
+                  )}
                 </TableCell>
               </TableRow>
             ) : (

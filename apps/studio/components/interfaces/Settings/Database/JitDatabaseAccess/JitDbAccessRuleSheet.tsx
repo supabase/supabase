@@ -6,6 +6,7 @@ import { useEffect, useMemo } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
+  Badge,
   Button,
   Form,
   FormControl,
@@ -350,16 +351,21 @@ function JitDbAccessRuleFormSheet({
                           <SelectContent>
                             {memberOptions.map((member) => (
                               <SelectItem key={member.id} value={member.id}>
-                                {member.name ? (
-                                  <>
-                                    {member.name}{' '}
-                                    <span className="text-foreground-lighter">
-                                      ({member.email})
-                                    </span>
-                                  </>
-                                ) : (
-                                  member.email
-                                )}
+                                <span className="inline-flex items-center gap-x-2">
+                                  <span>
+                                    {member.name ? (
+                                      <>
+                                        {member.name}{' '}
+                                        <span className="text-foreground-lighter">
+                                          ({member.email})
+                                        </span>
+                                      </>
+                                    ) : (
+                                      member.email
+                                    )}
+                                  </span>
+                                  {member.id === profile?.gotrue_id && <Badge>You</Badge>}
+                                </span>
                               </SelectItem>
                             ))}
                           </SelectContent>

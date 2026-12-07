@@ -98,7 +98,7 @@ export const JitDbAccessConnectionString = ({
   const inputId = useId()
   const { data: project } = useSelectedProjectQuery()
   const connectionString = project?.db_host
-    ? `postgres://${encodeURIComponent(role)}:[ACCOUNT_ACCESS_TOKEN]@${project.db_host}:5432/postgres`
+    ? `postgres://${encodeURIComponent(role)}:[ACCOUNT_ACCESS_TOKEN]@${project.db_host}:5432/postgres?sslmode=require`
     : ''
 
   return (

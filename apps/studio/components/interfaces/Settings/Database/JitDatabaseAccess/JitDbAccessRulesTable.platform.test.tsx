@@ -102,23 +102,17 @@ test('opens your read-only access sheet without exposing other members or manage
   expect(privilegedRequest).not.toHaveBeenCalled()
 })
 
-test('keeps your row visible when no access rule exists', async () => {
+test('shows a request-access message without a synthetic row for a limited member', async () => {
   addAPIMock({
     method: 'get',
     path: '/v1/projects/:ref/database/jit',
     response: () => new HttpResponse<never>(null, { status: 406 }),
   })
   renderTable({ withSheet: true })
-
-  const table = await screen.findByRole('table')
-  expect(within(table).getByText('test@example.com')).toBeInTheDocument()
-  expect(within(table).getByText('No access')).toBeInTheDocument()
+  expect(await screen.findByText(/You don’t have database token access/)).toBeInTheDocument()
+  expect(screen.queryByText('test@example.com')).not.toBeInTheDocument()
+  expect(screen.queryByText('You')).not.toBeInTheDocument()
   expect(screen.queryByText('No rules yet')).not.toBeInTheDocument()
-  fireEvent.click(within(table).getByText('test@example.com'))
-  expect(await screen.findByRole('dialog')).toHaveTextContent(
-    'You don’t have database token access'
-  )
-  expect(screen.queryByRole('button', { name: 'Copy' })).not.toBeInTheDocument()
 })
 
 test('shows expired access in your row without offering a connection string', async () => {
@@ -139,7 +133,7 @@ test('keeps other member rules editable for a manager', async () => {
   const { onEditRule } = renderTable({ canManage: true })
 
   const table = await screen.findByRole('table')
-  expect(within(table).getByText('You')).toBeInTheDocument()
+  expect(within(table).queryByText('You')).not.toBeInTheDocument()
   fireEvent.click(within(table).getByText('other@example.com'))
   expect(onEditRule).toHaveBeenCalledWith(otherMember)
 })
@@ -226,15 +220,38 @@ test('shows IP restrictions and selects the active role for a single read-only c
   const field = within(sheet).getByRole('textbox', { name: 'Connection string' })
   expect(within(sheet).getAllByRole('textbox', { name: 'Connection string' })).toHaveLength(1)
   expect(field).toHaveValue(
-    'postgres://supabase_read_only_user:[ACCOUNT_ACCESS_TOKEN]@db.default.supabase.co:5432/postgres'
+    'postgres://supabase_read_only_user:[ACCOUNT_ACCESS_TOKEN]@db.default.supabase.co:5432/postgres?sslmode=require'
   )
   fireEvent.click(within(sheet).getByRole('combobox', { name: 'Connect as' }))
   const options = await screen.findByRole('listbox')
   expect(within(options).queryByRole('option', { name: 'expired_reader' })).not.toBeInTheDocument()
   fireEvent.click(within(options).getByRole('option', { name: 'reporting_reader' }))
   expect(field).toHaveValue(
-    'postgres://reporting_reader:[ACCOUNT_ACCESS_TOKEN]@db.default.supabase.co:5432/postgres'
+    'postgres://reporting_reader:[ACCOUNT_ACCESS_TOKEN]@db.default.supabase.co:5432/postgres?sslmode=require'
   )
   expect(within(sheet).getAllByRole('button', { name: 'Copy' })).toHaveLength(1)
   expect(within(sheet).getByText('192.0.2.0/24')).toBeInTheDocument()
 })
+
+test('shows the normal empty state for a manager with no saved access rules', async () => {
+  mockStatus([])
+  renderTable({ canManage: true, users: [], withSheet: true })
+  expect(await screen.findByText('No rules yet')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Add member' })).toBeInTheDocument()
+  expect(screen.queryByText('test@example.com')).not.toBeInTheDocument()
+  expect(screen.queryByText('You')).not.toBeInTheDocument()
+  expect(screen.queryByText('No access')).not.toBeInTheDocument()
+})
+
+test('marks your saved access rule with You for a manager', async () => {
+  mockStatus([{ role: 'supabase_read_only_user' }])
+  renderTable({
+    canManage: true,
+    users: [
+      { ...otherMember, id: currentUserId, memberId: currentUserId, email: 'test@example.com' },
+    ],
+  })
+  const table = await screen.findByRole('table')
+  expect(within(table).getByText('You')).toBeInTheDocument()
+})
+
