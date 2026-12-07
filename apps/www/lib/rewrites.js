@@ -83,6 +83,10 @@ const rewrites = [
     destination: `${LAUNCH_WEEK_16}/`,
   },
   {
+    source: '/launch-week.md',
+    destination: `${LAUNCH_WEEK_16}/launch-week.md`,
+  },
+  {
     source: `/launch-week/:path((?!${notPastLaunchWeek}).+)`,
     destination: `${LAUNCH_WEEK_16}/:path`,
   },
