@@ -36,6 +36,12 @@ npx supabase init
 
 The `--remote` flag in the examples below needs Supabase CLI v3 or later. On CLI v2, use `--project-id "$PROJECT_REF"` in place of `--remote="$PROJECT_REF"`. For the full list of changes, see [Migrating to CLI v3](/docs/guides/local-development/cli/migrating-to-v3).
 
+The examples below read your project reference from the `PROJECT_REF` environment variable. Find the reference in the [project settings](/dashboard/project/_/settings/general) in the Supabase Dashboard, where it is called the project ID, or in the URL of your project in the Dashboard. Then set the variable in your shell, replacing `YOUR_PROJECT_REF` with that value:
+
+```bash
+export PROJECT_REF="YOUR_PROJECT_REF"
+```
+
 Generate types for your project to produce the `database.types.ts` file:
 
 ```bash
@@ -72,7 +78,7 @@ Then pass the branch name to `--remote` instead of the project reference. Replac
 npx supabase gen types typescript --remote="YOUR_BRANCH_NAME" --schema public > database.types.ts
 ```
 
-A value of exactly 20 lowercase letters is read as a project reference and is never looked up as a branch name. If your branch name has that form, pass the branch ID (a UUID) instead. A branch ID also works without a linked project.
+A value of exactly 20 lowercase letters is read as a project reference and is never looked up as a branch name. If your branch name has that form, pass the project reference of the branch instead. Run `supabase branches list` and copy the value in the **ID** column of the branch's row, as described in [Branch configuration](/docs/guides/deployment/branching/configuration). A project reference also works without a linked project.
 
 These types are generated from your database schema. Given a table `public.movies`, the generated types will look like:
 
