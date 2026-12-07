@@ -178,6 +178,10 @@ const allDeliveries: WebhookDelivery[] = [
   }),
 ]
 
+const EVENT_TYPE_OPTIONS: ComponentProps<
+  typeof PlatformWebhooksEndpointDetails
+>['eventTypeOptions'] = ['v1.project.paused', 'v1.project.restarted']
+
 describe('PlatformWebhooksEndpointDetails', () => {
   const renderComponent = (
     props?: Partial<ComponentProps<typeof PlatformWebhooksEndpointDetails>>
@@ -187,6 +191,7 @@ describe('PlatformWebhooksEndpointDetails', () => {
         <PlatformWebhooksEndpointDetails
           deliveriesError={null}
           deliveries={allDeliveries.slice(0, 5)}
+          eventTypeOptions={EVENT_TYPE_OPTIONS}
           filters={DEFAULT_DELIVERY_FILTERS}
           hasNextPage={false}
           hasPreviousPage={false}
@@ -226,6 +231,7 @@ describe('PlatformWebhooksEndpointDetails', () => {
         <PlatformWebhooksEndpointDetails
           deliveriesError={null}
           deliveries={allDeliveries.slice(0, 5)}
+          eventTypeOptions={EVENT_TYPE_OPTIONS}
           filters={{ ...DEFAULT_DELIVERY_FILTERS, status: 'failure' }}
           hasNextPage={false}
           hasPreviousPage={false}

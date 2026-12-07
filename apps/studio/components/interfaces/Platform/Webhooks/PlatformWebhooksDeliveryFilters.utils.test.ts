@@ -14,7 +14,17 @@ describe('buildDeliveryFilterParams', () => {
       status: undefined,
       response_code: undefined,
       attempt_timestamp: undefined,
+      'event.type': undefined,
     })
+  })
+
+  it('turns the event type into an equality operand', () => {
+    expect(
+      buildDeliveryFilterParams(
+        { ...DEFAULT_DELIVERY_FILTERS, eventType: 'v1.project.paused' },
+        NOW
+      )['event.type']
+    ).toBe('eq(v1.project.paused)')
   })
 
   it('turns the status into an equality operand', () => {
@@ -52,5 +62,8 @@ describe('hasActiveDeliveryFilters', () => {
   it('is false for the defaults and true as soon as one filter is set', () => {
     expect(hasActiveDeliveryFilters(DEFAULT_DELIVERY_FILTERS)).toBe(false)
     expect(hasActiveDeliveryFilters({ ...DEFAULT_DELIVERY_FILTERS, timeRange: '1h' })).toBe(true)
+    expect(
+      hasActiveDeliveryFilters({ ...DEFAULT_DELIVERY_FILTERS, eventType: 'v1.project.paused' })
+    ).toBe(true)
   })
 })

@@ -41,6 +41,7 @@ import {
 } from './PlatformWebhooks.utils'
 import { PlatformWebhooksDeliveryDetailsSheet } from './PlatformWebhooksDeliveryDetailsSheet'
 import {
+  DELIVERY_EVENT_TYPE_FILTER_VALUES,
   DELIVERY_RESPONSE_FILTER_VALUES,
   DELIVERY_STATUS_FILTER_VALUES,
   DELIVERY_TIME_RANGE_FILTER_VALUES,
@@ -131,12 +132,14 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
       status: parseAsStringLiteral(DELIVERY_STATUS_FILTER_VALUES).withDefault('all'),
       response: parseAsStringLiteral(DELIVERY_RESPONSE_FILTER_VALUES).withDefault('all'),
       timeRange: parseAsStringLiteral(DELIVERY_TIME_RANGE_FILTER_VALUES).withDefault('all'),
+      eventType: parseAsStringLiteral(DELIVERY_EVENT_TYPE_FILTER_VALUES).withDefault('all'),
     },
     {
       urlKeys: {
         status: 'deliveryStatus',
         response: 'deliveryResponse',
         timeRange: 'deliveryTime',
+        eventType: 'deliveryEvent',
       },
       history: 'replace',
       clearOnDefault: true,
@@ -602,6 +605,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
                 orgSlug={scope === 'organization' ? slug : undefined}
                 projectRef={scope === 'project' ? ref : undefined}
                 deliveries={deliveries}
+                eventTypeOptions={eventTypeOptions}
                 filters={deliveryFilters}
                 onFiltersChange={handleDeliveryFiltersChange}
                 hasNextPage={hasNextPage}

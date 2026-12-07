@@ -34,6 +34,7 @@ import { isTestDelivery } from './PlatformWebhooks.utils'
 import { PlatformWebhooksDeliveryFilters } from './PlatformWebhooksDeliveryFilters'
 import {
   hasActiveDeliveryFilters,
+  type DeliveryEventTypeFilter,
   type DeliveryFilters,
 } from './PlatformWebhooksDeliveryFilters.utils'
 import { statusBadgeVariant } from './PlatformWebhooksView.utils'
@@ -61,6 +62,7 @@ const DetailItem = ({ label, children, ddClassName = 'text-sm' }: DetailItemProp
 interface PlatformWebhooksEndpointDetailsProps {
   deliveries: WebhookDelivery[]
   deliveriesError: StudioError | null
+  eventTypeOptions: Exclude<DeliveryEventTypeFilter, 'all'>[]
   filters: DeliveryFilters
   hasNextPage: boolean
   hasPreviousPage: boolean
@@ -180,6 +182,7 @@ const DELIVERY_COLUMNS: ColumnDef<WebhookDelivery>[] = [
 export const PlatformWebhooksEndpointDetails = ({
   deliveries,
   deliveriesError,
+  eventTypeOptions,
   filters,
   hasNextPage,
   hasPreviousPage,
@@ -288,7 +291,11 @@ export const PlatformWebhooksEndpointDetails = ({
       <div className="space-y-4">
         <h2 className="text-foreground text-xl">Deliveries</h2>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <PlatformWebhooksDeliveryFilters filters={filters} onFiltersChange={onFiltersChange} />
+          <PlatformWebhooksDeliveryFilters
+            eventTypes={eventTypeOptions}
+            filters={filters}
+            onFiltersChange={onFiltersChange}
+          />
           <div className="flex items-center gap-2">
             <ButtonTooltip
               size="tiny"

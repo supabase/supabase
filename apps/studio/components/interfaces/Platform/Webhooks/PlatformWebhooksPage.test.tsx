@@ -595,6 +595,7 @@ describe('PlatformWebhooksPage (project scope)', () => {
             status: params.get('filter[status]'),
             responseCode: params.get('filter[response_code]'),
             attemptTimestamp: params.get('filter[attempt_timestamp]'),
+            eventType: params.get('filter[event.type]'),
           })
           return HttpResponse.json<DeliveryListResponse>({
             data: [
@@ -616,17 +617,26 @@ describe('PlatformWebhooksPage (project scope)', () => {
       renderPage(ENDPOINT_ID)
 
       expect(await screen.findByLabelText('Retry delivery-1')).toBeInTheDocument()
-      expect(requests[0]).toEqual({ status: null, responseCode: null, attemptTimestamp: null })
+      expect(requests[0]).toEqual({
+        status: null,
+        responseCode: null,
+        attemptTimestamp: null,
+        eventType: null,
+      })
     })
 
     test('sends the filters from the URL to the deliveries endpoint', async () => {
       const requests = mockDeliveriesRequests()
-      renderPage(ENDPOINT_ID, '?deliveryStatus=failure&deliveryResponse=5xx&deliveryTime=1h')
+      renderPage(
+        ENDPOINT_ID,
+        '?deliveryStatus=failure&deliveryResponse=5xx&deliveryTime=1h&deliveryEvent=v1.project.paused'
+      )
 
       expect(await screen.findByLabelText('Retry delivery-1')).toBeInTheDocument()
       expect(requests[0]).toMatchObject({
         status: 'eq(failure)',
         responseCode: 'and(gte(500),lt(600))',
+        eventType: 'eq(v1.project.paused)',
       })
       expect(requests[0].attemptTimestamp).toMatch(/^gte\(\d{4}-\d{2}-\d{2}T[\d:.]+Z\)$/)
     })

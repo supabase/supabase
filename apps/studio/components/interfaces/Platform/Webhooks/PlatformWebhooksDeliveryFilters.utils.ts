@@ -1,3 +1,5 @@
+import { PLATFORM_WEBHOOK_EVENT_TYPES } from './PlatformWebhooks.constants'
+
 // The allowed values are lists, not just types, so the URL parsers can reject anything else.
 export const DELIVERY_STATUS_FILTER_VALUES = [
   'all',
@@ -9,21 +11,25 @@ export const DELIVERY_STATUS_FILTER_VALUES = [
 // `no-response` is a delivery that never got an HTTP answer, which the API reports as code 0.
 export const DELIVERY_RESPONSE_FILTER_VALUES = ['all', '2xx', '4xx', '5xx', 'no-response'] as const
 export const DELIVERY_TIME_RANGE_FILTER_VALUES = ['all', '1h', '24h', '7d'] as const
+export const DELIVERY_EVENT_TYPE_FILTER_VALUES = ['all', ...PLATFORM_WEBHOOK_EVENT_TYPES] as const
 
 export type DeliveryStatusFilter = (typeof DELIVERY_STATUS_FILTER_VALUES)[number]
 export type DeliveryResponseFilter = (typeof DELIVERY_RESPONSE_FILTER_VALUES)[number]
 export type DeliveryTimeRangeFilter = (typeof DELIVERY_TIME_RANGE_FILTER_VALUES)[number]
+export type DeliveryEventTypeFilter = (typeof DELIVERY_EVENT_TYPE_FILTER_VALUES)[number]
 
 export interface DeliveryFilters {
   status: DeliveryStatusFilter
   response: DeliveryResponseFilter
   timeRange: DeliveryTimeRangeFilter
+  eventType: DeliveryEventTypeFilter
 }
 
 export const DEFAULT_DELIVERY_FILTERS: DeliveryFilters = {
   status: 'all',
   response: 'all',
   timeRange: 'all',
+  eventType: 'all',
 }
 
 export const DELIVERY_STATUS_OPTIONS: { value: DeliveryStatusFilter; label: string }[] = [
@@ -56,7 +62,10 @@ const TIME_RANGE_MS: Record<Exclude<DeliveryTimeRangeFilter, 'all'>, number> = {
 }
 
 export const hasActiveDeliveryFilters = (filters: DeliveryFilters) =>
-  filters.status !== 'all' || filters.response !== 'all' || filters.timeRange !== 'all'
+  filters.status !== 'all' ||
+  filters.response !== 'all' ||
+  filters.timeRange !== 'all' ||
+  filters.eventType !== 'all'
 
 /**
  * Turns the response dropdown into the operand of the API's `filter[response_code]`. The API accepts
@@ -96,4 +105,5 @@ export const buildDeliveryFilterParams = (filters: DeliveryFilters, now = new Da
   status: filters.status === 'all' ? undefined : `eq(${filters.status})`,
   response_code: toResponseCodeFilter(filters.response),
   attempt_timestamp: toAttemptTimestampFilter(filters.timeRange, now),
+  'event.type': filters.eventType === 'all' ? undefined : `eq(${filters.eventType})`,
 })

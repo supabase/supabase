@@ -157,6 +157,7 @@ export interface WebhookDeliveryFilterParams {
   status?: string
   response_code?: string
   attempt_timestamp?: string
+  'event.type'?: string
 }
 
 export async function listWebhookDeliveries(
