@@ -189,53 +189,15 @@ export function JitDbAccessRulesTable({
                 const isCurrentUser = user.memberId === profile?.gotrue_id
                 const statusDisplay = getJitStatusDisplay(user.status)
                 const enabledGrants = user.grants.filter((grant) => grant.enabled)
-                const canEditRule =
-                  canUpdate && !disableActions && users.some((rule) => rule.id === user.id)
-                const rowIsInteractive = canEditRule || isCurrentUser
-                const handleOpenRule = () => {
-                  if (canEditRule) onEditRule(user)
-                  else setIsViewingOwnAccess(true)
-                }
 
                 return (
-                  <TableRow
-                    key={user.id}
-                    className={rowIsInteractive ? 'cursor-pointer' : undefined}
-                    onClick={
-                      rowIsInteractive
-                        ? (event) => {
-                            if (
-                              (event.target as HTMLElement).closest('button, a, [role="menuitem"]')
-                            )
-                              return
-                            handleOpenRule()
-                          }
-                        : undefined
-                    }
-                  >
+                  <TableRow key={user.id}>
                     <TableCell className="text-sm">
-                      {rowIsInteractive ? (
-                        <button
-                          type="button"
-                          tabIndex={0}
-                          onClick={handleOpenRule}
-                          aria-label={`Open member access rule for ${user.name || user.email}`}
-                          className="text-left rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                        >
-                          <span className="flex items-center gap-x-2">
-                            <span>{user.name || user.email}</span>
-                            {isCurrentUser && <Badge>You</Badge>}
-                          </span>
-                          {user.name && (
-                            <span className="block text-foreground-lighter">{user.email}</span>
-                          )}
-                        </button>
-                      ) : (
-                        <>
-                          <p>{user.name || user.email}</p>
-                          {user.name && <p className="text-foreground-lighter">{user.email}</p>}
-                        </>
-                      )}
+                      <span className="flex items-center gap-x-2">
+                        <span>{user.name || user.email}</span>
+                        {isCurrentUser && <Badge>You</Badge>}
+                      </span>
+                      {user.name && <p className="text-foreground-lighter">{user.email}</p>}
                     </TableCell>
                     <TableCell className="text-sm text-foreground-light">
                       {`${enabledGrants.length} ${enabledGrants.length === 1 ? 'role' : 'roles'}`}
@@ -255,6 +217,9 @@ export function JitDbAccessRulesTable({
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-x-2">
+                        {isCurrentUser && (
+                          <Button onClick={() => setIsViewingOwnAccess(true)}>View access</Button>
+                        )}
                         {canManageJitDbAccess && users.some((rule) => rule.id === user.id) && (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -262,11 +227,11 @@ export function JitDbAccessRulesTable({
                                 icon={<EllipsisVerticalIcon />}
                                 aria-label="More actions"
                                 size="tiny"
-                                className="w-7 hit-area-2"
+                                className="px-1 hit-area-2"
                                 disabled={!canUpdate || disableActions}
                               />
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" side="bottom" className="w-40">
+                            <DropdownMenuContent align="end" side="bottom" className="w-32">
                               <DropdownMenuItem
                                 className="gap-x-2"
                                 onClick={(event) => {

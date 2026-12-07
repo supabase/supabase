@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useParams } from 'common'
-import dayjs from 'dayjs'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useMemo } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -42,7 +41,7 @@ import {
   mapJitMembersToUserRules,
   serializeDraftRolesForGrantMutation,
 } from './JitDbAccess.utils'
-import { JitDbAccessInfo, JitDbAccessConnectionString } from './JitDbAccessInfo'
+import { JitDbAccessInfo } from './JitDbAccessInfo'
 import { JitDbAccessRoleGrantFields } from './JitDbAccessRoleGrantFields'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { AlertError } from '@/components/ui/AlertError'
@@ -175,8 +174,7 @@ function JitDbAccessReadOnlySheet({ onClose }: { onClose: () => void }) {
               />
             )}
             {data && !error && (
-              <div className="flex flex-col gap-y-3">
-                <p className="text-sm text-foreground-light">Roles and settings</p>
+              <>
                 {data.user_roles.length > 0 ? (
                   <JitDbAccessInfo roles={data.user_roles} />
                 ) : (
@@ -185,7 +183,7 @@ function JitDbAccessReadOnlySheet({ onClose }: { onClose: () => void }) {
                     administrator to request access.
                   </p>
                 )}
-              </div>
+              </>
             )}
           </div>
         </ScrollArea>
@@ -234,11 +232,6 @@ function JitDbAccessRuleFormSheet({
     [jitMembers, projectMembers, roleOptions]
   )
   const user = users.find((x) => x.id === ruleIdToEdit)
-  const isOwnRule = !!user && !!profile && user.memberId === profile.gotrue_id
-  const { data: ownAccess } = useJitDbAccessStatusQuery({ projectRef }, { enabled: isOwnRule })
-  const activeOwnRoles = (isOwnRule ? (ownAccess?.user_roles ?? []) : []).filter(
-    (role) => role.expires_at === undefined || dayjs.unix(role.expires_at).isAfter(dayjs())
-  )
   const mode: SheetMode = user ? 'edit' : 'add'
 
   const isDataReady = isSuccessDatabaseRoles && isSuccessJitMembers && isSuccessProjectMembers
@@ -417,11 +410,6 @@ function JitDbAccessRuleFormSheet({
                                 grant={grant}
                                 onChange={(next) => updateGrant(grant.roleId, () => next)}
                               />
-                              {activeOwnRoles.some((role) => role.role === grant.roleId) && (
-                                <div className="pl-11 pr-4 pb-4">
-                                  <JitDbAccessConnectionString role={grant.roleId} />
-                                </div>
-                              )}
                             </div>
                           ))}
                         </div>
