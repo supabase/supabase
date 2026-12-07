@@ -25,6 +25,7 @@
 #   sh update.sh --to <tag>            # update to a specific tag/branch
 #   sh update.sh --from <ref>          # base to merge from (if no .supabase-version)
 #   sh update.sh --yes                 # don't prompt, even on breaking changes
+#   sh update.sh --finalize            # record the target after resolving conflicts
 #
 # Env:
 #   SUPABASE_REPO_URL   Override the upstream repo (default: github supabase/supabase)
@@ -70,6 +71,8 @@ cd "$(dirname "$0")"
 
 REPO_URL="${SUPABASE_REPO_URL:-https://github.com/supabase/supabase}"
 STAMP_FILE=".supabase-version"
+PENDING_FILE=".supabase-update-pending"
+FINALIZE=0
 SELF_NAME=$(basename "$0")
 DRY_RUN=0
 ASSUME_YES=0
@@ -609,6 +612,75 @@ write_stamp() {
     } > "$STAMP_FILE"
 }
 
+# A conflicted update has already applied all other files and the .env union.
+# Re-merging from the old stamp would repeat conflicts, even after manual resolution.
+write_pending_update() {
+    _pending_tmp=$(mktemp "./$PENDING_FILE.XXXXXX")
+    if jq -Rn --arg target "$TARGET_REF" --arg stamp "$(read_stamp_ref || true)" '
+        {target: $target, stamp: $stamp, files: [
+            inputs | select(startswith("CONFLICT:") or startswith("merge-failed:"))
+            | capture("^(?<status>[^:]+):(?<path>.*)$")
+        ]}
+    ' < "$REPORT" > "$_pending_tmp"; then
+        mv -f "$_pending_tmp" "$PENDING_FILE"
+    else
+        rm -f "$_pending_tmp"
+        die "Could not record the pending update."
+    fi
+}
+
+finalize_update() {
+    [ -f "$PENDING_FILE" ] || die "No pending update to finalize. Run sh update.sh first."
+    if ! jq -e '
+        type == "object" and
+        (.target | type == "string" and length > 0) and
+        (.stamp | type == "string") and
+        (.files | type == "array" and length > 0 and all(.[];
+            (.status == "CONFLICT" or .status == "merge-failed") and
+            (.path | type == "string" and length > 0)))
+    ' "$PENDING_FILE" >/dev/null 2>&1; then
+        die "Cannot read $PENDING_FILE. Restore the pre-update configuration backup before retrying."
+    fi
+
+    TARGET_REF=$(jq -r '.target' "$PENDING_FILE")
+    _stamp=$(jq -r '.stamp' "$PENDING_FILE")
+    _current_stamp=$(read_stamp_ref || true)
+    if [ "$_stamp" != "$_current_stamp" ] && [ "$TARGET_REF" != "$_current_stamp" ]; then
+        die "The version stamp changed since the pending update. Restore the pre-update configuration backup before retrying."
+    fi
+
+    _entries=$(jq -c '.files[]' "$PENDING_FILE")
+    _unresolved=0
+    while IFS= read -r _entry; do
+        _status=$(printf '%s' "$_entry" | jq -r '.status')
+        _file=$(printf '%s' "$_entry" | jq -r '.path')
+        if [ ! -f "$_file" ] || [ ! -r "$_file" ]; then
+            warn "$_file is missing or unreadable. Resolve it before finalizing."
+            _unresolved=1
+        elif [ "$_status" = "CONFLICT" ]; then
+            if grep -qE '^(<<<<<<< |[|]{7} |=======$|>>>>>>> )' "$_file"; then
+                warn "$_file still contains merge conflict markers."
+                _unresolved=1
+            elif [ "$?" != "1" ]; then
+                warn "Could not check $_file for conflict markers."
+                _unresolved=1
+            fi
+        fi
+    done <<EOF
+$_entries
+EOF
+
+    if [ "$_unresolved" = "1" ]; then
+        warn "Resolve the files listed above and run sh update.sh --finalize again."
+        exit 2
+    fi
+
+    write_stamp
+    rm -f "$PENDING_FILE"
+    print_next_steps
+    log "Update finalized at $TARGET_REF."
+}
+
 print_next_steps() {
     echo ""
     log "Next steps:"
@@ -622,6 +694,7 @@ print_next_steps() {
 while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run)  DRY_RUN=1; shift ;;
+        --finalize) FINALIZE=1; shift ;;
         --yes|-y)   ASSUME_YES=1; shift ;;
         --to)       [ $# -ge 2 ] || die "--to requires a <tag> argument."; TO_REF="$2"; shift 2 ;;
         --from)     [ $# -ge 2 ] || die "--from requires a <ref> argument."; FROM_REF="$2"; shift 2 ;;
@@ -634,6 +707,18 @@ done
 [ -f .env ] || die ".env not found in $(pwd). This does not look like a configured deployment."
 command -v git >/dev/null 2>&1 || die "git is required but was not found on PATH."
 command -v jq >/dev/null 2>&1 || die "jq is required but was not found on PATH."
+
+if [ "$FINALIZE" = "1" ]; then
+    [ "$DRY_RUN" = "0" ] && [ -z "$TO_REF" ] && [ -z "$FROM_REF" ] \
+        || die "--finalize cannot be combined with --dry-run, --to or --from."
+    finalize_update
+    exit 0
+fi
+
+if [ -f "$PENDING_FILE" ]; then
+    warn "An update is awaiting manual conflict resolution. Review the files listed in $PENDING_FILE, then run sh update.sh --finalize."
+    exit 2
+fi
 
 resolve_target_ref
 resolve_base_ref
@@ -682,7 +767,8 @@ if [ "$(count_status CONFLICT)" != "0" ] || [ "$(count_status merge-failed)" != 
     warn "Update applied WITH CONFLICTS. Resolve the files listed above (remove the"
     warn "<<<<<<< ======= >>>>>>> markers, or fix the files git could not merge)"
     warn "before starting the stack."
-    warn "The version stamp was NOT advanced; it will update on your next clean run."
+    write_pending_update
+    warn "The version stamp was NOT advanced. After resolving all listed files, run sh update.sh --finalize to record the target release."
     warn "Exiting with status 2."
     exit 2
 fi

@@ -96,6 +96,7 @@ KEEP_ME=base-default
 EOF
 printf 'base kong\n' > docker/volumes/api/kong.yml
 printf 'remove me\n'  > docker/old-only.txt
+printf '\000base\n' > docker/binary.dat
 cp "$DOCKER_DIR/.gitignore" docker/.gitignore
 mkdir -p docker/volumes/functions/main
 printf 'base main\n' > docker/volumes/functions/main/index.ts
@@ -120,6 +121,7 @@ KEEP_ME=base-default
 NEW_KEY=new-default
 EOF
 printf 'brand new\n' > docker/new-only.txt
+printf '\000target\n' > docker/binary.dat
 printf 'target main\n' > docker/volumes/functions/main/index.ts
 printf 'greeting=target\nmiddle\ntail\n' > docker/volumes/functions/hello/index.ts
 # A gitignored sample under volumes/snippets shipped by upstream: must NOT
@@ -266,6 +268,87 @@ assert_file_equals "volumes/functions/hello/index.ts" 'greeting=target\nmiddle\n
     "vendor hello/index.ts: clean 3-way merge (upstream change + user edit)"
 
 echo ""
+echo "=== update.sh: finalize a conflict without repeating merges ==="
+
+# Retrying before resolving the conflict must neither rewrite the file nor
+# advance the version. A manual resolution need not match either upstream
+# version and must survive finalization unchanged.
+cp docker-compose.yml "$WORK/conflicted-compose.yml"
+rc=0
+SUPABASE_REPO_URL="$SRC" sh ./update.sh --to self-hosted/v1.1.0 --yes > "$WORK/retry.log" 2>&1 || rc=$?
+if [ "$rc" = "2" ]; then ok "pending update blocks another merge"; else bad "retry expected exit 2, got $rc"; fi
+if cmp -s docker-compose.yml "$WORK/conflicted-compose.yml"; then ok "retry did not rewrite conflict"; else bad "retry rewrote conflict"; fi
+assert_file_contains "$WORK/retry.log" "sh update.sh --finalize" "retry explains how to finalize"
+
+rc=0
+SUPABASE_REPO_URL="$SRC" sh ./update.sh --to malformed-manifest --yes > "$WORK/retarget.log" 2>&1 || rc=$?
+if [ "$rc" = "2" ]; then ok "pending update blocks a different target"; else bad "retarget expected exit 2, got $rc"; fi
+
+rc=0
+sh ./update.sh --finalize > "$WORK/unresolved.log" 2>&1 || rc=$?
+if [ "$rc" = "2" ]; then ok "finalize refuses unresolved conflict"; else bad "unresolved finalize expected exit 2, got $rc"; fi
+assert_file_contains ".supabase-version" "ref=self-hosted/v0.9.0" "unresolved finalize did not advance stamp"
+
+cat > docker-compose.yml <<'EOF'
+services:
+  studio:
+    image: supabase/studio:RESOLVED
+  db:
+    image: supabase/postgres:17
+EOF
+cp docker-compose.yml "$WORK/resolved-compose.yml"
+cp .supabase-update-pending "$WORK/pending-update.json"
+printf 'not json\n' > .supabase-update-pending
+rc=0
+sh ./update.sh --finalize > "$WORK/malformed-pending.log" 2>&1 || rc=$?
+if [ "$rc" = "1" ]; then ok "malformed pending state blocks finalization"; else bad "malformed pending expected exit 1, got $rc"; fi
+assert_file_contains ".supabase-version" "ref=self-hosted/v0.9.0" "malformed pending state leaves stamp unchanged"
+cp "$WORK/pending-update.json" .supabase-update-pending
+
+rc=0
+sh ./update.sh --finalize --dry-run > "$WORK/finalize-dry.log" 2>&1 || rc=$?
+if [ "$rc" = "1" ]; then ok "finalize cannot be combined with dry-run"; else bad "finalize dry-run expected exit 1, got $rc"; fi
+assert_file_contains ".supabase-version" "ref=self-hosted/v0.9.0" "finalize dry-run leaves stamp unchanged"
+
+rc=0
+sh ./update.sh --finalize > "$WORK/finalize.log" 2>&1 || rc=$?
+if [ "$rc" = "0" ]; then ok "finalize exits 0"; else bad "finalize expected exit 0, got $rc"; fi
+if cmp -s docker-compose.yml "$WORK/resolved-compose.yml"; then ok "manual resolution preserved"; else bad "finalize rewrote manual resolution"; fi
+assert_file_contains ".supabase-version" "ref=self-hosted/v1.1.0" "finalize advances stamp to the pending target"
+assert_path_absent ".supabase-update-pending" "finalize clears pending update"
+assert_file_equals "volumes/functions/hello/index.ts" 'greeting=target\nmiddle\ntail\nuser hello\n' "finalize preserves already merged files"
+rc=0
+sh ./update.sh --finalize > "$WORK/no-pending.log" 2>&1 || rc=$?
+if [ "$rc" = "1" ]; then ok "finalize without a pending update is rejected"; else bad "no-pending finalize expected exit 1, got $rc"; fi
+
+echo ""
+echo "=== update.sh: finalize after a file git could not merge ==="
+
+BINARY="$WORK/binary"
+make_deploy "$BINARY"
+cd "$BINARY"
+printf '\000local\n' > binary.dat
+rc=0
+SUPABASE_REPO_URL="$SRC" sh ./update.sh --to self-hosted/v1.1.0 --yes > "$WORK/binary.log" 2>&1 || rc=$?
+if [ "$rc" = "2" ]; then ok "binary merge failure exits 2"; else bad "binary merge expected exit 2, got $rc"; fi
+assert_file_contains "$WORK/binary.log" "Files git could not merge" "binary merge failure reported"
+assert_file_contains ".supabase-version" "ref=self-hosted/v0.9.0" "binary merge failure leaves stamp unchanged"
+
+mv binary.dat "$WORK/local-binary"
+rc=0
+sh ./update.sh --finalize > "$WORK/missing-binary.log" 2>&1 || rc=$?
+if [ "$rc" = "2" ]; then ok "finalize refuses a missing merge-failed file"; else bad "missing binary finalize expected exit 2, got $rc"; fi
+assert_file_contains ".supabase-version" "ref=self-hosted/v0.9.0" "missing binary leaves stamp unchanged"
+
+printf '\000resolved\n' > binary.dat
+cp binary.dat "$WORK/resolved-binary"
+rc=0
+sh ./update.sh --finalize > "$WORK/binary-finalize.log" 2>&1 || rc=$?
+if [ "$rc" = "0" ]; then ok "binary finalize exits 0"; else bad "binary finalize expected exit 0, got $rc"; fi
+if cmp -s binary.dat "$WORK/resolved-binary"; then ok "binary resolution preserved"; else bad "binary resolution changed"; fi
+assert_file_contains ".supabase-version" "ref=self-hosted/v1.1.0" "binary finalize advances stamp"
+
+echo ""
 echo "=== update.sh: clean apply (no conflict) advances the stamp and exits 0 ==="
 
 CLEAN="$WORK/clean"
@@ -316,6 +399,7 @@ assert_file_missing_pattern ".env" "NEW_KEY"              "dry-run did not appen
 assert_file_missing_pattern "docker-compose.yml" "<<<<<<<" "dry-run did not write conflict"
 assert_file_contains ".supabase-version" "ref=self-hosted/v0.9.0" "dry-run left stamp unchanged"
 assert_path_absent   "backups"                            "dry-run took no backup"
+assert_path_absent   ".supabase-update-pending"           "dry-run did not record a pending update"
 assert_file_contains "$WORK/dry.log" "DRY RUN"            "dry-run labeled output"
 
 echo ""
