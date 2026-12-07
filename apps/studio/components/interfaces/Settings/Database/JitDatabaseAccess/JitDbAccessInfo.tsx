@@ -1,4 +1,5 @@
 import dayjs from 'dayjs'
+import { useId } from 'react'
 import { toast } from 'sonner'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
@@ -54,6 +55,7 @@ export const JitDbAccessInfo = ({ roles }: { roles: JitDbAccessStatusData['user_
 }
 
 export const JitDbAccessConnectionString = ({ role }: { role: string }) => {
+  const inputId = useId()
   const { data: project } = useSelectedProjectQuery()
   const connectionString = project?.db_host
     ? `postgres://${encodeURIComponent(role)}:[ACCOUNT_ACCESS_TOKEN]@${project.db_host}:5432/postgres`
@@ -61,9 +63,11 @@ export const JitDbAccessConnectionString = ({ role }: { role: string }) => {
 
   return (
     <div className="w-full mt-3 border-t border-dashed pt-4 flex flex-col gap-y-2">
-      <p className="text-sm text-foreground">Connection string</p>
+      <label htmlFor={inputId} className="text-sm text-foreground">
+        Connection string
+      </label>
       <Input
-        aria-label={`Connection string for ${role}`}
+        id={inputId}
         readOnly
         copy={!!connectionString}
         disabled={!connectionString}
