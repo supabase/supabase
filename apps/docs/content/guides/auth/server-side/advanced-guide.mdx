@@ -34,23 +34,9 @@ On a later request, create a new server client for that request. It reads the se
 
 With `@supabase/ssr` and the PKCE flow, the session is stored in cookies before the first server render, so prefetched routes receive it. A prefetch only renders without a session with the [implicit flow](/docs/guides/auth/sessions/implicit-flow), where the browser reads the tokens from the URL fragment after the page loads. Switch to the PKCE flow, which `@supabase/ssr` uses by default.
 
-In Next.js 16, the proxy (`proxy.ts`, called `middleware.ts` before Next.js 16) runs for every matched request, including each prefetch. When the access token has expired, a page with many `<Link>` components sends several prefetches with the same expired session, and each one refreshes the same refresh token. Supabase Auth accepts a reused refresh token only within the [refresh token reuse interval](/docs/guides/auth/sessions#what-is-refresh-token-reuse-detection-and-what-does-it-protect-from), so a late refresh can fail and sign the user out.
+In Next.js 16, the proxy (`proxy.ts`, called `middleware.ts` before Next.js 16) runs for every matched request, including each prefetch. When the access token has expired, a page with many `<Link>` components sends several prefetches with the same expired session, and each one refreshes the same refresh token. Supabase Auth accepts a reused refresh token within the [refresh token reuse interval](/docs/guides/auth/sessions#what-is-refresh-token-reuse-detection-and-what-does-it-protect-from), and it accepts the parent of the active refresh token outside that interval. A refresh that matches neither exception ends the session.
 
-To refresh once per navigation instead, keep prefetches out of the proxy with a `missing` rule in its matcher. A prefetched page then renders with the cookies the browser already has:
-
-```ts proxy.ts
-export const config = {
-  matcher: [
-    {
-      source: '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
-      missing: [
-        { type: 'header', key: 'next-router-prefetch' },
-        { type: 'header', key: 'purpose', value: 'prefetch' },
-      ],
-    },
-  ],
-}
-```
+Keep the refresh in the proxy. Server Components can't write cookies, so a prefetch that skips the proxy can't store a refreshed session. See [Creating a Supabase client for SSR](/docs/guides/auth/server-side/creating-a-client). To avoid a burst of refreshes, set `prefetch={false}` on the `<Link>` components that point to authenticated routes.
 
 ### How do I make the cookies `HttpOnly`?
 
