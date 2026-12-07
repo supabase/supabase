@@ -978,7 +978,7 @@ functions:
       - Invoke params generally match the [Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API) spec.
       - An empty response body returns `null` from `Invoke<T>()` instead of throwing.
       - A `Content-Type` set in `InvokeFunctionOptions.Headers` is sent as given instead of the default `application/json`. `Body` is still serialized as JSON.
-      - To read a response while it is still being produced, see [`InvokeStream()`](/docs/reference/csharp/invoke-stream).
+      - To read a response while it is still being produced, see [`InvokeStream()`](/docs/reference/csharp/functions-invoke-stream).
     examples:
       - id: basic-invocation
         name: Basic invocation.
