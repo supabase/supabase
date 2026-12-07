@@ -7,6 +7,7 @@ export function resolveSelectedTemporaryAccessRole({
   selectedRole: string | null
   activeRoles: string[]
 }): string {
+  if (selectedRole === null) return activeRoles[0] ?? DATABASE_PASSWORD_VALUE
   if (selectedRole && activeRoles.includes(selectedRole)) return selectedRole
   return DATABASE_PASSWORD_VALUE
 }

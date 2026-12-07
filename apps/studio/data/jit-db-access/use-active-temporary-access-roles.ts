@@ -5,7 +5,8 @@ import {
   getActiveTemporaryAccessRoles,
   getNextTemporaryAccessExpirySeconds,
 } from '@/data/jit-db-access/jit-db-access-roles.utils'
-import { useJitDbAccessSelfQuery } from '@/data/jit-db-access/jit-db-access-self-query'
+import { useJitDbAccessStatusQuery } from '@/data/jit-db-access/jit-db-access-status-query'
+import { IS_PLATFORM } from '@/lib/constants'
 
 function readNowSeconds() {
   return Math.floor(Date.now() / 1000)
@@ -16,9 +17,9 @@ export function useActiveTemporaryAccessRoles(
   { enabled = true }: { enabled?: boolean } = {}
 ) {
   const isJitEnabled = useIsJitDbAccessEnabled()
-  const { data, isPending, isError } = useJitDbAccessSelfQuery(
+  const { data, isPending, isError } = useJitDbAccessStatusQuery(
     { projectRef },
-    { enabled: enabled && isJitEnabled }
+    { enabled: enabled && IS_PLATFORM && isJitEnabled }
   )
   const [nowSeconds, setNowSeconds] = useState(readNowSeconds)
 

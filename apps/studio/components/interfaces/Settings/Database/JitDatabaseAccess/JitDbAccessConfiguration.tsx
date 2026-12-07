@@ -14,6 +14,7 @@ import {
   mapJitMembersToUserRules,
 } from './JitDbAccess.utils'
 import { JitDbAccessApps } from './JitDbAccessApps'
+import { JitDbAccessConnectButton } from './JitDbAccessConnectButton'
 import { JitDbAccessDeleteDialog } from './JitDbAccessDeleteDialog'
 import { JitDbAccessRuleSheet } from './JitDbAccessRuleSheet'
 import { JitDbAccessRulesTable } from './JitDbAccessRulesTable'
@@ -69,7 +70,7 @@ export const JitDbAccessConfiguration = () => {
     FGA_PERMISSIONS.PROJECT.DATABASE_SSL_CONFIG_WRITE
   )
 
-  const { can: canUpdateJitDbAccess } = useAsyncCheckPermissionsV2(
+  const { can: canUpdateJitDbAccess, isSuccess: isPermissionsSuccess } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.DATABASE_JIT_WRITE
   )
 
@@ -79,7 +80,7 @@ export const JitDbAccessConfiguration = () => {
     isError: isErrorJitDbAccessConfiguration,
     isLoading: isLoadingConfiguration,
     isSuccess: isSuccessConfiguration,
-  } = useJitDbAccessQuery({ projectRef: ref }, { enabled: canUpdateJitDbAccess })
+  } = useJitDbAccessQuery({ projectRef: ref })
 
   const {
     data: jitMembers,
@@ -339,27 +340,44 @@ export const JitDbAccessConfiguration = () => {
                 .
               </p>
             </div>
-            {showTokenAccessSwitch && (
-              <div className="flex w-fit shrink-0 items-center justify-end gap-2">
-                {(isLoadingConfiguration || isUpdatingJitDbAccess) && (
-                  <Loader2Icon
-                    className="animate-spin text-foreground-muted/50"
-                    strokeWidth={2}
-                    size={16}
+            <div className="flex shrink-0 items-center gap-2">
+              {!parentProjectRef &&
+                isSuccessConfiguration &&
+                enabled &&
+                !isJitDbAccessUnavailable && <JitDbAccessConnectButton />}
+              {showTokenAccessSwitch && (
+                <div className="flex w-fit shrink-0 items-center justify-end gap-2">
+                  {(isLoadingConfiguration || isUpdatingJitDbAccess) && (
+                    <Loader2Icon
+                      className="animate-spin text-foreground-muted/50"
+                      strokeWidth={2}
+                      size={16}
+                    />
+                  )}
+                  <Switch
+                    aria-labelledby="token-access-title"
+                    aria-describedby="token-access-description"
+                    aria-busy={isLoadingConfiguration || isRulesLoading || isCheckingApps}
+                    size="large"
+                    checked={enabled}
+                    onCheckedChange={handleJitToggleChange}
+                    disabled={switchDisabled}
                   />
-                )}
-                <Switch
-                  aria-labelledby="token-access-title"
-                  aria-describedby="token-access-description"
-                  aria-busy={isLoadingConfiguration || isRulesLoading || isCheckingApps}
-                  size="large"
-                  checked={enabled}
-                  onCheckedChange={handleJitToggleChange}
-                  disabled={switchDisabled}
-                />
-              </div>
-            )}
+                </div>
+              )}
+            </div>
           </CardContent>
+          {!parentProjectRef &&
+            isSuccessConfiguration &&
+            isPermissionsSuccess &&
+            !enabled &&
+            !isJitDbAccessUnavailable &&
+            !canUpdateJitDbAccess && (
+              <CardContent className="border-t text-sm text-foreground-light">
+                Database token access is disabled. Contact your project’s owner or administrator to
+                request access.
+              </CardContent>
+            )}
           {showTokenAccessSwitch && showToggleFailedWarning && (
             <Admonition
               type="warning"

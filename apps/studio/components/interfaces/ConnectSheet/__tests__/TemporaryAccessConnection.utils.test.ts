@@ -7,13 +7,13 @@ import {
 } from '../TemporaryAccessConnection.utils'
 
 describe('resolveSelectedTemporaryAccessRole', () => {
-  test('uses a grant only when the user selects it and it remains active', () => {
+  test('defaults to an active grant and preserves explicit selection only while valid', () => {
     expect(
       resolveSelectedTemporaryAccessRole({
         selectedRole: null,
         activeRoles: ['postgres', 'analytics'],
       })
-    ).toBe(DATABASE_PASSWORD_VALUE)
+    ).toBe('postgres')
     expect(
       resolveSelectedTemporaryAccessRole({
         selectedRole: DATABASE_PASSWORD_VALUE,
