@@ -68,7 +68,7 @@ it('sends the framework route pattern as the pathname', async () => {
         custom_properties: {
           feature_area: 'SQL Editor',
           resource_type: 'other',
-          source: 'cmd_k',
+          entry_source: 'cmd_k',
           trigger_type: 'keyboard_shortcut',
           app: 'studio',
         },

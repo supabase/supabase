@@ -12,10 +12,7 @@ import { TelemetryEvent, TelemetryGroups } from 'common/telemetry-constants'
 import { buildTelemetryEventRequest } from 'common/telemetry-event'
 import { useCallback } from 'react'
 
-import {
-  getStudioSharedTelemetryProperties,
-  type TelemetrySharedPropertyOverrides,
-} from './shared-properties'
+import { getStudioSharedTelemetryProperties } from './shared-properties'
 import { organizationKeys } from '@/data/organizations/keys'
 import { getOrganizations } from '@/data/organizations/organizations-query'
 import { projectKeys } from '@/data/projects/keys'
@@ -113,7 +110,7 @@ type HasProperties<A extends keyof EventMap> = EventMap[A] extends { properties:
  * track('table_created', { method: 'sql_editor' })
  * track('help_button_clicked')
  */
-export const useTrack = (defaultSharedProperties?: TelemetrySharedPropertyOverrides) => {
+export const useTrack = () => {
   const { ref, slug } = useParams()
   const isLoggedIn = useIsLoggedIn()
   const isAuthLoading = useIsUserLoading()
@@ -133,24 +130,14 @@ export const useTrack = (defaultSharedProperties?: TelemetrySharedPropertyOverri
     projectRef: project?.ref ?? urlProjectRef,
     orgSlug: org?.slug ?? urlOrgSlug,
     pathname,
-    defaultResourceType: defaultSharedProperties?.resource_type,
-    defaultSource: defaultSharedProperties?.source,
   })
 
   const track = useCallback(
     <A extends keyof EventMap>(
       action: A,
       ...args: HasProperties<A> extends true
-        ? [
-            properties: PropertiesForAction<A>,
-            groupOverrides?: Partial<TelemetryGroups>,
-            sharedPropertyOverrides?: TelemetrySharedPropertyOverrides,
-          ]
-        : [
-            properties?: undefined,
-            groupOverrides?: Partial<TelemetryGroups>,
-            sharedPropertyOverrides?: TelemetrySharedPropertyOverrides,
-          ]
+        ? [properties: PropertiesForAction<A>, groupOverrides?: Partial<TelemetryGroups>]
+        : [properties?: undefined, groupOverrides?: Partial<TelemetryGroups>]
     ) => {
       const {
         queryClient,
@@ -160,10 +147,8 @@ export const useTrack = (defaultSharedProperties?: TelemetrySharedPropertyOverri
         projectRef,
         orgSlug,
         pathname,
-        defaultResourceType,
-        defaultSource,
       } = latest.current
-      const [properties, groupOverrides, sharedPropertyOverrides] = args
+      const [properties, groupOverrides] = args
 
       const groups = {
         ...(projectRef && { project: projectRef }),
@@ -177,19 +162,10 @@ export const useTrack = (defaultSharedProperties?: TelemetrySharedPropertyOverri
         ...(groups && { groups }),
       } as EventMap[A]
 
-      const overrides: TelemetrySharedPropertyOverrides | undefined =
-        defaultResourceType || defaultSource || sharedPropertyOverrides
-          ? {
-              resource_type: sharedPropertyOverrides?.resource_type ?? defaultResourceType,
-              source: sharedPropertyOverrides?.source ?? defaultSource,
-            }
-          : undefined
-
       const sharedProperties = getStudioSharedTelemetryProperties({
         pathname,
         action,
         properties,
-        overrides,
       })
 
       const request = buildTelemetryEventRequest(API_URL, event, pathname, sharedProperties)

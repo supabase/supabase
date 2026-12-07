@@ -1,16 +1,22 @@
 import type {
+  TelemetryEntrySource,
   TelemetryEvent,
   TelemetryFeatureArea,
   TelemetryResourceType,
   TelemetrySharedProperties,
-  TelemetrySource,
 } from 'common/telemetry-constants'
 
-export type TelemetrySharedPropertyOverrides = Partial<
-  Pick<TelemetrySharedProperties, 'resource_type' | 'source'>
->
-
 const STUDIO_BASE_PATH = '/dashboard'
+
+const PROJECT_FEATURE_AREAS: Readonly<Record<string, TelemetryFeatureArea>> = {
+  editor: 'Table Editor',
+  sql: 'SQL Editor',
+  explorer: 'SQL Editor',
+  auth: 'Auth',
+  storage: 'Storage',
+  functions: 'Edge Functions',
+  database: 'Database',
+}
 
 const ORG_SETTINGS_SECTIONS = new Set([
   'general',
@@ -26,10 +32,38 @@ const ORG_SETTINGS_SECTIONS = new Set([
   'documents',
 ])
 
-const POLICY_ACTION_PATTERN = /(?:^|_)polic(?:y|ies)(?:_|$)/
-const BUCKET_ACTION_PATTERN = /(?:^|_)buckets?(?:_|$)/
-const FUNCTION_ACTION_PATTERN = /(?:^|_)functions?(?:_|$)/
-const TABLE_ACTION_PATTERN = /(?:^|_)tables?(?:_|$)/
+// Checked before prefix rules and route fallbacks so events whose action prefix or host route
+// points at the wrong resource (e.g. command menu, schema switcher, event triggers) stay accurate.
+const ACTION_RESOURCE_TYPES: Partial<Record<TelemetryEvent['action'], TelemetryResourceType>> = {
+  command_menu_opened: 'other',
+  command_menu_search_submitted: 'other',
+  command_menu_command_clicked: 'other',
+  command_menu_closed: 'other',
+  table_editor_schema_selector_updated: 'other',
+  rls_event_trigger_banner_create_button_clicked: 'other',
+  storage_public_bucket_select_policy_removed: 'policy',
+  storage_public_bucket_select_policy_warning_dismiss_button_clicked: 'policy',
+  storage_url_signing_key_created: 'key',
+  storage_url_signing_key_updated: 'key',
+  realtime_toggle_table_clicked: 'table',
+  database_schema_visualizer_find_table_clicked: 'table',
+  start_project_button_clicked: 'project',
+}
+
+const ACTION_RESOURCE_PREFIXES: ReadonlyArray<readonly [string, TelemetryResourceType]> = [
+  ['api_key_', 'key'],
+  ['legacy_api_keys_', 'key'],
+  ['access_token_', 'key'],
+  ['storage_', 'bucket'],
+  ['edge_function_', 'function'],
+  ['table_', 'table'],
+  ['import_data_', 'table'],
+  ['auth_users_', 'user'],
+  ['project_', 'project'],
+  ['org_project_', 'project'],
+  ['org_projects_', 'project'],
+  ['home_project_', 'project'],
+]
 
 const SIDEBAR_ACTIONS: ReadonlySet<TelemetryEvent['action']> = new Set([
   'sql_editor_back_explorer_clicked',
@@ -64,31 +98,11 @@ function readStringProperty(properties: unknown, key: string): string | undefine
 }
 
 export function getTelemetryFeatureArea(pathname?: string): TelemetryFeatureArea {
-  const segments = normalizeRouteSegments(pathname)
-  if (segments.length === 0) return 'other'
-
-  const [root, scope, section, subSection] = segments
+  const [root, scope, section, subSection] = normalizeRouteSegments(pathname)
 
   if (root === 'project' && scope && scope !== '_') {
-    switch (section) {
-      case 'editor':
-        return 'Table Editor'
-      case 'sql':
-      case 'explorer':
-        return 'SQL Editor'
-      case 'auth':
-        return 'Auth'
-      case 'storage':
-        return 'Storage'
-      case 'functions':
-        return 'Edge Functions'
-      case 'database':
-        return 'Database'
-      case 'settings':
-        return subSection === 'billing' ? 'Billing' : 'Settings'
-      default:
-        return 'other'
-    }
+    if (section === 'settings') return subSection === 'billing' ? 'Billing' : 'Settings'
+    return (section && PROJECT_FEATURE_AREAS[section]) || 'other'
   }
 
   if (root === 'org' && scope && scope !== '_') {
@@ -97,130 +111,70 @@ export function getTelemetryFeatureArea(pathname?: string): TelemetryFeatureArea
     return 'other'
   }
 
-  if (root === 'account') {
-    return 'Settings'
-  }
+  if (root === 'account') return 'Settings'
 
   return 'other'
 }
 
-function getActionResourceType(
-  action: TelemetryEvent['action']
-): TelemetryResourceType | undefined {
-  if (action.startsWith('rls_') || POLICY_ACTION_PATTERN.test(action)) {
-    return 'policy'
-  }
-
-  if (
-    action.startsWith('api_key_') ||
-    action.startsWith('legacy_api_keys_') ||
-    action.startsWith('access_token_') ||
-    action.includes('_signing_key_') ||
-    action.includes('_api_key_')
-  ) {
-    return 'key'
-  }
-
-  if (BUCKET_ACTION_PATTERN.test(action) || action.startsWith('storage_')) {
-    return 'bucket'
-  }
-
-  if (
-    action.startsWith('edge_function_') ||
-    action.startsWith('database_function_') ||
-    FUNCTION_ACTION_PATTERN.test(action)
-  ) {
-    return 'function'
-  }
-
-  if (
-    action.startsWith('table_') ||
-    action.startsWith('import_data_') ||
-    TABLE_ACTION_PATTERN.test(action)
-  ) {
-    return 'table'
-  }
-
-  if (action.startsWith('auth_user_') || action.startsWith('auth_users_')) {
-    return 'user'
-  }
-
-  if (
-    action.startsWith('project_') ||
-    action.startsWith('org_project_') ||
-    action.startsWith('org_projects_') ||
-    action.startsWith('home_project_') ||
-    action === 'start_project_button_clicked'
-  ) {
-    return 'project'
-  }
-
-  return undefined
-}
-
 function getRouteResourceType(pathname?: string): TelemetryResourceType {
-  const segments = normalizeRouteSegments(pathname)
-  if (segments.length === 0) return 'other'
-
-  const [root, scope, section, subSection, leafSection] = segments
+  const [root, scope, section, subSection, leafSection] = normalizeRouteSegments(pathname)
 
   if (root === 'project' && scope && scope !== '_') {
     if (!section) return 'project'
     if (section === 'editor') return 'table'
     if (section === 'functions') return 'function'
-
     if (section === 'database') {
       if (subSection === 'tables') return 'table'
       if (subSection === 'functions') return 'function'
       if (subSection === 'policies') return 'policy'
       return 'other'
     }
-
     if (section === 'storage') {
       if (subSection === 'signing-keys') return 'key'
       if (subSection === 'files' && leafSection === 'policies') return 'policy'
       return 'bucket'
     }
-
-    if (section === 'auth') {
-      return subSection === 'users' ? 'user' : 'other'
-    }
-
-    if (section === 'realtime') {
-      return subSection === 'policies' ? 'policy' : 'other'
-    }
-
+    if (section === 'auth') return subSection === 'users' ? 'user' : 'other'
+    if (section === 'realtime') return subSection === 'policies' ? 'policy' : 'other'
     if (section === 'settings') {
       if (subSection === 'api-keys' || subSection === 'jwt') return 'key'
       if (subSection === 'general') return 'project'
-      return 'other'
     }
-
     return 'other'
   }
 
-  if (root === 'account' && scope === 'tokens') {
-    return 'key'
-  }
-
-  if (root === 'new') {
-    return 'project'
-  }
+  if (root === 'account' && scope === 'tokens') return 'key'
+  if (root === 'new') return 'project'
 
   return 'other'
 }
 
 export function getTelemetryResourceType(
   action: TelemetryEvent['action'],
-  pathname?: string
+  pathname?: string,
+  properties?: unknown
 ): TelemetryResourceType {
-  return getActionResourceType(action) ?? getRouteResourceType(pathname)
+  const explicit = ACTION_RESOURCE_TYPES[action]
+  if (explicit) return explicit
+
+  if (
+    action === 'table_editor_new_item_clicked' &&
+    readStringProperty(properties, 'itemType') === 'schema'
+  ) {
+    return 'other'
+  }
+
+  for (const [prefix, resourceType] of ACTION_RESOURCE_PREFIXES) {
+    if (action.startsWith(prefix)) return resourceType
+  }
+
+  return getRouteResourceType(pathname)
 }
 
-export function getTelemetrySource(
+export function getTelemetryEntrySource(
   action: TelemetryEvent['action'],
   properties?: unknown
-): TelemetrySource {
+): TelemetryEntrySource {
   if (action.startsWith('command_menu_')) return 'cmd_k'
 
   if (action.startsWith('assistant_') || action.startsWith('support_assistant_')) {
@@ -228,20 +182,16 @@ export function getTelemetrySource(
   }
 
   if (
-    action.startsWith('sidebar_') ||
+    SIDEBAR_ACTIONS.has(action) ||
     action.startsWith('org_submenu_') ||
-    action.startsWith('org_menu_') ||
-    SIDEBAR_ACTIONS.has(action)
+    action.startsWith('org_menu_')
   ) {
     return 'sidebar'
   }
 
-  if (action.endsWith('_link_clicked')) {
-    return 'link'
-  }
+  if (action.endsWith('_link_clicked')) return 'link'
 
-  const trigger = readStringProperty(properties, 'trigger')
-  if (trigger === 'sidebar') return 'sidebar'
+  if (readStringProperty(properties, 'trigger') === 'sidebar') return 'sidebar'
 
   if (
     action === 'table_editor_new_item_clicked' &&
@@ -260,16 +210,14 @@ export function getStudioSharedTelemetryProperties({
   pathname,
   action,
   properties,
-  overrides,
 }: {
   pathname?: string
   action: TelemetryEvent['action']
   properties?: unknown
-  overrides?: TelemetrySharedPropertyOverrides
 }): TelemetrySharedProperties {
   return {
     feature_area: getTelemetryFeatureArea(pathname),
-    resource_type: overrides?.resource_type ?? getTelemetryResourceType(action, pathname),
-    source: overrides?.source ?? getTelemetrySource(action, properties),
+    resource_type: getTelemetryResourceType(action, pathname, properties),
+    entry_source: getTelemetryEntrySource(action, properties),
   }
 }

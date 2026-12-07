@@ -28,7 +28,6 @@ export function useStudioCommandMenuTelemetry() {
         pathname,
         action: event.action,
         properties: 'properties' in event ? event.properties : undefined,
-        overrides: { source: 'cmd_k' },
       })
 
       sendTelemetryEvent(

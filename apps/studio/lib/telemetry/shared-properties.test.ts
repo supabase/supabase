@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import {
   getStudioSharedTelemetryProperties,
+  getTelemetryEntrySource,
   getTelemetryFeatureArea,
   getTelemetryResourceType,
-  getTelemetrySource,
 } from './shared-properties'
 
 describe('getTelemetryFeatureArea', () => {
@@ -42,7 +42,34 @@ describe('getTelemetryFeatureArea', () => {
 
 describe('getTelemetryResourceType', () => {
   it.each([
-    // Action takes priority over route (including policy/key precedence over storage/bucket).
+    // Explicit per-event overrides beat prefix rules and route fallbacks.
+    {
+      action: 'command_menu_command_clicked' as const,
+      pathname: '/project/[ref]/editor/[id]',
+      expected: 'other',
+    },
+    {
+      action: 'table_editor_schema_selector_updated' as const,
+      pathname: '/project/[ref]/editor/[id]',
+      expected: 'other',
+    },
+    {
+      action: 'table_editor_new_item_clicked' as const,
+      pathname: '/project/[ref]/editor/[id]',
+      properties: { itemType: 'schema' },
+      expected: 'other',
+    },
+    {
+      action: 'table_editor_new_item_clicked' as const,
+      pathname: '/project/[ref]/editor/[id]',
+      properties: { itemType: 'table', trigger: 'sidebar' },
+      expected: 'table',
+    },
+    {
+      action: 'rls_event_trigger_banner_create_button_clicked' as const,
+      pathname: '/project/[ref]/database/tables',
+      expected: 'other',
+    },
     {
       action: 'storage_public_bucket_select_policy_removed' as const,
       pathname: '/project/[ref]/storage/files/buckets/[bucketId]',
@@ -53,6 +80,7 @@ describe('getTelemetryResourceType', () => {
       pathname: '/project/[ref]/storage/signing-keys',
       expected: 'key',
     },
+    // Action prefix inference takes priority over the host route.
     {
       action: 'table_created' as const,
       pathname: '/project/[ref]/sql/[id]',
@@ -124,57 +152,56 @@ describe('getTelemetryResourceType', () => {
       pathname: '/project/[ref]/sql/[id]',
       expected: 'other',
     },
-  ])('resolves $action on $pathname to $expected', ({ action, pathname, expected }) => {
-    expect(getTelemetryResourceType(action, pathname)).toBe(expected)
+  ])('resolves $action on $pathname to $expected', ({ action, pathname, properties, expected }) => {
+    expect(getTelemetryResourceType(action, pathname, properties)).toBe(expected)
   })
 })
 
-describe('getTelemetrySource', () => {
-  it('infers source from action names and property hints with an other fallback', () => {
-    expect(getTelemetrySource('command_menu_opened')).toBe('cmd_k')
-    expect(getTelemetrySource('assistant_prompt_submitted')).toBe('assistant')
-    expect(getTelemetrySource('sidebar_opened')).toBe('sidebar')
-    expect(getTelemetrySource('sql_editor_snippet_search_submitted')).toBe('sidebar')
-    expect(getTelemetrySource('table_editor_schema_selector_updated')).toBe('sidebar')
-    expect(getTelemetrySource('studio_docs_link_clicked')).toBe('link')
+describe('getTelemetryEntrySource', () => {
+  it('infers entry_source from action names and property hints without mislabelling panel opens', () => {
+    expect(getTelemetryEntrySource('command_menu_opened')).toBe('cmd_k')
+    expect(getTelemetryEntrySource('assistant_prompt_submitted')).toBe('assistant')
+    expect(getTelemetryEntrySource('sidebar_opened')).toBe('other')
+    expect(getTelemetryEntrySource('sql_editor_snippet_search_submitted')).toBe('sidebar')
+    expect(getTelemetryEntrySource('table_editor_schema_selector_updated')).toBe('sidebar')
+    expect(getTelemetryEntrySource('studio_docs_link_clicked')).toBe('link')
     expect(
-      getTelemetrySource('table_editor_new_item_clicked', {
+      getTelemetryEntrySource('table_editor_new_item_clicked', {
         itemType: 'table',
         trigger: 'sidebar',
       })
     ).toBe('sidebar')
     expect(
-      getTelemetrySource('table_editor_new_item_clicked', {
+      getTelemetryEntrySource('table_editor_new_item_clicked', {
         itemType: 'schema',
       })
     ).toBe('sidebar')
     expect(
-      getTelemetrySource('table_editor_new_item_clicked', {
+      getTelemetryEntrySource('table_editor_new_item_clicked', {
         itemType: 'table',
         trigger: 'new_tab',
       })
     ).toBe('other')
     expect(
-      getTelemetrySource('edge_function_deploy_button_clicked', {
+      getTelemetryEntrySource('edge_function_deploy_button_clicked', {
         origin: 'functions_ai_assistant',
       })
     ).toBe('assistant')
-    expect(getTelemetrySource('help_button_clicked')).toBe('other')
+    expect(getTelemetryEntrySource('help_button_clicked')).toBe('other')
   })
 })
 
 describe('getStudioSharedTelemetryProperties', () => {
-  it('always derives feature_area from the route while letting overrides refine resource_type and source', () => {
+  it('combines route feature_area with inferred resource_type and entry_source', () => {
     expect(
       getStudioSharedTelemetryProperties({
-        pathname: '/project/[ref]/storage/files/buckets/[bucketId]',
-        action: 'help_button_clicked',
-        overrides: { resource_type: 'key', source: 'cmd_k' },
+        pathname: '/project/[ref]/editor/[id]',
+        action: 'command_menu_command_clicked',
       })
     ).toEqual({
-      feature_area: 'Storage',
-      resource_type: 'key',
-      source: 'cmd_k',
+      feature_area: 'Table Editor',
+      resource_type: 'other',
+      entry_source: 'cmd_k',
     })
   })
 })

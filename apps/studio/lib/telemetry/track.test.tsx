@@ -362,7 +362,7 @@ describe('useTrack', () => {
           custom_properties: expect.objectContaining({
             feature_area: 'other',
             resource_type: 'project',
-            source: 'other',
+            entry_source: 'other',
           }),
         }),
         expect.objectContaining({
@@ -373,7 +373,7 @@ describe('useTrack', () => {
           custom_properties: expect.objectContaining({
             feature_area: 'other',
             resource_type: 'project',
-            source: 'other',
+            entry_source: 'other',
           }),
         }),
       ])
@@ -801,7 +801,7 @@ describe('useTrack', () => {
     expect(orgFetchCount).toBe(0)
   })
 
-  it('attaches shared properties across routes, preserves event-specific source on M0 events, and applies hook defaults and per-call overrides', async () => {
+  it('attaches shared properties across routes alongside event-specific properties on M0 events', async () => {
     function SharedPropertiesProbe() {
       const track = useTrack()
       return (
@@ -833,34 +833,6 @@ describe('useTrack', () => {
           >
             Credential Copied
           </button>
-          <button
-            tabIndex={0}
-            onClick={() =>
-              track('help_button_clicked', undefined, undefined, {
-                resource_type: 'bucket',
-                source: 'link',
-              })
-            }
-          >
-            With Overrides
-          </button>
-        </>
-      )
-    }
-
-    function SidebarDefaultsProbe() {
-      const track = useTrack({ source: 'sidebar' })
-      return (
-        <>
-          <button tabIndex={0} onClick={() => track('help_button_clicked')}>
-            Sidebar Default
-          </button>
-          <button
-            tabIndex={0}
-            onClick={() => track('help_button_clicked', undefined, undefined, { source: 'link' })}
-          >
-            Sidebar Override
-          </button>
         </>
       )
     }
@@ -869,12 +841,7 @@ describe('useTrack', () => {
       createRoute({
         getParentRoute: () => createRootRoute(),
         path: 'api-keys',
-        component: () => (
-          <>
-            <SharedPropertiesProbe />
-            <SidebarDefaultsProbe />
-          </>
-        ),
+        component: SharedPropertiesProbe,
       }),
       {
         routeId: '/project/$ref/settings/api-keys',
@@ -885,18 +852,16 @@ describe('useTrack', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'API Key Created' }))
       fireEvent.click(screen.getByRole('button', { name: 'Lifecycle Submitted' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Sidebar Default' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Sidebar Override' }))
-      fireEvent.click(screen.getByRole('button', { name: 'With Overrides' }))
     })
 
-    await waitFor(() => expect(telemetryRequests).toHaveLength(5))
+    await waitFor(() => expect(telemetryRequests).toHaveLength(2))
     expect(telemetryRequests).toMatchObject([
       {
         action: 'api_key_created',
         custom_properties: {
           feature_area: 'Settings',
           resource_type: 'key',
+          entry_source: 'other',
           keyType: 'publishable',
           source: 'create_dialog',
         },
@@ -906,32 +871,9 @@ describe('useTrack', () => {
         custom_properties: {
           feature_area: 'Settings',
           resource_type: 'project',
+          entry_source: 'other',
           action: 'pause',
           source: 'settings_general',
-        },
-      },
-      {
-        action: 'help_button_clicked',
-        custom_properties: {
-          feature_area: 'Settings',
-          resource_type: 'key',
-          source: 'sidebar',
-        },
-      },
-      {
-        action: 'help_button_clicked',
-        custom_properties: {
-          feature_area: 'Settings',
-          resource_type: 'key',
-          source: 'link',
-        },
-      },
-      {
-        action: 'help_button_clicked',
-        custom_properties: {
-          feature_area: 'Settings',
-          resource_type: 'bucket',
-          source: 'link',
         },
       },
     ])
@@ -959,7 +901,7 @@ describe('useTrack', () => {
     expect(telemetryRequests[0].custom_properties).toMatchObject({
       feature_area: 'other',
       resource_type: 'project',
-      source: 'other',
+      entry_source: 'other',
       credentialType: 'publishable_key',
     })
   })

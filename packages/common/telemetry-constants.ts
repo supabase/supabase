@@ -51,24 +51,25 @@ export const TELEMETRY_RESOURCE_TYPES = [
 export type TelemetryResourceType = (typeof TELEMETRY_RESOURCE_TYPES)[number]
 
 /**
- * Surface or entry-point origin of a Studio telemetry event.
+ * Entry-point or surface origin of a Studio telemetry event.
  */
-export const TELEMETRY_SOURCES = ['sidebar', 'cmd_k', 'link', 'assistant', 'other'] as const
+export const TELEMETRY_ENTRY_SOURCES = ['sidebar', 'cmd_k', 'link', 'assistant', 'other'] as const
 
-export type TelemetrySource = (typeof TELEMETRY_SOURCES)[number]
+export type TelemetryEntrySource = (typeof TELEMETRY_ENTRY_SOURCES)[number]
 
 /**
- * Shared properties injected onto Studio telemetry events by the shared tracking helper.
- * `feature_area` is derived from the route; `resource_type` and `source` are inferred and may
- * be overridden at call sites.
+ * Shared properties injected onto Studio telemetry events by the shared tracking helpers.
+ * `feature_area` is derived from the route; `resource_type` and `entry_source` are inferred from
+ * the action, properties, and route. `entry_source` is distinct from existing event-specific
+ * `source` properties so every event carries the shared enum without collisions.
  *
- * Uses snake_case (`feature_area`, `resource_type`) as an explicit exception to the camelCase
- * event-property guideline to match the cross-event analytics contract (FE-5263).
+ * Uses snake_case as an explicit exception to the camelCase event-property guideline to match the
+ * cross-event analytics contract (FE-5263).
  */
 export type TelemetrySharedProperties = {
   feature_area: TelemetryFeatureArea
   resource_type: TelemetryResourceType
-  source: TelemetrySource
+  entry_source: TelemetryEntrySource
 }
 
 export const TABLE_EVENT_ACTIONS = {
