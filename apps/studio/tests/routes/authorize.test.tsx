@@ -113,10 +113,13 @@ const createMockProject = (project?: Partial<ProjectDetail>): ProjectDetail => (
 
 const createMockPreflight = (
   response?: Partial<OAuthAppsPreflightValidationData>
-): OAuthAppsPreflightValidationData => ({
-  existing_grant: response?.existing_grant ?? null,
-  validation_failure: response?.validation_failure ?? null,
-})
+): OAuthAppsPreflightValidationData =>
+  // Without effective_app_settings this is the shape of a server that predates the field.
+  ({
+    effective_app_settings: response?.effective_app_settings,
+    existing_grant: response?.existing_grant ?? null,
+    validation_failure: response?.validation_failure ?? null,
+  }) as OAuthAppsPreflightValidationData
 
 const renderAuthorize = (url = '/authorize') =>
   renderRoute(Route, {

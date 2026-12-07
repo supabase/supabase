@@ -144,10 +144,13 @@ const createMockProject = (project?: Partial<ProjectDetail>): ProjectDetail => (
 
 const createMockPreflight = (
   response?: Partial<OAuthAppsPreflightValidationData>
-): OAuthAppsPreflightValidationData => ({
-  existing_grant: response?.existing_grant ?? null,
-  validation_failure: response?.validation_failure ?? null,
-})
+): OAuthAppsPreflightValidationData =>
+  // Without effective_app_settings this is the shape of a server that predates the field.
+  ({
+    effective_app_settings: response?.effective_app_settings,
+    existing_grant: response?.existing_grant ?? null,
+    validation_failure: response?.validation_failure ?? null,
+  }) as OAuthAppsPreflightValidationData
 
 mockIntersectionObserver()
 
@@ -1502,5 +1505,134 @@ describe('OAuthAppsAuthorizeScreen', () => {
     fireEvent.click(await screen.findByLabelText('I understand'))
     fireEvent.click(authorize)
     await screen.findByText('Vercel is connected')
+  })
+
+  describe('effective app settings from preflight', () => {
+    const organizationBoundSettings = {
+      grant_kind: 'organization_bound',
+      project_scoping_mode: false,
+      allow_partial_grants: false,
+    } as const
+
+    function mockScreen({
+      request,
+      preflight,
+      projects,
+    }: {
+      request?: Partial<OAuthAppsAuthorizeRequestData>
+      preflight: Partial<OAuthAppsPreflightValidationData>
+      projects?: OrgProject[]
+    }) {
+      addAPIMock({
+        path: '/platform/oauth/authorizations/:id',
+        method: 'get',
+        response: () =>
+          HttpResponse.json<OAuthAppsAuthorizeRequestData>(createMockRequest(request)),
+      })
+      addAPIMock({
+        path: '/platform/organizations',
+        method: 'get',
+        response: () =>
+          HttpResponse.json<Organization[]>([
+            createMockOrganization({ slug: 'northwind-traders', name: 'Northwind Traders' }),
+          ]),
+      })
+      addAPIMock({
+        path: '/platform/organizations/:slug/projects',
+        method: 'get',
+        response: () =>
+          HttpResponse.json<OrgProjectsResponse>(createMockOrganizationProjects(projects)),
+      })
+      addAPIMock({
+        path: '/platform/organizations/:slug/oauth/authorizations/:id/preflight',
+        method: 'get',
+        response: () =>
+          HttpResponse.json<OAuthAppsPreflightValidationData>(createMockPreflight(preflight)),
+      })
+    }
+
+    test('approves without project selection for a user outside the rollout', async () => {
+      mockScreen({
+        request: { project_scoping_mode: true, allow_partial_grants: true },
+        preflight: { effective_app_settings: organizationBoundSettings },
+      })
+      const approve = vi.fn(async ({ request }: { request: Request }) => {
+        const body = await request.clone().json()
+        return HttpResponse.json<OAuthAppsAuthorizeApproveData>({
+          url: `https://x.test/${JSON.stringify(body)}`,
+        })
+      })
+      addAPIMock({
+        path: '/platform/organizations/:slug/oauth/authorizations/:id',
+        method: 'post',
+        response: approve,
+      })
+      renderScreen()
+
+      const authorize = await enabledAuthorizeButton()
+      expect(screen.queryByRole('combobox', { name: 'Projects' })).not.toBeInTheDocument()
+      expect(screen.getByText('All projects, including future ones')).toBeInTheDocument()
+      expect(
+        screen.queryByText(/The app can only use the permissions listed below/)
+      ).not.toBeInTheDocument()
+
+      fireEvent.click(authorize)
+      await screen.findByText('Vercel is connected')
+      expect(approve).toHaveBeenCalledTimes(1)
+      const [{ request }] = approve.mock.calls[0]
+      expect(await request.clone().json()).toEqual({})
+    })
+
+    test('does not block a user outside the rollout on an organization without projects', async () => {
+      mockScreen({
+        request: { project_scoping_mode: true },
+        preflight: { effective_app_settings: organizationBoundSettings },
+        projects: [],
+      })
+      renderScreen()
+
+      expect(await enabledAuthorizeButton()).toBeEnabled()
+      expect(screen.queryByText('No projects in Northwind Traders')).not.toBeInTheDocument()
+    })
+
+    test('blocks instead of offering a partial grant when partial grants are off for the user', async () => {
+      mockScreen({
+        request: { project_scoping_mode: false, allow_partial_grants: true },
+        preflight: {
+          effective_app_settings: organizationBoundSettings,
+          validation_failure: {
+            scope_target: 'all_projects',
+            role: { name: 'read-only' },
+            failed_scopes: ['database:write'],
+          },
+        },
+      })
+      renderScreen()
+
+      expect(
+        await screen.findByText('You don’t have permission to authorize this application')
+      ).toBeInTheDocument()
+      expect(screen.queryByLabelText('I understand')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Authorize Vercel' })).toBeDisabled()
+    })
+
+    test('uses the project picker and member-bound copy that preflight reports over the app columns', async () => {
+      mockScreen({
+        request: { project_scoping_mode: false, grant_kind: 'organization_bound' },
+        preflight: {
+          effective_app_settings: {
+            grant_kind: 'member_bound',
+            project_scoping_mode: true,
+            allow_partial_grants: false,
+          },
+        },
+      })
+      renderScreen()
+
+      expect(await screen.findByRole('combobox', { name: 'Projects' })).toBeInTheDocument()
+      expect(
+        screen.getByText(/The app can only use the permissions listed below/)
+      ).toBeInTheDocument()
+    })
   })
 })

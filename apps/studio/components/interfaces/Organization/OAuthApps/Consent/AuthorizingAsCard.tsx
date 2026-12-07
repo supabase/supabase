@@ -1,7 +1,7 @@
 import { LogOutIcon } from 'lucide-react'
 
+import type { EffectiveAppSettings } from './OAuthAppsAuthorizeScreen.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
-import { OAuthAppsAuthorizeRequestData } from '@/data/oauth-apps/oauth-apps-authorize-request-query'
 
 /** Shown only for member-bound grants. Exported so previews of this screen stay in step with it. */
 export const MEMBER_BOUND_GRANT_NOTICE =
@@ -9,11 +9,11 @@ export const MEMBER_BOUND_GRANT_NOTICE =
 
 export interface AuthorizingAsCardProps {
   email: string
-  request: Pick<OAuthAppsAuthorizeRequestData, 'project_scoping_mode' | 'grant_kind'>
+  settings: Pick<EffectiveAppSettings, 'grantKind' | 'isProjectScopingModeEnabled'>
   onSignOut: () => void
 }
 
-export const AuthorizingAsCard = ({ email, request, onSignOut }: AuthorizingAsCardProps) => {
+export const AuthorizingAsCard = ({ email, settings, onSignOut }: AuthorizingAsCardProps) => {
   return (
     <section className="flex flex-col gap-2">
       <div className="divide-y rounded-md border bg-surface-75 px-4">
@@ -33,7 +33,7 @@ export const AuthorizingAsCard = ({ email, request, onSignOut }: AuthorizingAsCa
             />
           </span>
         </div>
-        {!request.project_scoping_mode && (
+        {!settings.isProjectScopingModeEnabled && (
           <div className="flex items-center justify-between gap-4 py-2.5 text-xs">
             <span className="shrink-0 text-foreground-light">Projects</span>
             <span className="min-w-0 truncate text-right text-foreground">
@@ -42,7 +42,7 @@ export const AuthorizingAsCard = ({ email, request, onSignOut }: AuthorizingAsCa
           </div>
         )}
       </div>
-      {request.grant_kind === 'member_bound' && (
+      {settings.grantKind === 'member_bound' && (
         <p className="text-xs text-foreground-lighter">{MEMBER_BOUND_GRANT_NOTICE}</p>
       )}
     </section>
