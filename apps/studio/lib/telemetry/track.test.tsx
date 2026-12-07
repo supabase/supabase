@@ -13,7 +13,6 @@ import { consentState } from 'common/consent-state'
 import { delay, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
-import { TelemetrySourceProvider } from './telemetry-source-context'
 import { useTrack } from './track'
 import { StudioFrameworkProvider } from '@/components/interfaces/App/StudioFrameworkProvider'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -802,7 +801,7 @@ describe('useTrack', () => {
     expect(orgFetchCount).toBe(0)
   })
 
-  it('attaches shared properties across routes, preserves event-specific source on M0 events, and applies context and overrides', async () => {
+  it('attaches shared properties across routes, preserves event-specific source on M0 events, and applies hook defaults and per-call overrides', async () => {
     function SharedPropertiesProbe() {
       const track = useTrack()
       return (
@@ -849,12 +848,20 @@ describe('useTrack', () => {
       )
     }
 
-    function SidebarProbe() {
-      const track = useTrack()
+    function SidebarDefaultsProbe() {
+      const track = useTrack({ source: 'sidebar' })
       return (
-        <button tabIndex={0} onClick={() => track('help_button_clicked')}>
-          Sidebar Action
-        </button>
+        <>
+          <button tabIndex={0} onClick={() => track('help_button_clicked')}>
+            Sidebar Default
+          </button>
+          <button
+            tabIndex={0}
+            onClick={() => track('help_button_clicked', undefined, undefined, { source: 'link' })}
+          >
+            Sidebar Override
+          </button>
+        </>
       )
     }
 
@@ -865,9 +872,7 @@ describe('useTrack', () => {
         component: () => (
           <>
             <SharedPropertiesProbe />
-            <TelemetrySourceProvider source="sidebar">
-              <SidebarProbe />
-            </TelemetrySourceProvider>
+            <SidebarDefaultsProbe />
           </>
         ),
       }),
@@ -880,11 +885,12 @@ describe('useTrack', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'API Key Created' }))
       fireEvent.click(screen.getByRole('button', { name: 'Lifecycle Submitted' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Sidebar Action' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Sidebar Default' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Sidebar Override' }))
       fireEvent.click(screen.getByRole('button', { name: 'With Overrides' }))
     })
 
-    await waitFor(() => expect(telemetryRequests).toHaveLength(4))
+    await waitFor(() => expect(telemetryRequests).toHaveLength(5))
     expect(telemetryRequests).toMatchObject([
       {
         action: 'api_key_created',
@@ -910,6 +916,14 @@ describe('useTrack', () => {
           feature_area: 'Settings',
           resource_type: 'key',
           source: 'sidebar',
+        },
+      },
+      {
+        action: 'help_button_clicked',
+        custom_properties: {
+          feature_area: 'Settings',
+          resource_type: 'key',
+          source: 'link',
         },
       },
       {

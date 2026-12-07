@@ -60,7 +60,6 @@ import { withAuth } from '@/hooks/misc/withAuth'
 import { PROJECT_STATUS } from '@/lib/constants'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { buildStudioPageTitle } from '@/lib/page-title'
-import { TelemetrySourceProvider } from '@/lib/telemetry/telemetry-source-context'
 import { useAppStateSnapshot } from '@/state/app-state'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 
@@ -331,16 +330,14 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
                       isBlocking={isBlocking}
                       productMenu={productMenu}
                     >
-                      <TelemetrySourceProvider source="sidebar">
-                        <ProductMenuBar
-                          title={product}
-                          titleBadge={productMenuBadge}
-                          header={productMenuHeader}
-                          className={productMenuClassName}
-                        >
-                          {productMenu}
-                        </ProductMenuBar>
-                      </TelemetrySourceProvider>
+                      <ProductMenuBar
+                        title={product}
+                        titleBadge={productMenuBadge}
+                        header={productMenuHeader}
+                        className={productMenuClassName}
+                      >
+                        {productMenu}
+                      </ProductMenuBar>
                     </MenuBarWrapper>
                   </motion.div>
                 </AnimatePresence>

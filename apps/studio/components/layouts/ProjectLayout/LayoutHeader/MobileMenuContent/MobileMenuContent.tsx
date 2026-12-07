@@ -22,7 +22,6 @@ import type { Route } from '@/components/ui/ui.types'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { getPathSegment } from '@/lib/pathname.utils'
-import { TelemetrySourceProvider } from '@/lib/telemetry/telemetry-source-context'
 
 export interface MobileMenuContentProps {
   currentProductMenu: React.ReactNode
@@ -131,76 +130,73 @@ export function MobileMenuContent({
   )
 
   return (
-    <TelemetrySourceProvider source="sidebar">
-      <div className="flex flex-col h-full bg-background">
-        <SheetTitle className="sr-only">Project menu</SheetTitle>
-        {viewLevel === 'section' && sectionLabel && (
-          <div
-            className={cn(
-              'shrink-0 flex items-center gap-2 border-b border-default px-3 min-h-(--header-height)'
-            )}
-          >
-            <Button
-              variant="text"
-              className="p-1! justify-start"
-              icon={<ChevronLeftIcon size={20} />}
-              onClick={handleBackToTop}
-              aria-label="Back to menu"
-              block
-            >
-              <span className="font-medium truncate text-sm">{sectionLabel}</span>
-            </Button>
-          </div>
-        )}
-        {hasCurrentProductHeader && (
-          <ProductMenuBarHeader>{currentProductMenuHeader}</ProductMenuBarHeader>
-        )}
+    <div className="flex flex-col h-full bg-background">
+      <SheetTitle className="sr-only">Project menu</SheetTitle>
+      {viewLevel === 'section' && sectionLabel && (
         <div
           className={cn(
-            'flex-1 overflow-y-auto pb-8 text-sidebar-foreground',
-            hasCurrentProductHeader && 'min-h-0 flex flex-col'
+            'shrink-0 flex items-center gap-2 border-b border-default px-3 min-h-(--header-height)'
           )}
         >
-          {viewLevel === 'top' && (
-            <nav className="flex flex-col gap-2 p-1" aria-label="Project menu">
-              <SidebarMenu>
-                <SidebarGroup className="gap-0.5">
-                  {[homeRoute, ...toolRoutes].map((route) =>
-                    renderRoute(
-                      route,
-                      activeRoute === route.key ||
-                        (route.key === 'HOME' && activeRoute === undefined)
-                    )
-                  )}
-                </SidebarGroup>
-                <Separator className="mx-2 w-auto bg-sidebar-border" />
-                <SidebarGroup className="gap-0.5">
-                  {productRoutes.map((route) => renderRoute(route, activeRoute === route.key))}
-                </SidebarGroup>
-                <Separator className="mx-2 w-auto bg-sidebar-border" />
-                <SidebarGroup className="gap-0.5">
-                  {otherRoutes.map((route) => renderRoute(route, activeRoute === route.key))}
-                </SidebarGroup>
-                <Separator className="mx-2 w-auto bg-sidebar-border" />
-                <SidebarGroup className="gap-0.5">
-                  {settingsRoutes.map((route) => renderRoute(route, activeRoute === route.key))}
-                </SidebarGroup>
-              </SidebarMenu>
-            </nav>
-          )}
-          {viewLevel === 'section' && sectionKeyToShow && (
-            <div className={cn('p-1', hasCurrentProductHeader && 'min-h-0 flex-1 p-0')}>
-              {sectionKeyToShow === currentSectionKey && currentProductMenu ? (
-                currentProductMenu
-              ) : SectionMenuContent ? (
-                <React.Suspense fallback={<GenericSkeletonLoader className="p-4" />}>
-                  <SectionMenuContent />
-                </React.Suspense>
-              ) : null}
-            </div>
-          )}
+          <Button
+            variant="text"
+            className="p-1! justify-start"
+            icon={<ChevronLeftIcon size={20} />}
+            onClick={handleBackToTop}
+            aria-label="Back to menu"
+            block
+          >
+            <span className="font-medium truncate text-sm">{sectionLabel}</span>
+          </Button>
         </div>
+      )}
+      {hasCurrentProductHeader && (
+        <ProductMenuBarHeader>{currentProductMenuHeader}</ProductMenuBarHeader>
+      )}
+      <div
+        className={cn(
+          'flex-1 overflow-y-auto pb-8 text-sidebar-foreground',
+          hasCurrentProductHeader && 'min-h-0 flex flex-col'
+        )}
+      >
+        {viewLevel === 'top' && (
+          <nav className="flex flex-col gap-2 p-1" aria-label="Project menu">
+            <SidebarMenu>
+              <SidebarGroup className="gap-0.5">
+                {[homeRoute, ...toolRoutes].map((route) =>
+                  renderRoute(
+                    route,
+                    activeRoute === route.key || (route.key === 'HOME' && activeRoute === undefined)
+                  )
+                )}
+              </SidebarGroup>
+              <Separator className="mx-2 w-auto bg-sidebar-border" />
+              <SidebarGroup className="gap-0.5">
+                {productRoutes.map((route) => renderRoute(route, activeRoute === route.key))}
+              </SidebarGroup>
+              <Separator className="mx-2 w-auto bg-sidebar-border" />
+              <SidebarGroup className="gap-0.5">
+                {otherRoutes.map((route) => renderRoute(route, activeRoute === route.key))}
+              </SidebarGroup>
+              <Separator className="mx-2 w-auto bg-sidebar-border" />
+              <SidebarGroup className="gap-0.5">
+                {settingsRoutes.map((route) => renderRoute(route, activeRoute === route.key))}
+              </SidebarGroup>
+            </SidebarMenu>
+          </nav>
+        )}
+        {viewLevel === 'section' && sectionKeyToShow && (
+          <div className={cn('p-1', hasCurrentProductHeader && 'min-h-0 flex-1 p-0')}>
+            {sectionKeyToShow === currentSectionKey && currentProductMenu ? (
+              currentProductMenu
+            ) : SectionMenuContent ? (
+              <React.Suspense fallback={<GenericSkeletonLoader className="p-4" />}>
+                <SectionMenuContent />
+              </React.Suspense>
+            ) : null}
+          </div>
+        )}
       </div>
-    </TelemetrySourceProvider>
+    </div>
   )
 }

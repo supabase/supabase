@@ -130,18 +130,30 @@ describe('getTelemetryResourceType', () => {
 })
 
 describe('getTelemetrySource', () => {
-  it('prefers surface context over action inference and falls back through action/property hints', () => {
-    expect(getTelemetrySource('example_link_clicked', undefined, 'assistant')).toBe('assistant')
+  it('infers source from action names and property hints with an other fallback', () => {
     expect(getTelemetrySource('command_menu_opened')).toBe('cmd_k')
     expect(getTelemetrySource('assistant_prompt_submitted')).toBe('assistant')
     expect(getTelemetrySource('sidebar_opened')).toBe('sidebar')
-    expect(getTelemetrySource('example_link_clicked')).toBe('link')
+    expect(getTelemetrySource('sql_editor_snippet_search_submitted')).toBe('sidebar')
+    expect(getTelemetrySource('table_editor_schema_selector_updated')).toBe('sidebar')
+    expect(getTelemetrySource('studio_docs_link_clicked')).toBe('link')
     expect(
       getTelemetrySource('table_editor_new_item_clicked', {
         itemType: 'table',
         trigger: 'sidebar',
       })
     ).toBe('sidebar')
+    expect(
+      getTelemetrySource('table_editor_new_item_clicked', {
+        itemType: 'schema',
+      })
+    ).toBe('sidebar')
+    expect(
+      getTelemetrySource('table_editor_new_item_clicked', {
+        itemType: 'table',
+        trigger: 'new_tab',
+      })
+    ).toBe('other')
     expect(
       getTelemetrySource('edge_function_deploy_button_clicked', {
         origin: 'functions_ai_assistant',
@@ -157,7 +169,6 @@ describe('getStudioSharedTelemetryProperties', () => {
       getStudioSharedTelemetryProperties({
         pathname: '/project/[ref]/storage/files/buckets/[bucketId]',
         action: 'help_button_clicked',
-        contextSource: 'sidebar',
         overrides: { resource_type: 'key', source: 'cmd_k' },
       })
     ).toEqual({

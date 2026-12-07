@@ -16,7 +16,6 @@ import {
   getStudioSharedTelemetryProperties,
   type TelemetrySharedPropertyOverrides,
 } from './shared-properties'
-import { useTelemetrySource } from './telemetry-source-context'
 import { organizationKeys } from '@/data/organizations/keys'
 import { getOrganizations } from '@/data/organizations/organizations-query'
 import { projectKeys } from '@/data/projects/keys'
@@ -114,7 +113,7 @@ type HasProperties<A extends keyof EventMap> = EventMap[A] extends { properties:
  * track('table_created', { method: 'sql_editor' })
  * track('help_button_clicked')
  */
-export const useTrack = () => {
+export const useTrack = (defaultSharedProperties?: TelemetrySharedPropertyOverrides) => {
   const { ref, slug } = useParams()
   const isLoggedIn = useIsLoggedIn()
   const isAuthLoading = useIsUserLoading()
@@ -122,7 +121,6 @@ export const useTrack = () => {
   const { data: project } = useSelectedProjectQuery()
   const { data: org } = useSelectedOrganizationQuery()
   const { pathname } = useFramework()
-  const contextSource = useTelemetrySource()
 
   const urlProjectRef = ref && !PLACEHOLDER_PROJECT_REFS.has(ref) ? ref : undefined
   const urlOrgSlug = slug && !PLACEHOLDER_ORG_SLUGS.has(slug) ? slug : undefined
@@ -135,7 +133,8 @@ export const useTrack = () => {
     projectRef: project?.ref ?? urlProjectRef,
     orgSlug: org?.slug ?? urlOrgSlug,
     pathname,
-    contextSource,
+    defaultResourceType: defaultSharedProperties?.resource_type,
+    defaultSource: defaultSharedProperties?.source,
   })
 
   const track = useCallback(
@@ -161,7 +160,8 @@ export const useTrack = () => {
         projectRef,
         orgSlug,
         pathname,
-        contextSource,
+        defaultResourceType,
+        defaultSource,
       } = latest.current
       const [properties, groupOverrides, sharedPropertyOverrides] = args
 
@@ -177,12 +177,19 @@ export const useTrack = () => {
         ...(groups && { groups }),
       } as EventMap[A]
 
+      const overrides: TelemetrySharedPropertyOverrides | undefined =
+        defaultResourceType || defaultSource || sharedPropertyOverrides
+          ? {
+              resource_type: sharedPropertyOverrides?.resource_type ?? defaultResourceType,
+              source: sharedPropertyOverrides?.source ?? defaultSource,
+            }
+          : undefined
+
       const sharedProperties = getStudioSharedTelemetryProperties({
         pathname,
         action,
         properties,
-        contextSource,
-        overrides: sharedPropertyOverrides,
+        overrides,
       })
 
       const request = buildTelemetryEventRequest(API_URL, event, pathname, sharedProperties)

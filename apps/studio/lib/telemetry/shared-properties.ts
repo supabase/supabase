@@ -31,6 +31,20 @@ const BUCKET_ACTION_PATTERN = /(?:^|_)buckets?(?:_|$)/
 const FUNCTION_ACTION_PATTERN = /(?:^|_)functions?(?:_|$)/
 const TABLE_ACTION_PATTERN = /(?:^|_)tables?(?:_|$)/
 
+const SIDEBAR_ACTIONS: ReadonlySet<TelemetryEvent['action']> = new Set([
+  'sql_editor_back_explorer_clicked',
+  'explorer_temp_access_sql_editor_clicked',
+  'sql_editor_snippet_search_submitted',
+  'sql_editor_snippet_sort_updated',
+  'sql_editor_new_item_clicked',
+  'sql_editor_snippet_action_clicked',
+  'sql_editor_snippet_share_submitted',
+  'table_editor_schema_selector_updated',
+  'table_editor_table_search_submitted',
+  'table_editor_entity_filter_updated',
+  'table_editor_entity_action_clicked',
+])
+
 function normalizeRouteSegments(pathname?: string): string[] {
   if (!pathname) return []
 
@@ -205,11 +219,8 @@ export function getTelemetryResourceType(
 
 export function getTelemetrySource(
   action: TelemetryEvent['action'],
-  properties?: unknown,
-  contextSource?: TelemetrySource
+  properties?: unknown
 ): TelemetrySource {
-  if (contextSource) return contextSource
-
   if (action.startsWith('command_menu_')) return 'cmd_k'
 
   if (action.startsWith('assistant_') || action.startsWith('support_assistant_')) {
@@ -219,7 +230,8 @@ export function getTelemetrySource(
   if (
     action.startsWith('sidebar_') ||
     action.startsWith('org_submenu_') ||
-    action.startsWith('org_menu_')
+    action.startsWith('org_menu_') ||
+    SIDEBAR_ACTIONS.has(action)
   ) {
     return 'sidebar'
   }
@@ -231,6 +243,13 @@ export function getTelemetrySource(
   const trigger = readStringProperty(properties, 'trigger')
   if (trigger === 'sidebar') return 'sidebar'
 
+  if (
+    action === 'table_editor_new_item_clicked' &&
+    readStringProperty(properties, 'itemType') === 'schema'
+  ) {
+    return 'sidebar'
+  }
+
   const origin = readStringProperty(properties, 'origin')
   if (origin === 'functions_ai_assistant' || origin === 'ai_assistant') return 'assistant'
 
@@ -241,18 +260,16 @@ export function getStudioSharedTelemetryProperties({
   pathname,
   action,
   properties,
-  contextSource,
   overrides,
 }: {
   pathname?: string
   action: TelemetryEvent['action']
   properties?: unknown
-  contextSource?: TelemetrySource
   overrides?: TelemetrySharedPropertyOverrides
 }): TelemetrySharedProperties {
   return {
     feature_area: getTelemetryFeatureArea(pathname),
     resource_type: overrides?.resource_type ?? getTelemetryResourceType(action, pathname),
-    source: overrides?.source ?? getTelemetrySource(action, properties, contextSource),
+    source: overrides?.source ?? getTelemetrySource(action, properties),
   }
 }
