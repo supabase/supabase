@@ -13,7 +13,6 @@ theirs. Agents read most of these pages and match words in the title, opening, a
 - **One cause, several error messages**: one page, named for the most common message. List all of them in `errors`.
 - **Two symptoms with different causes**: two pages. Link them if readers confuse them.
 - **A list of "common issues"**: group by cause. Symptoms that one Fix section resolves share a page. Split one out when its fix differs, unless the exception under Headings applies. Also split one out when a KB article already covers it.
-- **Several symptoms from one task, each with its own fix**: one page, as the exception under Headings describes.
 
 ## Frontmatter
 
@@ -56,7 +55,7 @@ For the exception, the heading order is:
 ## Related resources
 ```
 
-This replaces the `## Diagnose`, `## Fix`, and `## Verify` H2s. Required items 3 to 5 apply to each error under its H3.
+This replaces the `## Diagnose`, `## Fix`, and `## Verify` H2s. The opening links to `## Errors`. Under each error, Diagnose and Fix become the H4s above, and a check or a cause is a list item or bold label, not an H3. Add a `#### Read the result` H4 or a `#### Contact support` H4 only for an error that needs one.
 
 ## Example
 
