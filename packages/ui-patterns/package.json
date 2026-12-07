@@ -961,6 +961,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@storybook/addon-docs": "^11.0.2",
     "@storybook/react": "^11.0.2",
     "@testing-library/dom": "^10.0.0",
     "@testing-library/jest-dom": "^7.0.1",

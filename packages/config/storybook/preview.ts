@@ -1,10 +1,11 @@
 import { definePreview } from '@storybook/react-vite'
 import addonA11y from '@storybook/addon-a11y'
 import addonVitest from '@storybook/addon-vitest'
+import addonDocs from '@storybook/addon-docs'
 import addonThemes, { withThemeByClassName } from '@storybook/addon-themes'
 
 export default definePreview({
-  addons: [addonThemes(), addonA11y(), addonVitest()],
+  addons: [addonThemes(), addonA11y(), addonVitest(), addonDocs()],
   decorators: [
     withThemeByClassName({
       themes: {

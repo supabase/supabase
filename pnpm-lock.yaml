@@ -1290,6 +1290,9 @@ importers:
       playwright:
         specifier: latest
         version: 1.65.2
+      remark-gfm:
+        specifier: ^4.0.1
+        version: 4.0.1(supports-color@8.1.1)
       storybook:
         specifier: ^11.0.2
         version: 11.0.2(@types/react@19.2.14)(prettier@3.8.1)(react@19.2.6)
@@ -3393,6 +3396,9 @@ importers:
         specifier: 'catalog:'
         version: 3.25.76
     devDependencies:
+      '@storybook/addon-docs':
+        specifier: ^11.0.2
+        version: 11.0.2(@types/react@19.2.14)(storybook@11.0.2(@types/react@19.2.14)(prettier@3.9.9)(react@19.2.6))
       '@storybook/react':
         specifier: ^11.0.2
         version: 11.0.2(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(storybook@11.0.2(@types/react@19.2.14)(prettier@3.9.9)(react@19.2.6))(typescript@6.0.2)

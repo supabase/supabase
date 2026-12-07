@@ -29,6 +29,7 @@
     "@vitest/browser-playwright": "^5.0.0",
     "eslint-config-supabase": "workspace:*",
     "playwright": "latest",
+    "remark-gfm": "^4.0.1",
     "storybook": "^11.0.2",
     "typescript": "catalog:",
     "vite": "catalog:",
