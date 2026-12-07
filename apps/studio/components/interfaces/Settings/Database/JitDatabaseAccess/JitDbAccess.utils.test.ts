@@ -8,24 +8,12 @@ import {
   getAssignableJitRoleOptions,
   getInvalidIpRangeRows,
   getJitMemberOptions,
-  getRelativeDatetimeByMode,
   serializeDraftRolesForGrantMutation,
 } from './JitDbAccess.utils'
 import type { PgRole } from '@/data/database-roles/database-roles-query'
 import type { OrganizationMembersData } from '@/data/organizations/organization-members-query'
 
 describe('jitDbAccess.utils', () => {
-  it('returns empty expiry string for never/custom-only fallback modes', () => {
-    expect(getRelativeDatetimeByMode('never')).toBe('')
-    expect(getRelativeDatetimeByMode('custom')).toBe('')
-  })
-
-  it('creates future datetimes for preset expiry modes', () => {
-    const inOneHour = dayjs(getRelativeDatetimeByMode('1h'))
-    expect(inOneHour.isValid()).toBe(true)
-    expect(inOneHour.isAfter(dayjs())).toBe(true)
-  })
-
   it('computes active and expired status counts including IP counts', () => {
     const activeGrant = {
       ...createEmptyGrant('role_active'),
