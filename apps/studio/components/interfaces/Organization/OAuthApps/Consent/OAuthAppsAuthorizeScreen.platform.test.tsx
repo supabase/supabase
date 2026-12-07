@@ -120,7 +120,7 @@ describe('Trusted Partner consent readiness', () => {
     renderScreen({ projectRef: 'northwindcms1' })
     await enabledAuthorizeButton()
     expect(screen.getByRole('heading', { name: 'Read only' }).parentElement).toHaveTextContent(
-      'Direct database access'
+      'Database token access'
     )
     expect(screen.getByText('Read rows that your access rules normally hide')).toBeInTheDocument()
     expect(screen.queryByText('Change data and database structure')).not.toBeInTheDocument()
@@ -134,13 +134,13 @@ describe('Trusted Partner consent readiness', () => {
     renderScreen({ projectRef: 'northwindcms1' })
     await enabledAuthorizeButton()
     expect(screen.getByRole('heading', { name: 'Read and write' }).parentElement).toHaveTextContent(
-      'Direct database access'
+      'Database token access'
     )
     expect(screen.getByText('Read rows that your access rules normally hide')).toBeInTheDocument()
     expect(screen.getByText('Change data and database structure')).toBeInTheDocument()
   })
 
-  test('does not check direct database access for a standard OAuth app', async () => {
+  test('does not check database token access for a standard OAuth app', async () => {
     mockConsent({
       check: () => {
         throw new Error('Standard apps must not request readiness checks')
@@ -379,7 +379,7 @@ describe('Trusted Partner consent readiness', () => {
     expect(await screen.findAllByText('Needs Postgres 17 or later.')).toHaveLength(2)
     expect(screen.getByText('Database is currently unavailable.')).toBeInTheDocument()
     expect(
-      screen.getByText('Direct database access is not supported on this project’s platform.')
+      screen.getByText('Database token access is not supported on this project’s platform.')
     ).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Projects that will require SSL' })).toHaveTextContent(
       'northwind-cms'
@@ -395,15 +395,15 @@ describe('Trusted Partner consent readiness', () => {
     )
   })
 
-  test('shows the change in direct database access for a returning partner', async () => {
+  test('shows the change in database token access for a returning partner', async () => {
     mockConsent({ partner: true, returningPartner: true })
     renderScreen()
 
     expect(await screen.findByRole('list', { name: 'Read and write' })).toHaveTextContent(
-      'Direct database accessAdded'
+      'Database token accessAdded'
     )
     expect(screen.getByRole('list', { name: 'Read only' })).toHaveTextContent(
-      'Direct database accessRemoved'
+      'Database token accessRemoved'
     )
     expect(screen.getByRole('list', { name: 'Read only' })).toHaveTextContent('ProjectsUnchanged')
     expect(screen.queryByRole('radio', { name: 'All current and future projects' })).toBeNull()

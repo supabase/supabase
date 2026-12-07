@@ -113,6 +113,48 @@ const createMockMemberGrants = (
 })
 
 describe('OAuthAppsAuthorizedList', () => {
+  test.each([false, true])(
+    'opens and closes a linked app from real approval pages (later page: %s)',
+    async (laterPage) => {
+      const onUrlUpdate = vi.fn()
+      const linked = createMockApproval({
+        id: 'linked-app',
+        attributes: { app: { name: 'Linked Partner' } },
+      })
+      addAPIMock({
+        method: 'get',
+        path: '/platform/organizations/:slug/oauth/approvals',
+        response: ({ request }) => {
+          const isLaterPage = new URL(request.url).searchParams.has('page[after]')
+          if (laterPage && !isLaterPage) {
+            return HttpResponse.json<OAuthApprovalsData>({
+              ...createMockApprovals(),
+              links: {
+                next: '/platform/organizations/northwind-traders/oauth/approvals?page[after]=next',
+                prev: null,
+              },
+            })
+          }
+          return HttpResponse.json<OAuthApprovalsData>(createMockApprovals([linked]))
+        },
+      })
+      addAPIMock({
+        method: 'get',
+        path: '/platform/organizations/:slug/oauth/approvals/:app_id/grants',
+        response: () => HttpResponse.json<OAuthAppMemberGrantsData>(createMockMemberGrants()),
+      })
+      customRender(<OAuthAppsAuthorizedList />, {
+        nuqs: { searchParams: '?access_app=linked-app', onUrlUpdate },
+      })
+      const access = await screen.findByRole('dialog', { name: 'Access for Linked Partner' })
+      expect(await within(access).findByText('admin@example.com')).toBeInTheDocument()
+      await userEvent.click(within(access).getByRole('button', { name: 'Close' }))
+      expect(onUrlUpdate).toHaveBeenCalledOnce()
+      expect(onUrlUpdate.mock.calls[0][0].searchParams.has('access_app')).toBe(false)
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    }
+  )
+
   test.each([
     { access: 'read', label: 'Read only', projects: null },
     {
@@ -121,7 +163,7 @@ describe('OAuthAppsAuthorizedList', () => {
       projects: [{ name: 'northwind-cms', ref: 'northwindcms1' }],
     },
   ])(
-    'shows $label direct database access for the approved projects',
+    'shows $label database token access for the approved projects',
     async ({ access, label, projects }) => {
       const approvedScopes = [`database_token_access:${access}`]
       const approval = createMockApproval({ attributes: { target: 'organization' } })
@@ -162,11 +204,11 @@ describe('OAuthAppsAuthorizedList', () => {
       )
       customRender(<OAuthAppsAuthorizedList />)
 
-      expect(await rowFor('Vercel')).toHaveTextContent(`Direct database access · ${label}`)
+      expect(await rowFor('Vercel')).toHaveTextContent(`Database token access · ${label}`)
       await userEvent.click(screen.getByRole('button', { name: 'Vercel' }))
       const sheet = await screen.findByRole('dialog', { name: 'Access for Vercel' })
       expect(await within(sheet).findByRole('heading', { name: label })).toBeVisible()
-      expect(within(sheet).getByRole('button', { name: 'Direct database access' })).toBeVisible()
+      expect(within(sheet).getByRole('button', { name: 'Database token access' })).toBeVisible()
       expect(sheet).toHaveTextContent('Read rows that your access rules normally hide')
       expect(sheet).not.toHaveTextContent('Run SQL as postgres')
       if (projects) {

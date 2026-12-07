@@ -13,6 +13,7 @@ import {
   TableRow,
 } from 'ui'
 
+import { OAuthAppAvatar } from './OAuthAppAvatar'
 import { OAuthAppsGrantDetailsSheet } from './OAuthAppsGrantDetailsSheet'
 import { OAuthAppsRevokeDialogContent } from './OAuthAppsRevokeDialogContent'
 import { OAuthApproval, OAuthApprovalTarget } from '@/data/oauth-apps/oauth-apps-approvals-query'
@@ -22,6 +23,7 @@ export interface OAuthAppsAuthorizedRowProps {
   approval: OAuthApproval
   className?: string
   canRevoke: boolean
+  onCloseLinkedAccess?: () => void
   onFocusFallback: () => void
 }
 
@@ -29,10 +31,12 @@ export const OAuthAppsAuthorizedRow = ({
   approval,
   className,
   canRevoke,
+  onCloseLinkedAccess,
   onFocusFallback,
 }: OAuthAppsAuthorizedRowProps) => {
   const [dialogContent, setDialogContent] = useState<'grants' | 'revoke' | null>(null)
-  const AccessRoot = dialogContent === 'revoke' ? AlertDialog : Sheet
+  const activeContent = dialogContent ?? (onCloseLinkedAccess ? 'grants' : null)
+  const AccessRoot = activeContent === 'revoke' ? AlertDialog : Sheet
   const menuTriggerRef = useRef<HTMLButtonElement | null>(null)
   const returnFocusRef = useRef<HTMLButtonElement | null>(null)
 
@@ -40,6 +44,7 @@ export const OAuthAppsAuthorizedRow = ({
 
   const handleCloseAccess = (revoked: boolean) => {
     setDialogContent(null)
+    onCloseLinkedAccess?.()
     // Wait for the closing surface to finish restoring its own focus.
     setTimeout(() => {
       if (!revoked) {
@@ -77,16 +82,7 @@ export const OAuthAppsAuthorizedRow = ({
       }}
     >
       <TableCell className="pr-2">
-        <div
-          className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full border border-control bg-cover bg-center bg-no-repeat text-xs"
-          style={{
-            backgroundImage: approval.attributes.app.icon
-              ? `url('${approval.attributes.app.icon}')`
-              : 'none',
-          }}
-        >
-          {!!approval.attributes.app.icon ? '' : approval.attributes.app.name[0]}
-        </div>
+        <OAuthAppAvatar name={approval.attributes.app.name} icon={approval.attributes.app.icon} />
       </TableCell>
       <TableCell className="pl-0">
         <div>
@@ -107,13 +103,13 @@ export const OAuthAppsAuthorizedRow = ({
         {getGrantTargetLabel(approval.attributes.target)}
         {databaseAccess && (
           <p className="text-sm text-warning">
-            {`Direct database access · ${databaseAccess === 'write' ? 'Read and write' : 'Read only'}`}
+            {`Database token access · ${databaseAccess === 'write' ? 'Read and write' : 'Read only'}`}
           </p>
         )}
       </TableCell>
       <TableCell className="text-right">
         <AccessRoot
-          open={dialogContent !== null}
+          open={activeContent !== null}
           onOpenChange={(open) => {
             if (!open) handleCloseAccess(false)
           }}
@@ -141,14 +137,14 @@ export const OAuthAppsAuthorizedRow = ({
               )}
             </DropdownMenuContent>
           </DropdownMenu>
-          {dialogContent === 'grants' && (
+          {activeContent === 'grants' && (
             <OAuthAppsGrantDetailsSheet
               approval={approval}
               onRevoke={canRevoke ? handleOpenRevoke : undefined}
               onCloseAutoFocus={preventDefault}
             />
           )}
-          {dialogContent === 'revoke' && (
+          {activeContent === 'revoke' && (
             <OAuthAppsRevokeDialogContent
               approval={approval}
               onClose={handleCloseAccess}

@@ -1,5 +1,5 @@
 import { OAuthScope } from '@supabase/shared-types/out/constants'
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, Checkbox } from 'ui'
@@ -124,6 +124,7 @@ export const OAuthAppsAuthorizeScreen = ({
     },
     {
       enabled: !isPendingRequest && memberOrg != null,
+      placeholderData: keepPreviousData,
     }
   )
 

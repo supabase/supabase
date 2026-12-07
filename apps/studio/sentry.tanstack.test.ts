@@ -48,9 +48,28 @@ describe('initSentryTanStackClient', () => {
     expect(sentryMocks.init).toHaveBeenCalledWith(
       expect.objectContaining({
         dsn: 'https://public@sentry.example.com/1',
-        tracesSampleRate: 0.02,
+        tracesSampler: expect.any(Function),
       })
     )
+  })
+
+  it('removes the prerendered trace meta tags so the pageload starts a new trace', async () => {
+    document.head.innerHTML = `
+      <meta name="sentry-trace" content="d7246787d7246787d7246787d7246787-8dd0fadf246e9e78-0">
+      <meta name="baggage" content="sentry-sample_rate=0.02,sentry-sample_rand=0.457">
+      <meta name="viewport" content="width=device-width">
+    `
+    // Sentry reads the tags while it initializes, so they must be gone by then
+    sentryMocks.init.mockImplementationOnce(() => {
+      expect(document.querySelector('meta[name="sentry-trace"]')).toBeNull()
+      expect(document.querySelector('meta[name="baggage"]')).toBeNull()
+    })
+    const initSentryTanStackClient = await loadInitializer()
+
+    initSentryTanStackClient(fakeRouter)
+
+    expect(sentryMocks.init).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('meta[name="viewport"]')).not.toBeNull()
   })
 
   it('passes an undefined dsn when NEXT_PUBLIC_SENTRY_DSN is unset (disabled-client no-op)', async () => {

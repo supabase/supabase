@@ -45,6 +45,14 @@ export const integrations: NavMenuConstant = {
               name: 'Manage app access',
               url: '/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access',
             },
+            {
+              name: 'MCP with scoped access',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/mcp-scoped-access',
+            },
+            {
+              name: 'Database token access for Trusted Partners',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/database-token-access-for-trusted-partners',
+            },
           ],
         },
         { name: 'Supabase for Platforms', url: '/guides/integrations/supabase-for-platforms' },

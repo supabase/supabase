@@ -3,6 +3,7 @@ import type { MouseEvent } from 'react'
 import { Button } from 'ui'
 
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { getDocsPath } from '@/lib/telemetry/docs-path'
 import { useTrack } from '@/lib/telemetry/track'
 
 interface DocsButtonProps {
@@ -29,9 +30,19 @@ export const DocsButton = ({
 }: DocsButtonProps) => {
   const track = useTrack()
 
+  const trackDocsClick = () => {
+    const docsPath = getDocsPath(href)
+    if (docsPath) track('studio_docs_link_clicked', { docsPath })
+  }
+
   const handleClick = (e: MouseEvent<HTMLElement>) => {
     e.stopPropagation()
-    track('docs_button_clicked', { ...(topic && { topic }) })
+    trackDocsClick()
+  }
+
+  const handleAuxClick = (e: MouseEvent<HTMLElement>) => {
+    const isMiddleClick = e.button === 1
+    if (isMiddleClick) trackDocsClick()
   }
 
   const text = label ?? (abbrev ? 'Docs' : 'Documentation')
@@ -52,6 +63,7 @@ export const DocsButton = ({
           rel="noopener noreferrer"
           href={href}
           aria-label={topicLabel ?? `${text} (opens in new tab)`}
+          onAuxClick={handleAuxClick}
         />
       </ButtonTooltip>
     )
@@ -65,7 +77,13 @@ export const DocsButton = ({
       icon={<BookOpenIcon />}
       onClick={handleClick}
     >
-      <a target="_blank" rel="noopener noreferrer" href={href} aria-label={topicLabel}>
+      <a
+        target="_blank"
+        rel="noopener noreferrer"
+        href={href}
+        aria-label={topicLabel}
+        onAuxClick={handleAuxClick}
+      >
         {text}
       </a>
     </Button>
