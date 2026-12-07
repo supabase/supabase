@@ -1,5 +1,4 @@
 import type { PGTable } from '@supabase/pg-meta'
-import { keepPreviousData } from '@tanstack/react-query'
 import { useParams } from 'common'
 import { KeyIcon } from 'lucide-react'
 import { useMemo, useRef } from 'react'
@@ -28,16 +27,26 @@ import {
 import { EditorTablePageLink } from '@/data/prefetchers/project.$ref.editor.$id'
 import { useTableRowsQuery } from '@/data/table-rows/table-rows-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import type { RoleImpersonationState } from '@/lib/role-impersonation'
+import { isSensitiveComment } from '@/lib/sensitive-column-comment'
+import { EMPTY_ARR } from '@/lib/void'
+import { useRoleImpersonationStateSnapshot } from '@/state/role-impersonation-state'
 
 interface ReferenceRecordPeekProps {
   table: PGTable
   /** One equality filter per foreign key column, identifying the referenced record */
   filters: Filter[]
+  hasSensitiveSourceColumn?: boolean
 }
 
-export const ReferenceRecordPeek = ({ table, filters }: ReferenceRecordPeekProps) => {
+export const ReferenceRecordPeek = ({
+  table,
+  filters,
+  hasSensitiveSourceColumn,
+}: ReferenceRecordPeekProps) => {
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
+  const roleImpersonationState = useRoleImpersonationStateSnapshot()
 
   const {
     data,
@@ -45,20 +54,37 @@ export const ReferenceRecordPeek = ({ table, filters }: ReferenceRecordPeekProps
     isSuccess,
     isError,
     isPending: isLoading,
-  } = useTableRowsQuery(
-    {
-      projectRef: project?.ref,
-      tableId: table.id,
-      filters,
-      page: 1,
-      limit: 10,
-    },
-    { placeholderData: keepPreviousData }
-  )
+  } = useTableRowsQuery({
+    projectRef: project?.ref,
+    tableId: table.id,
+    filters,
+    page: 1,
+    limit: 10,
+    roleImpersonationState: roleImpersonationState as RoleImpersonationState,
+  })
 
-  const filterSearchParams = filtersToUrlParams(filters)
-    .map((filter) => `filter=${encodeURIComponent(filter)}`)
-    .join('&')
+  const targetSensitiveColumns = useMemo(() => {
+    const sensitiveColumns = new Set<string>()
+    for (const column of table.columns ?? []) {
+      if (isSensitiveComment(column.comment)) sensitiveColumns.add(column.name)
+    }
+    return sensitiveColumns
+  }, [table.columns])
+
+  const omitFilterParams =
+    hasSensitiveSourceColumn ||
+    filters.some(({ column }) =>
+      Array.isArray(column)
+        ? column.some((name) => targetSensitiveColumns.has(name))
+        : targetSensitiveColumns.has(column)
+    )
+  const baseHref = `/project/${ref}/editor/${table.id}?schema=${encodeURIComponent(table.schema)}`
+  const filterSearchParams = omitFilterParams
+    ? ''
+    : filtersToUrlParams(filters)
+        .map((filter) => `filter=${encodeURIComponent(filter)}`)
+        .join('&')
+  const openTableHref = filterSearchParams ? `${baseHref}&${filterSearchParams}` : baseHref
 
   const rows = useMemo(() => data?.rows ?? [], [data?.rows])
   const selectedCellRef = useRef<{ idx: number; rowIdx: number } | null>(null)
@@ -76,6 +102,15 @@ export const ReferenceRecordPeek = ({ table, filters }: ReferenceRecordPeekProps
       const columnWidth =
         columnDefaultWidth < columnWidthBasedOnName ? columnWidthBasedOnName : columnDefaultWidth
       const isPrimaryKey = primaryKeys.includes(column.name)
+      const isSensitive = targetSensitiveColumns.has(column.name)
+      let Formatter = DefaultFormatter
+      if (isBinaryColumn(column.data_type)) {
+        Formatter = BinaryFormatter
+      } else if (isBoolColumn(column.data_type)) {
+        Formatter = BooleanFormatter
+      } else if (isJsonColumn(column.data_type) && !isArrayColumn(column.data_type)) {
+        Formatter = JsonFormatter
+      }
 
       const res: Column<SupaRow> = {
         key: column.name,
@@ -101,22 +136,14 @@ export const ReferenceRecordPeek = ({ table, filters }: ReferenceRecordPeekProps
           </div>
         ),
         renderCell: (props) => (
-          <CellContextMenuWrapper value={props.row[props.column.key]}>
-            {isBinaryColumn(column.data_type) ? (
-              <BinaryFormatter {...props} />
-            ) : isBoolColumn(column.data_type) ? (
-              <BooleanFormatter {...props} />
-            ) : isJsonColumn(column.data_type) && !isArrayColumn(column.data_type) ? (
-              <JsonFormatter {...props} />
-            ) : (
-              <DefaultFormatter {...props} />
-            )}
+          <CellContextMenuWrapper value={props.row[props.column.key]} isSensitive={isSensitive}>
+            <Formatter {...props} isMasked={isSensitive} />
           </CellContextMenuWrapper>
         ),
       }
       return res
     })
-  }, [table?.columns, primaryKeys])
+  }, [table.columns, primaryKeys, targetSensitiveColumns])
 
   return (
     <>
@@ -163,14 +190,16 @@ export const ReferenceRecordPeek = ({ table, filters }: ReferenceRecordPeekProps
         />
       </div>
       <div className="flex items-center justify-end px-2 py-1">
-        <EditorTablePageLink
-          href={`/project/${ref}/editor/${table.id}?schema=${table.schema}&${filterSearchParams}`}
-          projectRef={ref}
-          id={String(table.id)}
-          filters={filters}
-        >
-          <Button>Open table</Button>
-        </EditorTablePageLink>
+        <Button asChild>
+          <EditorTablePageLink
+            href={openTableHref}
+            projectRef={ref}
+            id={String(table.id)}
+            filters={omitFilterParams ? EMPTY_ARR : filters}
+          >
+            {omitFilterParams ? 'Open table (unfiltered)' : 'Open table'}
+          </EditorTablePageLink>
+        </Button>
       </div>
     </>
   )
