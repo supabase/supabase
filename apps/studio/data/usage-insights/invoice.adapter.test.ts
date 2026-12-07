@@ -130,7 +130,18 @@ describe('toUpcomingInvoice', () => {
   const organization = { planId: 'pro', planName: 'Pro', isSpendCapEnabled: true } as const
   const through = '2026-12-01T13:00:00Z'
 
-  const response = (): UpcomingInvoiceResponse =>
+  const projection = (overrides: object = {}) => ({
+    method: 'trend',
+    usage: 300_000_000_000,
+    daily_rate: 7_000_000_000,
+    daily_rate_stddev: null,
+    usage_at_end_of_cycle: 400_000_000_000,
+    quantity_at_end_of_cycle: 400,
+    amount_at_end_of_cycle: 10.5,
+    ...overrides,
+  })
+
+  const response = (projectionOverrides?: object | null): UpcomingInvoiceResponse =>
     ({
       data: {
         id: 'upcoming',
@@ -152,43 +163,33 @@ describe('toUpcomingInvoice', () => {
             },
             usage: {
               line_items: [
-                line({
-                  id: 'egress',
-                  meter: 'egress',
-                  variant: 'uncached',
-                  quantity: 300,
-                  included_quantity: 250,
-                  pricing: { model: 'unit', unit_price: 0.09 },
-                  amount: 4.5,
-                  period: { start: period.start, end: through },
-                }),
+                {
+                  ...line({
+                    id: 'egress',
+                    meter: 'egress',
+                    variant: 'uncached',
+                    quantity: 300,
+                    included_quantity: 250,
+                    pricing: { model: 'unit', unit_price: 0.09 },
+                    amount: 4.5,
+                    period: { start: period.start, end: through },
+                  }),
+                  projection: projectionOverrides === null ? null : projection(projectionOverrides),
+                },
               ],
             },
           },
           projected_costs: {
             projected_in_remaining_cycle: 6,
-            usage: {
-              line_items: [
-                {
-                  meter: 'egress',
-                  variant: 'uncached',
-                  name: 'Egress',
-                  description: '',
-                  period,
-                  pre_tax_amount: 6,
-                  pre_tax_amount_before_discount: 6,
-                  quantity: 100,
-                  unit_price_desc: '$0.09 / GB',
-                },
-              ],
-            },
+            compute_credits_used: 0,
+            usage_data_through: through,
           },
           prepaid_credits: { kind: 'without_forecast', actual_withdrawn_in_elapsed_cycle: 0 },
         },
       },
     }) as unknown as UpcomingInvoiceResponse
 
-  it('adds the projection of a line to what it has so far, without any range', () => {
+  it('reads the projection of a line, without a range when its growth has no spread', () => {
     const invoice = toUpcomingInvoice(response(), catalog, organization)
     const usage = invoice.line_items.find((item) => item.type === 'usage')
 
@@ -197,6 +198,7 @@ describe('toUpcomingInvoice', () => {
       amount: 4.5,
       not_charged_reason: 'spend_cap',
       projection: {
+        method: 'daily_average',
         usage: { point: 400_000_000_000, low: 400_000_000_000, high: 400_000_000_000 },
         cost: { point: 10.5, low: 10.5, high: 10.5 },
       },
@@ -205,7 +207,31 @@ describe('toUpcomingInvoice', () => {
     expect(invoice.totals).toMatchObject({ fixed: 25, usage: 4.5, total: 29.5 })
   })
 
-  it('reads the watermark from the end of the usage lines', () => {
+  it('widens the range with the spread of the daily growth, never below what is used already', () => {
+    const invoice = toUpcomingInvoice(
+      response({ daily_rate_stddev: 5_000_000_000 }),
+      catalog,
+      organization
+    )
+    const usage = invoice.line_items.find((item) => item.type === 'usage')
+    const cost = usage?.type === 'usage' ? usage.projection?.cost : undefined
+
+    expect(cost?.point).toBe(10.5)
+    expect(cost?.low).toBeGreaterThanOrEqual(4.5)
+    expect(cost?.low).toBeLessThan(10.5)
+    expect(cost?.high).toBeGreaterThan(10.5)
+    expect(invoice.totals.projected?.total.low).toBeLessThan(35.5)
+    expect(invoice.totals.projected?.total.high).toBeGreaterThan(35.5)
+  })
+
+  it('leaves a line without a projection when the endpoint has none for it', () => {
+    const invoice = toUpcomingInvoice(response(null), catalog, organization)
+    const usage = invoice.line_items.find((item) => item.type === 'usage')
+
+    expect(usage).toMatchObject({ projection: null })
+  })
+
+  it('reads the watermark from the end of the usage data', () => {
     const invoice = toUpcomingInvoice(response(), catalog, organization)
     expect(invoice).toMatchObject({
       data_through: new Date(through).toISOString(),

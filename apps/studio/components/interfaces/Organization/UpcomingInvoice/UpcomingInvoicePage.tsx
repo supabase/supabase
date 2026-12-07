@@ -167,7 +167,7 @@ const UpcomingInvoiceContent = ({
         <ProjectedCostChart invoice={invoice} lines={usage} colors={colors} />
       )}
       {fixed.length > 0 && (
-        <FixedChargesSection lineItems={fixed} subtotal={invoice.totals.fixed} hasProjectedColumn />
+        <FixedChargesSection lineItems={fixed} subtotal={invoice.totals.fixed} isUpcoming />
       )}
       <UpcomingUsageSection
         slug={slug}

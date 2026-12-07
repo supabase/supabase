@@ -614,21 +614,13 @@ export interface ProjectedRange {
 
 /**
  * How a line is projected to the end of the billing period:
- * - `running_rate`: resources billed for every hour they run (compute, add-ons, disk). The rate of
- *   the resources running at the watermark, with no range.
- * - `daily_median`: variable summed meters. The median complete day, with the 25th–75th
- *   percentile days as the range.
- * - `increment_median`: distinct counts (`gauge_last`). The median daily increment of the
- *   cumulative value, with percentiles as the range.
- * - `level_change`: current levels (storage size). The median daily change of the level.
+ * - `running_rate`: resources billed for every hour they run (compute, add-ons, disk, stored
+ *   data). The latest hourly level keeps accruing, with no range.
+ * - `daily_average`: activity (egress, invocations, active users). The average daily growth of
+ *   the last days, with the spread of those days as the range.
  * - `peak`: `gauge_max`. The peak so far, with no growth and no range.
  */
-export type ProjectionMethod =
-  | 'running_rate'
-  | 'daily_median'
-  | 'increment_median'
-  | 'level_change'
-  | 'peak'
+export type ProjectionMethod = 'running_rate' | 'daily_average' | 'peak'
 
 export interface UsageLineProjection {
   method: ProjectionMethod

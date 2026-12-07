@@ -68,8 +68,8 @@ function getPaidGroups(
       key: group.key,
       label: group.label,
       swatch: { color: group.color },
-      summary: formatCost(group.subtotal),
-      isSummaryMuted: group.subtotal === 0,
+      summary: '',
+      isSummaryMuted: false,
       lines: isFocused ? group.lines.filter(isLineOverNearOrCharged) : group.lines,
       credits: group.credits,
     }))
@@ -200,7 +200,7 @@ export const UsageLineItemsTable = ({
 
           {groups.map((group) => (
             <div key={group.key} role="rowgroup" aria-label={group.label}>
-              <GridRow variant={variant} className="border-b bg-surface-75 py-2.5">
+              <GridRow variant={variant} className="border-b bg-surface-300 py-2.5">
                 <div role="cell" className="flex items-center gap-2 text-sm text-foreground">
                   <span
                     className={cn('h-2.5 w-2.5 shrink-0 rounded-sm', group.swatch.className)}

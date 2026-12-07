@@ -61,7 +61,7 @@ export interface paths {
     }
     /**
      * Get an organization's upcoming invoice
-     * @description Returns the costs of the current billing cycle so far and, where possible, projected to its end. Each usage line names its usage catalog meter and variant, so its usage over time and per project can be read from `GET /v2/organizations/{slug}/usage/meters/{meter}`.
+     * @description Returns the costs of the current billing cycle so far and, where possible, projected to its end. Each usage line names its usage catalog meter and variant, so its usage over time and per project can be read from `GET /v2/organizations/{slug}/usage/meters/{meter}`, and carries a projection of that usage to the end of the cycle.
      *
      *     This endpoint is currently in its **Alpha** stage.
      */
@@ -3021,6 +3021,26 @@ export interface components {
                         }
                     )
                   | null
+                /** @description Null for lines without a meter or without usage data. */
+                projection: {
+                  /** @description Projected `amount` at the end of the cycle, in USD. Null when costs are not projected for the organization. */
+                  amount_at_end_of_cycle: number | null
+                  /** @description Expected growth of `usage` per day for the rest of the cycle. Usage `d` days after `usage_data_through` is `usage + daily_rate * d`. */
+                  daily_rate: number
+                  /** @description Standard deviation of the daily growth, for an uncertainty band of `daily_rate_stddev * sqrt(d)`. Null when there is too little history. */
+                  daily_rate_stddev: number | null
+                  /**
+                   * @description `run_rate`: provisioned resources keep accruing at their latest hourly value. `trend`: activity continues at its average over the last 7 days. `flat`: a cycle peak stays where it is.
+                   * @enum {string}
+                   */
+                  method: 'run_rate' | 'trend' | 'flat'
+                  /** @description In the line's billed unit. */
+                  quantity_at_end_of_cycle: number
+                  /** @description Cycle-to-date usage up to `projected_costs.usage_data_through`, in the meter's unit and cycle aggregation. */
+                  usage: number
+                  /** @description In the meter's unit. */
+                  usage_at_end_of_cycle: number
+                } | null
                 /** @description Billed quantity in the price unit (e.g. GB or GB-hours). The catalog meter’s `price_unit` relates it to the meter’s base unit. */
                 quantity: number
                 /** @description In USD, after adjustments and prepaid credits. */
@@ -3058,22 +3078,11 @@ export interface components {
           projected_costs: {
             compute_credits_used: number
             projected_in_remaining_cycle: number
-            usage: {
-              line_items: {
-                description: string
-                meter: string | null
-                name: string
-                period: {
-                  end: string
-                  start: string
-                }
-                pre_tax_amount: number
-                pre_tax_amount_before_discount: number
-                quantity: number
-                unit_price_desc: string
-                variant: string | null
-              }[]
-            }
+            /**
+             * Format: date-time
+             * @description End of the usage data the line projections start from. Null when there is no usage data for the cycle.
+             */
+            usage_data_through: string | null
           }
           subscription_id: string
           taxes: {

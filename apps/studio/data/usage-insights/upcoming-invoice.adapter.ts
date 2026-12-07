@@ -1,14 +1,16 @@
 import type { components } from 'api-types'
 
-import { toFixedLineItem, toUsageLineItem, type InvoiceApiLine } from './invoice-line.adapter'
+import { toFixedLineItem, toUsageLineItem } from './invoice-line.adapter'
 import type {
   CreditLineItem,
   FixedLineItem,
   MeterCatalog,
   ProjectedRange,
+  ProjectionMethod,
   UpcomingInvoice,
   UpcomingInvoiceLineItem,
   UpcomingUsageLineItem,
+  UsageLineItem,
   UsageLineProjection,
   UsagePlanId,
 } from './usage-insights.types'
@@ -18,7 +20,8 @@ export type UpcomingInvoiceResponse = components['schemas']['V2GetUpcomingInvoic
 
 type Attributes = UpcomingInvoiceResponse['data']['attributes']
 type FixedFee = Attributes['current_costs']['fixed_fees']['line_items'][number]
-type ProjectedLine = Attributes['projected_costs']['usage']['line_items'][number]
+type UsageApiLine = Attributes['current_costs']['usage']['line_items'][number]
+type ApiProjection = NonNullable<UsageApiLine['projection']>
 
 /** What the endpoint doesn't say about the organization, and the page already knows. */
 export interface UpcomingInvoiceOrganization {
@@ -29,8 +32,10 @@ export interface UpcomingInvoiceOrganization {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
+/** The range covers about the middle half of outcomes, as the 25th to 75th percentile days did. */
+const RANGE_SIGMAS = 0.67
+
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
-const fixedRange = (point: number): ProjectedRange => ({ point, low: point, high: point })
 
 const toFixedFeeItem = (fee: FixedFee, index: number): FixedLineItem => ({
   id: `fixed-${index}`,
@@ -46,29 +51,73 @@ const toFixedFeeItem = (fee: FixedFee, index: number): FixedLineItem => ({
   docs_url: `${DOCS_URL}/guides/platform/billing-on-supabase`,
 })
 
-/** The projection and the current usage line are the same line when meter and variant match. */
-const getLineKey = (line: { meter: string | null; variant: string | null; name: string }) =>
-  line.meter ? `${line.meter}:${line.variant ?? ''}` : line.name
+const PROJECTION_METHODS = {
+  run_rate: 'running_rate',
+  trend: 'daily_average',
+  flat: 'peak',
+} as const satisfies Record<ApiProjection['method'], ProjectionMethod>
+
+/** The scale of the usage range around the projected end-of-period usage, as factors of the growth. */
+function getGrowthFactors(projection: ApiProjection, remainingDays: number) {
+  const growth = projection.usage_at_end_of_cycle - projection.usage
+  if (projection.daily_rate_stddev === null || growth <= 0) return { low: 1, high: 1 }
+  const band = RANGE_SIGMAS * projection.daily_rate_stddev * Math.sqrt(remainingDays)
+  return {
+    low: Math.max(0, growth - band) / growth,
+    high: (growth + band) / growth,
+  }
+}
+
+const scaleGrowth = (current: number, projected: number, factor: number) =>
+  current + (projected - current) * factor
 
 /**
- * The watermark isn't served, but every usage line reads up to it: its period ends there. Falls
- * back to the start of the period when nothing has been recorded.
+ * `quantity_at_end_of_cycle` is in the line's billed unit, so the view model's base unit follows
+ * from the same factor as the line's quantity. Null when the endpoint doesn't price the projection.
  */
-function getDataThrough(lines: InvoiceApiLine[], periodStart: string, periodEnd: string) {
-  const ends = lines
-    .filter((line) => line.category === 'usage')
-    .map((line) => Date.parse(line.period.end))
-  const through = ends.length > 0 ? Math.max(...ends) : Date.parse(periodStart)
-  const clamped = Math.min(Math.max(through, Date.parse(periodStart)), Date.parse(periodEnd))
-  return new Date(clamped).toISOString()
+function toLineProjection(
+  line: UsageApiLine,
+  base: UsageLineItem,
+  projection: ApiProjection,
+  remainingDays: number
+): UsageLineProjection | null {
+  if (projection.amount_at_end_of_cycle === null) return null
+  const factors = getGrowthFactors(projection, remainingDays)
+  const projectedQuantity =
+    base.quantity * (line.quantity > 0 ? projection.quantity_at_end_of_cycle / line.quantity : 1)
+  const range = (current: number, projected: number): ProjectedRange => ({
+    point: projected,
+    low: scaleGrowth(current, projected, factors.low),
+    high: scaleGrowth(current, projected, factors.high),
+  })
+
+  return {
+    method: PROJECTION_METHODS[projection.method],
+    usage: range(base.quantity, projectedQuantity),
+    cost: range(line.amount, projection.amount_at_end_of_cycle),
+    quota_used_up_at: null,
+  }
+}
+
+/**
+ * The endpoint's projected usage cost nets the compute credits, so the line ranges only widen it
+ * by how far each line's low and high cases are from its point.
+ */
+function getProjectedUsageRange(usage: UpcomingUsageLineItem[], point: number): ProjectedRange {
+  const ranges = usage.flatMap((item) => (item.projection ? [item.projection.cost] : []))
+  return {
+    point,
+    low: point - sum(ranges.map((range) => range.point - range.low)),
+    high: point + sum(ranges.map((range) => range.high - range.point)),
+  }
 }
 
 /**
  * Builds the upcoming invoice page's model from `GET /v2/organizations/{slug}/invoices/upcoming`.
  *
- * The endpoint projects the rest of the period as point values, with no range, no per-day path
- * and no per-project split, so projected ranges collapse to their point and lines have no daily
- * costs. `projected_costs` is read as what's still to be added in the rest of the period.
+ * Each usage line carries its own projection to the end of the period: a point estimate and the
+ * day-to-day spread of its growth, which gives the range. The endpoint has no per-day path and no
+ * per-project split, so lines have no daily costs.
  */
 export function toUpcomingInvoice(
   response: UpcomingInvoiceResponse,
@@ -77,8 +126,18 @@ export function toUpcomingInvoice(
 ): UpcomingInvoice {
   const { attributes } = response.data
   const currentLines = attributes.current_costs.usage.line_items
-  const projectedByKey = new Map<string, ProjectedLine>(
-    attributes.projected_costs.usage.line_items.map((line) => [getLineKey(line), line])
+  const dataThrough = new Date(
+    Math.min(
+      Math.max(
+        Date.parse(attributes.projected_costs.usage_data_through ?? attributes.billing_cycle_start),
+        Date.parse(attributes.billing_cycle_start)
+      ),
+      Date.parse(attributes.billing_cycle_end)
+    )
+  ).toISOString()
+  const remainingDays = Math.max(
+    0,
+    (Date.parse(attributes.billing_cycle_end) - Date.parse(dataThrough)) / DAY_MS
   )
 
   const fixed: FixedLineItem[] = [
@@ -90,25 +149,8 @@ export function toUpcomingInvoice(
     .filter((line) => line.category === 'usage')
     .map((line) => {
       const base = toUsageLineItem(line, catalog)
-      const meter = line.meter ? catalog[line.meter] : undefined
-      const projected = projectedByKey.get(getLineKey(line))
-      const isTotal = base.quantity_basis === 'total'
-      const baseUnitsPerPriceUnit = meter?.display_divisor ?? 1
-
-      // Quantities of levels (storage, disk size) are averages, which don't add up over time, so
-      // only summed lines project a quantity
-      const projectedUsage =
-        projected && isTotal
-          ? base.quantity + projected.quantity * baseUnitsPerPriceUnit
-          : base.quantity
-
-      const projection: UsageLineProjection | null = projected
-        ? {
-            method: meter?.billed_while_running ? 'running_rate' : 'daily_median',
-            usage: fixedRange(projectedUsage),
-            cost: fixedRange(line.amount + projected.pre_tax_amount),
-            quota_used_up_at: null,
-          }
+      const projection = line.projection
+        ? toLineProjection(line, base, line.projection, remainingDays)
         : null
 
       const isOverQuota =
@@ -124,33 +166,6 @@ export function toUpcomingInvoice(
         daily: [],
       }
     })
-
-  // Projections of lines that haven't recorded anything yet
-  const knownKeys = new Set(currentLines.map(getLineKey))
-  for (const projected of attributes.projected_costs.usage.line_items) {
-    if (knownKeys.has(getLineKey(projected))) continue
-    const meter = projected.meter ? catalog[projected.meter] : undefined
-    usage.push({
-      id: `projected-${getLineKey(projected)}`,
-      type: 'usage',
-      name: projected.name,
-      meter: projected.meter,
-      sku: projected.variant,
-      quantity: 0,
-      unit_price: 0,
-      amount: 0,
-      skus_in_use: projected.variant ? [projected.variant] : [],
-      quota_used_up_at: null,
-      projection: {
-        method: meter?.billed_while_running ? 'running_rate' : 'daily_median',
-        usage: fixedRange(projected.quantity * (meter?.display_divisor ?? 1)),
-        cost: fixedRange(projected.pre_tax_amount),
-        quota_used_up_at: null,
-      },
-      not_charged_reason: null,
-      daily: [],
-    })
-  }
 
   // The withdrawn credits are the only part of the credits that's known so far
   const credits: CreditLineItem[] = []
@@ -168,15 +183,12 @@ export function toUpcomingInvoice(
   const fixedTotal = sum(fixed.map((item) => item.amount))
   const usageTotal = sum(usage.map((item) => item.amount))
   const creditsTotal = sum(credits.map((item) => item.amount))
-  const projectedUsage = usageTotal + attributes.projected_costs.projected_in_remaining_cycle
+  const projectedUsage: ProjectedRange = getProjectedUsageRange(
+    usage,
+    usageTotal + attributes.projected_costs.projected_in_remaining_cycle
+  )
 
   const lineItems: UpcomingInvoiceLineItem[] = [...fixed, ...usage, ...credits]
-
-  const dataThrough = getDataThrough(
-    currentLines,
-    attributes.billing_cycle_start,
-    attributes.billing_cycle_end
-  )
 
   return {
     data_through: dataThrough,
@@ -198,8 +210,12 @@ export function toUpcomingInvoice(
       credits: creditsTotal,
       total: fixedTotal + usageTotal + creditsTotal,
       projected: {
-        usage: fixedRange(projectedUsage),
-        total: fixedRange(fixedTotal + projectedUsage + creditsTotal),
+        usage: projectedUsage,
+        total: {
+          point: fixedTotal + projectedUsage.point + creditsTotal,
+          low: fixedTotal + projectedUsage.low + creditsTotal,
+          high: fixedTotal + projectedUsage.high + creditsTotal,
+        },
       },
     },
   }

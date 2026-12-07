@@ -10,11 +10,8 @@ import type { FixedLineItem } from '@/data/usage-insights/usage-insights.types'
 interface FixedChargesSectionProps {
   lineItems: FixedLineItem[]
   subtotal: number
-  /**
-   * Upcoming invoices: adds the Projected column. Fixed charges aren't projected, they stay the
-   * same.
-   */
-  hasProjectedColumn?: boolean
+  /** Upcoming invoices link to the docs with an icon instead of a text link. */
+  isUpcoming?: boolean
 }
 
 const FIXED_KIND_LABELS: Record<FixedLineItem['fixed_kind'], string> = {
@@ -25,15 +22,14 @@ const FIXED_KIND_LABELS: Record<FixedLineItem['fixed_kind'], string> = {
 export const FixedChargesSection = ({
   lineItems,
   subtotal,
-  hasProjectedColumn = false,
+  isUpcoming = false,
 }: FixedChargesSectionProps) => (
   <SectionCard title="Fixed charges" subtotal={formatAmount(subtotal)}>
-    {hasProjectedColumn && <LineItemHeaderRow variant="projected" />}
+    <LineItemHeaderRow />
     <ul className="divide-y">
       {lineItems.map((item) => (
         <li key={item.id}>
           <LineItemRow
-            variant={hasProjectedColumn ? 'projected' : 'default'}
             name={
               <>
                 <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
@@ -43,17 +39,10 @@ export const FixedChargesSection = ({
                 <p className="text-sm text-foreground-light">{item.description}</p>
               </>
             }
-            quantity={
-              <p className="font-mono text-xs text-foreground-light">
-                {item.quantity} × {formatAmount(item.unit_price)}
-              </p>
-            }
+            quantity={<p className="font-mono text-xs text-foreground-light">{item.quantity}</p>}
             amount={formatAmount(item.amount)}
-            projected={
-              <p className="font-mono text-xs text-foreground-lighter">same, not projected</p>
-            }
             links={
-              hasProjectedColumn ? (
+              isUpcoming ? (
                 <DocsIconLink href={item.docs_url} label={item.name} />
               ) : (
                 <InlineLink href={item.docs_url} className="text-foreground-light">

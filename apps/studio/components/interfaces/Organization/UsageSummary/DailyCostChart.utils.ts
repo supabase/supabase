@@ -108,7 +108,7 @@ export function getCostChartRows(
   const dataThrough = Date.parse(costs.data_through)
   const running: Record<string, number> = {}
 
-  return days.map((t, idx) => {
+  const rows: CostChartRow[] = days.map((t, idx) => {
     const values = Object.fromEntries(
       groups.map((group) => {
         const cost = group.points[idx]?.cost ?? 0
@@ -123,6 +123,17 @@ export function getCostChartRows(
       isPartial: Date.parse(t) + DAY_MS > dataThrough,
     }
   })
+
+  // Points stop at the watermark. Pad the remaining days of the cycle with empty rows so the
+  // bars keep a constant width instead of stretching across a few days.
+  if (days.length > 0) {
+    const cycleEnd = Date.parse(costs.cycle.end)
+    for (let ms = Date.parse(days[days.length - 1]) + DAY_MS; ms < cycleEnd; ms += DAY_MS) {
+      rows.push({ t: new Date(ms).toISOString(), values: {}, total: 0, isPartial: false })
+    }
+  }
+
+  return rows
 }
 
 /** A text summary of the chart for screen readers. */
