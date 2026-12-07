@@ -105,13 +105,19 @@ Get familiar with the most commonly used CLI commands for developing and deployi
 
 ### `supabase start`
 
-This command starts your entire Supabase stack locally: database, auth, storage, and Edge Functions runtime.
+This command starts your entire Supabase stack locally: database, auth, storage, and Edge Functions runtime. The runtime serves every function in `supabase/functions` at `http://localhost:54321/functions/v1/[function-name]`. You can call these functions without running `supabase functions serve`.
 
-### `supabase functions serve [function-name]`
+The runtime reads the list of functions when it starts. A function you create later returns `404` with `Function not found` until the runtime restarts. To serve it, run `supabase functions serve`. If that command is already running, it picks up the new function by itself.
 
-Develop a specific function with hot reloading. Your functions run at `http://localhost:54321/functions/v1/[function-name]`. When you save your file, you’ll see the changes instantly without having to wait.
+### `supabase functions serve`
 
-Alternatively, use `supabase functions serve` to serve all functions at once. If functions fail to serve locally, see [Issues serving Edge Functions locally](/kb/troubleshooting/issues-serving-edge-functions-locally).
+Serve all your functions with hot reloading. This command needs a running local stack. It replaces the stack's Edge Functions runtime with one that restarts when you save a function's files.
+
+Your functions keep the same URLs. The command accepts function names as arguments for compatibility, but it still serves every function.
+
+The command also loads each function's own `supabase/functions/[function-name]/.env` file, unless you pass `--env-file`. It takes flags such as [`--env-file`](/docs/guides/functions/secrets#where-local-values-come-from), [`--no-verify-jwt`](/docs/guides/functions/function-configuration#skipping-authorization-checks), and [`--inspect-mode`](/docs/guides/functions/debugging-tools). If functions fail to serve locally, see [Issues serving Edge Functions locally](/kb/troubleshooting/issues-serving-edge-functions-locally).
+
+There's no separate stop command. To stop serving, press Ctrl+C in the command's terminal. It prints `Stopped serving supabase/functions` and removes its runtime, so no functions are served afterward. To serve them again, run `supabase functions serve`, or restart the stack with `supabase stop` and `supabase start`.
 
 ### `supabase functions deploy hello-world`
 
