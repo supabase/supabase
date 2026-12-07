@@ -1,4 +1,4 @@
-import { FlutterIcon, JsIcon, PythonIcon, SwiftIcon } from '~/components/svg-icons'
+import { CsharpIcon, FlutterIcon, JsIcon, PythonIcon, SwiftIcon } from '~/components/svg-icons'
 import {
   Activity,
   BarChart,
@@ -438,6 +438,61 @@ By enabling SSL Enforcement, you implement a fundamental best practice in data p
     status: {
       stage: PRODUCT_STAGES.GA,
       availableOnSelfHosted: true,
+    },
+  },
+  {
+    title: 'Database token access',
+    subtitle: 'Connect to Postgres with a Supabase access token instead of the database password.',
+    description: `
+Database token access replaces the database password with a Supabase access token. Team members, approved OAuth apps, and automated jobs each connect with their own token. You decide which Postgres roles each person can assume, for how long, and from which networks.
+
+Database token access is in public alpha on the Supabase platform. In the Supabase Dashboard, turn on the [Database token access feature preview](/dashboard/project/_/database/settings?featurePreviewModal=supabase-ui-jit-db-access) to manage it.
+
+## Key features
+1. Personal credentials: Each team member connects with their own token. Nobody needs the \`postgres\` password.
+2. Supabase access tokens: Connect with a personal access token or an approved OAuth app's token. A scoped personal access token needs the Database token access permission. Vercel Marketplace projects can also connect with Vercel resource tokens.
+3. Member access rules: Map each team member to the Postgres roles they can assume. The role's own permissions apply.
+4. Expiry and network limits: End a rule on a date you set. Limit it to the IP ranges a team member connects from.
+5. Preview branches: Rules on your main project apply to all of its preview branches. You can also limit a role to preview branches only.
+6. Existing connection strings: Replace the password in a direct or shared pooler connection string with your token and connect as a role your member access rule allows. Direct connections work as they are. Shared pooler connections also need SSL and the \`jit=true\` option.
+
+## Database token access is particularly valuable for:
+- Teams where everyone connects to the database directly or through the shared pooler
+- Contractors and support engineers who need database access for a limited time
+- CI jobs such as GitHub Actions that should use their own scoped token instead of the role's password
+- Removing one person's access without rotating the database password
+
+## Frequently asked questions
+
+### Which permission does a scoped personal access token need?
+
+When you create the token, set **Database token access** to at least **Read only** for the project.
+
+### Does the role's password stop working?
+
+No. The role's own password keeps working. Long-lived service connections that use it don't change.
+
+### Does removing access close open connections?
+
+No. Removing access, an expiry passing, or a revoked token blocks new connections only. Connections that are already open remain open until you terminate them.
+
+The shared pooler in transaction mode is the exception. After one of these changes it can disconnect clients, including team members whose access hasn't changed. Reconnect with a valid token to continue.
+
+Revoking a Trusted Partner app also closes the app's open connections. See [OAuth apps with database token access](/docs/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access#oauth-apps-with-database-token-access).
+
+### What does a project need?
+
+The project needs SSL enforcement turned on and Postgres 17.6.1.081 or later.
+`,
+    icon: KeyRound,
+    products: [PRODUCT_SHORTNAMES.DATABASE],
+    heroImage: '',
+    hideHero: true,
+    docsUrl: 'https://supabase.com/docs/guides/platform/database-token-access',
+    slug: 'database-token-access',
+    status: {
+      stage: PRODUCT_STAGES.PUBLIC_ALPHA,
+      availableOnSelfHosted: false,
     },
   },
   {
@@ -3132,6 +3187,38 @@ This feature is especially beneficial for Python developers looking to build rob
     slug: 'client-library-python',
     status: {
       stage: PRODUCT_STAGES.BETA,
+      availableOnSelfHosted: true,
+    },
+  },
+  {
+    title: 'Client Library - .NET',
+    subtitle: 'Add Auth, Database, Storage, and Realtime to your .NET app.',
+    description: `
+Use the Supabase .NET SDK from C#, F#, or any other .NET language to sign in users, query Postgres, store files, and listen for database changes.
+
+## Key benefits
+1. Official support: Supabase maintains the SDK in \`supabase/supabase-csharp\`, so Supabase triages its issues and ships its fixes.
+2. One version for every package: All Supabase .NET packages ship under one version number, so you always know which ones go together.
+3. ASP.NET Core ready: \`Supabase.Extensions.DependencyInjection\` runs every client on pooled \`HttpClient\`s, so heavy traffic doesn't use up your connections.
+4. Retries with backoff: Set \`RetryOptions\` on a client so the request retries after a brief network error instead of failing.
+5. Publishable and secret keys: Ship the publishable key in client apps and keep the secret key on your server, so a leaked app key can't bypass RLS.
+6. Web, desktop, mobile, and game apps: Every package targets \`netstandard2.1\`, so the same packages run in ASP.NET Core, MAUI, and Unity.
+
+## When to use the .NET SDK
+- You build a .NET app and want Supabase Auth, Database, Storage, Realtime, or Edge Functions in it
+- You build web apps with ASP.NET Core, desktop and mobile apps with MAUI, or games with Unity
+- Your team only uses SDKs the vendor maintains
+
+## Get started
+In the dashboard, click **Connect**, pick **.NET**, and choose ASP.NET Core & Blazor, Console / desktop, or Unity to get setup code. Or run \`dotnet add package Supabase\`. Read the [C# reference](https://supabase.com/docs/reference/csharp/introduction).
+`,
+    icon: CsharpIcon,
+    products: [ADDITIONAL_PRODUCTS.PLATFORM],
+    heroImage: '',
+    docsUrl: 'https://supabase.com/docs/reference/csharp/introduction',
+    slug: 'client-library-dotnet',
+    status: {
+      stage: PRODUCT_STAGES.GA,
       availableOnSelfHosted: true,
     },
   },

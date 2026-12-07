@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
-import { MoreVerticalIcon, RotateCcwIcon, Trash2Icon } from 'lucide-react'
+import { CopyIcon, MoreVerticalIcon, RotateCcwIcon, Trash2Icon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -12,6 +12,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
   Tooltip,
   TooltipContent,
@@ -22,11 +25,13 @@ import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { BroomSparklesIcon } from '../BroomSparklesIcon'
+import { URL_EXPIRY_DURATION } from '../Storage.constants'
 import type { BucketVersioningState, ExpirationMode } from '../StorageVersioning.constants'
 import { computeVersionFate, type VersionFate } from './VersionHistory.utils'
 import { VersionHistoryPolicyRow } from './VersionHistoryPolicyRow'
 import { VersionThumbnail } from './VersionThumbnail'
 import { AlertError } from '@/components/ui/AlertError'
+import CopyButton from '@/components/ui/CopyButton'
 import { useObjectVersionDeleteMutation } from '@/data/storage/versioning/object-version-delete-mutation'
 import { useObjectVersionRestoreMutation } from '@/data/storage/versioning/object-version-restore-mutation'
 import {
@@ -87,7 +92,7 @@ const VersionRowBadge = ({
       <TooltipContent side="bottom" className="max-w-64">
         {versionFateDescription(fate)}
         {fate.type === 'expiry-due' && (
-          <span>It matches the lifecycle policy and can take up to 24 hours to delete.</span>
+          <span>It matches the lifecycle policy and can take up to 24 hours to delete</span>
         )}
       </TooltipContent>
     </Tooltip>
@@ -99,13 +104,13 @@ const versionFateDescription = (fate: VersionFate) => {
     case 'retained':
       return 'Not currently scheduled to expire'
     case 'expires-in':
-      return `Expires in ${fate.days} ${fate.days === 1 ? 'day' : 'days'}.`
+      return `Expires in ${fate.days} ${fate.days === 1 ? 'day' : 'days'}`
     case 'expires-on-next-upload':
-      return `Expires on next upload or in ${fate.daysRemaining} ${fate.daysRemaining === 1 ? 'day' : 'days'}.`
+      return `Expires on next upload or in ${fate.daysRemaining} ${fate.daysRemaining === 1 ? 'day' : 'days'}`
     case 'cap-expiry-pending':
-      return `This version is beyond the limit of ${fate.cap} kept ${fate.cap === 1 ? 'version' : 'versions'} and becomes eligible to expire in ${fate.daysRemaining} ${fate.daysRemaining === 1 ? 'day' : 'days'}.`
+      return `This version is beyond the limit of ${fate.cap} kept ${fate.cap === 1 ? 'version' : 'versions'} and becomes eligible to expire in ${fate.daysRemaining} ${fate.daysRemaining === 1 ? 'day' : 'days'}`
     case 'expiry-due':
-      return 'Queued to expire.'
+      return 'Queued to expire'
   }
 }
 
@@ -121,7 +126,19 @@ const VersionDetailsRow = ({ label, children }: { label: string; children: React
 const VersionDetails = ({ version, fate }: { version: ObjectVersion; fate?: VersionFate }) => (
   <>
     <div className="space-y-1 px-2 py-1.5">
-      <VersionDetailsRow label="Version ID">{version.versionId}</VersionDetailsRow>
+      <VersionDetailsRow label="Version ID">
+        <span className="flex items-center justify-end gap-x-1">
+          <span>{shortVersion(version.versionId)}</span>
+          <CopyButton
+            text={version.versionId}
+            iconOnly
+            variant="text"
+            size="tiny"
+            className="h-4 w-4 shrink-0 p-0"
+            aria-label="Copy version ID"
+          />
+        </span>
+      </VersionDetailsRow>
       <VersionDetailsRow label="Created at">
         {dayjs(version.createdAt).format('MMM D, YYYY · HH:mm')}
       </VersionDetailsRow>
@@ -143,6 +160,8 @@ interface VersionActionsMenuProps {
   fate?: VersionFate
   isRestoring: boolean
   onRestore: () => void
+  onCopyUrl: (versionId: string, expiresIn: number) => void
+  onCustomExpiry: (versionId: string) => void
   onDelete: () => void
 }
 
@@ -151,6 +170,8 @@ const VersionActionsMenu = ({
   fate,
   isRestoring,
   onRestore,
+  onCopyUrl,
+  onCustomExpiry,
   onDelete,
 }: VersionActionsMenuProps) => {
   const label = shortVersion(version.versionId)
@@ -178,6 +199,32 @@ const VersionActionsMenu = ({
               <RotateCcwIcon size={14} />
               Restore as current
             </DropdownMenuItem>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger className="gap-x-2">
+                <CopyIcon size={14} />
+                Get URL
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuItem
+                  onClick={() => onCopyUrl(version.versionId, URL_EXPIRY_DURATION.WEEK)}
+                >
+                  Expire in 1 week
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => onCopyUrl(version.versionId, URL_EXPIRY_DURATION.MONTH)}
+                >
+                  Expire in 1 month
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => onCopyUrl(version.versionId, URL_EXPIRY_DURATION.YEAR)}
+                >
+                  Expire in 1 year
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onCustomExpiry(version.versionId)}>
+                  Custom expiry
+                </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
             <DropdownMenuSeparator />
           </>
         )}
@@ -211,6 +258,8 @@ interface VersionHistoryProps {
   onPreview?: (version: ObjectVersion) => void
   clearPreview: () => void
   onEditBucket: () => void
+  onCopyVersionUrl: (versionId: string, expiresIn: number) => void
+  onCustomVersionExpiry: (versionId: string) => void
 }
 
 export const VersionHistory = ({
@@ -227,6 +276,8 @@ export const VersionHistory = ({
   onPreview,
   clearPreview,
   onEditBucket,
+  onCopyVersionUrl,
+  onCustomVersionExpiry,
 }: VersionHistoryProps) => {
   const {
     data: versions,
@@ -398,6 +449,8 @@ export const VersionHistory = ({
                   fate={fateByVersionId.get(version.versionId)}
                   isRestoring={isRestoring}
                   onRestore={() => handleRestore(version)}
+                  onCopyUrl={(versionId, expiresIn) => onCopyVersionUrl(versionId, expiresIn)}
+                  onCustomExpiry={onCustomVersionExpiry}
                   onDelete={() => setVersionToDelete(version)}
                 />
               </li>

@@ -1,6 +1,7 @@
 import '@xyflow/react/dist/style.css'
 
 import type { PGSchema } from '@supabase/pg-meta'
+import { Link } from '@tanstack/react-router'
 import {
   Background,
   BackgroundVariant,
@@ -23,7 +24,6 @@ import {
   PlusIcon,
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -74,7 +74,11 @@ import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useChe
 import { useLocalStorage } from '@/hooks/misc/useLocalStorage'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { useIsProtectedSchema, useProtectedSchemas } from '@/hooks/useProtectedSchemas'
+import {
+  getDatabaseSchemaType,
+  useIsProtectedSchema,
+  useProtectedSchemas,
+} from '@/hooks/useProtectedSchemas'
 import { tablesToSQL } from '@/lib/helpers'
 import type { SafePostgresTable } from '@/lib/postgres-types'
 import { useTrack } from '@/lib/telemetry/track'
@@ -299,12 +303,7 @@ export const SchemaGraph = () => {
     setFindTableOpen(false)
     setSelectedSchema(name)
     track('database_schema_selector_updated', {
-      schemaType:
-        name === 'public'
-          ? 'public'
-          : protectedSchemas.some((s) => s.name === name)
-            ? 'protected'
-            : 'custom',
+      schemaType: getDatabaseSchemaType(name, protectedSchemas),
     })
   }
 
@@ -595,7 +594,13 @@ export const SchemaGraph = () => {
                     icon={<PlusIcon />}
                     data-attr="schema-visualizer-new-table"
                   >
-                    <Link href={`/project/${ref}/editor?create=table`}>New table</Link>
+                    <Link
+                      to="/project/$ref/editor"
+                      params={{ ref: ref ?? '_' }}
+                      search={{ create: 'table' }}
+                    >
+                      New table
+                    </Link>
                   </Button>
                 )}
               </Admonition>

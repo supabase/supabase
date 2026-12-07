@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import Link from 'next/link'
 import { parseAsString, useQueryState } from 'nuqs'
 import { cloneElement, Dispatch, ReactNode, SetStateAction, useEffect } from 'react'
 import { Badge, Button, cn, ResizablePanel, usePanelRef } from 'ui'
@@ -158,7 +158,9 @@ export function FilterSideBar({
                   }
                   actions={
                     <Button asChild>
-                      <Link href={`/project/${ref}/settings/log-drains`}>Go to Log Drains</Link>
+                      <Link to="/project/$ref/settings/log-drains" params={{ ref: ref ?? '_' }}>
+                        Go to Log Drains
+                      </Link>
                     </Button>
                   }
                 />

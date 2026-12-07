@@ -29,7 +29,7 @@ export interface EditCellParams {
   oldValue: unknown
   newValue: unknown
   enumArrayColumns?: string[]
-  /** When true, shows a success toast on non-queue save (used by side panel, not grid inline edits) */
+  /** Called after a non-queued edit is persisted; skipped for queued edits */
   onSuccess?: () => void
 }
 

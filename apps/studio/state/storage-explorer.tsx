@@ -211,7 +211,11 @@ export function createStorageExplorerState({
     setSelectedFilePreview: (file?: StorageItemWithColumn) => (state.selectedFilePreview = file),
 
     selectedFileCustomExpiry: undefined as StorageItem | undefined,
-    setSelectedFileCustomExpiry: (item?: StorageItem) => (state.selectedFileCustomExpiry = item),
+    selectedFileCustomExpiryVersionId: undefined as string | undefined,
+    setSelectedFileCustomExpiry: (item?: StorageItem, versionId?: string) => {
+      state.selectedFileCustomExpiry = item
+      state.selectedFileCustomExpiryVersionId = versionId
+    },
 
     // Functions that manage the UI of the Storage Explorer
 

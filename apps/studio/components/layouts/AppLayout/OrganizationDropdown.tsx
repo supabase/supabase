@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import { BoxesIcon } from 'lucide-react'
-import { useRouter } from 'next/router'
 import { useState } from 'react'
 import { Badge, cn } from 'ui'
 import { GenericSkeletonLoader, ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
@@ -17,6 +16,7 @@ import PartnerIcon from '@/components/ui/PartnerIcon'
 import { isPartnerBillingOrganization } from '@/data/organizations/managed-by-utils'
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { useTrack } from '@/lib/telemetry/track'
@@ -32,7 +32,7 @@ export const OrganizationDropdown = ({
   className,
   onClose,
 }: OrganizationDropdownProps = {}) => {
-  const router = useRouter()
+  const routePattern = useRoutePattern()
   const { slug: routeSlug } = useParams()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const {
@@ -60,11 +60,6 @@ export const OrganizationDropdown = ({
   const close = useEmbeddedCloseHandler(embedded, onClose, setOpen)
   const track = useTrack()
 
-  const handleOpenChange = (next: boolean) => {
-    if (next) track('header_organization_dropdown_opened')
-    setOpen(next)
-  }
-
   if (isLoadingOrganizations && !embedded)
     return <ShimmeringLoader className="p-2 md:mr-2 w-[90px]" />
 
@@ -76,7 +71,7 @@ export const OrganizationDropdown = ({
       className={className}
       organizations={organizations ?? []}
       selectedSlug={slug}
-      routePathname={router.pathname}
+      routePathname={routePattern}
       hasRouteSlug={!!routeSlug}
       organizationCreationEnabled={organizationCreationEnabled}
       onClose={close}
@@ -127,7 +122,7 @@ export const OrganizationDropdown = ({
       }
       commandContent={commandContent}
       open={open}
-      onOpenChange={handleOpenChange}
+      onOpenChange={setOpen}
       triggerButton={<AppLayoutDropdownTriggerButton aria-label="Show organizations" />}
     />
   )

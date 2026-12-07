@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import { useEffect, useMemo } from 'react'
 import { Alert, AlertDescription, AlertTitle, Button, cn, CriticalIcon } from 'ui'
 import { InfoTooltip } from 'ui-patterns/info-tooltip'
@@ -236,7 +236,7 @@ export const DiskUsage = ({
                         </div>
 
                         <Button asChild size="tiny">
-                          <Link href={getInfrastructurePath(project.ref)}>Manage Disk</Link>
+                          <Link to={getInfrastructurePath(project.ref)}>Manage Disk</Link>
                         </Button>
                       </div>
                     )
