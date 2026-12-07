@@ -119,7 +119,7 @@ hideToc: true
 
     Create a utility file to initialize the Supabase client with SSR support.
 
-    In later steps, your pages pass `Astro.response.headers` to the helper. When the Supabase client sets a session cookie, the helper adds cache headers to that response. These headers stop a CDN or proxy from serving one user's cookie to another user. `Astro.redirect()` returns a new response without them, so your pages build their redirects from `Astro.response.headers`. Actions can't access their response, so they leave `responseHeaders` out.
+    In later steps, your pages pass `Astro.response.headers` to the helper. When the Supabase client sets a session cookie, the helper adds cache headers to that response. These headers stop a content delivery network (CDN) or proxy from serving one user's cookie to another user. See [CDN and reverse proxy caching](/docs/guides/auth/server-side/advanced-guide#cdn-and-reverse-proxy-caching). `Astro.redirect()` returns a new response without the cache headers, so your pages build their redirects from `Astro.response.headers`. Actions can't access their response, so they leave `responseHeaders` out.
 
     </StepHikeCompact.Details>
 

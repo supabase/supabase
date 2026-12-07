@@ -191,9 +191,9 @@ export const GET: APIRoute = async ({ request, cookies }) => {
           getAll() {
             return parseCookieHeader(request.headers.get('Cookie') ?? '')
           },
-          setAll(cookiesToSet, headers) {
+          setAll(cookiesToSet, cacheHeaders) {
             cookiesToSet.forEach(({ name, value, options }) => cookies.set(name, value, options))
-            Object.entries(headers).forEach(([key, value]) => responseHeaders.set(key, value))
+            Object.entries(cacheHeaders).forEach(([key, value]) => responseHeaders.set(key, value))
           },
         },
       }
