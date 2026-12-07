@@ -1,6 +1,6 @@
 <p align="center">
-<img src="https://user-images.githubusercontent.com/8291514/213727234-cda046d6-28c6-491a-b284-b86c5cede25d.png#gh-light-mode-only">
-<img src="https://user-images.githubusercontent.com/8291514/213727225-56186826-bee8-43b5-9b15-86e839d89393.png#gh-dark-mode-only">
+<img src="https://user-images.githubusercontent.com/8291514/213727234-cda046d6-28c6-491a-b284-b86c5cede25d.png#gh-light-mode-only" alt="Supabase">
+<img src="https://user-images.githubusercontent.com/8291514/213727225-56186826-bee8-43b5-9b15-86e839d89393.png#gh-dark-mode-only" alt="Supabase">
 </p>
 
 # Supabase
@@ -30,7 +30,7 @@ Tazama "matoleo" (releases) ya hazina hii ili kujulishwa kuhusu masasisho makuu.
 
 Kwa nyaraka kamili, tembelea [supabase.com/docs](https://supabase.com/docs)
 
-Ili kuona jinsi ya Kuchangia, tembelea [Kuanza](./DEVELOPERS.md)
+Ili kuona jinsi ya Kuchangia, tembelea [Kuanza](../DEVELOPERS.md)
 
 ## Jumuiya na Usaidizi
 
@@ -46,7 +46,7 @@ Supabase ni mchanganyiko wa zana za chanzo huria. Tunajenga vipengele vya Fireba
 **Usanifu**
 
 Supabase ni [jukwaa linalopangishwa](https://supabase.com/dashboard). Unaweza kujisajili na kuanza kutumia Supabase bila kusakinisha chochote.
-Unaweza pia [kujipangishia](https://supabase.com/docs/guides/hosting/overview) na [kuendeleza ndani ya nchi](https://supabase.com/docs/guides/local-development).
+Unaweza pia [kujipangishia](https://supabase.com/docs/guides/hosting/overview) na [kuendeleza ndani ya kompyuta yako](https://supabase.com/docs/guides/local-development).
 
 ![Usanifu](https://github.com/supabase/supabase/blob/master/apps/docs/public/img/supabase-architecture.svg)
 
