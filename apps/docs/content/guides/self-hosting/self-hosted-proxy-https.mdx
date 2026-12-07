@@ -130,12 +130,14 @@ openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
   -out volumes/api/server.crt \
   -subj "/CN=<your-domain>" && \
   chmod 640 volumes/api/server.key && \
-  chgrp 65533 volumes/api/server.key
+  chgrp 1001 volumes/api/server.key
 ```
+
+`1001` is the group of the `kong` user in the `kong/kong` image. Kong doesn't start if it can't read the key. If you aren't `root`, run the `chgrp` command with `sudo`.
 
 ### Step 2: Configure Kong for SSL
 
-Comment out Kong's **HTTP** port mapping in `docker-compose.yml`:
+Comment out Kong's **HTTP** port mapping in `docker-compose.kong.yml`:
 
 ```yaml name=docker-compose.kong.yml
 api-gw:
@@ -146,7 +148,7 @@ api-gw:
     - ${KONG_HTTPS_PORT:-8443}:8443/tcp
 ```
 
-Uncomment the certificate volume mounts and SSL environment variables in `docker-compose.yml`:
+Uncomment the certificate volume mounts and SSL environment variables in `docker-compose.kong.yml`:
 
 ```yaml name=docker-compose.kong.yml
 api-gw:
