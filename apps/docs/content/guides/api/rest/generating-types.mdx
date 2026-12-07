@@ -78,7 +78,7 @@ Then pass the branch name to `--remote` instead of the project reference. Replac
 npx supabase gen types typescript --remote="YOUR_BRANCH_NAME" --schema public > database.types.ts
 ```
 
-A value of exactly 20 lowercase letters is read as a project reference and is never looked up as a branch name. If your branch name has that form, pass the project reference of the branch instead. Run `supabase branches list` and copy the value in the **ID** column of the branch's row, as described in [Branch configuration](/docs/guides/deployment/branching/configuration). A project reference also works without a linked project.
+A value of exactly 20 lowercase letters is read as a project reference and is never looked up as a branch name. If your branch name has that form, pass the project reference of the branch instead. Run `npx supabase branches list` and copy the value in the **ID** column of the branch's row, as described in [Branch configuration](/docs/guides/deployment/branching/configuration). A project reference also works without a linked project.
 
 These types are generated from your database schema. Given a table `public.movies`, the generated types will look like:
 
