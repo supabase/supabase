@@ -2,12 +2,16 @@
 /packages/shared-data/pricing.ts @supabase/billing
 /packages/shared-data/plans.ts @supabase/billing
 /packages/shared-data/scoped-access-token-permissions.ts @supabase/Dashboard @supabase/docs
-/packages/common/telemetry-constants.ts @supabase/growth-eng
+/packages/common/*telemetry* @supabase/growth-eng
+/packages/common/posthog-client* @supabase/growth-eng
+/.agents/skills/telemetry-standards/ @supabase/growth-eng
 /packages/dev-tools/ @supabase/growth-eng
 # /packages/pg-meta @supabase/postgres @avallete
 /packages/ui-patterns @supabase/design
 
 /apps/studio/ @supabase/Dashboard
+/apps/studio/lib/telemetry* @supabase/growth-eng
+/apps/studio/lib/posthog* @supabase/growth-eng
 
 /apps/docs/ @supabase/docs
 /apps/docs/content/guides/self-hosting* @supabase/docs @supabase/self-hosted
@@ -21,7 +25,7 @@
 /apps/www/ @supabase/marketing
 /apps/www/public/images/blog @supabase/marketing
 /apps/www/public/schemas/ @supabase/cli
-/apps/www/lib/redirects.js
+/apps/www/lib/redirects/
 /apps/www/data/legal/ @supabase/frontend
 /apps/www/pages/legal/ @supabase/frontend
 /apps/www/public/legal/ @supabase/frontend

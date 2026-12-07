@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import {
   lazy,
   Suspense,
@@ -11,6 +11,7 @@ import {
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
+import { CopyCallbackContext } from 'ui-patterns/SimpleCodeBlock/SimpleCodeBlock'
 
 import type {
   ConnectionStringPooler,
@@ -33,6 +34,7 @@ import {
 import { CopyPromptButton } from './CopyPromptAdmonition'
 import { buildConnectionStringPooler, getConnectionStrings } from './DatabaseSettings.utils'
 import { useTemporaryAccessConnection } from './TemporaryAccessConnectionProvider'
+import { useTrackConnectCopy } from './useTrackConnectCopy'
 import { getAddons } from '@/components/interfaces/Billing/Subscription/Subscription.utils'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { InlineLink } from '@/components/ui/InlineLink'
@@ -151,19 +153,15 @@ function useConnectionStringPooler(deploymentMode: DeploymentMode): ConnectionSt
 // — Vite replaces `import.meta.env.SSR` at build time and tree-shakes the
 // call so the 37 content modules stay out of the server graph (pulling them
 // in reshuffles chunks enough to surface latent circular-dep bugs in
-// unrelated modules). Next/webpack doesn't know about `import.meta.glob`
-// either; the try/catch lets that branch fall through to the webpack-friendly
-// `import()` below.
-let contentModules: Record<string, () => Promise<unknown>> = {}
+// unrelated modules).
+type StepContentModule = { default: ComponentType<StepContentProps> }
+
+let contentModules: Record<string, () => Promise<StepContentModule>> = {}
 if (!import.meta.env?.SSR) {
-  try {
-    contentModules = import.meta.glob('./content/**/content.{tsx,ts}')
-  } catch {
-    // webpack build: import.meta.glob is undefined, keep empty map
-  }
+  contentModules = import.meta.glob<StepContentModule>('./content/**/content.{tsx,ts}')
 }
 
-type StepContentModule = { default: ComponentType<StepContentProps> }
+const EmptyStepContent = () => null
 
 const stepContentComponents = new Map<
   string,
@@ -176,13 +174,12 @@ function getStepContentComponent(
   const cached = stepContentComponents.get(filePath)
   if (cached) return cached
 
-  const viteLoader =
+  const loader =
     contentModules[`./content/${filePath}/content.tsx`] ??
-    contentModules[`./content/${filePath}/content.ts`]
-
-  const loader = viteLoader
-    ? (viteLoader as () => Promise<StepContentModule>)
-    : () => import(/* @vite-ignore */ `./content/${filePath}/content`) as Promise<StepContentModule>
+    contentModules[`./content/${filePath}/content.ts`] ??
+    (import.meta.env?.SSR
+      ? () => Promise.resolve({ default: EmptyStepContent })
+      : () => Promise.reject(new Error(`Connect step content not found: ${filePath}`)))
 
   const Component = lazy(loader)
   stepContentComponents.set(filePath, Component)
@@ -216,15 +213,19 @@ function StepContent({
   const filePath = useMemo(() => resolveContentPath(contentId, state), [contentId, state])
   const ContentComponent = getStepContentComponent(filePath)
 
+  const trackCopy = useTrackConnectCopy(state)
+
   return (
-    <Suspense fallback={stepContentFallback}>
-      <ContentComponent
-        state={state}
-        projectKeys={projectKeys}
-        connectionStringPooler={connectionStringPooler}
-        deploymentMode={deploymentMode}
-      />
-    </Suspense>
+    <CopyCallbackContext.Provider value={trackCopy}>
+      <Suspense fallback={stepContentFallback}>
+        <ContentComponent
+          state={state}
+          projectKeys={projectKeys}
+          connectionStringPooler={connectionStringPooler}
+          deploymentMode={deploymentMode}
+        />
+      </Suspense>
+    </CopyCallbackContext.Provider>
   )
 }
 
@@ -314,7 +315,12 @@ export function ConnectStepsSection({ steps, state, projectKeys }: ConnectStepsS
             description="Client library database queries will not work until the Data API is enabled."
             actions={[
               <Button asChild key="enable">
-                <Link href={`/project/${ref}/integrations/data_api`}>Enable Data API</Link>
+                <Link
+                  to="/project/$ref/integrations/$id"
+                  params={{ ref: ref ?? '_', id: 'data_api' }}
+                >
+                  Enable Data API
+                </Link>
               </Button>,
             ]}
           />
@@ -335,7 +341,13 @@ export function ConnectStepsSection({ steps, state, projectKeys }: ConnectStepsS
             }
             actions={
               <Button asChild>
-                <Link href={`/project/${ref}/settings/addons?panel=ipv4`}>Enable IPv4 add-on</Link>
+                <Link
+                  to="/project/$ref/settings/addons"
+                  params={{ ref: ref ?? '_' }}
+                  search={{ panel: 'ipv4' }}
+                >
+                  Enable IPv4 add-on
+                </Link>
               </Button>
             }
           />
