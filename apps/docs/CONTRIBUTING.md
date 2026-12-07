@@ -76,6 +76,7 @@ page structure, which components to use, and terminology. Start at its
 | [`style-guide/01-voice-and-tone.md`](./style-guide/01-voice-and-tone.md) | Person, tense, sentence length, brevity            |
 | [`style-guide/02-elements.md`](./style-guide/02-elements.md)             | Admonitions, code blocks, procedures, tabs, images |
 | [`style-guide/03-page-structure.md`](./style-guide/03-page-structure.md) | Document type, section grouping, chunking          |
+| [`style-guide/templates/`](./style-guide/templates)                      | Page structure for each page type                  |
 
 The rest of this file covers repo mechanics: where content lives, how to add a page,
 and how the reference docs are generated.

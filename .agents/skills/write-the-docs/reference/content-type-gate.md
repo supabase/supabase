@@ -4,16 +4,15 @@ Before drafting anything, classify the request against the real content types. `
 
 | Type | Location | Hand-authored by this skill? |
 |---|---|---|
-| **Guide / tutorial** | `content/guides/` | Yes — hand-written MDX, goal-oriented. This is the default case. |
-| **Reference** | `content/guides/` | Yes — a lookup page, such as a table of limits. Follow the [reference template](../../../../apps/docs/style-guide/templates/reference.md). |
-| **Troubleshooting** | `/kb/troubleshooting/`, fetched into `apps/kb/src/content/troubleshooting/` from a private repo | No. Troubleshooting articles go through an internal process, not direct contributions. See `apps/kb/README.md`. |
+| **Hand-authored page** | `content/guides/` | Yes. Hand-written MDX. Pick the page type in [Choose a template](../../../../apps/docs/style-guide/03-page-structure.md#choose-a-template): explainer, how-to guide, quickstart, reference, or [troubleshooting](../../../../apps/docs/style-guide/templates/troubleshooting.md). Follow only that template. A how-to guide is the default case. |
+| **Troubleshooting article in `/kb`** | `/kb/troubleshooting/`, fetched into `apps/kb/src/content/troubleshooting/` from a private repo | No. These articles go through an internal process, not direct contributions. See `apps/kb/README.md`. |
 | **Generated reference** | Generated from `spec/` (OpenAPI, SDK YAML, CLI config) → `features/docs/generated/**` | **No.** Reference pages do not use the standard MDX path — see `ask-the-docs`'s `docs-app-direction.md` for why, and `management-api-reference.md` for the OpenAPI-specific spec → codegen → reference-page flow. |
 | **Federated** | External repos, pulled at build time | No — out of scope for this skill; see `ask-the-docs`'s `federated-docs.md`. |
 | **Knowledge base (`/kb`)** | `apps/kb/src/content/guides/` and `apps/kb/src/content/faqs/` | Yes, but not as `apps/docs` MDX. Use `/kb` when the answer depends on the user's stack, scale, or alternatives: comparisons, migration guides, buy-vs-build, applied how-tos. Plain GitHub-flavored Markdown with no components; frontmatter needs `title`, `description`, and `topics`. See `apps/kb/AGENTS.md`. |
 
 ## What goes in `/docs` and what goes in `/kb`
 
-`/docs` holds product facts: concepts, configuration, API and SDK usage, getting started. Supabase alone sets the answer. `/kb` holds content where the answer depends on the user's situation. Keep product facts (API signatures, config values, limits, pricing) in `/docs` only, and link to them from `/kb`. A launch can need both: a `/docs` guide for the feature, and a `/kb` comparison or migration guide. Fixes for specific problems, such as what one error message means, are troubleshooting articles in `/kb`, and the `/docs` page links to them.
+`/docs` holds product facts: concepts, configuration, API and SDK usage, getting started. Supabase alone sets the answer. `/kb` holds content where the answer depends on the user's situation. Keep product facts (API signatures, config values, limits, pricing) in `/docs` only, and link to them from `/kb`. A launch can need both: a `/docs` guide for the feature, and a `/kb` comparison or migration guide. A fix for one symptom of a `/docs` feature, such as an error a reader hits when they follow a guide, is a troubleshooting page in `content/guides/` that follows the troubleshooting template. Troubleshooting articles under `/kb/troubleshooting/` are not hand-authored here. Link the `/docs` page to the `/kb` article when one exists.
 
 ## What to do when the ask is actually generated reference
 
