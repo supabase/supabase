@@ -99,15 +99,18 @@ It's recommended to organize your functions according to the following structure
 
 ### Import shared code
 
-A function imports shared code with a relative path from its own folder. Include the `.ts` extension in the path. Without it, Deno fails with a `Module not found` error.
+A function imports shared code with a relative path from its own folder. Include the `.ts` extension in the path. Without it, the function fails to load with a `Module not found` error.
 
 ```ts supabase/functions/_shared/cors.ts
 export const corsHeaders = {
-  // ...
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers':
+    'authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
 }
 ```
 
-For the headers to list in `cors.ts`, see [CORS](/docs/guides/functions/cors). The function imports the file with a relative path:
+This `cors.ts` holds the headers for `@supabase/supabase-js` before v2.95.0. For later versions, see [CORS](/docs/guides/functions/cors). Import it in `function-one/index.ts`:
 
 ```ts supabase/functions/function-one/index.ts
 import { corsHeaders } from '../_shared/cors.ts'
