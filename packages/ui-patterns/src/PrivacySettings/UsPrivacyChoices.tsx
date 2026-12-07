@@ -25,25 +25,25 @@ export const UsPrivacyChoices = ({
   onSave,
   onCancel,
 }: UsPrivacyChoicesProps) => {
-  const [isAllowed, setIsAllowed] = useState(
-    () =>
-      categories
-        ?.filter((category) => !category.isEssential)
-        .every((category) => category.services.every((service) => service.consent.status)) ?? false
-  )
+  // Partial consent counts as opted in, so the notice never claims an opt-out that isn't saved.
+  const isSavedAllowed =
+    categories
+      ?.filter((category) => !category.isEssential)
+      .some((category) => category.services.some((service) => service.consent.status)) ?? false
+  // Only the visitor's own change is stored, so consent that loads after the modal opens still shows.
+  const [choice, setChoice] = useState<boolean | null>(null)
+  const isAllowed = choice ?? isSavedAllowed
   const [isGpcConflictOpen, setIsGpcConflictOpen] = useState(false)
 
   const handleCheckedChange = (checked: boolean) => {
-    setIsAllowed(checked)
+    setChoice(checked)
     setIsGpcConflictOpen(checked && isGpcDetected)
   }
 
   const keepOptOut = () => {
-    setIsAllowed(false)
+    setChoice(false)
     setIsGpcConflictOpen(false)
   }
-
-  const isOptedIn = isAllowed && !isGpcConflictOpen
 
   return (
     <>
@@ -101,8 +101,8 @@ export const UsPrivacyChoices = ({
               />
             )}
             <p className="text-xs text-foreground-lighter">
-              You are currently {isOptedIn ? 'opted in to' : 'opted out of'} the sale and sharing of
-              your personal information.
+              You are currently {isSavedAllowed ? 'opted in to' : 'opted out of'} the sale and
+              sharing of your personal information.
             </p>
             {isGpcDetected && (
               <p className="text-xs text-brand-600">
@@ -129,7 +129,10 @@ export const UsPrivacyChoices = ({
       <DialogFooter>
         <Button onClick={onCancel}>Cancel</Button>
         {categories !== null && (
-          <Button disabled={isGpcConflictOpen} onClick={() => onSave(isAllowed)}>
+          <Button
+            disabled={isGpcConflictOpen}
+            onClick={() => (choice === null ? onCancel() : onSave(choice))}
+          >
             Save my choices
           </Button>
         )}

@@ -20,20 +20,27 @@ const renderChoices = ({
   categories?: ReturnType<typeof category>[] | null
 } = {}) => {
   const onSave = vi.fn()
-  render(
+  const onCancel = vi.fn()
+  const ui = (nextCategories: typeof categories) => (
     <Dialog open>
       <DialogContent>
         <DialogTitle>Your Privacy Choices</DialogTitle>
         <UsPrivacyChoices
-          categories={categories}
+          categories={nextCategories}
           isGpcDetected={isGpcDetected}
           onSave={onSave}
-          onCancel={vi.fn()}
+          onCancel={onCancel}
         />
       </DialogContent>
     </Dialog>
   )
-  return { onSave, user: userEvent.setup() }
+  const { rerender } = render(ui(categories))
+  return {
+    onSave,
+    onCancel,
+    user: userEvent.setup(),
+    rerender: (next: typeof categories) => rerender(ui(next)),
+  }
 }
 
 const toggle = () => screen.getByRole('switch', { name: /allow sale and sharing/i })
@@ -46,14 +53,52 @@ describe('UsPrivacyChoices', () => {
     expect(screen.getByText(/currently opted in to/)).toBeInTheDocument()
   })
 
-  it('saves an opt-out', async () => {
+  it('saves an opt-out, and reports it only once saved', async () => {
     const { onSave, user } = renderChoices()
 
     await user.click(toggle())
-    expect(screen.getByText(/currently opted out of/)).toBeInTheDocument()
+    expect(screen.getByText(/currently opted in to/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save my choices' }))
 
     expect(onSave).toHaveBeenCalledExactlyOnceWith(false)
+  })
+
+  it('opts in without a confirmation when no GPC signal is present', async () => {
+    const { onSave, user } = renderChoices({ isAllowed: false })
+
+    await user.click(toggle())
+    expect(screen.queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/detected your Global Privacy Control/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save my choices' }))
+
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(true)
+  })
+
+  it('treats partial consent as opted in', () => {
+    renderChoices({ categories: [category(false, true), category(false, false)] })
+
+    expect(toggle()).toBeChecked()
+    expect(screen.getByText(/currently opted in to/)).toBeInTheDocument()
+  })
+
+  it('does not change partial consent when saved untouched', async () => {
+    const { onSave, onCancel, user } = renderChoices({
+      categories: [category(false, true), category(false, false)],
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Save my choices' }))
+
+    expect(onSave).not.toHaveBeenCalled()
+    expect(onCancel).toHaveBeenCalledOnce()
+  })
+
+  it('shows consent that loads after the modal opens', () => {
+    const { rerender } = renderChoices({ categories: null })
+
+    rerender([category(true, true), category(false, true)])
+
+    expect(toggle()).toBeChecked()
+    expect(screen.getByText(/currently opted in to/)).toBeInTheDocument()
   })
 
   it('asks before overriding a GPC opt-out, and keeps it on request', async () => {
