@@ -125,6 +125,7 @@ const mockOrganization = () => {
         created_at: '2026-01-01T00:00:00Z',
         has_oriole_project: false,
         integration_source: null,
+        is_trusted_partner: false,
         opt_in_tags: [],
         restriction_data: null,
         restriction_status: null,
