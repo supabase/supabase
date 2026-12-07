@@ -437,6 +437,10 @@ export const PreviewPane = () => {
                 onPreview={handlePreviewVersion}
                 clearPreview={() => setPreviewedVersion(undefined)}
                 onEditBucket={() => setBucketAction('edit')}
+                onCopyVersionUrl={(versionId, expiresIn) =>
+                  onCopyUrl(filePath ?? file.name, expiresIn, versionId)
+                }
+                onCustomVersionExpiry={(versionId) => setSelectedFileCustomExpiry(file, versionId)}
               />
             </PreviewSection>
           )}

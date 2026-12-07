@@ -18,6 +18,7 @@ export const realtime: NavMenuConstant = {
         { name: 'Broadcast', url: '/guides/realtime/broadcast' },
         { name: 'Presence', url: '/guides/realtime/presence' },
         { name: 'Postgres Changes', url: '/guides/realtime/postgres-changes' },
+        { name: 'Postgres Changes filters', url: '/guides/realtime/postgres-changes-filters' },
         { name: 'Settings', url: '/guides/realtime/settings' },
       ],
     },

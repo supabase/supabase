@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { mockAnimationsApi, mockIntersectionObserver } from 'jsdom-testing-mocks'
 import merge from 'lodash/merge'
-import { HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { toast } from 'sonner'
 import { PartialDeep } from 'type-fest'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
@@ -13,8 +13,9 @@ import {
   OAuthAppMemberGrant,
   OAuthAppMemberGrantsData,
 } from '@/data/oauth-apps/oauth-apps-member-grants-query'
+import { API_URL } from '@/lib/constants'
 import { customRender } from '@/tests/lib/custom-render'
-import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
+import { addAPIMock, type APIErrorBody, mswServer } from '@/tests/lib/msw'
 
 vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -112,6 +113,126 @@ const createMockMemberGrants = (
 })
 
 describe('OAuthAppsAuthorizedList', () => {
+  test.each([false, true])(
+    'opens and closes a linked app from real approval pages (later page: %s)',
+    async (laterPage) => {
+      const onUrlUpdate = vi.fn()
+      const linked = createMockApproval({
+        id: 'linked-app',
+        attributes: { app: { name: 'Linked Partner' } },
+      })
+      addAPIMock({
+        method: 'get',
+        path: '/platform/organizations/:slug/oauth/approvals',
+        response: ({ request }) => {
+          const isLaterPage = new URL(request.url).searchParams.has('page[after]')
+          if (laterPage && !isLaterPage) {
+            return HttpResponse.json<OAuthApprovalsData>({
+              ...createMockApprovals(),
+              links: {
+                next: '/platform/organizations/northwind-traders/oauth/approvals?page[after]=next',
+                prev: null,
+              },
+            })
+          }
+          return HttpResponse.json<OAuthApprovalsData>(createMockApprovals([linked]))
+        },
+      })
+      addAPIMock({
+        method: 'get',
+        path: '/platform/organizations/:slug/oauth/approvals/:app_id/grants',
+        response: () => HttpResponse.json<OAuthAppMemberGrantsData>(createMockMemberGrants()),
+      })
+      customRender(<OAuthAppsAuthorizedList />, {
+        nuqs: { searchParams: '?access_app=linked-app', onUrlUpdate },
+      })
+      const access = await screen.findByRole('dialog', { name: 'Access for Linked Partner' })
+      expect(await within(access).findByText('admin@example.com')).toBeInTheDocument()
+      await userEvent.click(within(access).getByRole('button', { name: 'Close' }))
+      expect(onUrlUpdate).toHaveBeenCalledOnce()
+      expect(onUrlUpdate.mock.calls[0][0].searchParams.has('access_app')).toBe(false)
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    }
+  )
+
+  test.each([
+    { access: 'read', label: 'Read only', projects: null },
+    {
+      access: 'write',
+      label: 'Read and write',
+      projects: [{ name: 'northwind-cms', ref: 'northwindcms1' }],
+    },
+  ])(
+    'shows $label database token access for the approved projects',
+    async ({ access, label, projects }) => {
+      const approvedScopes = [`database_token_access:${access}`]
+      const approval = createMockApproval({ attributes: { target: 'organization' } })
+      const grant = createMockMemberGrant({
+        attributes: { kind: 'organization_bound', user: null },
+      })
+      // The grant responses already carry the scope values before the API types are regenerated.
+      mswServer.use(
+        http.get(`${API_URL}/platform/organizations/:slug/oauth/approvals`, () =>
+          HttpResponse.json({
+            ...createMockApprovals(),
+            data: [
+              {
+                ...approval,
+                attributes: {
+                  ...approval.attributes,
+                  org_grant: {
+                    approved_at: '',
+                    approved_scopes: approvedScopes,
+                    grant_id: grant.id,
+                  },
+                },
+              },
+            ],
+          })
+        ),
+        http.get(`${API_URL}/platform/organizations/:slug/oauth/approvals/:app_id/grants`, () =>
+          HttpResponse.json({
+            ...createMockMemberGrants(),
+            data: [
+              {
+                ...grant,
+                attributes: { ...grant.attributes, approved_scopes: approvedScopes, projects },
+              },
+            ],
+          })
+        )
+      )
+      customRender(<OAuthAppsAuthorizedList />)
+
+      expect(await rowFor('Vercel')).toHaveTextContent(`Database token access · ${label}`)
+      await userEvent.click(screen.getByRole('button', { name: 'Vercel' }))
+      const sheet = await screen.findByRole('dialog', { name: 'Access for Vercel' })
+      expect(await within(sheet).findByRole('heading', { name: label })).toBeVisible()
+      expect(within(sheet).getByRole('button', { name: 'Database token access' })).toBeVisible()
+      expect(sheet).toHaveTextContent('Read rows that your access rules normally hide')
+      expect(sheet).not.toHaveTextContent('Run SQL as postgres')
+      if (projects) {
+        expect(sheet).toHaveTextContent('northwind-cms')
+        expect(sheet).toHaveTextContent('Change data and database structure')
+      } else {
+        expect(sheet).toHaveTextContent('All current and future projects.')
+        expect(sheet).not.toHaveTextContent('Change data and database structure')
+      }
+
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Revoke access' }))
+      const dialog = await screen.findByRole('alertdialog', { name: 'Revoke access' })
+      expect(dialog).toHaveTextContent(
+        'will lose access for this organization and all its members on its next request.'
+      )
+      expect(dialog).toHaveTextContent(
+        'Database access will be revoked. New connections are blocked immediately, and existing connections will close shortly. The app’s database role and any objects it created are not deleted.'
+      )
+      expect(dialog).not.toHaveTextContent('Existing connections are queued to close.')
+      expect(dialog).not.toHaveTextContent('login disabled')
+      expect(within(dialog).getByRole('button', { name: 'Revoke' })).toBeEnabled()
+    }
+  )
+
   test('copies the app ID from the sheet without closing the access details', async () => {
     const user = userEvent.setup()
     addAPIMock({
@@ -475,6 +596,8 @@ describe('OAuthAppsAuthorizedList', () => {
       'Vercel'
     )
     expect(screen.queryByText(/organization-wide grant will be revoked/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/blocks new database connections/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Database access will be revoked/)).not.toBeInTheDocument()
     expect(await screen.findByText(/members on its next request/)).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))

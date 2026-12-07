@@ -1,8 +1,11 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "extends": "tsconfig/nextjs.json",
+  "extends": "tsconfig/base.json",
   "compilerOptions": {
     "allowJs": false,
+    "declaration": false,
+    "declarationMap": false,
+    "noEmit": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "lib": ["dom", "dom.iterable", "esnext"],
