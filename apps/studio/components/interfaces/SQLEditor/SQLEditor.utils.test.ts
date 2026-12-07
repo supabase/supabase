@@ -18,6 +18,7 @@ import {
   createSqlSnippetSkeletonV2,
   deriveSnippetIdentity,
   extractDebugContext,
+  getEditorActionTrigger,
   filterTablesCoveredByEnsureRLSTrigger,
   getCreateTablesMissingRLS,
   getEditorSql,
@@ -1029,5 +1030,15 @@ describe('getQueryErrorTelemetry', () => {
     expect(getQueryErrorTelemetry(new Error('Query is too large'))).toEqual({
       errorType: 'unexpected',
     })
+  })
+})
+
+describe('getEditorActionTrigger', () => {
+  it('returns shortcut when Monaco runs the action with no arguments', () => {
+    expect(getEditorActionTrigger([])).toBe('shortcut')
+  })
+
+  it('returns context_menu when Monaco passes the model URI from the context menu', () => {
+    expect(getEditorActionTrigger([{ path: '/1' }])).toBe('context_menu')
   })
 })
