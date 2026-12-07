@@ -1,0 +1,11 @@
+log-config:
+  wrapper-log-level: debug
+  game-server-logs-dir: ./game-server-logs
+ports:
+  gamePort: 7777
+game-server-details:
+  executable-file-path: ./gameserver/fakegame
+  game-server-args:
+    - arg: '-port'
+      val: '{{.GamePort}}'
+      pos: 0

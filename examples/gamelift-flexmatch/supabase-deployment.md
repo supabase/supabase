@@ -1,0 +1,121 @@
+# Supabase deployment (hosted project)
+
+How to deploy the Supabase side of GameLift matchmaking to a hosted project: the database schema, the `gamelift` edge function and its AWS credentials, and the values the `gamelift-events` Lambda needs to reach the project.
+
+For the AWS side (event pipeline, fleet, FlexMatch and the Lambda), see [deployment.md](deployment.md). Do this before [step 7](deployment.md#7-supabase-connection-secret) there: the Lambda secret needs this project's URL and key.
+
+Run the commands in a Bash shell (Git Bash on Windows). AWS commands use the `supabase_admin` profile and **eu-west-1**, as in deployment.md.
+
+## Project
+
+The `gamelift` edge function and the Lambda also need a hosted Supabase project (`https://<project-ref>.supabase.co`). Find the project ref in the dashboard URL or under **Project Settings → General**.
+
+## Project setup
+
+The edge function and the migration are in the [edge functions examples](../edge-functions/supabase/functions/gamelift/README.md):
+
+- `../edge-functions/supabase/functions/gamelift/`: the `gamelift` function
+- `../edge-functions/supabase/functions/_shared/`: the helpers it imports (`helper.ts`, `validation-helper.ts`, `db-error.ts` and `gamelift/`)
+- `../edge-functions/supabase/migrations/20261207120000_gamelift.sql`: the `gamelift` schema
+
+Deploy from `examples/edge-functions`, or copy those files into your own project with the same layout. Link the project once:
+
+```bash
+cd ../edge-functions
+supabase link --project-ref <project-ref>
+```
+
+`withSupabase` checks the user's JWT itself, so the gateway shouldn't. Add this to `supabase/config.toml`:
+
+```toml
+[functions.gamelift]
+verify_jwt = false
+```
+
+## Database
+
+```bash
+supabase db push
+```
+
+Then add `gamelift` to **Project Settings → Data API → Exposed schemas**. The edge function and the Lambda both query it with `.schema('gamelift')`, and without this PostgREST rejects every request with `Invalid schema: gamelift`. The migration's grants and RLS still keep `anon` and `authenticated` out; only `service_role` can read or write matches.
+
+The migration also adds the RLS policy on `realtime.messages` that lets players receive broadcasts on their own `match_ticket:<ticket_id>` channel only.
+
+## AWS credentials for the edge function
+
+Give the function long-lived access keys for a dedicated IAM user. Allow only the three GameLift calls it makes:
+
+```bash
+ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text --profile supabase_admin)
+
+aws iam create-user --user-name supabase-gamelift-edge-function --profile supabase_admin
+
+aws iam put-user-policy --user-name supabase-gamelift-edge-function \
+  --policy-name gamelift-matchmaking \
+  --policy-document "{
+    \"Version\": \"2012-10-17\",
+    \"Statement\": [
+      { \"Effect\": \"Allow\", \"Action\": \"gamelift:StartMatchmaking\",
+        \"Resource\": \"arn:aws:gamelift:eu-west-1:$ACCOUNT_ID:matchmakingconfiguration/fakegame\" },
+      { \"Effect\": \"Allow\", \"Action\": [\"gamelift:DescribeMatchmaking\", \"gamelift:ListLocations\"],
+        \"Resource\": \"*\" }
+    ]
+  }" \
+  --profile supabase_admin
+```
+
+Create the access key and store it straight in the project's Edge Function secrets, so the secret key is never printed:
+
+```bash
+read -r AWS_KEY_ID AWS_KEY_SECRET < <(aws iam create-access-key \
+  --user-name supabase-gamelift-edge-function \
+  --query "AccessKey.[AccessKeyId,SecretAccessKey]" --output text \
+  --profile supabase_admin)
+
+supabase secrets set \
+  AWS_ACCESS_KEY_ID=$AWS_KEY_ID \
+  AWS_SECRET_ACCESS_KEY=$AWS_KEY_SECRET \
+  AWS_REGION=eu-west-1 \
+  --project-ref <project-ref>
+
+unset AWS_KEY_ID AWS_KEY_SECRET
+```
+
+- `AWS_REGION` must be the region of the GameLift resources (`eu-west-1`): the function uses it for every GameLift call.
+- Don't set `AWS_PROFILE`; the AWS SDK then skips the access-key variables.
+- To rotate the key, create a new one, run `supabase secrets set` again, then `aws iam delete-access-key` the old one. A user can hold two keys at once, so there's no gap.
+
+## Deploy the edge function
+
+```bash
+supabase functions deploy gamelift --project-ref <project-ref>
+```
+
+Redeploy after changing the function or anything in `_shared`. Secrets apply without a redeploy.
+
+## Lambda secret values
+
+In [step 7 of deployment.md](deployment.md#7-supabase-connection-secret), point the Lambda at the hosted project:
+
+```json
+{
+  "SUPABASE_URL": "https://<project-ref>.supabase.co",
+  "SUPABASE_SERVICE_ROLE_KEY": "<service_role or secret key>"
+}
+```
+
+Find the key under **Project Settings → API Keys**: the legacy `service_role` key or a secret key (`sb_secret_...`). Either bypasses RLS, which the Lambda needs. Keep it out of Git; `secret.json` is gitignored.
+
+## Tear down
+
+```bash
+# Delete the IAM user's keys and policy first; IAM won't delete a user that still has them
+aws iam list-access-keys --user-name supabase-gamelift-edge-function --profile supabase_admin
+aws iam delete-access-key --user-name supabase-gamelift-edge-function --access-key-id <key-id> --profile supabase_admin
+aws iam delete-user-policy --user-name supabase-gamelift-edge-function --policy-name gamelift-matchmaking --profile supabase_admin
+aws iam delete-user --user-name supabase-gamelift-edge-function --profile supabase_admin
+
+supabase functions delete gamelift --project-ref <project-ref>
+supabase secrets unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION --project-ref <project-ref>
+```

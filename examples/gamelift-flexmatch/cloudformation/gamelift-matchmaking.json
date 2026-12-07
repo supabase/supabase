@@ -1,0 +1,218 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "GameLift hosting and FlexMatch for one game: EC2 fleet (from a build made with 'aws gamelift create-build') -> game session queue -> matchmaking rule set -> matchmaking configuration (WITH_QUEUE).",
+  "Parameters": {
+    "GameName": {
+      "Type": "String",
+      "Default": "fakegame",
+      "Description": "Names the fleet, rule set and matchmaking configuration; the queue is <GameName>-queue. The gamelift edge function starts matchmaking with ConfigurationName 'fakegame'."
+    },
+    "BuildId": {
+      "Type": "String",
+      "AllowedPattern": "^build-\\S+",
+      "Description": "Build to deploy, from 'aws gamelift create-build' (e.g. build-e9692d5c-...). A new BuildId replaces the fleet."
+    },
+    "InstanceRoleArn": {
+      "Type": "String",
+      "Description": "Role the game server runs as: the gamelift-iam stack's GameLiftServerExecutionRoleArn output."
+    },
+    "FleetType": {
+      "Type": "String",
+      "Default": "SPOT",
+      "AllowedValues": ["SPOT", "ON_DEMAND"],
+      "Description": "SPOT is cheaper but instances can be reclaimed; ON_DEMAND for stable sessions."
+    },
+    "EC2InstanceType": {
+      "Type": "String",
+      "Default": "c6a.large",
+      "Description": "Instance type for the fleet."
+    },
+    "DesiredEC2Instances": {
+      "Type": "Number",
+      "Default": 1,
+      "MinValue": 0,
+      "MaxValue": 1,
+      "Description": "Instances to run (0 to stop paying for the fleet while keeping it). MaxSize is 1."
+    },
+    "GamePort": {
+      "Type": "Number",
+      "Default": 37016,
+      "Description": "UDP port the game server listens on; passed to the server as --port and opened to players."
+    },
+    "PlayerIpRange": {
+      "Type": "String",
+      "Default": "0.0.0.0/0",
+      "Description": "CIDR allowed to reach GamePort. 0.0.0.0/0 = all players (0.0.0.0/32 blocks everyone)."
+    },
+    "QueueTimeoutSeconds": {
+      "Type": "Number",
+      "Default": 300,
+      "Description": "How long a game session placement request waits in the queue before timing out."
+    },
+    "MatchRequestTimeoutSeconds": {
+      "Type": "Number",
+      "Default": 180,
+      "Description": "How long a matchmaking ticket can search before TIMED_OUT."
+    },
+    "GameSessionData": {
+      "Type": "String",
+      "Default": "key=map,value=winter444",
+      "Description": "Custom game session data passed to every game session this configuration creates."
+    }
+  },
+  "Resources": {
+    "Fleet": {
+      "Type": "AWS::GameLift::Fleet",
+      "Properties": {
+        "Name": {
+          "Ref": "GameName"
+        },
+        "ComputeType": "EC2",
+        "BuildId": {
+          "Ref": "BuildId"
+        },
+        "FleetType": {
+          "Ref": "FleetType"
+        },
+        "EC2InstanceType": {
+          "Ref": "EC2InstanceType"
+        },
+        "DesiredEC2Instances": {
+          "Ref": "DesiredEC2Instances"
+        },
+        "MinSize": 0,
+        "MaxSize": 1,
+        "InstanceRoleARN": {
+          "Ref": "InstanceRoleArn"
+        },
+        "EC2InboundPermissions": [
+          {
+            "FromPort": {
+              "Ref": "GamePort"
+            },
+            "ToPort": {
+              "Ref": "GamePort"
+            },
+            "IpRange": {
+              "Ref": "PlayerIpRange"
+            },
+            "Protocol": "UDP"
+          }
+        ],
+        "RuntimeConfiguration": {
+          "ServerProcesses": [
+            {
+              "LaunchPath": "/local/game/wrapper",
+              "Parameters": {
+                "Fn::Sub": "--port ${GamePort}"
+              },
+              "ConcurrentExecutions": 1
+            }
+          ],
+          "MaxConcurrentGameSessionActivations": 10,
+          "GameSessionActivationTimeoutSeconds": 600
+        }
+      }
+    },
+    "GameSessionQueue": {
+      "Type": "AWS::GameLift::GameSessionQueue",
+      "Properties": {
+        "Name": {
+          "Fn::Sub": "${GameName}-queue"
+        },
+        "TimeoutInSeconds": {
+          "Ref": "QueueTimeoutSeconds"
+        },
+        "Destinations": [
+          {
+            "DestinationArn": {
+              "Fn::GetAtt": ["Fleet", "FleetArn"]
+            }
+          }
+        ],
+        "PriorityConfiguration": {
+          "PriorityOrder": ["COST", "LOCATION"],
+          "LocationOrder": ["us-east-1", "us-east-2", "ca-central-1", "us-west-2"]
+        }
+      }
+    },
+    "MatchmakingRuleSet": {
+      "Type": "AWS::GameLift::MatchmakingRuleSet",
+      "Properties": {
+        "Name": {
+          "Ref": "GameName"
+        },
+        "RuleSetBody": {
+          "Fn::Sub": "{\"name\": \"${GameName}\", \"ruleLanguageVersion\": \"1.0\", \"teams\": [{\"name\": \"red\", \"maxPlayers\": 1, \"minPlayers\": 1}, {\"name\": \"blue\", \"maxPlayers\": 1, \"minPlayers\": 1}]}"
+        }
+      }
+    },
+    "MatchmakingConfiguration": {
+      "Type": "AWS::GameLift::MatchmakingConfiguration",
+      "Properties": {
+        "Name": {
+          "Ref": "GameName"
+        },
+        "Description": {
+          "Fn::Sub": "The sample ${GameName} match maker"
+        },
+        "FlexMatchMode": "WITH_QUEUE",
+        "GameSessionQueueArns": [
+          {
+            "Fn::GetAtt": ["GameSessionQueue", "Arn"]
+          }
+        ],
+        "RuleSetName": {
+          "Ref": "MatchmakingRuleSet"
+        },
+        "RequestTimeoutSeconds": {
+          "Ref": "MatchRequestTimeoutSeconds"
+        },
+        "AcceptanceRequired": false,
+        "BackfillMode": "AUTOMATIC",
+        "AdditionalPlayerCount": 0,
+        "GameSessionData": {
+          "Ref": "GameSessionData"
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "FleetId": {
+      "Description": "Fleet id (for create-game-session, describe-fleet-attributes, ...)",
+      "Value": {
+        "Ref": "Fleet"
+      }
+    },
+    "FleetArn": {
+      "Description": "Fleet ARN (the queue's destination)",
+      "Value": {
+        "Fn::GetAtt": ["Fleet", "FleetArn"]
+      }
+    },
+    "GameSessionQueueArn": {
+      "Description": "Queue ARN (for start-game-session-placement)",
+      "Value": {
+        "Fn::GetAtt": ["GameSessionQueue", "Arn"]
+      }
+    },
+    "MatchmakingRuleSetArn": {
+      "Description": "Rule set ARN",
+      "Value": {
+        "Fn::GetAtt": ["MatchmakingRuleSet", "Arn"]
+      }
+    },
+    "MatchmakingConfigurationName": {
+      "Description": "ConfigurationName for start-matchmaking (the gamelift edge function uses 'fakegame')",
+      "Value": {
+        "Ref": "MatchmakingConfiguration"
+      }
+    },
+    "MatchmakingConfigurationArn": {
+      "Description": "Matchmaking configuration ARN",
+      "Value": {
+        "Fn::GetAtt": ["MatchmakingConfiguration", "Arn"]
+      }
+    }
+  }
+}
