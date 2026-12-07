@@ -34,6 +34,8 @@ Before generating types, ensure you initialize your Supabase project:
 npx supabase init
 ```
 
+The `--remote` flag in the examples below needs Supabase CLI v3 or later. On CLI v2, use `--project-id "$PROJECT_REF"` in place of `--remote="$PROJECT_REF"`. For the full list of changes, see [Migrating to CLI v3](/docs/guides/local-development/cli/migrating-to-v3).
+
 Generate types for your project to produce the `database.types.ts` file:
 
 ```bash
@@ -52,17 +54,25 @@ or in case of a self-hosted instance (see [Accessing Postgres](/docs/guides/self
 npx supabase gen types typescript --remote=postgres://postgres.[POOLER_TENANT_ID]:[POSTGRES_PASSWORD]@[your-domain-or-ip]:5432/postgres --schema public > database.types.ts
 ```
 
-To include more than one schema, pass a comma-separated list to `--schema`, or repeat the flag. For how to query a schema other than `public` with `supabase-js`, see [Using custom schemas](/docs/guides/api/using-custom-schemas).
+To include more than one schema, pass a comma-separated list to `--schema`, or repeat the flag. Replace `YOUR_SCHEMA` with the name of a schema that exists in your database. For how to query a schema other than `public` with `supabase-js`, see [Using custom schemas](/docs/guides/api/using-custom-schemas).
 
 ```bash
-npx supabase gen types typescript --remote="$PROJECT_REF" --schema public,private > database.types.ts
+npx supabase gen types typescript --remote="$PROJECT_REF" --schema public,YOUR_SCHEMA > database.types.ts
 ```
 
-To generate types from a [branch](/docs/guides/deployment/branching), pass the branch name to `--remote` instead of the project reference:
+To generate types from a [branch](/docs/guides/deployment/branching), link the parent project first. The CLI looks up a branch name among the branches of the linked project:
 
 ```bash
-npx supabase gen types typescript --remote=<branch-name> --schema public > database.types.ts
+npx supabase link --project-ref "$PROJECT_REF"
 ```
+
+Then pass the branch name to `--remote` instead of the project reference. Replace `YOUR_BRANCH_NAME` with the name of the branch:
+
+```bash
+npx supabase gen types typescript --remote="YOUR_BRANCH_NAME" --schema public > database.types.ts
+```
+
+A value of exactly 20 lowercase letters is read as a project reference and is never looked up as a branch name. If your branch name has that form, pass the branch ID (a UUID) instead. A branch ID also works without a linked project.
 
 These types are generated from your database schema. Given a table `public.movies`, the generated types will look like:
 
