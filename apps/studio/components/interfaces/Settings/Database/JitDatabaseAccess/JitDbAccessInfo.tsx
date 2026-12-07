@@ -52,8 +52,8 @@ export const JitDbAccessInfo = ({ roles }: { roles: JitDbAccessStatusData['user_
               ...(role.allowed_networks?.allowed_cidrs_v6 ?? []),
             ]
             return (
-              <CardContent key={role.role}>
-                <div className="flex items-center justify-between mb-1">
+              <CardContent key={role.role} className="flex flex-col gap-y-1">
+                <div className="flex items-center justify-between">
                   <code className="text-sm max-w-full break-all">{role.role}</code>
                   <p className="text-xs text-foreground-lighter">
                     {role.expires_at !== undefined ? (
@@ -83,28 +83,26 @@ export const JitDbAccessInfo = ({ roles }: { roles: JitDbAccessStatusData['user_
 
       {connectionRole && (
         <div className="flex flex-col gap-y-4">
-          {activeRoles.length > 0 && (
-            <>
-              <div className="flex flex-col gap-y-2">
-                <label htmlFor={roleSelectId} className="text-sm text-foreground-light">
-                  Connect as
-                </label>
-                <Select value={connectionRole} onValueChange={setSelectedRole}>
-                  <SelectTrigger id={roleSelectId}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {activeRoles.map((role) => (
-                      <SelectItem key={role.role} value={role.role}>
-                        {role.role}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <JitDbAccessConnectionString role={connectionRole} />
-            </>
+          {activeRoles.length > 1 && (
+            <div className="flex flex-col gap-y-2">
+              <label htmlFor={roleSelectId} className="text-sm text-foreground-light">
+                Connect as
+              </label>
+              <Select value={connectionRole} onValueChange={setSelectedRole}>
+                <SelectTrigger id={roleSelectId}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {activeRoles.map((role) => (
+                    <SelectItem key={role.role} value={role.role}>
+                      {role.role}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           )}
+          <JitDbAccessConnectionString role={connectionRole} />
         </div>
       )}
     </>

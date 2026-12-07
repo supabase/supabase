@@ -52,7 +52,7 @@ export function JitDbAccessApps({
       <CardHeader
         className={cn(
           'bg flex flex-row items-center justify-between gap-2',
-          canRead && error && 'border-b-0'
+          canRead && error && !permissionsError && 'border-b-0'
         )}
       >
         <div className="flex flex-col gap-y-0.5 mb-0">
