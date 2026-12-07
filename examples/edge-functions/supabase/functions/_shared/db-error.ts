@@ -1,5 +1,15 @@
 import { json } from './helper.ts'
 
+export class RepositoryError extends Error {
+  constructor(
+    message: string,
+    readonly code?: string
+  ) {
+    super(message)
+    this.name = 'RepositoryError'
+  }
+}
+
 /** The fields of a PostgREST / Postgres error that the mapping needs. */
 export type DbError = { message: string; code?: string }
 
