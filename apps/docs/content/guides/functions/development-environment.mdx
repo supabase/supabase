@@ -22,7 +22,7 @@ You can follow the [Deno guide](https://docs.deno.com/runtime/getting_started/se
 
 The benefit of installing Deno separately is that you can use the Deno LSP to improve your editor's autocompletion, type checking, and testing. You can also use Deno's built-in tools such as `deno fmt`, `deno lint`, and `deno test`.
 
-After installing, you should have Deno installed and available in your terminal. Verify with `deno --version`
+After installing, you should have Deno installed and available in your terminal. Verify with `deno --version`.
 
 ---
 
@@ -93,9 +93,29 @@ It's recommended to organize your functions according to the following structure
 ```
 
 - **Use "fat functions"**. Develop few, large functions by combining related functionality. This minimizes cold starts.
-- **Name functions with hyphens (`-`)**. This is the most URL-friendly approach
+- **Name functions with hyphens (`-`)**. This is the most URL-friendly approach.
 - **Store shared code in `_shared`**. Store any shared code in a folder prefixed with an underscore (`_`).
 - **Separate tests**. Use a separate folder for [Unit Tests](/docs/guides/functions/unit-test) that includes the name of the function followed by a `-test` suffix.
+
+### Import shared code
+
+A function imports shared code with a relative path from its own folder. Include the `.ts` extension in the path. Without it, Deno fails with a `Module not found` error.
+
+```ts supabase/functions/_shared/cors.ts
+export const corsHeaders = {
+  // ...
+}
+```
+
+For the headers to list in `cors.ts`, see [CORS](/docs/guides/functions/cors). The function imports the file with a relative path:
+
+```ts supabase/functions/function-one/index.ts
+import { corsHeaders } from '../_shared/cors.ts'
+
+Deno.serve(() => new Response('ok', { headers: corsHeaders }))
+```
+
+When the CLI serves or deploys a function, it includes each shared file that the function imports. You don't need a build or copy step.
 
 ---
 
@@ -115,7 +135,7 @@ Alternatively, use `supabase functions serve` to serve all functions at once. If
 
 ### `supabase functions deploy hello-world`
 
-Deploy the function when you’re ready
+Deploy the function when you’re ready.
 
 ---
 
