@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { expect, test } from 'vitest'
 
@@ -18,7 +18,7 @@ test('keeps member token access usable without checking platform apps when self-
   })
 
   const toggle = await screen.findByRole('switch')
-  expect(await screen.findByText('member-0@example.com')).toBeInTheDocument()
+  await waitFor(() => expect(screen.getByText('member-0@example.com')).toBeInTheDocument())
   expect(toggle).toHaveAttribute('aria-busy', 'false')
   expect(toggle).toBeEnabled()
   expect(screen.queryByRole('heading', { name: 'Apps' })).not.toBeInTheDocument()
