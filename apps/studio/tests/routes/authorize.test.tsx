@@ -114,7 +114,6 @@ const createMockProject = (project?: Partial<ProjectDetail>): ProjectDetail => (
 const createMockPreflight = (
   response?: Partial<OAuthAppsPreflightValidationData>
 ): OAuthAppsPreflightValidationData => ({
-  effective_app_settings: response?.effective_app_settings,
   existing_grant: response?.existing_grant ?? null,
   validation_failure: response?.validation_failure ?? null,
 })
