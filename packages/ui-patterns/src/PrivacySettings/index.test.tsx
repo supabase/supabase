@@ -8,7 +8,7 @@ const service = (id: string, status: boolean) => ({ id, consent: { status } })
 
 const consent = vi.hoisted(() => ({
   categories: null as unknown,
-  updateServices: vi.fn<(decisions: unknown) => Promise<boolean>>(),
+  updateServices: vi.fn(),
 }))
 
 vi.mock('common/consent-state', () => ({ useConsentState: () => consent }))
@@ -23,7 +23,6 @@ const openModal = async () => {
 describe('PrivacySettings', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    consent.updateServices.mockResolvedValue(true)
     consent.categories = [
       {
         slug: 'essential',
@@ -80,18 +79,6 @@ describe('PrivacySettings', () => {
       { serviceId: 'a1', status: true },
       { serviceId: 'a2', status: true },
     ])
-  })
-
-  it('keeps the modal open when an opt-out fails to save', async () => {
-    document.cookie = '_sb_country=US'
-    consent.updateServices.mockResolvedValue(false)
-    const user = await openModal()
-
-    await user.click(screen.getByRole('switch', { name: /allow sale and sharing/i }))
-    await user.click(screen.getByRole('button', { name: 'Save my choices' }))
-
-    expect(await screen.findByText("Couldn't save your choice")).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Your Privacy Choices' })).toBeInTheDocument()
   })
 
   it('treats a missing country as US', async () => {

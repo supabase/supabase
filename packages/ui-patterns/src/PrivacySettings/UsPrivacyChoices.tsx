@@ -15,8 +15,6 @@ interface ConsentCategory {
 interface UsPrivacyChoicesProps {
   categories: readonly ConsentCategory[] | null
   isGpcDetected: boolean
-  isSaving: boolean
-  hasSaveFailed: boolean
   onSave: (isAllowed: boolean) => void
   onCancel: () => void
 }
@@ -24,8 +22,6 @@ interface UsPrivacyChoicesProps {
 export const UsPrivacyChoices = ({
   categories,
   isGpcDetected,
-  isSaving,
-  hasSaveFailed,
   onSave,
   onCancel,
 }: UsPrivacyChoicesProps) => {
@@ -131,21 +127,11 @@ export const UsPrivacyChoices = ({
           privacy rights.
         </p>
       </DialogSection>
-      {hasSaveFailed && (
-        <DialogSection>
-          <Admonition
-            type="destructive"
-            title="Couldn't save your choice"
-            description="Please try again, or email privacy@supabase.com to opt out."
-          />
-        </DialogSection>
-      )}
       <DialogFooter>
         <Button onClick={onCancel}>Cancel</Button>
         {categories !== null && (
           <Button
-            disabled={isGpcConflictOpen || isSaving}
-            loading={isSaving}
+            disabled={isGpcConflictOpen}
             // Saving partial consent untouched would widen it to every service.
             onClick={() => (choice === null && isPartial ? onCancel() : onSave(isAllowed))}
           >

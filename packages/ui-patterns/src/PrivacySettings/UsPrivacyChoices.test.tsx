@@ -13,12 +13,10 @@ const category = (isEssential: boolean, ...statuses: boolean[]) => ({
 const renderChoices = ({
   isAllowed = true,
   isGpcDetected = false,
-  hasSaveFailed = false,
   categories = [category(true, true), category(false, isAllowed)],
 }: {
   isAllowed?: boolean
   isGpcDetected?: boolean
-  hasSaveFailed?: boolean
   categories?: ReturnType<typeof category>[] | null
 } = {}) => {
   const onSave = vi.fn()
@@ -30,8 +28,6 @@ const renderChoices = ({
         <UsPrivacyChoices
           categories={nextCategories}
           isGpcDetected={isGpcDetected}
-          isSaving={false}
-          hasSaveFailed={hasSaveFailed}
           onSave={onSave}
           onCancel={onCancel}
         />
@@ -111,12 +107,6 @@ describe('UsPrivacyChoices', () => {
 
     expect(onSave).not.toHaveBeenCalled()
     expect(onCancel).toHaveBeenCalledOnce()
-  })
-
-  it('shows an error when the save fails', () => {
-    renderChoices({ hasSaveFailed: true })
-
-    expect(screen.getByText("Couldn't save your choice")).toBeInTheDocument()
   })
 
   it('does not change partial consent when saved untouched', async () => {
