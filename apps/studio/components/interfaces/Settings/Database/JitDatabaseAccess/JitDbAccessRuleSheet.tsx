@@ -157,7 +157,7 @@ function JitDbAccessReadOnlySheet({ onClose }: { onClose: () => void }) {
       >
         <SheetHeader>
           <SheetTitle>Member access rule</SheetTitle>
-          <SheetDescription>Your database roles and access expiry.</SheetDescription>
+          <SheetDescription>Your database roles and access expiry</SheetDescription>
         </SheetHeader>
         <ScrollArea className="flex-1">
           <div className="flex flex-col gap-y-8 px-5 py-6 sm:px-6">
