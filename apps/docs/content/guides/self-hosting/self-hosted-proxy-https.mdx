@@ -47,10 +47,11 @@ SITE_URL=https://<your-app-domain>
 
 </Admonition>
 
-For Nginx, change the following to your domain name and a **valid** email address:
+Set `PROXY_DOMAIN` to your domain name. Both Caddy and Nginx use it to serve your instance and to request the certificate. For Nginx, also set `CERTBOT_EMAIL` to a **valid** email address:
 
 ```sh name=.env
 PROXY_DOMAIN=your-domain.example.com
+# Nginx only
 CERTBOT_EMAIL=admin@your-domain.example.com
 ```
 
@@ -75,7 +76,7 @@ sh run.sh config add caddy
 sh run.sh start
 ```
 
-Caddy configuration is in `volumes/proxy/caddy/Caddyfile`.
+Caddy configuration is in `volumes/proxy/caddy/Caddyfile`. It reads your domain name from `PROXY_DOMAIN`.
 
 </TabPanel>
 <TabPanel id="nginx" label="Nginx + Let's Encrypt">
@@ -192,6 +193,7 @@ If Caddy or Certbot fails to obtain a certificate:
 
 - Verify that ports 80 and 443 are open on your firewall
 - Verify that your domain's DNS A record points to your server's public IP
+- Verify that `PROXY_DOMAIN` in `.env` is your domain name, not the `your-domain.example.com` placeholder
 - Check proxy logs via `docker logs supabase-caddy` or `docker logs supabase-nginx`
 - Let's Encrypt has [rate limits](https://letsencrypt.org/docs/rate-limits/) - if you hit them, wait before retrying
 
