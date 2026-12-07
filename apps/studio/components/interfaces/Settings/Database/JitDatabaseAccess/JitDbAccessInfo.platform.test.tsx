@@ -37,13 +37,14 @@ test.each([['reporting:reader'], ['reader', 'reporting:reader']])(
     await waitFor(() => expect(buttons[0]).toBeEnabled())
     await user.click(buttons[buttons.length - 1])
     expect(await navigator.clipboard.readText()).toBe(
-      'postgres://reporting%3Areader:[ACCOUNT_ACCESS_TOKEN]@db.default.supabase.co:5432/postgres?sslmode=require'
+      'postgresql://reporting%3Areader:[ACCOUNT_ACCESS_TOKEN]@db.default.supabase.co:5432/postgres?sslmode=require'
     )
   }
 )
 
 test('disables copying when the database host is missing', async () => {
   renderAccess()
-  expect(await screen.findByRole('textbox', { name: 'Connection string' })).toBeDisabled()
+  expect(await screen.findByText('Connection string unavailable.')).toBeInTheDocument()
+  expect(screen.queryByRole('textbox', { name: 'Connection string' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Copy' })).not.toBeInTheDocument()
 })
