@@ -147,7 +147,7 @@ The following changes are deployed:
 - Edge Functions declared in your config file are deployed
 - Storage buckets declared in your config file are deployed
 
-All other configurations, including API, Auth, and seed files, are ignored by default.
+By default, all other configuration, including API, Auth, and seed files, is ignored for production. To apply it, add a `remotes` entry that names your production project ID. Each deploy then also applies the `db`, `api`, `auth`, `storage`, and `experimental` sections of your config file to production, and runs the seed step when you enable seeding in that entry. See [Configuration](#configuration).
 
 ## Preventing migration failures
 
