@@ -9,6 +9,11 @@ import type { UseCustomQueryOptions } from '@/types'
 
 type ReplicationPipelinesParams = { projectRef?: string; clusterId?: string }
 
+export const PIPELINE_LIFECYCLE_POLL_INTERVAL_MS = 5_000
+
+/** Lifecycle states the platform can leave on its own, so pipelines in them are polled. */
+export const CHANGING_LIFECYCLE_STATES: readonly string[] = ['creating', 'deleting', 'moving']
+
 async function fetchReplicationPipelines(
   { projectRef, clusterId }: ReplicationPipelinesParams,
   signal?: AbortSignal
@@ -23,10 +28,13 @@ async function fetchReplicationPipelines(
   if (error) handleError(error)
   return {
     ...data,
-    pipelines: data.pipelines.map((pipeline) => ({
-      ...pipeline,
-      id: pipelineIdSchema.parse(pipeline.id),
-    })),
+    // A copy a finished move left in its old cluster is not the user's pipeline anymore.
+    pipelines: data.pipelines
+      .filter(({ lifecycle_state }) => lifecycle_state !== 'moved')
+      .map((pipeline) => ({
+        ...pipeline,
+        id: pipelineIdSchema.parse(pipeline.id),
+      })),
   }
 }
 
@@ -43,6 +51,13 @@ export const replicationPipelinesQueryOptions = <TData = ReplicationPipelinesDat
     enabled: typeof projectRef !== 'undefined',
     refetchOnWindowFocus: false,
     retry: checkReplicationFeatureFlagRetry,
+    // The platform finishes creating, deleting and moving pipelines without a user action.
+    refetchInterval: (query) =>
+      query.state.data?.pipelines.some(({ lifecycle_state }) =>
+        CHANGING_LIFECYCLE_STATES.includes(lifecycle_state)
+      )
+        ? PIPELINE_LIFECYCLE_POLL_INTERVAL_MS
+        : false,
   })
 
 export const useReplicationPipelinesQuery = <TData = ReplicationPipelinesData>(

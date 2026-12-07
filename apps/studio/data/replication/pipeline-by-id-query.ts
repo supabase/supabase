@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { replicationKeys } from './keys'
 import { pipelineIdSchema } from './pipeline-id'
+import { CHANGING_LIFECYCLE_STATES, PIPELINE_LIFECYCLE_POLL_INTERVAL_MS } from './pipelines-query'
 import { get, handleError } from '@/data/fetchers'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { UseCustomQueryOptions } from '@/types'
@@ -47,6 +48,10 @@ export const useReplicationPipelineByIdQuery = <TData = ReplicationPipelineByIdD
     queryFn: ({ signal }) =>
       fetchReplicationPipelineById({ projectRef, pipelineId, clusterId }, signal),
     enabled: enabled && typeof projectRef !== 'undefined' && typeof pipelineId !== 'undefined',
+    refetchInterval: (query) =>
+      query.state.data && CHANGING_LIFECYCLE_STATES.includes(query.state.data.lifecycle_state)
+        ? PIPELINE_LIFECYCLE_POLL_INTERVAL_MS
+        : false,
     ...options,
   })
 }

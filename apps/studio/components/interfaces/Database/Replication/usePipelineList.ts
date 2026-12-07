@@ -1,7 +1,7 @@
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
-import { getStatusName } from './Pipeline.utils'
+import { getStatusName, resolvePipelineCopies } from './Pipeline.utils'
 import { PipelineStatusName } from './Replication.constants'
 import type { ReplicationCluster } from './useReplicationClusters'
 import { replicationDestinationsQueryOptions } from '@/data/replication/destinations-query'
@@ -70,12 +70,18 @@ export function usePipelineList({
     ),
   })
 
+  const pipelineCopies = resolvePipelineCopies(
+    pipelineResults.flatMap(({ data }) => data?.pipelines ?? [])
+  )
+
   const clusterResults = requestClusters.map((cluster, index) => {
     const destinationsResult = destinationResults[index]
     const pipelinesResult = pipelineResults[index]
     const sourcesResult = sourceResults[index]
     const destinations = destinationsResult.data?.destinations ?? []
-    const pipelines = pipelinesResult.data?.pipelines ?? []
+    const pipelines = (pipelinesResult.data?.pipelines ?? []).filter(
+      (pipeline) => !pipelineCopies.isMoveTarget(pipeline)
+    )
     const pipelinesByDestination = new Map(
       pipelines.map((pipeline) => [pipeline.destination_id, pipeline])
     )
@@ -132,6 +138,7 @@ export function usePipelineList({
             cluster,
             destination,
             status: pipeline && statuses.get(pipeline),
+            lifecycleState: pipeline && pipelineCopies.lifecycleStateOf(pipeline),
           }
         })
     )

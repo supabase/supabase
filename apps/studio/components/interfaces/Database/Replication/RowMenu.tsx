@@ -26,7 +26,11 @@ import {
 } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
-import { getStatusName } from './Pipeline.utils'
+import {
+  getPipelineLifecycleActions,
+  getStatusName,
+  type PipelineLifecycleState,
+} from './Pipeline.utils'
 import { PipelineStatusName } from './Replication.constants'
 import {
   canModifyDestination,
@@ -49,6 +53,7 @@ interface RowMenuProps {
   clusterId: string | undefined
   destinationType: ReplicationDestinationType | undefined
   pipeline: Pipeline | undefined
+  lifecycleState?: PipelineLifecycleState
   pipelineStatus?: ReplicationPipelineStatusData['status']
   error: StudioError | null
   isLoading: boolean
@@ -63,6 +68,7 @@ export const RowMenu = ({
   clusterId,
   destinationType,
   pipeline,
+  lifecycleState,
   pipelineStatus,
   error,
   isLoading,
@@ -92,11 +98,13 @@ export const RowMenu = ({
     : PipelineStatusRequestStatus.None
 
   const isPipelineRequestPending = !!pipeline && isRequestPending(pipeline.id)
-  const canModify = canModifyDestination(destinationType)
+  const lifecycleActions = getPipelineLifecycleActions(lifecycleState)
+  const canModify = canModifyDestination(destinationType) && lifecycleActions.canChange
   const shouldShowUpdate = canModify && hasUpdate
 
   // Show actions when not in a transitional state
   const canPerformActions =
+    lifecycleActions.canChange &&
     !isError &&
     !!pipeline &&
     !isPipelineRequestPending &&
@@ -272,7 +280,7 @@ export const RowMenu = ({
           <DropdownMenuItem
             className="gap-x-2"
             onClick={onDeleteClick}
-            disabled={isPipelineRequestPending}
+            disabled={isPipelineRequestPending || !lifecycleActions.canDelete}
           >
             <TrashIcon size={14} />
             <p>Delete pipeline</p>
