@@ -21,6 +21,7 @@ This page covers:
 - [Accessibility scans](#accessibility-scans) — WCAG coverage and skipped rules
 - [Debug failures](#debug-failures) — reports and traces
 - [How CI uses this suite](#how-ci-uses-this-suite) — pull request behavior
+- [Failure alerts](#failure-alerts) — Slack alerts for docs workflows on `master`
 
 ## Set up
 
@@ -118,22 +119,28 @@ To test every guide instead of a changed-files scope
 PLAYWRIGHT_BASE_URL=https://supabase.com pnpm e2e:docs:all
 ```
 
-This ignores `DOCS_E2E_PAGE_PATHS` and the 20-page cap described in
-[Limits](#limits), and tests every page listed by
+This ignores `DOCS_E2E_PAGE_PATHS` and tests every page listed by
 `pnpm -C e2e/docs resolve-docs-scope` across the whole `guides`
-tree — several hundred pages as of this writing. `--all`
-runs also default to `--max-failures=0`, so a full run isn't cut short by
-`playwright.config.ts`'s global `maxFailures: 3`. Expect a long run: the suite
-runs one worker by default, so pass `--workers` to parallelize it, for
-example:
-
-```bash
-PLAYWRIGHT_BASE_URL=https://supabase.com pnpm e2e:docs:all -- --workers=4
-```
+tree — several hundred pages as of this writing. Expect a long run. A list that
+long runs on three workers, and `--workers` overrides that.
 
 Run this against a deployed site, not the local dev server — see
 [Local docs server](#local-docs-server) for why local runs are unreliable for
 pages linking into reference docs or server-side auth guides.
+
+To test only the guides a deployed site serves, set `DOCS_E2E_DEPLOYED_ONLY=1`
+when you run every page. The suite reads the site's `/docs/sitemap.xml` and
+skips each guide missing from it, such as a guide merged after the last deploy.
+The output lists each skipped guide, and GitHub Actions also shows it as a
+warning:
+
+```bash
+PLAYWRIGHT_BASE_URL=https://supabase.com DOCS_E2E_DEPLOYED_ONLY=1 pnpm e2e:docs:all
+```
+
+The run fails instead when the sitemap can't be read, or when more than a tenth
+of the guides are missing from it. The variable applies only to a run with
+`--all`, so the default `pnpm e2e:docs` scope ignores it.
 
 ## What the suite covers
 
@@ -152,14 +159,19 @@ pages linking into reference docs or server-side auth guides.
 - Non-docs routes such as `/dashboard` and `/ui`, which the link checker skips
 - Guides that the nav disables, listed in `NAV_DISABLED_PAGES` in
   `utils/resolve-docs-scope.ts`, because their HTML page returns 404
+- Guides that `apps/docs/lib/redirects/static-redirects.json` redirects
+  elsewhere, because they have no docs article to test
+- In a run with `--all` and `DOCS_E2E_DEPLOYED_ONLY=1`, guides missing from the
+  deployed site's sitemap
+- Guides with no MDX file, such as the CLI and self-hosting config pages that
+  the docs app builds from config files, because the suite only resolves MDX
+  guides. This is a known limitation.
 
 ### Limits
 
-Resolved scope is capped at 20 pages so a widely shared partial cannot explode
-runtime. If a change resolves to more pages than that, only the first 20 in
-sorted order are tested and the rest are silently dropped from that run. To
-test beyond the cap, use `pnpm e2e:docs:all` instead of raising it. See
-[Run every in-scope page](#run-every-in-scope-page).
+The suite tests every in-scope page, with no cap, and doesn't stop early on
+failures, so a run reports every page with a broken link. Past 20 pages it runs
+on three workers instead of one.
 
 To inspect the resolved list without running Playwright, replicate the same
 scope `pnpm e2e:docs` uses by default: commits since `origin/master`, plus
@@ -175,8 +187,20 @@ staged and unstaged working-tree changes.
 
 ## Accessibility scans
 
-The `@a11y`-tagged test scans each in-scope page for WCAG 2.1 A/AA violations using
-`@axe-core/playwright`, limited to the main article.
+The `@a11y`-tagged test scans each in-scope page with `@axe-core/playwright`. It
+reports WCAG 2.1 A/AA violations in the main article, and fails on the rules in
+`ENFORCED_RULES` in `utils/axe-rules.ts`, which it checks across the whole page.
+The scans are slow, so Docs E2E runs skip them. Instead, the Docs Accessibility
+Scan workflow (`.github/workflows/docs-a11y-scan.yml`) scans every MDX guide
+that production serves, daily at 05:17 UTC. The scan skips each guide merged
+after the last production deploy, as
+[Run every in-scope page](#run-every-in-scope-page) describes. To start the scan
+by hand, run `gh workflow run docs-a11y-scan.yml`.
+
+When the daily scan finds a new failure or a fix, it posts to the docs alerts
+channel in Slack. See [Failure alerts](#failure-alerts).
+
+To run the scan locally:
 
 ```bash
 PLAYWRIGHT_BASE_URL=https://supabase.com pnpm e2e:docs:a11y
@@ -187,7 +211,7 @@ whatever you point `PLAYWRIGHT_BASE_URL` at. Production won't have your edits an
 will 404 on a page you just added, so use your pull request's preview to scan your
 own content.
 
-`EXCLUDED_RULES` in `utils/axe-helpers.ts` lists the rules the scan skips.
+`EXCLUDED_RULES` in `utils/axe-rules.ts` lists the rules the scan skips.
 `color-contrast` is most of the scan time and finds nothing inside an article, since
 docs contrast comes from shared tokens and chrome. The rest target `<html>`, `<head>`,
 and `<body>`, which an article-scoped scan can't reach.
@@ -212,15 +236,50 @@ navigation, focus management, and screen reader behavior need manual testing.
 The workflow at `.github/workflows/docs-e2e.yml` runs on pull requests that touch
 owned docs content, partials, or `e2e/docs`.
 
-1. Diff the pull request against its base branch and resolve in-scope page paths.
-2. Skip Playwright when nothing in scope changed.
-3. When `apps/docs` changed, wait for the Vercel docs preview and set
+1. When `e2e/docs` or `e2e/shared` changed, run the harness unit tests
+   (`pnpm -C e2e/docs test`).
+2. Diff the pull request against its base branch and resolve in-scope page paths.
+3. Skip Playwright when nothing in scope changed.
+4. When `apps/docs` changed, wait for the Vercel docs preview and set
    `PLAYWRIGHT_BASE_URL` to that preview. If Vercel skipped the head commit's
    build as not affected, the newest ready preview from an earlier commit of the
    pull request is used instead. When no preview resolves, skip rather than test
    against production.
-4. Run the suite with `DOCS_E2E_PAGE_PATHS` set to the resolved list.
+5. Run the suite with `DOCS_E2E_PAGE_PATHS` set to the resolved list, without the
+   `@a11y` accessibility scans.
 
 Draft pull requests stay skipped until you mark them ready for review. Manual
 `workflow_dispatch` runs require a `page_paths` input and accept an optional
 `base_url`, which defaults to production.
+
+## Failure alerts
+
+`.github/workflows/docs-master-alert.yml` keeps a list of open failures for each
+of the following workflows when they run on `master`:
+
+- Docs Accessibility Scan, with one failure per page and axe rule
+- Docs Production Smoke Tests, with one failure per test
+- Docs E2E Tests, which runs on `master` only when started by hand
+- [Docs] Update last-changed dates
+- Update JS Client Libraries Docs
+- Update Mgmt Api Docs
+- docs_sync
+- Ingest Docs Content for Search V2
+
+For the workflows without their own results, each failed job or step is one
+failure.
+
+| When                                                                         | The alert                                                                                               |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| A failure is added                                                           | Posts it with the commit that introduced it, or the possible commits                                    |
+| A failure is fixed                                                           | Posts the fix                                                                                           |
+| The list doesn't change                                                      | Posts nothing                                                                                           |
+| A page or test times out, a page doesn't render, or a job or step is skipped | Keeps its earlier result                                                                                |
+| A guide isn't in production's sitemap, so the scan skips it                  | Keeps its earlier result                                                                                |
+| A page returns an error status, such as 404                                  | Counts a failure for that status in place of any earlier one, and keeps the page's earlier scan results |
+| No smoke test passes and some time out                                       | Counts one failure for the run                                                                          |
+| A run fails before it reports results                                        | Posts that the run failed, and keeps the list as it was                                                 |
+
+For the scan, a new failure names the deployed commit that touched the page or a
+partial it includes. When no single commit did, the alert lists the possible
+commits as unconfirmed.

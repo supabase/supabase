@@ -9,6 +9,7 @@ import { OAuthAppsAuthorizeRequestData } from '@/data/oauth-apps/oauth-apps-auth
 import { OAuthAppsPreflightValidationData } from '@/data/oauth-apps/oauth-apps-preflight-validation-query'
 import { OrgProject, OrgProjectsResponse } from '@/data/projects/org-projects-infinite-query'
 import { ProjectDetail } from '@/data/projects/project-detail-query'
+import { mockConsent } from '@/tests/components/OAuthApps/consent-fixtures'
 import { createMockOrganization } from '@/tests/helpers'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
@@ -22,10 +23,14 @@ type RenderScreenOptions = {
   projectRef?: string
 }
 
-function renderScreen({ organizationSlug, projectRef }: RenderScreenOptions = {}) {
+function renderScreen({
+  organizationSlug,
+  projectRef,
+  authId = 'authId',
+}: RenderScreenOptions = {}) {
   return customRender(
     <OAuthAppsAuthorizeScreen
-      authId="authId"
+      authId={authId}
       organizationSlug={organizationSlug}
       projectRef={projectRef}
     />,
@@ -43,13 +48,13 @@ async function enabledAuthorizeButton(name = /Authorize Vercel/) {
   return button
 }
 
-async function toggleProject(projectName: string) {
+async function toggleProject(projectName: string | RegExp) {
   // Needed because of a rerender in MultiSelector
   await new Promise((resolve) => setTimeout(resolve, 50))
   fireEvent.click(await screen.findByRole('option', { name: projectName }))
 }
 
-async function selectProject(projectName: string) {
+async function selectProject(projectName: string | RegExp) {
   fireEvent.click(await screen.findByRole('combobox', { name: 'Projects' }))
   await toggleProject(projectName)
 }
@@ -918,6 +923,29 @@ describe('OAuthAppsAuthorizeScreen', () => {
     expect(screen.queryByText(/northwind-storefront/)).not.toBeInTheDocument()
   })
 
+  test('resolves the organization that owns the project_ref when none is given', async () => {
+    mockConsent()
+    renderScreen({
+      projectRef: 'northwindcms1',
+    })
+
+    expect(await screen.findByText('northwind-cms')).toBeInTheDocument()
+    expect(screen.getByText('Northwind Traders')).toBeInTheDocument()
+  })
+
+  test('the existing grant wins over the project_ref param', async () => {
+    mockConsent({ existingProjectRefs: ['northwindstorefront1'] })
+    renderScreen({
+      organizationSlug: 'northwind-traders',
+      projectRef: 'northwindcms1',
+    })
+
+    expect(await screen.findByText('northwind-storefront')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Projects' })).not.toHaveTextContent(
+      'northwind-cms'
+    )
+  })
+
   test('reconsent groups added, removed, and unchanged permissions by access level', async () => {
     addAPIMock({
       path: '/platform/oauth/authorizations/:id',
@@ -1066,13 +1094,13 @@ describe('OAuthAppsAuthorizeScreen', () => {
       )
     ).toBeInTheDocument()
     // Counted against the submitted selection
-    expect(screen.getByText(/2 of 3\s+projects unavailable/)).toBeInTheDocument()
+    expect(screen.getByText(/2 of 3\s+projects have issues/)).toBeInTheDocument()
     // The primary action turns into the deselect shortcut, replacing the inline link
     expect(screen.getByRole('button', { name: 'Deselect 2 projects' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Authorize Vercel/ })).not.toBeInTheDocument()
     expect(screen.queryByText('Deselect projects')).not.toBeInTheDocument()
     // The rejected projects are marked in the dropdown
-    expect(screen.getAllByText('- Unavailable')).toHaveLength(READ_ONLY_PROJECTS.length)
+    expect(screen.getAllByText('- Permission issues')).toHaveLength(READ_ONLY_PROJECTS.length)
     await screen.findByRole('button', { name: 'Deselect 2 projects' })
   })
 
@@ -1340,5 +1368,139 @@ describe('OAuthAppsAuthorizeScreen', () => {
 
     expect(await screen.findByText('Vercel is connected')).toBeInTheDocument()
     expect(screen.getByText('You can return to Vercel to continue')).toBeInTheDocument()
+  })
+
+  test('notify users about partial grants and allow them to authorize the application for all projects', async () => {
+    addAPIMock({
+      path: '/platform/oauth/authorizations/:id',
+      method: 'get',
+      response: () =>
+        HttpResponse.json<OAuthAppsAuthorizeRequestData>(
+          createMockRequest({ project_scoping_mode: false, allow_partial_grants: true })
+        ),
+    })
+    addAPIMock({
+      path: '/platform/organizations',
+      method: 'get',
+      response: () =>
+        HttpResponse.json<Organization[]>([
+          createMockOrganization({ slug: 'northwind-traders', name: 'Northwind Traders' }),
+        ]),
+    })
+    addAPIMock({
+      path: '/platform/organizations/:slug/projects',
+      method: 'get',
+      response: () => HttpResponse.json<OrgProjectsResponse>(createMockOrganizationProjects()),
+    })
+    addAPIMock({
+      path: '/platform/organizations/:slug/oauth/authorizations/:id/preflight',
+      method: 'get',
+      response: () =>
+        HttpResponse.json<OAuthAppsPreflightValidationData>(
+          createMockPreflight({
+            validation_failure: {
+              scope_target: 'all_projects',
+              role: { name: 'read-only' },
+              failed_scopes: ['database:write'],
+            },
+          })
+        ),
+    })
+    const approve = vi.fn(() => HttpResponse.json<OAuthAppsAuthorizeApproveData>({ url: '' }))
+    addAPIMock({
+      path: '/platform/organizations/:slug/oauth/authorizations/:id',
+      method: 'post',
+      response: approve,
+    })
+
+    renderScreen()
+
+    await screen.findByText(
+      "Your role can't grant everything Vercel asked for. It will get the access you have, tools that need more will be unavailable."
+    )
+
+    fireEvent.click(await screen.findByLabelText('I understand'))
+    const authorize = screen.getByRole('button', { name: 'Authorize Vercel' })
+    fireEvent.click(authorize)
+    await screen.findByText('Vercel is connected')
+  })
+
+  test('notify users about partial grants and allow them to authorize the application for selected projects', async () => {
+    addAPIMock({
+      path: '/platform/oauth/authorizations/:id',
+      method: 'get',
+      response: () =>
+        HttpResponse.json<OAuthAppsAuthorizeRequestData>(
+          createMockRequest({ project_scoping_mode: true, allow_partial_grants: true })
+        ),
+    })
+    addAPIMock({
+      path: '/platform/organizations',
+      method: 'get',
+      response: () =>
+        HttpResponse.json<Organization[]>([
+          createMockOrganization({ slug: 'northwind-traders', name: 'Northwind Traders' }),
+        ]),
+    })
+    addAPIMock({
+      path: '/platform/organizations/:slug/projects',
+      method: 'get',
+      response: () => HttpResponse.json<OrgProjectsResponse>(createMockOrganizationProjects()),
+    })
+    addAPIMock({
+      path: '/platform/organizations/:slug/oauth/authorizations/:id/preflight',
+      method: 'get',
+      response: () => HttpResponse.json<OAuthAppsPreflightValidationData>(createMockPreflight()),
+    })
+
+    addAPIMock({
+      path: '/platform/organizations/:slug/oauth/authorizations/:id',
+      method: 'post',
+      response: async ({ request }) => {
+        const contentType = request.headers.get('content-type') || ''
+        if (!contentType.includes('application/json')) {
+          return
+        }
+
+        // Clone the request and read it as JSON.
+        const payload = await request.clone().json()
+        if (payload.partial === true) {
+          return HttpResponse.json<OAuthAppsAuthorizeApproveData>({ url: '' })
+        }
+        const errorBody = {
+          error_code: 'role_validation_failed',
+          validation: {
+            scope_target: 'projects',
+            failures: [
+              {
+                ref: '',
+                role: 'read-only',
+                failed_scopes: [],
+              },
+            ],
+          },
+        }
+
+        // @ts-expect-error Our types for MSW don't handle error scenarios
+        return HttpResponse.json(errorBody, {
+          status: 401,
+        })
+      },
+    })
+
+    renderScreen()
+    await screen.findByText('Must select at least one project to authorize.')
+    await selectProject('northwind-storefront')
+
+    const authorize = screen.getByRole('button', { name: 'Authorize Vercel' })
+    fireEvent.click(authorize)
+
+    await screen.findByText(
+      "Your role can't grant everything Vercel asked for. It will get the access you have, tools that need more will be unavailable."
+    )
+
+    fireEvent.click(await screen.findByLabelText('I understand'))
+    fireEvent.click(authorize)
+    await screen.findByText('Vercel is connected')
   })
 })

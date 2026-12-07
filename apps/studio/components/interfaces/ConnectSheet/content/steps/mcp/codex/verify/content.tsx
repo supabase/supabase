@@ -1,8 +1,11 @@
 import { CodeBlock } from 'ui-patterns/CodeBlock'
 
 import type { StepContentProps } from '@/components/interfaces/ConnectSheet/Connect.types'
+import { useTrackConnectCopy } from '@/components/interfaces/ConnectSheet/useTrackConnectCopy'
 
-function CodexVerifyContent(_props: StepContentProps) {
+function CodexVerifyContent({ state }: StepContentProps) {
+  const trackCopy = useTrackConnectCopy(state)
+
   return (
     <div className="space-y-2">
       <CodeBlock
@@ -10,6 +13,7 @@ function CodexVerifyContent(_props: StepContentProps) {
         value="/mcp"
         hideLineNumbers
         language="bash"
+        onCopyCallback={() => trackCopy('Command Line')}
       />
       <p className="text-sm text-foreground-lighter">
         Run this inside Codex to verify authentication.
