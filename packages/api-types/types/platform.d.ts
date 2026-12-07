@@ -2095,7 +2095,7 @@ export interface paths {
     }
     /**
      * Preflight an oauth app authorization request
-     * @description Returns the app settings that approving applies for the user, the grant that approving the authorization would replace and, for member-bound apps, whether the user's organization-level role covers the app's scopes. Project-scoped roles are only checked on approval.
+     * @description Returns the grant that approving the authorization would replace and, for member-bound apps, whether the user's organization-level role covers the app's scopes. Project-scoped roles are only checked on approval.
      *
      *     This endpoint is currently in its **Beta** stage.
      */
@@ -5926,13 +5926,6 @@ export interface components {
       retention_period: number
     }
     AuthorizationPreflightResponse_Output: {
-      /** @description The app settings that approving applies for this user. They match the app's own settings, except where the scoped OAuth authorization rollout doesn't include the user's organization: the app is then approved as organization-bound with project scoping and partial grants off */
-      effective_app_settings: {
-        allow_partial_grants: boolean
-        /** @enum {string} */
-        grant_kind: 'member_bound' | 'organization_bound'
-        project_scoping_mode: boolean
-      }
       /** @description The grant that approving this authorization would replace, if any */
       existing_grant: {
         approved_at: string

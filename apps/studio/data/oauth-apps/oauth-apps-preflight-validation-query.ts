@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { z } from 'zod'
 
 import { MAX_RETRY_FAILURE_COUNT } from '../query-client'
 import { oauthAppsKeys } from './keys'
@@ -6,6 +7,15 @@ import { isOAuthRoleValidationError } from './types'
 import { get, handleError } from '@/data/fetchers'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { UseCustomQueryOptions } from '@/types'
+
+// Missing from the generated platform types until supabase/platform#43047 is on production, and the
+// production API types check fails on edits made before then. Once the generated response type
+// has `effective_app_settings`, delete this schema and read the field from it.
+const effectiveAppSettingsSchema = z.object({
+  grant_kind: z.enum(['organization_bound', 'member_bound']),
+  project_scoping_mode: z.boolean(),
+  allow_partial_grants: z.boolean(),
+})
 
 export type OAuthAppsPreflightValidationVariables = {
   slug?: string
@@ -30,7 +40,15 @@ export async function getOAuthAppsPreflightValidation(
     throw error
   }
   if (error) handleError(error)
-  return data
+
+  // An older server doesn't send the field: callers fall back to the app's own settings.
+  const effectiveAppSettings = effectiveAppSettingsSchema.safeParse(
+    'effective_app_settings' in data ? data.effective_app_settings : undefined
+  )
+  return {
+    ...data,
+    ...(effectiveAppSettings.success && { effective_app_settings: effectiveAppSettings.data }),
+  }
 }
 
 export type OAuthAppsPreflightValidationData = Awaited<

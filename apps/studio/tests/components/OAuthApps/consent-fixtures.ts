@@ -129,10 +129,7 @@ export function mockConsent({
       }),
   })
   // Keep the wire scope strings in the test boundary until API types are regenerated.
-  const preflight: Omit<
-    OAuthAppsPreflightValidationData,
-    'existing_grant' | 'effective_app_settings'
-  > & {
+  const preflight: Omit<OAuthAppsPreflightValidationData, 'existing_grant'> & {
     existing_grant: null | {
       grant_id: string
       approved_scopes: string[]
