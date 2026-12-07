@@ -16,7 +16,9 @@ import styles from './LW16Summary.module.css'
 
 type StickerSpot = { right: number; top: number; rotate: number }
 
-// Fixed per-row layouts so the scatter looks random but renders the same on server and client.
+// One hand-placed layout per day, so the scatter looks random but renders the same on the
+// server and the client. Each spot is in px from the row's top-right corner, in sticker order.
+// Negative values let a sticker spill past the row, where the row's overflow-hidden cuts it.
 const SCATTER: StickerSpot[][] = [
   [
     { right: 70, top: -8, rotate: -12 },
@@ -55,7 +57,8 @@ const SCATTER: StickerSpot[][] = [
   ],
 ]
 
-// Phone layout for launched days: stickers spread across the top of the row, above the links.
+// Phone layout for launched days. The side layout squeezes post titles into a narrow column
+// at phone widths, so the stickers spread across the top of the row and the links sit below.
 const BAND_SCATTER: { left: string; top: number; rotate: number }[] = [
   { left: '50%', top: -10, rotate: -12 },
   { left: '76%', top: -8, rotate: 14 },
@@ -65,6 +68,7 @@ const BAND_SCATTER: { left: string; top: number; rotate: number }[] = [
 ]
 
 const StickerImage = ({ sticker, style }: { sticker: LW16Sticker; style: CSSProperties }) => (
+  // `unoptimized`: the art comes from the card app through a rewrite, so it is served as is.
   <Image
     src={`${LW16_STICKER_ART}/${sticker.file}`}
     alt=""
@@ -139,6 +143,8 @@ const SealedBadge = () => (
 )
 
 export const LW16Summary = () => {
+  // Only the next sealed day gets the countdown and mystery stickers. Later days collapse
+  // to a thin row so the box doesn't fill up with locked days.
   const nextDayId = lw16Days.find((day) => !day.shipped)?.id
 
   return (
@@ -180,6 +186,8 @@ export const LW16Summary = () => {
               key={day.id}
               className="relative flex min-h-[4.5rem] items-center overflow-hidden px-4 py-3"
             >
+              {/* z-10 keeps the text and links above the sticker art. pt-14 leaves room
+                  for the phone sticker strip on launched days. */}
               <div
                 className={cn(
                   'relative z-10 flex min-w-0 flex-1 flex-col gap-1',
@@ -222,6 +230,8 @@ export const LW16Summary = () => {
 
       <div className="flex flex-col gap-3 border-t bg-surface-75 p-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-foreground">Get your own Launch Week 16 card.</p>
+        {/* A plain link, not Button from 'ui': Button asChild renders different markup on the
+            server and the client here, which breaks hydration of the blog post. */}
         <a
           href="/launch-week"
           className="inline-flex shrink-0 items-center gap-1 self-start rounded-md border border-strong bg-surface-100 px-2.5 py-1 text-xs text-foreground transition-colors hover:border-stronger hover:bg-surface-200 sm:self-auto"

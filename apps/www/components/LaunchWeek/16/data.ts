@@ -1,5 +1,7 @@
 export interface LW16Sticker {
+  // File name in the card app's sticker art folder, as used on supabase.com/launch-week.
   file: string
+  // Display size in px. The source art is larger and is scaled down to fit a footer row.
   width: number
   height: number
 }
@@ -12,25 +14,36 @@ export interface LW16Post {
 export interface LW16Day {
   id: string
   label: string
-  // Launches go live at 7:00 am PT (15:00 UTC).
+  // Countdown target. Launches go live at 7:00 am PT, which is 15:00 UTC in December (PST).
   launchAt: string
+  // Set by hand, not from `launchAt`, so the footer never links a post before it is merged.
   shipped: boolean
+  // A day can announce more than one thing; each post gets its own link.
   posts: LW16Post[]
-  // Files in the card app's /launch-week/sticker-pack-art folder.
+  // The card app reveals each day's stickers only when that day's pack opens,
+  // so copy the file names from supabase.com/launch-week after launch.
   stickers: LW16Sticker[]
 }
 
 export const LW16_DATES = 'Dec 7 — 11'
 
+// www forwards /launch-week/* to the LW16 card app, so the art loads from there and is not
+// copied into this repo. If that app moves, update this path and the font URL in LW16Summary.module.css.
 export const LW16_STICKER_ART = '/launch-week/sticker-pack-art'
 
+// The art the card app shows on a sealed pack. Used on the next day to launch.
 export const LW16_MYSTERY_STICKERS: LW16Sticker[] = [
   { file: 'mystery-question.svg', width: 55, height: 62 },
   { file: 'mystery-burst.svg', width: 34, height: 34 },
   { file: 'mystery-tab.svg', width: 40, height: 28 },
 ]
 
-// As each day goes live: set `shipped`, add its posts, and add its stickers.
+// To ship a day:
+// 1. Set `shipped: true`.
+// 2. Add each post to `posts`.
+// 3. Add the day's sticker files to `stickers`.
+// 4. Add `launchweek: '16'` to each post's front matter so the post shows this footer.
+// The countdown and mystery stickers then move to the next sealed day on their own.
 export const lw16Days: LW16Day[] = [
   {
     id: 'day-1',

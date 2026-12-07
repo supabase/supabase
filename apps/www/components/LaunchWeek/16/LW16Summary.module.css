@@ -1,4 +1,7 @@
-/* Served by the Launch Week 16 card app under supabase.com/launch-week */
+/*
+ * www doesn't ship Geist Pixel. The LW16 card app serves it, and www forwards
+ * /launch-week/* to that app, so the footer uses the same font as the launch week page.
+ */
 @font-face {
   font-family: 'Geist Pixel Square';
   src: url('/launch-week/fonts/GeistPixel-Square.woff2') format('woff2');
