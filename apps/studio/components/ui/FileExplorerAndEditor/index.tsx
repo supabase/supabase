@@ -398,11 +398,11 @@ export const FileExplorerAndEditor = ({
         )}
       </AnimatePresence>
 
-      {/* Always mounted so screen readers announce changes to the count as it updates */}
+      {/* Always mounted, with text in every state, so screen readers announce each change, including the last warning clearing */}
       <div role="status" className="sr-only">
         {unimportedFileNames.length > 0
           ? `${unimportedFileNames.length} ${unimportedFileNames.length === 1 ? 'file isn’t' : 'files aren’t'} imported and won’t be deployed`
-          : ''}
+          : 'No unimported files'}
       </div>
 
       <div className="min-w-64 w-64 border-r bg-surface-200 flex flex-col">
