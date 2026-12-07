@@ -105,6 +105,7 @@ const PIPELINE: PipelineResponse = {
   destination_id: 7,
   destination_name: 'Analytics warehouse',
   replicator_id: 1,
+  lifecycle_state: 'ready',
   source_id: 2,
   source_name: 'main-db',
   tenant_id: 'default',
@@ -312,6 +313,7 @@ describe('ReplicationPipelineLayout', () => {
     const requestedClusters = mockPipeline('42', { ...DESTINATION, config: { unknown: {} } })
     mockStatus('started', '42')
     mockVersion(false, '42')
+    const deleted = vi.fn()
     addAPIMock({
       method: 'post',
       path: '/platform/replication/:ref/pipelines/:pipeline_id/stop',
@@ -323,14 +325,16 @@ describe('ReplicationPipelineLayout', () => {
     addAPIMock({
       method: 'delete',
       path: '/platform/replication/:ref/destinations-pipelines/:destination_id/:pipeline_id',
-      response: () =>
-        HttpResponse.json<
+      response: () => {
+        deleted()
+        return HttpResponse.json<
           PipelineWireResponse<components['schemas']['DeleteDestinationPipelineResponse_Output']>
         >({
           destination_deleted: true,
           destination_id: 7,
           pipeline_id: '42',
-        }),
+        })
+      },
     })
     const queryClient = new QueryClient()
     const clusterId = 'eu-west-1'
@@ -348,13 +352,15 @@ describe('ReplicationPipelineLayout', () => {
       expect(within(dialog).getByRole('button', { name: 'Delete pipeline' })).toBeEnabled()
     )
     fireEvent.submit(dialog.querySelector('form')!)
-    await screen.findByText('Stopping')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(await screen.findAllByText('Deleting')).not.toHaveLength(0)
     await act(() =>
       queryClient.invalidateQueries({
         queryKey: replicationKeys.pipelinesStatus('default', '42', clusterId),
       })
     )
-    expect(within(dialog).getByRole('button', { name: 'Deleting…' })).toBeDisabled()
+    expect(screen.getAllByText('Deleting')).not.toHaveLength(0)
+    expect(deleted).not.toHaveBeenCalled()
 
     mockStatus('stopped', '42')
     await act(() =>
@@ -362,8 +368,8 @@ describe('ReplicationPipelineLayout', () => {
         queryKey: replicationKeys.pipelinesStatus('default', '42', clusterId),
       })
     )
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(router.history.location.href).toBe(listHref)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(router.history.location.href).toBe(listHref))
   })
 
   test.each([42, '42', '003l8j9rxqi6c8rd5mcx1w2ya'])(

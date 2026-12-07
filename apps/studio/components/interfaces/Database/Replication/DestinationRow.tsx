@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ChevronRightIcon, MinusIcon } from 'lucide-react'
@@ -9,6 +10,11 @@ import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import { DeleteDestination } from './DeleteDestination'
 import { DestinationLogo } from './DestinationLogo'
 import { DetailSubtext } from './DetailSubtext'
+import {
+  getPipelineDeleteErrorMessage,
+  isPipelineGoneError,
+  type PipelineLifecycleState,
+} from './Pipeline.utils'
 import { PipelineStatePill } from './PipelineStatePill'
 import { PipelineStatusName } from './Replication.constants'
 import { canModifyDestination } from './ReplicationDiagram/Nodes.utils'
@@ -20,7 +26,10 @@ import { RowMenu } from './RowMenu'
 import { UpdateVersionModal } from './UpdateVersionModal'
 import { useDestinationInformation } from './useDestinationInformation'
 import { AlertError } from '@/components/ui/AlertError'
-import { useDeleteDestinationPipelineMutation } from '@/data/replication/delete-destination-pipeline-mutation'
+import {
+  forgetDeletedPipeline,
+  useDeleteDestinationPipelineMutation,
+} from '@/data/replication/delete-destination-pipeline-mutation'
 import { useReplicationPipelineReplicationStatusQuery } from '@/data/replication/pipeline-replication-status-query'
 import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-status-query'
 import { useReplicationPipelineVersionQuery } from '@/data/replication/pipeline-version-query'
@@ -37,17 +46,19 @@ interface DestinationRowProps {
   /** The cluster this destination belongs to. `undefined` means the default cluster. */
   clusterId: string | undefined
   pipelineRegion?: string
+  /** The lifecycle state across clusters, when it differs from this cluster's own copy. */
+  lifecycleState?: PipelineLifecycleState
 }
 
 export const DestinationRow = ({
   destinationId,
   clusterId,
   pipelineRegion,
+  lifecycleState: lifecycleStateAcrossClusters,
 }: DestinationRowProps) => {
   const navigate = useNavigate()
   const { ref: projectRef } = useParams()
   const [showDeleteDestinationForm, setShowDeleteDestinationForm] = useState(false)
-  const [isDeleting, setIsDeleting] = useState(false)
   const [showUpdateVersionModal, setShowUpdateVersionModal] = useState(false)
 
   const { type, statusName, destination, pipeline, pipelineStatus, pipelineFetcher } =
@@ -61,6 +72,7 @@ export const DestinationRow = ({
     isError: isPipelineError,
   } = pipelineFetcher
   const destinationName = destination?.name ?? pipeline?.destination_name ?? ''
+  const lifecycleState = lifecycleStateAcrossClusters ?? pipeline?.lifecycle_state
 
   const {
     error: pipelineStatusError,
@@ -72,7 +84,8 @@ export const DestinationRow = ({
     clusterId,
     pipelineId: pipeline?.id,
   })
-  const { getRequestStatus } = usePipelineRequestStatus({ clusterId })
+  const queryClient = useQueryClient()
+  const { getRequestStatus, runWithRequestStatus } = usePipelineRequestStatus({ clusterId })
   const requestStatus = pipeline?.id
     ? getRequestStatus(pipeline.id)
     : PipelineStatusRequestStatus.None
@@ -127,25 +140,35 @@ export const DestinationRow = ({
       return console.error('Project ref is required')
     }
     if (!pipeline) {
-      return toast.error('No pipeline found')
+      // The list no longer has it, for example because the platform finished deleting it while the
+      // dialog was open.
+      setShowDeleteDestinationForm(false)
+      return toast.success(`Pipeline "${destinationName}" is already deleted`)
     }
 
     const pipelineTarget = { projectRef, pipelineId: pipeline.id, clusterId }
 
+    // The row shows "Deleting" from here until the pipeline leaves the list.
+    setShowDeleteDestinationForm(false)
     try {
-      setIsDeleting(true)
-      await stopPipeline({ ...pipelineTarget, waitUntilStopped: true })
-      await deleteDestinationPipeline({
-        ...pipelineTarget,
-        destinationId,
-      })
-      // Close dialog after successful deletion
-      setShowDeleteDestinationForm(false)
+      await runWithRequestStatus(
+        pipeline.id,
+        PipelineStatusRequestStatus.DeleteRequested,
+        async () => {
+          // The Pipelines API deletes only a stopped pipeline.
+          if (statusName !== PipelineStatusName.STOPPED) {
+            await stopPipeline({ ...pipelineTarget, waitUntilStopped: true })
+          }
+          await deleteDestinationPipeline({ ...pipelineTarget, destinationId })
+        }
+      )
       toast.success(`Deleted pipeline "${destinationName}"`)
     } catch (error) {
-      toast.error(`Failed to delete pipeline: ${(error as StudioError).message}`)
-    } finally {
-      setIsDeleting(false)
+      if (!isPipelineGoneError(error)) {
+        return toast.error(getPipelineDeleteErrorMessage(error as StudioError))
+      }
+      await forgetDeletedPipeline(queryClient, projectRef, clusterId, pipeline.id)
+      toast.success(`Deleted pipeline "${destinationName}"`)
     }
   }
 
@@ -223,6 +246,7 @@ export const DestinationRow = ({
                 isError={isPipelineStatusError}
                 isSuccess={isPipelineStatusSuccess}
                 requestStatus={requestStatus}
+                lifecycleState={lifecycleState}
                 projectRef={projectRef}
                 pipelineId={pipeline?.id}
               />
@@ -254,6 +278,7 @@ export const DestinationRow = ({
                       clusterId={clusterId}
                       destinationType={type}
                       pipeline={pipeline}
+                      lifecycleState={lifecycleState}
                       pipelineStatus={pipelineStatus?.status}
                       error={pipelineStatusError}
                       isLoading={isPipelineStatusLoading}
@@ -285,8 +310,9 @@ export const DestinationRow = ({
         visible={showDeleteDestinationForm}
         setVisible={setShowDeleteDestinationForm}
         onDelete={onDeleteClick}
-        isLoading={isDeleting}
+        isLoading={false}
         name={destinationName}
+        lifecycleState={lifecycleState}
       />
 
       <UpdateVersionModal

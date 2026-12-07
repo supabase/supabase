@@ -90,6 +90,7 @@ const addPipelinesMock = (waitForResponse?: Promise<void>) =>
             destination_id: DESTINATION_ID,
             destination_name: 'My BigQuery Destination',
             replicator_id: 9001,
+            lifecycle_state: 'ready',
             config: {
               publication_name: 'supabase_realtime',
               table_sync_copy: { type: 'include_all_tables' },
@@ -373,7 +374,8 @@ describe('DestinationRow', () => {
     try {
       await waitFor(() => expect(shutdownStatusRequested).toHaveBeenCalledOnce())
       expect(stopRequested).toHaveBeenCalledExactlyOnceWith(originalClusterId, PIPELINE_ID)
-      expect(screen.getByRole('button', { name: 'Deleting…' })).toBeDisabled()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.getByText('Deleting')).toBeInTheDocument()
 
       rerender(renderRow(otherClusterId))
       await waitFor(() => expect(otherClusterStatusRequested).toHaveBeenCalledWith(PIPELINE_ID))
@@ -389,9 +391,7 @@ describe('DestinationRow', () => {
         PIPELINE_ID
       )
     )
-    await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Deleting…' })).not.toBeInTheDocument()
-    )
+    await waitFor(() => expect(screen.queryByText('Deleting')).not.toBeInTheDocument())
   })
 
   test('keeps deletion retryable when shutdown status cannot be verified', async () => {
@@ -449,7 +449,9 @@ describe('DestinationRow', () => {
       ).toBe(true)
     )
     expect(deleted).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Delete pipeline' })).toBeEnabled()
+    await waitFor(() => expect(screen.queryByText('Deleting')).not.toBeInTheDocument())
+    await userEvent.click(screen.getByRole('button', { name: 'Pipeline options' }))
+    expect(screen.getByRole('menuitem', { name: 'Delete pipeline' })).toBeEnabled()
   })
 
   test('navigates to the pipeline when the row is clicked', async () => {
