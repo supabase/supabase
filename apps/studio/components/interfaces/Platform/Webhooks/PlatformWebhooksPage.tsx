@@ -1,7 +1,13 @@
 import { useNavigate } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import { EllipsisVerticalIcon, PencilIcon, RotateCwIcon, SendIcon, Trash2Icon } from 'lucide-react'
-import { parseAsString, parseAsStringLiteral, useQueryState, useQueryStates } from 'nuqs'
+import {
+  parseAsArrayOf,
+  parseAsString,
+  parseAsStringLiteral,
+  useQueryState,
+  useQueryStates,
+} from 'nuqs'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -129,10 +135,12 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
   // The filters live in the URL so a filtered view survives a refresh and can be shared.
   const [deliveryFilters, setDeliveryFilters] = useQueryStates(
     {
-      status: parseAsStringLiteral(DELIVERY_STATUS_FILTER_VALUES).withDefault('all'),
+      status: parseAsArrayOf(parseAsStringLiteral(DELIVERY_STATUS_FILTER_VALUES)).withDefault([]),
       response: parseAsStringLiteral(DELIVERY_RESPONSE_FILTER_VALUES).withDefault('all'),
       timeRange: parseAsStringLiteral(DELIVERY_TIME_RANGE_FILTER_VALUES).withDefault('all'),
-      eventType: parseAsStringLiteral(DELIVERY_EVENT_TYPE_FILTER_VALUES).withDefault('all'),
+      eventType: parseAsArrayOf(
+        parseAsStringLiteral(DELIVERY_EVENT_TYPE_FILTER_VALUES)
+      ).withDefault([]),
     },
     {
       urlKeys: {

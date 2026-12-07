@@ -4,6 +4,7 @@ import {
   buildDeliveryFilterParams,
   DEFAULT_DELIVERY_FILTERS,
   hasActiveDeliveryFilters,
+  type DeliveryFilters,
 } from './PlatformWebhooksDeliveryFilters.utils'
 
 const NOW = new Date('2026-12-02T12:00:00.000Z')
@@ -18,19 +19,22 @@ describe('buildDeliveryFilterParams', () => {
     })
   })
 
-  it('turns the event type into an equality operand', () => {
-    expect(
-      buildDeliveryFilterParams(
-        { ...DEFAULT_DELIVERY_FILTERS, eventType: 'v1.project.paused' },
-        NOW
-      )['event.type']
-    ).toBe('eq(v1.project.paused)')
+  it('turns one event type into an equality operand and several into an in() list', () => {
+    const build = (eventType: DeliveryFilters['eventType']) =>
+      buildDeliveryFilterParams({ ...DEFAULT_DELIVERY_FILTERS, eventType }, NOW)['event.type']
+
+    expect(build(['v1.project.paused'])).toBe('eq(v1.project.paused)')
+    expect(build(['v1.project.paused', 'v1.project.restarted'])).toBe(
+      'in(v1.project.paused,v1.project.restarted)'
+    )
   })
 
-  it('turns the status into an equality operand', () => {
-    expect(
-      buildDeliveryFilterParams({ ...DEFAULT_DELIVERY_FILTERS, status: 'failure' }, NOW).status
-    ).toBe('eq(failure)')
+  it('turns one status into an equality operand and several into an in() list', () => {
+    const build = (status: DeliveryFilters['status']) =>
+      buildDeliveryFilterParams({ ...DEFAULT_DELIVERY_FILTERS, status }, NOW).status
+
+    expect(build(['failure'])).toBe('eq(failure)')
+    expect(build(['failure', 'pending'])).toBe('in(failure,pending)')
   })
 
   it.each([
@@ -63,7 +67,7 @@ describe('hasActiveDeliveryFilters', () => {
     expect(hasActiveDeliveryFilters(DEFAULT_DELIVERY_FILTERS)).toBe(false)
     expect(hasActiveDeliveryFilters({ ...DEFAULT_DELIVERY_FILTERS, timeRange: '1h' })).toBe(true)
     expect(
-      hasActiveDeliveryFilters({ ...DEFAULT_DELIVERY_FILTERS, eventType: 'v1.project.paused' })
+      hasActiveDeliveryFilters({ ...DEFAULT_DELIVERY_FILTERS, eventType: ['v1.project.paused'] })
     ).toBe(true)
   })
 })

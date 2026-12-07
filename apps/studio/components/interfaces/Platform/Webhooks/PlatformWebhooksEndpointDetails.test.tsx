@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { mockIntersectionObserver } from 'jsdom-testing-mocks'
 import type { ComponentProps, ReactNode } from 'react'
 import { TooltipProvider } from 'ui'
 import { describe, expect, it, vi } from 'vitest'
@@ -183,6 +184,9 @@ const EVENT_TYPE_OPTIONS: ComponentProps<
 >['eventTypeOptions'] = ['v1.project.paused', 'v1.project.restarted']
 
 describe('PlatformWebhooksEndpointDetails', () => {
+  // The filter popovers watch their scroll sentinel with IntersectionObserver, which jsdom lacks
+  mockIntersectionObserver()
+
   const renderComponent = (
     props?: Partial<ComponentProps<typeof PlatformWebhooksEndpointDetails>>
   ) =>
@@ -232,7 +236,7 @@ describe('PlatformWebhooksEndpointDetails', () => {
           deliveriesError={null}
           deliveries={allDeliveries.slice(0, 5)}
           eventTypeOptions={EVENT_TYPE_OPTIONS}
-          filters={{ ...DEFAULT_DELIVERY_FILTERS, status: 'failure' }}
+          filters={{ ...DEFAULT_DELIVERY_FILTERS, status: ['failure'] }}
           hasNextPage={false}
           hasPreviousPage={false}
           hasRefreshError={false}
@@ -264,6 +268,35 @@ describe('PlatformWebhooksEndpointDetails', () => {
 
     expect(screen.getByText('No deliveries match these filters')).toBeInTheDocument()
     expect(screen.queryByText('No deliveries found')).not.toBeInTheDocument()
+  })
+
+  it('lets several statuses be picked at once and applies them on Save', async () => {
+    const user = userEvent.setup()
+    const onFiltersChange = vi.fn()
+    renderComponent({ onFiltersChange })
+
+    await user.click(screen.getByRole('button', { name: 'Status' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Failure' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Pending' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(onFiltersChange).toHaveBeenCalledWith({
+      ...DEFAULT_DELIVERY_FILTERS,
+      status: ['failure', 'pending'],
+    })
+  })
+
+  it('narrows the event list as you type in the event search', async () => {
+    const user = userEvent.setup()
+    renderComponent()
+
+    await user.click(screen.getByRole('button', { name: 'Event' }))
+    expect(screen.getByRole('checkbox', { name: 'v1.project.paused' })).toBeInTheDocument()
+
+    await user.type(screen.getByPlaceholderText('Search events'), 'restart')
+
+    expect(screen.getByRole('checkbox', { name: 'v1.project.restarted' })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'v1.project.paused' })).not.toBeInTheDocument()
   })
 
   it('disables both pagination buttons when there is no next or previous page', () => {

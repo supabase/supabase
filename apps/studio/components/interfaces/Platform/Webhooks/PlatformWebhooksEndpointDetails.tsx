@@ -62,7 +62,7 @@ const DetailItem = ({ label, children, ddClassName = 'text-sm' }: DetailItemProp
 interface PlatformWebhooksEndpointDetailsProps {
   deliveries: WebhookDelivery[]
   deliveriesError: StudioError | null
-  eventTypeOptions: Exclude<DeliveryEventTypeFilter, 'all'>[]
+  eventTypeOptions: DeliveryEventTypeFilter[]
   filters: DeliveryFilters
   hasNextPage: boolean
   hasPreviousPage: boolean

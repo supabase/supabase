@@ -727,6 +727,20 @@ describe('PlatformWebhooksPage (project scope)', () => {
       })
       expect(requests[0].attemptTimestamp).toMatch(/^gte\(\d{4}-\d{2}-\d{2}T[\d:.]+Z\)$/)
     })
+
+    test('sends several picked statuses and events as an in() list', async () => {
+      const requests = mockDeliveriesRequests()
+      renderPage(
+        ENDPOINT_ID,
+        '?deliveryStatus=failure,pending&deliveryEvent=v1.project.paused,v1.project.restarted'
+      )
+
+      expect(await screen.findByLabelText('Retry delivery-1')).toBeInTheDocument()
+      expect(requests[0]).toMatchObject({
+        status: 'in(failure,pending)',
+        eventType: 'in(v1.project.paused,v1.project.restarted)',
+      })
+    })
   })
 
   describe('deliveries pagination', () => {
