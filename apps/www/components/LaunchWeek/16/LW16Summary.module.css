@@ -1,0 +1,10 @@
+/* Served by the Launch Week 16 card app under supabase.com/launch-week */
+@font-face {
+  font-family: 'Geist Pixel Square';
+  src: url('/launch-week/fonts/GeistPixel-Square.woff2') format('woff2');
+  font-display: swap;
+}
+
+.pixel {
+  font-family: 'Geist Pixel Square', monospace;
+}
