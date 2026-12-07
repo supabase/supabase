@@ -1,5 +1,5 @@
 import { IS_PLATFORM, LOCAL_STORAGE_KEYS } from 'common'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Badge,
   Button,
@@ -16,6 +16,10 @@ import {
 
 import { BannerCard } from '../BannerCard'
 import { BANNER_ID, useBannerStack } from '../BannerStackProvider'
+import {
+  shouldShowTermsDpaUpdateBanner,
+  TERMS_DPA_UPDATE_EXPIRES_AT,
+} from './BannerTermsDpaUpdate.utils'
 import { InlineLink, InlineLinkClassName } from '@/components/ui/InlineLink'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 
@@ -165,25 +169,49 @@ export const BannerTermsDpaUpdate = () => {
 
 export const TermsDpaUpdateBannerRegistration = () => {
   const { addBanner, dismissBanner } = useBannerStack()
-  const [isAcknowledged, , { isSuccess: isDismissalLoaded }] = useLocalStorageQuery(
+  const [isDismissed, , { isSuccess: isDismissalLoaded }] = useLocalStorageQuery(
     LOCAL_STORAGE_KEYS.TERMS_DPA_UPDATE_2026_12,
     false
   )
-  const shouldShow = IS_PLATFORM && isDismissalLoaded && !isAcknowledged
+  const [now, setNow] = useState<number>()
 
   useEffect(() => {
-    if (!shouldShow) {
-      dismissBanner(BANNER_ID.TERMS_DPA_UPDATE_2026_12)
-      return
-    }
+    const syncClock = () => setNow(Date.now())
+    syncClock()
+    const timeout = setTimeout(syncClock, Math.max(0, TERMS_DPA_UPDATE_EXPIRES_AT - Date.now()))
+    window.addEventListener('focus', syncClock)
+    window.addEventListener('pageshow', syncClock)
+    document.addEventListener('visibilitychange', syncClock)
 
-    addBanner({
-      id: BANNER_ID.TERMS_DPA_UPDATE_2026_12,
-      isDismissed: false,
-      priority: 3,
-      content: <BannerTermsDpaUpdate />,
-    })
-  }, [addBanner, dismissBanner, shouldShow])
+    return () => {
+      clearTimeout(timeout)
+      window.removeEventListener('focus', syncClock)
+      window.removeEventListener('pageshow', syncClock)
+      document.removeEventListener('visibilitychange', syncClock)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (now === undefined || !isDismissalLoaded) return
+
+    if (
+      shouldShowTermsDpaUpdateBanner({
+        isPlatform: IS_PLATFORM,
+        isDismissalLoaded,
+        isDismissed,
+        now,
+      })
+    ) {
+      addBanner({
+        id: BANNER_ID.TERMS_DPA_UPDATE_2026_12,
+        isDismissed: false,
+        priority: 3,
+        content: <BannerTermsDpaUpdate />,
+      })
+    } else {
+      dismissBanner(BANNER_ID.TERMS_DPA_UPDATE_2026_12)
+    }
+  }, [addBanner, dismissBanner, isDismissalLoaded, isDismissed, now])
 
   useEffect(() => () => dismissBanner(BANNER_ID.TERMS_DPA_UPDATE_2026_12), [dismissBanner])
 
