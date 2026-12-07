@@ -332,8 +332,8 @@ export const JitDbAccessConfiguration = () => {
                 Token access
               </h3>
               <p id="token-access-description" className="text-sm text-foreground-lighter">
-                Allow members and approved apps to connect using{' '}
-                <InlineLink href={`${DOCS_URL}/guides/platform/token-access`}>
+                Allow members and approved OAuth apps to connect using{' '}
+                <InlineLink href={`${DOCS_URL}/guides/platform/database-token-access`}>
                   access tokens
                 </InlineLink>
                 .
