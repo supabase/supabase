@@ -4,7 +4,6 @@ import type { ConnectionStringPooler } from './Connect.types'
 export const DEFAULT_PORT = '5432'
 export const PASSWORD_PLACEHOLDER = '[YOUR-DATABASE-PASSWORD]'
 export const TOKEN_PASSWORD_PLACEHOLDER = '[YOUR-ACCESS-TOKEN]'
-export const TEMPORARY_ACCESS_POOLER_OPTIONS = 'options=-c%20jit%3dtrue'
 
 /** Appends query params to a connection string, joining with `?` or `&` as needed */
 export const appendConnectionStringParams = (uri: string, params: string) =>
@@ -187,34 +186,42 @@ export const buildConnectionParameters = (params: ConnectionParams, tokenPasswor
     : []),
 ]
 
-/**
- * Replaces the Postgres role in a connection username, keeping any pooler
- * suffix (`postgres.projref` → `{role}.projref`).
- */
-export const replaceConnectionUser = (user: string, role: string): string => {
-  if (!user || !role) return user
-  const suffixIndex = user.indexOf('.')
-  if (suffixIndex === -1) return role
-  return `${role}${user.slice(suffixIndex)}`
-}
+export const buildTokenConnectionString = ({
+  connectionString,
+  role,
+  projectRef,
+  method,
+}: {
+  connectionString: string
+  role: string
+  projectRef?: string
+  method: 'direct' | 'session'
+}): string => {
+  if (!connectionString || !role || (method === 'session' && !projectRef)) return ''
 
-const replaceUserInConnectionString = (uri: string, role: string): string => {
-  const match = uri.match(/^(postgres(?:ql)?:\/\/)([^:/@]+)(:[^@]*)?@/)
-  if (!match) return uri
-
-  const [, protocol, rawUser, passwordPart = ''] = match
-  let user = rawUser
+  let protocol: string
   try {
-    user = decodeURIComponent(rawUser)
+    const source = new URL(connectionString)
+    if (!['postgres:', 'postgresql:'].includes(source.protocol) || !source.hostname) return ''
+    protocol = source.protocol
   } catch {
-    // Keep the raw username when it is not valid percent-encoding.
+    return ''
   }
 
-  return `${protocol}${replaceConnectionUser(user, role)}${passwordPart}@${uri.slice(match[0].length)}`
+  const params = parseConnectionParams(connectionString)
+  const search = new URLSearchParams(withRequiredSslmode(params.search))
+  if (!['require', 'verify-ca', 'verify-full'].includes(search.get('sslmode') ?? '')) {
+    search.set('sslmode', 'require')
+  }
+  if (method === 'session') {
+    const options = search.get('options') ?? ''
+    if (!/(?:^|\s)-c\s+jit=true(?:\s|$)/.test(options)) {
+      search.set('options', `${options} -c jit=true`.trim())
+    }
+  }
+  const user = method === 'session' ? `${role}.${projectRef}` : role
+  return `${protocol}//${encodeURIComponent(user)}:[ACCOUNT_ACCESS_TOKEN]@${params.host}:${params.port}/${params.database}?${search.toString()}`
 }
-
-const hasTemporaryAccessPoolerOption = (uri: string) =>
-  uri.includes('jit%3dtrue') || uri.includes('jit=true')
 
 export const applyTemporaryAccessToConnectionString = (
   uri: string,
@@ -228,17 +235,15 @@ export const applyTemporaryAccessToConnectionString = (
 ): string => {
   if (!uri || !role) return uri
 
-  const withRole = replaceUserInConnectionString(uri, role)
-  const withToken = withRole.replaceAll(
-    /\[YOUR-(?:DATABASE-)?PASSWORD\]/g,
-    TOKEN_PASSWORD_PLACEHOLDER
-  )
-
-  if (!addPoolerJitOption || hasTemporaryAccessPoolerOption(withToken)) {
-    return withToken
-  }
-
-  return appendConnectionStringParams(withToken, TEMPORARY_ACCESS_POOLER_OPTIONS)
+  const projectRef = addPoolerJitOption
+    ? parseConnectionParams(uri).user.split('.').slice(1).join('.')
+    : undefined
+  return buildTokenConnectionString({
+    connectionString: uri,
+    role,
+    projectRef,
+    method: addPoolerJitOption ? 'session' : 'direct',
+  }).replace('[ACCOUNT_ACCESS_TOKEN]', TOKEN_PASSWORD_PLACEHOLDER)
 }
 
 export const applyTemporaryAccessToPooler = (
