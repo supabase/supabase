@@ -4,7 +4,6 @@ import { toast } from 'sonner'
 import {
   Card,
   CardContent,
-  cn,
   Select,
   SelectContent,
   SelectItem,
@@ -103,7 +102,7 @@ export const JitDbAccessInfo = ({ roles }: { roles: JitDbAccessStatusData['user_
                   </SelectContent>
                 </Select>
               </div>
-              <JitDbAccessConnectionString role={connectionRole} variant="read-only" />
+              <JitDbAccessConnectionString role={connectionRole} />
             </>
           )}
         </div>
@@ -112,13 +111,7 @@ export const JitDbAccessInfo = ({ roles }: { roles: JitDbAccessStatusData['user_
   )
 }
 
-export const JitDbAccessConnectionString = ({
-  role,
-  variant = 'editable',
-}: {
-  role: string
-  variant?: 'editable' | 'read-only'
-}) => {
+export const JitDbAccessConnectionString = ({ role }: { role: string }) => {
   const inputId = useId()
   const methodId = useId()
   const [method, setMethod] = useState<'direct' | 'session'>('direct')
@@ -182,19 +175,11 @@ export const JitDbAccessConnectionString = ({
   const hasConnectionString = !!connectionString && !poolerError && !isConnectionPending
 
   return (
-    <div
-      className={cn(
-        'w-full flex flex-col gap-y-2',
-        variant === 'editable' && 'mt-3 border-t border-dashed pt-4'
-      )}
-    >
+    <div className="w-full flex flex-col gap-y-2">
       <div className="flex flex-col gap-y-2 mb-2">
         <label
           htmlFor={methodId}
-          className={cn(
-            'text-sm',
-            variant === 'read-only' ? 'text-foreground-light' : 'text-foreground'
-          )}
+          className="text-sm text-foreground-light"
         >
           Connection method
         </label>
@@ -232,10 +217,7 @@ export const JitDbAccessConnectionString = ({
         <>
           <label
             htmlFor={inputId}
-            className={cn(
-              'text-sm',
-              variant === 'read-only' ? 'text-foreground-light' : 'text-foreground'
-            )}
+            className="text-sm text-foreground-light"
           >
             Connection string
           </label>

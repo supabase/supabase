@@ -5,7 +5,6 @@ import { http, HttpResponse } from 'msw'
 import { expect, test, vi } from 'vitest'
 
 import type { JitUserRule } from './JitDbAccess.types'
-import { mockAccess } from './JitDbAccessConfiguration.test-fixtures'
 import { JitDbAccessConnectionString } from './JitDbAccessInfo'
 import { JitDbAccessRuleSheet } from './JitDbAccessRuleSheet'
 import { JitDbAccessRulesTable } from './JitDbAccessRulesTable'
@@ -159,56 +158,6 @@ test('shows a failed personal status request instead of claiming you have no acc
   expect(await screen.findByText('Failed to retrieve member access status')).toBeInTheDocument()
   expect(screen.queryByText('No access')).not.toBeInTheDocument()
   expect(screen.queryByText('No rules yet')).not.toBeInTheDocument()
-})
-
-test('keeps connection copying in your editable member sheet', async () => {
-  mockAccess()
-  mockProjectGrantContext({ ref: 'default' })
-  mockStatus([{ role: 'supabase_read_only_user' }])
-  addAPIMock({
-    method: 'get',
-    path: '/v1/projects/:ref/database/jit/list',
-    response: () =>
-      HttpResponse.json<components['schemas']['JitListAccessResponse_Output']>({
-        items: [
-          {
-            user_id: currentUserId,
-            primary_email: 'test@example.com',
-            invite_id: null,
-            expires_at: null,
-            user_roles: [{ role: 'supabase_read_only_user' }],
-          },
-        ],
-      }),
-  })
-  addAPIMock({
-    method: 'get',
-    path: '/platform/projects/:ref/members',
-    response: () =>
-      HttpResponse.json<components['schemas']['ProjectMembersResponse_Output']>({
-        members: [
-          { user_id: currentUserId, primary_email: 'test@example.com', username: 'test-user' },
-        ],
-      }),
-  })
-  customRender(
-    <JitDbAccessRuleSheet
-      memberOptions={[{ id: currentUserId, email: 'test@example.com' }]}
-      membersWithRules={new Set([currentUserId])}
-      availableMembersForAddCount={0}
-    />,
-    {
-      nuqs: { searchParams: { jit_edit: currentUserId }, hasMemory: true },
-      profileContext: createMockProfileContext(),
-      authContext: createMockAuthContext(),
-    }
-  )
-  const sheet = await screen.findByRole('dialog')
-  expect(
-    within(sheet).getByRole('heading', { name: 'Edit member access rule' })
-  ).toBeInTheDocument()
-  expect(within(sheet).getByRole('button', { name: 'Save rule' })).toBeInTheDocument()
-  expect(await within(sheet).findByRole('button', { name: 'Copy' })).toBeInTheDocument()
 })
 
 test('shows IP restrictions and selects the active role for a single read-only connection string', async () => {

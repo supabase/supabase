@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useParams } from 'common'
-import dayjs from 'dayjs'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useMemo } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -42,7 +41,7 @@ import {
   mapJitMembersToUserRules,
   serializeDraftRolesForGrantMutation,
 } from './JitDbAccess.utils'
-import { JitDbAccessInfo, JitDbAccessConnectionString } from './JitDbAccessInfo'
+import { JitDbAccessInfo } from './JitDbAccessInfo'
 import { JitDbAccessRoleGrantFields } from './JitDbAccessRoleGrantFields'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { AlertError } from '@/components/ui/AlertError'
@@ -233,14 +232,7 @@ function JitDbAccessRuleFormSheet({
     [jitMembers, projectMembers, roleOptions]
   )
   const user = users.find((x) => x.id === ruleIdToEdit)
-  const { data: ownAccess } = useJitDbAccessStatusQuery(
-    { projectRef },
-    { enabled: !!user && !!profile && user.memberId === profile.gotrue_id }
-  )
-  const activeOwnRoles = (ownAccess?.user_roles ?? []).filter(
-    (role) => role.expires_at === undefined || dayjs.unix(role.expires_at).isAfter(dayjs())
-  )
-  const mode: SheetMode = !!user ? 'edit' : 'add'
+  const mode: SheetMode = user ? 'edit' : 'add'
 
   const isDataReady = isSuccessDatabaseRoles && isSuccessJitMembers && isSuccessProjectMembers
   const open = isNewRule || (!!ruleIdToEdit && !!user)
@@ -418,11 +410,6 @@ function JitDbAccessRuleFormSheet({
                                 grant={grant}
                                 onChange={(next) => updateGrant(grant.roleId, () => next)}
                               />
-                              {activeOwnRoles.some((role) => role.role === grant.roleId) && (
-                                <div className="pl-11 pr-4 pb-4">
-                                  <JitDbAccessConnectionString role={grant.roleId} />
-                                </div>
-                              )}
                             </div>
                           ))}
                         </div>
