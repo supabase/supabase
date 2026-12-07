@@ -189,7 +189,7 @@ The preview branch inherits the migration history of your base project, so it on
 
 Before you push the squashed files, repair the history of every persistent branch and of your base project. A new preview branch inherits the history of your base project, so the base project needs the repair too.
 
-Squash only when every database you repair has already applied every migration that the squash folds in. Repairing changes the migration history, not the schema, so a database that is behind never receives the changes it is missing. If a persistent branch is behind, apply its pending migrations first, for example with `supabase db push --remote="YOUR_BRANCH_NAME"`, and squash after that. Replace `YOUR_BRANCH_NAME` with the name of the branch, or with the project reference for your base project. The same replacement applies to every command in the steps below.
+Squash only when every database you repair has already applied every migration that the squash folds in. Repairing changes the migration history, not the schema, so a database that is behind never receives the changes it is missing. Bring a database that is behind up to date before you squash. Run `supabase migration list --remote="YOUR_BRANCH_NAME"`, and if a migration you are about to fold shows only in the **LOCAL** column, apply it with `supabase db push --remote="YOUR_BRANCH_NAME"` first. Replace `YOUR_BRANCH_NAME` with the name of the branch, or with the project reference for your base project. The same replacement applies to every command below.
 
 <StepHikeCompact>
   <StepHikeCompact.Step step={1}>
@@ -208,7 +208,7 @@ Squash only when every database you repair has already applied every migration t
   <StepHikeCompact.Step step={2}>
     <StepHikeCompact.Details title="Check the history of each database" fullWidth>
 
-      Run the command for each persistent branch and for your base project. Versions that show only in the **REMOTE** column no longer have a file. The squashed version can show only in the **LOCAL** column, for example when you passed `--version`. Its changes are already in the database, so you mark it as applied in the next step instead of running it. Any other version that shows only in the **LOCAL** column is a pending migration, so apply it before you continue.
+      Run the command for each persistent branch and for your base project. Versions that show only in the **REMOTE** column no longer have a file. The squashed version can show only in the **LOCAL** column, for example when you passed `--version`. Its changes are already in the database, so you mark it as applied in the next step instead of running it. A migration that is newer than the squash and that you didn't fold also shows only in the **LOCAL** column. It is pending, and you apply it in step 4.
 
       ```bash
       supabase migration list --remote="YOUR_BRANCH_NAME"
@@ -219,7 +219,7 @@ Squash only when every database you repair has already applied every migration t
   </StepHikeCompact.Step>
 
   <StepHikeCompact.Step step={3}>
-    <StepHikeCompact.Details title="Mark the removed versions as reverted" fullWidth>
+    <StepHikeCompact.Details title="Repair the history" fullWidth>
 
       Pass every version that shows only in the **REMOTE** column. Replace `YOUR_VERSION_1` and `YOUR_VERSION_2` with those versions, and add one argument for each additional version. This changes the migration history table only. It doesn't change your schema or data.
 
@@ -234,6 +234,19 @@ Squash only when every database you repair has already applied every migration t
   </StepHikeCompact.Step>
 
   <StepHikeCompact.Step step={4}>
+    <StepHikeCompact.Details title="Apply migrations that are not part of the squash" fullWidth>
+
+      Do this only after the repair. `supabase db push` refuses to run while the history lists a version that has no local file, and it fails with "Remote migration versions not found in local migrations directory". `--include-all` doesn't change that. Skip this step if no migration is pending.
+
+      ```bash
+      supabase db push --remote="YOUR_BRANCH_NAME"
+      ```
+
+    </StepHikeCompact.Details>
+
+  </StepHikeCompact.Step>
+
+  <StepHikeCompact.Step step={5}>
     <StepHikeCompact.Details title="Commit and push" fullWidth>
 
       Commit the squashed migration file and push it. The `migrate` step now finds a file for every version in the history.
