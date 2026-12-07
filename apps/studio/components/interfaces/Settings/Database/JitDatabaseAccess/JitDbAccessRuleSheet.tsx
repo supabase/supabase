@@ -5,6 +5,7 @@ import { useEffect, useMemo } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
+  Badge,
   Button,
   Form,
   FormControl,
@@ -40,17 +41,21 @@ import {
   mapJitMembersToUserRules,
   serializeDraftRolesForGrantMutation,
 } from './JitDbAccess.utils'
+import { JitDbAccessInfo } from './JitDbAccessInfo'
 import { JitDbAccessRoleGrantFields } from './JitDbAccessRoleGrantFields'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
+import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useDatabaseRolesQuery } from '@/data/database-roles/database-roles-query'
 import { useJitDbAccessGrantMutation } from '@/data/jit-db-access/jit-db-access-grant-mutation'
 import { useJitDbAccessMembersQuery } from '@/data/jit-db-access/jit-db-access-members-query'
+import { useJitDbAccessStatusQuery } from '@/data/jit-db-access/jit-db-access-status-query'
 import { useProjectMembersQuery } from '@/data/projects/project-members-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { DOCS_URL } from '@/lib/constants'
+import { useProfile } from '@/lib/profile'
 
 const grantSchema = z.object({
   roleId: z.string(),
@@ -65,7 +70,7 @@ const grantSchema = z.object({
 function createJitRuleSchema(mode: SheetMode, membersWithRules: Set<string>) {
   return z
     .object({
-      memberId: z.string().min(1, 'Select a member for this temporary access rule.'),
+      memberId: z.string().min(1, 'Select a member.'),
       grants: z.array(grantSchema),
     })
     .superRefine((data, ctx) => {
@@ -74,7 +79,7 @@ function createJitRuleSchema(mode: SheetMode, membersWithRules: Set<string>) {
           code: z.ZodIssueCode.custom,
           path: ['memberId'],
           message:
-            'This member already has a temporary access rule. Edit their existing rule from the list.',
+            'This member already has an access rule. Edit their existing rule from the list.',
         })
       }
 
@@ -119,12 +124,84 @@ interface JitDbAccessRuleSheetProps {
  * the available database roles - should decouple
  */
 
-export function JitDbAccessRuleSheet({
+export function JitDbAccessRuleSheet(props: JitDbAccessRuleSheetProps) {
+  const [isViewingOwnAccess, setIsViewingOwnAccess] = useQueryState(
+    'jit_view',
+    parseAsBoolean.withDefault(false)
+  )
+  const { can: canManage } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.DATABASE_JIT_WRITE)
+
+  if (isViewingOwnAccess) {
+    return <JitDbAccessReadOnlySheet onClose={() => setIsViewingOwnAccess(false)} />
+  }
+  if (!canManage) return null
+  return <JitDbAccessRuleFormSheet {...props} />
+}
+
+function JitDbAccessReadOnlySheet({ onClose }: { onClose: () => void }) {
+  const { ref: projectRef } = useParams()
+  const { profile } = useProfile()
+  const { data, error, isPending } = useJitDbAccessStatusQuery({ projectRef })
+
+  return (
+    <Sheet
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+    >
+      <SheetContent
+        showClose={false}
+        size="default"
+        className="flex h-full w-full max-w-full flex-col gap-0 sm:w-[560px]! sm:max-w-[560px]"
+      >
+        <SheetHeader>
+          <SheetTitle>Member access rule</SheetTitle>
+          <SheetDescription>Your database roles and access expiry</SheetDescription>
+        </SheetHeader>
+        <ScrollArea className="flex-1">
+          <div className="flex flex-col gap-y-8 px-5 py-6 sm:px-6">
+            <div>
+              <p className="mb-2 text-sm text-foreground-light">Member</p>
+              <p className="text-sm">{profile?.primary_email}</p>
+            </div>
+            {isPending && <p className="text-sm text-foreground-lighter">Loading access rule...</p>}
+            {error && (
+              <AlertError
+                projectRef={projectRef}
+                subject="Failed to retrieve member access status"
+                error={error}
+              />
+            )}
+            {data && !error && (
+              <>
+                {data.user_roles.length > 0 ? (
+                  <JitDbAccessInfo roles={data.user_roles} />
+                ) : (
+                  <p className="text-sm text-foreground-lighter">
+                    You don’t have database token access. Contact your project’s owner or
+                    administrator to request access.
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+        </ScrollArea>
+        <SheetFooter className="mt-auto w-full border-t py-4">
+          <Button onClick={onClose}>Close</Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+function JitDbAccessRuleFormSheet({
   memberOptions,
   membersWithRules,
   availableMembersForAddCount,
 }: JitDbAccessRuleSheetProps) {
   const { ref: projectRef } = useParams()
+  const { profile } = useProfile()
   const { data: project } = useSelectedProjectQuery()
 
   const [isNewRule, setIsNewRule] = useQueryState('jit_new', parseAsBoolean.withDefault(false))
@@ -155,7 +232,7 @@ export function JitDbAccessRuleSheet({
     [jitMembers, projectMembers, roleOptions]
   )
   const user = users.find((x) => x.id === ruleIdToEdit)
-  const mode: SheetMode = !!user ? 'edit' : 'add'
+  const mode: SheetMode = user ? 'edit' : 'add'
 
   const isDataReady = isSuccessDatabaseRoles && isSuccessJitMembers && isSuccessProjectMembers
   const open = isNewRule || (!!ruleIdToEdit && !!user)
@@ -187,13 +264,13 @@ export function JitDbAccessRuleSheet({
 
   const { mutate: grantUserAccess, isPending: isSubmitting } = useJitDbAccessGrantMutation({
     onSuccess: () => {
-      toast.success(
-        mode === 'edit' ? 'Successfully updated user access' : 'Successfully granted user access'
-      )
+      toast.success(mode === 'edit' ? 'Member access rule updated' : 'Member access rule created')
       onCloseSheet()
     },
     onError: (error) => {
-      toast.error(`Failed to ${mode === 'edit' ? 'update' : 'grant'} user access: ${error.message}`)
+      toast.error(
+        `Failed to ${mode === 'edit' ? 'update' : 'create'} member access rule: ${error.message}`
+      )
     },
   })
 
@@ -216,7 +293,7 @@ export function JitDbAccessRuleSheet({
 
   useEffect(() => {
     if (!!ruleIdToEdit && isDataReady && !user) {
-      toast('Access rule cannot be found')
+      toast('Member access rule could not be found')
       setRuleIdToEdit(null)
     }
   }, [isDataReady, ruleIdToEdit, setRuleIdToEdit, user])
@@ -236,10 +313,10 @@ export function JitDbAccessRuleSheet({
         >
           <SheetHeader>
             <SheetTitle>
-              {mode === 'edit' ? 'Edit temporary access rule' : 'New temporary access rule'}
+              {mode === 'edit' ? 'Edit member access rule' : 'New member access rule'}
             </SheetTitle>
             <SheetDescription className="sr-only">
-              Configure which database roles a user can request with temporary access.
+              Choose which database roles this member can use and when their access expires.
             </SheetDescription>
           </SheetHeader>
 
@@ -265,16 +342,21 @@ export function JitDbAccessRuleSheet({
                           <SelectContent>
                             {memberOptions.map((member) => (
                               <SelectItem key={member.id} value={member.id}>
-                                {member.name ? (
-                                  <>
-                                    {member.name}{' '}
-                                    <span className="text-foreground-lighter">
-                                      ({member.email})
-                                    </span>
-                                  </>
-                                ) : (
-                                  member.email
-                                )}
+                                <span className="inline-flex items-center gap-x-2">
+                                  <span>
+                                    {member.name ? (
+                                      <>
+                                        {member.name}{' '}
+                                        <span className="text-foreground-lighter">
+                                          ({member.email})
+                                        </span>
+                                      </>
+                                    ) : (
+                                      member.email
+                                    )}
+                                  </span>
+                                  {member.id === profile?.gotrue_id && <Badge>You</Badge>}
+                                </span>
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -283,8 +365,8 @@ export function JitDbAccessRuleSheet({
 
                       {mode === 'add' && availableMembersForAddCount === 0 && (
                         <p className="mt-2 text-foreground-lighter">
-                          All project members already have temporary access rules. Edit an existing
-                          rule from the table above.
+                          All project members already have access rules. Edit an existing rule from
+                          the table above.
                         </p>
                       )}
                     </FormItemLayout>
@@ -307,7 +389,7 @@ export function JitDbAccessRuleSheet({
                           >
                             custom Postgres roles
                           </InlineLink>{' '}
-                          with narrow permissions to reduce the impact of direct database access.
+                          with narrow permissions to limit what each member can do in the database.
                         </>
                       }
                     >
