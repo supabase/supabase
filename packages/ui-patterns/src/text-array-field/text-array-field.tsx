@@ -206,6 +206,8 @@ export const TextArrayFieldInput = ({
   const cancelNextDelete = React.useRef(false)
 
   const handleAddValue = (value: string) => {
+    if (value == null || value.length === 0) return
+    if (DefaultValueSeparators.includes(value)) return
     addValue(value)
     if (inputRef.current != null) {
       inputRef.current.value = ''

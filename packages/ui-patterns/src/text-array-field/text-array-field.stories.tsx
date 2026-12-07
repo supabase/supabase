@@ -53,6 +53,19 @@ Basic.test(
 )
 
 Basic.test(
+  'does not allow empty values nor separator only value',
+  async ({ canvas, userEvent }) => {
+    await userEvent.type(
+      await canvas.findByRole('textbox'),
+      'Apple{Enter}Banana{Enter}{Enter},{Enter}'
+    )
+    await canvas.findByText('Apple')
+    await canvas.findByText('Banana')
+    await expect(canvas.queryAllByRole('button').length).toEqual(2)
+  }
+)
+
+Basic.test(
   'allow users to enter multiple values by pressing the separator key',
   async ({ canvas, userEvent }) => {
     await userEvent.type(await canvas.findByRole('textbox'), 'Apple,Banana,')
