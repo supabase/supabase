@@ -119,15 +119,13 @@ jobs:
         # the API URL, fixed by e2e/studio/supabase/config.toml. So build
         # against that URL and check it against the real value once supabase is up.
         #
-        # `MODE=test` so the Vite build loads `.env.test` for env resolution.
-        # `vite.config.ts` overrides the bundle NODE_ENV to 'production'
-        # regardless of input, so vitest-only constants (e.g. `API_URL`)
-        # don't bleed in here.
+        # `MODE=test` so the Vite build loads `.env.test` for env resolution
+        # while Vite keeps `NODE_ENV=production` for the bundle.
         run: |
           echo '{"API_URL":"http://127.0.0.1:54321"}' > keys.json
           node scripts/generateLocalEnv.js
           grep '^NEXT_PUBLIC_' apps/studio/.env.test | sort > "$RUNNER_TEMP/build-public-env"
-          SKIP_ASSET_UPLOAD=1 NODE_ENV=test MODE=test NODE_OPTIONS="--max-old-space-size=4096" pnpm run build:studio
+          SKIP_ASSET_UPLOAD=1 MODE=test NODE_OPTIONS="--max-old-space-size=4096" pnpm run build:studio
 
       - name: Wait for supabase and Playwright browsers
         wait: [supabase, playwright-install]

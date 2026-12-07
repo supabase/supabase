@@ -35,6 +35,7 @@ export const LOCAL_STORAGE_KEYS = {
   UI_PREVIEW_EXPLORER: 'preview-explorer',
   UI_PREVIEW_PIPELINE_CREATION: 'supabase-ui-pipeline-creation',
   UI_PREVIEW_STORAGE_VERSIONING: 'supabase-ui-storage-versioning',
+  UI_PREVIEW_TRACES: 'supabase-ui-traces',
 
   AI_ASSISTANT_MCP_OPT_IN: 'ai-assistant-mcp-opt-in',
 
@@ -118,6 +119,9 @@ export const LOCAL_STORAGE_KEYS = {
   PROJECT_INTEGRATION_BANNER_DISMISSED: (ref: string, integrationSource: string) =>
     `project-integration-banner-dismissed-${ref}-${integrationSource}`,
   EXPLORER_BANNER_DISMISSED: `explorer-banner-dismissed`,
+  EXPLORER_BANNER_EXPOSED_AT: `explorer-banner-exposed-at`,
+  STORAGE_VERSIONING_PREVIEW_BANNER_DISMISSED: (ref: string) =>
+    `storage-versioning-preview-banner-dismissed-${ref}`,
 
   TABLE_EDITOR_QUEUE_OPERATIONS_BANNER_DISMISSED: (ref: string) =>
     `table-editor-queue-operations-banner-dismissed-${ref}`,
@@ -146,6 +150,7 @@ export const LOCAL_STORAGE_KEYS = {
   SAVED_BRANCH: 'docs.ui.user.selected.branch',
   IA_NAV_FLAG: 'docs-ia-mvp-v1',
   DOCS_PAGE_ACTION: 'docs.ui.page-action',
+  DOCS_LAYOUT_CHOICE: 'docs.ui.layout-choice',
 
   /**
    * WWW
@@ -172,9 +177,11 @@ const LOCAL_STORAGE_KEYS_ALLOWLIST = [
   LOCAL_STORAGE_KEYS.SQL_EDITOR_MANUAL_SAVE_NOTICE_DISMISSED,
   LOCAL_STORAGE_KEYS.UI_PREVIEW_PIPELINE_CREATION,
   LOCAL_STORAGE_KEYS.UI_PREVIEW_STORAGE_VERSIONING,
+  LOCAL_STORAGE_KEYS.UI_PREVIEW_TRACES,
   LOCAL_STORAGE_KEYS.LAST_SIGN_IN_METHOD,
   LOCAL_STORAGE_KEYS.BLOG_VIEW,
   LOCAL_STORAGE_KEYS.DOCS_PAGE_ACTION,
+  LOCAL_STORAGE_KEYS.DOCS_LAYOUT_CHOICE,
   LOCAL_STORAGE_KEYS.AI_ASSISTANT_MCP_OPT_IN,
   LOCAL_STORAGE_KEYS.LINTER_SHOW_FOOTER,
   LOCAL_STORAGE_KEYS.SIDEBAR_BEHAVIOR,

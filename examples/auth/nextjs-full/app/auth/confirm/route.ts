@@ -4,10 +4,18 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 
 export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url)
+  const { searchParams, origin, host } = new URL(request.url)
   const token_hash = searchParams.get('token_hash')
   const type = searchParams.get('type') as EmailOtpType | null
-  const next = searchParams.get('next') ?? '/'
+  // Keep "next" only when it points to this site
+  const target = URL.parse(searchParams.get('next') ?? '/', origin)
+  const next =
+    target &&
+    ['http:', 'https:'].includes(target.protocol) &&
+    target.host === host &&
+    !target.pathname.startsWith('//')
+      ? `${target.pathname}${target.search}${target.hash}`
+      : '/'
 
   if (token_hash && type) {
     const supabase = await createClient()
