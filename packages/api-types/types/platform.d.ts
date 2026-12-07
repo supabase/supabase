@@ -2108,6 +2108,28 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/platform/organizations/{slug}/oauth/authorizations/{id}/projects/{ref}/database-access': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Check database access to a project before approving an oauth app authorization
+     * @description Returns every reason the project blocks the Trusted Partner app's database access, and whether setup will turn on SSL enforcement.
+     *
+     *     This endpoint is currently in its **Beta** stage.
+     */
+    get: operations['OrganizationOAuthAuthorizationsController_getAuthorizationDatabaseAccess']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/platform/organizations/{slug}/payments': {
     parameters: {
       query?: never
@@ -5924,6 +5946,12 @@ export interface components {
         timestamp: number
       }[]
       retention_period: number
+    }
+    AuthorizationDatabaseAccessResponse_Output: {
+      /** @description Whether setup will turn on SSL enforcement, after which clients connecting without SSL are refused */
+      enables_ssl: boolean
+      /** @description Reasons the project blocks database access; empty when the authorization can be approved for this project */
+      issues: ('project_unavailable' | 'platform_unsupported' | 'postgres_upgrade_required')[]
     }
     AuthorizationPreflightResponse_Output: {
       /** @description The grant that approving this authorization would replace, if any */
@@ -11301,6 +11329,7 @@ export interface components {
       has_oriole_project: boolean
       id: number
       integration_source: string | null
+      is_trusted_partner: boolean
       name: string
       opt_in_tags: string[]
       plan: {
@@ -25288,6 +25317,62 @@ export interface operations {
         content: {
           'application/json': components['schemas']['OAuthRoleValidationFailureResponse']
         }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  OrganizationOAuthAuthorizationsController_getAuthorizationDatabaseAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Oauth authorization id */
+        id: string
+        /** @description Project ref */
+        ref: string
+        /** @description Organization slug */
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AuthorizationDatabaseAccessResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden action, or the app is not a Trusted Partner app requesting database access. When the failure is an insufficient organization role, the body is `role_validation_failed` with the missing role details. */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['OAuthRoleValidationFailureResponse']
+        }
+      }
+      /** @description Authorization or project not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Rate limit exceeded */
       429: {
