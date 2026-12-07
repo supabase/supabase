@@ -24,9 +24,13 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 const ACCESS_TITLE = 'You can connect to this database using access tokens'
 
 const onCopyURI = ({ role, host }: { role: string; host: string }) => {
-  copyToClipboard(`postgres://${role}:[ACCOUNT_ACCESS_TOKEN]@${host}:5432/postgres`, () => {
-    toast.success('Copied Postgres URI!')
-  })
+  if (!host) return
+  copyToClipboard(
+    `postgres://${encodeURIComponent(role)}:[ACCOUNT_ACCESS_TOKEN]@${host}:5432/postgres?sslmode=require`,
+    () => {
+      toast.success('Copied Postgres URI!')
+    }
+  )
 }
 
 export const JitDbAccessInfo = () => {
@@ -37,8 +41,6 @@ export const JitDbAccessInfo = () => {
     FGA_PERMISSIONS.PROJECT.DATABASE_JIT_WRITE
   )
 
-  if (!jitDbAccess) return null
-
   if (isError) {
     return (
       <AlertError
@@ -47,7 +49,11 @@ export const JitDbAccessInfo = () => {
         error={error}
       />
     )
-  } else if (jitDbAccess.user_id === undefined) {
+  }
+
+  if (!jitDbAccess) return null
+
+  if (jitDbAccess.user_id === undefined) {
     if (!canManageJitDbAccess) return <NoAccess />
     else return null
   } else if (jitDbAccess.user_roles.length === 1) {
@@ -99,6 +105,7 @@ const SingleRoleAccess = ({ role }: { role: JitRole }) => {
       actions={
         <Button
           variant="default"
+          disabled={!project?.db_host}
           onClick={() => onCopyURI({ role: role.role, host: project?.db_host ?? '' })}
         >
           Copy URI
@@ -167,6 +174,7 @@ const MultiRoleAccess = ({ roles }: { roles: JitDbAccessStatusData['user_roles']
               </p>
               <Button
                 variant="default"
+                disabled={!project?.db_host}
                 onClick={() => onCopyURI({ role: role.role, host: project?.db_host ?? '' })}
               >
                 Copy URI
