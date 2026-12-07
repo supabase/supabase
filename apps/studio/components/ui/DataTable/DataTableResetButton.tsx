@@ -1,10 +1,10 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { RotateCwIcon } from 'lucide-react'
 import { Button } from 'ui'
 
 import { useDataTable } from './providers/DataTableProvider'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export interface DataTableResetButtonProps {
   /** Called alongside `table.resetColumnFilters()` — for filters that live outside TanStack Table's columnFilters state (e.g. a cross-cutting URL param). */
@@ -18,13 +18,11 @@ export function DataTableResetButton({ onReset }: DataTableResetButtonProps) {
     onReset?.()
   }
 
-  useShortcut(SHORTCUT_IDS.DATA_TABLE_RESET_FILTERS, reset, {
-    registerInCommandMenu: true,
-  })
+  useHotkey(appHotkeys['data-table.reset-filters'], reset)
 
   return (
     <ShortcutTooltip
-      shortcutId={SHORTCUT_IDS.DATA_TABLE_RESET_FILTERS}
+      shortcutId={'data-table.reset-filters'}
       label="Reset filters and views"
       side="bottom"
     >

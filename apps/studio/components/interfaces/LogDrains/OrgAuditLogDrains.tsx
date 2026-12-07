@@ -32,7 +32,6 @@ import { useUpdateAuditLogDrainMutation } from '@/data/log-drains/update-audit-l
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export function OrgAuditLogDrains() {
   const { slug } = useParams() as { slug: string }
@@ -145,7 +144,7 @@ export function OrgAuditLogDrains() {
         <div className="flex items-center justify-end">
           <div className="flex items-center">
             <Shortcut
-              id={SHORTCUT_IDS.LOG_DRAINS_ADD_DESTINATION}
+              id={'log-drains.add-destination'}
               onTrigger={handleAddDestinationClick}
               options={{ enabled: canManageLogDrains }}
               side="bottom"

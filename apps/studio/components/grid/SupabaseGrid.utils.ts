@@ -22,7 +22,7 @@ import type { Filter, SavedState } from '@/components/grid/types'
 import { Entity, isTableLike } from '@/data/table-editor/table-editor-types'
 import { BASE_PATH } from '@/lib/constants'
 import { eventMatchesAnyShortcut } from '@/state/shortcuts/matchEvent'
-import { tableEditorRegistry } from '@/state/shortcuts/registry/table-editor'
+import { tableEditorHotkeys } from '@/state/shortcuts/registry/table-editor'
 
 export function formatSortURLParams(
   // Should match the Entity type.
@@ -319,7 +319,7 @@ export const handleCellKeyDown = <TRow extends Record<string, unknown> = SupaRow
 
   // Let registered shortcuts win over rdg's "type a key to enter edit mode" default,
   // unless a printable key enters edit mode.
-  if (eventMatchesAnyShortcut(event.nativeEvent, tableEditorRegistry)) {
+  if (eventMatchesAnyShortcut(event.nativeEvent, tableEditorHotkeys)) {
     if (
       event.key.length === 1 &&
       event.key !== ' ' &&

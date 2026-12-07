@@ -101,6 +101,9 @@ minimumReleaseAgeExclude:
   - '@typescript/*'
   # First-party, published from supabase-community/mdast-jsx.
   - mdast-jsx
+  # LOCAL ONLY: remove before a PR, once the release ages past 72h.
+  - '@tanstack/hotkeys'
+  - '@tanstack/react-hotkeys'
   # The following are excluded to fix vulnerablities.
   - react-use
   - '@astrojs/markdown-satteri@0.3.8'

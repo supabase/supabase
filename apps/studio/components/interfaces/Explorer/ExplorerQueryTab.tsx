@@ -1,4 +1,3 @@
-import { type Hotkey } from '@tanstack/react-hotkeys'
 import { useNavigate } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import {
@@ -17,19 +16,17 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  KeyboardShortcut,
 } from 'ui'
 
 import { ExplorerToolbarAction } from './ExplorerToolbar'
 import { QueryEditor, type ExplorerQueryModel, type QueryEditorHandle } from './QueryEditor'
 import { SaveQueryDropdown } from './SaveQueryDropdown'
 import { type QueryDisplay, type QueryResult } from './types'
+import { ShortcutBadge } from '@/components/ui/ShortcutBadge'
 import { toQuerySourceBinding } from '@/data/query-sources/query-source-registry'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { explorerQueryState, useExplorerQueryStateSnapshot } from '@/state/explorer-query'
 import { useControlledRoleImpersonationState } from '@/state/role-impersonation-state'
-import { hotkeyToKeys } from '@/state/shortcuts/formatShortcut'
-import { SHORTCUT_DEFINITIONS, SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { createTabId, TabsStateContext } from '@/state/tabs'
 
 /** Query-tab lifecycle adapter around the shared QueryEditor. */
@@ -45,10 +42,6 @@ export const ExplorerQueryTab = () => {
   )
 
   const queryEditorRef = useRef<QueryEditorHandle>(null)
-
-  const hotkeySequnece: Hotkey | undefined =
-    SHORTCUT_DEFINITIONS[SHORTCUT_IDS.SQL_EDITOR_FORMAT].sequence[0]
-  const formatKeys = hotkeySequnece ? hotkeyToKeys(hotkeySequnece) : undefined
 
   const [restoredQueryKey, setRestoredQueryKey] = useState<string>()
   const [showQuery, setShowQuery] = useState(true)
@@ -207,7 +200,7 @@ export const ExplorerQueryTab = () => {
                   <AlignLeftIcon size={14} />
                   Prettify SQL
                 </span>
-                {formatKeys && <KeyboardShortcut keys={formatKeys} />}
+                <ShortcutBadge shortcutId="sql-editor.format" variant="pill" />
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

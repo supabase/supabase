@@ -1,7 +1,8 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
+
 import { useStorageExplorerNavigation } from './StorageExplorerNavigation'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
 interface UseStorageExplorerShortcutsParams {
@@ -32,12 +33,12 @@ export function useStorageExplorerShortcuts({ onClearSearch }: UseStorageExplore
 
   const { can: canUpdateFiles } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.STORAGE_WRITE)
 
-  useShortcut(SHORTCUT_IDS.STORAGE_EXPLORER_REFRESH, () => {
+  useHotkey(appHotkeys['storage-explorer.refresh'], () => {
     refreshAll()
   })
 
-  useShortcut(
-    SHORTCUT_IDS.STORAGE_EXPLORER_DOWNLOAD_SELECTED,
+  useHotkey(
+    appHotkeys['storage-explorer.download-selected'],
     () => {
       if (selectedItems.length === 1) {
         downloadFile(selectedItems[0])
@@ -48,27 +49,27 @@ export function useStorageExplorerShortcuts({ onClearSearch }: UseStorageExplore
     { enabled: selectedItems.length > 0 }
   )
 
-  useShortcut(
-    SHORTCUT_IDS.STORAGE_EXPLORER_MOVE_SELECTED,
+  useHotkey(
+    appHotkeys['storage-explorer.move-selected'],
     () => setSelectedItemsToMove(selectedItems),
     { enabled: selectedItems.length > 0 && canUpdateFiles }
   )
 
-  useShortcut(
-    SHORTCUT_IDS.STORAGE_EXPLORER_DELETE_SELECTED,
+  useHotkey(
+    appHotkeys['storage-explorer.delete-selected'],
     () => setSelectedItemsToDelete(selectedItems),
     { enabled: selectedItems.length > 0 && canUpdateFiles }
   )
 
-  useShortcut(SHORTCUT_IDS.STORAGE_EXPLORER_EXIT_SELECTION, () => clearSelectedItems(), {
+  useHotkey(appHotkeys['storage-explorer.exit-selection'], () => clearSelectedItems(), {
     enabled: selectedItems.length > 0,
   })
 
-  useShortcut(SHORTCUT_IDS.STORAGE_EXPLORER_CLOSE_PREVIEW, clearPreviewedFile, {
+  useHotkey(appHotkeys['storage-explorer.close-preview'], clearPreviewedFile, {
     enabled: selectedItems.length === 0 && !!selectedFilePreview,
   })
 
-  useShortcut(SHORTCUT_IDS.STORAGE_EXPLORER_CLOSE_SEARCH, onClearSearch, {
+  useHotkey(appHotkeys['storage-explorer.close-search'], onClearSearch, {
     enabled: selectedItems.length === 0 && !selectedFilePreview && isSearching,
   })
 }

@@ -1,29 +1,27 @@
 import { describe, expect, it } from 'vitest'
 
+import { appHotkeys } from '../appHotkeys'
 import { SHORTCUT_REFERENCE_GROUP_ORDER, SHORTCUT_REFERENCE_GROUPS } from '../referenceGroups'
-import { SHORTCUT_DEFINITIONS, SHORTCUT_IDS } from '../registry'
 
 describe('Org settings nav shortcuts', () => {
   const navIds = [
-    SHORTCUT_IDS.NAV_ORG_SETTINGS_GENERAL,
-    SHORTCUT_IDS.NAV_ORG_SETTINGS_SECURITY,
-    SHORTCUT_IDS.NAV_ORG_SETTINGS_SSO,
-    SHORTCUT_IDS.NAV_ORG_SETTINGS_APPS,
-    SHORTCUT_IDS.NAV_ORG_SETTINGS_PRIVATE_APPS,
-    SHORTCUT_IDS.NAV_ORG_SETTINGS_WEBHOOKS,
-    SHORTCUT_IDS.NAV_ORG_SETTINGS_AUDIT,
-    SHORTCUT_IDS.NAV_ORG_SETTINGS_AUDIT_LOG_DRAINS,
-    SHORTCUT_IDS.NAV_ORG_SETTINGS_DOCUMENTS,
-  ]
+    'nav.org-settings-general',
+    'nav.org-settings-security',
+    'nav.org-settings-sso',
+    'nav.org-settings-apps',
+    'nav.org-settings-private-apps',
+    'nav.org-settings-webhooks',
+    'nav.org-settings-audit',
+    'nav.org-settings-audit-log-drains',
+    'nav.org-settings-documents',
+  ] as const
 
   it.each(navIds)('%s is registered with NAVIGATION_ORG_SETTINGS group', (id) => {
-    expect(SHORTCUT_DEFINITIONS[id].referenceGroup).toBe(
-      SHORTCUT_REFERENCE_GROUPS.NAVIGATION_ORG_SETTINGS
-    )
+    expect(appHotkeys[id].meta?.group).toBe(SHORTCUT_REFERENCE_GROUPS.NAVIGATION_ORG_SETTINGS)
   })
 
   it.each(navIds)('%s sequence starts with S', (id) => {
-    const sequence = SHORTCUT_DEFINITIONS[id].sequence
+    const sequence = appHotkeys[id].defaultHotkey
     expect(Array.isArray(sequence) ? sequence[0] : sequence).toBe('S')
   })
 })

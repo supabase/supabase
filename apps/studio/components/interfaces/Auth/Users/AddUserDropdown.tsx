@@ -8,7 +8,6 @@ import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip
 import { ShortcutBadge } from '@/components/ui/ShortcutBadge'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export const AddUserDropdown = () => {
   const showSendInvitation = useIsFeatureEnabled('authentication:show_send_invitation')
@@ -53,10 +52,7 @@ export const AddUserDropdown = () => {
               <MailIcon size={14} className="shrink-0" />
               <p className="flex-1 min-w-0">Send invitation</p>
               {canInviteUsers && (
-                <ShortcutBadge
-                  shortcutId={SHORTCUT_IDS.AUTH_USERS_INVITE_USER}
-                  className="shrink-0"
-                />
+                <ShortcutBadge shortcutId={'auth-users.invite-user'} className="shrink-0" />
               )}
             </DropdownMenuItemTooltip>
           )}
@@ -74,10 +70,7 @@ export const AddUserDropdown = () => {
             <UserPlusIcon size={14} className="shrink-0" />
             <p className="flex-1 min-w-0">Create new user</p>
             {canCreateUsers && (
-              <ShortcutBadge
-                shortcutId={SHORTCUT_IDS.AUTH_USERS_CREATE_USER}
-                className="shrink-0"
-              />
+              <ShortcutBadge shortcutId={'auth-users.create-user'} className="shrink-0" />
             )}
           </DropdownMenuItemTooltip>
         </DropdownMenuContent>

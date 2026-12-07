@@ -67,6 +67,7 @@ import { RouteValidationWrapper } from '@/components/interfaces/App/RouteValidat
 import { ServerErrorPage } from '@/components/interfaces/App/ServerErrorPage'
 import { ShellFallback } from '@/components/interfaces/App/ShellFallback'
 import { StudioFrameworkProvider } from '@/components/interfaces/App/StudioFrameworkProvider'
+import { StudioHotkeysProvider } from '@/components/interfaces/App/StudioHotkeysProvider'
 import { MainScrollContainerProvider } from '@/components/layouts/MainScrollContainerContext'
 import { BannerStackProvider } from '@/components/ui/BannerStack/BannerStackProvider'
 import {
@@ -76,6 +77,7 @@ import {
 import { GlobalErrorBoundaryState } from '@/components/ui/ErrorBoundary/GlobalErrorBoundaryState'
 import { useChunkLoadReload } from '@/components/ui/ErrorBoundary/useChunkLoadReload'
 import { GlobalShortcuts } from '@/components/ui/GlobalShortcuts/GlobalShortcuts'
+import { ShortcutCommands } from '@/components/ui/GlobalShortcuts/ShortcutCommands'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { usePageviewMetric } from '@/hooks/misc/usePageviewMetric'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -363,26 +365,29 @@ function RootComponent() {
                         <ThemeProvider>
                           <DevToolbarProvider apiUrl={API_URL}>
                             <AiAssistantStateContextProvider>
-                              <CommandProvider>
-                                <BannerStackProvider>
-                                  <FeaturePreviewContextProvider>
-                                    <MainScrollContainerProvider>
-                                      <HashScrollController />
-                                      <RecoveryReminderController href={location.href}>
-                                        {canRenderPage ? <Outlet /> : <ShellFallback />}
-                                      </RecoveryReminderController>
-                                    </MainScrollContainerProvider>
-                                    <GlobalShortcuts />
-                                    <StudioCommandMenu />
-                                    <FeaturePreviewModal />
-                                    <IndirectTaxDeclarationModal />
-                                  </FeaturePreviewContextProvider>
-                                </BannerStackProvider>
-                                <Toaster />
-                                <ToastErrorTracker />
-                                <MonacoThemeProvider />
-                                <AppearanceSettingsProvider />
-                              </CommandProvider>
+                              <StudioHotkeysProvider>
+                                <CommandProvider>
+                                  <BannerStackProvider>
+                                    <FeaturePreviewContextProvider>
+                                      <MainScrollContainerProvider>
+                                        <HashScrollController />
+                                        <RecoveryReminderController href={location.href}>
+                                          {canRenderPage ? <Outlet /> : <ShellFallback />}
+                                        </RecoveryReminderController>
+                                      </MainScrollContainerProvider>
+                                      <GlobalShortcuts />
+                                      <ShortcutCommands />
+                                      <StudioCommandMenu />
+                                      <FeaturePreviewModal />
+                                      <IndirectTaxDeclarationModal />
+                                    </FeaturePreviewContextProvider>
+                                  </BannerStackProvider>
+                                  <Toaster />
+                                  <ToastErrorTracker />
+                                  <MonacoThemeProvider />
+                                  <AppearanceSettingsProvider />
+                                </CommandProvider>
+                              </StudioHotkeysProvider>
                             </AiAssistantStateContextProvider>
                             <DevToolbar extraTabs={devToolbarExtraTabs} />
                             <DevToolbarTrigger />

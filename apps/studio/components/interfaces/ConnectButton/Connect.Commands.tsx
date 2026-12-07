@@ -8,7 +8,6 @@ import { orderCommandSectionsByPriority } from '@/components/interfaces/App/Comm
 import { ShortcutBadge } from '@/components/ui/ShortcutBadge'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export function useConnectCommands() {
   const setIsOpen = useSetCommandMenuOpen()
@@ -30,7 +29,7 @@ export function useConnectCommands() {
           setIsOpen(false)
         },
         icon: () => <PlugIcon className="rotate-90" />,
-        badge: () => <ShortcutBadge shortcutId={SHORTCUT_IDS.CONNECT_OPEN_SHEET} />,
+        badge: () => <ShortcutBadge shortcutId={'connect.open-sheet'} />,
       },
       {
         id: 'connect-mcp',

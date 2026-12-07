@@ -1,3 +1,4 @@
+import { useAppHotkeys } from '@tanstack/react-hotkeys'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
@@ -32,8 +33,6 @@ import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganizati
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useIsShortcutEnabled } from '@/state/shortcuts/useIsShortcutEnabled'
 
 interface LayoutHeaderProps {
   customHeaderComponents?: ReactNode
@@ -54,7 +53,8 @@ export const LayoutHeader = ({
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const track = useTrack()
 
-  const commandMenuEnabled = useIsShortcutEnabled(SHORTCUT_IDS.COMMAND_MENU_OPEN)
+  const effectiveHotkeys = useAppHotkeys()
+  const commandMenuEnabled = effectiveHotkeys['command-menu.open'].hotkey !== null
 
   const isAccountPage = pathname.startsWith('/account')
 

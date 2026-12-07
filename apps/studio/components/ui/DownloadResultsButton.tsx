@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { Link, useLocation } from '@tanstack/react-router'
 import { IS_PLATFORM, useParams } from 'common'
 import saveAs from 'file-saver'
@@ -20,8 +21,7 @@ import {
   convertResultsToJSON,
   convertResultsToMarkdown,
 } from '@/components/interfaces/SQLEditor/UtilityPanel/Results.utils'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 interface DownloadResultsButtonProps {
   iconOnly?: boolean
@@ -104,25 +104,19 @@ export const DownloadResultsButton = ({
     })
   }
 
-  useShortcut(SHORTCUT_IDS.RESULTS_COPY_MARKDOWN, copyAsMarkdown, {
+  useHotkey(appHotkeys['results.copy-markdown'], copyAsMarkdown, {
     enabled: !isEmpty && enableCopyShortcuts,
     conflictBehavior: 'allow',
-    registerInCommandMenu: true,
   })
-  useShortcut(SHORTCUT_IDS.RESULTS_COPY_JSON, copyAsJSON, {
+  useHotkey(appHotkeys['results.copy-json'], copyAsJSON, {
     enabled: !isEmpty && enableCopyShortcuts,
     conflictBehavior: 'allow',
-    registerInCommandMenu: true,
   })
-  useShortcut(SHORTCUT_IDS.RESULTS_COPY_CSV, copyAsCSV, {
+  useHotkey(appHotkeys['results.copy-csv'], copyAsCSV, {
     enabled: !isEmpty && enableCopyShortcuts,
     conflictBehavior: 'allow',
-    registerInCommandMenu: true,
   })
-  useShortcut(SHORTCUT_IDS.RESULTS_DOWNLOAD_CSV, downloadAsCSV, {
-    enabled: !isEmpty,
-    registerInCommandMenu: true,
-  })
+  useHotkey(appHotkeys['results.download-csv'], downloadAsCSV, { enabled: !isEmpty })
 
   return (
     <DropdownMenu>

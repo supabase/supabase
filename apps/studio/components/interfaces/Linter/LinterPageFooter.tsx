@@ -6,7 +6,6 @@ import { Markdown } from '../Markdown'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { DOCS_URL } from '@/lib/constants'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 interface LinterPageFooterProps {
   isLoading: boolean
@@ -49,7 +48,7 @@ export const LinterPageFooter = ({
         </p>
 
         <ShortcutTooltip
-          shortcutId={SHORTCUT_IDS.ADVISORS_REFRESH}
+          shortcutId={'advisors-page.refresh'}
           label="Rerun linter"
           side="bottom"
           align="start"

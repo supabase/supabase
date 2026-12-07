@@ -1,6 +1,3 @@
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
-
 interface UseRealtimeInspectorShortcutsParams {
   hasChannel: boolean
   isListening: boolean
@@ -28,15 +25,18 @@ export function useRealtimeInspectorShortcuts({
   onToggleFilters,
   onBroadcast,
 }: UseRealtimeInspectorShortcutsParams) {
-  useShortcut(SHORTCUT_IDS.INSPECTOR_JOIN_CHANNEL, onJoinChannel, {
+  useHotkey(appHotkeys['realtime-inspector.join-channel'], onJoinChannel, {
     enabled: !hasChannel,
   })
 
-  useShortcut(SHORTCUT_IDS.INSPECTOR_TOGGLE_FILTERS, onToggleFilters, {
+  useHotkey(appHotkeys['realtime-inspector.toggle-filters'], onToggleFilters, {
     enabled: hasChannel,
   })
 
-  useShortcut(SHORTCUT_IDS.INSPECTOR_BROADCAST, onBroadcast, {
+  useHotkey(appHotkeys['realtime-inspector.broadcast'], onBroadcast, {
     enabled: isListening,
   })
 }
+import { useHotkey } from '@tanstack/react-hotkeys'
+
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'

@@ -28,7 +28,6 @@ import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { getTemporaryAPIKey } from '@/data/api-keys/temp-api-keys-query'
 import { DOCS_URL } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 type ControlledOpenProps =
   | { open: boolean; onOpenChange: (open: boolean) => void }
@@ -111,7 +110,7 @@ export const ChooseChannelPopover = ({
   return (
     <Popover open={open} onOpenChange={onOpen}>
       {!open && config.channelName.length === 0 ? (
-        <ShortcutTooltip shortcutId={SHORTCUT_IDS.INSPECTOR_JOIN_CHANNEL} side="bottom">
+        <ShortcutTooltip shortcutId={'realtime-inspector.join-channel'} side="bottom">
           {channelPopoverTrigger}
         </ShortcutTooltip>
       ) : (

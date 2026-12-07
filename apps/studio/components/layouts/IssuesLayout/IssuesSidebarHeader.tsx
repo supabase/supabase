@@ -9,7 +9,6 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { useProjectIssues } from '@/data/issues/useProjectIssues'
 import { IS_PLATFORM } from '@/lib/constants'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export const IssuesSidebarHeader = () => {
   const { ref } = useParams()
@@ -25,7 +24,7 @@ export const IssuesSidebarHeader = () => {
       action={
         <div className="flex items-center gap-1">
           <Shortcut
-            id={SHORTCUT_IDS.ADVISORS_REFRESH}
+            id={'advisors-page.refresh'}
             label="Rerun checks"
             side="bottom"
             options={{ enabled: !isFetching }}

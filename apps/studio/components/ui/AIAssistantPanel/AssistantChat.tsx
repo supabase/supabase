@@ -1,5 +1,6 @@
 import type { UIMessage as MessageType } from '@ai-sdk/react'
 import { useChat } from '@ai-sdk/react'
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { lastAssistantMessageIsCompleteWithApprovalResponses } from 'ai'
 import { LOCAL_STORAGE_KEYS, useFlag } from 'common'
 import { useParams, useSearchParamsShallow } from 'common/hooks'
@@ -50,8 +51,7 @@ import { uuidv4 } from '@/lib/helpers'
 import { useTrack } from '@/lib/telemetry/track'
 import type { SqlSnippet } from '@/state/ai-assistant-state'
 import { useAiAssistantState, useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export interface AssistantChatHeaderProps {
   isChatLoading: boolean
@@ -104,7 +104,7 @@ export const AssistantChat = ({
   const state = useAiAssistantState()
   const currentChat = snap.chats[chatId]
 
-  useShortcut(SHORTCUT_IDS.AI_ASSISTANT_CANCEL_EDIT, () => cancelEdit(), {
+  useHotkey(appHotkeys['ai-assistant.cancel-edit'], () => cancelEdit(), {
     enabled: shortcutsEnabled,
   })
 

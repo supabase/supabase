@@ -5,7 +5,6 @@ import {
   generateOrganizationSettingsSections,
   normalizeOrganizationSettingsPath,
 } from './OrganizationSettingsLayout'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 describe('generateOrganizationSettingsMenuItems', () => {
   it('includes webhooks entry for organization settings nav', () => {
@@ -102,13 +101,13 @@ describe('OrganizationSettingsLayout helpers', () => {
     const allLinks = sections.flatMap((s) => s.links)
     const linkByKey = (key: string) => allLinks.find((l) => l.key === key)
 
-    expect(linkByKey('general')?.shortcutId).toBe(SHORTCUT_IDS.NAV_ORG_SETTINGS_GENERAL)
-    expect(linkByKey('security')?.shortcutId).toBe(SHORTCUT_IDS.NAV_ORG_SETTINGS_SECURITY)
-    expect(linkByKey('sso')?.shortcutId).toBe(SHORTCUT_IDS.NAV_ORG_SETTINGS_SSO)
-    expect(linkByKey('apps')?.shortcutId).toBe(SHORTCUT_IDS.NAV_ORG_SETTINGS_APPS)
-    expect(linkByKey('webhooks')?.shortcutId).toBe(SHORTCUT_IDS.NAV_ORG_SETTINGS_WEBHOOKS)
-    expect(linkByKey('audit')?.shortcutId).toBe(SHORTCUT_IDS.NAV_ORG_SETTINGS_AUDIT)
-    expect(linkByKey('documents')?.shortcutId).toBe(SHORTCUT_IDS.NAV_ORG_SETTINGS_DOCUMENTS)
+    expect(linkByKey('general')?.shortcutId).toBe('nav.org-settings-general')
+    expect(linkByKey('security')?.shortcutId).toBe('nav.org-settings-security')
+    expect(linkByKey('sso')?.shortcutId).toBe('nav.org-settings-sso')
+    expect(linkByKey('apps')?.shortcutId).toBe('nav.org-settings-apps')
+    expect(linkByKey('webhooks')?.shortcutId).toBe('nav.org-settings-webhooks')
+    expect(linkByKey('audit')?.shortcutId).toBe('nav.org-settings-audit')
+    expect(linkByKey('documents')?.shortcutId).toBe('nav.org-settings-documents')
   })
 
   it('keeps webhooks nav item active for nested endpoint routes', () => {

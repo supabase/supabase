@@ -1,11 +1,11 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useSetCommandMenuOpen } from 'ui-patterns/CommandMenu'
 
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
 import { useAppStateSnapshot } from '@/state/app-state'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export function useConnectSheetShortcut() {
   const setCommandMenuOpen = useSetCommandMenuOpen()
@@ -14,8 +14,8 @@ export function useConnectSheetShortcut() {
   const [, setShowConnect] = useQueryState('showConnect', parseAsBoolean.withDefault(false))
   const enabled = selectedProject?.status === PROJECT_STATUS.ACTIVE_HEALTHY
 
-  useShortcut(
-    SHORTCUT_IDS.CONNECT_OPEN_SHEET,
+  useHotkey(
+    appHotkeys['connect.open-sheet'],
     () => {
       setConnectSheetSource('keyboard_shortcut')
       setCommandMenuOpen(false)

@@ -45,7 +45,6 @@ import { InlineLink } from '@/components/ui/InlineLink'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { httpEndpointUrlSchema } from '@/lib/validation/http-url'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 const buildEndpointFormSchema = (mode: 'create' | 'edit') =>
   z
@@ -602,7 +601,7 @@ export const PlatformWebhooksEndpointSheet = ({
         <SheetFooter>
           <Button onClick={confirmOnClose}>Cancel</Button>
           <Shortcut
-            id={SHORTCUT_IDS.ACTION_BAR_SAVE}
+            id={'action-bar.save'}
             label={mode === 'create' ? 'Create endpoint' : 'Save changes'}
             onTrigger={() => form.handleSubmit(onSubmit)()}
           >

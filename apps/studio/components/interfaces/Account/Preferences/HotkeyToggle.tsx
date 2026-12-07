@@ -1,40 +1,34 @@
-import { Fragment } from 'react'
-import { CardContent, KeyboardShortcut, Switch } from 'ui'
+import { useCustomHotkeys, type RegisteredAppHotkeyListItem } from '@tanstack/react-hotkeys'
+import { CardContent, Switch } from 'ui'
 
-import { hotkeyToKeys } from '@/state/shortcuts/formatShortcut'
-import type { ShortcutId } from '@/state/shortcuts/registry'
-import { useShortcutPreferences } from '@/state/shortcuts/state'
-import type { ShortcutDefinition } from '@/state/shortcuts/types'
-import { useIsShortcutEnabled } from '@/state/shortcuts/useIsShortcutEnabled'
+import { ShortcutBadge } from '@/components/ui/ShortcutBadge'
 
 interface HotkeyToggleProps {
-  definition: ShortcutDefinition
+  item: RegisteredAppHotkeyListItem
   isLast?: boolean
 }
 
-export function HotkeyToggle({ definition, isLast }: HotkeyToggleProps) {
-  const enabled = useIsShortcutEnabled(definition.id as ShortcutId)
-  const { setShortcutEnabled } = useShortcutPreferences()
+/** Turns one shortcut on or off. Off saves it as unbound in the user's custom hotkeys. */
+export function HotkeyToggle({ item, isLast }: HotkeyToggleProps) {
+  const { appHotkey } = item
+  const { setCustomHotkey, resetCustomHotkey } = useCustomHotkeys()
+  const isEnabled = appHotkey.hotkey !== null
 
   return (
     <CardContent className={isLast ? undefined : 'border-b'}>
       <div className="flex items-center justify-between gap-x-3">
-        <label htmlFor={`id-${definition.id}`} className="text-sm text-foreground">
-          {definition.label}
+        <label htmlFor={`id-${appHotkey.id}`} className="text-sm text-foreground">
+          {appHotkey.meta?.name}
         </label>
         <div className="flex items-center gap-x-3">
-          <div className="flex items-center gap-1">
-            {definition.sequence.map((step, i) => (
-              <Fragment key={i}>
-                {i > 0 && <span className="text-foreground-lighter text-[11px]">then</span>}
-                <KeyboardShortcut keys={hotkeyToKeys(step)} />
-              </Fragment>
-            ))}
-          </div>
+          {/* The declared keys, so a turned-off shortcut still shows what it was. */}
+          <ShortcutBadge shortcutId={appHotkey.id} variant="pill" showDefault />
           <Switch
-            id={`id-${definition.id}`}
-            checked={enabled}
-            onCheckedChange={(checked) => setShortcutEnabled(definition.id as ShortcutId, checked)}
+            id={`id-${appHotkey.id}`}
+            checked={isEnabled}
+            onCheckedChange={(checked) =>
+              checked ? resetCustomHotkey(appHotkey.id) : setCustomHotkey(appHotkey.id, null)
+            }
           />
         </div>
       </div>

@@ -1,6 +1,5 @@
+import type { AppHotkeyId } from '@tanstack/react-hotkeys'
 import { ReactNode } from 'react'
-
-import type { ShortcutId } from '@/state/shortcuts/registry'
 
 export interface ProductMenuGroup {
   title?: string
@@ -29,7 +28,7 @@ export interface ProductMenuGroupItem {
   childIcon?: ReactNode
   childItems?: ProductMenuGroupItem[]
   pages?: string[]
-  shortcutId?: ShortcutId
+  shortcutId?: AppHotkeyId
   isLoading?: boolean
 }
 
@@ -39,7 +38,7 @@ export interface ProductMenuGroupItem {
 export interface SubMenuSection {
   key: string
   heading?: string
-  links: Array<{ key: string; label: string; href?: string; shortcutId?: ShortcutId }>
+  links: Array<{ key: string; label: string; href?: string; shortcutId?: AppHotkeyId }>
 }
 
 export interface SubMenuProps {

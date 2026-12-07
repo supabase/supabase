@@ -1,5 +1,6 @@
+import { defineAppHotkeys } from '@tanstack/react-hotkeys'
+
 import { SHORTCUT_REFERENCE_GROUPS } from '../referenceGroups'
-import { RegistryDefinations } from '../types'
 
 /**
  * Contextual chords for jumping between Observability sub-pages — `U + <letter>`.
@@ -9,91 +10,85 @@ import { RegistryDefinations } from '../types'
  * the leading `U` is layout-scoped so it doesn't burn a global key. `U` matches
  * the global `G U` that takes the user into Observability in the first place.
  */
-export const OBSERVABILITY_NAV_SHORTCUT_IDS = {
-  NAV_OBSERVABILITY_OVERVIEW: 'nav.observability-overview',
-  NAV_OBSERVABILITY_QUERY_PERFORMANCE: 'nav.observability-query-performance',
-  NAV_OBSERVABILITY_API_GATEWAY: 'nav.observability-api-gateway',
-  NAV_OBSERVABILITY_CONNECTIONS: 'nav.observability-connections',
-  NAV_OBSERVABILITY_DATABASE: 'nav.observability-database',
-  NAV_OBSERVABILITY_DATA_API: 'nav.observability-data-api',
-  NAV_OBSERVABILITY_AUTH: 'nav.observability-auth',
-  NAV_OBSERVABILITY_FUNCTIONS: 'nav.observability-functions',
-  NAV_OBSERVABILITY_STORAGE: 'nav.observability-storage',
-  NAV_OBSERVABILITY_REALTIME: 'nav.observability-realtime',
-}
-
-export type ObservabilityNavShortcutId =
-  (typeof OBSERVABILITY_NAV_SHORTCUT_IDS)[keyof typeof OBSERVABILITY_NAV_SHORTCUT_IDS]
-
-export const observabilityNavRegistry: RegistryDefinations<ObservabilityNavShortcutId> = {
-  [OBSERVABILITY_NAV_SHORTCUT_IDS.NAV_OBSERVABILITY_OVERVIEW]: {
-    id: OBSERVABILITY_NAV_SHORTCUT_IDS.NAV_OBSERVABILITY_OVERVIEW,
-    label: 'Go to Overview',
-    sequence: ['U', 'O'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_OBSERVABILITY,
+export const observabilityNavHotkeys = defineAppHotkeys({
+  'nav.observability-overview': {
+    hotkey: ['U', 'O'],
+    meta: {
+      name: 'Go to Overview',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_OBSERVABILITY,
+      showInSettings: false,
+    },
   },
-  [OBSERVABILITY_NAV_SHORTCUT_IDS.NAV_OBSERVABILITY_QUERY_PERFORMANCE]: {
-    id: OBSERVABILITY_NAV_SHORTCUT_IDS.NAV_OBSERVABILITY_QUERY_PERFORMANCE,
-    label: 'Go to Query Performance',
-    sequence: ['U', 'Q'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_OBSERVABILITY,
+  'nav.observability-query-performance': {
+    hotkey: ['U', 'Q'],
+    meta: {
+      name: 'Go to Query Performance',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_OBSERVABILITY,
+      showInSettings: false,
+    },
   },
-  [OBSERVABILITY_NAV_SHORTCUT_IDS.NAV_OBSERVABILITY_API_GATEWAY]: {
-    id: OBSERVABILITY_NAV_SHORTCUT_IDS.NAV_OBSERVABILITY_API_GATEWAY,
-    label: 'Go to API Gateway',
-    sequence: ['U', 'G'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_OBSERVABILITY,
+  'nav.observability-api-gateway': {
+    hotkey: ['U', 'G'],
+    meta: {
+      name: 'Go to API Gateway',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_OBSERVABILITY,
+      showInSettings: false,
+    },
   },
-  [OBSERVABILITY_NAV_SHORTCUT_IDS.NAV_OBSERVABILITY_CONNECTIONS]: {
-    id: OBSERVABILITY_NAV_SHORTCUT_IDS.NAV_OBSERVABILITY_CONNECTIONS,
-    label: 'Go to Database Connections',
-    sequence: ['U', 'C'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_OBSERVABILITY,
+  'nav.observability-connections': {
+    hotkey: ['U', 'C'],
+    meta: {
+      name: 'Go to Database Connections',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_OBSERVABILITY,
+      showInSettings: false,
+    },
   },
-  [OBSERVABILITY_NAV_SHORTCUT_IDS.NAV_OBSERVABILITY_DATABASE]: {
-    id: OBSERVABILITY_NAV_SHORTCUT_IDS.NAV_OBSERVABILITY_DATABASE,
-    label: 'Go to Database',
-    sequence: ['U', 'D'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_OBSERVABILITY,
+  'nav.observability-database': {
+    hotkey: ['U', 'D'],
+    meta: {
+      name: 'Go to Database',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_OBSERVABILITY,
+      showInSettings: false,
+    },
   },
-  [OBSERVABILITY_NAV_SHORTCUT_IDS.NAV_OBSERVABILITY_DATA_API]: {
-    id: OBSERVABILITY_NAV_SHORTCUT_IDS.NAV_OBSERVABILITY_DATA_API,
-    label: 'Go to Data API',
-    sequence: ['U', 'P'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_OBSERVABILITY,
+  'nav.observability-data-api': {
+    hotkey: ['U', 'P'],
+    meta: {
+      name: 'Go to Data API',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_OBSERVABILITY,
+      showInSettings: false,
+    },
   },
-  [OBSERVABILITY_NAV_SHORTCUT_IDS.NAV_OBSERVABILITY_AUTH]: {
-    id: OBSERVABILITY_NAV_SHORTCUT_IDS.NAV_OBSERVABILITY_AUTH,
-    label: 'Go to Auth',
-    sequence: ['U', 'A'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_OBSERVABILITY,
+  'nav.observability-auth': {
+    hotkey: ['U', 'A'],
+    meta: {
+      name: 'Go to Auth',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_OBSERVABILITY,
+      showInSettings: false,
+    },
   },
-  [OBSERVABILITY_NAV_SHORTCUT_IDS.NAV_OBSERVABILITY_FUNCTIONS]: {
-    id: OBSERVABILITY_NAV_SHORTCUT_IDS.NAV_OBSERVABILITY_FUNCTIONS,
-    label: 'Go to Edge Functions',
-    sequence: ['U', 'F'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_OBSERVABILITY,
+  'nav.observability-functions': {
+    hotkey: ['U', 'F'],
+    meta: {
+      name: 'Go to Edge Functions',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_OBSERVABILITY,
+      showInSettings: false,
+    },
   },
-  [OBSERVABILITY_NAV_SHORTCUT_IDS.NAV_OBSERVABILITY_STORAGE]: {
-    id: OBSERVABILITY_NAV_SHORTCUT_IDS.NAV_OBSERVABILITY_STORAGE,
-    label: 'Go to Storage',
-    sequence: ['U', 'S'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_OBSERVABILITY,
+  'nav.observability-storage': {
+    hotkey: ['U', 'S'],
+    meta: {
+      name: 'Go to Storage',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_OBSERVABILITY,
+      showInSettings: false,
+    },
   },
-  [OBSERVABILITY_NAV_SHORTCUT_IDS.NAV_OBSERVABILITY_REALTIME]: {
-    id: OBSERVABILITY_NAV_SHORTCUT_IDS.NAV_OBSERVABILITY_REALTIME,
-    label: 'Go to Realtime',
-    sequence: ['U', 'L'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_OBSERVABILITY,
+  'nav.observability-realtime': {
+    hotkey: ['U', 'L'],
+    meta: {
+      name: 'Go to Realtime',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_OBSERVABILITY,
+      showInSettings: false,
+    },
   },
-}
+})

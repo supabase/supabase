@@ -36,7 +36,6 @@ import { Shortcut } from '@/components/ui/Shortcut'
 import { OAuthAppCreateResponse } from '@/data/oauth/oauth-app-create-mutation'
 import { OAuthApp, useOAuthAppsQuery } from '@/data/oauth/oauth-apps-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 type PublishedAppsSort = 'created:asc' | 'created:desc'
 type PublishedAppsSortColumn = 'created'
@@ -97,7 +96,7 @@ export const PublishableApps = () => {
         </PageSectionSummary>
         <PageSectionAside>
           <Shortcut
-            id={SHORTCUT_IDS.ORG_OAUTH_APPS_PUBLISH}
+            id={'org.oauth-apps-publish'}
             onTrigger={() => {
               if (canCreateOAuthApps) setShowPublishModal(true)
             }}

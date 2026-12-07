@@ -1,132 +1,89 @@
-import type { HotkeyRegistrationView, SequenceRegistrationView } from '@tanstack/react-hotkeys'
+import { HotkeyManager, useHotkeys, type AppHotkeyId } from '@tanstack/react-hotkeys'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ShortcutsReferenceSheet } from './ShortcutsReferenceSheet'
-import { SHORTCUT_DEFINITIONS, SHORTCUT_IDS, type ShortcutId } from '@/state/shortcuts/registry'
-import type { ShortcutHotkeyMeta } from '@/state/shortcuts/types'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 import { customRender } from '@/tests/lib/custom-render'
 
-const { mockUseHotkeyRegistrations } = vi.hoisted(() => ({
-  mockUseHotkeyRegistrations:
-    vi.fn<() => { hotkeys: HotkeyRegistrationView[]; sequences: SequenceRegistrationView[] }>(),
-}))
-
-vi.mock('@tanstack/react-hotkeys', async () => {
-  const actual =
-    await vi.importActual<typeof import('@tanstack/react-hotkeys')>('@tanstack/react-hotkeys')
-  return {
-    ...actual,
-    useHotkeyRegistrations: mockUseHotkeyRegistrations,
-  }
-})
-
-const ACTIVE_SHORTCUT_IDS = [
-  SHORTCUT_IDS.COMMAND_MENU_OPEN,
-  SHORTCUT_IDS.NAV_HOME,
-] satisfies ShortcutId[]
+const ACTIVE_SHORTCUT_IDS = ['command-menu.open', 'nav.home'] satisfies AppHotkeyId[]
 
 const ACTIVE_DATABASE_SHORTCUT_IDS = [
   ...ACTIVE_SHORTCUT_IDS,
-  SHORTCUT_IDS.NAV_DATABASE_TABLES,
-] satisfies ShortcutId[]
+  'nav.database-tables',
+] satisfies AppHotkeyId[]
 
 const ACTIVE_GLOBAL_ACTION_SHORTCUT_IDS = [
   ...ACTIVE_SHORTCUT_IDS,
-  SHORTCUT_IDS.AI_ASSISTANT_TOGGLE,
-  SHORTCUT_IDS.INLINE_EDITOR_TOGGLE,
-  SHORTCUT_IDS.CONNECT_OPEN_SHEET,
-] satisfies ShortcutId[]
+  'ai-assistant.toggle',
+  'inline-editor.toggle',
+  'connect.open-sheet',
+] satisfies AppHotkeyId[]
 
-const ACTIVE_AUTH_SHORTCUT_IDS = [
-  ...ACTIVE_SHORTCUT_IDS,
-  SHORTCUT_IDS.NAV_AUTH_USERS,
-] satisfies ShortcutId[]
+const ACTIVE_AUTH_SHORTCUT_IDS = [...ACTIVE_SHORTCUT_IDS, 'nav.auth-users'] satisfies AppHotkeyId[]
 
 const ACTIVE_FUNCTION_DETAIL_NAV_SHORTCUT_IDS = [
   ...ACTIVE_SHORTCUT_IDS,
-  SHORTCUT_IDS.NAV_FUNCTION_DETAIL_OVERVIEW,
-] satisfies ShortcutId[]
+  'nav.function-detail-overview',
+] satisfies AppHotkeyId[]
 
 const ACTIVE_REALTIME_NAV_SHORTCUT_IDS = [
   ...ACTIVE_SHORTCUT_IDS,
-  SHORTCUT_IDS.NAV_REALTIME_INSPECTOR,
-] satisfies ShortcutId[]
+  'nav.realtime-inspector',
+] satisfies AppHotkeyId[]
 
 const ACTIVE_REALTIME_INSPECTOR_SHORTCUT_IDS = [
   ...ACTIVE_SHORTCUT_IDS,
-  SHORTCUT_IDS.INSPECTOR_JOIN_CHANNEL,
-  SHORTCUT_IDS.INSPECTOR_TOGGLE_LISTENING,
-  SHORTCUT_IDS.INSPECTOR_BROADCAST,
-  SHORTCUT_IDS.INSPECTOR_COPY_MESSAGE,
-] satisfies ShortcutId[]
+  'realtime-inspector.join-channel',
+  'realtime-inspector.toggle-listening',
+  'realtime-inspector.broadcast',
+  'realtime-inspector.copy-message',
+] satisfies AppHotkeyId[]
 
 const ACTIVE_SURFACE_SHORTCUT_IDS = [
   ...ACTIVE_SHORTCUT_IDS,
-  SHORTCUT_IDS.AUTH_USERS_REFRESH,
-  SHORTCUT_IDS.FUNCTION_DETAIL_OPEN_TEST,
-  SHORTCUT_IDS.FUNCTION_OVERVIEW_INTERVAL_15MIN,
-  SHORTCUT_IDS.FUNCTIONS_LIST_REFRESH,
-  SHORTCUT_IDS.LOGS_PREVIEW_REFRESH,
-  SHORTCUT_IDS.SQL_EDITOR_FORMAT,
-  SHORTCUT_IDS.STORAGE_BUCKETS_REFRESH,
-  SHORTCUT_IDS.STORAGE_EXPLORER_REFRESH,
-] satisfies ShortcutId[]
+  'auth-users.refresh',
+  'functions-detail.open-test',
+  'functions-overview.interval-15min',
+  'functions-list.refresh',
+  'logs-preview.refresh',
+  'sql-editor.format',
+  'storage-buckets.refresh',
+  'storage-explorer.refresh',
+] satisfies AppHotkeyId[]
 
 const ACTIVE_PLATFORM_WEBHOOKS_SHORTCUT_IDS = [
   ...ACTIVE_SHORTCUT_IDS,
-  SHORTCUT_IDS.PLATFORM_WEBHOOKS_EDIT_ENDPOINT,
-  SHORTCUT_IDS.PLATFORM_WEBHOOKS_COPY_ENDPOINT_URL,
-  SHORTCUT_IDS.PLATFORM_WEBHOOKS_RETRY_DELIVERY,
-  SHORTCUT_IDS.PLATFORM_WEBHOOKS_COPY_PAYLOAD,
-] satisfies ShortcutId[]
+  'platform-webhooks.edit-endpoint',
+  'platform-webhooks.copy-endpoint-url',
+  'platform-webhooks.retry-delivery',
+  'platform-webhooks.copy-payload',
+] satisfies AppHotkeyId[]
 
 const ACTIVE_PROJECT_SETTINGS_SHORTCUT_IDS = [
   ...ACTIVE_SHORTCUT_IDS,
-  SHORTCUT_IDS.NAV_PROJECT_SETTINGS_GENERAL,
-  SHORTCUT_IDS.API_KEYS_NEW_PUBLISHABLE,
-  SHORTCUT_IDS.JWT_KEYS_CREATE_STANDBY,
-  SHORTCUT_IDS.LOG_DRAINS_ADD_DESTINATION,
-] satisfies ShortcutId[]
+  'nav.project-settings-general',
+  'api-keys.new-publishable',
+  'jwt-keys.create-standby',
+  'log-drains.add-destination',
+] satisfies AppHotkeyId[]
 
-let sequenceIdCounter = 0
-
-const buildSequenceRegistration = (id: ShortcutId): SequenceRegistrationView => {
-  const definition = SHORTCUT_DEFINITIONS[id]
-  const meta: ShortcutHotkeyMeta = {
-    id: definition.id,
-    name: definition.label,
-    referenceGroup: definition.referenceGroup,
-  }
-
-  return {
-    id: `sequence_${++sequenceIdCounter}`,
-    sequence: definition.sequence,
-    options: {
-      enabled: true,
-      meta,
-    },
-    target: document,
-    triggerCount: 0,
-    hasFired: false,
-    matchedStepCount: 0,
-    partialMatchLastKeyTime: 0,
-  }
+/** Registers the app hotkeys the way the pages that own them do. */
+const RegisteredShortcuts = ({ ids }: { ids: AppHotkeyId[] }) => {
+  useHotkeys(ids.map((id) => ({ hotkey: appHotkeys[id], callback: () => {} })))
+  return null
 }
 
-const seedRegistrations = (ids: ShortcutId[]) => {
-  mockUseHotkeyRegistrations.mockReturnValue({
-    hotkeys: [],
-    sequences: ids.map(buildSequenceRegistration),
-  })
-}
-
-const renderShortcutsReferenceSheet = (ids: ShortcutId[] = ACTIVE_SHORTCUT_IDS) => {
-  seedRegistrations(ids)
+const renderShortcutsReferenceSheet = (ids: AppHotkeyId[] = ACTIVE_SHORTCUT_IDS) => {
   const onOpenChange = vi.fn()
 
-  customRender(<ShortcutsReferenceSheet open onOpenChange={onOpenChange} />)
+  customRender(
+    <>
+      <RegisteredShortcuts ids={ids} />
+      <ShortcutsReferenceSheet open onOpenChange={onOpenChange} />
+    </>
+  )
 
   return { onOpenChange }
 }
@@ -138,10 +95,8 @@ const searchFor = async (user: ReturnType<typeof userEvent.setup>, query: string
 }
 
 describe('ShortcutsReferenceSheet', () => {
-  beforeEach(() => {
-    sequenceIdCounter = 0
-    mockUseHotkeyRegistrations.mockReset()
-    mockUseHotkeyRegistrations.mockReturnValue({ hotkeys: [], sequences: [] })
+  afterEach(() => {
+    HotkeyManager.resetInstance()
   })
 
   it('renders the grouped shortcut list by default', async () => {
@@ -303,19 +258,46 @@ describe('ShortcutsReferenceSheet', () => {
   })
 
   it('hides shortcuts whose registration is soft-disabled', async () => {
-    sequenceIdCounter = 0
-    const enabled = buildSequenceRegistration(SHORTCUT_IDS.COMMAND_MENU_OPEN)
-    const disabled = buildSequenceRegistration(SHORTCUT_IDS.NAV_HOME)
-    disabled.options = { ...disabled.options, enabled: false }
-    mockUseHotkeyRegistrations.mockReturnValue({
-      hotkeys: [],
-      sequences: [enabled, disabled],
-    })
+    const Registered = () => {
+      useHotkeys([
+        { hotkey: appHotkeys['command-menu.open'], callback: () => {} },
+        { hotkey: appHotkeys['nav.home'], callback: () => {}, options: { enabled: false } },
+      ])
+      return null
+    }
 
-    customRender(<ShortcutsReferenceSheet open onOpenChange={vi.fn()} />)
+    customRender(
+      <>
+        <Registered />
+        <ShortcutsReferenceSheet open onOpenChange={vi.fn()} />
+      </>
+    )
 
     expect(await screen.findByText('Open command menu')).toBeInTheDocument()
     expect(screen.queryByText('Go to Project Overview')).not.toBeInTheDocument()
+  })
+
+  it('shows the page-specific name a registration passes in meta', async () => {
+    const Registered = () => {
+      useHotkeys([
+        {
+          hotkey: appHotkeys['list-page.focus-search'],
+          callback: () => {},
+          options: { meta: { name: 'Search tables' } },
+        },
+      ])
+      return null
+    }
+
+    customRender(
+      <>
+        <Registered />
+        <ShortcutsReferenceSheet open onOpenChange={vi.fn()} />
+      </>
+    )
+
+    expect(await screen.findByText('Search tables')).toBeInTheDocument()
+    expect(screen.queryByText('Focus search')).not.toBeInTheDocument()
   })
 
   it('shows a clear button when searching and resets the list when clicked', async () => {

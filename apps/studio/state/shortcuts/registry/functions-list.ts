@@ -1,4 +1,4 @@
-import { RegistryDefinations } from '../types'
+import { defineAppHotkeys } from '@tanstack/react-hotkeys'
 
 /**
  * Shortcuts scoped to the Edge Functions overview (list) page.
@@ -7,27 +7,15 @@ import { RegistryDefinations } from '../types'
  * filters) are reused directly from `list-page.ts`. Only functions-specific
  * actions live here.
  */
-export const FUNCTIONS_LIST_SHORTCUT_IDS = {
-  FUNCTIONS_LIST_REFRESH: 'functions-list.refresh',
-  FUNCTIONS_LIST_CLEAR_SORT: 'functions-list.clear-sort',
-}
-
-export type FunctionsListShortcutId =
-  (typeof FUNCTIONS_LIST_SHORTCUT_IDS)[keyof typeof FUNCTIONS_LIST_SHORTCUT_IDS]
-
-export const functionsListRegistry: RegistryDefinations<FunctionsListShortcutId> = {
-  [FUNCTIONS_LIST_SHORTCUT_IDS.FUNCTIONS_LIST_REFRESH]: {
-    id: FUNCTIONS_LIST_SHORTCUT_IDS.FUNCTIONS_LIST_REFRESH,
-    label: 'Refresh functions',
-    sequence: ['Shift+R'],
-    showInSettings: false,
-    options: { ignoreInputs: true, registerInCommandMenu: true },
+export const functionsListHotkeys = defineAppHotkeys({
+  'functions-list.refresh': {
+    hotkey: 'Shift+R',
+    meta: { name: 'Refresh functions', showInSettings: false, commandMenu: true },
+    options: { ignoreInputs: true },
   },
-  [FUNCTIONS_LIST_SHORTCUT_IDS.FUNCTIONS_LIST_CLEAR_SORT]: {
-    id: FUNCTIONS_LIST_SHORTCUT_IDS.FUNCTIONS_LIST_CLEAR_SORT,
-    label: 'Clear sort',
-    sequence: ['S', 'C'],
-    showInSettings: false,
-    options: { ignoreInputs: true, registerInCommandMenu: true },
+  'functions-list.clear-sort': {
+    hotkey: ['S', 'C'],
+    meta: { name: 'Clear sort', showInSettings: false, commandMenu: true },
+    options: { ignoreInputs: true },
   },
-}
+})

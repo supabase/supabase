@@ -3,7 +3,6 @@ import { Dialog, DialogContent } from 'ui'
 import { describe, expect, it, vi } from 'vitest'
 
 import { CreateKeyDialog } from './create-key-dialog'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { customRender as render } from '@/tests/lib/custom-render'
 import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
@@ -43,7 +42,7 @@ describe('CreateKeyDialog', () => {
 
     expect(mockShortcut).toHaveBeenCalledWith(
       expect.objectContaining({
-        id: SHORTCUT_IDS.JWT_KEYS_SUBMIT_STANDBY,
+        id: 'jwt-keys.submit-standby',
         onTrigger: expect.any(Function),
         options: { enabled: true },
       }),
