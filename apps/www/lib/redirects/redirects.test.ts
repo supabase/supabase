@@ -23,6 +23,7 @@ const OTHER_ZONE_PREFIXES = [
   '/evals',
   '/migrate',
   '/builderday',
+  '/launch-week',
 ]
 
 // Guides fetched from external repos at build time, so their files are absent from a fresh checkout
