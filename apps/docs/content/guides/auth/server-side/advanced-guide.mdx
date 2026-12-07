@@ -144,6 +144,8 @@ export async function getCurrentUserId() {
 }
 ```
 
+**Read the clock only after `await io()`.** The Supabase client compares the token expiry with the current time, so reading the session or the claims reads the clock. With Cache Components, Next.js reports a synchronous clock read such as `Date.now()` during prerendering when it runs outside a cached scope and before the route has suspended on request data. To avoid the error, call `await io()` from `next/cache` before the code that creates the client or reads the user. The `io()` function is available from Next.js v16.3.0, and it resolves immediately inside a `'use cache'` or `'use cache: private'` function. See [`io`](https://nextjs.org/docs/app/api-reference/functions/io) and the Next.js error [Next.js encountered the unstable value Date.now() while prerendering](https://nextjs.org/docs/messages/blocking-prerender-current-time).
+
 **Key shared caches by the user ID.** To cache data for a user on the server, pass the user ID from the claims into a `'use cache'` function. Never use the access token as a cache key, because it changes on every refresh.
 
 **Use a client that reads no cookies inside `'use cache'`.** For public data that every user sees, create the client with `createClient` from `@supabase/supabase-js` and turn off the session, so the cached result never depends on a user:
