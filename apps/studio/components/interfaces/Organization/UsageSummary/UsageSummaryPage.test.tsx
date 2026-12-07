@@ -7,6 +7,7 @@ import type { UrlUpdateEvent } from 'nuqs/adapters/testing'
 import { describe, expect, it, vi } from 'vitest'
 
 import { UsageSummaryPage } from './UsageSummaryPage'
+import { createEgressMeterResponse, createUsageSummaryResponse } from './UsageSummaryPage.fixture'
 import { USAGE_CATALOG_FIXTURE } from '@/data/usage-insights/usage-catalog.fixture'
 import type { ProfileContextType } from '@/lib/profile'
 import { createMockOrganizationResponse } from '@/tests/helpers'
@@ -19,7 +20,6 @@ type ProjectDetailResponse = components['schemas']['ProjectDetailResponse_Output
 
 mockAnimationsApi()
 
-/** The mocked usage API takes 400 ms per request. */
 const LOAD_TIMEOUT = { timeout: 3000 }
 
 const PROFILE_CONTEXT: ProfileContextType = {
@@ -73,8 +73,20 @@ const renderPage = (organization: Partial<OrganizationResponse>, searchParams = 
       HttpResponse.json<{ disabled_features: string[] }>({ disabled_features: [] })
     )
   )
-  // TODO(usage-insights): use `addAPIMock` once `/v2/usage/catalog` is in the generated types
-  mswServer.use(http.get('*/v2/usage/catalog', () => HttpResponse.json(USAGE_CATALOG_FIXTURE)))
+  const plan = organization.plan?.id === 'free' ? 'free' : 'pro'
+  mswServer.use(
+    http.get('*/v2/usage/catalog', () => HttpResponse.json(USAGE_CATALOG_FIXTURE)),
+    http.get('*/v2/organizations/:slug/usage/summary', () =>
+      HttpResponse.json(
+        createUsageSummaryResponse(plan, {
+          usageBillingEnabled: organization.usage_billing_enabled ?? true,
+        })
+      )
+    ),
+    http.get('*/v2/organizations/:slug/usage/meters/:meter', () =>
+      HttpResponse.json(createEgressMeterResponse(plan))
+    )
+  )
   addAPIMock({
     method: 'get',
     path: '/platform/projects/:ref',
@@ -109,7 +121,7 @@ describe('UsageSummaryPage on paid plans', () => {
     const table = await screen.findByRole('table', {}, LOAD_TIMEOUT)
     const charges = screen.getByRole('region', { name: 'Estimated usage charges' })
     expect(within(charges).getByText('$177.57')).toBeVisible()
-    expect(within(charges).getByText('Day 16 of 30')).toBeVisible()
+    expect(within(charges).getByText(/^Day \d+ of 31$/)).toBeVisible()
     expect(within(charges).getByText('+ $25 plan fee on invoice')).toBeVisible()
     expect(getHref(within(charges).getByRole('link', { name: 'See upcoming invoice' }))).toBe(
       '/org/acme/upcoming-invoice'
@@ -122,12 +134,11 @@ describe('UsageSummaryPage on paid plans', () => {
 
     const name = within(table).getByRole('link', { name: 'Uncached egress' })
     expect(getHref(name)).toBe(
-      '/org/acme/usage/egress?sku=uncached&from=2026-11-16T00:00:00.000Z&to=2026-12-01T13:00:00.000Z'
+      '/org/acme/usage/egress?sku=uncached&from=2026-12-01T00:00:00.000Z&to=2026-12-04T13:00:00.000Z'
     )
     expect(within(table).getByRole('link', { name: 'Open Uncached egress' })).toBeVisible()
     const docs = within(table).getByRole('link', { name: 'Docs: Uncached egress' })
     expect(docs).toHaveAttribute('target', '_blank')
-    expect(within(table).getByText('Compute credits')).toBeVisible()
     expect(within(table).getByText('Excludes the $25 Pro plan fee and taxes')).toBeVisible()
   })
 
@@ -160,13 +171,24 @@ describe('UsageSummaryPage on paid plans', () => {
   })
 
   it("shows the fair-use status and doesn't charge over-quota lines with the spend cap on", async () => {
-    renderPage({ ...PRO, usage_billing_enabled: false })
+    renderPage({
+      ...PRO,
+      usage_billing_enabled: false,
+      restriction_status: 'grace_period',
+      restriction_data: {
+        report_date: '2026-12-02T00:00:00.000Z',
+        grace_period_end: '2026-12-27T00:00:00.000Z',
+        billing_period_end: '2027-01-01T00:00:00.000Z',
+        violations: ['exceed_egress_quota'],
+        violation_data: { exceed_egress_quota: { current: 412.5, limit: 250 } },
+      },
+    })
 
     await screen.findByRole('table', {}, LOAD_TIMEOUT)
     expect(
       await screen.findByRole('heading', { name: /grace period until 27 Dec/ }, LOAD_TIMEOUT)
     ).toBeVisible()
-    expect(screen.getAllByText('· not charged').length).toBe(4)
+    expect(screen.getAllByText('· not charged').length).toBe(1)
     expect(screen.getByRole('link', { name: 'Manage spend cap' })).toBeVisible()
   })
 
@@ -191,7 +213,6 @@ describe('UsageSummaryPage on the Free plan', () => {
     const table = await screen.findByRole('table', { name: 'Quotas' }, LOAD_TIMEOUT)
     // No summary cards, no chart: header, quotas table, footer
     expect(screen.queryByRole('heading', { name: 'Quotas this cycle' })).not.toBeInTheDocument()
-    expect(screen.getByText('All projects · 2 of 2 active')).toBeVisible()
 
     // Over, close, then within quota. Each group lists its quotas by share used.
     const groups = within(table)
@@ -205,11 +226,9 @@ describe('UsageSummaryPage on the Free plan', () => {
     expect(within(groups[0]).getByText('1 quota')).toBeVisible()
     expect(within(groups[0]).getByRole('link', { name: 'Uncached egress' })).toBeVisible()
     expect(within(groups[0]).getByText('Over quota', { selector: 'div' })).toBeVisible()
-    expect(
-      within(groups[1]).getByRole('link', { name: 'Database size · habit-tracker' })
-    ).toBeVisible()
+    expect(within(groups[1]).getByRole('link', { name: 'Database size' })).toBeVisible()
     expect(getHref(within(table).getByRole('link', { name: 'Open Uncached egress' }))).toBe(
-      '/org/acme/usage/egress?sku=uncached&from=2026-11-22T00:00:00.000Z&to=2026-12-01T13:00:00.000Z'
+      '/org/acme/usage/egress?sku=uncached&from=2026-12-01T00:00:00.000Z&to=2026-12-04T13:00:00.000Z'
     )
     expect(within(table).getByRole('link', { name: 'Docs: Uncached egress' })).toBeVisible()
     expect(within(table).getByText('136%')).toBeVisible()

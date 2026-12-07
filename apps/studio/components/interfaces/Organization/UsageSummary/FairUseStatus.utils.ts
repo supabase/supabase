@@ -28,8 +28,12 @@ export interface FairUseStep {
 
 const STEP_ORDER: FairUseState[] = ['within_quota', 'grace_period', 'watch_period', 'restricted']
 
-const formatPeriod = (period: { start: string; end: string } | null) =>
-  period ? `${formatDay(period.start)} – ${formatDay(period.end)}` : 'Not started'
+const formatPeriod = (period: { start: string; end: string | null } | null) => {
+  if (!period) return 'Not started'
+  return period.end
+    ? `${formatDay(period.start)} – ${formatDay(period.end)}`
+    : `From ${formatDay(period.start)}`
+}
 
 const getDaysLeft = (end: string, now: number) =>
   Math.max(0, Math.ceil((Date.parse(end) - now) / DAY_MS))
@@ -99,7 +103,7 @@ export function getFairUseCopy(
 
   if (status.state === 'grace_period' && status.grace_period) {
     const next = watch
-      ? ` If any quota is exceeded again between ${formatDay(watch.start)} and ${formatDay(watch.end)}, your projects will be restricted and API requests will fail.`
+      ? ` If any quota is exceeded again after ${formatDay(watch.start)}, your projects will be restricted and API requests will fail.`
       : ''
     return {
       heading: `Your organization is in a grace period until ${formatDay(status.grace_period.end)}`,
@@ -108,9 +112,10 @@ export function getFairUseCopy(
   }
 
   if (status.state === 'watch_period' && watch) {
+    const until = watch.end ? ` until ${formatDay(watch.end)}` : ''
     return {
-      heading: `Your organization is in a watch period until ${formatDay(watch.end)}`,
-      body: `${breach} The grace period is over: if any quota is exceeded before ${formatDay(watch.end)}, your projects will be restricted and API requests will fail.${spendCapNote}`,
+      heading: `Your organization is in a watch period${until}`,
+      body: `${breach} The grace period is over: if any quota is exceeded${watch.end ? ` before ${formatDay(watch.end)}` : ''}, your projects will be restricted and API requests will fail.${spendCapNote}`,
     }
   }
 

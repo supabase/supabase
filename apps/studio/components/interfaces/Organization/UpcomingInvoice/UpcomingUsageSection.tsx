@@ -8,7 +8,6 @@ import type {
   UpcomingInvoice,
   UpcomingUsageLineItem,
 } from '@/data/usage-insights/usage-insights.types'
-import type { MockOrganizationHint } from '@/data/usage-insights/usage-summary.mock'
 
 interface UpcomingUsageSectionProps {
   slug: string
@@ -17,7 +16,6 @@ interface UpcomingUsageSectionProps {
   lineItems: UpcomingUsageLineItem[]
   catalog: MeterCatalog | undefined
   colors: Map<string, string>
-  hint: MockOrganizationHint
   /** Without permission to view usage, lines render without expand controls. */
   canViewUsage: boolean
 }
@@ -28,7 +26,6 @@ export const UpcomingUsageSection = ({
   lineItems,
   catalog,
   colors,
-  hint,
   canViewUsage,
 }: UpcomingUsageSectionProps) => {
   const projected = invoice.totals.projected
@@ -50,7 +47,6 @@ export const UpcomingUsageSection = ({
               line={line}
               meter={getMeterForLine(line, catalog)}
               invoice={invoice}
-              hint={hint}
               color={colors.get(line.id)}
               canExpand={canViewUsage}
             />

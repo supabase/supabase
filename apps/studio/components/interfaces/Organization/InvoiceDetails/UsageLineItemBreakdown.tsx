@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import { Button } from 'ui'
 
 import { BreakdownChartPanel } from './BreakdownChartPanel'
 import { BreakdownSkeleton } from './BreakdownSkeleton'
 import { ContributingProjectsPanel } from './ContributingProjectsPanel'
-import { getBillingPeriodDays, type BillingPeriod } from './InvoiceDetails.utils'
+import { getBillingPeriodDays, withLineCosts, type BillingPeriod } from './InvoiceDetails.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { meterBreakdownQueryOptions } from '@/data/usage-insights/meter-breakdown-query'
 import type { MeterCatalogEntry, UsageLineItem } from '@/data/usage-insights/usage-insights.types'
@@ -38,6 +39,7 @@ export const UsageLineItemBreakdown = ({
   })
 
   const dayCount = getBillingPeriodDays(period)
+  const breakdown = useMemo(() => (data ? withLineCosts(data, line) : undefined), [data, line])
 
   const isLoading = isFetching && !isSuccess
   const hasFailed = isError && !isFetching
@@ -59,13 +61,13 @@ export const UsageLineItemBreakdown = ({
         />
       )}
 
-      {isSuccess && (
+      {isSuccess && breakdown && (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <BreakdownChartPanel breakdown={data} meter={meter} period={period} />
+          <BreakdownChartPanel breakdown={breakdown} meter={meter} period={period} />
           <ContributingProjectsPanel
             slug={slug}
             line={line}
-            breakdown={data}
+            breakdown={breakdown}
             meter={meter}
             period={period}
           />

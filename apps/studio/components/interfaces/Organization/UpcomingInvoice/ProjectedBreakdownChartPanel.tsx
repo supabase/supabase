@@ -89,7 +89,8 @@ export const ProjectedBreakdownChartPanel = ({
   const included = line.included_quantity
   const bars = getBreakdownBars(breakdown.days, { metric, included })
   const showQuotaLine = metric === 'usage' && included !== undefined
-  const isProjected = line.projection !== null
+  // The usage API reads actual usage, so the path after today is only drawn when it's served
+  const isProjected = breakdown.days.some((day) => day.projected !== null)
   const formatValue = (value: number) =>
     metric === 'cost'
       ? formatAmount(value)

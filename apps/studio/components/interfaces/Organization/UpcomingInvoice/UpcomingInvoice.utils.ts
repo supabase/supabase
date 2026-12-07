@@ -1,10 +1,10 @@
 import dayjs from 'dayjs'
 
 import {
+  deriveCumulativeCosts,
   formatAmount,
   formatChartDate,
   formatLinePrice,
-  formatMeterQuantity,
   formatMeterQuantityText,
   getMeterForLine,
 } from '../InvoiceDetails/InvoiceDetails.utils'
@@ -22,6 +22,7 @@ import type {
   UpcomingBreakdownDay,
   UpcomingInvoice,
   UpcomingInvoiceLineItem,
+  UpcomingLineBreakdown,
   UpcomingUsageLineItem,
 } from '@/data/usage-insights/usage-insights.types'
 
@@ -211,23 +212,13 @@ export function getCalculationRows(
 }
 
 /** What the projection is based on, under the calculation. */
-export function getBasisText(line: UpcomingUsageLineItem, meter: MeterCatalogEntry) {
+export function getBasisText(line: UpcomingUsageLineItem) {
   const { projection } = line
   if (!projection) return null
-  const { daily_rate: rate } = projection
-  const format = (value: number) => formatMeterQuantity(value, meter).value
-  const quietBusy = `(quiet day ${format(rate.low)}, busy day ${format(rate.high)})`
-
   if (projection.method === 'running_rate') {
     return 'Based on the resources running now. Changes such as resizing, new databases or removed add-ons will change this.'
   }
-  if (projection.method === 'peak') {
-    return "Based on the highest peak so far. Peaks don't add up, so the projection stays at that peak."
-  }
-  if (projection.method === 'level_change') {
-    return `Based on a typical day so far: grows ≈ ${formatMeterQuantityText(rate.point, meter)} a day ${quietBusy}.`
-  }
-  return `Based on a typical day so far: ≈ ${formatMeterQuantityText(rate.point, meter)} a day ${quietBusy}.`
+  return 'Based on your usage so far. If your usage changes, so will this.'
 }
 
 // ---------------------------------------------------------------------------
@@ -324,12 +315,66 @@ export function getCostChartAriaLabel(invoice: UpcomingInvoice, mode: CostChartM
   const soFar = `${formatAmount(invoice.totals.usage)} in usage charges so far, through ${formatChartDate(invoice.data_through)}.`
   const projected = invoice.totals.projected
   if (!projected) return `${title}. ${soFar} ${NOT_ENOUGH_DATA}.`
-  return `${title}. ${soFar} Projected ${formatApproxAmount(projected.usage.point)} by ${formatChartDate(invoice.period_end)}, likely between ${formatAmount(projected.usage.low)} and ${formatAmount(projected.usage.high)}.`
+  const range = isFixedRange(projected.usage)
+    ? ''
+    : `, likely between ${formatAmount(projected.usage.low)} and ${formatAmount(projected.usage.high)}`
+  return `${title}. ${soFar} Projected ${formatApproxAmount(projected.usage.point)} by ${formatChartDate(invoice.period_end)}${range}.`
 }
 
 // ---------------------------------------------------------------------------
 // Breakdown chart
 // ---------------------------------------------------------------------------
+
+/**
+ * The usage API serves usage, not charges or projections per project. Summed lines price their
+ * days with the line's own pricing, other lines accrue their amount evenly over the days read.
+ * The line's amount and projected cost are split between the projects by their share of usage.
+ */
+export function withLineCosts(
+  breakdown: UpcomingLineBreakdown,
+  line: UpcomingUsageLineItem,
+  meter: MeterCatalogEntry
+): UpcomingLineBreakdown {
+  const actualDays = breakdown.days.filter((day) => day.actual !== null)
+  const cumulativeCosts =
+    line.quantity_basis === 'total'
+      ? deriveCumulativeCosts(
+          actualDays.map((day) => day.actual?.usage ?? 0),
+          {
+            includedQuantity: line.included_quantity,
+            unitPrice: line.unit_price,
+            priceUnitQuantity: line.price_unit_quantity ?? meter.display_divisor,
+          }
+        )
+      : actualDays.map((_, idx) => (line.amount * (idx + 1)) / actualDays.length)
+
+  let actualIdx = 0
+  const days = breakdown.days.map((day) =>
+    day.actual ? { ...day, actual: { ...day.actual, cost: cumulativeCosts[actualIdx++] } } : day
+  )
+
+  const listed = breakdown.projects.reduce((total, project) => total + project.so_far.usage, 0)
+  const totalUsage = listed + (breakdown.others?.so_far.usage ?? 0)
+  const share = (usage: number) => (totalUsage > 0 ? usage / totalUsage : 0)
+  const usageGrowth =
+    line.projection && line.quantity > 0 ? line.projection.usage.point / line.quantity : 1
+  const toValues = (usage: number) => ({
+    so_far: { usage, cost: line.amount * share(usage) },
+    projected: line.projection
+      ? { usage: usage * usageGrowth, cost: line.projection.cost.point * share(usage) }
+      : null,
+  })
+
+  return {
+    ...breakdown,
+    days,
+    projects: breakdown.projects.map((project) => ({
+      ...project,
+      ...toValues(project.so_far.usage),
+    })),
+    others: breakdown.others && { ...breakdown.others, ...toValues(breakdown.others.so_far.usage) },
+  }
+}
 
 export type BreakdownMetric = 'usage' | 'cost'
 
@@ -410,7 +455,7 @@ export function getBreakdownCaption(
   }
 
   if (projection?.method === 'peak') return 'Billed on the highest peak of the period.'
-  return 'Charged for all usage. Projection follows a typical day so far.'
+  return 'Charged for all usage. The projection follows your usage so far.'
 }
 
 // ---------------------------------------------------------------------------
@@ -427,9 +472,10 @@ export function getProjectionBar(invoice: Pick<UpcomingInvoice, 'totals'>) {
   return {
     soFar: toShare(total),
     projected: projected ? toShare(projected.total.point) : null,
-    range: projected
-      ? { low: toShare(projected.total.low), high: toShare(projected.total.high) }
-      : null,
+    range:
+      projected && !isFixedRange(projected.total)
+        ? { low: toShare(projected.total.low), high: toShare(projected.total.high) }
+        : null,
   }
 }
 
@@ -437,5 +483,8 @@ export function getProjectionBarAriaLabel(invoice: Pick<UpcomingInvoice, 'totals
   const { total, projected } = invoice.totals
   const soFar = `So far ${formatAmount(total)}.`
   if (!projected) return `${soFar} ${NOT_ENOUGH_DATA}.`
+  if (isFixedRange(projected.total)) {
+    return `${soFar} Projected ${formatApproxAmount(projected.total.point)}.`
+  }
   return `${soFar} Projected ${formatApproxAmount(projected.total.point)}, likely between ${formatAmount(projected.total.low)} and ${formatAmount(projected.total.high)}.`
 }

@@ -24,7 +24,6 @@ import type {
   UpcomingInvoice,
   UpcomingUsageLineItem,
 } from '@/data/usage-insights/usage-insights.types'
-import type { MockOrganizationHint } from '@/data/usage-insights/usage-summary.mock'
 
 interface UpcomingLineItemRowProps {
   slug: string
@@ -32,7 +31,6 @@ interface UpcomingLineItemRowProps {
   /** `undefined` when the line has no meter mapping: a plain row, without expand or Meter link. */
   meter: MeterCatalogEntry | undefined
   invoice: UpcomingInvoice
-  hint: MockOrganizationHint
   /** The line's chart series color. */
   color: string | undefined
   canExpand: boolean
@@ -43,7 +41,6 @@ export const UpcomingLineItemRow = ({
   line,
   meter,
   invoice,
-  hint,
   color,
   canExpand,
 }: UpcomingLineItemRowProps) => {
@@ -138,7 +135,6 @@ export const UpcomingLineItemRow = ({
             line={line}
             meter={meter}
             invoice={invoice}
-            hint={hint}
             color={color ?? 'var(--chart-muted)'}
           />
         </div>
@@ -154,7 +150,7 @@ const CalculationBox = ({
   line: UpcomingUsageLineItem
   meter: MeterCatalogEntry
 }) => {
-  const basis = getBasisText(line, meter)
+  const basis = getBasisText(line)
   return (
     <div className="flex w-fit max-w-full flex-col gap-1.5 overflow-x-auto rounded-md border bg-surface-100 px-3 py-2">
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-mono text-xs">

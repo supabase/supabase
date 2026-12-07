@@ -8,14 +8,13 @@ import type {
   MeterCatalog,
   UsageSummary,
 } from '@/data/usage-insights/usage-insights.types'
-import type { MockOrganizationHint } from '@/data/usage-insights/usage-summary.mock'
 
 interface PaidUsageLayoutProps {
   slug: string
   summary: UsageSummary
   catalog: MeterCatalog
   paramsApi: UsageSummaryParamsApi
-  hint: MockOrganizationHint
+  isSpendCapEnabled: boolean
   /** Only loaded for Pro with the spend cap on. */
   fairUse: FairUseStatus | undefined
 }
@@ -29,21 +28,20 @@ export const PaidUsageLayout = ({
   summary,
   catalog,
   paramsApi,
-  hint,
+  isSpendCapEnabled,
   fairUse,
 }: PaidUsageLayoutProps) => {
   const { params } = paramsApi
-  const isSpendCapOn = hint.isSpendCapEnabled
 
   return (
     <>
-      {isSpendCapOn && fairUse && fairUse.state !== 'within_quota' && (
+      {isSpendCapEnabled && fairUse && fairUse.state !== 'within_quota' && (
         <FairUseStatusSection
           slug={slug}
           status={fairUse}
           catalog={catalog}
           summary={summary}
-          isSpendCapOn
+          isSpendCapOn={isSpendCapEnabled}
           primaryAction={{
             label: 'Manage spend cap',
             href: `/org/${slug}/billing?panel=costControl&source=usage_fair_use`,
@@ -51,10 +49,8 @@ export const PaidUsageLayout = ({
         />
       )}
       <DailyCostChart
-        slug={slug}
-        request={paramsApi.request}
-        hint={hint}
         summary={summary}
+        catalog={catalog}
         isCumulative={params.cum}
         onChangeCumulative={paramsApi.setCumulative}
       />
@@ -63,7 +59,6 @@ export const PaidUsageLayout = ({
         slug={slug}
         summary={summary}
         catalog={catalog}
-        projectRefs={params.project}
         isFocused={params.issues}
         onChangeFocus={paramsApi.setIssues}
       />

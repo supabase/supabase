@@ -17,7 +17,7 @@ import { FixedChargesSection } from '../InvoiceDetails/FixedChargesSection'
 import { FreshnessIndicator } from '../UsageSummary/FreshnessIndicator'
 import { isFreePlan, isSpendCapOn } from '../UsageSummary/UsageSummary.utils'
 import { ProjectedCostChart } from './ProjectedCostChart'
-import { getLineColors, groupUpcomingLineItems } from './UpcomingInvoice.utils'
+import { getChartLines, getLineColors, groupUpcomingLineItems } from './UpcomingInvoice.utils'
 import { UpcomingInvoiceHeader } from './UpcomingInvoiceHeader'
 import { UpcomingTotalsCard } from './UpcomingTotalsCard'
 import { UpcomingUsageSection } from './UpcomingUsageSection'
@@ -32,7 +32,7 @@ import {
   upcomingInvoiceQueryOptions,
   type UpcomingInvoiceData,
 } from '@/data/usage-insights/upcoming-invoice-query'
-import type { MockOrganizationHint } from '@/data/usage-insights/usage-summary.mock'
+import type { UpcomingInvoiceOrganization } from '@/data/usage-insights/upcoming-invoice.adapter'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 
@@ -47,7 +47,7 @@ export const UpcomingInvoicePage = ({ slug }: UpcomingInvoicePageProps) => {
     FGA_PERMISSIONS.ORGANIZATION.BILLING_READ
   )
   const isFree = organization !== undefined && isFreePlan(organization.plan.id)
-  const hint: MockOrganizationHint | undefined =
+  const upcomingOrganization: UpcomingInvoiceOrganization | undefined =
     organization && !isFree
       ? {
           planId: organization.plan.id,
@@ -57,13 +57,13 @@ export const UpcomingInvoicePage = ({ slug }: UpcomingInvoicePageProps) => {
       : undefined
 
   const invoiceQuery = useQuery({
-    ...upcomingInvoiceQueryOptions({ slug, hint }),
-    enabled: canReadBilling && hint !== undefined,
+    ...upcomingInvoiceQueryOptions({ slug, organization: upcomingOrganization }),
+    enabled: canReadBilling && upcomingOrganization !== undefined,
   })
   // Without the catalog, usage lines still render, just without expand controls and Meter links
   const catalogQuery = useQuery({
     ...meterCatalogQueryOptions(),
-    enabled: canReadBilling && hint !== undefined,
+    enabled: canReadBilling && upcomingOrganization !== undefined,
   })
 
   return (
@@ -95,7 +95,7 @@ export const UpcomingInvoicePage = ({ slug }: UpcomingInvoicePageProps) => {
           canReadBilling={canReadBilling}
           organizationError={isError ? error : null}
           isFree={isFree}
-          hint={hint}
+          hasOrganization={upcomingOrganization !== undefined}
           invoiceQuery={invoiceQuery}
           catalogQuery={catalogQuery}
         />
@@ -110,7 +110,7 @@ interface UpcomingInvoiceContentProps {
   canReadBilling: boolean
   organizationError: { message: string } | null
   isFree: boolean
-  hint: MockOrganizationHint | undefined
+  hasOrganization: boolean
   invoiceQuery: UseQueryResult<UpcomingInvoiceData>
   catalogQuery: UseQueryResult<MeterCatalogData>
 }
@@ -121,7 +121,7 @@ const UpcomingInvoiceContent = ({
   canReadBilling,
   organizationError,
   isFree,
-  hint,
+  hasOrganization,
   invoiceQuery,
   catalogQuery,
 }: UpcomingInvoiceContentProps) => {
@@ -138,7 +138,8 @@ const UpcomingInvoiceContent = ({
     )
   }
   if (isFree) return <FreePlanEmptyState slug={slug} />
-  if (!hint || invoiceQuery.isPending || catalogQuery.isPending) return <GenericSkeletonLoader />
+  if (!hasOrganization || invoiceQuery.isPending || catalogQuery.isPending)
+    return <GenericSkeletonLoader />
   if (invoiceQuery.isError) {
     return (
       <AlertError
@@ -161,7 +162,10 @@ const UpcomingInvoiceContent = ({
         <FreshnessIndicator dataThrough={invoice.data_through} cadence={invoice.update_cadence} />
       </div>
       <UpcomingInvoiceHeader slug={slug} invoice={invoice} />
-      <ProjectedCostChart invoice={invoice} lines={usage} colors={colors} />
+      {/* TODO(usage-insights): the upcoming invoice has no daily costs yet, so lines have nothing to chart. */}
+      {getChartLines(usage).length > 0 && (
+        <ProjectedCostChart invoice={invoice} lines={usage} colors={colors} />
+      )}
       {fixed.length > 0 && (
         <FixedChargesSection lineItems={fixed} subtotal={invoice.totals.fixed} hasProjectedColumn />
       )}
@@ -171,7 +175,6 @@ const UpcomingInvoiceContent = ({
         lineItems={usage}
         catalog={catalog}
         colors={colors}
-        hint={hint}
         // TODO(usage-insights): switch to a dedicated usage read permission once it exists.
         canViewUsage={canReadBilling}
       />

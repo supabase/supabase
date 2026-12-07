@@ -1,4 +1,3 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useId } from 'react'
 import {
   Bar,
@@ -10,8 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { Button, Checkbox, Label } from 'ui'
-import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
+import { Checkbox, Label } from 'ui'
 
 import { getDayAxisTicks } from '../UsageMeter/UsageMeter.utils'
 import { getYAxisTicks } from '../UsageMeter/UsageMeterChart.utils'
@@ -19,24 +17,20 @@ import {
   getCostChartAriaLabel,
   getCostChartRows,
   getCostChartSeries,
+  getUsageCostSeries,
   type CostChartRow,
   type CostChartSeries,
 } from './DailyCostChart.utils'
 import { formatCost, formatDay } from './UsageSummary.utils'
-import { AlertError } from '@/components/ui/AlertError'
-import { usageCostsQueryOptions } from '@/data/usage-insights/usage-costs-query'
 import type {
+  MeterCatalog,
   UsageCostSeries,
   UsageSummary,
-  UsageSummaryRequest,
 } from '@/data/usage-insights/usage-insights.types'
-import type { MockOrganizationHint } from '@/data/usage-insights/usage-summary.mock'
 
 interface DailyCostChartProps {
-  slug: string
-  request: UsageSummaryRequest
-  hint: MockOrganizationHint
   summary: UsageSummary
+  catalog: MeterCatalog
   isCumulative: boolean
   onChangeCumulative: (isCumulative: boolean) => void
 }
@@ -91,23 +85,14 @@ const CostTooltip = ({ series, isCumulative, active, payload }: CostTooltipProps
 }
 
 export const DailyCostChart = ({
-  slug,
-  request,
-  hint,
   summary,
+  catalog,
   isCumulative,
   onChangeCumulative,
 }: DailyCostChartProps) => {
   const headingId = useId()
   const cumulativeId = useId()
-  const costsQuery = useQuery({
-    ...usageCostsQueryOptions({
-      slug,
-      request: { ...request, group_by: 'meter', series_limit: SERIES_LIMIT },
-      hint,
-    }),
-    placeholderData: keepPreviousData,
-  })
+  const costs = getUsageCostSeries(summary, catalog, { limit: SERIES_LIMIT })
 
   const subtitle = summary.cycle.is_current
     ? 'Quota-based meters only add cost once the included amount is used up. Today is partial.'
@@ -138,30 +123,11 @@ export const DailyCostChart = ({
         </Label>
       </div>
 
-      {costsQuery.isPending && <ShimmeringLoader className="h-64" />}
-      {costsQuery.isError && (
-        <AlertError
-          error={costsQuery.error}
-          orgSlug={slug}
-          subject="Failed to load daily costs"
-          additionalActions={
-            <Button
-              variant="default"
-              loading={costsQuery.isFetching}
-              onClick={() => costsQuery.refetch()}
-            >
-              Retry
-            </Button>
-          }
-        />
-      )}
-      {costsQuery.isSuccess && (
-        <CostChartBody
-          costs={costsQuery.data}
-          isCumulative={isCumulative}
-          credits={summary.totals?.credits ?? 0}
-        />
-      )}
+      <CostChartBody
+        costs={costs}
+        isCumulative={isCumulative}
+        credits={summary.totals?.credits ?? 0}
+      />
     </section>
   )
 }

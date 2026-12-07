@@ -1761,19 +1761,9 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /**
-     * Get project's temporary access configuration.
-     * @description This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.
-     *
-     *     This endpoint is currently in its **Beta** stage.
-     */
+    /** Get project's temporary access configuration. */
     get: operations['v1-get-jit-access-config']
-    /**
-     * Update project's temporary access configuration.
-     * @description This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.
-     *
-     *     This endpoint is currently in its **Beta** stage.
-     */
+    /** Update project's temporary access configuration. */
     put: operations['v1-update-jit-access-config']
     post?: never
     delete?: never
@@ -2413,6 +2403,14 @@ export interface components {
       email: string
       token: string
     }
+    ActionRunApiError: {
+      method: string
+      path: string
+      /** @description HTTP status code of the response, or 0 if the request timed out */
+      status_code: number
+      /** @enum {string} */
+      step: 'clone' | 'pull' | 'health' | 'configure' | 'migrate' | 'seed' | 'deploy'
+    }
     ActionRunResponse_Output: {
       branch_id: string
       check_run_id: number | null
@@ -2912,6 +2910,7 @@ export interface components {
         import_map_path?: string
         name: string
         slug: string
+        source_sha256?: string
         /** @enum {string} */
         status: 'ACTIVE' | 'REMOVED' | 'THROTTLED'
         /** Format: int64 */
@@ -3197,6 +3196,10 @@ export interface components {
      *       "jwks_url": "https://login.acme.com/.well-known/jwks.json"
      *     } */
     CreateThirdPartyAuthBody: {
+      /**
+       * @deprecated
+       * @description Deprecated: has no effect. Signing keys are only resolved from `jwks_url` or `oidc_issuer_url`.
+       */
       custom_jwks?: unknown
       jwks_url?: string
       oidc_issuer_url?: string
@@ -3283,6 +3286,7 @@ export interface components {
       import_map_path?: string
       name: string
       slug: string
+      source_sha256?: string
       /** @enum {string} */
       status: 'ACTIVE' | 'REMOVED' | 'THROTTLED'
       /** Format: int64 */
@@ -3377,6 +3381,7 @@ export interface components {
       import_map_path?: string
       name: string
       slug: string
+      source_sha256?: string
       /** @enum {string} */
       status: 'ACTIVE' | 'REMOVED' | 'THROTTLED'
       /** Format: int64 */
@@ -3394,6 +3399,7 @@ export interface components {
       import_map_path?: string
       name: string
       slug: string
+      source_sha256?: string
       /** @enum {string} */
       status: 'ACTIVE' | 'REMOVED' | 'THROTTLED'
       /** Format: int64 */
@@ -4657,6 +4663,10 @@ export interface components {
       pool_mode: 'transaction' | 'session'
     }
     ThirdPartyAuth_Output: {
+      /**
+       * @deprecated
+       * @description Deprecated: has no effect. Signing keys are only resolved from `jwks_url` or `oidc_issuer_url`.
+       */
       custom_jwks?: unknown
       /** Format: uuid */
       id: string
@@ -5220,14 +5230,7 @@ export interface components {
      *     } */
     UpdateRunStatusBody: {
       /** @description Management API errors of the run so far. For each step whose status is in the request, these replace its stored errors, or clear them if none are listed. Errors of a step without a status in the request are ignored. */
-      api_errors?: {
-        method: string
-        path: string
-        /** @description HTTP status code of the response, or 0 if the request timed out */
-        status_code: number
-        /** @enum {string} */
-        step: 'clone' | 'pull' | 'health' | 'configure' | 'migrate' | 'seed' | 'deploy'
-      }[]
+      api_errors?: components['schemas']['ActionRunApiError'][]
       /** @enum {string} */
       clone?: 'CREATED' | 'DEAD' | 'EXITED' | 'PAUSED' | 'REMOVING' | 'RESTARTING' | 'RUNNING'
       /** @enum {string} */
@@ -7985,7 +7988,10 @@ export interface operations {
   }
   'v1-scrape-project-metrics': {
     parameters: {
-      query?: never
+      query?: {
+        /** @description Identifier of the instance to scrape, either the project ref/primary database identifier or a read replica identifier. Defaults to the project ref. */
+        instance_id?: string
+      }
       header?: never
       path: {
         /** @description Project ref */
@@ -8021,6 +8027,13 @@ export interface operations {
       }
       /** @description Forbidden action */
       403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description `instance_id` is not the project ref or an active read replica of the project */
+      404: {
         headers: {
           [name: string]: unknown
         }
@@ -12630,6 +12643,7 @@ export interface operations {
         import_map_path?: string
         name?: string
         slug?: string
+        source_sha256?: string
         verify_jwt?: string
       }
       header?: never
@@ -12852,6 +12866,7 @@ export interface operations {
         import_map_path?: string
         name?: string
         slug?: string
+        source_sha256?: string
         verify_jwt?: string
       }
       header?: never
@@ -12964,6 +12979,12 @@ export interface operations {
     parameters: {
       query?: {
         bundleOnly?: string
+        /** @description forces bundle generation regardless of source changes
+         *
+         *     Truthy values: `true`, `1`, `yes`, `on`, `y`, `enabled`
+         *
+         *     Falsy values: `false`, `0`, `no`, `off`, `n`, `disabled` */
+        forceBundle?: string
         slug?: string
       }
       header?: never

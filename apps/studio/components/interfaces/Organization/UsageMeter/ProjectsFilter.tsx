@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useDebounce } from '@uidotdev/usehooks'
 import { useState } from 'react'
-import { cn, Label } from 'ui'
+import { Label } from 'ui'
 
 import { FilterTriggerLabel } from './FilterTriggerLabel'
 import { FilterPopover } from '@/components/ui/FilterPopover'
@@ -10,7 +10,6 @@ import { usageProjectsInfiniteQueryOptions } from '@/data/usage-insights/usage-p
 interface ProjectOption {
   value: string
   label: string
-  parentName?: string
 }
 
 interface ProjectsFilterProps {
@@ -21,22 +20,12 @@ interface ProjectsFilterProps {
   onChange: (refs: string[]) => void
 }
 
-function getTriggerLabel(
-  selectedRefs: string[],
-  names: Map<string, string>,
-  total: number | undefined
-) {
-  const count = total?.toLocaleString('en-US')
-  if (selectedRefs.length === 0) return <FilterTriggerLabel label="All projects" detail={count} />
+function getTriggerLabel(selectedRefs: string[], names: Map<string, string>) {
+  if (selectedRefs.length === 0) return <FilterTriggerLabel label="All projects" />
   if (selectedRefs.length === 1) {
     return <FilterTriggerLabel label={names.get(selectedRefs[0]) ?? '1 project'} />
   }
-  return (
-    <FilterTriggerLabel
-      label="Projects"
-      detail={count ? `${selectedRefs.length} of ${count}` : `${selectedRefs.length}`}
-    />
-  )
+  return <FilterTriggerLabel label="Projects" detail={`${selectedRefs.length}`} />
 }
 
 /** Searches server-side, so it scales to organizations with millions of projects. */
@@ -50,15 +39,10 @@ export const ProjectsFilter = ({
   const debouncedSearch = useDebounce(search, 300)
   const { data, isLoading, isFetching, isFetchingNextPage, hasNextPage, fetchNextPage } =
     useInfiniteQuery(usageProjectsInfiniteQueryOptions({ slug, search: debouncedSearch }))
-  // Unsearched, for the total in the trigger. Shares the cache with the first page above.
-  const { data: allProjects } = useInfiniteQuery(usageProjectsInfiniteQueryOptions({ slug }))
-
-  // Branches follow their parent and can be selected on their own
   const options: ProjectOption[] = (data?.pages ?? []).flatMap((page) =>
     page.projects.map((project) => ({
       value: project.ref,
       label: project.name,
-      parentName: project.parent?.name,
     }))
   )
   const names = new Map([
@@ -76,7 +60,7 @@ export const ProjectsFilter = ({
       activeOptions={selectedRefs}
       valueKey="value"
       labelKey="label"
-      triggerLabel={getTriggerLabel(selectedRefs, names, allProjects?.pages[0]?.total_count)}
+      triggerLabel={getTriggerLabel(selectedRefs, names)}
       search={search}
       setSearch={setSearch}
       isLoading={isLoading}
@@ -86,14 +70,8 @@ export const ProjectsFilter = ({
       fetchNextPage={fetchNextPage}
       onSaveFilters={onChange}
       renderLabel={(option) => (
-        <Label
-          htmlFor={option.value}
-          className={cn('flex cursor-pointer flex-col text-xs', option.parentName && 'pl-3')}
-        >
+        <Label htmlFor={option.value} className="flex cursor-pointer flex-col text-xs">
           <span>{option.label}</span>
-          {option.parentName && (
-            <span className="text-foreground-lighter">{`Branch of ${option.parentName}`}</span>
-          )}
         </Label>
       )}
     />

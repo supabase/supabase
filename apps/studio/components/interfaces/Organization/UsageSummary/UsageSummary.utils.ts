@@ -104,6 +104,49 @@ export function getCycleElapsed(cycle: Pick<UsageCycle, 'start' | 'end'>, dataTh
   return Math.min(1, Math.max(0, (Date.parse(dataThrough) - start) / (end - start)))
 }
 
+/** Billing cycles the usage summary can read: the current one and up to 12 before it. */
+export const MAX_CYCLE_OFFSET = 12
+
+/**
+ * The cycles to choose from, newest first, so a cycle's index is its offset. Cycles are monthly, so
+ * earlier ones are the current cycle shifted back by whole months.
+ */
+export function getUsageCycles(current: Pick<UsageCycle, 'start' | 'end'>): UsageCycle[] {
+  const shift = (time: string, months: number) =>
+    dayjs.utc(time).subtract(months, 'month').toISOString()
+  return Array.from({ length: MAX_CYCLE_OFFSET + 1 }, (_, offset) => ({
+    start: shift(current.start, offset),
+    end: offset === 0 ? current.end : shift(current.start, offset - 1),
+    is_current: offset === 0,
+  }))
+}
+
+/** The project of each `project`-scoped quota, named once its name is known. */
+export function withQuotaProjects(
+  summary: UsageSummary,
+  names: Record<string, string>
+): UsageSummary {
+  return {
+    ...summary,
+    lines: summary.lines.map((line) => {
+      const ref = line.quota?.scope === 'project' ? line.quota.project_ref : null
+      if (!ref || !line.quota) return line
+      return {
+        ...line,
+        projects: [
+          {
+            ref,
+            name: names[ref] ?? ref,
+            share: 1,
+            value: line.value,
+            quota_used: line.quota.used,
+          },
+        ],
+      }
+    }),
+  }
+}
+
 /** "+ $25 plan fee on invoice". */
 export const getPlanFeeNote = (plan: Pick<UsageSummary['plan'], 'fee_label'>) =>
   plan.fee_label ? `+ ${plan.fee_label} plan fee on invoice` : '+ plan fee on invoice'

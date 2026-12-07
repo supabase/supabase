@@ -12,18 +12,14 @@ import type {
   MeterCatalogEntry,
   UsageGroupBy,
   UsageInterval,
-  UsageSeriesRequest,
+  UsageMeterSeriesRequest,
 } from '@/data/usage-insights/usage-insights.types'
 
 export const HOUR_MS = 60 * 60 * 1000
 export const DAY_MS = 24 * HOUR_MS
 
-export const USAGE_GROUP_BYS = [
-  'project',
-  'sku',
-  'breakdown',
-  'resource',
-] as const satisfies UsageGroupBy[]
+// TODO(usage-insights): the v2 meter endpoints have no per-resource (database) split
+export const USAGE_GROUP_BYS = ['project', 'sku', 'breakdown'] as const satisfies UsageGroupBy[]
 /** The page shows one meter, so it never groups by meter. */
 export type MeterPageGroupBy = (typeof USAGE_GROUP_BYS)[number]
 export const USAGE_INTERVALS = ['hour', 'day'] as const
@@ -125,7 +121,6 @@ export function getGroupByOptions(meter: MeterCatalogEntry): GroupByOption[] {
   const breakdown = getMeterBreakdown(meter)
   if (breakdown) options.push({ value: 'breakdown', label: breakdown.label })
   if (hasVariants(meter)) options.push({ value: 'sku', label: 'Variant' })
-  if (meter.resource_type === 'database') options.push({ value: 'resource', label: 'Database' })
   return options
 }
 
@@ -247,9 +242,9 @@ export function resolveUsageMeterView(
   }
 }
 
-export function getUsageSeriesRequest(view: UsageMeterView): UsageSeriesRequest {
+export function getUsageSeriesRequest(view: UsageMeterView): UsageMeterSeriesRequest {
   return {
-    meters: [view.meter.meter],
+    meter: view.meter.meter,
     skus: view.skus,
     breakdown_keys: view.breakdownKeys,
     project_ids: view.projectRefs,

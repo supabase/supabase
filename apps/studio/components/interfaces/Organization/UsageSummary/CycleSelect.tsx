@@ -5,13 +5,14 @@ import { formatCycle, getCycleProgress } from './UsageSummary.utils'
 import type { UsageCycle } from '@/data/usage-insights/usage-insights.types'
 
 interface CycleSelectProps {
+  /** Newest first, so a cycle's index is its offset from the current one. */
   cycles: UsageCycle[]
-  selected: UsageCycle
+  selectedOffset: number
   dataThrough: string
   /** Free plans show where the current cycle is: "· day 10 of 30". */
   showProgress: boolean
-  /** `null` selects the current cycle. */
-  onChange: (cycleStart: string | null) => void
+  /** The cycle's offset from the current one. `null` selects the current cycle. */
+  onChange: (offset: number | null) => void
 }
 
 function getCycleLabel(cycle: UsageCycle, dataThrough: string, showProgress: boolean) {
@@ -31,24 +32,18 @@ function getCycleLabel(cycle: UsageCycle, dataThrough: string, showProgress: boo
 /** This page is cycle-based. Arbitrary ranges live on the single-meter page. */
 export const CycleSelect = ({
   cycles,
-  selected,
+  selectedOffset,
   dataThrough,
   showProgress,
   onChange,
 }: CycleSelectProps) => (
-  <Select
-    value={selected.start}
-    onValueChange={(start) => {
-      const cycle = cycles.find((candidate) => candidate.start === start)
-      onChange(!cycle || cycle.is_current ? null : cycle.start)
-    }}
-  >
+  <Select value={String(selectedOffset)} onValueChange={(value) => onChange(Number(value) || null)}>
     <SelectTrigger size="tiny" className="w-auto min-w-56" aria-label="Billing cycle">
       <SelectValue />
     </SelectTrigger>
     <SelectContent>
-      {cycles.map((cycle) => (
-        <SelectItem key={cycle.start} value={cycle.start}>
+      {cycles.map((cycle, offset) => (
+        <SelectItem key={cycle.start} value={String(offset)}>
           {getCycleLabel(cycle, dataThrough, showProgress)}
         </SelectItem>
       ))}

@@ -140,10 +140,11 @@ function getProjectEntries(
   }))
 
   if (breakdown.others) {
+    const { count } = breakdown.others
     entries.push({
       key: 'others',
-      name: `Others (${breakdown.others.count})`,
-      detail: `${breakdown.others.count} more projects`,
+      name: count === null ? 'Other projects' : `Others (${count})`,
+      detail: count === null ? 'Projects beyond the list' : `${count} more projects`,
       weight: breakdown.others.usage,
       swatchColor: getProjectSwatchColor('others'),
       values: [

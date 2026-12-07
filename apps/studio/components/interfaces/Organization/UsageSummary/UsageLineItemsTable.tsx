@@ -123,7 +123,6 @@ interface UsageLineItemsTableProps {
   slug: string
   summary: UsageSummary
   catalog: MeterCatalog
-  projectRefs: string[]
   isFocused: boolean
   onChangeFocus: (isFocused: boolean) => void
 }
@@ -137,7 +136,6 @@ export const UsageLineItemsTable = ({
   slug,
   summary,
   catalog,
-  projectRefs,
   isFocused,
   onChangeFocus,
 }: UsageLineItemsTableProps) => {
@@ -147,7 +145,6 @@ export const UsageLineItemsTable = ({
   const groups = isPaid
     ? getPaidGroups(summary, catalog, isFocused)
     : getFreeGroups(summary, catalog, isFocused)
-  const hasProjectFilter = projectRefs.length > 0
   const creditsDocsUrl = catalog.compute_hours?.docs_url
 
   return (
@@ -161,12 +158,6 @@ export const UsageLineItemsTable = ({
             {copy.title}
           </h2>
           <p className="text-sm text-foreground-light">{copy.description}</p>
-          {isPaid && hasProjectFilter && (
-            <p className="text-xs text-foreground-lighter">
-              Usage and costs are for the selected projects. Quotas and credits apply to the whole
-              organization, so credits aren't included.
-            </p>
-          )}
         </div>
         <Button
           variant="default"
@@ -240,12 +231,7 @@ export const UsageLineItemsTable = ({
                   line={line}
                   meter={catalog[line.meter]}
                   cycle={summary.cycle}
-                  meterUrl={getLineMeterUrl(
-                    slug,
-                    line,
-                    summary,
-                    getRowProjectRefs(line, projectRefs)
-                  )}
+                  meterUrl={getLineMeterUrl(slug, line, summary, getRowProjectRefs(line))}
                 />
               ))}
 
@@ -306,8 +292,7 @@ export const UsageLineItemsTable = ({
 }
 
 /** Per-project quotas link to the meter page for the project the row is about. */
-function getRowProjectRefs(line: UsageSummaryLine, projectRefs: string[]) {
-  const [project] = line.projects
-  if (line.quota?.scope === 'project' && project) return [project.ref]
-  return projectRefs
+function getRowProjectRefs(line: UsageSummaryLine) {
+  const ref = line.quota?.scope === 'project' ? line.quota.project_ref : null
+  return ref ? [ref] : []
 }

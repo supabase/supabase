@@ -267,6 +267,25 @@ export function deriveCumulativeCosts(
   return cumulativeUsages.map((cumulative) => Math.max(0, cumulative - includedQuantity) * rate)
 }
 
+/**
+ * The usage API serves usage, not charges. The line's own pricing prices the days (see
+ * `getCosts`), and its amount is split between the projects by their share of the usage.
+ */
+export function withLineCosts(breakdown: MeterBreakdown, line: UsageLineItem): MeterBreakdown {
+  const listed = breakdown.projects.reduce((total, project) => total + project.usage, 0)
+  const totalUsage = listed + (breakdown.others?.usage ?? 0)
+  const costOf = (usage: number) => (totalUsage > 0 ? (line.amount * usage) / totalUsage : 0)
+
+  return {
+    ...breakdown,
+    included_quantity: line.included_quantity,
+    unit_price: line.unit_price,
+    price_unit_quantity: line.price_unit_quantity,
+    projects: breakdown.projects.map((project) => ({ ...project, cost: costOf(project.usage) })),
+    others: breakdown.others && { ...breakdown.others, cost: costOf(breakdown.others.usage) },
+  }
+}
+
 export type ChartBar = {
   date: string
   /** Portion up to the included quantity (or the whole value when there's no quota split). */

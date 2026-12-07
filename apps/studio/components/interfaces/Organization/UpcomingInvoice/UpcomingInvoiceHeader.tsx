@@ -10,6 +10,7 @@ import {
   formatInvoiceDate,
   getProjectionBar,
   getProjectionBarAriaLabel,
+  isFixedRange,
   NOT_ENOUGH_DATA,
 } from './UpcomingInvoice.utils'
 import { DynamicLink } from '@/components/ui/DynamicLink'
@@ -78,7 +79,9 @@ export const UpcomingInvoiceHeader = ({ slug, invoice }: UpcomingInvoiceHeaderPr
                   {formatApproxAmount(projected.total.point)}
                 </dd>
                 <dd className="text-xs text-foreground-lighter">
-                  {`Likely between ${formatAmount(projected.total.low)} and ${formatAmount(projected.total.high)}`}
+                  {isFixedRange(projected.total)
+                    ? 'If nothing changes'
+                    : `Likely between ${formatAmount(projected.total.low)} and ${formatAmount(projected.total.high)}`}
                 </dd>
               </>
             ) : (
@@ -121,10 +124,9 @@ export const UpcomingInvoiceHeader = ({ slug, invoice }: UpcomingInvoiceHeaderPr
             Projections are estimates, not a quote
           </p>
           <p className="text-foreground-light">
-            We project the rest of the period from a typical day so far (your median day, so one-off
-            spikes don't inflate it). Hourly charges assume nothing changes: same projects, instance
-            sizes and add-ons. If your usage changes, your invoice will too. Only the amounts under
-            “So far” are actual.
+            We project the rest of the period from your usage so far. Hourly charges assume nothing
+            changes: same projects, instance sizes and add-ons. If your usage changes, your invoice
+            will too. Only the amounts under “So far” are actual.
           </p>
           <InlineLink href={PROJECTIONS_DOCS_URL} className="w-fit">
             How projections work
@@ -179,12 +181,14 @@ const ProjectionBar = ({ invoice }: { invoice: UpcomingInvoice }) => {
               <span className={cn('h-2.5 w-2.5 rounded-sm', HATCH_CLASSNAME)} style={HATCH_STYLE} />
               Projected
             </li>
-            <li className="flex items-center gap-1.5">
-              <span className="flex h-2.5 w-3 items-center border-x-2 border-foreground">
-                <span className="h-0.5 w-full bg-foreground" />
-              </span>
-              Likely range
-            </li>
+            {bar.range && (
+              <li className="flex items-center gap-1.5">
+                <span className="flex h-2.5 w-3 items-center border-x-2 border-foreground">
+                  <span className="h-0.5 w-full bg-foreground" />
+                </span>
+                Likely range
+              </li>
+            )}
           </>
         )}
       </ul>

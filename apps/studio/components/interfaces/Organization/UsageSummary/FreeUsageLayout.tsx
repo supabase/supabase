@@ -18,7 +18,6 @@ export const FreeUsageLayout = ({ slug, summary, catalog, paramsApi }: FreeUsage
       slug={slug}
       summary={summary}
       catalog={catalog}
-      projectRefs={paramsApi.params.project}
       isFocused={paramsApi.params.issues}
       onChangeFocus={paramsApi.setIssues}
     />

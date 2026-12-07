@@ -100,7 +100,10 @@ export function getChartSeries(
     chartSeries.push({
       dataKey: 'other',
       key: series.other.key,
-      label: `Other (${series.other.count.toLocaleString('en-US')})`,
+      label:
+        series.other.count === null
+          ? 'Other'
+          : `Other (${series.other.count.toLocaleString('en-US')})`,
       subLabel: '',
       color: OTHER_COLOR,
     })
@@ -249,19 +252,19 @@ export function getSummaryStats(series: UsageSeries, view: UsageMeterView): Summ
             valueNote: largest ? formatShare(largest.share) : undefined,
           },
         ]
+  // A daily bucket's start time would read as when the value happened
+  const formatPoint = (t: string) =>
+    series.interval === 'day' ? formatBucketDate(t, 'day') : formatTimestamp(t)
   const withDate = (label: string, date: string | undefined) =>
     date ? `${label} · ${date}` : label
   const latestValue = summary.latest ? format(summary.latest.value) : format(0)
-  const latestTime = summary.latest ? formatTimestamp(summary.latest.t) : undefined
+  const latestTime = summary.latest ? formatPoint(summary.latest.t) : undefined
   const peakValue = summary.peak ? format(summary.peak.value) : format(0)
 
   if (meter.kind === 'gauge_max') {
     return [
       {
-        label: withDate(
-          'Peak in range',
-          summary.peak ? formatTimestamp(summary.peak.t) : undefined
-        ),
+        label: withDate('Peak in range', summary.peak ? formatPoint(summary.peak.t) : undefined),
         value: peakValue,
       },
       { label: 'Average daily peak', value: format(summary.average) },
@@ -281,7 +284,7 @@ export function getSummaryStats(series: UsageSeries, view: UsageMeterView): Summ
         value: peakValue,
       },
       ...largestStats(`Largest ${groupLabel} by latest value`),
-      { label: 'Last updated', value: latestTime ?? 'No data yet' },
+      { label: 'Last updated', value: formatTimestamp(series.data_through) },
     ]
   }
 
@@ -290,7 +293,7 @@ export function getSummaryStats(series: UsageSeries, view: UsageMeterView): Summ
       { label: withDate('Current level', latestTime), value: latestValue },
       { label: 'Average level', value: format(summary.average) },
       {
-        label: withDate('Peak level', summary.peak ? formatTimestamp(summary.peak.t) : undefined),
+        label: withDate('Peak level', summary.peak ? formatPoint(summary.peak.t) : undefined),
         value: peakValue,
       },
       ...largestStats(`Largest ${groupLabel}`),

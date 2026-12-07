@@ -101,6 +101,7 @@ function toMeterCatalogEntry({ id, attributes }: UsageCatalogMeter): MeterCatalo
           ),
         }
       : undefined,
+    price_unit: attributes.price_unit,
     skus_ordinal: ORDINAL_SKU_METERS.has(id),
     billed_while_running: BILLED_WHILE_RUNNING_METERS.has(id),
     freshness: DEFAULT_FRESHNESS,

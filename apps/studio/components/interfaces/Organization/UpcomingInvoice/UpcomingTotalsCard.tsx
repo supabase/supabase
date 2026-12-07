@@ -2,7 +2,12 @@ import type { ReactNode } from 'react'
 import { Card, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 
 import { formatAmount } from '../InvoiceDetails/InvoiceDetails.utils'
-import { formatAmountRange, formatApproxAmount, NOT_ENOUGH_DATA } from './UpcomingInvoice.utils'
+import {
+  formatAmountRange,
+  formatApproxAmount,
+  isFixedRange,
+  NOT_ENOUGH_DATA,
+} from './UpcomingInvoice.utils'
 import type { CreditLineItem, UpcomingInvoice } from '@/data/usage-insights/usage-insights.types'
 
 interface UpcomingTotalsCardProps {
@@ -89,8 +94,12 @@ export const UpcomingTotalsCard = ({ invoice, credits }: UpcomingTotalsCardProps
               projected ? (
                 <>
                   {formatApproxAmount(projected.total.point)}
-                  <br />
-                  <span className="text-foreground-light">{`(${formatAmountRange(projected.total)})`}</span>
+                  {!isFixedRange(projected.total) && (
+                    <>
+                      <br />
+                      <span className="text-foreground-light">{`(${formatAmountRange(projected.total)})`}</span>
+                    </>
+                  )}
                 </>
               ) : (
                 NOT_ENOUGH_DATA

@@ -1,37 +1,72 @@
-import { queryOptions, type QueryClient } from '@tanstack/react-query'
+import { queryOptions } from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
 
 import { usageInsightsKeys } from './keys'
 import { ensureMeterCatalog } from './meter-catalog-query'
-import type { UsageSummaryRequest } from './usage-insights.types'
-import { getMockUsageSummary, type MockOrganizationHint } from './usage-summary.mock'
+import { getMetersWithVariantQuotas, toUsageSummary } from './usage-summary.adapter'
+import type { UsageMeterResponse } from './usage-summary.adapter'
+import { get, handleError, unguarded } from '@/data/fetchers'
 import type { StudioError } from '@/lib/errors/studio-errors'
 
 export type UsageSummaryVariables = {
   slug?: string
-  request: UsageSummaryRequest
-  /** Only steers the mock. The real endpoint knows the organization's plan. */
-  hint?: MockOrganizationHint
+  /** Billing cycles back from the current one. Default: the current cycle. */
+  cycleOffset?: number
 }
 
 async function getUsageSummary(
   client: QueryClient,
-  { slug, request, hint }: UsageSummaryVariables
+  { slug, cycleOffset = 0 }: UsageSummaryVariables,
+  signal?: AbortSignal
 ) {
   if (!slug) throw new Error('slug is required')
-  if (!hint) throw new Error('hint is required')
-  // TODO(usage-insights): call the usage API once it exists:
-  //   GET /v1/organizations/{slug}/usage/summary?cycle_start&project_ids[]&meters[]
-  // Per `(meter, sku)`: the cycle value (following the catalog's `cycle_aggregation`), quota,
-  // share used, quota-used-up time, estimated cost (paid plans) and top projects with shares.
-  return getMockUsageSummary(await ensureMeterCatalog(client), request, hint)
+
+  const [catalog, { data: response, error }] = await Promise.all([
+    ensureMeterCatalog(client),
+    get('/v2/organizations/{slug}/usage/summary', {
+      params: { path: { slug }, query: { cycle_offset: cycleOffset } },
+      signal,
+      grant: unguarded.migrating,
+    }),
+  ])
+  if (error) handleError(error)
+  if (!response) throw new Error('Usage summary response is empty')
+
+  // Variants with their own quotas (egress) need their own daily series, which the summary only
+  // serves for the meter as a whole
+  const variantSeries: Record<string, UsageMeterResponse> = {}
+  await Promise.all(
+    getMetersWithVariantQuotas(response).map(async (meter) => {
+      const { data, error: meterError } = await get(
+        '/v2/organizations/{slug}/usage/meters/{meter}',
+        {
+          params: {
+            path: { slug, meter },
+            query: {
+              interval: 'daily',
+              period_start: response.meta.cycle_start,
+              period_end: response.meta.period_end,
+            },
+          },
+          signal,
+          grant: unguarded.migrating,
+        }
+      )
+      if (meterError) handleError(meterError)
+      if (!data) throw new Error(`Usage meter response is empty: ${meter}`)
+      variantSeries[meter] = data
+    })
+  )
+
+  return toUsageSummary(response, catalog, { cycleOffset, variantSeries })
 }
 
 export type UsageSummaryData = Awaited<ReturnType<typeof getUsageSummary>>
 export type UsageSummaryError = StudioError
 
-export const usageSummaryQueryOptions = ({ slug, request, hint }: UsageSummaryVariables) =>
+export const usageSummaryQueryOptions = ({ slug, cycleOffset = 0 }: UsageSummaryVariables) =>
   queryOptions({
-    queryKey: [...usageInsightsKeys.usageSummary(slug, request), hint] as const,
-    queryFn: ({ client }) => getUsageSummary(client, { slug, request, hint }),
-    enabled: typeof slug !== 'undefined' && typeof hint !== 'undefined',
+    queryKey: usageInsightsKeys.usageSummary(slug, { cycle_offset: cycleOffset }),
+    queryFn: ({ client, signal }) => getUsageSummary(client, { slug, cycleOffset }, signal),
+    enabled: typeof slug !== 'undefined',
   })

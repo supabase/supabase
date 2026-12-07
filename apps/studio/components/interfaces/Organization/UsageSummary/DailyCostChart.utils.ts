@@ -1,8 +1,62 @@
 import { CATEGORICAL_COLORS, OTHER_COLOR } from '../UsageMeter/UsageMeterChart.utils'
 import { formatCost, formatDay } from './UsageSummary.utils'
-import type { UsageCostSeries } from '@/data/usage-insights/usage-insights.types'
+import type {
+  MeterCatalog,
+  UsageCostSeries,
+  UsageCostSeriesGroup,
+  UsageSummary,
+} from '@/data/usage-insights/usage-insights.types'
 
 const DAY_MS = 24 * 60 * 60 * 1000
+
+const sumCosts = (points: Array<{ cost: number }>) =>
+  points.reduce((total, point) => total + point.cost, 0)
+
+/**
+ * The daily costs of the summary by meter: the `limit` costliest meters, largest first, and every
+ * other meter rolled up as "Other".
+ */
+export function getUsageCostSeries(
+  summary: UsageSummary,
+  catalog: MeterCatalog,
+  { limit }: { limit: number }
+): UsageCostSeries {
+  const groups: UsageCostSeriesGroup[] = summary.daily_costs
+    .map(({ meter, points }) => ({
+      key: meter,
+      label: catalog[meter]?.display_name ?? meter,
+      sub_label: '',
+      total: sumCosts(points),
+      points,
+    }))
+    .filter((group) => group.total > 0)
+    .sort((a, b) => b.total - a.total || a.label.localeCompare(b.label))
+
+  const series = groups.slice(0, limit)
+  const rest = groups.slice(limit)
+  const other =
+    rest.length > 0
+      ? {
+          key: 'other',
+          label: 'Other',
+          sub_label: '',
+          count: rest.length,
+          total: rest.reduce((total, group) => total + group.total, 0),
+          points: rest[0].points.map((point, idx) => ({
+            t: point.t,
+            cost: sumCosts(rest.map((group) => group.points[idx] ?? { cost: 0 })),
+          })),
+        }
+      : null
+
+  return {
+    data_through: summary.data_through,
+    cycle: summary.cycle,
+    group_by: 'meter',
+    series,
+    other,
+  }
+}
 
 export interface CostChartSeries {
   key: string

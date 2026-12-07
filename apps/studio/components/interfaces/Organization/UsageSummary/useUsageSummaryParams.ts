@@ -1,4 +1,11 @@
-import { createParser, parseAsArrayOf, parseAsBoolean, parseAsString, useQueryStates } from 'nuqs'
+import {
+  createParser,
+  parseAsArrayOf,
+  parseAsBoolean,
+  parseAsInteger,
+  parseAsString,
+  useQueryStates,
+} from 'nuqs'
 
 import type { UsageSummaryRequest } from '@/data/usage-insights/usage-insights.types'
 
@@ -9,9 +16,8 @@ const parseAsFlag = createParser({
 })
 
 export const usageSummaryParsers = {
-  /** Start of the selected cycle. Empty for the current cycle. */
-  cycle: parseAsString,
-  project: parseAsArrayOf(parseAsString).withDefault([]),
+  /** Billing cycles back from the current one. Empty for the current cycle. */
+  cycle: parseAsInteger,
   meter: parseAsArrayOf(parseAsString).withDefault([]),
   /** The daily cost chart shows running totals. */
   cum: parseAsBoolean.withDefault(false),
@@ -20,20 +26,17 @@ export const usageSummaryParsers = {
 }
 
 /** Every filter of the usage page lives in the URL, so views can be linked. */
-export function useUsageSummaryParams({ canFilterMeters }: { canFilterMeters: boolean }) {
+export function useUsageSummaryParams() {
   const [params, setParams] = useQueryStates(usageSummaryParsers)
 
   const request: UsageSummaryRequest = {
-    cycle_start: params.cycle ?? undefined,
-    project_ids: params.project,
-    meters: canFilterMeters ? params.meter : [],
+    cycle_offset: params.cycle ?? undefined,
   }
 
   return {
     params,
     request,
-    setCycle: (cycleStart: string | null) => setParams({ cycle: cycleStart }),
-    setProjects: (refs: string[]) => setParams({ project: refs }),
+    setCycle: (offset: number | null) => setParams({ cycle: offset }),
     setMeters: (meters: string[]) => setParams({ meter: meters }),
     setCumulative: (cum: boolean) => setParams({ cum }),
     setIssues: (issues: boolean) => setParams({ issues: issues || null }),

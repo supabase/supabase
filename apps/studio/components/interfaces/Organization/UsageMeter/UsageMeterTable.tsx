@@ -198,7 +198,9 @@ export const UsageMeterTable = ({
                     aria-hidden="true"
                   />
                   <p className="text-sm text-foreground">
-                    {`Others (${series.table_other.count.toLocaleString('en-US')})`}
+                    {series.table_other.count === null
+                      ? 'Others'
+                      : `Others (${series.table_other.count.toLocaleString('en-US')})`}
                   </p>
                 </div>
               </TableCell>

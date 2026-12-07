@@ -7,18 +7,18 @@ import { FreeUsageLayout } from './FreeUsageLayout'
 import { FreshnessIndicator } from './FreshnessIndicator'
 import { PaidUsageLayout } from './PaidUsageLayout'
 import { UsageChargesCard } from './UsageChargesCard'
-import { isFreePlan, isSpendCapOn } from './UsageSummary.utils'
+import { getUsageCycles, isFreePlan, isSpendCapOn, withQuotaProjects } from './UsageSummary.utils'
 import { UsageSummaryFilters } from './UsageSummaryFilters'
 import { UsageSummaryHeader } from './UsageSummaryHeader'
 import { useUsageSummaryParams } from './useUsageSummaryParams'
 import { AlertError } from '@/components/ui/AlertError'
 import { NoPermission } from '@/components/ui/NoPermission'
-import { fairUseStatusQueryOptions } from '@/data/usage-insights/fair-use-status-query'
+import { toFairUseStatus } from '@/data/usage-insights/fair-use-status.adapter'
 import { meterCatalogQueryOptions } from '@/data/usage-insights/meter-catalog-query'
-import { usageCyclesQueryOptions } from '@/data/usage-insights/usage-cycles-query'
 import type { MeterCatalog } from '@/data/usage-insights/usage-insights.types'
+import { usageProjectNamesQueryOptions } from '@/data/usage-insights/usage-project-names-query'
 import { usageSummaryQueryOptions } from '@/data/usage-insights/usage-summary-query'
-import type { MockOrganizationHint } from '@/data/usage-insights/usage-summary.mock'
+import { filterUsageSummaryMeters } from '@/data/usage-insights/usage-summary.adapter'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -40,21 +40,14 @@ export const UsageSummaryPage = ({ slug }: UsageSummaryPageProps) => {
     FGA_PERMISSIONS.ORGANIZATION.BILLING_READ
   )
   const catalogQuery = useQuery({ ...meterCatalogQueryOptions(), enabled: canReadUsage })
-  const hint: MockOrganizationHint | undefined = organization
-    ? {
-        planId: organization.plan.id,
-        planName: organization.plan.name,
-        isSpendCapEnabled: isSpendCapOn(organization.plan.id, organization.usage_billing_enabled),
-      }
-    : undefined
 
   // With the catalog, the content renders the page, so the top bar can show the data's freshness
-  if (catalogQuery.isSuccess && hint) {
+  if (catalogQuery.isSuccess && organization) {
     return (
       <UsageSummaryContent
         slug={slug}
         catalog={catalogQuery.data}
-        hint={hint}
+        organization={organization}
         isAwsMarketplace={organization?.managed_by === MANAGED_BY.AWS_MARKETPLACE}
       />
     )
@@ -82,37 +75,65 @@ export const UsageSummaryPage = ({ slug }: UsageSummaryPageProps) => {
   )
 }
 
+type UsageOrganization = NonNullable<ReturnType<typeof useSelectedOrganizationQuery>['data']>
+
 interface UsageSummaryContentProps {
   slug: string
   catalog: MeterCatalog
-  hint: MockOrganizationHint
+  organization: UsageOrganization
   isAwsMarketplace: boolean
 }
 
 const UsageSummaryContent = ({
   slug,
   catalog,
-  hint,
+  organization,
   isAwsMarketplace,
 }: UsageSummaryContentProps) => {
-  const isFree = isFreePlan(hint.planId)
-  const paramsApi = useUsageSummaryParams({ canFilterMeters: !isFree })
+  const isFree = isFreePlan(organization.plan.id)
+  const isSpendCapEnabled = isSpendCapOn(organization.plan.id, organization.usage_billing_enabled)
+  const paramsApi = useUsageSummaryParams()
+  const cycleOffset = paramsApi.params.cycle ?? 0
   const { billingAll: canShowBilling, billingInvoices: canShowInvoices } = useIsFeatureEnabled([
     'billing:all',
     'billing:invoices',
   ])
-  const cyclesQuery = useQuery(usageCyclesQueryOptions({ slug, hint }))
   const summaryQuery = useQuery({
-    ...usageSummaryQueryOptions({ slug, request: paramsApi.request, hint }),
-    // Keep the previous view on screen while a filter change loads
+    ...usageSummaryQueryOptions({ slug, cycleOffset }),
+    // Keep the previous view on screen while another cycle loads
     placeholderData: keepPreviousData,
   })
-  // The fair-use process applies to Pro plans with the spend cap on (Free plans: not shown for now)
-  const fairUseQuery = useQuery({
-    ...fairUseStatusQueryOptions({ slug, hint }),
-    enabled: !isFree && hint.isSpendCapEnabled,
+  // The cycles to choose from are counted back from the current one
+  const currentCycleQuery = useQuery({
+    ...usageSummaryQueryOptions({ slug, cycleOffset: 0 }),
+    enabled: cycleOffset !== 0,
   })
-  const summary = summaryQuery.data
+  const quotaProjectRefs = [
+    ...new Set(
+      (summaryQuery.data?.lines ?? []).flatMap((line) =>
+        line.quota?.scope === 'project' && line.quota.project_ref ? [line.quota.project_ref] : []
+      )
+    ),
+  ]
+  const projectNamesQuery = useQuery(
+    usageProjectNamesQueryOptions({ slug, refs: quotaProjectRefs })
+  )
+  const rawSummary = summaryQuery.data
+  const summary =
+    rawSummary &&
+    filterUsageSummaryMeters(
+      withQuotaProjects(rawSummary, projectNamesQuery.data ?? {}),
+      isFree ? [] : paramsApi.params.meter
+    )
+  const currentCycle = cycleOffset === 0 ? summary?.cycle : currentCycleQuery.data?.cycle
+  const cycles =
+    summary &&
+    currentCycle &&
+    getUsageCycles(currentCycle).map((cycle, offset) =>
+      offset === cycleOffset ? summary.cycle : cycle
+    )
+  // The fair-use process applies to Pro plans with the spend cap on (Free plans: not shown for now)
+  const fairUse = !isFree && isSpendCapEnabled ? toFairUseStatus(organization, catalog) : undefined
 
   return (
     <>
@@ -140,10 +161,10 @@ const UsageSummaryContent = ({
           }
         >
           <UsageSummaryFilters
-            slug={slug}
             catalog={catalog}
-            cycles={cyclesQuery.data?.cycles}
-            summary={summary}
+            cycles={cycles}
+            selectedOffset={cycleOffset}
+            dataThrough={summary?.data_through}
             paramsApi={paramsApi}
             isFree={isFree}
           />
@@ -183,8 +204,8 @@ const UsageSummaryContent = ({
             summary={summary}
             catalog={catalog}
             paramsApi={paramsApi}
-            hint={hint}
-            fairUse={fairUseQuery.data}
+            isSpendCapEnabled={isSpendCapEnabled}
+            fairUse={fairUse}
           />
         )}
       </PageContainer>

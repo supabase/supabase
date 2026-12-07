@@ -30,6 +30,50 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/v2/organizations/{slug}/invoices/{invoice_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get an invoice of an organization with its line items
+     * @description Returns an issued invoice with all line items, their pricing, included quantity and applied prepaid credits. Each usage line names its usage catalog meter and variant, so its usage over time and per project can be read from `GET /v2/organizations/{slug}/usage/meters/{meter}`.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    get: operations['v2-get-organization-invoice']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/organizations/{slug}/invoices/upcoming': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get an organization's upcoming invoice
+     * @description Returns the costs of the current billing cycle so far and, where possible, projected to its end. Each usage line names its usage catalog meter and variant, so its usage over time and per project can be read from `GET /v2/organizations/{slug}/usage/meters/{meter}`.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    get: operations['v2-get-organization-upcoming-invoice']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v2/organizations/{slug}/maintenance/windows': {
     parameters: {
       query?: never
@@ -180,7 +224,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/v2/organizations/{slug}/webhooks/deliveries/{id}': {
+  '/v2/organizations/{slug}/usage/meters/{meter}': {
     parameters: {
       query?: never
       header?: never
@@ -188,10 +232,12 @@ export interface paths {
       cookie?: never
     }
     /**
-     * Get delivery
-     * @description Get details of a specific delivery attempt.
+     * Get an organization's usage of a meter over time
+     * @description Returns the usage of one meter per hourly, daily or weekly bucket, with the split by variant (SKU) and the meter’s breakdown. Covers all projects of the organization unless `filter[project_ref]` names some. Values are integers in the meter’s base unit; see `GET /v2/usage/catalog` for units, display conversion and how each meter combines.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
      */
-    get: operations['v2-organizations-slug-webhooks-deliveries-id-get']
+    get: operations['v2-get-organization-usage-meter']
     put?: never
     post?: never
     delete?: never
@@ -200,31 +246,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/v2/organizations/{slug}/webhooks/deliveries/{id}/retry': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Retry delivery
-     * @description Retry delivering the same event again.
-     *
-     *     Automatic retries are not applicable to manual retries - if the delivery fails, there won't be any automatic retries attempted.
-     *
-     *     This endpoint is heavy rate-limited to allow for 10 request within 60 seconds.
-     */
-    post: operations['v2-organizations-slug-webhooks-deliveries-id-retry-post']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/organizations/{slug}/webhooks/endpoints': {
+  '/v2/organizations/{slug}/usage/meters/{meter}/projects': {
     parameters: {
       query?: never
       header?: never
@@ -232,72 +254,12 @@ export interface paths {
       cookie?: never
     }
     /**
-     * List endpoints
-     * @description List all Webhook endpoints based on a project's ref or an organization's slug.
-     */
-    get: operations['v2-organizations-slug-webhooks-endpoints-get']
-    put?: never
-    /**
-     * Create endpoint
-     * @description Create new endpoint configuration to subscribe to specific webhook events.
-     */
-    post: operations['v2-organizations-slug-webhooks-endpoints-post']
-    /**
-     * Delete all endpoints
-     * @description Delete all endpoints including all events and deliveries.
+     * List an organization's projects by usage of a meter
+     * @description Returns the projects of the organization ranked by their usage of one meter over the window, highest first, as cursor-paginated pages. Follow `links.next` to load the next page; the window of later pages stays fixed to the first page’s. Set `interval` to include each project’s usage per bucket. The remainder not covered by the returned projects is the meter total from `GET /v2/organizations/{slug}/usage/meters/{meter}` minus their sum. Each page ranks all projects, so it takes longer for organizations with many projects.
      *
-     *     Any in-flight webhooks will result in a no-op.
+     *     This endpoint is currently in its **Alpha** stage.
      */
-    delete: operations['v2-organizations-slug-webhooks-endpoints-delete']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/organizations/{slug}/webhooks/endpoints/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Get endpoint
-     * @description Get details of a specific endpoint.
-     */
-    get: operations['v2-organizations-slug-webhooks-endpoints-id-get']
-    put?: never
-    post?: never
-    /**
-     * Delete endpoint
-     * @description Delete the endpoint including all events and deliveries
-     *
-     *     Any in-flight webhooks will result in a no-op.
-     */
-    delete: operations['v2-organizations-slug-webhooks-endpoints-id-delete']
-    options?: never
-    head?: never
-    /**
-     * Update endpoint
-     * @description Update endpoint's configuration.
-     */
-    patch: operations['v2-organizations-slug-webhooks-endpoints-id-patch']
-    trace?: never
-  }
-  '/v2/organizations/{slug}/webhooks/endpoints/{id}/deliveries': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * List deliveries
-     * @description List all deliveries for a specific endpoint in descending order (newest first).
-     *
-     *     Deliveries which has expired are no longer available and will not be listed.
-     */
-    get: operations['v2-organizations-slug-webhooks-endpoints-id-deliveries-get']
+    get: operations['v2-list-organization-usage-meter-projects']
     put?: never
     post?: never
     delete?: never
@@ -306,27 +268,22 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/v2/organizations/{slug}/webhooks/endpoints/{id}/test': {
+  '/v2/organizations/{slug}/usage/summary': {
     parameters: {
       query?: never
       header?: never
       path?: never
       cookie?: never
     }
-    get?: never
-    put?: never
     /**
-     * Send test event
-     * @description Ingests and schedules a test webhook event to be published out this endpoints.
+     * Get an organization's usage, quotas and estimated cost for a billing cycle
+     * @description Returns every meter with usage or a quota in the billing cycle, for the whole organization: cycle-to-date usage, quotas, estimated cost and a daily series of usage and cost. The response has the same shape on every plan. Costs are estimated with today’s prices; when the cycle was on a different plan, `meta.pricing_basis` is `unavailable` and quotas and costs are null. Use `GET /v2/organizations/{slug}/usage/meters/{meter}` for other intervals and filters.
      *
-     *     Which event type to use can be specified in the request body, otherwise
-     *     it will use any matching type the endpoint is listening for.
-     *
-     *     The event will contain `is_test: true` in it's payload.
-     *
-     *     This endpoint is heavy rate-limited to allow for 10 request within 60 seconds.
+     *     This endpoint is currently in its **Alpha** stage.
      */
-    post: operations['v2-organizations-slug-webhooks-endpoints-id-test-post']
+    get: operations['v2-get-organization-usage-summary']
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -1312,7 +1269,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/v2/projects/{ref}/webhooks/deliveries/{id}': {
+  '/v2/usage/catalog': {
     parameters: {
       query?: never
       header?: never
@@ -1320,145 +1277,14 @@ export interface paths {
       cookie?: never
     }
     /**
-     * Get delivery
-     * @description Get details of a specific delivery attempt.
+     * Get the usage meter catalog
+     * @description Returns the definition of every usage meter: unit, aggregation semantics, SKUs, breakdown and billability. The catalog describes usage only. It holds no prices or quotas.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
      */
-    get: operations['v2-projects-ref-webhooks-deliveries-id-get']
+    get: operations['v2-get-usage-catalog']
     put?: never
     post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/webhooks/deliveries/{id}/retry': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Retry delivery
-     * @description Retry delivering the same event again.
-     *
-     *     Automatic retries are not applicable to manual retries - if the delivery fails, there won't be any automatic retries attempted.
-     *
-     *     This endpoint is heavy rate-limited to allow for 10 request within 60 seconds.
-     */
-    post: operations['v2-projects-ref-webhooks-deliveries-id-retry-post']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/webhooks/endpoints': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * List endpoints
-     * @description List all Webhook endpoints based on a project's ref or an organization's slug.
-     */
-    get: operations['v2-projects-ref-webhooks-endpoints-get']
-    put?: never
-    /**
-     * Create endpoint
-     * @description Create new endpoint configuration to subscribe to specific webhook events.
-     */
-    post: operations['v2-projects-ref-webhooks-endpoints-post']
-    /**
-     * Delete all endpoints
-     * @description Delete all endpoints including all events and deliveries.
-     *
-     *     Any in-flight webhooks will result in a no-op.
-     */
-    delete: operations['v2-projects-ref-webhooks-endpoints-delete']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/webhooks/endpoints/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Get endpoint
-     * @description Get details of a specific endpoint.
-     */
-    get: operations['v2-projects-ref-webhooks-endpoints-id-get']
-    put?: never
-    post?: never
-    /**
-     * Delete endpoint
-     * @description Delete the endpoint including all events and deliveries
-     *
-     *     Any in-flight webhooks will result in a no-op.
-     */
-    delete: operations['v2-projects-ref-webhooks-endpoints-id-delete']
-    options?: never
-    head?: never
-    /**
-     * Update endpoint
-     * @description Update endpoint's configuration.
-     */
-    patch: operations['v2-projects-ref-webhooks-endpoints-id-patch']
-    trace?: never
-  }
-  '/v2/projects/{ref}/webhooks/endpoints/{id}/deliveries': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * List deliveries
-     * @description List all deliveries for a specific endpoint in descending order (newest first).
-     *
-     *     Deliveries which has expired are no longer available and will not be listed.
-     */
-    get: operations['v2-projects-ref-webhooks-endpoints-id-deliveries-get']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/webhooks/endpoints/{id}/test': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Send test event
-     * @description Ingests and schedules a test webhook event to be published out this endpoints.
-     *
-     *     Which event type to use can be specified in the request body, otherwise
-     *     it will use any matching type the endpoint is listening for.
-     *
-     *     The event will contain `is_test: true` in it's payload.
-     *
-     *     This endpoint is heavy rate-limited to allow for 10 request within 60 seconds.
-     */
-    post: operations['v2-projects-ref-webhooks-endpoints-id-test-post']
     delete?: never
     options?: never
     head?: never
@@ -1509,6 +1335,7 @@ export interface components {
         | 'environment_variable_already_exists'
         | 'environment_variable_limit_reached'
         | 'environment_variable_not_found'
+        | 'invoice_not_found'
         | 'notebook_cell_duplicate'
         | 'notebook_cell_unknown'
         | 'notebook_disabled'
@@ -2080,6 +1907,208 @@ export interface components {
         type: 'log_drain'
       }
     }
+    UsageCatalogResponse_Output: {
+      data: {
+        attributes: {
+          /** @description Whether the meter measures an add-on. */
+          addon: boolean
+          /** @description Whether usage of the meter is billed. */
+          billable: boolean
+          /** @description Plans on which usage of the meter is invoiced. An empty list means the meter is never invoiced. Null when not known. */
+          billed_on: ('free' | 'pro' | 'payg' | 'team' | 'enterprise' | 'platform')[] | null
+          /** @description Display-only split of the quantity, or null when the meter has none. */
+          breakdown: {
+            /** @description What the breakdown splits the quantity by. */
+            description: string
+            /** @description Keys a usage record can carry in this breakdown. */
+            keys: {
+              /**
+               * @description Customer-facing name of the key.
+               * @example Storage
+               */
+              display_name: string
+              /**
+               * @description Breakdown key.
+               * @example storage
+               */
+              key: string
+            }[]
+            /**
+             * @description Name of the breakdown.
+             * @example egress_source
+             */
+            name: string
+          } | null
+          /**
+           * @description How hourly values are aggregated over a billing cycle.
+           * @enum {string}
+           */
+          cycle_aggregation: 'sum' | 'max' | 'last'
+          /**
+           * @description Unit of the billing-cycle total for meters billed in unit-hours, or null for other meters.
+           * @example GB-hours
+           */
+          cycle_display_unit: string | null
+          /** @description What the meter measures. */
+          description: string
+          /**
+           * @description What to show as current usage: the cycle-to-date sum, the peak so far, or the latest level.
+           * @enum {string}
+           */
+          display_aggregation: 'sum' | 'max' | 'last'
+          /**
+           * @description Divide a quantity in the base unit by this to get the display unit.
+           * @example 1000000000
+           */
+          display_divisor: number
+          /** @description Customer-facing meter name. */
+          display_name: string
+          /**
+           * @description Unit to show to customers.
+           * @example GB
+           */
+          display_unit: string
+          /** @description Documentation of the meter, if any. */
+          docs_url: string | null
+          /**
+           * @description How the value of an hour is reduced for meters that record a level, or null for other meters.
+           * @enum {string|null}
+           */
+          hour_value: 'max_in_hour' | 'last_in_hour' | null
+          /**
+           * @description How hourly values combine. `counter` values add up, `gauge_max` values are peaks, and `gauge_last` values are cycle-to-date totals where only the latest hour counts.
+           * @enum {string}
+           */
+          kind: 'counter' | 'gauge_max' | 'gauge_last'
+          /** @description How the cycle quantity maps to the priced unit, or null when not known. */
+          price_unit: {
+            /**
+             * @description How the billing-cycle quantity converts to the priced unit. `none` means the cycle quantity, in the display unit, is the priced quantity.
+             * @enum {string}
+             */
+            conversion: 'none' | 'divide_by_cycle_hours' | 'divide_by_744'
+            /**
+             * @description Unit the meter is priced in.
+             * @example GB
+             */
+            unit: string
+          } | null
+          /** @description Short guidance on reducing usage of the meter, if any. */
+          reduce_hint: string | null
+          /** @description Identifier of the meter that replaces this one, for deprecated meters. */
+          replaced_by: string | null
+          /**
+           * @description What the resource identifier of a usage record refers to.
+           * @enum {string}
+           */
+          resource_type: 'database' | 'none'
+          /**
+           * @description Product the meter belongs to.
+           * @enum {string}
+           */
+          service:
+            | 'compute'
+            | 'database'
+            | 'storage'
+            | 'realtime'
+            | 'functions'
+            | 'auth'
+            | 'networking'
+            | 'etl'
+            | 'logs'
+            | 'backups'
+          /**
+           * @description Catalog version in which the meter was introduced.
+           * @example 2026-12-01
+           */
+          since: string
+          /** @description Priced variants of the meter. */
+          skus: {
+            /**
+             * @description Present only on allowance tranche SKUs. The databases the allowance applies to. Allowance values are not part of the catalog.
+             * @enum {string}
+             */
+            allowance_scope?: 'primary_databases' | 'gp3_databases'
+            /** @description Whether usage recorded under this SKU is billed. Non-billable SKUs, such as the included tranche of a disk allowance, still count towards the meter total. */
+            billable: boolean
+            /**
+             * @description Customer-facing SKU name.
+             * @example Large
+             */
+            display_name: string
+            /**
+             * @description SKU identifier, unique within the meter.
+             * @example large
+             */
+            id: string
+            /**
+             * @description Catalog version in which the SKU was introduced.
+             * @example 2026-12-01
+             */
+            since: string
+            /**
+             * @description Whether the SKU is still produced.
+             * @enum {string}
+             */
+            status: 'active' | 'deprecated'
+            /**
+             * @description Present only on allowance tranche SKUs. `included` is the part covered by the allowance and `extra` is the part above it.
+             * @enum {string}
+             */
+            tranche?: 'included' | 'extra'
+          }[]
+          /**
+           * @description Whether the meter is still produced.
+           * @enum {string}
+           */
+          status: 'active' | 'deprecated'
+          /**
+           * @description Base unit of recorded quantities.
+           * @enum {string}
+           */
+          unit:
+            | 'hour'
+            | 'byte'
+            | 'gigabyte'
+            | 'iops'
+            | 'mbps'
+            | 'connection'
+            | 'message'
+            | 'invocation'
+            | 'minute'
+            | 'user'
+            | 'image'
+        }
+        /**
+         * @description Stable meter identifier. Never renamed or reused.
+         * @example replica_compute_hours
+         */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'usage_meter'
+      }[]
+      meta: {
+        coverage: {
+          /** @description Invoice lines that usage records do not cover. */
+          not_represented: {
+            /** @description Why usage does not cover the line. */
+            description: string
+            /** @description Customer-facing name of the line. */
+            display_name: string
+            /** @description Identifier of the invoice line. */
+            id: string
+          }[]
+        }
+        /**
+         * @description Catalog version, as a date. Changes whenever the catalog changes.
+         * @example 2026-12-03
+         */
+        version: string
+      }
+    }
     V2AssignOrganizationMemberRoleRequest: {
       data: {
         attributes: {
@@ -2362,6 +2391,7 @@ export interface components {
           | 'environment_variable_already_exists'
           | 'environment_variable_limit_reached'
           | 'environment_variable_not_found'
+          | 'invoice_not_found'
           | 'notebook_cell_duplicate'
           | 'notebook_cell_unknown'
           | 'notebook_disabled'
@@ -2689,6 +2719,7 @@ export interface components {
           | 'environment_variable_already_exists'
           | 'environment_variable_limit_reached'
           | 'environment_variable_not_found'
+          | 'invoice_not_found'
           | 'notebook_cell_duplicate'
           | 'notebook_cell_unknown'
           | 'notebook_disabled'
@@ -2791,6 +2822,550 @@ export interface components {
          * @enum {string}
          */
         type: 'environment_variable'
+      }
+    }
+    V2GetInvoiceResponse_Output: {
+      data: {
+        attributes: {
+          /** @description In USD. */
+          amount_due: number
+          /** @description In USD. */
+          amount_refunded: number
+          /** @description In USD. */
+          credit_notes_applied: number
+          /** @enum {string} */
+          currency: 'USD'
+          /** Format: date-time */
+          invoice_date: string | null
+          /** @description Link to the invoice PDF, or null while it is being generated. */
+          invoice_pdf: string | null
+          line_items: {
+            /** @description Discounts, credits and minimums applied to the line, in USD. */
+            adjustments_amount: number
+            /** @description In USD, after adjustments. */
+            amount: number
+            /** @description In USD. */
+            amount_before_adjustments: number
+            /** @enum {string} */
+            category: 'fixed' | 'usage'
+            description: string
+            id: string
+            /** @description Quantity included at no charge, or null when nothing is included. */
+            included_quantity: number | null
+            /**
+             * @description Usage catalog meter the line bills, or null when no meter covers it.
+             * @example compute_hours
+             */
+            meter: string | null
+            /**
+             * @description Name of the billed item.
+             * @example Compute Hours
+             */
+            name: string
+            period: {
+              /** Format: date-time */
+              end: string
+              /** Format: date-time */
+              start: string
+            }
+            /** @description In USD. */
+            prepaid_credits_applied: number
+            pricing:
+              | (
+                  | {
+                      /** @enum {string} */
+                      model: 'unit'
+                      /** @description Price per billed unit, in USD. */
+                      unit_price: number
+                    }
+                  | {
+                      /** @enum {string} */
+                      model: 'package'
+                      /** @description Price per package, in USD. */
+                      package_price: number
+                      /** @description Billed units per package. */
+                      package_size: number
+                    }
+                  | {
+                      /** @enum {string} */
+                      model: 'tiered'
+                      tiers: {
+                        first_unit: number
+                        last_unit: number | null
+                        /** @description Price per billed unit in this tier, in USD. */
+                        unit_price: number
+                      }[]
+                    }
+                )
+              | null
+            /** @description Billed quantity in the price unit (e.g. GB or GB-hours). The catalog meter’s `price_unit` relates it to the meter’s base unit. */
+            quantity: number
+            /** @description In USD, after adjustments and prepaid credits. */
+            total: number
+            /**
+             * @description Variant (SKU) of the meter the line bills, or null when unknown.
+             * @example ci_small
+             */
+            variant: string | null
+          }[]
+          number: string
+          payment_details: {
+            card: {
+              brand: string
+              country: string | null
+              exp_month: number
+              exp_year: number
+              fingerprint: string | null
+              funding: string
+              last4: string
+            }
+            /** @enum {string} */
+            type: 'card'
+          } | null
+          /** @description In USD. */
+          prepaid_credits_applied: number
+          status: string
+          /** @description In USD. */
+          subtotal: number
+          /** @description In USD. */
+          total: number
+        }
+        /** @description Invoice identifier. */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'invoice'
+      }
+    }
+    V2GetUpcomingInvoiceResponse_Output: {
+      data: {
+        attributes: {
+          applied_customer_balance: number
+          billing_cycle_end: string
+          billing_cycle_start: string
+          currency: string
+          current_costs: {
+            actual_in_elapsed_cycle: number
+            compute_credits_used: number
+            fixed_fees: {
+              line_items: {
+                description: string
+                name: string
+                period: {
+                  end: string
+                  start: string
+                }
+                pre_tax_amount: number
+                pre_tax_amount_before_discount: number
+              }[]
+            }
+            usage: {
+              line_items: {
+                /** @description Discounts, credits and minimums applied to the line, in USD. */
+                adjustments_amount: number
+                /** @description In USD, after adjustments. */
+                amount: number
+                /** @description In USD. */
+                amount_before_adjustments: number
+                /** @enum {string} */
+                category: 'fixed' | 'usage'
+                description: string
+                id: string
+                /** @description Quantity included at no charge, or null when nothing is included. */
+                included_quantity: number | null
+                /**
+                 * @description Usage catalog meter the line bills, or null when no meter covers it.
+                 * @example compute_hours
+                 */
+                meter: string | null
+                /**
+                 * @description Name of the billed item.
+                 * @example Compute Hours
+                 */
+                name: string
+                period: {
+                  /** Format: date-time */
+                  end: string
+                  /** Format: date-time */
+                  start: string
+                }
+                /** @description In USD. */
+                prepaid_credits_applied: number
+                pricing:
+                  | (
+                      | {
+                          /** @enum {string} */
+                          model: 'unit'
+                          /** @description Price per billed unit, in USD. */
+                          unit_price: number
+                        }
+                      | {
+                          /** @enum {string} */
+                          model: 'package'
+                          /** @description Price per package, in USD. */
+                          package_price: number
+                          /** @description Billed units per package. */
+                          package_size: number
+                        }
+                      | {
+                          /** @enum {string} */
+                          model: 'tiered'
+                          tiers: {
+                            first_unit: number
+                            last_unit: number | null
+                            /** @description Price per billed unit in this tier, in USD. */
+                            unit_price: number
+                          }[]
+                        }
+                    )
+                  | null
+                /** @description Billed quantity in the price unit (e.g. GB or GB-hours). The catalog meter’s `price_unit` relates it to the meter’s base unit. */
+                quantity: number
+                /** @description In USD, after adjustments and prepaid credits. */
+                total: number
+                /**
+                 * @description Variant (SKU) of the meter the line bills, or null when unknown.
+                 * @example ci_small
+                 */
+                variant: string | null
+              }[]
+            }
+          }
+          /** @enum {string} */
+          fixed_fees_billing_mode: 'in_advance' | 'in_arrears'
+          minimum_fee: {
+            expected_at_end_of_cycle: number
+            floor_price: number | null
+            prorated: boolean
+          }
+          prepaid_credits:
+            | {
+                actual_withdrawn_in_elapsed_cycle: number
+                current_balance: number
+                expected_balance_at_end_of_cycle: number
+                expected_withdrawn_at_end_of_cycle: number
+                /** @enum {string} */
+                kind: 'with_forecast'
+                projected_withdrawn_in_remaining_cycle: number
+              }
+            | {
+                actual_withdrawn_in_elapsed_cycle: number
+                /** @enum {string} */
+                kind: 'without_forecast'
+              }
+          projected_costs: {
+            compute_credits_used: number
+            projected_in_remaining_cycle: number
+            usage: {
+              line_items: {
+                description: string
+                meter: string | null
+                name: string
+                period: {
+                  end: string
+                  start: string
+                }
+                pre_tax_amount: number
+                pre_tax_amount_before_discount: number
+                quantity: number
+                unit_price_desc: string
+                variant: string | null
+              }[]
+            }
+          }
+          subscription_id: string
+          taxes: {
+            expected_at_end_of_cycle: number
+            percentage: number
+            /** @enum {string} */
+            status: 'calculated' | 'not_applicable' | 'failed'
+          }
+          total: {
+            gross: {
+              expected_at_end_of_cycle: number
+            }
+            net: {
+              expected_at_end_of_cycle: number
+            }
+          }
+        }
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'upcoming_invoice'
+      }
+    }
+    V2GetUsageMeterResponse_Output: {
+      data: {
+        attributes: {
+          /**
+           * @description Split of `value` by the meter’s catalog breakdown (for example egress by source), in the meter’s base unit. Empty when the meter has no breakdown.
+           * @example {
+           *       "rest": 734003200,
+           *       "storage": 2147483648
+           *     }
+           */
+          breakdown: {
+            [key: string]: number
+          }
+          /** @description True when the window covers only part of the bucket, for example the current day. */
+          partial: boolean
+          /**
+           * Format: date-time
+           * @description Start of the bucket (UTC).
+           */
+          timestamp: string
+          /** @description Usage in the bucket, in the meter’s base unit, combined across hours by the meter kind: summed for `counter`, the peak for `gauge_max`, the latest value for `gauge_last`. */
+          value: number
+          /** @description Usage per variant. Variants without usage in the bucket are omitted. */
+          variants: {
+            /**
+             * @description Split of `value` by the meter’s catalog breakdown (for example egress by source), in the meter’s base unit. Empty when the meter has no breakdown.
+             * @example {
+             *       "rest": 734003200,
+             *       "storage": 2147483648
+             *     }
+             */
+            breakdown: {
+              [key: string]: number
+            }
+            /** @description Usage of this variant in the bucket. */
+            value: number
+            /**
+             * @description Variant (SKU) of the meter.
+             * @example micro
+             */
+            variant: string
+          }[]
+        }
+        /**
+         * Format: date-time
+         * @description Start of the bucket (UTC).
+         */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'usage_data_point'
+      }[]
+      meta: {
+        /**
+         * Format: date-time
+         * @description Latest fully loaded hour. Null when no usage has been loaded yet.
+         */
+        data_through: string | null
+        /**
+         * @description Bucket size. Buckets are in UTC; weekly buckets start on Monday. Hourly allows up to 31 days, daily and weekly up to 400 days.
+         * @example daily
+         * @enum {string}
+         */
+        interval: 'hourly' | 'daily' | 'weekly'
+        /**
+         * @description How the meter combines across hours.
+         * @enum {string}
+         */
+        kind: 'counter' | 'gauge_max' | 'gauge_last'
+        /**
+         * @description Meter identifier.
+         * @example compute_hours
+         */
+        meter: string
+        /**
+         * Format: date-time
+         * @description End of the window that was read, after clamping to `data_through`.
+         */
+        period_end: string
+        /**
+         * Format: date-time
+         * @description Start of the window that was read.
+         */
+        period_start: string
+        /** @description Usage over the whole window, combined by the meter’s cycle aggregation: the sum for counters, the peak for `gauge_max`, the latest value for `gauge_last`. */
+        total: number
+        /**
+         * @description Base unit of every value.
+         * @enum {string}
+         */
+        unit:
+          | 'hour'
+          | 'byte'
+          | 'gigabyte'
+          | 'iops'
+          | 'mbps'
+          | 'connection'
+          | 'message'
+          | 'invocation'
+          | 'minute'
+          | 'user'
+          | 'image'
+      }
+    }
+    V2GetUsageSummaryResponse_Output: {
+      data: {
+        attributes: {
+          /** @description Estimated cycle-to-date cost in USD, before credits. Null when the meter is not priced. */
+          cost: number | null
+          daily: {
+            /** @description Estimated cost added on the day in USD: the change in cycle-to-date cost, so it stays 0 until the included amount is used up. Null when the meter is not priced. */
+            cost: number | null
+            /** @description Cycle-to-date usage at the end of the day: the running sum for counters, the running peak for gauges. */
+            cumulative_usage: number
+            /**
+             * Format: date-time
+             * @description Start of the UTC day.
+             */
+            date: string
+            /** @description True when the cycle or loaded data covers only part of the day. */
+            partial: boolean
+            /** @description Usage on the day, in the meter’s base unit, combined across hours by the meter kind. */
+            usage: number
+          }[]
+          /** @enum {string} */
+          kind: 'counter' | 'gauge_max' | 'gauge_last'
+          /**
+           * @description Meter identifier.
+           * @example egress
+           */
+          meter: string
+          /** @description The meter’s quota when exactly one applies to it. Meters whose variants have their own quotas, such as egress, carry them on `variants`. */
+          quota: {
+            /**
+             * @description `capped`: usage beyond the quota is not billed and can lead to restrictions. `billed`: usage beyond the quota is billed.
+             * @enum {string}
+             */
+            enforcement: 'capped' | 'billed'
+            /** @description Amount included in the plan, in `unit`. */
+            included: number
+            /** @description For project-scoped quotas, the project `used` refers to. */
+            project_ref: string | null
+            /**
+             * @description `organization`: applies to the organization total. `project`: applies to each project; `used` is the project closest to the quota.
+             * @enum {string}
+             */
+            scope: 'organization' | 'project'
+            /**
+             * @description Unit of `included` and `used`.
+             * @enum {string}
+             */
+            unit: 'byte' | 'gigabyte' | 'count' | 'hour' | 'gbhr' | 'mbpshr' | 'iopshr'
+            /** @description Cycle-to-date usage the quota is measured against, in `unit`. */
+            used: number
+          } | null
+          /** @enum {string} */
+          service:
+            | 'compute'
+            | 'database'
+            | 'storage'
+            | 'realtime'
+            | 'functions'
+            | 'auth'
+            | 'networking'
+            | 'etl'
+            | 'logs'
+            | 'backups'
+          /**
+           * @description Base unit of `usage` values.
+           * @enum {string}
+           */
+          unit:
+            | 'hour'
+            | 'byte'
+            | 'gigabyte'
+            | 'iops'
+            | 'mbps'
+            | 'connection'
+            | 'message'
+            | 'invocation'
+            | 'minute'
+            | 'user'
+            | 'image'
+          /** @description Cycle-to-date usage in the meter’s base unit, by the meter’s `display_aggregation`: the cycle sum, the cycle peak or the current level. */
+          usage: number
+          /** @description Variants with usage or a quota. */
+          variants: {
+            /** @description Null when the variant is not priced for this organization and cycle. */
+            cost: {
+              /** @description Estimated cost in USD, before credits. */
+              amount: number
+              /** @example 250 included, then $0.09 per GB */
+              unit_price_description: string
+            } | null
+            /** @description Null when no quota applies, or the cycle was on a plan other than today. */
+            quota: {
+              /**
+               * @description `capped`: usage beyond the quota is not billed and can lead to restrictions. `billed`: usage beyond the quota is billed.
+               * @enum {string}
+               */
+              enforcement: 'capped' | 'billed'
+              /** @description Amount included in the plan, in `unit`. */
+              included: number
+              /** @description For project-scoped quotas, the project `used` refers to. */
+              project_ref: string | null
+              /**
+               * @description `organization`: applies to the organization total. `project`: applies to each project; `used` is the project closest to the quota.
+               * @enum {string}
+               */
+              scope: 'organization' | 'project'
+              /**
+               * @description Unit of `included` and `used`.
+               * @enum {string}
+               */
+              unit: 'byte' | 'gigabyte' | 'count' | 'hour' | 'gbhr' | 'mbpshr' | 'iopshr'
+              /** @description Cycle-to-date usage the quota is measured against, in `unit`. */
+              used: number
+            } | null
+            /** @description Cycle-to-date usage of the variant, in the meter’s base unit. */
+            usage: number
+            /**
+             * @description Variant (SKU) of the meter.
+             * @example uncached
+             */
+            variant: string
+          }[]
+        }
+        /** @description Meter identifier. */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'usage_summary_meter'
+      }[]
+      meta: {
+        /** Format: date-time */
+        cycle_end: string
+        /** @description Plans the organization was on during the cycle, from the usage data. */
+        cycle_plans: string[]
+        /** Format: date-time */
+        cycle_start: string
+        /**
+         * Format: date-time
+         * @description Latest fully loaded hour. Null when no usage has been loaded yet.
+         */
+        data_through: string | null
+        /** @description Sum of the meters’ estimated costs in USD, before credits. Excludes the plan fee and credits. Null unless `pricing_basis` is `current_prices`. */
+        estimated_total: number | null
+        /**
+         * Format: date-time
+         * @description End of the data that was read: the cycle end, clamped to `data_through`.
+         */
+        period_end: string
+        /**
+         * @description The organization’s current plan.
+         * @enum {string}
+         */
+        plan: 'free' | 'pro' | 'payg' | 'team' | 'enterprise' | 'platform'
+        /**
+         * @description `current_prices`: the cycle was on the current plan and costs use today’s prices, an estimate for past cycles. `free_plan`: the cycle was on Free, which has quotas and no cost. `unavailable`: the cycle was on another plan; quotas and costs are not available.
+         * @enum {string}
+         */
+        pricing_basis: 'current_prices' | 'free_plan' | 'unavailable'
+        /** @description True when usage beyond quotas is billed rather than capped. */
+        usage_billing_enabled: boolean
       }
     }
     V2ListComputeInstancesResponse_Output: {
@@ -3376,6 +3951,121 @@ export interface components {
          */
         type: 'organization_role'
       }[]
+    }
+    V2ListUsageMeterProjectsResponse_Output: {
+      data: {
+        attributes: {
+          /** @description Project name. Null when the project no longer exists. */
+          name: string | null
+          /** @description Usage per bucket. Null unless `interval` is set. */
+          series:
+            | {
+                /**
+                 * @description Split of `value` by the meter’s catalog breakdown (for example egress by source), in the meter’s base unit. Empty when the meter has no breakdown.
+                 * @example {
+                 *       "rest": 734003200,
+                 *       "storage": 2147483648
+                 *     }
+                 */
+                breakdown: {
+                  [key: string]: number
+                }
+                /** @description True when the window covers only part of the bucket, for example the current day. */
+                partial: boolean
+                /**
+                 * Format: date-time
+                 * @description Start of the bucket (UTC).
+                 */
+                timestamp: string
+                /** @description Usage in the bucket, in the meter’s base unit, combined across hours by the meter kind: summed for `counter`, the peak for `gauge_max`, the latest value for `gauge_last`. */
+                value: number
+              }[]
+            | null
+          /** @description Usage of the project over the window, in the meter’s base unit, combined by the meter kind. Projects are ordered by this value, highest first. */
+          value: number
+        }
+        /**
+         * @description Project ref
+         * @example abcdefghijklmnopqrst
+         */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'usage_project'
+      }[]
+      links: {
+        /**
+         * @description URL path to the first page if available.
+         * @example /v2/organizations/my-org/usage/meters/compute_hours/projects?page[size]=10
+         */
+        first?: string | null
+        /**
+         * @description URL path to the last page if available.
+         * @example /v2/organizations/my-org/usage/meters/compute_hours/projects?page[size]=10&page[after]=019adf7d-4513-71ba-b264-21900edb4295
+         */
+        last?: string | null
+        /**
+         * @description URL path to the next page.
+         * @example /v2/organizations/my-org/usage/meters/compute_hours/projects?page[size]=10&page[after]=019adf7d-4513-7062-b292-78b86cc470a4
+         */
+        next: string | null
+        /**
+         * @description URL path to the previous page.
+         * @example /v2/organizations/my-org/usage/meters/compute_hours/projects?page[size]=10&page[before]=019adf7d-4513-74c5-bb9a-f1bc0f7a95d7
+         */
+        prev: string | null
+      }
+      meta: {
+        /**
+         * Format: date-time
+         * @description Latest fully loaded hour. Null when no usage has been loaded yet.
+         */
+        data_through: string | null
+        /**
+         * @description Bucket size. Buckets are in UTC; weekly buckets start on Monday. Hourly allows up to 31 days, daily and weekly up to 400 days.
+         * @example daily
+         * @enum {string|null}
+         */
+        interval: 'hourly' | 'daily' | 'weekly' | null
+        /**
+         * @description How the meter combines across hours.
+         * @enum {string}
+         */
+        kind: 'counter' | 'gauge_max' | 'gauge_last'
+        /**
+         * @description Meter identifier.
+         * @example compute_hours
+         */
+        meter: string
+        /**
+         * Format: date-time
+         * @description End of the window that was read, after clamping to `data_through`.
+         */
+        period_end: string
+        /**
+         * Format: date-time
+         * @description Start of the window that was read.
+         */
+        period_start: string
+        /**
+         * @description Base unit of every value.
+         * @enum {string}
+         */
+        unit:
+          | 'hour'
+          | 'byte'
+          | 'gigabyte'
+          | 'iops'
+          | 'mbps'
+          | 'connection'
+          | 'message'
+          | 'invocation'
+          | 'minute'
+          | 'user'
+          | 'image'
+      }
     }
     V2NotebookResponse_Output: {
       data: {
@@ -5798,6 +6488,115 @@ export interface operations {
       }
     }
   }
+  'v2-get-organization-invoice': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Invoice identifier. */
+        invoice_id: string
+        /** @description Organization slug */
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2GetInvoiceResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description invoice_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-get-organization-upcoming-invoice': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Organization slug */
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2GetUpcomingInvoiceResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
   'v2-list-organization-maintenance-windows': {
     parameters: {
       query?: never
@@ -6411,673 +7210,46 @@ export interface operations {
       }
     }
   }
-  'v2-organizations-slug-webhooks-deliveries-id-get': {
+  'v2-get-organization-usage-meter': {
     parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identifier of a delivery (UUID v7). */
-        id: string
-        /** @description Organization slug */
-        slug: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Delivery details */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            data: {
-              attributes: {
-                /**
-                 * Format: date-time
-                 * @description Timestamp of the attempt.
-                 */
-                attempt_timestamp: string
-                error_code: string | null
-                error_message: string | null
-                event: {
-                  /** @description Final data sent to the consumer. */
-                  payload: {
-                    /**
-                     * @description Organization slug
-                     * @example tsrqponmlkjihgfedcba
-                     */
-                    organization_slug: string
-                    project_ref: string | null
-                  }
-                  /**
-                   * Format: date-time
-                   * @description Timestamp of event publication.
-                   */
-                  timestamp: string
-                  /**
-                   * @description Webhook event type.
-                   * @enum {string}
-                   */
-                  type:
-                    | 'v1.project.paused'
-                    | 'v1.project.created'
-                    | 'v1.project.restored'
-                    | 'v1.project.transferred'
-                    | 'v1.project.removed'
-                    | 'v1.project.restarted'
-                    | 'v1.project.status.changed'
-                    | 'v1.project.backup.started'
-                    | 'v1.project.branch.created'
-                    | 'v1.project.branch.updated'
-                    | 'v1.project.branch.removed'
-                    | 'v1.project.secrets.leaked'
-                    | 'v1.organization.member.invitation.created'
-                    | 'v1.organization.member.invitation.canceled'
-                    | 'v1.organization.member.added'
-                    | 'v1.organization.member.removed'
-                    | 'v1.organization.member.role.assigned'
-                    | 'v1.organization.member.role.removed'
-                    | 'v1.organization.member.role.updated'
-                    | 'v1.organization.billing.plan.upgraded'
-                    | 'v1.organization.billing.plan.downgraded'
-                    | 'v1.organization.secrets.leaked'
-                }
-                /**
-                 * Format: uuid
-                 * @description Identifier of the event, which triggered the delivery (UUID v7).
-                 */
-                event_id: string
-                /**
-                 * Format: uuid
-                 * @description Identifier of a delivery (UUID v7).
-                 */
-                id: string
-                response_body:
-                  | (
-                      | {
-                          [key: string]: string
-                        }
-                      | string
-                    )
-                  | null
-                /** @description HTTP status code of the response, `0` if unavailable. */
-                response_code: number
-                /** @description HTTP headers of the response, `{}` if unavailable. */
-                response_headers: {
-                  [key: string]: string
-                }
-                /**
-                 * @description Status of the delivery attempt.
-                 * @enum {string}
-                 */
-                status: 'pending' | 'success' | 'failure' | 'skipped'
-              }
-              /**
-               * Format: uuid
-               * @description Identifier of a delivery (UUID v7).
-               */
-              id: string
-              /**
-               * @description Resource type.
-               * @constant
-               */
-              type: 'delivery'
-            }
-          }
-        }
-      }
-      /** @description GenericUnauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'unauthorized'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Unauthorized'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'forbidden'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Forbidden'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'webhooks_access_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhooks access is disabled for this organization or project'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description DeliveryNotFound */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'delivery_not_found'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Webhook delivery not found'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericRequestTimeout */
-      408: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'request_timeout'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Request timed out'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericTooManyRequests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'rate_limit_exceeded'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Rate limit exceeded'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericInternalServerError */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'internal_server_error'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Internal Server Error'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-    }
-  }
-  'v2-organizations-slug-webhooks-deliveries-id-retry-post': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identifier of a delivery (UUID v7). */
-        id: string
-        /** @description Organization slug */
-        slug: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Delivery details */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            data: {
-              id: string
-              /**
-               * @description Resource type.
-               * @constant
-               */
-              type: 'ingress'
-            }
-          }
-        }
-      }
-      /** @description GenericUnauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'unauthorized'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Unauthorized'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'forbidden'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Forbidden'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'webhooks_access_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhooks access is disabled for this organization or project'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description DeliveryNotFound */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'delivery_not_found'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Webhook delivery not found'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericRequestTimeout */
-      408: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'request_timeout'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Request timed out'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericTooManyRequests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'rate_limit_exceeded'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Rate limit exceeded'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericInternalServerError */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'internal_server_error'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Internal Server Error'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-    }
-  }
-  'v2-organizations-slug-webhooks-endpoints-get': {
-    parameters: {
-      query?: {
-        page?: {
+      query: {
+        filter?: {
           /**
-           * @description Up to how many records to return.
-           * @default 20
-           */
-          limit?: string
-          /**
-           * @description Offset for offset-based pagination.
+           * @description Only include usage of these projects, at most 50. Defaults to all projects of the organization.
            *
-           *     Offset should be dividable by `page[limit]` without a reminder (`offset % limit === 0`), otherwise it will cause weird behavior when used on a frontend.
-           * @default 0
+           *     Only __the operand__ needs to be URL-encoded.
+           *     `[](),` can be passed either URL-encoded or unencoded.
+           *
+           *     Supports the following operators:
+           *     - `eq` - Equal: `<value>` or `eq(value)`.
+           *     - `in` - Value must equal at least one item from the list: `in(value1,value2,...)`.
+           * @example filter[project_ref]=in(abcdefghijklmnopqrst,bcdefghijklmnopqrstu)
            */
-          offset?: string
+          project_ref?: string
+          /**
+           * @description Only include these variants (SKUs) of the meter. Defaults to all.
+           *
+           *     Only __the operand__ needs to be URL-encoded.
+           *     `[](),` can be passed either URL-encoded or unencoded.
+           *
+           *     Supports the following operators:
+           *     - `eq` - Equal: `<value>` or `eq(value)`.
+           *     - `in` - Value must equal at least one item from the list: `in(value1,value2,...)`.
+           * @example filter[variant]=in(micro,small)
+           */
+          variant?: string
         }
+        /** @description Bucket size. Buckets are in UTC; weekly buckets start on Monday. Hourly allows up to 31 days, daily and weekly up to 400 days. */
+        interval: 'hourly' | 'daily' | 'weekly'
+        /** @description End of the window (exclusive), truncated to the hour. Clamped to the latest fully loaded hour, see `meta.data_through`. */
+        period_end: string
+        /** @description Start of the window (inclusive), truncated to the hour. */
+        period_start: string
       }
       header?: never
       path: {
+        /** @description Meter identifier from the usage catalog. */
+        meter: string
         /** @description Organization slug */
         slug: string
       }
@@ -7085,2218 +7257,99 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description Collection of endpoints */
       200: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': {
-            data: {
-              attributes: {
-                /**
-                 * Format: date-time
-                 * @description Timestamp of endpoint's creation.
-                 */
-                created_at: string
-                /**
-                 * Format: uuid
-                 * @description ID of the user who created the endpoint.
-                 */
-                created_by: string
-                /**
-                 * @description Additional request headers to pass when performing HTTP request location defined by `url`. Both keys and values must be strings and a valid HTTP headers.
-                 * @example {
-                 *       "Authorization": "Bearer example_token"
-                 *     }
-                 */
-                custom_headers?: {
-                  [key: string]: string
-                }
-                /** @description Optional description for the endpoint. */
-                description: string | null
-                /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
-                enabled: boolean
-                /**
-                 * @description List of subscribed events for which to receive the webhook event.
-                 * @example [
-                 *       {
-                 *         "type": "v1.project.paused"
-                 *       }
-                 *     ]
-                 */
-                event_types: {
-                  /**
-                   * @description Webhook event type.
-                   * @enum {string}
-                   */
-                  type:
-                    | 'v1.project.paused'
-                    | 'v1.project.created'
-                    | 'v1.project.restored'
-                    | 'v1.project.transferred'
-                    | 'v1.project.removed'
-                    | 'v1.project.restarted'
-                    | 'v1.project.status.changed'
-                    | 'v1.project.backup.started'
-                    | 'v1.project.branch.created'
-                    | 'v1.project.branch.updated'
-                    | 'v1.project.branch.removed'
-                    | 'v1.project.secrets.leaked'
-                    | 'v1.organization.member.invitation.created'
-                    | 'v1.organization.member.invitation.canceled'
-                    | 'v1.organization.member.added'
-                    | 'v1.organization.member.removed'
-                    | 'v1.organization.member.role.assigned'
-                    | 'v1.organization.member.role.removed'
-                    | 'v1.organization.member.role.updated'
-                    | 'v1.organization.billing.plan.upgraded'
-                    | 'v1.organization.billing.plan.downgraded'
-                    | 'v1.organization.secrets.leaked'
-                    | '*'
-                }[]
-                /**
-                 * Format: uuid
-                 * @description Identifier of an endpoint (UUID v7).
-                 */
-                id: string
-                /**
-                 * Format: uri
-                 * @description Publicly available URL where to send the events, must use a domain and be resolvable to a non-reserved IP address.
-                 * @example https://mydomain.com/path/to/handler
-                 */
-                url: string
-              }
-              /**
-               * Format: uuid
-               * @description Identifier of an endpoint (UUID v7).
-               */
-              id: string
-              /**
-               * @description Resource type.
-               * @constant
-               */
-              type: 'endpoint'
-            }[]
-            links: {
-              /**
-               * @description URL path to the first page if available.
-               * @example /v2/organization/slug/webhooks/endpoints?page[limit]=10&page[offset]=0
-               */
-              first?: string | null
-              /**
-               * @description URL path to the last page if available.
-               * @example /v2/organization/slug/webhooks/endpoints?page[limit]=10&page[offset]=30
-               */
-              last?: string | null
-              /**
-               * @description URL path to the next page.
-               * @example /v2/organization/slug/webhooks/endpoints?page[limit]=10&page[offset]=20
-               */
-              next: string | null
-              /**
-               * @description URL path to the previous page.
-               * @example /v2/organization/slug/webhooks/endpoints?page[limit]=10&page[offset]=0
-               */
-              prev: string | null
-            }
-          }
+          'application/json': components['schemas']['V2GetUsageMeterResponse_Output']
         }
       }
-      /** @description GenericUnauthorized */
+      /** @description validation_failed: Invalid window, interval, filter or variant */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
       401: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'unauthorized'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Unauthorized'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
+          'application/json': components['schemas']['ErrorResponseBody']
         }
       }
-      /** @description Multiple error responses */
+      /** @description Forbidden action */
       403: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'forbidden'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Forbidden'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'webhooks_access_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhooks access is disabled for this organization or project'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
+          'application/json': components['schemas']['ErrorResponseBody']
         }
       }
-      /** @description GenericRequestTimeout */
-      408: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'request_timeout'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Request timed out'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericTooManyRequests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'rate_limit_exceeded'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Rate limit exceeded'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericInternalServerError */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'internal_server_error'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Internal Server Error'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-    }
-  }
-  'v2-organizations-slug-webhooks-endpoints-post': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Organization slug */
-        slug: string
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': {
-          data: {
-            attributes: {
-              /**
-               * @description Additional request headers to pass when performing HTTP request location defined by `url`. Both keys and values must be strings and a valid HTTP headers.
-               * @example {
-               *       "Authorization": "Bearer example_token"
-               *     }
-               */
-              custom_headers?: {
-                [key: string]: string
-              }
-              /** @description Optional description for the endpoint. */
-              description?: string | null
-              /**
-               * @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events.
-               * @default true
-               */
-              enabled?: boolean
-              /**
-               * @description List of subscribed events for which to receive the webhook event.
-               * @example [
-               *       {
-               *         "type": "v1.project.paused"
-               *       }
-               *     ]
-               */
-              event_types: {
-                /**
-                 * @description Webhook event type.
-                 * @enum {string}
-                 */
-                type:
-                  | 'v1.project.paused'
-                  | 'v1.project.created'
-                  | 'v1.project.restored'
-                  | 'v1.project.transferred'
-                  | 'v1.project.removed'
-                  | 'v1.project.restarted'
-                  | 'v1.project.status.changed'
-                  | 'v1.project.backup.started'
-                  | 'v1.project.branch.created'
-                  | 'v1.project.branch.updated'
-                  | 'v1.project.branch.removed'
-                  | 'v1.project.secrets.leaked'
-                  | 'v1.organization.member.invitation.created'
-                  | 'v1.organization.member.invitation.canceled'
-                  | 'v1.organization.member.added'
-                  | 'v1.organization.member.removed'
-                  | 'v1.organization.member.role.assigned'
-                  | 'v1.organization.member.role.removed'
-                  | 'v1.organization.member.role.updated'
-                  | 'v1.organization.billing.plan.upgraded'
-                  | 'v1.organization.billing.plan.downgraded'
-                  | 'v1.organization.secrets.leaked'
-                  | '*'
-              }[]
-              /** @description Secret key to use when signing. All events will be signed according to the [Standard Webhooks](https://www.standardwebhooks.com/) specification. */
-              signing_secret: string
-              /**
-               * Format: uri
-               * @description Publicly available URL where to send the events, must use a domain and be resolvable to a non-reserved IP address.
-               * @example https://mydomain.com/path/to/handler
-               */
-              url: string
-            }
-            /**
-             * @description Resource type.
-             * @constant
-             */
-            type: 'endpoint'
-          }
-        }
-      }
-    }
-    responses: {
-      /** @description Created endpoint */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            data: {
-              attributes: {
-                /**
-                 * Format: date-time
-                 * @description Timestamp of endpoint's creation.
-                 */
-                created_at: string
-                /**
-                 * Format: uuid
-                 * @description ID of the user who created the endpoint.
-                 */
-                created_by: string
-                /**
-                 * @description Additional request headers to pass when performing HTTP request location defined by `url`. Both keys and values must be strings and a valid HTTP headers.
-                 * @example {
-                 *       "Authorization": "Bearer example_token"
-                 *     }
-                 */
-                custom_headers?: {
-                  [key: string]: string
-                }
-                /** @description Optional description for the endpoint. */
-                description: string | null
-                /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
-                enabled: boolean
-                /**
-                 * @description List of subscribed events for which to receive the webhook event.
-                 * @example [
-                 *       {
-                 *         "type": "v1.project.paused"
-                 *       }
-                 *     ]
-                 */
-                event_types: {
-                  /**
-                   * @description Webhook event type.
-                   * @enum {string}
-                   */
-                  type:
-                    | 'v1.project.paused'
-                    | 'v1.project.created'
-                    | 'v1.project.restored'
-                    | 'v1.project.transferred'
-                    | 'v1.project.removed'
-                    | 'v1.project.restarted'
-                    | 'v1.project.status.changed'
-                    | 'v1.project.backup.started'
-                    | 'v1.project.branch.created'
-                    | 'v1.project.branch.updated'
-                    | 'v1.project.branch.removed'
-                    | 'v1.project.secrets.leaked'
-                    | 'v1.organization.member.invitation.created'
-                    | 'v1.organization.member.invitation.canceled'
-                    | 'v1.organization.member.added'
-                    | 'v1.organization.member.removed'
-                    | 'v1.organization.member.role.assigned'
-                    | 'v1.organization.member.role.removed'
-                    | 'v1.organization.member.role.updated'
-                    | 'v1.organization.billing.plan.upgraded'
-                    | 'v1.organization.billing.plan.downgraded'
-                    | 'v1.organization.secrets.leaked'
-                    | '*'
-                }[]
-                /**
-                 * Format: uuid
-                 * @description Identifier of an endpoint (UUID v7).
-                 */
-                id: string
-                /**
-                 * Format: uri
-                 * @description Publicly available URL where to send the events, must use a domain and be resolvable to a non-reserved IP address.
-                 * @example https://mydomain.com/path/to/handler
-                 */
-                url: string
-              }
-              /**
-               * Format: uuid
-               * @description Identifier of an endpoint (UUID v7).
-               */
-              id: string
-              /**
-               * @description Resource type.
-               * @constant
-               */
-              type: 'endpoint'
-            }
-          }
-        }
-      }
-      /** @description GenericUnauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'unauthorized'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Unauthorized'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'forbidden'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Forbidden'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'webhooks_access_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhooks access is disabled for this organization or project'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericRequestTimeout */
-      408: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'request_timeout'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Request timed out'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericTooManyRequests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'rate_limit_exceeded'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Rate limit exceeded'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericInternalServerError */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'internal_server_error'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Internal Server Error'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-    }
-  }
-  'v2-organizations-slug-webhooks-endpoints-delete': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Organization slug */
-        slug: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Deleted endpoints */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            data: {
-              attributes: {
-                /**
-                 * Format: date-time
-                 * @description Timestamp of endpoint's creation.
-                 */
-                created_at: string
-                /**
-                 * Format: uuid
-                 * @description ID of the user who created the endpoint.
-                 */
-                created_by: string
-                /**
-                 * @description Additional request headers to pass when performing HTTP request location defined by `url`. Both keys and values must be strings and a valid HTTP headers.
-                 * @example {
-                 *       "Authorization": "Bearer example_token"
-                 *     }
-                 */
-                custom_headers?: {
-                  [key: string]: string
-                }
-                /** @description Optional description for the endpoint. */
-                description: string | null
-                /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
-                enabled: boolean
-                /**
-                 * @description List of subscribed events for which to receive the webhook event.
-                 * @example [
-                 *       {
-                 *         "type": "v1.project.paused"
-                 *       }
-                 *     ]
-                 */
-                event_types: {
-                  /**
-                   * @description Webhook event type.
-                   * @enum {string}
-                   */
-                  type:
-                    | 'v1.project.paused'
-                    | 'v1.project.created'
-                    | 'v1.project.restored'
-                    | 'v1.project.transferred'
-                    | 'v1.project.removed'
-                    | 'v1.project.restarted'
-                    | 'v1.project.status.changed'
-                    | 'v1.project.backup.started'
-                    | 'v1.project.branch.created'
-                    | 'v1.project.branch.updated'
-                    | 'v1.project.branch.removed'
-                    | 'v1.project.secrets.leaked'
-                    | 'v1.organization.member.invitation.created'
-                    | 'v1.organization.member.invitation.canceled'
-                    | 'v1.organization.member.added'
-                    | 'v1.organization.member.removed'
-                    | 'v1.organization.member.role.assigned'
-                    | 'v1.organization.member.role.removed'
-                    | 'v1.organization.member.role.updated'
-                    | 'v1.organization.billing.plan.upgraded'
-                    | 'v1.organization.billing.plan.downgraded'
-                    | 'v1.organization.secrets.leaked'
-                    | '*'
-                }[]
-                /**
-                 * Format: uuid
-                 * @description Identifier of an endpoint (UUID v7).
-                 */
-                id: string
-                /**
-                 * Format: uri
-                 * @description Publicly available URL where to send the events, must use a domain and be resolvable to a non-reserved IP address.
-                 * @example https://mydomain.com/path/to/handler
-                 */
-                url: string
-              }
-              /**
-               * Format: uuid
-               * @description Identifier of an endpoint (UUID v7).
-               */
-              id: string
-              /**
-               * @description Resource type.
-               * @constant
-               */
-              type: 'endpoint'
-            }[]
-          }
-        }
-      }
-      /** @description GenericUnauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'unauthorized'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Unauthorized'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'forbidden'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Forbidden'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'webhooks_access_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhooks access is disabled for this organization or project'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericRequestTimeout */
-      408: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'request_timeout'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Request timed out'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericTooManyRequests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'rate_limit_exceeded'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Rate limit exceeded'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericInternalServerError */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'internal_server_error'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Internal Server Error'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-    }
-  }
-  'v2-organizations-slug-webhooks-endpoints-id-get': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identifier of an endpoint (UUID v7). */
-        id: string
-        /** @description Organization slug */
-        slug: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Endpoint details */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            data: {
-              attributes: {
-                /**
-                 * Format: date-time
-                 * @description Timestamp of endpoint's creation.
-                 */
-                created_at: string
-                /**
-                 * Format: uuid
-                 * @description ID of the user who created the endpoint.
-                 */
-                created_by: string
-                /**
-                 * @description Additional request headers to pass when performing HTTP request location defined by `url`. Both keys and values must be strings and a valid HTTP headers.
-                 * @example {
-                 *       "Authorization": "Bearer example_token"
-                 *     }
-                 */
-                custom_headers?: {
-                  [key: string]: string
-                }
-                /** @description Optional description for the endpoint. */
-                description: string | null
-                /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
-                enabled: boolean
-                /**
-                 * @description List of subscribed events for which to receive the webhook event.
-                 * @example [
-                 *       {
-                 *         "type": "v1.project.paused"
-                 *       }
-                 *     ]
-                 */
-                event_types: {
-                  /**
-                   * @description Webhook event type.
-                   * @enum {string}
-                   */
-                  type:
-                    | 'v1.project.paused'
-                    | 'v1.project.created'
-                    | 'v1.project.restored'
-                    | 'v1.project.transferred'
-                    | 'v1.project.removed'
-                    | 'v1.project.restarted'
-                    | 'v1.project.status.changed'
-                    | 'v1.project.backup.started'
-                    | 'v1.project.branch.created'
-                    | 'v1.project.branch.updated'
-                    | 'v1.project.branch.removed'
-                    | 'v1.project.secrets.leaked'
-                    | 'v1.organization.member.invitation.created'
-                    | 'v1.organization.member.invitation.canceled'
-                    | 'v1.organization.member.added'
-                    | 'v1.organization.member.removed'
-                    | 'v1.organization.member.role.assigned'
-                    | 'v1.organization.member.role.removed'
-                    | 'v1.organization.member.role.updated'
-                    | 'v1.organization.billing.plan.upgraded'
-                    | 'v1.organization.billing.plan.downgraded'
-                    | 'v1.organization.secrets.leaked'
-                    | '*'
-                }[]
-                /**
-                 * Format: uuid
-                 * @description Identifier of an endpoint (UUID v7).
-                 */
-                id: string
-                /**
-                 * Format: uri
-                 * @description Publicly available URL where to send the events, must use a domain and be resolvable to a non-reserved IP address.
-                 * @example https://mydomain.com/path/to/handler
-                 */
-                url: string
-              }
-              /**
-               * Format: uuid
-               * @description Identifier of an endpoint (UUID v7).
-               */
-              id: string
-              /**
-               * @description Resource type.
-               * @constant
-               */
-              type: 'endpoint'
-            }
-          }
-        }
-      }
-      /** @description GenericUnauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'unauthorized'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Unauthorized'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'forbidden'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Forbidden'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'webhooks_access_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhooks access is disabled for this organization or project'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description EndpointNotFound */
+      /** @description not_found: Unknown meter */
       404: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'endpoint_not_found'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Webhook endpoint not found'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
+          'application/json': components['schemas']['ErrorResponseBody']
         }
       }
-      /** @description GenericRequestTimeout */
-      408: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'request_timeout'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Request timed out'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericTooManyRequests */
+      /** @description Rate limit exceeded */
       429: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'rate_limit_exceeded'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Rate limit exceeded'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericInternalServerError */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'internal_server_error'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Internal Server Error'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
+          'application/json': components['schemas']['ErrorResponseBody']
         }
       }
     }
   }
-  'v2-organizations-slug-webhooks-endpoints-id-delete': {
+  'v2-list-organization-usage-meter-projects': {
     parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identifier of an endpoint (UUID v7). */
-        id: string
-        /** @description Organization slug */
-        slug: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Deleted endpoint details */
-      200: {
-        headers: {
-          [name: string]: unknown
+      query: {
+        filter?: {
+          /**
+           * @description Only include usage of these projects, at most 50. Defaults to all projects of the organization.
+           *
+           *     Only __the operand__ needs to be URL-encoded.
+           *     `[](),` can be passed either URL-encoded or unencoded.
+           *
+           *     Supports the following operators:
+           *     - `eq` - Equal: `<value>` or `eq(value)`.
+           *     - `in` - Value must equal at least one item from the list: `in(value1,value2,...)`.
+           * @example filter[project_ref]=in(abcdefghijklmnopqrst,bcdefghijklmnopqrstu)
+           */
+          project_ref?: string
+          /**
+           * @description Only include these variants (SKUs) of the meter. Defaults to all.
+           *
+           *     Only __the operand__ needs to be URL-encoded.
+           *     `[](),` can be passed either URL-encoded or unencoded.
+           *
+           *     Supports the following operators:
+           *     - `eq` - Equal: `<value>` or `eq(value)`.
+           *     - `in` - Value must equal at least one item from the list: `in(value1,value2,...)`.
+           * @example filter[variant]=in(micro,small)
+           */
+          variant?: string
         }
-        content: {
-          'application/json': {
-            data: {
-              attributes: {
-                /**
-                 * Format: date-time
-                 * @description Timestamp of endpoint's creation.
-                 */
-                created_at: string
-                /**
-                 * Format: uuid
-                 * @description ID of the user who created the endpoint.
-                 */
-                created_by: string
-                /**
-                 * @description Additional request headers to pass when performing HTTP request location defined by `url`. Both keys and values must be strings and a valid HTTP headers.
-                 * @example {
-                 *       "Authorization": "Bearer example_token"
-                 *     }
-                 */
-                custom_headers?: {
-                  [key: string]: string
-                }
-                /** @description Optional description for the endpoint. */
-                description: string | null
-                /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
-                enabled: boolean
-                /**
-                 * @description List of subscribed events for which to receive the webhook event.
-                 * @example [
-                 *       {
-                 *         "type": "v1.project.paused"
-                 *       }
-                 *     ]
-                 */
-                event_types: {
-                  /**
-                   * @description Webhook event type.
-                   * @enum {string}
-                   */
-                  type:
-                    | 'v1.project.paused'
-                    | 'v1.project.created'
-                    | 'v1.project.restored'
-                    | 'v1.project.transferred'
-                    | 'v1.project.removed'
-                    | 'v1.project.restarted'
-                    | 'v1.project.status.changed'
-                    | 'v1.project.backup.started'
-                    | 'v1.project.branch.created'
-                    | 'v1.project.branch.updated'
-                    | 'v1.project.branch.removed'
-                    | 'v1.project.secrets.leaked'
-                    | 'v1.organization.member.invitation.created'
-                    | 'v1.organization.member.invitation.canceled'
-                    | 'v1.organization.member.added'
-                    | 'v1.organization.member.removed'
-                    | 'v1.organization.member.role.assigned'
-                    | 'v1.organization.member.role.removed'
-                    | 'v1.organization.member.role.updated'
-                    | 'v1.organization.billing.plan.upgraded'
-                    | 'v1.organization.billing.plan.downgraded'
-                    | 'v1.organization.secrets.leaked'
-                    | '*'
-                }[]
-                /**
-                 * Format: uuid
-                 * @description Identifier of an endpoint (UUID v7).
-                 */
-                id: string
-                /**
-                 * Format: uri
-                 * @description Publicly available URL where to send the events, must use a domain and be resolvable to a non-reserved IP address.
-                 * @example https://mydomain.com/path/to/handler
-                 */
-                url: string
-              }
-              /**
-               * Format: uuid
-               * @description Identifier of an endpoint (UUID v7).
-               */
-              id: string
-              /**
-               * @description Resource type.
-               * @constant
-               */
-              type: 'endpoint'
-            }
-          }
-        }
-      }
-      /** @description GenericUnauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'unauthorized'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Unauthorized'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'forbidden'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Forbidden'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'webhooks_access_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhooks access is disabled for this organization or project'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description EndpointNotFound */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'endpoint_not_found'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Webhook endpoint not found'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericRequestTimeout */
-      408: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'request_timeout'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Request timed out'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericTooManyRequests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'rate_limit_exceeded'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Rate limit exceeded'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericInternalServerError */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'internal_server_error'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Internal Server Error'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-    }
-  }
-  'v2-organizations-slug-webhooks-endpoints-id-patch': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identifier of an endpoint (UUID v7). */
-        id: string
-        /** @description Organization slug */
-        slug: string
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': {
-          data: {
-            attributes: {
-              /**
-               * @description Additional request headers to pass when performing HTTP request location defined by `url`. Both keys and values must be strings and a valid HTTP headers.
-               * @example {
-               *       "Authorization": "Bearer example_token"
-               *     }
-               */
-              custom_headers?: {
-                [key: string]: string
-              }
-              /** @description Optional description for the endpoint. */
-              description?: string | null
-              /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
-              enabled?: boolean
-              /**
-               * @description List of subscribed events for which to receive the webhook event.
-               * @example [
-               *       {
-               *         "type": "v1.project.paused"
-               *       }
-               *     ]
-               */
-              event_types?: {
-                /**
-                 * @description Webhook event type.
-                 * @enum {string}
-                 */
-                type:
-                  | 'v1.project.paused'
-                  | 'v1.project.created'
-                  | 'v1.project.restored'
-                  | 'v1.project.transferred'
-                  | 'v1.project.removed'
-                  | 'v1.project.restarted'
-                  | 'v1.project.status.changed'
-                  | 'v1.project.backup.started'
-                  | 'v1.project.branch.created'
-                  | 'v1.project.branch.updated'
-                  | 'v1.project.branch.removed'
-                  | 'v1.project.secrets.leaked'
-                  | 'v1.organization.member.invitation.created'
-                  | 'v1.organization.member.invitation.canceled'
-                  | 'v1.organization.member.added'
-                  | 'v1.organization.member.removed'
-                  | 'v1.organization.member.role.assigned'
-                  | 'v1.organization.member.role.removed'
-                  | 'v1.organization.member.role.updated'
-                  | 'v1.organization.billing.plan.upgraded'
-                  | 'v1.organization.billing.plan.downgraded'
-                  | 'v1.organization.secrets.leaked'
-                  | '*'
-              }[]
-              /** @description Secret key to use when signing. All events will be signed according to the [Standard Webhooks](https://www.standardwebhooks.com/) specification. */
-              signing_secret?: string
-              /**
-               * Format: uri
-               * @description Publicly available URL where to send the events, must use a domain and be resolvable to a non-reserved IP address.
-               * @example https://mydomain.com/path/to/handler
-               */
-              url?: string
-            }
-            /**
-             * @description Resource type.
-             * @constant
-             */
-            type: 'endpoint'
-          }
-        }
-      }
-    }
-    responses: {
-      /** @description Updated endpoint details */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            data: {
-              attributes: {
-                /**
-                 * Format: date-time
-                 * @description Timestamp of endpoint's creation.
-                 */
-                created_at: string
-                /**
-                 * Format: uuid
-                 * @description ID of the user who created the endpoint.
-                 */
-                created_by: string
-                /**
-                 * @description Additional request headers to pass when performing HTTP request location defined by `url`. Both keys and values must be strings and a valid HTTP headers.
-                 * @example {
-                 *       "Authorization": "Bearer example_token"
-                 *     }
-                 */
-                custom_headers?: {
-                  [key: string]: string
-                }
-                /** @description Optional description for the endpoint. */
-                description: string | null
-                /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
-                enabled: boolean
-                /**
-                 * @description List of subscribed events for which to receive the webhook event.
-                 * @example [
-                 *       {
-                 *         "type": "v1.project.paused"
-                 *       }
-                 *     ]
-                 */
-                event_types: {
-                  /**
-                   * @description Webhook event type.
-                   * @enum {string}
-                   */
-                  type:
-                    | 'v1.project.paused'
-                    | 'v1.project.created'
-                    | 'v1.project.restored'
-                    | 'v1.project.transferred'
-                    | 'v1.project.removed'
-                    | 'v1.project.restarted'
-                    | 'v1.project.status.changed'
-                    | 'v1.project.backup.started'
-                    | 'v1.project.branch.created'
-                    | 'v1.project.branch.updated'
-                    | 'v1.project.branch.removed'
-                    | 'v1.project.secrets.leaked'
-                    | 'v1.organization.member.invitation.created'
-                    | 'v1.organization.member.invitation.canceled'
-                    | 'v1.organization.member.added'
-                    | 'v1.organization.member.removed'
-                    | 'v1.organization.member.role.assigned'
-                    | 'v1.organization.member.role.removed'
-                    | 'v1.organization.member.role.updated'
-                    | 'v1.organization.billing.plan.upgraded'
-                    | 'v1.organization.billing.plan.downgraded'
-                    | 'v1.organization.secrets.leaked'
-                    | '*'
-                }[]
-                /**
-                 * Format: uuid
-                 * @description Identifier of an endpoint (UUID v7).
-                 */
-                id: string
-                /**
-                 * Format: uri
-                 * @description Publicly available URL where to send the events, must use a domain and be resolvable to a non-reserved IP address.
-                 * @example https://mydomain.com/path/to/handler
-                 */
-                url: string
-              }
-              /**
-               * Format: uuid
-               * @description Identifier of an endpoint (UUID v7).
-               */
-              id: string
-              /**
-               * @description Resource type.
-               * @constant
-               */
-              type: 'endpoint'
-            }
-          }
-        }
-      }
-      /** @description GenericUnauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'unauthorized'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Unauthorized'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'forbidden'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Forbidden'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'webhooks_access_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhooks access is disabled for this organization or project'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description EndpointNotFound */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'endpoint_not_found'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Webhook endpoint not found'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericRequestTimeout */
-      408: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'request_timeout'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Request timed out'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericTooManyRequests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'rate_limit_exceeded'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Rate limit exceeded'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericInternalServerError */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'internal_server_error'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Internal Server Error'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-    }
-  }
-  'v2-organizations-slug-webhooks-endpoints-id-deliveries-get': {
-    parameters: {
-      query?: {
+        /** @description When set, each project includes its usage per bucket of this size, for charting usage by project. Hourly allows up to 31 days. */
+        interval?: 'hourly' | 'daily' | 'weekly'
         page?: {
-          /**
-           * Format: uuid
-           * @description Cursor in cursor-based pagination to return up to `page[size]` records after (exclusive) the entry specified by this query param.
-           */
+          /** @description Cursor in cursor-based pagination to return up to `page[size]` records after (exclusive) the entry specified by this query param. */
           after?: string
-          /**
-           * Format: uuid
-           * @description Cursor in cursor-based pagination to return up to `page[size]` records before (exclusive) the entry specified by this query param.
-           */
+          /** @description Cursor in cursor-based pagination to return up to `page[size]` records before (exclusive) the entry specified by this query param. */
           before?: string
           /**
-           * @description Up to how many records to return.
+           * @description String-encoded number specifying up to how many records to return. Default: 20.
            *
            *     Minimum: 1. Maximum: 100.
            * @default 20
@@ -9304,11 +7357,15 @@ export interface operations {
            */
           size?: string
         }
+        /** @description End of the window (exclusive), truncated to the hour. Clamped to the latest fully loaded hour, see `meta.data_through`. */
+        period_end: string
+        /** @description Start of the window (inclusive), truncated to the hour. */
+        period_start: string
       }
       header?: never
       path: {
-        /** @description Identifier of an endpoint (UUID v7). */
-        id: string
+        /** @description Meter identifier from the usage catalog. */
+        meter: string
         /** @description Organization slug */
         slug: string
       }
@@ -9316,760 +7373,127 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description List of deliveries */
       200: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': {
-            data: {
-              attributes: {
-                /**
-                 * Format: date-time
-                 * @description Timestamp of the attempt.
-                 */
-                attempt_timestamp: string
-                error_code: string | null
-                error_message: string | null
-                event: {
-                  /** @description Final data sent to the consumer. */
-                  payload: {
-                    /**
-                     * @description Organization slug
-                     * @example tsrqponmlkjihgfedcba
-                     */
-                    organization_slug: string
-                    project_ref: string | null
-                  }
-                  /**
-                   * Format: date-time
-                   * @description Timestamp of event publication.
-                   */
-                  timestamp: string
-                  /**
-                   * @description Webhook event type.
-                   * @enum {string}
-                   */
-                  type:
-                    | 'v1.project.paused'
-                    | 'v1.project.created'
-                    | 'v1.project.restored'
-                    | 'v1.project.transferred'
-                    | 'v1.project.removed'
-                    | 'v1.project.restarted'
-                    | 'v1.project.status.changed'
-                    | 'v1.project.backup.started'
-                    | 'v1.project.branch.created'
-                    | 'v1.project.branch.updated'
-                    | 'v1.project.branch.removed'
-                    | 'v1.project.secrets.leaked'
-                    | 'v1.organization.member.invitation.created'
-                    | 'v1.organization.member.invitation.canceled'
-                    | 'v1.organization.member.added'
-                    | 'v1.organization.member.removed'
-                    | 'v1.organization.member.role.assigned'
-                    | 'v1.organization.member.role.removed'
-                    | 'v1.organization.member.role.updated'
-                    | 'v1.organization.billing.plan.upgraded'
-                    | 'v1.organization.billing.plan.downgraded'
-                    | 'v1.organization.secrets.leaked'
-                }
-                /**
-                 * Format: uuid
-                 * @description Identifier of the event, which triggered the delivery (UUID v7).
-                 */
-                event_id: string
-                /**
-                 * Format: uuid
-                 * @description Identifier of a delivery (UUID v7).
-                 */
-                id: string
-                response_body:
-                  | (
-                      | {
-                          [key: string]: string
-                        }
-                      | string
-                    )
-                  | null
-                /** @description HTTP status code of the response, `0` if unavailable. */
-                response_code: number
-                /** @description HTTP headers of the response, `{}` if unavailable. */
-                response_headers: {
-                  [key: string]: string
-                }
-                /**
-                 * @description Status of the delivery attempt.
-                 * @enum {string}
-                 */
-                status: 'pending' | 'success' | 'failure' | 'skipped'
-              }
-              /**
-               * Format: uuid
-               * @description Identifier of a delivery (UUID v7).
-               */
-              id: string
-              /**
-               * @description Resource type.
-               * @constant
-               */
-              type: 'delivery'
-            }[]
-            links: {
-              /**
-               * @description URL path to the first page if available.
-               * @example /v2/organizations/slug/webhooks/endpoints/{id}/deliveries?page[size]=10
-               */
-              first?: string | null
-              /**
-               * @description URL path to the last page if available.
-               * @example /v2/organizations/slug/webhooks/endpoints/{id}/deliveries?page[size]=10&page[after]=019adf7d-4513-71ba-b264-21900edb4295
-               */
-              last?: string | null
-              /**
-               * @description URL path to the next page.
-               * @example /v2/organizations/slug/webhooks/endpoints/{id}/deliveries?page[size]=10&page[after]=019adf7d-4513-7062-b292-78b86cc470a4
-               */
-              next: string | null
-              /**
-               * @description URL path to the previous page.
-               * @example /v2/organizations/slug/webhooks/endpoints/{id}/deliveries?page[size]=10&page[before]=019adf7d-4513-74c5-bb9a-f1bc0f7a95d7
-               */
-              prev: string | null
-            }
-          }
+          'application/json': components['schemas']['V2ListUsageMeterProjectsResponse_Output']
         }
       }
-      /** @description GenericUnauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'unauthorized'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Unauthorized'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'forbidden'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Forbidden'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'webhooks_access_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhooks access is disabled for this organization or project'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description EndpointNotFound */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'endpoint_not_found'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Webhook endpoint not found'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericRequestTimeout */
-      408: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'request_timeout'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Request timed out'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericTooManyRequests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'rate_limit_exceeded'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Rate limit exceeded'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericInternalServerError */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'internal_server_error'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Internal Server Error'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-    }
-  }
-  'v2-organizations-slug-webhooks-endpoints-id-test-post': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identifier of an endpoint (UUID v7). */
-        id: string
-        /** @description Organization slug */
-        slug: string
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': {
-          data?: {
-            attributes: {
-              /**
-               * @description Webhook event type.
-               * @enum {string}
-               */
-              type:
-                | 'v1.project.paused'
-                | 'v1.project.created'
-                | 'v1.project.restored'
-                | 'v1.project.transferred'
-                | 'v1.project.removed'
-                | 'v1.project.restarted'
-                | 'v1.project.status.changed'
-                | 'v1.project.backup.started'
-                | 'v1.project.branch.created'
-                | 'v1.project.branch.updated'
-                | 'v1.project.branch.removed'
-                | 'v1.project.secrets.leaked'
-                | 'v1.organization.member.invitation.created'
-                | 'v1.organization.member.invitation.canceled'
-                | 'v1.organization.member.added'
-                | 'v1.organization.member.removed'
-                | 'v1.organization.member.role.assigned'
-                | 'v1.organization.member.role.removed'
-                | 'v1.organization.member.role.updated'
-                | 'v1.organization.billing.plan.upgraded'
-                | 'v1.organization.billing.plan.downgraded'
-                | 'v1.organization.secrets.leaked'
-            }
-            /**
-             * @description Resource type.
-             * @constant
-             */
-            type: 'event'
-          }
-        }
-      }
-    }
-    responses: {
-      /** @description Event published */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            data: {
-              id: string
-              /**
-               * @description Resource type.
-               * @constant
-               */
-              type: 'ingress'
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
+      /** @description validation_failed: Invalid window, interval, filter, page size or variant. pagination_cursor_invalid: Malformed page[after]. */
       400: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'endpoint_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhook endpoint is disabled'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'endpoint_event_type_not_subscribed'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhook endpoint is not subscribed to this event type'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
+          'application/json': components['schemas']['ErrorResponseBody']
         }
       }
-      /** @description GenericUnauthorized */
+      /** @description Unauthorized */
       401: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'unauthorized'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Unauthorized'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
+          'application/json': components['schemas']['ErrorResponseBody']
         }
       }
-      /** @description Multiple error responses */
+      /** @description Forbidden action */
       403: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'forbidden'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Forbidden'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'webhooks_access_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhooks access is disabled for this organization or project'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
+          'application/json': components['schemas']['ErrorResponseBody']
         }
       }
-      /** @description EndpointNotFound */
+      /** @description not_found: Unknown meter */
       404: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'endpoint_not_found'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Webhook endpoint not found'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
+          'application/json': components['schemas']['ErrorResponseBody']
         }
       }
-      /** @description GenericRequestTimeout */
-      408: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'request_timeout'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Request timed out'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericTooManyRequests */
+      /** @description Rate limit exceeded */
       429: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'rate_limit_exceeded'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Rate limit exceeded'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
+          'application/json': components['schemas']['ErrorResponseBody']
         }
       }
-      /** @description GenericInternalServerError */
-      500: {
+    }
+  }
+  'v2-get-organization-usage-summary': {
+    parameters: {
+      query?: {
+        /** @description Billing cycles back from the current one: 0 is the current cycle, 1 the previous one, up to 12. */
+        cycle_offset?: number
+      }
+      header?: never
+      path: {
+        /** @description Organization slug */
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'internal_server_error'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Internal Server Error'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
+          'application/json': components['schemas']['V2GetUsageSummaryResponse_Output']
+        }
+      }
+      /** @description validation_failed: Invalid cycle_offset */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description not_found: Organization has no billing cycle */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
         }
       }
     }
@@ -13920,3665 +11344,21 @@ export interface operations {
       }
     }
   }
-  'v2-projects-ref-webhooks-deliveries-id-get': {
+  'v2-get-usage-catalog': {
     parameters: {
       query?: never
       header?: never
-      path: {
-        /** @description Identifier of a delivery (UUID v7). */
-        id: string
-        /** @description Project ref */
-        ref: string
-      }
+      path?: never
       cookie?: never
     }
     requestBody?: never
     responses: {
-      /** @description Delivery details */
       200: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': {
-            data: {
-              attributes: {
-                /**
-                 * Format: date-time
-                 * @description Timestamp of the attempt.
-                 */
-                attempt_timestamp: string
-                error_code: string | null
-                error_message: string | null
-                event: {
-                  /** @description Final data sent to the consumer. */
-                  payload: {
-                    /**
-                     * @description Organization slug
-                     * @example tsrqponmlkjihgfedcba
-                     */
-                    organization_slug: string
-                    project_ref: string | null
-                  }
-                  /**
-                   * Format: date-time
-                   * @description Timestamp of event publication.
-                   */
-                  timestamp: string
-                  /**
-                   * @description Webhook event type.
-                   * @enum {string}
-                   */
-                  type:
-                    | 'v1.project.paused'
-                    | 'v1.project.created'
-                    | 'v1.project.restored'
-                    | 'v1.project.transferred'
-                    | 'v1.project.removed'
-                    | 'v1.project.restarted'
-                    | 'v1.project.status.changed'
-                    | 'v1.project.backup.started'
-                    | 'v1.project.branch.created'
-                    | 'v1.project.branch.updated'
-                    | 'v1.project.branch.removed'
-                    | 'v1.project.secrets.leaked'
-                    | 'v1.organization.member.invitation.created'
-                    | 'v1.organization.member.invitation.canceled'
-                    | 'v1.organization.member.added'
-                    | 'v1.organization.member.removed'
-                    | 'v1.organization.member.role.assigned'
-                    | 'v1.organization.member.role.removed'
-                    | 'v1.organization.member.role.updated'
-                    | 'v1.organization.billing.plan.upgraded'
-                    | 'v1.organization.billing.plan.downgraded'
-                    | 'v1.organization.secrets.leaked'
-                }
-                /**
-                 * Format: uuid
-                 * @description Identifier of the event, which triggered the delivery (UUID v7).
-                 */
-                event_id: string
-                /**
-                 * Format: uuid
-                 * @description Identifier of a delivery (UUID v7).
-                 */
-                id: string
-                response_body:
-                  | (
-                      | {
-                          [key: string]: string
-                        }
-                      | string
-                    )
-                  | null
-                /** @description HTTP status code of the response, `0` if unavailable. */
-                response_code: number
-                /** @description HTTP headers of the response, `{}` if unavailable. */
-                response_headers: {
-                  [key: string]: string
-                }
-                /**
-                 * @description Status of the delivery attempt.
-                 * @enum {string}
-                 */
-                status: 'pending' | 'success' | 'failure' | 'skipped'
-              }
-              /**
-               * Format: uuid
-               * @description Identifier of a delivery (UUID v7).
-               */
-              id: string
-              /**
-               * @description Resource type.
-               * @constant
-               */
-              type: 'delivery'
-            }
-          }
-        }
-      }
-      /** @description GenericUnauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'unauthorized'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Unauthorized'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'forbidden'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Forbidden'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'webhooks_access_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhooks access is disabled for this organization or project'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description DeliveryNotFound */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'delivery_not_found'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Webhook delivery not found'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericRequestTimeout */
-      408: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'request_timeout'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Request timed out'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericTooManyRequests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'rate_limit_exceeded'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Rate limit exceeded'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericInternalServerError */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'internal_server_error'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Internal Server Error'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-    }
-  }
-  'v2-projects-ref-webhooks-deliveries-id-retry-post': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identifier of a delivery (UUID v7). */
-        id: string
-        /** @description Project ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Delivery details */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            data: {
-              id: string
-              /**
-               * @description Resource type.
-               * @constant
-               */
-              type: 'ingress'
-            }
-          }
-        }
-      }
-      /** @description GenericUnauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'unauthorized'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Unauthorized'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'forbidden'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Forbidden'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'webhooks_access_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhooks access is disabled for this organization or project'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description DeliveryNotFound */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'delivery_not_found'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Webhook delivery not found'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericRequestTimeout */
-      408: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'request_timeout'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Request timed out'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericTooManyRequests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'rate_limit_exceeded'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Rate limit exceeded'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericInternalServerError */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'internal_server_error'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Internal Server Error'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-    }
-  }
-  'v2-projects-ref-webhooks-endpoints-get': {
-    parameters: {
-      query?: {
-        page?: {
-          /**
-           * @description Up to how many records to return.
-           * @default 20
-           */
-          limit?: string
-          /**
-           * @description Offset for offset-based pagination.
-           *
-           *     Offset should be dividable by `page[limit]` without a reminder (`offset % limit === 0`), otherwise it will cause weird behavior when used on a frontend.
-           * @default 0
-           */
-          offset?: string
-        }
-      }
-      header?: never
-      path: {
-        /** @description Project ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Collection of endpoints */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            data: {
-              attributes: {
-                /**
-                 * Format: date-time
-                 * @description Timestamp of endpoint's creation.
-                 */
-                created_at: string
-                /**
-                 * Format: uuid
-                 * @description ID of the user who created the endpoint.
-                 */
-                created_by: string
-                /**
-                 * @description Additional request headers to pass when performing HTTP request location defined by `url`. Both keys and values must be strings and a valid HTTP headers.
-                 * @example {
-                 *       "Authorization": "Bearer example_token"
-                 *     }
-                 */
-                custom_headers?: {
-                  [key: string]: string
-                }
-                /** @description Optional description for the endpoint. */
-                description: string | null
-                /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
-                enabled: boolean
-                /**
-                 * @description List of subscribed events for which to receive the webhook event.
-                 * @example [
-                 *       {
-                 *         "type": "v1.project.paused"
-                 *       }
-                 *     ]
-                 */
-                event_types: {
-                  /**
-                   * @description Webhook event type.
-                   * @enum {string}
-                   */
-                  type:
-                    | 'v1.project.paused'
-                    | 'v1.project.created'
-                    | 'v1.project.restored'
-                    | 'v1.project.transferred'
-                    | 'v1.project.removed'
-                    | 'v1.project.restarted'
-                    | 'v1.project.status.changed'
-                    | 'v1.project.backup.started'
-                    | 'v1.project.branch.created'
-                    | 'v1.project.branch.updated'
-                    | 'v1.project.branch.removed'
-                    | 'v1.project.secrets.leaked'
-                    | 'v1.organization.member.invitation.created'
-                    | 'v1.organization.member.invitation.canceled'
-                    | 'v1.organization.member.added'
-                    | 'v1.organization.member.removed'
-                    | 'v1.organization.member.role.assigned'
-                    | 'v1.organization.member.role.removed'
-                    | 'v1.organization.member.role.updated'
-                    | 'v1.organization.billing.plan.upgraded'
-                    | 'v1.organization.billing.plan.downgraded'
-                    | 'v1.organization.secrets.leaked'
-                    | '*'
-                }[]
-                /**
-                 * Format: uuid
-                 * @description Identifier of an endpoint (UUID v7).
-                 */
-                id: string
-                /**
-                 * Format: uri
-                 * @description Publicly available URL where to send the events, must use a domain and be resolvable to a non-reserved IP address.
-                 * @example https://mydomain.com/path/to/handler
-                 */
-                url: string
-              }
-              /**
-               * Format: uuid
-               * @description Identifier of an endpoint (UUID v7).
-               */
-              id: string
-              /**
-               * @description Resource type.
-               * @constant
-               */
-              type: 'endpoint'
-            }[]
-            links: {
-              /**
-               * @description URL path to the first page if available.
-               * @example /v2/organization/slug/webhooks/endpoints?page[limit]=10&page[offset]=0
-               */
-              first?: string | null
-              /**
-               * @description URL path to the last page if available.
-               * @example /v2/organization/slug/webhooks/endpoints?page[limit]=10&page[offset]=30
-               */
-              last?: string | null
-              /**
-               * @description URL path to the next page.
-               * @example /v2/organization/slug/webhooks/endpoints?page[limit]=10&page[offset]=20
-               */
-              next: string | null
-              /**
-               * @description URL path to the previous page.
-               * @example /v2/organization/slug/webhooks/endpoints?page[limit]=10&page[offset]=0
-               */
-              prev: string | null
-            }
-          }
-        }
-      }
-      /** @description GenericUnauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'unauthorized'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Unauthorized'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'forbidden'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Forbidden'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'webhooks_access_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhooks access is disabled for this organization or project'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericRequestTimeout */
-      408: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'request_timeout'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Request timed out'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericTooManyRequests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'rate_limit_exceeded'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Rate limit exceeded'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericInternalServerError */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'internal_server_error'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Internal Server Error'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-    }
-  }
-  'v2-projects-ref-webhooks-endpoints-post': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Project ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': {
-          data: {
-            attributes: {
-              /**
-               * @description Additional request headers to pass when performing HTTP request location defined by `url`. Both keys and values must be strings and a valid HTTP headers.
-               * @example {
-               *       "Authorization": "Bearer example_token"
-               *     }
-               */
-              custom_headers?: {
-                [key: string]: string
-              }
-              /** @description Optional description for the endpoint. */
-              description?: string | null
-              /**
-               * @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events.
-               * @default true
-               */
-              enabled?: boolean
-              /**
-               * @description List of subscribed events for which to receive the webhook event.
-               * @example [
-               *       {
-               *         "type": "v1.project.paused"
-               *       }
-               *     ]
-               */
-              event_types: {
-                /**
-                 * @description Webhook event type.
-                 * @enum {string}
-                 */
-                type:
-                  | 'v1.project.paused'
-                  | 'v1.project.created'
-                  | 'v1.project.restored'
-                  | 'v1.project.transferred'
-                  | 'v1.project.removed'
-                  | 'v1.project.restarted'
-                  | 'v1.project.status.changed'
-                  | 'v1.project.backup.started'
-                  | 'v1.project.branch.created'
-                  | 'v1.project.branch.updated'
-                  | 'v1.project.branch.removed'
-                  | 'v1.project.secrets.leaked'
-                  | 'v1.organization.member.invitation.created'
-                  | 'v1.organization.member.invitation.canceled'
-                  | 'v1.organization.member.added'
-                  | 'v1.organization.member.removed'
-                  | 'v1.organization.member.role.assigned'
-                  | 'v1.organization.member.role.removed'
-                  | 'v1.organization.member.role.updated'
-                  | 'v1.organization.billing.plan.upgraded'
-                  | 'v1.organization.billing.plan.downgraded'
-                  | 'v1.organization.secrets.leaked'
-                  | '*'
-              }[]
-              /** @description Secret key to use when signing. All events will be signed according to the [Standard Webhooks](https://www.standardwebhooks.com/) specification. */
-              signing_secret: string
-              /**
-               * Format: uri
-               * @description Publicly available URL where to send the events, must use a domain and be resolvable to a non-reserved IP address.
-               * @example https://mydomain.com/path/to/handler
-               */
-              url: string
-            }
-            /**
-             * @description Resource type.
-             * @constant
-             */
-            type: 'endpoint'
-          }
-        }
-      }
-    }
-    responses: {
-      /** @description Created endpoint */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            data: {
-              attributes: {
-                /**
-                 * Format: date-time
-                 * @description Timestamp of endpoint's creation.
-                 */
-                created_at: string
-                /**
-                 * Format: uuid
-                 * @description ID of the user who created the endpoint.
-                 */
-                created_by: string
-                /**
-                 * @description Additional request headers to pass when performing HTTP request location defined by `url`. Both keys and values must be strings and a valid HTTP headers.
-                 * @example {
-                 *       "Authorization": "Bearer example_token"
-                 *     }
-                 */
-                custom_headers?: {
-                  [key: string]: string
-                }
-                /** @description Optional description for the endpoint. */
-                description: string | null
-                /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
-                enabled: boolean
-                /**
-                 * @description List of subscribed events for which to receive the webhook event.
-                 * @example [
-                 *       {
-                 *         "type": "v1.project.paused"
-                 *       }
-                 *     ]
-                 */
-                event_types: {
-                  /**
-                   * @description Webhook event type.
-                   * @enum {string}
-                   */
-                  type:
-                    | 'v1.project.paused'
-                    | 'v1.project.created'
-                    | 'v1.project.restored'
-                    | 'v1.project.transferred'
-                    | 'v1.project.removed'
-                    | 'v1.project.restarted'
-                    | 'v1.project.status.changed'
-                    | 'v1.project.backup.started'
-                    | 'v1.project.branch.created'
-                    | 'v1.project.branch.updated'
-                    | 'v1.project.branch.removed'
-                    | 'v1.project.secrets.leaked'
-                    | 'v1.organization.member.invitation.created'
-                    | 'v1.organization.member.invitation.canceled'
-                    | 'v1.organization.member.added'
-                    | 'v1.organization.member.removed'
-                    | 'v1.organization.member.role.assigned'
-                    | 'v1.organization.member.role.removed'
-                    | 'v1.organization.member.role.updated'
-                    | 'v1.organization.billing.plan.upgraded'
-                    | 'v1.organization.billing.plan.downgraded'
-                    | 'v1.organization.secrets.leaked'
-                    | '*'
-                }[]
-                /**
-                 * Format: uuid
-                 * @description Identifier of an endpoint (UUID v7).
-                 */
-                id: string
-                /**
-                 * Format: uri
-                 * @description Publicly available URL where to send the events, must use a domain and be resolvable to a non-reserved IP address.
-                 * @example https://mydomain.com/path/to/handler
-                 */
-                url: string
-              }
-              /**
-               * Format: uuid
-               * @description Identifier of an endpoint (UUID v7).
-               */
-              id: string
-              /**
-               * @description Resource type.
-               * @constant
-               */
-              type: 'endpoint'
-            }
-          }
-        }
-      }
-      /** @description GenericUnauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'unauthorized'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Unauthorized'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'forbidden'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Forbidden'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'webhooks_access_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhooks access is disabled for this organization or project'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericRequestTimeout */
-      408: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'request_timeout'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Request timed out'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericTooManyRequests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'rate_limit_exceeded'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Rate limit exceeded'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericInternalServerError */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'internal_server_error'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Internal Server Error'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-    }
-  }
-  'v2-projects-ref-webhooks-endpoints-delete': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Project ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Deleted endpoints */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            data: {
-              attributes: {
-                /**
-                 * Format: date-time
-                 * @description Timestamp of endpoint's creation.
-                 */
-                created_at: string
-                /**
-                 * Format: uuid
-                 * @description ID of the user who created the endpoint.
-                 */
-                created_by: string
-                /**
-                 * @description Additional request headers to pass when performing HTTP request location defined by `url`. Both keys and values must be strings and a valid HTTP headers.
-                 * @example {
-                 *       "Authorization": "Bearer example_token"
-                 *     }
-                 */
-                custom_headers?: {
-                  [key: string]: string
-                }
-                /** @description Optional description for the endpoint. */
-                description: string | null
-                /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
-                enabled: boolean
-                /**
-                 * @description List of subscribed events for which to receive the webhook event.
-                 * @example [
-                 *       {
-                 *         "type": "v1.project.paused"
-                 *       }
-                 *     ]
-                 */
-                event_types: {
-                  /**
-                   * @description Webhook event type.
-                   * @enum {string}
-                   */
-                  type:
-                    | 'v1.project.paused'
-                    | 'v1.project.created'
-                    | 'v1.project.restored'
-                    | 'v1.project.transferred'
-                    | 'v1.project.removed'
-                    | 'v1.project.restarted'
-                    | 'v1.project.status.changed'
-                    | 'v1.project.backup.started'
-                    | 'v1.project.branch.created'
-                    | 'v1.project.branch.updated'
-                    | 'v1.project.branch.removed'
-                    | 'v1.project.secrets.leaked'
-                    | 'v1.organization.member.invitation.created'
-                    | 'v1.organization.member.invitation.canceled'
-                    | 'v1.organization.member.added'
-                    | 'v1.organization.member.removed'
-                    | 'v1.organization.member.role.assigned'
-                    | 'v1.organization.member.role.removed'
-                    | 'v1.organization.member.role.updated'
-                    | 'v1.organization.billing.plan.upgraded'
-                    | 'v1.organization.billing.plan.downgraded'
-                    | 'v1.organization.secrets.leaked'
-                    | '*'
-                }[]
-                /**
-                 * Format: uuid
-                 * @description Identifier of an endpoint (UUID v7).
-                 */
-                id: string
-                /**
-                 * Format: uri
-                 * @description Publicly available URL where to send the events, must use a domain and be resolvable to a non-reserved IP address.
-                 * @example https://mydomain.com/path/to/handler
-                 */
-                url: string
-              }
-              /**
-               * Format: uuid
-               * @description Identifier of an endpoint (UUID v7).
-               */
-              id: string
-              /**
-               * @description Resource type.
-               * @constant
-               */
-              type: 'endpoint'
-            }[]
-          }
-        }
-      }
-      /** @description GenericUnauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'unauthorized'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Unauthorized'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'forbidden'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Forbidden'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'webhooks_access_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhooks access is disabled for this organization or project'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericRequestTimeout */
-      408: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'request_timeout'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Request timed out'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericTooManyRequests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'rate_limit_exceeded'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Rate limit exceeded'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericInternalServerError */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'internal_server_error'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Internal Server Error'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-    }
-  }
-  'v2-projects-ref-webhooks-endpoints-id-get': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identifier of an endpoint (UUID v7). */
-        id: string
-        /** @description Project ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Endpoint details */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            data: {
-              attributes: {
-                /**
-                 * Format: date-time
-                 * @description Timestamp of endpoint's creation.
-                 */
-                created_at: string
-                /**
-                 * Format: uuid
-                 * @description ID of the user who created the endpoint.
-                 */
-                created_by: string
-                /**
-                 * @description Additional request headers to pass when performing HTTP request location defined by `url`. Both keys and values must be strings and a valid HTTP headers.
-                 * @example {
-                 *       "Authorization": "Bearer example_token"
-                 *     }
-                 */
-                custom_headers?: {
-                  [key: string]: string
-                }
-                /** @description Optional description for the endpoint. */
-                description: string | null
-                /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
-                enabled: boolean
-                /**
-                 * @description List of subscribed events for which to receive the webhook event.
-                 * @example [
-                 *       {
-                 *         "type": "v1.project.paused"
-                 *       }
-                 *     ]
-                 */
-                event_types: {
-                  /**
-                   * @description Webhook event type.
-                   * @enum {string}
-                   */
-                  type:
-                    | 'v1.project.paused'
-                    | 'v1.project.created'
-                    | 'v1.project.restored'
-                    | 'v1.project.transferred'
-                    | 'v1.project.removed'
-                    | 'v1.project.restarted'
-                    | 'v1.project.status.changed'
-                    | 'v1.project.backup.started'
-                    | 'v1.project.branch.created'
-                    | 'v1.project.branch.updated'
-                    | 'v1.project.branch.removed'
-                    | 'v1.project.secrets.leaked'
-                    | 'v1.organization.member.invitation.created'
-                    | 'v1.organization.member.invitation.canceled'
-                    | 'v1.organization.member.added'
-                    | 'v1.organization.member.removed'
-                    | 'v1.organization.member.role.assigned'
-                    | 'v1.organization.member.role.removed'
-                    | 'v1.organization.member.role.updated'
-                    | 'v1.organization.billing.plan.upgraded'
-                    | 'v1.organization.billing.plan.downgraded'
-                    | 'v1.organization.secrets.leaked'
-                    | '*'
-                }[]
-                /**
-                 * Format: uuid
-                 * @description Identifier of an endpoint (UUID v7).
-                 */
-                id: string
-                /**
-                 * Format: uri
-                 * @description Publicly available URL where to send the events, must use a domain and be resolvable to a non-reserved IP address.
-                 * @example https://mydomain.com/path/to/handler
-                 */
-                url: string
-              }
-              /**
-               * Format: uuid
-               * @description Identifier of an endpoint (UUID v7).
-               */
-              id: string
-              /**
-               * @description Resource type.
-               * @constant
-               */
-              type: 'endpoint'
-            }
-          }
-        }
-      }
-      /** @description GenericUnauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'unauthorized'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Unauthorized'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'forbidden'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Forbidden'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'webhooks_access_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhooks access is disabled for this organization or project'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description EndpointNotFound */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'endpoint_not_found'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Webhook endpoint not found'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericRequestTimeout */
-      408: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'request_timeout'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Request timed out'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericTooManyRequests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'rate_limit_exceeded'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Rate limit exceeded'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericInternalServerError */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'internal_server_error'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Internal Server Error'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-    }
-  }
-  'v2-projects-ref-webhooks-endpoints-id-delete': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identifier of an endpoint (UUID v7). */
-        id: string
-        /** @description Project ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Deleted endpoint details */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            data: {
-              attributes: {
-                /**
-                 * Format: date-time
-                 * @description Timestamp of endpoint's creation.
-                 */
-                created_at: string
-                /**
-                 * Format: uuid
-                 * @description ID of the user who created the endpoint.
-                 */
-                created_by: string
-                /**
-                 * @description Additional request headers to pass when performing HTTP request location defined by `url`. Both keys and values must be strings and a valid HTTP headers.
-                 * @example {
-                 *       "Authorization": "Bearer example_token"
-                 *     }
-                 */
-                custom_headers?: {
-                  [key: string]: string
-                }
-                /** @description Optional description for the endpoint. */
-                description: string | null
-                /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
-                enabled: boolean
-                /**
-                 * @description List of subscribed events for which to receive the webhook event.
-                 * @example [
-                 *       {
-                 *         "type": "v1.project.paused"
-                 *       }
-                 *     ]
-                 */
-                event_types: {
-                  /**
-                   * @description Webhook event type.
-                   * @enum {string}
-                   */
-                  type:
-                    | 'v1.project.paused'
-                    | 'v1.project.created'
-                    | 'v1.project.restored'
-                    | 'v1.project.transferred'
-                    | 'v1.project.removed'
-                    | 'v1.project.restarted'
-                    | 'v1.project.status.changed'
-                    | 'v1.project.backup.started'
-                    | 'v1.project.branch.created'
-                    | 'v1.project.branch.updated'
-                    | 'v1.project.branch.removed'
-                    | 'v1.project.secrets.leaked'
-                    | 'v1.organization.member.invitation.created'
-                    | 'v1.organization.member.invitation.canceled'
-                    | 'v1.organization.member.added'
-                    | 'v1.organization.member.removed'
-                    | 'v1.organization.member.role.assigned'
-                    | 'v1.organization.member.role.removed'
-                    | 'v1.organization.member.role.updated'
-                    | 'v1.organization.billing.plan.upgraded'
-                    | 'v1.organization.billing.plan.downgraded'
-                    | 'v1.organization.secrets.leaked'
-                    | '*'
-                }[]
-                /**
-                 * Format: uuid
-                 * @description Identifier of an endpoint (UUID v7).
-                 */
-                id: string
-                /**
-                 * Format: uri
-                 * @description Publicly available URL where to send the events, must use a domain and be resolvable to a non-reserved IP address.
-                 * @example https://mydomain.com/path/to/handler
-                 */
-                url: string
-              }
-              /**
-               * Format: uuid
-               * @description Identifier of an endpoint (UUID v7).
-               */
-              id: string
-              /**
-               * @description Resource type.
-               * @constant
-               */
-              type: 'endpoint'
-            }
-          }
-        }
-      }
-      /** @description GenericUnauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'unauthorized'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Unauthorized'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'forbidden'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Forbidden'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'webhooks_access_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhooks access is disabled for this organization or project'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description EndpointNotFound */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'endpoint_not_found'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Webhook endpoint not found'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericRequestTimeout */
-      408: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'request_timeout'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Request timed out'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericTooManyRequests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'rate_limit_exceeded'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Rate limit exceeded'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericInternalServerError */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'internal_server_error'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Internal Server Error'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-    }
-  }
-  'v2-projects-ref-webhooks-endpoints-id-patch': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identifier of an endpoint (UUID v7). */
-        id: string
-        /** @description Project ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': {
-          data: {
-            attributes: {
-              /**
-               * @description Additional request headers to pass when performing HTTP request location defined by `url`. Both keys and values must be strings and a valid HTTP headers.
-               * @example {
-               *       "Authorization": "Bearer example_token"
-               *     }
-               */
-              custom_headers?: {
-                [key: string]: string
-              }
-              /** @description Optional description for the endpoint. */
-              description?: string | null
-              /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
-              enabled?: boolean
-              /**
-               * @description List of subscribed events for which to receive the webhook event.
-               * @example [
-               *       {
-               *         "type": "v1.project.paused"
-               *       }
-               *     ]
-               */
-              event_types?: {
-                /**
-                 * @description Webhook event type.
-                 * @enum {string}
-                 */
-                type:
-                  | 'v1.project.paused'
-                  | 'v1.project.created'
-                  | 'v1.project.restored'
-                  | 'v1.project.transferred'
-                  | 'v1.project.removed'
-                  | 'v1.project.restarted'
-                  | 'v1.project.status.changed'
-                  | 'v1.project.backup.started'
-                  | 'v1.project.branch.created'
-                  | 'v1.project.branch.updated'
-                  | 'v1.project.branch.removed'
-                  | 'v1.project.secrets.leaked'
-                  | 'v1.organization.member.invitation.created'
-                  | 'v1.organization.member.invitation.canceled'
-                  | 'v1.organization.member.added'
-                  | 'v1.organization.member.removed'
-                  | 'v1.organization.member.role.assigned'
-                  | 'v1.organization.member.role.removed'
-                  | 'v1.organization.member.role.updated'
-                  | 'v1.organization.billing.plan.upgraded'
-                  | 'v1.organization.billing.plan.downgraded'
-                  | 'v1.organization.secrets.leaked'
-                  | '*'
-              }[]
-              /** @description Secret key to use when signing. All events will be signed according to the [Standard Webhooks](https://www.standardwebhooks.com/) specification. */
-              signing_secret?: string
-              /**
-               * Format: uri
-               * @description Publicly available URL where to send the events, must use a domain and be resolvable to a non-reserved IP address.
-               * @example https://mydomain.com/path/to/handler
-               */
-              url?: string
-            }
-            /**
-             * @description Resource type.
-             * @constant
-             */
-            type: 'endpoint'
-          }
-        }
-      }
-    }
-    responses: {
-      /** @description Updated endpoint details */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            data: {
-              attributes: {
-                /**
-                 * Format: date-time
-                 * @description Timestamp of endpoint's creation.
-                 */
-                created_at: string
-                /**
-                 * Format: uuid
-                 * @description ID of the user who created the endpoint.
-                 */
-                created_by: string
-                /**
-                 * @description Additional request headers to pass when performing HTTP request location defined by `url`. Both keys and values must be strings and a valid HTTP headers.
-                 * @example {
-                 *       "Authorization": "Bearer example_token"
-                 *     }
-                 */
-                custom_headers?: {
-                  [key: string]: string
-                }
-                /** @description Optional description for the endpoint. */
-                description: string | null
-                /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
-                enabled: boolean
-                /**
-                 * @description List of subscribed events for which to receive the webhook event.
-                 * @example [
-                 *       {
-                 *         "type": "v1.project.paused"
-                 *       }
-                 *     ]
-                 */
-                event_types: {
-                  /**
-                   * @description Webhook event type.
-                   * @enum {string}
-                   */
-                  type:
-                    | 'v1.project.paused'
-                    | 'v1.project.created'
-                    | 'v1.project.restored'
-                    | 'v1.project.transferred'
-                    | 'v1.project.removed'
-                    | 'v1.project.restarted'
-                    | 'v1.project.status.changed'
-                    | 'v1.project.backup.started'
-                    | 'v1.project.branch.created'
-                    | 'v1.project.branch.updated'
-                    | 'v1.project.branch.removed'
-                    | 'v1.project.secrets.leaked'
-                    | 'v1.organization.member.invitation.created'
-                    | 'v1.organization.member.invitation.canceled'
-                    | 'v1.organization.member.added'
-                    | 'v1.organization.member.removed'
-                    | 'v1.organization.member.role.assigned'
-                    | 'v1.organization.member.role.removed'
-                    | 'v1.organization.member.role.updated'
-                    | 'v1.organization.billing.plan.upgraded'
-                    | 'v1.organization.billing.plan.downgraded'
-                    | 'v1.organization.secrets.leaked'
-                    | '*'
-                }[]
-                /**
-                 * Format: uuid
-                 * @description Identifier of an endpoint (UUID v7).
-                 */
-                id: string
-                /**
-                 * Format: uri
-                 * @description Publicly available URL where to send the events, must use a domain and be resolvable to a non-reserved IP address.
-                 * @example https://mydomain.com/path/to/handler
-                 */
-                url: string
-              }
-              /**
-               * Format: uuid
-               * @description Identifier of an endpoint (UUID v7).
-               */
-              id: string
-              /**
-               * @description Resource type.
-               * @constant
-               */
-              type: 'endpoint'
-            }
-          }
-        }
-      }
-      /** @description GenericUnauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'unauthorized'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Unauthorized'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'forbidden'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Forbidden'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'webhooks_access_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhooks access is disabled for this organization or project'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description EndpointNotFound */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'endpoint_not_found'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Webhook endpoint not found'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericRequestTimeout */
-      408: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'request_timeout'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Request timed out'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericTooManyRequests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'rate_limit_exceeded'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Rate limit exceeded'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericInternalServerError */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'internal_server_error'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Internal Server Error'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-    }
-  }
-  'v2-projects-ref-webhooks-endpoints-id-deliveries-get': {
-    parameters: {
-      query?: {
-        page?: {
-          /**
-           * Format: uuid
-           * @description Cursor in cursor-based pagination to return up to `page[size]` records after (exclusive) the entry specified by this query param.
-           */
-          after?: string
-          /**
-           * Format: uuid
-           * @description Cursor in cursor-based pagination to return up to `page[size]` records before (exclusive) the entry specified by this query param.
-           */
-          before?: string
-          /**
-           * @description Up to how many records to return.
-           *
-           *     Minimum: 1. Maximum: 100.
-           * @default 20
-           * @example 10
-           */
-          size?: string
-        }
-      }
-      header?: never
-      path: {
-        /** @description Identifier of an endpoint (UUID v7). */
-        id: string
-        /** @description Project ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description List of deliveries */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            data: {
-              attributes: {
-                /**
-                 * Format: date-time
-                 * @description Timestamp of the attempt.
-                 */
-                attempt_timestamp: string
-                error_code: string | null
-                error_message: string | null
-                event: {
-                  /** @description Final data sent to the consumer. */
-                  payload: {
-                    /**
-                     * @description Organization slug
-                     * @example tsrqponmlkjihgfedcba
-                     */
-                    organization_slug: string
-                    project_ref: string | null
-                  }
-                  /**
-                   * Format: date-time
-                   * @description Timestamp of event publication.
-                   */
-                  timestamp: string
-                  /**
-                   * @description Webhook event type.
-                   * @enum {string}
-                   */
-                  type:
-                    | 'v1.project.paused'
-                    | 'v1.project.created'
-                    | 'v1.project.restored'
-                    | 'v1.project.transferred'
-                    | 'v1.project.removed'
-                    | 'v1.project.restarted'
-                    | 'v1.project.status.changed'
-                    | 'v1.project.backup.started'
-                    | 'v1.project.branch.created'
-                    | 'v1.project.branch.updated'
-                    | 'v1.project.branch.removed'
-                    | 'v1.project.secrets.leaked'
-                    | 'v1.organization.member.invitation.created'
-                    | 'v1.organization.member.invitation.canceled'
-                    | 'v1.organization.member.added'
-                    | 'v1.organization.member.removed'
-                    | 'v1.organization.member.role.assigned'
-                    | 'v1.organization.member.role.removed'
-                    | 'v1.organization.member.role.updated'
-                    | 'v1.organization.billing.plan.upgraded'
-                    | 'v1.organization.billing.plan.downgraded'
-                    | 'v1.organization.secrets.leaked'
-                }
-                /**
-                 * Format: uuid
-                 * @description Identifier of the event, which triggered the delivery (UUID v7).
-                 */
-                event_id: string
-                /**
-                 * Format: uuid
-                 * @description Identifier of a delivery (UUID v7).
-                 */
-                id: string
-                response_body:
-                  | (
-                      | {
-                          [key: string]: string
-                        }
-                      | string
-                    )
-                  | null
-                /** @description HTTP status code of the response, `0` if unavailable. */
-                response_code: number
-                /** @description HTTP headers of the response, `{}` if unavailable. */
-                response_headers: {
-                  [key: string]: string
-                }
-                /**
-                 * @description Status of the delivery attempt.
-                 * @enum {string}
-                 */
-                status: 'pending' | 'success' | 'failure' | 'skipped'
-              }
-              /**
-               * Format: uuid
-               * @description Identifier of a delivery (UUID v7).
-               */
-              id: string
-              /**
-               * @description Resource type.
-               * @constant
-               */
-              type: 'delivery'
-            }[]
-            links: {
-              /**
-               * @description URL path to the first page if available.
-               * @example /v2/organizations/slug/webhooks/endpoints/{id}/deliveries?page[size]=10
-               */
-              first?: string | null
-              /**
-               * @description URL path to the last page if available.
-               * @example /v2/organizations/slug/webhooks/endpoints/{id}/deliveries?page[size]=10&page[after]=019adf7d-4513-71ba-b264-21900edb4295
-               */
-              last?: string | null
-              /**
-               * @description URL path to the next page.
-               * @example /v2/organizations/slug/webhooks/endpoints/{id}/deliveries?page[size]=10&page[after]=019adf7d-4513-7062-b292-78b86cc470a4
-               */
-              next: string | null
-              /**
-               * @description URL path to the previous page.
-               * @example /v2/organizations/slug/webhooks/endpoints/{id}/deliveries?page[size]=10&page[before]=019adf7d-4513-74c5-bb9a-f1bc0f7a95d7
-               */
-              prev: string | null
-            }
-          }
-        }
-      }
-      /** @description GenericUnauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'unauthorized'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Unauthorized'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'forbidden'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Forbidden'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'webhooks_access_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhooks access is disabled for this organization or project'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description EndpointNotFound */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'endpoint_not_found'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Webhook endpoint not found'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericRequestTimeout */
-      408: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'request_timeout'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Request timed out'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericTooManyRequests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'rate_limit_exceeded'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Rate limit exceeded'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericInternalServerError */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'internal_server_error'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Internal Server Error'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-    }
-  }
-  'v2-projects-ref-webhooks-endpoints-id-test-post': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identifier of an endpoint (UUID v7). */
-        id: string
-        /** @description Project ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': {
-          data?: {
-            attributes: {
-              /**
-               * @description Webhook event type.
-               * @enum {string}
-               */
-              type:
-                | 'v1.project.paused'
-                | 'v1.project.created'
-                | 'v1.project.restored'
-                | 'v1.project.transferred'
-                | 'v1.project.removed'
-                | 'v1.project.restarted'
-                | 'v1.project.status.changed'
-                | 'v1.project.backup.started'
-                | 'v1.project.branch.created'
-                | 'v1.project.branch.updated'
-                | 'v1.project.branch.removed'
-                | 'v1.project.secrets.leaked'
-                | 'v1.organization.member.invitation.created'
-                | 'v1.organization.member.invitation.canceled'
-                | 'v1.organization.member.added'
-                | 'v1.organization.member.removed'
-                | 'v1.organization.member.role.assigned'
-                | 'v1.organization.member.role.removed'
-                | 'v1.organization.member.role.updated'
-                | 'v1.organization.billing.plan.upgraded'
-                | 'v1.organization.billing.plan.downgraded'
-                | 'v1.organization.secrets.leaked'
-            }
-            /**
-             * @description Resource type.
-             * @constant
-             */
-            type: 'event'
-          }
-        }
-      }
-    }
-    responses: {
-      /** @description Event published */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            data: {
-              id: string
-              /**
-               * @description Resource type.
-               * @constant
-               */
-              type: 'ingress'
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'endpoint_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhook endpoint is disabled'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'endpoint_event_type_not_subscribed'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhook endpoint is not subscribed to this event type'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericUnauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'unauthorized'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Unauthorized'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'forbidden'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Forbidden'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'webhooks_access_disabled'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Webhooks access is disabled for this organization or project'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description EndpointNotFound */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'endpoint_not_found'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Webhook endpoint not found'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericRequestTimeout */
-      408: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'request_timeout'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Request timed out'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericTooManyRequests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'rate_limit_exceeded'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Rate limit exceeded'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericInternalServerError */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'internal_server_error'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Internal Server Error'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
+          'application/json': components['schemas']['UsageCatalogResponse_Output']
         }
       }
     }

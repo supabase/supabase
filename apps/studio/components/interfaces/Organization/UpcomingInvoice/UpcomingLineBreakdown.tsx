@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import { Button } from 'ui'
 
 import { BreakdownSkeleton } from '../InvoiceDetails/BreakdownSkeleton'
@@ -13,7 +14,7 @@ import {
   getMeterPageUrl,
 } from '../InvoiceDetails/InvoiceDetails.utils'
 import { ProjectedBreakdownChartPanel } from './ProjectedBreakdownChartPanel'
-import { formatApproxAmount } from './UpcomingInvoice.utils'
+import { formatApproxAmount, withLineCosts } from './UpcomingInvoice.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { upcomingLineBreakdownQueryOptions } from '@/data/usage-insights/upcoming-line-breakdown-query'
@@ -24,7 +25,6 @@ import type {
   UpcomingLineBreakdown as UpcomingLineBreakdownData,
   UpcomingUsageLineItem,
 } from '@/data/usage-insights/usage-insights.types'
-import type { MockOrganizationHint } from '@/data/usage-insights/usage-summary.mock'
 
 function getProjectEntries(
   breakdown: UpcomingLineBreakdownData,
@@ -69,7 +69,7 @@ function getProjectEntries(
     entries.push(
       toEntry(
         'others',
-        `Others (${count})`,
+        count === null ? 'Other projects' : `Others (${count})`,
         undefined,
         so_far,
         projected,
@@ -93,7 +93,6 @@ interface UpcomingLineBreakdownProps {
   line: UpcomingUsageLineItem
   meter: MeterCatalogEntry
   invoice: UpcomingInvoice
-  hint: MockOrganizationHint
   color: string
 }
 
@@ -107,16 +106,29 @@ export const UpcomingLineBreakdown = ({
   line,
   meter,
   invoice,
-  hint,
   color,
 }: UpcomingLineBreakdownProps) => {
   const { data, error, isSuccess, isError, isFetching, refetch } = useQuery(
-    upcomingLineBreakdownQueryOptions({ slug, lineId: line.id, hint })
+    upcomingLineBreakdownQueryOptions({
+      slug,
+      lineId: line.id,
+      meter: line.meter,
+      sku: line.sku,
+      periodStart: invoice.period_start,
+      periodEnd: invoice.period_end,
+    })
+  )
+  const breakdown = useMemo(
+    () => (data ? withLineCosts(data, line, meter) : undefined),
+    [data, line, meter]
   )
 
   // Only days up to the watermark have hourly usage to read
   const watermark = Date.parse(invoice.data_through)
-  const dayCount = line.daily.filter((day) => Date.parse(day.t) < watermark).length
+  const dayCount = Math.max(
+    1,
+    Math.ceil((watermark - Date.parse(invoice.period_start)) / (24 * 60 * 60 * 1000))
+  )
   const isLoading = isFetching && !isSuccess
   const hasFailed = isError && !isFetching
   const meterPageUrl =
@@ -144,17 +156,17 @@ export const UpcomingLineBreakdown = ({
         />
       )}
 
-      {isSuccess && (
+      {isSuccess && breakdown && (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <ProjectedBreakdownChartPanel
-            breakdown={data}
+            breakdown={breakdown}
             line={line}
             meter={meter}
             invoice={invoice}
             color={color}
           />
           <ContributingProjectsList
-            entries={getProjectEntries(data, line, meter)}
+            entries={getProjectEntries(breakdown, line, meter)}
             columns={['So far', 'Projected']}
             note={getAllocationNote(line)}
             link={

@@ -392,7 +392,10 @@ export interface paths {
     }
     get?: never
     put?: never
-    /** Restore project with a physical backup */
+    /**
+     * Restore project with a physical backup
+     * @description Behind the enableDashboardRestoreFailedRecovery flag, a RESTORE_FAILED project is instead recovered: its instance is rebooted and the restore is run again from the chosen backup, provided no backup is in progress.
+     */
     post: operations['BackupsController_restorePhysicalBackup']
     delete?: never
     options?: never
@@ -583,6 +586,26 @@ export interface paths {
     put?: never
     /** Send upgrade survey to survey_responses table */
     post: operations['SendFeedbackController_sendUpgradeSurvey']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/platform/hipaa/agreements/{id}/accept': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Accepts the HIPAA BAA as the delegated signatory
+     * @description Uses the one-time token from the emailed link to accept the agreement and enable HIPAA for the organization.
+     */
+    post: operations['DelegatedHipaaAgreementController_acceptAgreement']
     delete?: never
     options?: never
     head?: never
@@ -1691,7 +1714,7 @@ export interface paths {
     options?: never
     head?: never
     /**
-     * Updates the details of a pending delegated HIPAA agreement
+     * Updates the details of a delegated HIPAA agreement awaiting acceptance
      * @description Send all legal entity and signatory fields together. Every update invalidates the previous link and sends a new one to the supplied signatory.
      */
     patch: operations['HipaaController_updateAgreement']
@@ -1706,7 +1729,7 @@ export interface paths {
     }
     get?: never
     put?: never
-    /** Cancels a pending delegated HIPAA agreement */
+    /** Cancels a delegated HIPAA agreement awaiting acceptance */
     post: operations['HipaaController_cancelAgreement']
     delete?: never
     options?: never
@@ -1724,7 +1747,7 @@ export interface paths {
     get?: never
     put?: never
     /**
-     * Resends the acceptance email for a pending delegated HIPAA agreement
+     * Resends the acceptance email for a delegated HIPAA agreement awaiting acceptance
      * @description Invalidates the previous link and sends a fresh seven-day link to the saved signatory.
      */
     post: operations['HipaaController_resendAgreement']
@@ -2100,6 +2123,28 @@ export interface paths {
      *     This endpoint is currently in its **Beta** stage.
      */
     get: operations['OrganizationOAuthAuthorizationsController_preflightAuthorizationRequest']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/platform/organizations/{slug}/oauth/authorizations/{id}/projects/{ref}/database-access': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Check database access to a project before approving an oauth app authorization
+     * @description Returns every reason the project blocks the Trusted Partner app's database access, and whether setup will turn on SSL enforcement.
+     *
+     *     This endpoint is currently in its **Beta** stage.
+     */
+    get: operations['OrganizationOAuthAuthorizationsController_getAuthorizationDatabaseAccess']
     put?: never
     post?: never
     delete?: never
@@ -4185,7 +4230,7 @@ export interface paths {
     post: operations['PipelinesController_updatePipeline']
     /**
      * Delete replication pipeline
-     * @description Delete a pipeline from the project. Requires bearer auth and an active, healthy project.
+     * @description Delete a pipeline from the project, together with its destination unless another pipeline uses it. Requires bearer auth and an active, healthy project.
      */
     delete: operations['PipelinesController_deletePipeline']
     options?: never
@@ -5737,6 +5782,9 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    AcceptDelegatedHipaaAgreementBody: {
+      token: string
+    }
     AcceptHipaaAgreementBody: {
       /** @enum {boolean} */
       accepted: true
@@ -5778,7 +5826,7 @@ export interface components {
         signatory_name: string
         signatory_title: string
         /** @enum {string} */
-        status: 'pending' | 'accepted' | 'terminated' | 'cancelled'
+        status: 'awaiting_acceptance' | 'accepted' | 'terminated' | 'cancelled'
         /** Format: date-time */
         terminated_at: string | null
       }
@@ -5924,6 +5972,12 @@ export interface components {
         timestamp: number
       }[]
       retention_period: number
+    }
+    AuthorizationDatabaseAccessResponse_Output: {
+      /** @description Whether setup will turn on SSL enforcement, after which clients connecting without SSL are refused */
+      enables_ssl: boolean
+      /** @description Reasons the project blocks database access; empty when the authorization can be approved for this project */
+      issues: ('project_unavailable' | 'platform_unsupported' | 'postgres_upgrade_required')[]
     }
     AuthorizationPreflightResponse_Output: {
       /** @description The grant that approving this authorization would replace, if any */
@@ -8545,7 +8599,7 @@ export interface components {
         signatory_name: string
         signatory_title: string
         /** @enum {string} */
-        status: 'pending' | 'accepted' | 'terminated' | 'cancelled'
+        status: 'awaiting_acceptance' | 'accepted' | 'terminated' | 'cancelled'
         /** Format: date-time */
         terminated_at: string | null
       }
@@ -9266,7 +9320,7 @@ export interface components {
         signatory_name: string
         signatory_title: string
         /** @enum {string} */
-        status: 'pending' | 'accepted' | 'terminated' | 'cancelled'
+        status: 'awaiting_acceptance' | 'accepted' | 'terminated' | 'cancelled'
         /** Format: date-time */
         terminated_at: string | null
       } | null
@@ -11301,6 +11355,7 @@ export interface components {
       has_oriole_project: boolean
       id: number
       integration_source: string | null
+      is_trusted_partner: boolean
       name: string
       opt_in_tags: string[]
       plan: {
@@ -11926,6 +11981,12 @@ export interface components {
        */
       id: string
       /**
+       * @description What the platform is doing to this copy of the pipeline in its cluster, independent of whether it runs. Only `ready` pipelines accept every change. A `creating` or `deleting` pipeline, whose create or deletion did not finish, can only be stopped and deleted. A `moving` pipeline accepts no changes until its move finishes. A `moved` copy was left behind in its old cluster by a finished move and accepts no changes. An `unknown` copy is not tracked by the platform and accepts no changes.
+       * @example ready
+       * @enum {string}
+       */
+      lifecycle_state: 'ready' | 'creating' | 'deleting' | 'moving' | 'moved' | 'unknown'
+      /**
        * @description Replicator id
        * @example 9001
        */
@@ -12079,6 +12140,12 @@ export interface components {
          * @example 03dg2o5teb2eucxr9ggh3uie6
          */
         id: string
+        /**
+         * @description What the platform is doing to this copy of the pipeline in its cluster, independent of whether it runs. Only `ready` pipelines accept every change. A `creating` or `deleting` pipeline, whose create or deletion did not finish, can only be stopped and deleted. A `moving` pipeline accepts no changes until its move finishes. A `moved` copy was left behind in its old cluster by a finished move and accepts no changes. An `unknown` copy is not tracked by the platform and accepts no changes.
+         * @example ready
+         * @enum {string}
+         */
+        lifecycle_state: 'ready' | 'creating' | 'deleting' | 'moving' | 'moved' | 'unknown'
         /**
          * @description Replicator id
          * @example 9001
@@ -19965,6 +20032,59 @@ export interface operations {
       }
     }
   }
+  DelegatedHipaaAgreementController_acceptAgreement: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AcceptDelegatedHipaaAgreementBody']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AcceptHipaaAgreementResponse_Output']
+        }
+      }
+      /** @description Invalid request or organization is not eligible for self-serve HIPAA */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description The HIPAA acceptance link is invalid or expired */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description HIPAA is already active or another operation is in progress */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Failed to accept the agreement or activate HIPAA. If activation fails after acceptance, the agreement remains accepted. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
   IntegrationsController_getUserInstallations: {
     parameters: {
       query?: never
@@ -23752,7 +23872,7 @@ export interface operations {
         }
         content?: never
       }
-      /** @description Pending HIPAA agreement not found for this organization */
+      /** @description No HIPAA agreement awaiting acceptance was found for this organization */
       404: {
         headers: {
           [name: string]: unknown
@@ -23795,7 +23915,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description The pending agreement was cancelled */
+      /** @description The delegated agreement was cancelled */
       204: {
         headers: {
           [name: string]: unknown
@@ -23816,7 +23936,7 @@ export interface operations {
         }
         content?: never
       }
-      /** @description Pending HIPAA agreement not found for this organization */
+      /** @description No HIPAA agreement awaiting acceptance was found for this organization */
       404: {
         headers: {
           [name: string]: unknown
@@ -23881,7 +24001,7 @@ export interface operations {
         }
         content?: never
       }
-      /** @description Pending HIPAA agreement not found for this organization */
+      /** @description No HIPAA agreement awaiting acceptance was found for this organization */
       404: {
         headers: {
           [name: string]: unknown
@@ -25288,6 +25408,62 @@ export interface operations {
         content: {
           'application/json': components['schemas']['OAuthRoleValidationFailureResponse']
         }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  OrganizationOAuthAuthorizationsController_getAuthorizationDatabaseAccess: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Oauth authorization id */
+        id: string
+        /** @description Project ref */
+        ref: string
+        /** @description Organization slug */
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AuthorizationDatabaseAccessResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden action, or the app is not a Trusted Partner app requesting database access. When the failure is an insufficient organization role, the body is `role_validation_failed` with the missing role details. */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['OAuthRoleValidationFailureResponse']
+        }
+      }
+      /** @description Authorization or project not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Rate limit exceeded */
       429: {
@@ -28973,6 +29149,8 @@ export interface operations {
   'scrape-project-metrics': {
     parameters: {
       query?: {
+        /** @description Identifier of the instance to scrape, either the project ref/primary database identifier or a read replica identifier. Defaults to the project ref. */
+        instance_id?: string
         /** @description Project service to include in the scrape. Valid values are `database`. Defaults to `database`. */
         services?: string
       }
