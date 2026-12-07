@@ -116,7 +116,9 @@ export const SortableTab = ({
                   transition={{ duration: 0.15 }}
                   className="text-foreground-muted group-data-[state=active]:text-foreground-lighter"
                 >
-                  {tab?.metadata?.schema}.
+                  {/* One text node, so a schema change can't insert before a node that browser
+                      translation replaced */}
+                  {`${tab?.metadata?.schema ?? ''}.`}
                 </motion.span>
               )}
             </AnimatePresence>

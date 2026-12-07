@@ -6,6 +6,7 @@ import { getTableAdmonitionMessage, getTableDataApiStatus } from './PolicyTableR
 import type { TableDataApiStatus } from './PolicyTableRow.utils'
 import type { TableApiAccessData } from '@/data/privileges/table-api-access-query'
 import type { ApiPrivilegesByRole } from '@/lib/data-api-types'
+import { translatePage } from '@/tests/lib/browser-translation'
 import { customRender } from '@/tests/lib/custom-render'
 
 const FULL_PRIVILEGES: ApiPrivilegesByRole = {
@@ -154,5 +155,17 @@ describe('getTableAdmonitionMessage', () => {
 
   it('returns null for unknown — caller should stay silent during loading/errored state', () => {
     expect(getTableAdmonitionMessage({ status: 'unknown' })).toBeNull()
+  })
+})
+
+describe('getTableAdmonitionMessage on a translated page', () => {
+  it('swaps one message for another without a DOM error', () => {
+    const { container, rerender } = customRender(
+      getTableAdmonitionMessage({ status: 'no-grants' }) as ReactElement
+    )
+    translatePage(container)
+
+    rerender(getTableAdmonitionMessage({ status: 'publicly-readable' }) as ReactElement)
+    expect(container).toHaveTextContent('This table can be accessed by anyone')
   })
 })

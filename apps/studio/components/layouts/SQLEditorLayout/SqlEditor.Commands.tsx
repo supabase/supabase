@@ -420,13 +420,14 @@ function TableSelector() {
       >
         {isSuccess && tables.length > 0 && (
           <div className="flex items-center gap-x-2">
+            {/* Keyed so React swaps the span instead of patching text that translation replaced */}
             {isFetchingNextTablesPage ? (
-              <span className="flex items-center gap-2">
+              <span key="loading" className="flex items-center gap-2">
                 <Loader2Icon size={14} className="motion-safe:animate-spin" aria-hidden />{' '}
                 Loading...
               </span>
             ) : (
-              <span>
+              <span key="total">
                 Total: {tables.length}{' '}
                 {tables.length === 1 ? <span>table</span> : <span>tables</span>}
                 {hasNextTablesPage ? <span>{' loaded'}</span> : ''}

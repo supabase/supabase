@@ -57,17 +57,19 @@ export function getTableAdmonitionMessage({
   status: TableDataApiStatus
   ref?: string
 }): ReactNode | null {
+  // Each message has its own key, so a status change swaps the whole paragraph instead of patching
+  // text nodes that browser translation may have replaced, which crashes the page.
   switch (status) {
     case 'custom-grants':
       return (
-        <p>
+        <p key={status}>
           This table has custom Data API permissions — access may be restricted for some roles or
           operations.
         </p>
       )
     case 'no-grants':
       return (
-        <p>
+        <p key={status}>
           This table cannot be accessed via the Data API. Enable access in your project’s{' '}
           <InlineLink href={`/project/${ref}/integrations/data_api/settings`}>
             Data API settings
@@ -76,10 +78,16 @@ export function getTableAdmonitionMessage({
         </p>
       )
     case 'publicly-readable':
-      return <p>This table can be accessed by anyone via the Data API as RLS is disabled.</p>
+      return (
+        <p key={status}>
+          This table can be accessed by anyone via the Data API as RLS is disabled.
+        </p>
+      )
     case 'locked-by-rls':
       return (
-        <p>No data will be returned via the Data API as no RLS policies exist on this table.</p>
+        <p key={status}>
+          No data will be returned via the Data API as no RLS policies exist on this table.
+        </p>
       )
     default:
       return null

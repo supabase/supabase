@@ -37,7 +37,11 @@ export const PermissionPresetSelect = ({
           selection can land in, never one you can pick. */}
       <Select value={activePreset?.id ?? ''} onValueChange={handleSelectPreset}>
         <SelectTrigger aria-label="Permission preset">
-          <span>Preset · {activePreset?.label ?? <span>Custom</span>}</span>
+          {/* The label is the only child of its span, so React replaces the span's text instead of
+              removing a text node that browser translation may have swapped out. */}
+          <span>
+            Preset · <span>{activePreset?.label ?? 'Custom'}</span>
+          </span>
         </SelectTrigger>
         {/* Pinned to the trigger width, or the Full access description would stretch the dropdown
             far wider than the selects above. */}

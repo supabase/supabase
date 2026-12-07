@@ -38,9 +38,14 @@ export const UtilityTabResults = forwardRef<HTMLDivElement, UtilityTabResultsPro
 
     const isNetWorkError = result?.error?.message?.includes('EHOSTUNREACH')
 
+    // Each state's root has its own key, so React replaces the whole block instead of patching its
+    // text nodes in place: browser translation swaps those nodes out, and patching them crashes.
     if (isExecuting) {
       return (
-        <div className="flex items-center gap-x-4 px-6 py-4 bg-table-header-light in-data-[theme*=dark]:bg-table-header-dark">
+        <div
+          key="running"
+          className="flex items-center gap-x-4 px-6 py-4 bg-table-header-light in-data-[theme*=dark]:bg-table-header-dark"
+        >
           <Loader2Icon size={14} className="animate-spin" />
           <p className="m-0 border-0 font-mono text-sm">Running...</p>
         </div>
@@ -55,10 +60,13 @@ export const UtilityTabResults = forwardRef<HTMLDivElement, UtilityTabResultsPro
       )
 
       return (
-        <div className="bg-table-header-light in-data-[theme*=dark]:bg-table-header-dark overflow-y-auto">
+        <div
+          key="error"
+          className="bg-table-header-light in-data-[theme*=dark]:bg-table-header-dark overflow-y-auto"
+        >
           <div className="flex flex-row justify-between items-start py-4 px-6 gap-x-4">
             {isTimeout ? (
-              <div className="flex flex-col gap-y-1">
+              <div key="timeout" className="flex flex-col gap-y-1">
                 <p className="font-mono text-sm tracking-tight">
                   Error: SQL query ran into an upstream timeout
                 </p>
@@ -84,7 +92,7 @@ export const UtilityTabResults = forwardRef<HTMLDivElement, UtilityTabResultsPro
                 </p>
               </div>
             ) : (
-              <div className="flex flex-col gap-y-1">
+              <div key="error-message" className="flex flex-col gap-y-1">
                 {errorLines.length > 0 ? (
                   errorLines.map((x: string, i: number) => (
                     <pre key={`error-${i}`} className="font-mono text-sm text-wrap">
@@ -158,7 +166,10 @@ export const UtilityTabResults = forwardRef<HTMLDivElement, UtilityTabResultsPro
       )
     } else if (!result) {
       return (
-        <div className="bg-table-header-light in-data-[theme*=dark]:bg-table-header-dark overflow-y-auto">
+        <div
+          key="not-run"
+          className="bg-table-header-light in-data-[theme*=dark]:bg-table-header-dark overflow-y-auto"
+        >
           <p className="m-0 border-0 px-4 py-4 text-sm text-foreground-light">
             Click <code>Run</code> to execute your query
           </p>
@@ -166,7 +177,10 @@ export const UtilityTabResults = forwardRef<HTMLDivElement, UtilityTabResultsPro
       )
     } else if (result.rows.length <= 0) {
       return (
-        <div className="bg-table-header-light in-data-[theme*=dark]:bg-table-header-dark overflow-y-auto">
+        <div
+          key="no-rows"
+          className="bg-table-header-light in-data-[theme*=dark]:bg-table-header-dark overflow-y-auto"
+        >
           <p className="m-0 border-0 px-6 py-4 font-mono text-sm">Success. No rows returned</p>
         </div>
       )

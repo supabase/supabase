@@ -125,7 +125,7 @@ export const RunQueryWarningModal = ({
       description: (
         <>
           Clients using anon or authenticated keys may be able to access{' '}
-          {tableName ? <code>{tableName}</code> : 'these tables'}
+          {tableName ? <code>{tableName}</code> : <span>these tables</span>}
           <span>.</span>
         </>
       ),
@@ -145,20 +145,23 @@ export const RunQueryWarningModal = ({
       <AlertDialogContent size="small">
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
+          {/* Each branch has its own key, so React swaps the whole block when the warnings change
+              (such as while the dialog closes) instead of patching text nodes that browser
+              translation has replaced, which crashes the page. */}
           <AlertDialogDescription asChild>
             {warnings.length === 0 ? (
-              <div>
+              <div key="no-warnings">
                 <p>Are you sure you want to run this query?</p>
               </div>
             ) : warnings.length === 1 ? (
-              <div>
+              <div key={`warning-${warnings[0].id}`}>
                 <p>
                   {warnings[0].summary}. {warnings[0].description}
                 </p>
                 <p className="mt-3">{confirmationCopy}</p>
               </div>
             ) : (
-              <div>
+              <div key="multiple-warnings">
                 <p>This query has multiple potential issues:</p>
                 <ul>
                   {warnings.map((warning) => (
