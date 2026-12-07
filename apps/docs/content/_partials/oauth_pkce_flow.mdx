@@ -1,4 +1,4 @@
-For a PKCE flow, for example in Server-Side Auth, you need an extra step to handle the code exchange. When calling `signInWithOAuth`, provide a `redirectTo` URL which points to a callback route. Add this URL to your [redirect allowlist](/docs/guides/auth/redirect-urls). If Supabase Auth doesn't allow the URL, it ignores it and redirects to your Site URL instead.
+For a PKCE flow, for example in Server-Side Auth, you need an extra step to handle the code exchange. When calling `signInWithOAuth`, provide a `redirectTo` URL which points to a callback route. Add this URL to your [redirect allowlist](/docs/guides/auth/redirect-urls). If the URL isn't allowed, Supabase Auth ignores it and redirects elsewhere, usually to your Site URL.
 
 <Tabs
   scrollable
@@ -15,7 +15,7 @@ In a server-side rendering (SSR) app, call `signInWithOAuth` with the browser cl
 
 <Admonition type="caution">
 
-In an SSR app, sign-in started with `createClient` from `@supabase/supabase-js` leaves your server with no session. That client defaults to the [implicit flow](/docs/guides/auth/sessions/implicit-flow) and stores the session in local storage. Supabase Auth then redirects back with tokens in the URL fragment instead of a `code`, so your callback route has nothing to exchange. Use the `@supabase/ssr` browser client instead.
+In an SSR app, sign-in started with `createClient` from `@supabase/supabase-js` leaves your server with no session. That client defaults to the [implicit flow](/docs/guides/auth/sessions/implicit-flow) and stores the session in `localStorage`. Supabase Auth then redirects back with tokens in the URL fragment instead of a `code`, so your callback route has nothing to exchange.
 
 </Admonition>
 
