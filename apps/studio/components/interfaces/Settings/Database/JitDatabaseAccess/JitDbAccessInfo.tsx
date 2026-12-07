@@ -1,8 +1,9 @@
 import dayjs from 'dayjs'
 import { toast } from 'sonner'
-import { Button, copyToClipboard } from 'ui'
+import { Input } from 'ui-patterns/DataInputs/Input'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
+import { InlineLink } from '@/components/ui/InlineLink'
 import type { JitDbAccessStatusData } from '@/data/jit-db-access/jit-db-access-status-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
@@ -44,39 +45,40 @@ export const JitDbAccessInfo = ({ roles }: { roles: JitDbAccessStatusData['user_
                 ))}
               </div>
             )}
-            {!isExpired && <JitDbAccessConnectionStringButton role={role.role} />}
+            {!isExpired && <JitDbAccessConnectionString role={role.role} />}
           </div>
         )
       })}
-      {roles.some(
-        (role) => role.expires_at === undefined || !dayjs.unix(role.expires_at).isBefore(dayjs())
-      ) && (
-        <p className="text-xs text-foreground-lighter">
-          Replace [ACCOUNT_ACCESS_TOKEN] with your account access token.
-        </p>
-      )}
     </div>
   )
 }
 
-export const JitDbAccessConnectionStringButton = ({ role }: { role: string }) => {
+export const JitDbAccessConnectionString = ({ role }: { role: string }) => {
   const { data: project } = useSelectedProjectQuery()
-
-  const handleCopyConnectionString = (role: string) => {
-    if (!project?.db_host) return
-    copyToClipboard(
-      `postgres://${encodeURIComponent(role)}:[ACCOUNT_ACCESS_TOKEN]@${project.db_host}:5432/postgres`,
-      () => toast.success('Connection string copied')
-    )
-  }
+  const connectionString = project?.db_host
+    ? `postgres://${encodeURIComponent(role)}:[ACCOUNT_ACCESS_TOKEN]@${project.db_host}:5432/postgres`
+    : ''
 
   return (
-    <Button
-      variant="default"
-      disabled={!project?.db_host}
-      onClick={() => handleCopyConnectionString(role)}
-    >
-      Copy connection string
-    </Button>
+    <div className="w-full border-t border-dashed pt-4 flex flex-col gap-y-2">
+      <p className="text-sm text-foreground-light">Connection string</p>
+      <Input
+        aria-label={`Connection string for ${role}`}
+        readOnly
+        copy={!!connectionString}
+        disabled={!connectionString}
+        value={connectionString}
+        placeholder="Loading connection string..."
+        className="font-mono"
+        containerClassName="w-full"
+        onCopied={() => toast.success('Connection string copied')}
+      />
+      <p className="text-xs text-foreground-lighter">
+        Replace [ACCOUNT_ACCESS_TOKEN] with a personal access token from{' '}
+        <InlineLink href="/account/tokens">Access Tokens</InlineLink>. Use a scoped token that
+        includes this project with at least Read only for Database token access. An existing
+        full-access token also works. The token uses your active access rule for this role.
+      </p>
+    </div>
   )
 }

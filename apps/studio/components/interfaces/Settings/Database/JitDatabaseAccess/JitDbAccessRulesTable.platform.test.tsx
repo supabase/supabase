@@ -95,7 +95,7 @@ test('opens your read-only access sheet without exposing other members or manage
   expect(screen.queryByRole('button', { name: 'View your access' })).not.toBeInTheDocument()
   fireEvent.click(within(table).getByText('test@example.com'))
   expect(await screen.findByText('supabase_read_only_user')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Copy connection string' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Save rule' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Create rule' })).not.toBeInTheDocument()
   expect(privilegedRequest).not.toHaveBeenCalled()
@@ -117,7 +117,7 @@ test('keeps your row visible when no access rule exists', async () => {
   expect(await screen.findByRole('dialog')).toHaveTextContent(
     'You don’t have database token access'
   )
-  expect(screen.queryByRole('button', { name: 'Copy connection string' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Copy' })).not.toBeInTheDocument()
 })
 
 test('shows expired access in your row without offering a connection string', async () => {
@@ -130,7 +130,7 @@ test('shows expired access in your row without offering a connection string', as
   expect(screen.queryByText('Edit your access rule to renew your access.')).not.toBeInTheDocument()
   fireEvent.click(within(table).getByText('test@example.com'))
   expect(await screen.findByText('supabase_read_only_user')).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Copy connection string' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Copy' })).not.toBeInTheDocument()
 })
 
 test('keeps other member rules editable for a manager', async () => {
@@ -203,7 +203,5 @@ test('keeps connection copying in your editable member sheet', async () => {
     within(sheet).getByRole('heading', { name: 'Edit member access rule' })
   ).toBeInTheDocument()
   expect(within(sheet).getByRole('button', { name: 'Save rule' })).toBeInTheDocument()
-  expect(
-    await within(sheet).findByRole('button', { name: 'Copy connection string' })
-  ).toBeInTheDocument()
+  expect(await within(sheet).findByRole('button', { name: 'Copy' })).toBeInTheDocument()
 })

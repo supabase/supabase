@@ -41,7 +41,7 @@ import {
   mapJitMembersToUserRules,
   serializeDraftRolesForGrantMutation,
 } from './JitDbAccess.utils'
-import { JitDbAccessInfo, JitDbAccessConnectionStringButton } from './JitDbAccessInfo'
+import { JitDbAccessInfo, JitDbAccessConnectionString } from './JitDbAccessInfo'
 import { JitDbAccessRoleGrantFields } from './JitDbAccessRoleGrantFields'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { AlertError } from '@/components/ui/AlertError'
@@ -414,17 +414,12 @@ function JitDbAccessRuleFormSheet({
                                 onChange={(next) => updateGrant(grant.roleId, () => next)}
                               />
                               {activeOwnRoles.some((role) => role.role === grant.roleId) && (
-                                <div className="px-4 pb-4">
-                                  <JitDbAccessConnectionStringButton role={grant.roleId} />
+                                <div className="pl-11 pr-4 pb-4">
+                                  <JitDbAccessConnectionString role={grant.roleId} />
                                 </div>
                               )}
                             </div>
                           ))}
-                          {activeOwnRoles.length > 0 && (
-                            <p className="px-4 pb-4 text-xs text-foreground-lighter">
-                              Replace [ACCOUNT_ACCESS_TOKEN] with your account access token.
-                            </p>
-                          )}
                         </div>
                       )}
                     </FormItemLayout>
