@@ -21,6 +21,7 @@ This section covers basic concepts:
   - `POST` − Creates a new resource.
   - `DELETE` − Removes a resource.
   - `PUT` − Updates an existing resource or creates a new resource.
+  - `PATCH` − Partially updates an existing resource.
 
 You can use the `http` extension to make these network requests from Postgres.
 
@@ -101,9 +102,9 @@ from
 select extensions.http_reset_curlopt();
 ```
 
-The `http` extension is synchronous, so the query waits for the response. The role's or session's `statement_timeout` still applies. That timeout cancels the request when it fires, even when the request timeout is longer. To change it, see [Timeouts](/docs/guides/database/postgres/timeouts).
+The `http` extension is synchronous, so the query waits for the response. The role's or session's `statement_timeout` still applies. It cancels the request when it fires, even when the request timeout is longer. To change `statement_timeout`, see [Timeouts](/docs/guides/database/postgres/timeouts).
 
-For requests that shouldn't block the query, such as requests from triggers, use the [`pg_net`](/docs/guides/database/extensions/pg_net) extension, which is asynchronous.
+For requests that must not block the query, such as requests from triggers or long-running jobs, use the [`pg_net`](/docs/guides/database/extensions/pg_net) extension, which is asynchronous.
 
 ## Examples
 
