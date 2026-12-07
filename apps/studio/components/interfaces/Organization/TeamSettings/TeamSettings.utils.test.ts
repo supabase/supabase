@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { getMemberRowHeight, matchesMfaFilter, matchesOrgRole } from './TeamSettings.utils'
+import type { OrganizationRolesResponse } from '@/data/organization-members/organization-roles-query'
 
 describe('getMemberRowHeight', () => {
   it('uses the minimum height for members with one role', () => {
@@ -71,5 +72,30 @@ describe('matchesOrgRole', () => {
     expect(matchesOrgRole(singleRole, [2, 3])).toBe(true)
     expect(matchesOrgRole(anotherSingleRole, [2, 3])).toBe(true)
     expect(matchesOrgRole(multipleRoles, [2, 3])).toBe(true)
+  })
+
+  describe('with the org roles loaded', () => {
+    const buildRole = (id: number, name: string) => ({
+      id,
+      name,
+      description: null,
+      projects: [],
+      base_role_id: id,
+    })
+    const orgRoles: OrganizationRolesResponse = {
+      org_scoped_roles: [buildRole(3, 'Developer'), buildRole(5, 'No-access')],
+      project_scoped_roles: [],
+    }
+    const noAccessId = 5
+    const developerId = 3
+
+    it('matches a member with no role ids to the No-access filter only', () => {
+      expect(matchesOrgRole(noRole, [noAccessId], orgRoles)).toBe(true)
+      expect(matchesOrgRole(noRole, [developerId], orgRoles)).toBe(false)
+    })
+
+    it('does not match a pending invite with no role ids to the No-access filter', () => {
+      expect(matchesOrgRole({ role_ids: [], invited_id: 1 }, [noAccessId], orgRoles)).toBe(false)
+    })
   })
 })
