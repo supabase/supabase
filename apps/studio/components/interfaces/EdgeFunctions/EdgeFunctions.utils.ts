@@ -1,10 +1,9 @@
 import { FileData } from '@/components/ui/FileExplorerAndEditor/FileExplorerAndEditor.types'
 import { EdgeFunctionBodyData } from '@/data/edge-functions/edge-function-body-query'
 
-// This file is bundled for both the browser (Next.js/webpack) and the TanStack Start (Vite) client,
-// which handle Node.js builtins differently — Vite stubs `path` out entirely for the browser, so
-// `path.posix` is undefined at runtime there even though it type-checks and builds fine under webpack.
-// These are self-contained posix path helpers (no `path` import) so behavior is identical everywhere.
+// Vite stubs Node.js builtins like `path` out for browser bundles, so `path.posix` would be
+// undefined at runtime in the client even though it type-checks. These are self-contained POSIX
+// path helpers (no `path` import) so behavior is identical on client and server.
 // Ported from the POSIX implementations in @std/path (JSR), which this file used to depend on directly.
 
 function isPosixSeparator(code: number | undefined): boolean {
@@ -324,4 +323,67 @@ export const getDefaultSelectedFileId = (
     : undefined
 
   return (entrypointFile ?? files.find((file) => file.name === 'index.ts') ?? files[0])?.id
+}
+
+type FunctionZipFile = { name: string; content: string | Uint8Array<ArrayBuffer> }
+
+// Resolves `.`, empty (e.g. from a leading `/`) and inner `..` segments, so the only `..` left are
+// leading ones that reach above the base, e.g. `a/../../b` becomes `../b`.
+const normalizePathSegments = (path: string): string[] =>
+  path.split(/[\\/]/).reduce<string[]>((segments, segment) => {
+    if (segment === '' || segment === '.') return segments
+    if (segment === '..' && segments.length > 0 && segments[segments.length - 1] !== '..') {
+      return segments.slice(0, -1)
+    }
+    return [...segments, segment]
+  }, [])
+
+// Decides where each function file lands inside the downloaded ZIP. Paths are normalized so no
+// entry can escape the extraction folder, and files that reach above the base (`../_shared`) are
+// kept in place by nesting everything else under `src/`.
+// - `multipart`: names include the deploy path, so they're first made relative to the function slug.
+// - `eszip`: names are already relative to the function root. Running slug-relative logic on them
+//   would drop folders that happen to share the slug's name.
+export const getFunctionZipEntries = ({
+  files,
+  slug,
+  source,
+}: {
+  files: FunctionZipFile[]
+  slug: string
+  source: 'multipart' | 'eszip'
+}): { path: string; content: string | Uint8Array<ArrayBuffer> }[] => {
+  const relativeNames = files.map(({ name }) => {
+    if (source === 'eszip') return normalizePathSegments(name)
+    const nameSections = name.split('/')
+    const slugIndex = nameSections.indexOf(slug)
+    return normalizePathSegments(nameSections.slice(slugIndex + 1).join('/'))
+  })
+
+  const countParentDirs = (segments: string[]) => {
+    const firstRealSegment = segments.findIndex((segment) => segment !== '..')
+    return firstRealSegment === -1 ? segments.length : firstRealSegment
+  }
+
+  // The deepest `../` reach decides how many `src` levels are needed to keep files in place
+  const maxDepth = Math.max(0, ...relativeNames.map(countParentDirs))
+
+  // The generated `src` folders must not share a name with a real top-level folder, otherwise
+  // e.g. `hello/index.ts` and `hello/../src/index.ts` would both end up at `src/index.ts`
+  const takenNames = new Set(relativeNames.map((segments) => segments[countParentDirs(segments)]))
+  const baseDirNames = Array.from({ length: maxDepth }, (_, i) => {
+    let name = i === 0 ? 'src' : `src${i}`
+    while (takenNames.has(name)) name += '_'
+    return name
+  })
+
+  return files.map(({ content }, index) => {
+    const segments = relativeNames[index]
+    const parentDirCount = countParentDirs(segments)
+    const remainingSegments = segments.slice(parentDirCount)
+    const depthFromBase = maxDepth - parentDirCount
+    const baseDirs = baseDirNames.slice(0, Math.max(depthFromBase, 0))
+
+    return { path: [...baseDirs, ...remainingSegments].join('/'), content }
+  })
 }

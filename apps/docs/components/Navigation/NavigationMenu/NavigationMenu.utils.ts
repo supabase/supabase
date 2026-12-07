@@ -4,10 +4,16 @@ import type { GlobalMenuItems } from '~/components/Navigation/Navigation.types'
 import { MenuId } from '~/components/Navigation/NavigationMenu/NavigationMenu'
 import type { ICommonItem } from '~/components/reference/Reference.types'
 import type { Json } from '~/features/helpers.types'
+import { menuListsPage } from '~/features/IaNav/navTree'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 import { menuState } from '../../../hooks/useMenuState'
+
+interface ListedMenuIdOptions {
+  pathname: string
+  navItems: Record<string, unknown>
+}
 
 export function getPathWithoutHash(relativePath: string) {
   return new URL(relativePath, 'http://placeholder').pathname
@@ -62,10 +68,11 @@ export function useCommonSections(
 
   useEffect(() => {
     async function fetchCommonSections() {
+      // turbopack ignores webpackInclude, so the static prefix and suffix limit which spec files get bundled
+      const [, name] = commonSectionsFile.match(/^common-(.+)\.json$/) ?? []
       const commonSections = await import(
-        /* webpackInclude: /common-.*\.json$/ */
         /* webpackMode: "lazy" */
-        `~/spec/${commonSectionsFile}`
+        `~/spec/common-${name}.json`
       )
       setCommonSections(commonSections.default)
     }
@@ -95,10 +102,11 @@ export function useSpec(specFile?: string) {
       return
     }
     async function fetchSpec() {
+      // turbopack ignores webpackInclude, so the static prefix and suffix limit which spec files get bundled
+      const [, name] = specFile?.match(/^supabase_(.+)\.yml$/) ?? []
       const spec = await import(
-        /* webpackInclude: /supabase_.*\.ya?ml$/ */
         /* webpackMode: "lazy" */
-        `~/spec/${specFile}`
+        `~/spec/supabase_${name}.yml`
       )
       setSpec(spec.default)
     }
@@ -159,6 +167,16 @@ export const getMenuId = (pathname: string | null) => {
   }
 }
 
+// option-1 (layout v2) trees list some pages outside their url prefix, so the tree that lists the page wins
+export const getListedMenuId = ({ pathname, navItems }: ListedMenuIdOptions): MenuId => {
+  const prefixMenuId = getMenuId(pathname)
+  return (
+    [prefixMenuId, ...Object.values(MenuId)].find((menuId) =>
+      menuListsPage(navItems[menuId], pathname)
+    ) ?? prefixMenuId
+  )
+}
+
 export const useCloseMenuOnRouteChange = () => {
   const pathname = usePathname()
 
@@ -178,4 +196,22 @@ export const getMenuGroupLabel = (menuId: string, menuItems: GlobalMenuItems): s
       section.enabled !== false &&
       (isMenuLevel(menuId, section.level) ||
         section.menuItems?.some((group) => group.some((item) => isMenuLevel(menuId, item.level))))
+  )?.[0].label
+
+// the top bar has no menu id, so it finds the group by its links
+export const getMenuGroupLabelByPath = ({
+  menu,
+  pathname,
+}: {
+  menu: GlobalMenuItems
+  pathname: string
+}): string | undefined =>
+  menu.find(
+    ([section]) =>
+      section.enabled !== false &&
+      [section.href, ...(section.menuItems?.flat().map((item) => item.href) ?? [])].some(
+        (href) =>
+          !!href &&
+          (pathname === href || pathname.startsWith(`${href}/`) || href.startsWith(`${pathname}/`))
+      )
   )?.[0].label

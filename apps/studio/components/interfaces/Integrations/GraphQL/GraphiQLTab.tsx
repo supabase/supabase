@@ -1,4 +1,4 @@
-import 'graphiql/setup-workers/webpack'
+import 'graphiql/setup-workers/vite'
 import './graphiql-styles.css'
 
 import { useMonaco, type GraphiQLPlugin } from '@graphiql/react'

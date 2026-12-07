@@ -6,6 +6,7 @@ import { routeTree } from './routeTree.gen'
 import { initSentryTanStackClient } from './sentry.tanstack'
 import { getQueryClient } from '@/data/query-client'
 import { parseSearch, stringifySearch } from '@/lib/router-search-params'
+import { installTranslationDomGuard } from '@/lib/translation-dom-guard'
 
 export interface RouterContext {
   queryClient: QueryClient
@@ -24,11 +25,13 @@ export function getRouter() {
     routeTree,
     context,
     scrollRestoration: true,
+    // `HashScrollController` owns hash scrolling (it also handles late-mounting targets)
+    defaultHashScrollIntoView: false,
     defaultPreload: 'intent',
     // Next-style search params (plain strings, repeated keys → arrays)
     // instead of TanStack's JSON defaults, which coerce "2"→2/"true"→true
-    // and JSON-quote strings on write. The whole app — including the
-    // next/router compat shim and nuqs — expects the Next semantics.
+    // and JSON-quote strings on write. The whole app — including nuqs and
+    // search-param readers — expects the Next semantics.
     parseSearch,
     stringifySearch,
     // Inlined via Vite's `define` at build time; stays undefined (= app at `/`)
@@ -36,11 +39,13 @@ export function getRouter() {
     basepath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,
   })
 
-  // Sentry: nothing loads Next's convention files (instrumentation-client.ts)
-  // under TanStack Start, so init happens here — the earliest point with
-  // access to the router instance, which the tracing integration needs.
+  // Sentry init happens here — the earliest point with access to the router
+  // instance, which the tracing integration needs.
   // No-op on the server and when no DSN is configured (see module).
   initSentryTanStackClient(router)
+
+  // Keeps Google Translate's DOM rewrites from crashing the page (no-op on the server)
+  installTranslationDomGuard()
 
   setupRouterSsrQueryIntegration({ router, queryClient: context.queryClient })
 

@@ -1,7 +1,6 @@
 import { memo } from 'react'
 
 import type { NavMenuSection } from '../Navigation.types'
-import { useCloseMenuOnRouteChange } from './NavigationMenu.utils'
 import NavigationMenuGuideList from './NavigationMenuGuideList'
 import NavigationMenuRefList from './NavigationMenuRefList'
 
@@ -40,9 +39,11 @@ enum MenuId {
   RefPythonV2 = 'reference_python_v2',
   RefSwiftV1 = 'reference_swift_v1',
   RefSwiftV2 = 'reference_swift_v2',
+  RefSwiftV3 = 'reference_swift_v3',
   RefKotlinV1 = 'reference_kotlin_v1',
   RefKotlinV2 = 'reference_kotlin_v2',
   RefKotlinV3 = 'reference_kotlin_v3',
+  RefKotlinV4 = 'reference_kotlin_v4',
   RefCli = 'reference_cli',
   RefApi = 'reference_api',
   SelfHostingAuth = 'reference_self_hosting_auth',
@@ -212,6 +213,11 @@ const menus: Menu[] = [
     path: '/reference/swift',
   },
   {
+    id: MenuId.RefSwiftV3,
+    type: 'reference',
+    path: '/reference/swift/v3',
+  },
+  {
     id: MenuId.RefKotlinV1,
     type: 'reference',
     path: '/reference/kotlin/v1',
@@ -225,6 +231,11 @@ const menus: Menu[] = [
     id: MenuId.RefKotlinV3,
     type: 'reference',
     path: '/reference/kotlin',
+  },
+  {
+    id: MenuId.RefKotlinV4,
+    type: 'reference',
+    path: '/reference/kotlin/v4',
   },
   {
     id: MenuId.RefCli,
@@ -303,8 +314,6 @@ const NavigationMenu = ({
 }) => {
   const level = menuId
   const menu = getMenuById(level)
-
-  useCloseMenuOnRouteChange()
 
   return getMenuElement(menu, { additionalNavItems })
 }
