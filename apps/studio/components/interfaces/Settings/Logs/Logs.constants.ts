@@ -428,14 +428,13 @@ limit 100`,
 /**
  * Self-hosted Logflare's `logs.all` endpoint has no `auth_audit_logs` source, but
  * GoTrue also writes its audit events to `auth_logs`, tagged with `auth_audit_event`.
- * Matches on `event_message::text`, like the self-hosted pg_cron logs query.
  */
 export const SELF_HOSTED_AUTH_AUDIT_LOGS_QUERY = safeSql`select
   timestamp,
   event_message,
   metadata
 from auth_logs
-where event_message::text like '%auth_audit_event%'
+where regexp_contains(event_message, 'auth_audit_event')
 order by timestamp desc
 limit 10`
 
@@ -444,22 +443,48 @@ const SELF_HOSTED_TEMPLATE_SEARCH_STRINGS: Record<string, string> = {
 }
 
 /**
+ * Templates that fail on self-hosted Logflare's Postgres backend, which can't
+ * translate `cast(... as datetime)` or column aliases used in `where`,
+ * `group by` and `order by` (Logflare/logflare#4378).
+ */
+const TEMPLATES_UNSUPPORTED_ON_SELF_HOSTED = new Set([
+  'Metadata IP',
+  'Requests by Geography',
+  'Slow Response Time',
+  '500 Request Codes',
+  'Top Paths',
+  'REST Requests',
+  'Errors',
+  'Error Count by User',
+  'Storage Object Requests',
+  'Storage Egress Requests',
+  'Storage Top Cache Misses',
+])
+
+/**
  * Returns the log templates for the active engine. On the OTEL/ClickHouse engine
  * the custom templates, written for BigQuery, are swapped for their ClickHouse
- * rewrites. On self-hosted, templates that query sources self-hosted Logflare
- * doesn't define are swapped for equivalents. Everything else is returned unchanged.
+ * rewrites. On self-hosted, templates the self-hosted Logflare backend can't run
+ * are dropped, and Auth Audit Logs is swapped for an `auth_logs` query.
  */
 export function getLogsTemplates(
   useOtel: boolean,
   isPlatform: boolean = IS_PLATFORM
 ): LogTemplate[] {
-  if (useOtel) return replaceTemplateSearchStrings(OTEL_TEMPLATE_SEARCH_STRINGS)
-  if (!isPlatform) return replaceTemplateSearchStrings(SELF_HOSTED_TEMPLATE_SEARCH_STRINGS)
-  return TEMPLATES
+  if (useOtel) return replaceTemplateSearchStrings(TEMPLATES, OTEL_TEMPLATE_SEARCH_STRINGS)
+  if (isPlatform) return TEMPLATES
+
+  const selfHostedTemplates = TEMPLATES.filter(
+    (template) => !template.label || !TEMPLATES_UNSUPPORTED_ON_SELF_HOSTED.has(template.label)
+  )
+  return replaceTemplateSearchStrings(selfHostedTemplates, SELF_HOSTED_TEMPLATE_SEARCH_STRINGS)
 }
 
-function replaceTemplateSearchStrings(searchStrings: Record<string, string>): LogTemplate[] {
-  return TEMPLATES.map((template) => {
+function replaceTemplateSearchStrings(
+  templates: LogTemplate[],
+  searchStrings: Record<string, string>
+): LogTemplate[] {
+  return templates.map((template) => {
     const searchString = template.label && searchStrings[template.label]
     return searchString ? { ...template, searchString } : template
   })
