@@ -53,7 +53,7 @@ export const BannerTermsDpaUpdate = () => {
             apply for our legacy users, beginning January 1, 2027. See{' '}
             <Dialog>
               <DialogTrigger asChild>
-                <button type="button" className={InlineLinkClassName}>
+                <button type="button" tabIndex={0} className={InlineLinkClassName}>
                   what’s changed
                 </button>
               </DialogTrigger>
