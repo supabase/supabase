@@ -11,6 +11,7 @@ import { PipelineClusterScope } from './PipelineClusterScope'
 import { ReplicationPipelineLayout } from './ReplicationPipelineLayout'
 import { ReplicationPipelineStatus } from './ReplicationPipelineStatus/ReplicationPipelineStatus'
 import type { DestinationWireResponse, PipelineWireResponse } from '@/data/replication/api-types'
+import type { ReplicationClustersData } from '@/data/replication/clusters-query'
 import { replicationKeys } from '@/data/replication/keys'
 import {
   PipelineRequestStatusProvider,
@@ -210,6 +211,32 @@ describe('ReplicationPipelineLayout', () => {
     mockPipeline()
     mockVersion(false)
   })
+
+  test.each([
+    { clusterId: 'eu-west-1', singleRegion: false, label: 'Ireland (eu-west-1)' },
+    { clusterId: undefined, singleRegion: false, label: 'Singapore (ap-southeast-1)' },
+    { clusterId: undefined, singleRegion: true, label: 'Singapore (ap-southeast-1)' },
+  ])(
+    'shows $label for a pipeline with $clusterId (single region: $singleRegion)',
+    async ({ clusterId, singleRegion, label }) => {
+      mockStatus('stopped')
+      const regions = [{ cluster_id: '1', region_code: 'ap-southeast-1', region_name: 'Singapore' }]
+      if (!singleRegion) {
+        regions.push({ cluster_id: 'eu-west-1', region_code: 'eu-west-1', region_name: 'Ireland' })
+      }
+      const queryClient = new QueryClient()
+      queryClient.setQueryData<ReplicationClustersData>(replicationKeys.clusters(), {
+        default_cluster_id: '1',
+        regions,
+      })
+
+      renderLayout(undefined, queryClient, clusterId)
+
+      expect(await screen.findByRole('heading', { name: 'Analytics warehouse' })).toBeVisible()
+      expect(screen.getByText('Pipeline region:')).toBeVisible()
+      expect(screen.getByText(label)).toBeVisible()
+    }
+  )
 
   test.each(['started', 'stopped', 'failed'] as const)(
     'only allows stopping and deletion for an unknown destination when %s',
