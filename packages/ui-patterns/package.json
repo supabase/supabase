@@ -641,6 +641,10 @@
       "import": "./src/PopupFrame/index.tsx",
       "types": "./src/PopupFrame/index.tsx"
     },
+    "./PrivacySettings/UsPrivacyChoices": {
+      "import": "./src/PrivacySettings/UsPrivacyChoices.tsx",
+      "types": "./src/PrivacySettings/UsPrivacyChoices.tsx"
+    },
     "./PrivacySettings": {
       "import": "./src/PrivacySettings/index.tsx",
       "types": "./src/PrivacySettings/index.tsx"

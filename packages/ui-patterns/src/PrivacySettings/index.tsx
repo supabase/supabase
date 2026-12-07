@@ -1,7 +1,8 @@
 'use client'
 
 import { useConsentState } from 'common/consent-state'
-import { getPrivacyLinkLabel, readVisitorCountry } from 'common/visitor-country'
+import { useGlobalPrivacyControl } from 'common/global-privacy-control'
+import { getPrivacyLinkLabel, isUsOptOutVisitor, readVisitorCountry } from 'common/visitor-country'
 import { PropsWithChildren, useEffect, useState } from 'react'
 import {
   Button,
@@ -19,6 +20,7 @@ import {
 } from 'ui'
 
 import { Admonition } from '../Admonition'
+import { UsPrivacyChoices } from './UsPrivacyChoices'
 
 export const PrivacySettingsLabel = () => {
   const [country, setCountry] = useState<string>()
@@ -45,7 +47,9 @@ export const PrivacySettings = ({
   ...props
 }: PropsWithChildren<PrivacySettingsProps>) => {
   const [isOpen, setIsOpen] = useState(false)
+  const [isUsVisitor, setIsUsVisitor] = useState(false)
   const { categories, updateServices } = useConsentState()
+  const isGpcDetected = useGlobalPrivacyControl()
 
   const [serviceConsentMap, setServiceConsentMap] = useState(() => new Map<string, boolean>())
 
@@ -67,58 +71,86 @@ export const PrivacySettings = ({
     setIsOpen(false)
   }
 
+  const handleSaveUsChoices = (isAllowed: boolean) => {
+    const services = (categories ?? [])
+      .filter((category) => !category.isEssential)
+      .flatMap((category) =>
+        category.services.map((service) => ({ serviceId: service.id, status: isAllowed }))
+      )
+    updateServices(services)
+
+    setIsOpen(false)
+  }
+
+  const handleOpenChange = (open: boolean) => {
+    if (open) setIsUsVisitor(isUsOptOutVisitor(readVisitorCountry(document.cookie)))
+    setIsOpen(open)
+  }
+
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => setIsOpen(open)}>
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <button
           {...props}
           className={cn('cursor-pointer', className)}
-          onClick={() => setIsOpen(true)}
+          onClick={() => handleOpenChange(true)}
         >
           {children}
         </button>
       </DialogTrigger>
       <DialogContent size="medium">
         <DialogHeader>
-          <DialogTitle>Privacy Settings</DialogTitle>
+          <DialogTitle>{isUsVisitor ? 'Your Privacy Choices' : 'Privacy Settings'}</DialogTitle>
         </DialogHeader>
         <DialogSectionSeparator />
-        <DialogSection className="space-y-4">
-          <div className="divide-y divide-border">
-            {categories === null ? (
-              <Admonition
-                type="warning"
-                title="Unable to Load Privacy Settings"
-                description={
-                  <>
-                    We couldn't load the privacy settings due to an ad blocker or network error.
-                    Please disable any ad blockers and try again. If the problem persists, please{' '}
-                    <a href="https://supabase.com/dashboard/support/new" className="underline">
-                      contact support
-                    </a>
-                    .
-                  </>
-                }
-              />
-            ) : (
-              [...categories]
-                .reverse()
-                .map((category) => (
-                  <Category
-                    key={category.slug}
-                    category={category}
-                    handleServicesChange={handleServicesChange}
+        {isUsVisitor ? (
+          <UsPrivacyChoices
+            categories={categories}
+            isGpcDetected={isGpcDetected}
+            onSave={handleSaveUsChoices}
+            onCancel={() => setIsOpen(false)}
+          />
+        ) : (
+          <>
+            <DialogSection className="space-y-4">
+              <div className="divide-y divide-border">
+                {categories === null ? (
+                  <Admonition
+                    type="warning"
+                    title="Unable to Load Privacy Settings"
+                    description={
+                      <>
+                        We couldn't load the privacy settings due to an ad blocker or network error.
+                        Please disable any ad blockers and try again. If the problem persists,
+                        please{' '}
+                        <a href="https://supabase.com/dashboard/support/new" className="underline">
+                          contact support
+                        </a>
+                        .
+                      </>
+                    }
                   />
-                ))
-            )}
-          </div>
-        </DialogSection>
-        <DialogFooter>
-          <Button onClick={() => setIsOpen(false)}>Cancel</Button>
-          <Button variant="primary" onClick={handleConfirmPreferences}>
-            Confirm
-          </Button>
-        </DialogFooter>
+                ) : (
+                  [...categories]
+                    .reverse()
+                    .map((category) => (
+                      <Category
+                        key={category.slug}
+                        category={category}
+                        handleServicesChange={handleServicesChange}
+                      />
+                    ))
+                )}
+              </div>
+            </DialogSection>
+            <DialogFooter>
+              <Button onClick={() => setIsOpen(false)}>Cancel</Button>
+              <Button variant="primary" onClick={handleConfirmPreferences}>
+                Confirm
+              </Button>
+            </DialogFooter>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   )
