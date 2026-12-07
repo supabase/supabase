@@ -38,7 +38,7 @@ You can use the `http` extension to make these network requests from Postgres.
 <TabPanel id="dashboard" label="Dashboard">
 
 1. Go to the [Database](/dashboard/project/_/database/tables) page in the Dashboard.
-2. Click on **Extensions** in the sidebar.
+2. Click **Extensions** in the sidebar.
 3. Search for `http` and enable the extension.
 
 </TabPanel>
@@ -62,11 +62,12 @@ It's good practice to create the extension within a separate schema (like `exten
 
 ### Available functions
 
-While the main usage is `http('http_request')`, there are 5 wrapper functions for specific functionality:
+Although the main usage is `http('http_request')`, there are six wrapper functions for specific functionality:
 
 - `http_get()`
 - `http_post()`
 - `http_put()`
+- `http_patch()`
 - `http_delete()`
 - `http_head()`
 
@@ -77,7 +78,32 @@ A successful call to a web URL from the `http` extension returns a record with t
 - `status`: integer
 - `content_type`: character varying
 - `headers`: http_header[]
-- `content`: character varying. Typically you would want to cast this to `jsonb` using the format `content::jsonb`
+- `content`: character varying. Typically you cast this to `jsonb` using the format `content::jsonb`
+
+### Request timeout
+
+Each request times out after 5 seconds by default. A slower request fails with an `Operation timed out after ... milliseconds` error.
+
+To change the timeout, call `http_set_curlopt` with `CURLOPT_TIMEOUT_MS` and the timeout in milliseconds, passed as a string. `CURLOPT_TIMEOUT` takes the timeout in seconds instead. The setting lasts until the database session ends. Set it in the same session as the request, such as in the same function or cron job command.
+
+To restore the defaults, call `http_reset_curlopt`. It resets every option that you set in the session.
+
+```sql
+-- Raise the timeout to 20 seconds for this session
+select extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS', '20000');
+
+select
+  "status", "content"::jsonb
+from
+  extensions.http_get('https://jsonplaceholder.typicode.com/todos/1');
+
+-- Restore the default options
+select extensions.http_reset_curlopt();
+```
+
+The `http` extension is synchronous, so the query waits for the response. The role's or session's `statement_timeout` still applies. That timeout cancels the request when it fires, even when the request timeout is longer. To change it, see [Timeouts](/docs/guides/database/postgres/timeouts).
+
+For requests that shouldn't block the query, such as requests from triggers, use the [`pg_net`](/docs/guides/database/extensions/pg_net) extension, which is asynchronous.
 
 ## Examples
 
