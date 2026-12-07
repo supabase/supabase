@@ -11,21 +11,29 @@
 |                                  |                 | [List available restore versions](/docs/reference/api/v1-list-available-restore-versions)                           |
 |                                  |                 | [List private link associations](/docs/reference/api/v2-list-private-link-associations)                             |
 |                                  |                 | [Preview a project transfer](/docs/reference/api/v2-preview-a-project-transfer)                                     |
-|                                  | Read and write  | [Cancel a project restoration](/docs/reference/api/v1-cancel-a-project-restoration)                                 |
+|                                  | Read and write  | [Add warehouse replication](/docs/reference/api/v2-add-warehouse-replication)[^2]                                   |
+|                                  |                 | [Cancel a project restoration](/docs/reference/api/v1-cancel-a-project-restoration)                                 |
 |                                  |                 | [Create private link association](/docs/reference/api/v2-create-private-link-association)                           |
+|                                  |                 | [Create warehouse setup](/docs/reference/api/v2-create-warehouse-setup)[^2]                                         |
 |                                  |                 | [Delete a project](/docs/reference/api/v1-delete-a-project)                                                         |
 |                                  |                 | [Delete private link association](/docs/reference/api/v2-delete-private-link-association)                           |
 |                                  |                 | [Delete private link association for database](/docs/reference/api/v2-delete-private-link-association-for-database) |
+|                                  |                 | [Disable warehouse](/docs/reference/api/v2-disable-warehouse)[^2]                                                   |
+|                                  |                 | [Enable warehouse](/docs/reference/api/v2-enable-warehouse)[^2]                                                     |
 |                                  |                 | [Get pgsodium config](/docs/reference/api/v1-get-pgsodium-config)                                                   |
-|                                  |                 | [OAuth authorize project claim](/docs/reference/api/v1-oauth-authorize-project-claim)[^2]                           |
+|                                  |                 | [OAuth authorize project claim](/docs/reference/api/v1-oauth-authorize-project-claim)[^3]                           |
 |                                  |                 | [Pause a project](/docs/reference/api/v1-pause-a-project)                                                           |
+|                                  |                 | [Remove warehouse replication](/docs/reference/api/v2-remove-warehouse-replication)[^2]                             |
 |                                  |                 | [Restart a project](/docs/reference/api/v1-restart-a-project)                                                       |
+|                                  |                 | [Restart warehouse replication](/docs/reference/api/v2-restart-warehouse-replication)[^2]                           |
 |                                  |                 | [Restore a project](/docs/reference/api/v1-restore-a-project)                                                       |
+|                                  |                 | [Resync warehouse replication](/docs/reference/api/v2-resync-warehouse-replication)[^2]                             |
 |                                  |                 | [Update a project](/docs/reference/api/v1-update-a-project)                                                         |
-|                                  |                 | [Update auth service config](/docs/reference/api/v1-update-auth-service-config)[^3]                                 |
+|                                  |                 | [Update auth service config](/docs/reference/api/v1-update-auth-service-config)[^4]                                 |
 |                                  |                 | [Update JIT access config](/docs/reference/api/v1-update-jit-access-config)                                         |
 |                                  |                 | [Update pgsodium config](/docs/reference/api/v1-update-pgsodium-config)                                             |
-|                                  |                 | [Upgrade postgres version](/docs/reference/api/v1-upgrade-postgres-version)[^4]                                     |
+|                                  |                 | [Update warehouse table layout](/docs/reference/api/v2-update-warehouse-table-layout)[^2]                           |
+|                                  |                 | [Upgrade postgres version](/docs/reference/api/v1-upgrade-postgres-version)[^2]                                     |
 | Action runs                      | Read only       | [Count action runs](/docs/reference/api/v1-count-action-runs)                                                       |
 |                                  |                 | [Get action run](/docs/reference/api/v1-get-action-run)                                                             |
 |                                  |                 | [Get action run logs](/docs/reference/api/v1-get-action-run-logs)                                                   |
@@ -40,6 +48,8 @@
 |                                  |                 | [Update log drain](/docs/reference/api/v2-update-log-drain)                                                         |
 | Logs                             | Read only       | [Get project logs](/docs/reference/api/v1-get-project-logs)                                                         |
 |                                  |                 | [Get project logs all](/docs/reference/api/v1-get-project-logs-all)                                                 |
+|                                  |                 | [Get trace](/docs/reference/api/v2-get-trace)                                                                       |
+|                                  |                 | [Post project logs](/docs/reference/api/v1-post-project-logs)                                                       |
 |                                  |                 | [Scrape project metrics](/docs/reference/api/v1-scrape-project-metrics)                                             |
 | Usage analytics                  | Read only       | [Get project function combined stats](/docs/reference/api/v1-get-project-function-combined-stats)                   |
 |                                  |                 | [Get project usage API count](/docs/reference/api/v1-get-project-usage-api-count)                                   |
@@ -59,9 +69,18 @@
 |                                  | Read and write  | [Create notebook](/docs/reference/api/v2-create-notebook)                                                           |
 |                                  |                 | [Delete notebook](/docs/reference/api/v2-delete-notebook)                                                           |
 |                                  |                 | [Update notebook](/docs/reference/api/v2-update-notebook)                                                           |
+| Project Environment Variables    | Read only       | [List environment variables](/docs/reference/api/v2-list-environment-variables)                                     |
+|                                  | Read and write  | [Delete environment variable](/docs/reference/api/v2-delete-environment-variable)                                   |
+|                                  |                 | [Set environment variable](/docs/reference/api/v2-set-environment-variable)                                         |
+| Project Environment Secret Names | Read only       | [List environment secrets](/docs/reference/api/v2-list-environment-secrets)                                         |
+|                                  | Read and write  | [Delete environment secret](/docs/reference/api/v2-delete-environment-secret)                                       |
+|                                  |                 | [Set environment secret](/docs/reference/api/v2-set-environment-secret)                                             |
 | **Database**                     |                 |                                                                                                                     |
 | Backups                          | Read only       | [Get backup schedule](/docs/reference/api/v1-get-backup-schedule)                                                   |
 |                                  |                 | [List all backups](/docs/reference/api/v1-list-all-backups)                                                         |
+|                                  |                 | [Project get downloadable backups](/docs/reference/api/v2-project-get-downloadable-backups)                         |
+|                                  |                 | [Projects database clone status](/docs/reference/api/v2-projects-database-clone-status)                             |
+|                                  |                 | [Projects database cloneable backups](/docs/reference/api/v2-projects-database-cloneable-backups)                   |
 |                                  | Read and write  | [Download project backup](/docs/reference/api/v2-download-project-backup)                                           |
 |                                  |                 | [Restore PITR backup](/docs/reference/api/v1-restore-pitr-backup)                                                   |
 |                                  |                 | [Update backup schedule](/docs/reference/api/v1-update-backup-schedule)                                             |
@@ -72,12 +91,31 @@
 |                                  |                 | [Get postgres upgrade status](/docs/reference/api/v1-get-postgres-upgrade-status)[^1]                               |
 |                                  |                 | [Get project config](/docs/reference/api/v2-get-project-config)[^5]                                                 |
 |                                  |                 | [Get project PgBouncer config](/docs/reference/api/v1-get-project-pgbouncer-config)                                 |
+|                                  |                 | [Get warehouse capacity](/docs/reference/api/v2-get-warehouse-capacity)                                             |
+|                                  |                 | [Get warehouse connection](/docs/reference/api/v2-get-warehouse-connection)                                         |
+|                                  |                 | [Get warehouse ingestion stats](/docs/reference/api/v2-get-warehouse-ingestion-stats)                               |
+|                                  |                 | [Get warehouse query stats](/docs/reference/api/v2-get-warehouse-query-stats)                                       |
+|                                  |                 | [Get warehouse setup](/docs/reference/api/v2-get-warehouse-setup)                                                   |
+|                                  |                 | [Get warehouse status](/docs/reference/api/v2-get-warehouse-status)                                                 |
+|                                  |                 | [Get warehouse storage stats](/docs/reference/api/v2-get-warehouse-storage-stats)                                   |
+|                                  |                 | [Get warehouse table](/docs/reference/api/v2-get-warehouse-table)                                                   |
+|                                  |                 | [Get warehouse table layout](/docs/reference/api/v2-get-warehouse-table-layout)                                     |
+|                                  |                 | [Get warehouse teardown](/docs/reference/api/v2-get-warehouse-teardown)                                             |
+|                                  |                 | [List warehouse tables](/docs/reference/api/v2-list-warehouse-tables)                                               |
 |                                  |                 | [Read only query](/docs/reference/api/v1-read-only-query)                                                           |
 |                                  |                 | [Run a query](/docs/reference/api/v1-run-a-query)                                                                   |
-|                                  | Read and write  | [Create login role](/docs/reference/api/v1-create-login-role)                                                       |
+|                                  | Read and write  | [Add warehouse replication](/docs/reference/api/v2-add-warehouse-replication)[^2]                                   |
+|                                  |                 | [Create login role](/docs/reference/api/v1-create-login-role)                                                       |
+|                                  |                 | [Create warehouse setup](/docs/reference/api/v2-create-warehouse-setup)[^2]                                         |
 |                                  |                 | [Delete login roles](/docs/reference/api/v1-delete-login-roles)                                                     |
+|                                  |                 | [Disable warehouse](/docs/reference/api/v2-disable-warehouse)[^2]                                                   |
+|                                  |                 | [Enable warehouse](/docs/reference/api/v2-enable-warehouse)[^2]                                                     |
+|                                  |                 | [Remove warehouse replication](/docs/reference/api/v2-remove-warehouse-replication)[^2]                             |
+|                                  |                 | [Restart warehouse replication](/docs/reference/api/v2-restart-warehouse-replication)[^2]                           |
+|                                  |                 | [Resync warehouse replication](/docs/reference/api/v2-resync-warehouse-replication)[^2]                             |
 |                                  |                 | [Run a query](/docs/reference/api/v1-run-a-query)                                                                   |
-|                                  |                 | [Upgrade postgres version](/docs/reference/api/v1-upgrade-postgres-version)[^4]                                     |
+|                                  |                 | [Update warehouse table layout](/docs/reference/api/v2-update-warehouse-table-layout)[^2]                           |
+|                                  |                 | [Upgrade postgres version](/docs/reference/api/v1-upgrade-postgres-version)[^2]                                     |
 | Database config                  | Read only       | [Get postgres config](/docs/reference/api/v1-get-postgres-config)                                                   |
 |                                  |                 | [Get project config](/docs/reference/api/v2-get-project-config)[^5]                                                 |
 |                                  | Read and write  | [Patch postgres config](/docs/reference/api/v1-patch-postgres-config)                                               |
@@ -133,7 +171,7 @@
 |                                  |                 | [Delete a SSO provider](/docs/reference/api/v1-delete-a-sso-provider)                                               |
 |                                  |                 | [Delete project TPA integration](/docs/reference/api/v1-delete-project-tpa-integration)                             |
 |                                  |                 | [Update a SSO provider](/docs/reference/api/v1-update-a-sso-provider)                                               |
-|                                  |                 | [Update auth service config](/docs/reference/api/v1-update-auth-service-config)[^3]                                 |
+|                                  |                 | [Update auth service config](/docs/reference/api/v1-update-auth-service-config)[^4]                                 |
 | Auth signing keys                | Read only       | [Get legacy signing key](/docs/reference/api/v1-get-legacy-signing-key)                                             |
 |                                  |                 | [Get project signing key](/docs/reference/api/v1-get-project-signing-key)                                           |
 |                                  |                 | [Get project signing keys](/docs/reference/api/v1-get-project-signing-keys)                                         |
@@ -151,6 +189,8 @@
 |                                  | Read and write  | [Bulk update functions](/docs/reference/api/v1-bulk-update-functions)                                               |
 |                                  |                 | [Create a function](/docs/reference/api/v1-create-a-function)                                                       |
 |                                  |                 | [Delete a function](/docs/reference/api/v1-delete-a-function)                                                       |
+|                                  |                 | [Delete all functions](/docs/reference/api/v1-delete-all-functions)                                                 |
+|                                  |                 | [Delete project function](/docs/reference/api/v2-delete-project-function)                                           |
 |                                  |                 | [Deploy a function](/docs/reference/api/v1-deploy-a-function)                                                       |
 |                                  |                 | [Update a function](/docs/reference/api/v1-update-a-function)                                                       |
 | Edge function secrets            | Read only       | [List all secrets](/docs/reference/api/v1-list-all-secrets)                                                         |
@@ -176,6 +216,7 @@
 |                                  | Read and write  | [Create a branch](/docs/reference/api/v1-create-a-branch)                                                           |
 |                                  |                 | [Create a branch](/docs/reference/api/v2-create-a-branch)                                                           |
 |                                  |                 | [Delete a branch](/docs/reference/api/v1-delete-a-branch)                                                           |
+|                                  |                 | [Deploy environment](/docs/reference/api/v2-deploy-environment)                                                     |
 |                                  |                 | [Diff a branch](/docs/reference/api/v1-diff-a-branch)                                                               |
 |                                  |                 | [Push a branch](/docs/reference/api/v1-push-a-branch)                                                               |
 |                                  |                 | [Reset a branch](/docs/reference/api/v1-reset-a-branch)                                                             |
@@ -187,6 +228,7 @@
 |                                  | Read and write  | [Create a branch](/docs/reference/api/v1-create-a-branch)                                                           |
 |                                  |                 | [Create a branch](/docs/reference/api/v2-create-a-branch)                                                           |
 |                                  |                 | [Delete a branch](/docs/reference/api/v1-delete-a-branch)                                                           |
+|                                  |                 | [Deploy environment](/docs/reference/api/v2-deploy-environment)                                                     |
 |                                  |                 | [Diff a branch](/docs/reference/api/v1-diff-a-branch)                                                               |
 |                                  |                 | [Disable preview branching](/docs/reference/api/v1-disable-preview-branching)                                       |
 |                                  |                 | [Merge a branch](/docs/reference/api/v1-merge-a-branch)                                                             |
@@ -221,10 +263,11 @@
 | Organization settings            | Read only       | [Get an organization](/docs/reference/api/v1-get-an-organization)                                                   |
 |                                  |                 | [Get organization entitlements](/docs/reference/api/v1-get-organization-entitlements)                               |
 |                                  | Read and write  | [Assign organization member role](/docs/reference/api/v2-assign-organization-member-role)                           |
-|                                  |                 | [OAuth authorize project claim](/docs/reference/api/v1-oauth-authorize-project-claim)[^2]                           |
+|                                  |                 | [OAuth authorize project claim](/docs/reference/api/v1-oauth-authorize-project-claim)[^3]                           |
 |                                  |                 | [Remove organization members](/docs/reference/api/v2-remove-organization-members)                                   |
 |                                  |                 | [Transfer a project](/docs/reference/api/v2-transfer-a-project)                                                     |
-| Organization members             | Read only       | [List organization members](/docs/reference/api/v1-list-organization-members)                                       |
+| Organization members             | Read only       | [List organization invitations](/docs/reference/api/v2-list-organization-invitations)                               |
+|                                  |                 | [List organization members](/docs/reference/api/v1-list-organization-members)                                       |
 |                                  |                 | [List organization members](/docs/reference/api/v2-list-organization-members)                                       |
 |                                  |                 | [List organization roles](/docs/reference/api/v2-list-organization-roles)                                           |
 |                                  | Read and write  | [Create organization invitations](/docs/reference/api/v2-create-organization-invitations)                           |
@@ -246,11 +289,11 @@
 
 [^1]: Requires **Project settings** (Read only) and **Database** (Read only).
 
-[^2]: Requires **Organization settings** (Read and write) and **Project settings** (Read and write).
+[^2]: Requires **Project settings** (Read and write) and **Database** (Read and write).
 
-[^3]: Requires **Auth config** (Read and write) and **Project settings** (Read and write).
+[^3]: Requires **Organization settings** (Read and write) and **Project settings** (Read and write).
 
-[^4]: Requires **Project settings** (Read and write) and **Database** (Read and write).
+[^4]: Requires **Auth config** (Read and write) and **Project settings** (Read and write).
 
 [^5]: Requires **Database config** (Read only), **Database** (Read only), **SSL enforcement** (Read only), **Network restrictions** (Read only), **Auth config** (Read only), **Data API config** (Read only), **Realtime config** (Read only), and **Storage config** (Read only).
 

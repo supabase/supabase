@@ -19,6 +19,7 @@
   "apply_migration": [["database_migrations_write"]],
   "get_logs": [["analytics_logs_read"]],
   "query_logs": [["analytics_logs_read"]],
+  "get_issues": [["advisors_read"]],
   "get_advisors": [["advisors_read"]],
   "generate_typescript_types": [["database_read"]],
   "get_project_url": [["project_admin_read"]],
