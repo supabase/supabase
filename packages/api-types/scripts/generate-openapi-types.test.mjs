@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { generateOpenApiTypesSource } from './generate-openapi-types.mjs'
+import { generateOpenApiTypesSource, toOpenApi31 } from './generate-openapi-types.mjs'
 
 const json = (schema) => ({ content: { 'application/json': { schema } } })
 
@@ -87,6 +87,86 @@ test('keeps nullable enums nullable and components named like 3.0 keywords', () 
   assert.match(output, /export type Status = "active" \| null/)
   assert.match(output, /schemas: \{[^}]*\bexample: Example\n/)
   assert.match(output, /export type Wrapper = \{ readonly "inner"\?: Example \}/)
+})
+
+test('preserves literal payloads under const, enum, and default while normalizing schema positions', () => {
+  assert.deepEqual(
+    toOpenApi31({
+      type: 'object',
+      properties: {
+        default: { type: 'string', nullable: true, example: 'ignored' },
+        const: { const: { example: 'keep', nullable: false }, nullable: true },
+        enum: { enum: [{ example: 'keep', nullable: false }], nullable: true },
+      },
+      default: { example: 'keep', nullable: true, minimum: 0, exclusiveMinimum: true },
+    }),
+    {
+      type: 'object',
+      properties: {
+        default: { type: ['string', 'null'] },
+        const: { anyOf: [{ const: { example: 'keep', nullable: false } }, { type: 'null' }] },
+        enum: { enum: [{ example: 'keep', nullable: false }, null] },
+      },
+      default: { example: 'keep', nullable: true, minimum: 0, exclusiveMinimum: true },
+    }
+  )
+})
+
+test('handles content-based parameters, default responses, and nullable multi-allOf schemas', () => {
+  const output = generateOpenApiTypesSource({
+    openapi: '3.0.0',
+    components: {
+      schemas: {
+        A: { type: 'object', required: ['a'], properties: { a: { type: 'string' } } },
+        B: { type: 'object', required: ['b'], properties: { b: { type: 'number' } } },
+        NullableAllOf: {
+          allOf: [{ $ref: '#/components/schemas/A' }, { $ref: '#/components/schemas/B' }],
+          nullable: true,
+        },
+      },
+    },
+    paths: {
+      '/search': {
+        get: {
+          operationId: 'search',
+          parameters: [
+            {
+              name: 'filter',
+              in: 'query',
+              required: true,
+              content: { 'application/json': { schema: { type: 'string' } } },
+            },
+            {
+              name: 'multi',
+              in: 'query',
+              content: {
+                'application/json': { schema: { type: 'string' } },
+                'text/plain': { schema: { type: 'number' } },
+              },
+            },
+            {
+              name: 'untyped',
+              in: 'query',
+              content: { 'application/json': {} },
+            },
+          ],
+          responses: {
+            default: json({ type: 'string', nullable: true, example: 'ignored' }),
+          },
+        },
+      },
+    },
+  })
+
+  assert.match(
+    output,
+    /export type NullableAllOf = \{ readonly "a": string, readonly "b": number \} \| null/
+  )
+  assert.match(
+    output,
+    /export type SearchQuery = \{ readonly "filter": string, readonly "multi"\?: string \| number, readonly "untyped"\?: unknown \}/
+  )
+  assert.match(output, /export type SearchDefaultApplicationJson = string \| null/)
 })
 
 test('detects circular local $ref chains instead of looping infinitely', () => {
