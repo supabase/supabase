@@ -1,3 +1,5 @@
+import type { EnvironmentTargets } from '@/data/integrations/integrations.types'
+
 const ENV_VAR_KEYS = {
   POSTGRES_URL: {
     key: 'POSTGRES_URL',
@@ -54,3 +56,11 @@ const ENV_VAR_KEYS = {
 } as const
 
 export const ENV_VAR_RAW_KEYS = Object.values(ENV_VAR_KEYS).map((x) => x.key)
+
+export const DEFAULT_ENV_SYNC_TARGETS: EnvironmentTargets[] = ['production']
+
+export const ENV_SYNC_TARGET_OPTIONS: { value: EnvironmentTargets; label: string }[] = [
+  { value: 'production', label: 'Production' },
+  { value: 'preview', label: 'Preview' },
+  { value: 'development', label: 'Development' },
+]
