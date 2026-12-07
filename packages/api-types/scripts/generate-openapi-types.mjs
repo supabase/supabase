@@ -59,6 +59,8 @@ const NAMED_MAPS = new Set([
   'headers',
   'pathItems',
 ])
+// Hold JSON literal values rather than schemas, so their contents must not be rewritten.
+const LITERAL_KEYS = new Set(['const', 'enum', 'default'])
 const EXCLUSIVE_BOUNDS = [
   ['minimum', 'exclusiveMinimum'],
   ['maximum', 'exclusiveMaximum'],
@@ -74,8 +76,11 @@ function withNull(schema) {
     return type.includes('null') ? schema : { ...schema, type: [...type, 'null'] }
   if (anyOf) return { ...schema, anyOf: [...anyOf, NULL_SCHEMA] }
   if (oneOf) return { ...schema, oneOf: [...oneOf, NULL_SCHEMA] }
-  if (allOf?.length === 1)
-    return { ...Record.remove(schema, 'allOf'), anyOf: [allOf[0], NULL_SCHEMA] }
+  if (allOf?.length)
+    return {
+      ...Record.remove(schema, 'allOf'),
+      anyOf: [allOf.length === 1 ? allOf[0] : { allOf }, NULL_SCHEMA],
+    }
   if ($ref) return { ...Record.remove(schema, '$ref'), anyOf: [{ $ref }, NULL_SCHEMA] }
   if ('const' in schema)
     return { ...Record.remove(schema, 'const'), anyOf: [{ const: schema.const }, NULL_SCHEMA] }
@@ -88,7 +93,7 @@ function withNull(schema) {
 // `propertyNames`, `$defs`), which Effect's 3.0 converter rejects. Lift the 3.0-only keywords
 // (`nullable`, boolean exclusive bounds, `example`) so the spec can be read as OpenAPI 3.1.
 // Examples are dropped because type-only output never uses them.
-function toOpenApi31(node) {
+export function toOpenApi31(node) {
   if (Array.isArray(node)) return node.map(toOpenApi31)
   if (!Predicate.isObject(node)) return node
 
@@ -96,9 +101,11 @@ function toOpenApi31(node) {
   const out = Object.fromEntries(
     Object.entries(rest).map(([key, value]) => [
       key,
-      NAMED_MAPS.has(key) && Predicate.isObject(value) && !Array.isArray(value)
-        ? Record.map(value, toOpenApi31)
-        : toOpenApi31(value),
+      LITERAL_KEYS.has(key)
+        ? value
+        : NAMED_MAPS.has(key) && Predicate.isObject(value) && !Array.isArray(value)
+          ? Record.map(value, toOpenApi31)
+          : toOpenApi31(value),
     ])
   )
   for (const [bound, exclusive] of EXCLUSIVE_BOUNDS) {
@@ -121,6 +128,16 @@ function resolveLocalRef(spec, value, seen = new Set()) {
   seen.add(ref)
   const target = tokens.reduce((node, token) => node?.[token], spec)
   return target === undefined ? value : resolveLocalRef(spec, target, seen)
+}
+
+const parameterSchema = (parameter) => {
+  if (parameter.schema) return parameter.schema
+  const schemas = sortedEntries(parameter.content)
+    .map(([, media]) => media?.schema)
+    .filter(Boolean)
+  if (schemas.length === 1) return schemas[0]
+  if (schemas.length > 1) return { anyOf: schemas }
+  return {}
 }
 
 /**
@@ -182,7 +199,7 @@ export function generateOpenApiTypesSource(openApiSpec) {
       const required = group.filter((p) => p.required || location === 'path').map((p) => p.name)
       const schema = {
         type: 'object',
-        properties: Object.fromEntries(group.map((p) => [p.name, p.schema ?? {}])),
+        properties: Object.fromEntries(group.map((p) => [p.name, parameterSchema(p)])),
         ...(required.length > 0 ? { required } : {}),
       }
       const name = `${prefix}${String.capitalize(location)}`
