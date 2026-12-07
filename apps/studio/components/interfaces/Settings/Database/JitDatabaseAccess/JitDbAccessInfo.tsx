@@ -60,8 +60,8 @@ export const JitDbAccessConnectionString = ({ role }: { role: string }) => {
     : ''
 
   return (
-    <div className="w-full border-t border-dashed pt-4 flex flex-col gap-y-2">
-      <p className="text-sm text-foreground-light">Connection string</p>
+    <div className="w-full mt-4 border-t border-dashed pt-4 flex flex-col gap-y-2">
+      <p className="text-sm font-normal text-foreground">Connection string</p>
       <Input
         aria-label={`Connection string for ${role}`}
         readOnly
@@ -74,10 +74,9 @@ export const JitDbAccessConnectionString = ({ role }: { role: string }) => {
         onCopied={() => toast.success('Connection string copied')}
       />
       <p className="text-xs text-foreground-lighter">
-        Replace [ACCOUNT_ACCESS_TOKEN] with a personal access token from{' '}
-        <InlineLink href="/account/tokens">Access Tokens</InlineLink>. Use a scoped token that
-        includes this project with at least Read only for Database token access. An existing
-        full-access token also works. The token uses your active access rule for this role.
+        Replace [ACCOUNT_ACCESS_TOKEN] with a token from{' '}
+        <InlineLink href="/account/tokens">Access Tokens</InlineLink>. Scope it to this project with
+        Database token access: Read only, or use a full-access token.
       </p>
     </div>
   )
