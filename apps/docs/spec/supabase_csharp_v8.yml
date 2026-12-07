@@ -1576,7 +1576,7 @@ functions:
     title: 'Unsubscribe()'
     notes: |
       - Removing a channel is a great way to maintain the performance of your project's Realtime service as well as your database if you're listening to Postgres changes. Supabase will automatically handle cleanup 30 seconds after a client is disconnected, but unused channels may cause degradation as more clients are simultaneously subscribed.
-      - To remove every channel and close the socket in one call, use [`RemoveAll()`](/docs/reference/csharp/remove-all-channels).
+      - To remove every channel and close the socket in one call, use [`RemoveAll()`](/docs/reference/csharp/removeallchannels).
     examples:
       - id: removes-a-channel
         name: Remove a channel
