@@ -95,9 +95,9 @@ export const MembersView = ({
       .map((role) => role.id)
 
     return searchedMembers.filter(
-      (member) => matchesMfaFilter(member, mfaFilter) && matchesOrgRole(member, roleIds)
+      (member) => matchesMfaFilter(member, mfaFilter) && matchesOrgRole(member, roleIds, roles)
     )
-  }, [members, searchString, mfaFilter, roleNames, roles?.org_scoped_roles])
+  }, [members, searchString, mfaFilter, roleNames, roles])
 
   const handleManageAccess = useCallback((member: OrganizationMember) => {
     setMemberForRoleUpdate(member)
