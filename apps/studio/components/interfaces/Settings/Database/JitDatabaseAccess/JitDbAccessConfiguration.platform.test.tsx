@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { paths } from 'api-types'
+import type { components, paths } from 'api-types'
 import { FeatureFlagContext } from 'common'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { http, HttpResponse } from 'msw'
@@ -15,7 +15,7 @@ import { createMockAuthContext } from '@/tests/lib/auth-helpers'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
 import { mockPermissions } from '@/tests/lib/msw-permissions'
-import { allPermissionsFor } from '@/tests/lib/permissions-fixtures'
+import { allPermissionsFor, NO_PERMISSIONS } from '@/tests/lib/permissions-fixtures'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
 
 type Configuration =
@@ -433,3 +433,49 @@ describe('Temporary access confirmations', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   })
 })
+
+test('tells limited members to contact an owner when token access is disabled', async () => {
+  mockAccess({ state: 'disabled' })
+  mockPermissions(NO_PERMISSIONS)
+  customRender(<JitDbAccessConfiguration />, {
+    profileContext: createMockProfileContext(),
+    authContext: createMockAuthContext(),
+  })
+  expect(
+    await screen.findByText(
+      'Database token access is disabled. Contact your project’s owner or administrator to request access.'
+    )
+  ).toBeInTheDocument()
+  expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+})
+
+test('does not tell managers to request access when token access is disabled', async () => {
+  mockAccess({ state: 'disabled' })
+  await renderConfiguration()
+  expect(screen.queryByText(/Database token access is disabled. Contact/)).not.toBeInTheDocument()
+})
+
+test.each([true, false])(
+  'links members with an active role to Connect (limited: %s)',
+  async (isLimited) => {
+    mockAccess()
+    if (isLimited) mockPermissions(NO_PERMISSIONS)
+    addAPIMock({
+      method: 'get',
+      path: '/v1/projects/:ref/database/jit',
+      response: () =>
+        HttpResponse.json<components['schemas']['JitAccessResponse_Output']>({
+          user_roles: [{ role: 'reporting_reader' }],
+        }),
+    })
+    customRender(<JitDbAccessConfiguration />, {
+      profileContext: createMockProfileContext(),
+      authContext: createMockAuthContext(),
+    })
+    expect(await screen.findByRole('link', { name: 'Connect' })).toHaveAttribute(
+      'href',
+      '/project/default/database/settings?showConnect=true&connectTab=direct'
+    )
+  }
+)

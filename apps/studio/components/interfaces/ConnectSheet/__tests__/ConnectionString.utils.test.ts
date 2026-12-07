@@ -4,6 +4,9 @@ import type { ConnectionStringMethod } from '../Connect.constants'
 import type { ConnectionStringPooler } from '../Connect.types'
 import {
   appendConnectionStringParams,
+  applyTemporaryAccessToConnectionString,
+  applyTemporaryAccessToPooler,
+  buildTokenConnectionString,
   buildConnectionParameters,
   buildConnectionStringWithPassword,
   buildDotnetConnectionString,
@@ -14,6 +17,7 @@ import {
   parseConnectionParams,
   PASSWORD_PLACEHOLDER,
   resolveConnectionString,
+  TOKEN_PASSWORD_PLACEHOLDER,
   withRequiredSslmode,
 } from '../ConnectionString.utils'
 
@@ -260,4 +264,147 @@ describe('buildConnectionParameters', () => {
       { key: 'user', value: 'u' },
     ])
   })
+})
+
+describe('applyTemporaryAccessToConnectionString', () => {
+  test.each([PASSWORD_PLACEHOLDER, '[YOUR-PASSWORD]'])(
+    'rewrites a direct URI with the %s password placeholder',
+    (placeholder) => {
+      const uri = `postgresql://postgres:${placeholder}@db.proj.supabase.co:5432/postgres?sslmode=require`
+
+      expect(applyTemporaryAccessToConnectionString('', { role: 'analytics' })).toBe('')
+      expect(applyTemporaryAccessToConnectionString(uri, { role: '' })).toBe(uri)
+      expect(applyTemporaryAccessToConnectionString(uri, { role: 'analytics' })).toBe(
+        `postgresql://analytics:${TOKEN_PASSWORD_PLACEHOLDER}@db.proj.supabase.co:5432/postgres?sslmode=require`
+      )
+    }
+  )
+
+  test('appends jit on shared pooler URIs once', () => {
+    const uri = `postgresql://postgres.projref:${PASSWORD_PLACEHOLDER}@aws-0-eu-west-1.pooler.supabase.com:6543/postgres`
+    const withJit = applyTemporaryAccessToConnectionString(uri, {
+      role: 'analytics',
+      addPoolerJitOption: true,
+    })
+
+    expect(withJit).toBe(
+      `postgresql://analytics.projref:${TOKEN_PASSWORD_PLACEHOLDER}@aws-0-eu-west-1.pooler.supabase.com:6543/postgres?sslmode=require&options=-c%20jit%3Dtrue`
+    )
+    expect(
+      applyTemporaryAccessToConnectionString(withJit, {
+        role: 'analytics',
+        addPoolerJitOption: true,
+      })
+    ).toBe(withJit)
+  })
+})
+
+describe('applyTemporaryAccessToPooler', () => {
+  test('uses only direct and shared pooler strings for a granted role', () => {
+    const rewritten = applyTemporaryAccessToPooler(
+      {
+        transactionShared: `postgresql://postgres.proj:${PASSWORD_PLACEHOLDER}@pooler:6543/postgres`,
+        sessionShared: `postgresql://postgres.proj:${PASSWORD_PLACEHOLDER}@pooler:5432/postgres`,
+        transactionDedicated: `postgresql://postgres.proj:${PASSWORD_PLACEHOLDER}@dedicated:6543/postgres`,
+        sessionDedicated: `postgresql://postgres:${PASSWORD_PLACEHOLDER}@db.host:5432/postgres?sslmode=require`,
+        ipv4SupportedForDedicatedPooler: true,
+        direct: `postgresql://postgres:${PASSWORD_PLACEHOLDER}@db.host:5432/postgres?sslmode=require`,
+      },
+      'analytics'
+    )
+
+    expect(rewritten.direct).toBe(
+      `postgresql://analytics:${TOKEN_PASSWORD_PLACEHOLDER}@db.host:5432/postgres?sslmode=require`
+    )
+    expect(rewritten.transactionShared).toContain('sslmode=require&options=-c%20jit%3Dtrue')
+    expect(rewritten.sessionShared).toContain('sslmode=require&options=-c%20jit%3Dtrue')
+    expect(rewritten.transactionDedicated).toBeUndefined()
+    expect(rewritten.sessionDedicated).toBeUndefined()
+  })
+})
+
+test('uses shared transaction pooling with a granted role when a dedicated pooler exists', () => {
+  expect(
+    resolveConnectionString({
+      connectionMethod: 'transaction',
+      useSharedPooler: false,
+      grantRole: 'analytics',
+      connectionStringPooler: {
+        transactionShared: `postgresql://postgres.proj:${PASSWORD_PLACEHOLDER}@shared:6543/postgres`,
+        transactionDedicated: `postgresql://postgres:${PASSWORD_PLACEHOLDER}@dedicated:6543/postgres`,
+        sessionShared: '',
+        ipv4SupportedForDedicatedPooler: true,
+      },
+    })
+  ).toBe(
+    `postgresql://analytics.proj:${TOKEN_PASSWORD_PLACEHOLDER}@shared:6543/postgres?sslmode=require&options=-c%20jit%3Dtrue`
+  )
+})
+
+describe('buildTokenConnectionString', () => {
+  test('uses the granted role and requires SSL for direct connections without adding pooler token options', () => {
+    const uri = buildTokenConnectionString({
+      connectionString:
+        'postgresql://postgres:secret@db.project.supabase.co:5432/postgres?sslnegotiation=direct',
+      role: 'reader/one',
+      projectRef: 'project',
+      method: 'direct',
+    })
+    const parsed = new URL(uri)
+    expect(decodeURIComponent(parsed.username)).toBe('reader/one')
+    expect(uri).toContain('[ACCOUNT_ACCESS_TOKEN]')
+    expect(uri).not.toContain('secret')
+    expect(parsed.hostname).toBe('db.project.supabase.co')
+    expect(parsed.searchParams.get('sslmode')).toBe('require')
+    expect(parsed.searchParams.get('sslnegotiation')).toBe('direct')
+    expect(parsed.searchParams.has('options')).toBe(false)
+  })
+
+  test('uses the project-qualified role and token option for shared pooler connections while preserving options', () => {
+    const uri = buildTokenConnectionString({
+      connectionString:
+        'postgresql://postgres.project:secret@pooler.example.com:5432/postgres?options=reference%3Dproject&sslmode=verify-full&application_name=report%2Bexport%20job',
+      role: 'reader/one',
+      projectRef: 'project',
+      method: 'session',
+    })
+    const parsed = new URL(uri)
+    expect(decodeURIComponent(parsed.username)).toBe('reader/one.project')
+    expect(parsed.hostname).toBe('pooler.example.com')
+    expect(parsed.port).toBe('5432')
+    expect(parsed.searchParams.get('sslmode')).toBe('verify-full')
+    expect(parsed.searchParams.get('options')).toContain('reference=project')
+    expect(parsed.searchParams.get('options')).toContain('-c jit=true')
+    expect(uri).toContain('options=reference%3Dproject%20-c%20jit%3Dtrue')
+    expect(uri).not.toContain('+')
+    expect(uri).toContain('application_name=report%2Bexport%20job')
+    expect(parsed.searchParams.get('application_name')).toBe('report+export job')
+    expect(uri).toContain('[ACCOUNT_ACCESS_TOKEN]')
+    expect(uri).not.toContain('secret')
+  })
+
+  test('upgrades a non-SSL setting to require token connections over SSL', () => {
+    const uri = buildTokenConnectionString({
+      connectionString:
+        'postgresql://postgres@db.project.supabase.co:5432/postgres?sslmode=disable',
+      role: 'reader',
+      projectRef: 'project',
+      method: 'direct',
+    })
+    expect(new URL(uri).searchParams.get('sslmode')).toBe('require')
+  })
+
+  test.each(['', 'not a connection string'])(
+    'does not generate a copyable string from %j',
+    (connectionString) => {
+      expect(
+        buildTokenConnectionString({
+          connectionString,
+          role: 'reader',
+          projectRef: 'project',
+          method: 'session',
+        })
+      ).toBe('')
+    }
+  )
 })
