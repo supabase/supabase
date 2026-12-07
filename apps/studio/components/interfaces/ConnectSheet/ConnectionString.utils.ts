@@ -182,7 +182,9 @@ export const buildTokenConnectionString = ({
   }
   if (method === 'session') {
     const options = search.get('options') ?? ''
-    search.set('options', `${options} -c jit=true`.trim())
+    if (!/(?:^|\s)-c\s+jit=true(?:\s|$)/.test(options)) {
+      search.set('options', `${options} -c jit=true`.trim())
+    }
   }
   const user = method === 'session' ? `${role}.${projectRef}` : role
   return `${protocol}//${encodeURIComponent(user)}:[ACCOUNT_ACCESS_TOKEN]@${params.host}:${params.port}/${params.database}?${search.toString()}`

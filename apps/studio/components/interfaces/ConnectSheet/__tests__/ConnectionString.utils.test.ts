@@ -326,3 +326,14 @@ describe('buildTokenConnectionString', () => {
     }
   )
 })
+
+test('keeps an existing Supavisor token option when rebuilding a token URI', () => {
+  const uri = buildTokenConnectionString({
+    connectionString:
+      'postgresql://postgres.ref:secret@pooler:5432/postgres?options=-c%20jit%3Dtrue%20-c%20statement_timeout%3D5000',
+    role: 'reader',
+    projectRef: 'ref',
+    method: 'session',
+  })
+  expect(new URL(uri).searchParams.get('options')).toBe('-c jit=true -c statement_timeout=5000')
+})
