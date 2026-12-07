@@ -169,6 +169,51 @@ test('handles content-based parameters, default responses, and nullable multi-al
   assert.match(output, /export type SearchDefaultApplicationJson = string \| null/)
 })
 
+test('preserves false schemas, typed nullable allOf, and avoids shadowing Record', () => {
+  const output = generateOpenApiTypesSource({
+    openapi: '3.0.0',
+    components: {
+      schemas: {
+        Record: { type: 'object', properties: { id: { type: 'string' } } },
+        TypedNullableAllOf: {
+          type: 'object',
+          allOf: [{ type: 'object', required: ['a'], properties: { a: { type: 'string' } } }],
+          nullable: true,
+        },
+      },
+    },
+    paths: {
+      '/edge': {
+        get: {
+          operationId: 'edge',
+          parameters: [
+            { name: 'blocked', in: 'query', schema: false },
+            {
+              name: 'contentBlocked',
+              in: 'query',
+              content: { 'application/json': { schema: false } },
+            },
+          ],
+          responses: {
+            200: { content: { 'application/json': { schema: false } } },
+          },
+        },
+      },
+    },
+  })
+
+  assert.doesNotMatch(output, /export type Record =/)
+  assert.match(output, /export type webhooks = Record<string, never>/)
+  assert.match(output, /export type \$defs = Record<string, never>/)
+  assert.match(output, /schemas: \{[^}]*\bRecord: Record\d+\n/)
+  assert.match(output, /export type TypedNullableAllOf = \{ readonly "a": string \} \| null/)
+  assert.match(
+    output,
+    /export type EdgeQuery = \{ readonly "blocked"\?: never, readonly "contentBlocked"\?: never \}/
+  )
+  assert.match(output, /200: \{[^}]*\}\n\s*content: \{\n\s*"application\/json": never\n/)
+})
+
 test('detects circular local $ref chains instead of looping infinitely', () => {
   const spec = {
     openapi: '3.1.0',
