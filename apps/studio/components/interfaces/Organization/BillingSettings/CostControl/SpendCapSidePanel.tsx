@@ -1,5 +1,4 @@
 import { useParams } from 'common'
-import dayjs from 'dayjs'
 import { ChevronRightIcon, ExternalLinkIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { Fragment, useEffect, useMemo, useState } from 'react'
@@ -37,8 +36,6 @@ import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useChe
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { BASE_PATH, DOCS_URL, PRICING_TIER_PRODUCT_IDS } from '@/lib/constants'
 import { PROJECT_STATUS } from '@/lib/constants/infrastructure'
-
-const RESTRICTION_FAST_TRACK_WINDOW_DAYS = 30
 
 const BILLING_METRIC_CATEGORIES: (keyof typeof pricing)[] = [
   'database',
@@ -115,13 +112,7 @@ export const SpendCapSidePanel = () => {
   const hasChanges = selectedOption !== (isSpendCapOn ? 'on' : 'off')
 
   const { data: org } = useSelectedOrganizationQuery()
-  const wasRestrictionRecentlyLifted =
-    !!org?.restriction_data?.reason?.startsWith('upgraded plan') &&
-    !!org.restriction_data.lifted_at &&
-    dayjs().diff(org.restriction_data.lifted_at, 'day') < RESTRICTION_FAST_TRACK_WINDOW_DAYS
   const losesGracePeriod = isSpendCapOn && selectedOption === 'off' && !!org?.restriction_status
-  const skipsGracePeriod =
-    isTurningOnCap && !org?.restriction_status && wasRestrictionRecentlyLifted
   const isBlockedByReplicas = isTurningOnCap && hasReplicas
 
   const disabled =
@@ -324,14 +315,7 @@ export const SpendCapSidePanel = () => {
               <Admonition
                 type="warning"
                 title="Disabling spend cap clears your grace period"
-                description="Your organization has exceeded its quota. Disabling spend cap lifts this, but if you enable it again within 30 days you will not get a new grace period, and your projects can be restricted right away if usage is still above the quota."
-              />
-            )}
-            {skipsGracePeriod && (
-              <Admonition
-                type="warning"
-                title="You will not get a new grace period"
-                description="Your organization recently disabled spend cap while over its quota. Enabling it again now skips the grace period, and your projects can be restricted right away if usage is still above the quota."
+                description="Your organization is in a grace period or has restrictions. Disabling spend cap lifts them, but if you enable it again within 30 days you will not get a new grace period. If you exceed the quota again, your projects will be restricted right away."
               />
             )}
 
