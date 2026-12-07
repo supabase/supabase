@@ -267,28 +267,30 @@ export const consentState = proxy({
         return false
       })
   },
-  updateServices: (decisions: UserDecision[]) => {
-    if (!consentState.UC) return
+  updateServices: (decisions: UserDecision[]): Promise<boolean> => {
+    if (!consentState.UC) return Promise.resolve(false)
 
     const previousConsentValue = consentState.hasConsented
     consentState.showConsentToast = false
 
-    consentState.UC.updateServices(decisions)
+    return consentState.UC.updateServices(decisions)
       .then(async () => {
         consentState.hasConsented = consentState.UC?.areAllConsentsAccepted() ?? false
         consentState.categories = consentState.UC?.getCategoriesBaseInfo() ?? null
 
         if (consentState.hasConsented) {
           posthogClient.optIn()
-          return
+          return true
         }
 
         await revokeTrackingConsent()
         // GTM keeps running after its script unmounts; only a reload stops it in this tab
         if (previousConsentValue) window.location.reload()
+        return true
       })
       .catch(() => {
         consentState.showConsentToast = true
+        return false
       })
   },
 })

@@ -5,18 +5,20 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { UsPrivacyChoices } from './UsPrivacyChoices'
 
-const category = (isEssential: boolean, status: boolean) => ({
+const category = (isEssential: boolean, ...statuses: boolean[]) => ({
   isEssential,
-  services: [{ consent: { status } }],
+  services: statuses.map((status) => ({ consent: { status } })),
 })
 
 const renderChoices = ({
   isAllowed = true,
   isGpcDetected = false,
+  hasSaveFailed = false,
   categories = [category(true, true), category(false, isAllowed)],
 }: {
   isAllowed?: boolean
   isGpcDetected?: boolean
+  hasSaveFailed?: boolean
   categories?: ReturnType<typeof category>[] | null
 } = {}) => {
   const onSave = vi.fn()
@@ -28,6 +30,8 @@ const renderChoices = ({
         <UsPrivacyChoices
           categories={nextCategories}
           isGpcDetected={isGpcDetected}
+          isSaving={false}
+          hasSaveFailed={hasSaveFailed}
           onSave={onSave}
           onCancel={onCancel}
         />
@@ -79,6 +83,40 @@ describe('UsPrivacyChoices', () => {
 
     expect(toggle()).toBeChecked()
     expect(screen.getByText(/currently opted in to/)).toBeInTheDocument()
+  })
+
+  it('treats partial consent within one category as opted in', () => {
+    renderChoices({ categories: [category(false, true, false)] })
+
+    expect(toggle()).toBeChecked()
+    expect(screen.getByText(/currently opted in to/)).toBeInTheDocument()
+  })
+
+  it('records an opt-out for a visitor who saves without changing the switch', async () => {
+    const { onSave, user } = renderChoices({ isAllowed: false })
+
+    await user.click(screen.getByRole('button', { name: 'Save my choices' }))
+
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(false)
+  })
+
+  it('does not widen partial consent when the switch is turned off and back on', async () => {
+    const { onSave, onCancel, user } = renderChoices({
+      categories: [category(false, true), category(false, false)],
+    })
+
+    await user.click(toggle())
+    await user.click(toggle())
+    await user.click(screen.getByRole('button', { name: 'Save my choices' }))
+
+    expect(onSave).not.toHaveBeenCalled()
+    expect(onCancel).toHaveBeenCalledOnce()
+  })
+
+  it('shows an error when the save fails', () => {
+    renderChoices({ hasSaveFailed: true })
+
+    expect(screen.getByText("Couldn't save your choice")).toBeInTheDocument()
   })
 
   it('does not change partial consent when saved untouched', async () => {

@@ -15,6 +15,8 @@ interface ConsentCategory {
 interface UsPrivacyChoicesProps {
   categories: readonly ConsentCategory[] | null
   isGpcDetected: boolean
+  isSaving: boolean
+  hasSaveFailed: boolean
   onSave: (isAllowed: boolean) => void
   onCancel: () => void
 }
@@ -22,26 +24,29 @@ interface UsPrivacyChoicesProps {
 export const UsPrivacyChoices = ({
   categories,
   isGpcDetected,
+  isSaving,
+  hasSaveFailed,
   onSave,
   onCancel,
 }: UsPrivacyChoicesProps) => {
+  const optionalServices = categories
+    ?.filter((category) => !category.isEssential)
+    .flatMap((category) => category.services)
   // Partial consent counts as opted in, so the notice never claims an opt-out that isn't saved.
-  const isSavedAllowed =
-    categories
-      ?.filter((category) => !category.isEssential)
-      .some((category) => category.services.some((service) => service.consent.status)) ?? false
+  const isSavedAllowed = optionalServices?.some((service) => service.consent.status) ?? false
+  const isPartial = isSavedAllowed && !optionalServices?.every((service) => service.consent.status)
   // Only the visitor's own change is stored, so consent that loads after the modal opens still shows.
   const [choice, setChoice] = useState<boolean | null>(null)
   const isAllowed = choice ?? isSavedAllowed
   const [isGpcConflictOpen, setIsGpcConflictOpen] = useState(false)
 
   const handleCheckedChange = (checked: boolean) => {
-    setChoice(checked)
+    setChoice(checked === isSavedAllowed ? null : checked)
     setIsGpcConflictOpen(checked && isGpcDetected)
   }
 
   const keepOptOut = () => {
-    setChoice(false)
+    setChoice(isSavedAllowed ? false : null)
     setIsGpcConflictOpen(false)
   }
 
@@ -126,12 +131,23 @@ export const UsPrivacyChoices = ({
           privacy rights.
         </p>
       </DialogSection>
+      {hasSaveFailed && (
+        <DialogSection>
+          <Admonition
+            type="destructive"
+            title="Couldn't save your choice"
+            description="Please try again, or email privacy@supabase.com to opt out."
+          />
+        </DialogSection>
+      )}
       <DialogFooter>
         <Button onClick={onCancel}>Cancel</Button>
         {categories !== null && (
           <Button
-            disabled={isGpcConflictOpen}
-            onClick={() => (choice === null ? onCancel() : onSave(choice))}
+            disabled={isGpcConflictOpen || isSaving}
+            loading={isSaving}
+            // Saving partial consent untouched would widen it to every service.
+            onClick={() => (choice === null && isPartial ? onCancel() : onSave(isAllowed))}
           >
             Save my choices
           </Button>

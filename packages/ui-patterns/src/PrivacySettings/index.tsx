@@ -48,6 +48,7 @@ export const PrivacySettings = ({
 }: PropsWithChildren<PrivacySettingsProps>) => {
   const [isOpen, setIsOpen] = useState(false)
   const [isUsVisitor, setIsUsVisitor] = useState(false)
+  const [usSaveState, setUsSaveState] = useState<'idle' | 'saving' | 'failed'>('idle')
   const { categories, updateServices } = useConsentState()
   const isGpcDetected = useGlobalPrivacyControl()
 
@@ -71,19 +72,24 @@ export const PrivacySettings = ({
     setIsOpen(false)
   }
 
-  const handleSaveUsChoices = (isAllowed: boolean) => {
+  const handleSaveUsChoices = async (isAllowed: boolean) => {
     const services = (categories ?? [])
       .filter((category) => !category.isEssential)
       .flatMap((category) =>
         category.services.map((service) => ({ serviceId: service.id, status: isAllowed }))
       )
-    updateServices(services)
-
-    setIsOpen(false)
+    setUsSaveState('saving')
+    // An opt-out is a legal request, so the modal stays open until it is saved.
+    const isSaved = await updateServices(services)
+    setUsSaveState(isSaved ? 'idle' : 'failed')
+    if (isSaved) setIsOpen(false)
   }
 
   const handleOpenChange = (open: boolean) => {
-    if (open) setIsUsVisitor(isUsOptOutVisitor(readVisitorCountry(document.cookie)))
+    if (open) {
+      setIsUsVisitor(isUsOptOutVisitor(readVisitorCountry(document.cookie)))
+      setUsSaveState('idle')
+    }
     setIsOpen(open)
   }
 
@@ -107,6 +113,8 @@ export const PrivacySettings = ({
           <UsPrivacyChoices
             categories={categories}
             isGpcDetected={isGpcDetected}
+            isSaving={usSaveState === 'saving'}
+            hasSaveFailed={usSaveState === 'failed'}
             onSave={handleSaveUsChoices}
             onCancel={() => setIsOpen(false)}
           />
