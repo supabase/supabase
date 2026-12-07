@@ -272,7 +272,10 @@ export const calculateTotalRemainingTime = (progresses: UploadProgress[]) => {
   return totalRemainingTime
 }
 
-export const formatFolderItems = (items: StorageObject[] = [], prefix?: string): StorageItem[] => {
+export const formatFolderItems = (
+  items: readonly StorageObject[] = [],
+  prefix?: string
+): StorageItem[] => {
   const formattedItems =
     (items ?? [])
       ?.filter((item) => item.name !== EMPTY_FOLDER_PLACEHOLDER_FILE_NAME)
@@ -383,7 +386,7 @@ export const describeUploadFailure = ({
 }: {
   status?: number
   fallback: string
-  allowedMimeTypes?: string[] | null
+  allowedMimeTypes?: readonly string[] | null
 }) => {
   if (status === 415) {
     const allowed = allowedMimeTypes?.length

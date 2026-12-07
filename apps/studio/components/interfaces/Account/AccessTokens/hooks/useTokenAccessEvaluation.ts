@@ -12,8 +12,8 @@ import { usePermissionsQueryV2 } from '@/data/permissions/permissions-query-v2'
 interface UseTokenAccessEvaluationArgs {
   selection: PermissionSelection
   resourceAccess: ResourceAccessMode
-  organizationSlugs: string[]
-  projectRefs: string[]
+  organizationSlugs: readonly string[]
+  projectRefs: readonly string[]
   enabled?: boolean
 }
 

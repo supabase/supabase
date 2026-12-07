@@ -43,7 +43,7 @@ const isWritableRule = (rule: BucketLifecycleRule) => toRuleInput(rule) !== null
  * The update endpoint replaces the whole configuration, so a write that had to drop a rule
  * it couldn't re-send would silently delete it.
  */
-export const canWriteRules = (rules: BucketLifecycleRule[]) => rules.every(isWritableRule)
+export const canWriteRules = (rules: readonly BucketLifecycleRule[]) => rules.every(isWritableRule)
 
 export const fromRuleValues = (values: LifecycleRuleValues): BucketLifecycleRuleInput => {
   const id = values.id.trim()
@@ -66,7 +66,7 @@ export const fromRuleValues = (values: LifecycleRuleValues): BucketLifecycleRule
  * `index` null appends, otherwise `nextRule` replaces the rule at that position.
  */
 export const withRule = <T>(
-  rules: BucketLifecycleRule[],
+  rules: readonly BucketLifecycleRule[],
   index: number | null,
   nextRule: T
 ): (BucketLifecycleRuleInput | T)[] => {
@@ -79,14 +79,14 @@ export const withRule = <T>(
 }
 
 export const upsertRule = (
-  rules: BucketLifecycleRule[],
+  rules: readonly BucketLifecycleRule[],
   index: number | null,
   values: LifecycleRuleValues
 ): BucketLifecycleRuleInput[] => withRule(rules, index, fromRuleValues(values))
 
 /** An empty result removes the configuration, since the mutation sends DELETE for it. */
 export const removeRule = (
-  rules: BucketLifecycleRule[],
+  rules: readonly BucketLifecycleRule[],
   index: number
 ): BucketLifecycleRuleInput[] =>
   rules.flatMap((rule, i) => {
@@ -95,7 +95,7 @@ export const removeRule = (
   })
 
 export const setRuleStatus = (
-  rules: BucketLifecycleRule[],
+  rules: readonly BucketLifecycleRule[],
   index: number,
   status: LifecycleRuleStatus
 ): BucketLifecycleRuleInput[] =>
@@ -115,7 +115,7 @@ export const toRuleValues = (rule?: BucketLifecycleRule): LifecycleRuleValues =>
 })
 
 /** Other rule IDs in the bucket, for the uniqueness check while editing `index`. */
-export const getOtherRuleIds = (rules: BucketLifecycleRule[], index: number | null) =>
+export const getOtherRuleIds = (rules: readonly BucketLifecycleRule[], index: number | null) =>
   rules.flatMap((rule, i) => (i !== index && rule.id ? [rule.id] : []))
 
 export const describeRule = (rule: BucketLifecycleRule) => {

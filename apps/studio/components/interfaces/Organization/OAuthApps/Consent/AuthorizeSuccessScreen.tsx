@@ -7,12 +7,12 @@ import { ScopeGroupCard } from './ScopeGroupCard'
 export type AuthorizeSuccessGrant = {
   email: string
   organization_slug: string
-  project_refs: string[] | null
-  projects: Pick<
+  project_refs: readonly string[] | null
+  projects: readonly Pick<
     components['schemas']['OrganizationProjectsResponse_Output']['projects'][number],
     'ref' | 'name'
   >[]
-  scopes?: string[]
+  scopes?: readonly string[]
 }
 
 export interface AuthorizeSuccessScreenProps {

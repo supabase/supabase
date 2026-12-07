@@ -7,7 +7,10 @@ import type { OrganizationMember } from '@/data/organizations/organization-membe
 import { PermissionsV2Data } from '@/data/permissions/permissions-query-v2'
 import type { Role } from '@/types'
 
-export const hasMultipleOwners = (members: OrganizationMember[] = [], roles: Role[] = []) => {
+export const hasMultipleOwners = (
+  members: readonly OrganizationMember[] = [],
+  roles: readonly Role[] = []
+) => {
   const membersWhoAreOwners = members.filter((member) => {
     const [memberRoleId] = member.role_ids ?? []
     const role = roles.find((role: Role) => role.id === memberRoleId)
@@ -30,7 +33,7 @@ export function getOrgRole(
  */
 export function getAssignableRoleIds(
   orgRole: PermissionsV2Data['organizations'][number]['role'] | null,
-  orgScopedRoles: { id: number; name: string }[]
+  orgScopedRoles: readonly { id: number; name: string }[]
 ): number[] {
   if (orgRole !== 'administrator' && orgRole !== 'owner') return []
   return orgScopedRoles

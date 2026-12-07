@@ -162,7 +162,7 @@ export const getRestrictionIssue = (entry: string): RestrictionIssue | undefined
 
 // The issue with each entry of a list, aligned with it. An entry that repeats an earlier one's network is an issue too:
 // the API can't store both.
-export const getRestrictionIssues = (entries: string[]) => {
+export const getRestrictionIssues = (entries: readonly string[]) => {
   const firstEntryByNetwork = new Map<string, string>()
   return entries.map((entry): RestrictionIssue | undefined => {
     const issue = getRestrictionIssue(entry)
@@ -186,7 +186,7 @@ export type ReviewedRestriction = {
 
 // The enforced entries, marking those the pending list drops, followed by the entries the pending list adds. Each
 // entry's issue comes from its position in its own list, so only the second of two identical entries is a duplicate.
-export const getRestrictionsDiff = (enforced: string[], pending: string[]) => {
+export const getRestrictionsDiff = (enforced: readonly string[], pending: readonly string[]) => {
   const enforcedKeys = new Set(enforced.map(getNetworkKey))
   const pendingKeys = new Set(pending.map(getNetworkKey))
   const enforcedIssues = getRestrictionIssues(enforced)
@@ -209,7 +209,13 @@ export type RestrictionCorrection = { entry: string; replacement?: string }
 
 // Replaces each entry that has an issue with its suggestion, and drops the entries that have none or repeat a network.
 // Valid entries are kept first, so a correction never displaces one. An IPv4-mapped entry moves to the IPv4 list.
-export const getCorrectedRestrictions = ({ ipv4, ipv6 }: { ipv4: string[]; ipv6: string[] }) => {
+export const getCorrectedRestrictions = ({
+  ipv4,
+  ipv6,
+}: {
+  ipv4: readonly string[]
+  ipv6: readonly string[]
+}) => {
   const dbAllowedCidrs: string[] = []
   const dbAllowedCidrsV6: string[] = []
   const corrections: RestrictionCorrection[] = []

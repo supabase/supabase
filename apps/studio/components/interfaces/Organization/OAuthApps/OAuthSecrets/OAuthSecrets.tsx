@@ -80,7 +80,7 @@ export const OAuthSecrets = ({ selectedApp }: Props) => {
       )}
 
       <div className="-space-y-px">
-        {secrets
+        {[...secrets]
           .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
           .map((secret) => {
             const isNew = createdSecret?.id === secret.id

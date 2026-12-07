@@ -172,7 +172,7 @@ const PipelinesValidationErrorItem = ({ pipelineCount }: { pipelineCount: number
 export const ValidationErrorsWarning = ({
   validationErrors,
 }: {
-  validationErrors: ProjectUpgradeEligibilityValidationError[]
+  validationErrors: readonly ProjectUpgradeEligibilityValidationError[]
 }) => {
   if (validationErrors.length === 0) return null
 
@@ -250,7 +250,7 @@ const getWarningLink = (warning: ProjectUpgradeEligibilityWarning): string => {
 export const ValidationWarningsAdmonition = ({
   warnings,
 }: {
-  warnings: ProjectUpgradeEligibilityWarning[]
+  warnings: readonly ProjectUpgradeEligibilityWarning[]
 }) => {
   if (warnings.length === 0) return null
 

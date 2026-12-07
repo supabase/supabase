@@ -9,7 +9,7 @@ import type { MemberWithFreeProjectLimit } from '@/data/organizations/free-proje
 import { useOrganizationMembersQuery } from '@/data/organizations/organization-members-query'
 
 interface FreeProjectLimitWarningProps {
-  membersExceededLimit: MemberWithFreeProjectLimit[]
+  membersExceededLimit: readonly MemberWithFreeProjectLimit[]
 }
 
 export const FreeProjectLimitWarning = ({ membersExceededLimit }: FreeProjectLimitWarningProps) => {

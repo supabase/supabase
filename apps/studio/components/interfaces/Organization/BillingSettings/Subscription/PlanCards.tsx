@@ -11,7 +11,7 @@ import { useTrack } from '@/lib/telemetry/track'
 import type { Organization } from '@/types/base'
 
 export interface PlanCardsProps {
-  availablePlans: OrgPlan[]
+  availablePlans: readonly OrgPlan[]
   isLoadingPlans: boolean
   currentSubscriptionPlanId: PlanId | undefined
   currentSubscriptionPlanName: string | undefined

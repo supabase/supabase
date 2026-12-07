@@ -69,7 +69,7 @@ export const getPipelineStateNotice = ({
 }: {
   requestStatus: PipelineStatusRequestStatus
   statusName?: ReplicationPipelineStatusData['status']['name']
-  tableStatuses: { state: { name: TableState['state']['name'] } }[]
+  tableStatuses: readonly { state: { name: TableState['state']['name'] } }[]
 }): PipelineStateNotice | undefined => {
   const displayState = getPipelineDisplayState(
     requestStatus,
