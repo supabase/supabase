@@ -11,15 +11,12 @@ import {
   lw16Days,
   type LW16Sticker,
 } from './data'
-import { LW16CardIcon } from './LW16CardIcon'
 import { LW16Countdown } from './LW16Countdown'
 import { LW16Logo } from './LW16Logo'
 
 type StickerSpot = { right: number; top: number; rotate: number }
 
-// One hand-placed layout per day, so the scatter looks random but renders the same on the
-// server and the client. Each spot is in px from the row's top-right corner, in sticker order.
-// Negative values let a sticker spill past the row, where the row's overflow-hidden cuts it.
+// fixed spots keep the server and client renders the same
 const SCATTER: StickerSpot[][] = [
   [
     { right: 70, top: -8, rotate: -12 },
@@ -58,8 +55,6 @@ const SCATTER: StickerSpot[][] = [
   ],
 ]
 
-// Phone layout for launched days. The side layout squeezes post titles into a narrow column
-// at phone widths, so the stickers spread across the top of the row and the links sit below.
 const BAND_SCATTER: { left: string; top: number; rotate: number }[] = [
   { left: '50%', top: -10, rotate: -12 },
   { left: '76%', top: -8, rotate: 14 },
@@ -68,8 +63,122 @@ const BAND_SCATTER: { left: string; top: number; rotate: number }[] = [
   { left: '88%', top: 22, rotate: 24 },
 ]
 
+export const LW16Summary = () => {
+  const nextDayId = lw16Days.find((day) => !day.shipped)?.id
+
+  return (
+    <div className="mt-12 w-full overflow-hidden rounded-md border bg-alternative text-foreground-lighter">
+      <div className="flex items-center justify-between p-4">
+        <a
+          href="/launch-week"
+          className="text-foreground transition-opacity hover:opacity-80 focus-visible:opacity-80"
+        >
+          <LW16Logo />
+        </a>
+        <span className="font-mono text-xs uppercase tracking-wide">{LW16_DATES}</span>
+      </div>
+
+      <ul className="divide-y border-y">
+        {lw16Days.map((day, i) => {
+          const isNext = day.id === nextDayId
+
+          if (!day.shipped && !isNext) {
+            return (
+              <li
+                key={day.id}
+                className="flex items-center justify-between px-4 py-1.5 font-mono text-xs uppercase tracking-wide text-foreground-muted"
+              >
+                <span className="flex items-center gap-2">
+                  Day {i + 1}
+                  <span aria-hidden="true" className="size-0.75 shrink-0 bg-foreground-muted/50" />
+                  {day.label}
+                </span>
+                <SealedBadge />
+              </li>
+            )
+          }
+
+          return (
+            <li
+              key={day.id}
+              className="relative flex min-h-18 items-center overflow-hidden px-4 py-3"
+            >
+              <div
+                className={cn(
+                  'relative z-10 flex min-w-0 flex-1 flex-col gap-1',
+                  day.shipped && 'pt-14 sm:pt-0'
+                )}
+              >
+                <span className="flex items-center justify-between gap-2 font-mono text-xs uppercase tracking-wide">
+                  <span className="flex items-center gap-2">
+                    Day {i + 1}
+                    <span
+                      aria-hidden="true"
+                      className="size-0.75 shrink-0 bg-foreground-muted/50"
+                    />
+                    {day.label}
+                  </span>
+                  {!day.shipped && <SealedBadge />}
+                </span>
+                {day.shipped ? (
+                  <ul className="flex flex-col gap-1 sm:pr-44">
+                    {day.posts.map((post) => (
+                      <li key={post.blog}>
+                        <Link
+                          href={post.blog}
+                          className="text-foreground underline-offset-4 hover:underline focus-visible:underline"
+                        >
+                          {post.title}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <span className="w-full text-brand-600">
+                    <LW16Countdown launchAt={day.launchAt} />
+                  </span>
+                )}
+              </div>
+              <Stickers
+                row={i}
+                stickers={day.shipped ? day.stickers : LW16_MYSTERY_STICKERS}
+                shipped={day.shipped}
+              />
+            </li>
+          )
+        })}
+      </ul>
+
+      <div className="flex flex-col gap-3 bg-surface-75 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-foreground">Get your own Launch Week 16 card.</p>
+        {/* button asChild breaks hydration of the blog post here, so this is a plain link */}
+        <a
+          href="/launch-week"
+          className="group inline-flex shrink-0 items-center gap-1 self-start rounded-md border border-strong bg-surface-100 px-2.5 py-1 text-xs text-foreground transition-colors hover:border-stronger hover:bg-surface-200 focus-visible:border-stronger focus-visible:bg-surface-200 sm:self-auto"
+        >
+          Make your card
+          <svg
+            viewBox="0 0 10 10"
+            fill="none"
+            aria-hidden="true"
+            className="relative -top-0.5 size-2 shrink-0 transition-transform duration-160 ease-out group-hover:translate-x-px group-hover:-translate-y-px group-focus-visible:translate-x-px group-focus-visible:-translate-y-px motion-reduce:transition-none"
+          >
+            <path
+              d="M2 8 8 2M3.5 2H8v4.5"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </a>
+      </div>
+    </div>
+  )
+}
+
 const StickerImage = ({ sticker, style }: { sticker: LW16Sticker; style: CSSProperties }) => (
-  // `unoptimized`: the art comes from the card app through a rewrite, so it is served as is.
+  // the art comes from the card app through a rewrite, so next/image does not optimize it
   <Image
     src={`${LW16_STICKER_ART}/${sticker.file}`}
     alt=""
@@ -84,19 +193,17 @@ const StickerImage = ({ sticker, style }: { sticker: LW16Sticker; style: CSSProp
 const Stickers = ({
   row,
   stickers,
-  muted = false,
-  band = false,
+  shipped,
 }: {
   row: number
   stickers: LW16Sticker[]
-  muted?: boolean
-  band?: boolean
+  shipped: boolean
 }) => {
   const spots = SCATTER[row % SCATTER.length]
 
   return (
     <>
-      {band && (
+      {shipped && (
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-16 sm:hidden"
@@ -117,8 +224,7 @@ const Stickers = ({
         aria-hidden="true"
         className={cn(
           'pointer-events-none absolute inset-y-0 right-0 w-48',
-          band && 'hidden sm:block',
-          muted && 'opacity-40'
+          shipped ? 'hidden sm:block' : 'opacity-40'
         )}
       >
         {stickers.map((sticker, i) => {
@@ -142,98 +248,3 @@ const SealedBadge = () => (
     Sealed
   </Badge>
 )
-
-export const LW16Summary = () => {
-  // Only the next sealed day gets the countdown and mystery stickers. Later days collapse
-  // to a thin row so the box doesn't fill up with locked days.
-  const nextDayId = lw16Days.find((day) => !day.shipped)?.id
-
-  return (
-    <div className="mt-12 w-full overflow-hidden rounded-md border bg-alternative text-foreground-lighter">
-      <div className="flex items-center justify-between p-4">
-        <a href="/launch-week" className="text-foreground transition-opacity hover:opacity-80">
-          <LW16Logo />
-        </a>
-        <span className="font-mono text-xs uppercase tracking-wide">{LW16_DATES}</span>
-      </div>
-
-      <ul className="divide-y border-t">
-        {lw16Days.map((day, i) => {
-          const isNext = day.id === nextDayId
-
-          if (!day.shipped && !isNext) {
-            return (
-              <li
-                key={day.id}
-                className="flex items-center justify-between px-4 py-1.5 font-mono text-xs uppercase tracking-wide text-foreground-muted"
-              >
-                <span>
-                  Day {i + 1} · {day.label}
-                </span>
-                <SealedBadge />
-              </li>
-            )
-          }
-
-          return (
-            <li
-              key={day.id}
-              className="relative flex min-h-[4.5rem] items-center overflow-hidden px-4 py-3"
-            >
-              {/* z-10 keeps the text and links above the sticker art. pt-14 leaves room
-                  for the phone sticker strip on launched days. */}
-              <div
-                className={cn(
-                  'relative z-10 flex min-w-0 flex-1 flex-col gap-1',
-                  day.shipped && 'pt-14 sm:pt-0'
-                )}
-              >
-                <span className="flex items-center justify-between gap-2 font-mono text-xs uppercase tracking-wide">
-                  Day {i + 1} · {day.label}
-                  {!day.shipped && <SealedBadge />}
-                </span>
-                {day.shipped ? (
-                  <ul className="flex flex-col gap-1 sm:pr-44">
-                    {day.posts.map((post) => (
-                      <li key={post.blog}>
-                        <Link
-                          href={post.blog}
-                          className="text-foreground underline-offset-4 hover:underline"
-                        >
-                          {post.title}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <span className="w-full text-brand-600">
-                    <LW16Countdown launchAt={day.launchAt} />
-                  </span>
-                )}
-              </div>
-              <Stickers
-                row={i}
-                stickers={day.shipped ? day.stickers : LW16_MYSTERY_STICKERS}
-                muted={!day.shipped}
-                band={day.shipped}
-              />
-            </li>
-          )
-        })}
-      </ul>
-
-      <div className="flex flex-col gap-3 border-t bg-surface-75 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-foreground">Get your own Launch Week 16 card.</p>
-        {/* A plain link, not Button from 'ui': Button asChild renders different markup on the
-            server and the client here, which breaks hydration of the blog post. */}
-        <a
-          href="/launch-week"
-          className="inline-flex shrink-0 items-center gap-1 self-start rounded-md border border-strong bg-surface-100 px-2.5 py-1 text-xs text-foreground transition-colors hover:border-stronger hover:bg-surface-200 sm:self-auto"
-        >
-          <LW16CardIcon />
-          Make your card
-        </a>
-      </div>
-    </div>
-  )
-}
