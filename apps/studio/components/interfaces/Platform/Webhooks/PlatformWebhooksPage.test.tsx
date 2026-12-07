@@ -784,6 +784,7 @@ describe('PlatformWebhooksPage (project scope)', () => {
       expect(requests[0]).toEqual({ size: '6', after: null })
       expect(screen.getByLabelText('Previous page')).toBeDisabled()
       expect(screen.getByLabelText('Next page')).toBeEnabled()
+      expect(screen.getByText('Page 1')).toBeInTheDocument()
 
       fireEvent.click(screen.getByLabelText('Next page'))
 
@@ -792,12 +793,14 @@ describe('PlatformWebhooksPage (project scope)', () => {
       expect(requests).toContainEqual({ size: '6', after: 'delivery-3' })
       expect(screen.getByLabelText('Next page')).toBeDisabled()
       expect(screen.getByLabelText('Previous page')).toBeEnabled()
+      expect(screen.getByText('Page 2')).toBeInTheDocument()
 
       fireEvent.click(screen.getByLabelText('Previous page'))
 
       expect(await screen.findByLabelText('Retry delivery-7')).toBeInTheDocument()
       expect(screen.getByLabelText('Retry delivery-3')).toBeInTheDocument()
       expect(screen.getByLabelText('Previous page')).toBeDisabled()
+      expect(screen.getByText('Page 1')).toBeInTheDocument()
     })
 
     test('disables both buttons when the deliveries exactly fill one page', async () => {

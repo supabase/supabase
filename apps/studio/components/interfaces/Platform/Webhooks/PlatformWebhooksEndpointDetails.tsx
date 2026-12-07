@@ -70,6 +70,8 @@ interface PlatformWebhooksEndpointDetailsProps {
   isLive: boolean
   isLoadingDeliveries: boolean
   isRefetchingDeliveries: boolean
+  // 1-based. The API pages by cursor and sends no total, so only the current page can be shown
+  pageNumber: number
   orgSlug?: string
   projectRef?: string
   selectedEndpoint: WebhookEndpoint
@@ -190,6 +192,7 @@ export const PlatformWebhooksEndpointDetails = ({
   isLive,
   isLoadingDeliveries,
   isRefetchingDeliveries,
+  pageNumber,
   orgSlug,
   projectRef,
   selectedEndpoint,
@@ -438,9 +441,7 @@ export const PlatformWebhooksEndpointDetails = ({
               {isLoadingDeliveries ? (
                 <ShimmeringLoader className="w-28" />
               ) : (
-                <p className="text-foreground-muted text-sm">
-                  {`Showing ${deliveryRows.length} ${deliveryRows.length === 1 ? 'delivery' : 'deliveries'}`}
-                </p>
+                <p className="text-foreground-muted text-sm">{`Page ${pageNumber}`}</p>
               )}
               <div className="flex items-center gap-x-2" aria-label="Pagination">
                 <Button

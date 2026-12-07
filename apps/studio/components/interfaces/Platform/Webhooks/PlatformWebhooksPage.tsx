@@ -623,6 +623,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
                 onFiltersChange={handleDeliveryFiltersChange}
                 hasNextPage={hasNextPage}
                 hasPreviousPage={hasPreviousPage}
+                pageNumber={pageCursors.length + 1}
                 // The rows are kept when a refresh fails, so tell the user they may be out of date
                 hasRefreshError={!!deliveriesError && !!fetchedDeliveries?.length}
                 isLive={isLive}

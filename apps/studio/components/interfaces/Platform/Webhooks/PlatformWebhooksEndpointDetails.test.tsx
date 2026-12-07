@@ -203,6 +203,7 @@ describe('PlatformWebhooksEndpointDetails', () => {
           isLive={false}
           isLoadingDeliveries={false}
           isRefetchingDeliveries={false}
+          pageNumber={1}
           selectedEndpoint={selectedEndpoint}
           onCopyUrl={vi.fn()}
           onFiltersChange={vi.fn()}
@@ -220,7 +221,7 @@ describe('PlatformWebhooksEndpointDetails', () => {
   it('shows every delivery it is given, without slicing them into pages', () => {
     renderComponent()
 
-    expect(screen.getByText('Showing 5 deliveries')).toBeInTheDocument()
+    expect(screen.getByText('Page 1')).toBeInTheDocument()
     expect(screen.getByText('2026-02-27T08:04:00.000Z')).toBeInTheDocument()
   })
 
@@ -243,6 +244,7 @@ describe('PlatformWebhooksEndpointDetails', () => {
           isLive={false}
           isLoadingDeliveries={false}
           isRefetchingDeliveries={false}
+          pageNumber={1}
           selectedEndpoint={selectedEndpoint}
           onCopyUrl={vi.fn()}
           onFiltersChange={onFiltersChange}
@@ -299,6 +301,12 @@ describe('PlatformWebhooksEndpointDetails', () => {
     expect(screen.queryByRole('checkbox', { name: 'v1.project.paused' })).not.toBeInTheDocument()
   })
 
+  it('shows which page the deliveries are from', () => {
+    renderComponent({ pageNumber: 3, hasPreviousPage: true })
+
+    expect(screen.getByText('Page 3')).toBeInTheDocument()
+  })
+
   it('disables both pagination buttons when there is no next or previous page', () => {
     renderComponent({ hasNextPage: false, hasPreviousPage: false })
 
@@ -332,7 +340,7 @@ describe('PlatformWebhooksEndpointDetails', () => {
     // 5 skeleton rows in the table body plus 1 in the footer
     expect(container.querySelectorAll('.shimmering-loader')).toHaveLength(6)
     expect(screen.queryByText('No deliveries found')).not.toBeInTheDocument()
-    expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Page \d/)).not.toBeInTheDocument()
   })
 
   it('shows an error instead of the empty state when deliveries fail to load', () => {
@@ -386,7 +394,7 @@ describe('PlatformWebhooksEndpointDetails', () => {
     renderComponent({ hasRefreshError: true, onRefetchDeliveries })
 
     expect(screen.getByText('Unable to refresh deliveries')).toBeInTheDocument()
-    expect(screen.getByText('Showing 5 deliveries')).toBeInTheDocument()
+    expect(screen.getByText('Page 1')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(onRefetchDeliveries).toHaveBeenCalledTimes(1)
@@ -444,7 +452,7 @@ describe('PlatformWebhooksEndpointDetails', () => {
   it('keeps showing deliveries when a refetch fails after they loaded', () => {
     renderComponent({ deliveriesError: { message: 'Something went wrong' } as StudioError })
 
-    expect(screen.getByText('Showing 5 deliveries')).toBeInTheDocument()
+    expect(screen.getByText('Page 1')).toBeInTheDocument()
     expect(screen.queryByText(/Failed to retrieve deliveries/)).not.toBeInTheDocument()
   })
 
