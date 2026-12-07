@@ -97,26 +97,27 @@ Grant the [required permissions](#prepare-snowflake-resources) to a dedicated ro
 
 Pipelines uses an RSA key pair to authenticate with Snowflake. Snowflake accepts RSA keys of at least 2048 bits. Use RSA-3072 for new keys.
 
-1. Run one of the following commands in a new directory so you keep any existing key. Each command creates a private key named `rsa_key.p8`.
+1. From a directory outside your repository, run one of the following commands. Each run creates a private directory for the new key pair.
 
    For an unencrypted private key:
 
    ```bash
-   openssl genrsa 3072 | openssl pkcs8 -topk8 \
-     -inform PEM -out rsa_key.p8 -nocrypt
+   key_dir=$(mktemp -d ./snowflake-key.XXXXXXXX) &&
+     openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$key_dir/rsa_key.p8"
    ```
 
    Or, for a passphrase-protected private key:
 
    ```bash
-   openssl genrsa 3072 | openssl pkcs8 -topk8 -v2 aes-256-cbc \
-     -inform PEM -out rsa_key.p8
+   key_dir=$(mktemp -d ./snowflake-key.XXXXXXXX) &&
+     openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -aes-256-cbc -out "$key_dir/rsa_key.p8"
    ```
 
-2. Create a public key from the private key. Snowflake uses it to verify connections signed with `rsa_key.p8`:
+2. In the same terminal, create the public key and print the directory containing both files. If you encrypted the private key, OpenSSL prompts for the passphrase.
 
    ```bash
-   openssl rsa -in rsa_key.p8 -pubout -out rsa_key.pub
+   openssl pkey -in "$key_dir/rsa_key.p8" -pubout -out "$key_dir/rsa_key.pub" &&
+     printf 'Key directory: %s\n' "$key_dir"
    ```
 
 3. Open `rsa_key.pub` and copy the text between the `BEGIN PUBLIC KEY` and `END PUBLIC KEY` lines. Join it into a single line. Replace `YOUR_PUBLIC_KEY` with the copied text and run this statement in Snowflake:
@@ -162,13 +163,13 @@ Complete validation and review the initial sync estimate before confirming creat
 Snowflake lets a service user have two active public keys. Keep the old key active until every pipeline or other client that uses it has connected with the replacement.
 
 1. Run `desc user PIPELINES_USER` in Snowflake. Check `RSA_PUBLIC_KEY_FP` and `RSA_PUBLIC_KEY_2_FP` to see which slots are occupied. If both slots are occupied, free a slot only after confirming its key is no longer in use.
-2. In a new directory, follow steps 1 and 2 in [Generate a key pair](#generate-a-key-pair). Register the new public key in the **unused** slot. For example, if the second slot is free, run the following in Snowflake:
+2. Follow steps 1 and 2 in [Generate a key pair](#generate-a-key-pair). Use the same passphrase protection as the current key so you can switch back during rotation. Register the new public key in the **unused** slot. If the second slot is free, replace `YOUR_NEW_PUBLIC_KEY` with the body of the new `rsa_key.pub` on one line, omitting the PEM header and footer:
 
    ```sql
    alter user PIPELINES_USER set rsa_public_key_2 = 'YOUR_NEW_PUBLIC_KEY';
    ```
 
-3. In the Supabase Dashboard, open **Edit pipeline** and replace **Private key** and **Private key passphrase** as needed. Apply the changes and restart the pipeline. Confirm that a new change to a replicated source table reaches Snowflake. Repeat for every consumer of the old key. If a consumer fails to connect, you can restore its previous credential while the old key is active.
+3. In the Supabase Dashboard, open **Edit pipeline** and replace **Private key**. For an encrypted replacement, enter its passphrase in **Private key passphrase**. Leaving this field blank keeps the saved passphrase. Apply the changes and restart the pipeline. Confirm that a new change to a replicated source table reaches Snowflake. Repeat for every consumer of the old key. If a consumer fails to connect, restore its previous key and, if encrypted, its previous passphrase while the old key is active.
 4. Remove the old public key from Snowflake. If it was in the first slot, run:
 
    ```sql
