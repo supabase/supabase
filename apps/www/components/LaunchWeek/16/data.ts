@@ -28,7 +28,7 @@ export interface LW16Day {
 export const LW16_DATES = 'Dec 7 — 11'
 
 // www forwards /launch-week/* to the LW16 card app, so the art loads from there and is not
-// copied into this repo. If that app moves, update this path and the font URL in LW16Summary.module.css.
+// copied into this repo. If that app moves, update this path.
 export const LW16_STICKER_ART = '/launch-week/sticker-pack-art'
 
 // The art the card app shows on a sealed pack. Used on the next day to launch.

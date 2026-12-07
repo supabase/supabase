@@ -1,4 +1,4 @@
-import { ArrowUpRight, Lock } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import type { CSSProperties } from 'react'
@@ -11,8 +11,9 @@ import {
   lw16Days,
   type LW16Sticker,
 } from './data'
+import { LW16CardIcon } from './LW16CardIcon'
 import { LW16Countdown } from './LW16Countdown'
-import styles from './LW16Summary.module.css'
+import { LW16Logo } from './LW16Logo'
 
 type StickerSpot = { right: number; top: number; rotate: number }
 
@@ -150,15 +151,8 @@ export const LW16Summary = () => {
   return (
     <div className="mt-12 w-full overflow-hidden rounded-md border bg-alternative text-foreground-lighter">
       <div className="flex items-center justify-between p-4">
-        <a
-          href="/launch-week"
-          aria-label="Launch Week 16"
-          className={cn(
-            styles.pixel,
-            'text-2xl leading-none text-foreground transition-opacity hover:opacity-80'
-          )}
-        >
-          LW 16
+        <a href="/launch-week" className="text-foreground transition-opacity hover:opacity-80">
+          <LW16Logo />
         </a>
         <span className="font-mono text-xs uppercase tracking-wide">{LW16_DATES}</span>
       </div>
@@ -236,8 +230,8 @@ export const LW16Summary = () => {
           href="/launch-week"
           className="inline-flex shrink-0 items-center gap-1 self-start rounded-md border border-strong bg-surface-100 px-2.5 py-1 text-xs text-foreground transition-colors hover:border-stronger hover:bg-surface-200 sm:self-auto"
         >
+          <LW16CardIcon />
           Make your card
-          <ArrowUpRight className="size-3.5" aria-hidden="true" />
         </a>
       </div>
     </div>
