@@ -95,21 +95,21 @@ Grant the [required permissions](#prepare-snowflake-resources) to a dedicated ro
 
 ### Generate a key pair
 
-Pipelines uses an RSA key pair to authenticate with Snowflake. The key must be at least 2048 bits, and Snowflake recommends the PKCS #8 format.
+Pipelines uses an RSA key pair to authenticate with Snowflake. Snowflake accepts RSA keys of at least 2048 bits. Use RSA-3072 for new keys.
 
-1. Run one of the following commands from the directory where you want to store the key. Each command creates a private key named `rsa_key.p8`.
+1. Run one of the following commands in a new directory so you keep any existing key. Each command creates a private key named `rsa_key.p8`.
 
    For an unencrypted private key:
 
    ```bash
-   openssl genrsa 2048 | openssl pkcs8 -topk8 \
+   openssl genrsa 3072 | openssl pkcs8 -topk8 \
      -inform PEM -out rsa_key.p8 -nocrypt
    ```
 
    Or, for a passphrase-protected private key:
 
    ```bash
-   openssl genrsa 2048 | openssl pkcs8 -topk8 -v2 des3 \
+   openssl genrsa 3072 | openssl pkcs8 -topk8 -v2 aes-256-cbc \
      -inform PEM -out rsa_key.p8
    ```
 
@@ -119,17 +119,15 @@ Pipelines uses an RSA key pair to authenticate with Snowflake. The key must be a
    openssl rsa -in rsa_key.p8 -pubout -out rsa_key.pub
    ```
 
-3. Open `rsa_key.pub` and copy the text between the `BEGIN PUBLIC KEY` and `END PUBLIC KEY` lines. Replace `<public-key-body>` with the copied text and run this statement in Snowflake:
+3. Open `rsa_key.pub` and copy the text between the `BEGIN PUBLIC KEY` and `END PUBLIC KEY` lines. Join it into a single line. Replace `YOUR_PUBLIC_KEY` with the copied text and run this statement in Snowflake:
 
    ```sql
-   alter user PIPELINES_USER set rsa_public_key = '<public-key-body>';
+   alter user PIPELINES_USER set rsa_public_key = 'YOUR_PUBLIC_KEY';
    ```
 
 4. When configuring the destination, paste or upload the complete `rsa_key.p8` file into **Private key**. Preserve its PEM header and footer. For a passphrase-protected key, enter the passphrase into **Private key passphrase**.
 
 Keep `rsa_key.p8` and its passphrase secret. The Dashboard accepts unencrypted PKCS #1 and PKCS #8 keys. It also accepts encrypted PKCS #8 keys with a passphrase, but not encrypted PKCS #1 keys.
-
-See [Snowflake key-pair authentication](https://docs.snowflake.com/en/user-guide/key-pair-auth) to verify the public-key fingerprint and rotate keys with `RSA_PUBLIC_KEY_2`.
 
 ### Find the account identifier
 
@@ -158,6 +156,28 @@ Follow the steps in [Set up Pipelines](/docs/guides/database/replication/pipelin
 Enter the database and schema identifiers exactly as stored in Snowflake. Unquoted identifiers are stored in uppercase. Choose an account near the [managed pipeline region](/docs/guides/database/replication/pipelines#region).
 
 Complete validation and review the initial sync estimate before confirming creation.
+
+## Rotate the private key
+
+Snowflake lets a service user have two active public keys. Keep the old key active until every pipeline or other client that uses it has connected with the replacement.
+
+1. Run `desc user PIPELINES_USER` in Snowflake. Check `RSA_PUBLIC_KEY_FP` and `RSA_PUBLIC_KEY_2_FP` to see which slots are occupied. If both slots are occupied, free a slot only after confirming its key is no longer in use.
+2. In a new directory, follow steps 1 and 2 in [Generate a key pair](#generate-a-key-pair). Register the new public key in the **unused** slot. For example, if the second slot is free, run the following in Snowflake:
+
+   ```sql
+   alter user PIPELINES_USER set rsa_public_key_2 = 'YOUR_NEW_PUBLIC_KEY';
+   ```
+
+3. In the Supabase Dashboard, open **Edit pipeline** and replace **Private key** and **Private key passphrase** as needed. Apply the changes and restart the pipeline. Confirm that a new change to a replicated source table reaches Snowflake. Repeat for every consumer of the old key. If a consumer fails to connect, you can restore its previous credential while the old key is active.
+4. Remove the old public key from Snowflake. If it was in the first slot, run:
+
+   ```sql
+   alter user PIPELINES_USER unset rsa_public_key;
+   ```
+
+   If the old key was in the second slot, unset `rsa_public_key_2` instead. Confirm that a fresh connection with the old private key fails and a fresh connection with the replacement succeeds.
+
+See [Snowflake key-pair rotation](https://docs.snowflake.com/en/user-guide/key-pair-auth#configuring-key-pair-rotation) for more about key slots and fingerprints.
 
 ## How it works
 
