@@ -25,7 +25,12 @@ import {
 } from 'ui'
 
 import type { JitUserRule } from './JitDbAccess.types'
-import { computeStatusFromGrants, createEmptyGrant, getJitStatusDisplay } from './JitDbAccess.utils'
+import {
+  computeStatusFromGrants,
+  createEmptyGrant,
+  getJitStatusDisplay,
+  serializeAllowedNetworks,
+} from './JitDbAccess.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useJitDbAccessStatusQuery } from '@/data/jit-db-access/jit-db-access-status-query'
@@ -77,6 +82,8 @@ export function JitDbAccessRulesTable({
   const ownGrants = (jitDbAccess?.user_roles ?? []).map((role) => ({
     ...createEmptyGrant(role.role),
     enabled: true,
+    branchesOnly: role.branches_only ?? false,
+    ipRanges: serializeAllowedNetworks(role).map((cidr) => ({ value: cidr })),
     hasExpiry: role.expires_at !== undefined,
     expiry: role.expires_at !== undefined ? dayjs.unix(role.expires_at).toISOString() : '',
   }))
@@ -175,36 +182,30 @@ export function JitDbAccessRulesTable({
                 }
 
                 return (
-                  <TableRow
-                    key={user.id}
-                    className={rowIsInteractive ? 'relative focus-inset cursor-pointer' : undefined}
-                    onClick={
-                      rowIsInteractive
-                        ? (event) => {
-                            if ((event.target as HTMLElement).closest('button')) return
-                            handleOpenRule()
-                          }
-                        : undefined
-                    }
-                    onKeyDown={
-                      rowIsInteractive
-                        ? (event) => {
-                            if ((event.target as HTMLElement).closest('button')) return
-                            if (event.key === 'Enter' || event.key === ' ') {
-                              event.preventDefault()
-                              handleOpenRule()
-                            }
-                          }
-                        : undefined
-                    }
-                    tabIndex={rowIsInteractive ? 0 : undefined}
-                  >
+                  <TableRow key={user.id}>
                     <TableCell className="text-sm">
-                      <div className="flex items-center gap-x-2">
-                        <p>{user.name || user.email}</p>
-                        {isCurrentUser && <Badge>You</Badge>}
-                      </div>
-                      {user.name && <p className="text-foreground-lighter">{user.email}</p>}
+                      {rowIsInteractive ? (
+                        <button
+                          type="button"
+                          tabIndex={0}
+                          onClick={handleOpenRule}
+                          aria-label={`Open member access rule for ${user.name || user.email}`}
+                          className="text-left rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                        >
+                          <span className="flex items-center gap-x-2">
+                            <span>{user.name || user.email}</span>
+                            {isCurrentUser && <Badge>You</Badge>}
+                          </span>
+                          {user.name && (
+                            <span className="block text-foreground-lighter">{user.email}</span>
+                          )}
+                        </button>
+                      ) : (
+                        <>
+                          <p>{user.name || user.email}</p>
+                          {user.name && <p className="text-foreground-lighter">{user.email}</p>}
+                        </>
+                      )}
                     </TableCell>
                     <TableCell className="text-sm text-foreground-light">
                       {`${enabledGrants.length} ${enabledGrants.length === 1 ? 'role' : 'roles'}`}

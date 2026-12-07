@@ -205,3 +205,30 @@ test('keeps connection copying in your editable member sheet', async () => {
   expect(within(sheet).getByRole('button', { name: 'Save rule' })).toBeInTheDocument()
   expect(await within(sheet).findByRole('button', { name: 'Copy' })).toBeInTheDocument()
 })
+
+test('shows IP restrictions and separate connection strings for each active personal role', async () => {
+  mockStatus([
+    {
+      role: 'supabase_read_only_user',
+      allowed_networks: { allowed_cidrs: [{ cidr: '192.0.2.0/24' }] },
+    },
+    { role: 'reporting_reader' },
+  ])
+  renderTable({ withSheet: true })
+
+  const table = await screen.findByRole('table')
+  expect(within(table).getByText('2 roles')).toBeInTheDocument()
+  expect(within(table).getByText('Active · IP')).toBeInTheDocument()
+  fireEvent.click(within(table).getByRole('button', { name: /Open member access rule for/ }))
+  const sheet = await screen.findByRole('dialog')
+  const fields = within(sheet).getAllByRole('textbox', { name: 'Connection string' })
+  expect(fields).toHaveLength(2)
+  expect(fields[0]).toHaveValue(
+    'postgres://supabase_read_only_user:[ACCOUNT_ACCESS_TOKEN]@db.default.supabase.co:5432/postgres'
+  )
+  expect(fields[1]).toHaveValue(
+    'postgres://reporting_reader:[ACCOUNT_ACCESS_TOKEN]@db.default.supabase.co:5432/postgres'
+  )
+  expect(within(sheet).getAllByRole('button', { name: 'Copy' })).toHaveLength(2)
+  expect(within(sheet).getByText('192.0.2.0/24')).toBeInTheDocument()
+})
