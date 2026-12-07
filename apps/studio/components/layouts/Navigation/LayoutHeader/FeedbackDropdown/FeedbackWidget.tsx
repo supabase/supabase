@@ -289,6 +289,9 @@ export const FeedbackWidget = ({ onClose, onSwitchToIssueOptions }: FeedbackWidg
                   className="w-7"
                   icon={<ImageIcon size={14} />}
                   tooltip={{ content: { side: 'bottom', text: 'Attach screenshot' } }}
+                  aria-label="Attach screenshot"
+                  // Tooltip repeats the label; screen readers would read it twice
+                  aria-describedby={undefined}
                 />
               </DropdownMenuTrigger>
               <DropdownMenuContent side="bottom" align="end" className="w-fit">
