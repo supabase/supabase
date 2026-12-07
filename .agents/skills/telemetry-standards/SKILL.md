@@ -62,7 +62,7 @@ This list is the authority. `packages/common/telemetry-constants.ts` still holds
 - Inconsistent names across similar events (e.g., `assistantType` in one event, `aiType` in a related event)
 - Mixing camelCase and snake_case within the same event
 - A name another event already sends with a different type. PostHog keeps one type per property name across the whole project, so values of another type can read as empty in insights. Generic names (`step`, `type`, `status`, `count`) collide most: search `packages/common/telemetry-constants.ts` for the name first
-- A property shared across events that reuses a name an existing event already sends with a different set of values (e.g. a shared `source` enum when events already send their own `source` values). A breakdown on that name then mixes both sets: pick a name no event uses yet
+- A property shared across events (attached to many events at once, like a common property) that reuses a name an existing event already sends with a different set of values (e.g. a shared `source` enum when events already send their own `source` values). A breakdown on that name then mixes both sets: pick a name no event uses yet. This covers only the shared property: one event's own property can still match a similar event's name and values
 
 ## What NOT to Track
 
@@ -227,7 +227,7 @@ An event fired from an organization-level page (`/org/{slug}/...`) gets its own 
 
 ## Removing Events
 
-Before removing an event, find the component or handler that carried it and confirm the interaction it tracked no longer exists anywhere that component is imported or rendered. A component or handler kept for other actions does not block the removal. Zero volume plus an unreachable old call site does not prove the feature is gone: a rebuilt page can keep the interaction and drop the event. Check the history of the surface (for example `git log -S '<event_name>'`). If the interaction still exists, re-wire the event instead of deleting it. A PR description saying the feature is gone is a claim to verify.
+Before removing an event, find the component or handler that carried it and confirm the interaction it tracked no longer exists anywhere that component is imported or rendered. A component or handler kept for other actions does not block the removal. Zero volume plus an unreachable old call site does not prove the feature is gone: a rebuilt page can keep the interaction and drop the event. Check the history of the surface (for example `git log -S '<event_name>'`). If the interaction still exists, re-wire the event instead of deleting it, unless the PR says the event is being retired on purpose (nobody reads it any more, for example). A PR description saying the feature is gone is a claim to verify.
 
 ## Review Rules
 
