@@ -130,6 +130,7 @@ export const ProjectMultiSelect = ({
             values={selectedProjectRefs}
             onValuesChange={handleValuesChange}
             onSearchChange={onSearchChange}
+            shouldFilter={false}
           >
             <MultiSelectorTrigger
               id="projects"

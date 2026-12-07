@@ -35,6 +35,7 @@ type RecordedTelemetryRequest = {
   action: string
   pathname: string
   groups: Record<string, string>
+  custom_properties: Record<string, unknown>
 }
 
 const createProjectMock = (
@@ -358,12 +359,22 @@ describe('useTrack', () => {
           pathname: '/project/[ref]',
           page_url: 'http://localhost:3000/project/proj-a',
           groups: { project: 'proj-a', organization: 'org-a' },
+          custom_properties: expect.objectContaining({
+            feature_area: 'other',
+            resource_type: 'project',
+            entry_source: 'other',
+          }),
         }),
         expect.objectContaining({
           action: 'help_button_clicked',
           pathname: '/project/[ref]',
           page_url: 'http://localhost:3000/project/proj-b',
           groups: { project: 'proj-b', organization: 'org-b' },
+          custom_properties: expect.objectContaining({
+            feature_area: 'other',
+            resource_type: 'project',
+            entry_source: 'other',
+          }),
         }),
       ])
     )
@@ -788,5 +799,110 @@ describe('useTrack', () => {
     await waitFor(() => expect(telemetryRequests).toHaveLength(1))
     expect(telemetryRequests[0].groups).toEqual({ project: 'proj-logged-out' })
     expect(orgFetchCount).toBe(0)
+  })
+
+  it('attaches shared properties across routes alongside event-specific properties on M0 events', async () => {
+    function SharedPropertiesProbe() {
+      const track = useTrack()
+      return (
+        <>
+          <button
+            tabIndex={0}
+            onClick={() =>
+              track('api_key_created', { keyType: 'publishable', source: 'create_dialog' })
+            }
+          >
+            API Key Created
+          </button>
+          <button
+            tabIndex={0}
+            onClick={() =>
+              track('project_lifecycle_action_submitted', {
+                action: 'pause',
+                source: 'settings_general',
+              })
+            }
+          >
+            Lifecycle Submitted
+          </button>
+          <button
+            tabIndex={0}
+            onClick={() =>
+              track('home_project_credential_copied', { credentialType: 'publishable_key' })
+            }
+          >
+            Credential Copied
+          </button>
+        </>
+      )
+    }
+
+    const { unmount } = await renderRoute(
+      createRoute({
+        getParentRoute: () => createRootRoute(),
+        path: 'api-keys',
+        component: SharedPropertiesProbe,
+      }),
+      {
+        routeId: '/project/$ref/settings/api-keys',
+        url: '/project/proj-1/settings/api-keys',
+      }
+    )
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'API Key Created' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Lifecycle Submitted' }))
+    })
+
+    await waitFor(() => expect(telemetryRequests).toHaveLength(2))
+    expect(telemetryRequests).toMatchObject([
+      {
+        action: 'api_key_created',
+        custom_properties: {
+          feature_area: 'Settings',
+          resource_type: 'key',
+          entry_source: 'other',
+          keyType: 'publishable',
+          source: 'create_dialog',
+        },
+      },
+      {
+        action: 'project_lifecycle_action_submitted',
+        custom_properties: {
+          feature_area: 'Settings',
+          resource_type: 'project',
+          entry_source: 'other',
+          action: 'pause',
+          source: 'settings_general',
+        },
+      },
+    ])
+
+    unmount()
+    telemetryRequests.length = 0
+
+    await renderRoute(
+      createRoute({
+        getParentRoute: () => createRootRoute(),
+        path: '/',
+        component: SharedPropertiesProbe,
+      }),
+      {
+        routeId: '/project/$ref/',
+        url: '/project/proj-1',
+      }
+    )
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Credential Copied' }))
+    })
+
+    await waitFor(() => expect(telemetryRequests).toHaveLength(1))
+    expect(telemetryRequests[0].custom_properties).toMatchObject({
+      feature_area: 'other',
+      resource_type: 'project',
+      entry_source: 'other',
+      credentialType: 'publishable_key',
+    })
   })
 })
