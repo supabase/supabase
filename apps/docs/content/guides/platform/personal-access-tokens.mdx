@@ -64,6 +64,8 @@ Database commands that connect with your database password, such as `supabase db
 
 Each permission controls read or read-write access to one resource, for example **Database**, **Edge Functions**, or **Production branches**. The permissions and names below match those shown when you create a token. Permissions that unlock neither a public Management API endpoint nor an MCP tool are omitted. A few endpoints need more than one permission. The footnotes call these out.
 
+Creating a branch with `with_data: true` copies production data into the branch, so it needs **Production branches** with **Read and write** access. **Development branches** alone isn't enough. Your role must also be Owner or Administrator.
+
 <$Partial path="access-control/scoped_pat_permissions.mdx" />
 
 ## MCP tools
