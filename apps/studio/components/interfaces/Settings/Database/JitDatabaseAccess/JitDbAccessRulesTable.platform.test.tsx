@@ -272,7 +272,7 @@ test('uses the shared pooler session endpoint with SSL and token authentication'
   const field = await within(sheet).findByRole('textbox', { name: 'Connection string' })
   await waitFor(() =>
     expect(field).toHaveValue(
-      'postgresql://supabase_read_only_user.default:[ACCOUNT_ACCESS_TOKEN]@aws-1-test.pooler.supabase.com:5432/postgres?sslmode=require&options=-c+jit%3Dtrue'
+      'postgresql://supabase_read_only_user.default:[ACCOUNT_ACCESS_TOKEN]@aws-1-test.pooler.supabase.com:5432/postgres?sslmode=require&options=-c%20jit%3Dtrue'
     )
   )
   const parsed = new URL(field.getAttribute('value') ?? '')
