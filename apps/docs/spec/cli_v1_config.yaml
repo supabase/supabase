@@ -143,6 +143,15 @@ parameters:
       Port to use for the local shadow database.
     links: []
 
+  - id: 'db.health_timeout'
+    title: 'db.health_timeout'
+    tags: ['database']
+    required: false
+    default: '"2m"'
+    description: |
+      Maximum amount of time to wait for the health check when starting the local database.
+    links: []
+
   - id: 'db.major_version'
     title: 'db.major_version'
     tags: ['database']
@@ -461,6 +470,18 @@ parameters:
       - name: 'PgBouncer Configuration'
         link: https://www.pgbouncer.org/config.html#max_client_conn
 
+  - id: 'db.migrations.enabled'
+    title: 'db.migrations.enabled'
+    tags: ['database']
+    required: false
+    default: 'true'
+    description: |
+      Controls whether migrations run during `supabase db push` and `supabase db reset`. When it is `false`, those commands skip migrations.
+      The Supabase GitHub integration also reads this setting. See [Migrations](/docs/guides/deployment/branching/github-integration#migrations).
+    links:
+      - name: 'Database migrations'
+        link: 'https://supabase.com/docs/guides/deployment/database-migrations'
+
   - id: 'db.migrations.schema_paths'
     title: 'db.migrations.schema_paths'
     tags: ['database']
@@ -492,6 +513,63 @@ parameters:
     links:
       - name: 'Seeding your database'
         link: 'https://supabase.com/docs/guides/local-development/seeding-your-database'
+
+  - id: 'db.network_restrictions.enabled'
+    title: 'db.network_restrictions.enabled'
+    tags: ['database']
+    required: false
+    default: 'false'
+    description: |
+      Enable management of network restrictions for the project.
+    links:
+      - name: 'Network restrictions'
+        link: 'https://supabase.com/docs/guides/platform/network-restrictions'
+
+  - id: 'db.network_restrictions.allowed_cidrs'
+    title: 'db.network_restrictions.allowed_cidrs'
+    tags: ['database']
+    required: false
+    default: '["0.0.0.0/0"]'
+    description: |
+      Allowed IPv4 CIDR blocks.
+    links:
+      - name: 'Network restrictions'
+        link: 'https://supabase.com/docs/guides/platform/network-restrictions'
+
+  - id: 'db.network_restrictions.allowed_cidrs_v6'
+    title: 'db.network_restrictions.allowed_cidrs_v6'
+    tags: ['database']
+    required: false
+    default: '["::/0"]'
+    description: |
+      Allowed IPv6 CIDR blocks.
+    links:
+      - name: 'Network restrictions'
+        link: 'https://supabase.com/docs/guides/platform/network-restrictions'
+
+  - id: 'db.ssl_enforcement.enabled'
+    title: 'db.ssl_enforcement.enabled'
+    tags: ['database']
+    required: false
+    default: 'false'
+    description: |
+      Reject non-secure connections to the database.
+    links:
+      - name: 'SSL enforcement'
+        link: 'https://supabase.com/docs/guides/platform/ssl-enforcement'
+
+  - id: 'db.vault.name'
+    title: 'db.vault.<name>'
+    tags: ['database']
+    required: false
+    description: |
+      A Vault secret, keyed by the secret name. The value is the secret value. Use `env(NAME)` or an `encrypted:` value to keep the plain text out of your config file.
+      The Supabase GitHub integration saves these secrets to the branch before it runs migrations.
+    links:
+      - name: 'Vault'
+        link: 'https://supabase.com/docs/guides/database/vault'
+      - name: 'Branch configuration'
+        link: 'https://supabase.com/docs/guides/deployment/branching/configuration'
 
   - id: 'realtime.enabled'
     title: 'realtime.enabled'
@@ -685,6 +763,138 @@ parameters:
       - name: 'Storage server configuration'
         link: 'https://supabase.com/docs/guides/self-hosting/storage/config'
 
+  - id: 'storage.buckets.bucket_name.objects_metadata_path'
+    title: 'storage.buckets.<bucket_name>.objects_metadata_path'
+    tags: ['storage']
+    required: false
+    description: |
+      The path to a JSON file that maps object paths under `objects_path` (separated with `/`) to their user metadata.
+      `supabase start`, `supabase db reset` and `supabase seed buckets` apply it. Automatic preview branch seeding does not.
+    links:
+      - name: 'Storage server configuration'
+        link: 'https://supabase.com/docs/guides/self-hosting/storage/config'
+
+  - id: 'storage.image_transformation.enabled'
+    title: 'storage.image_transformation.enabled'
+    tags: ['storage']
+    required: false
+    default: 'false'
+    description: |
+      Enable image transformation.
+    links:
+      - name: 'Storage image transformations'
+        link: 'https://supabase.com/docs/guides/storage/serving/image-transformations'
+
+  - id: 'storage.s3_protocol.enabled'
+    title: 'storage.s3_protocol.enabled'
+    tags: ['storage']
+    required: false
+    default: 'true'
+    description: |
+      Allow connections from S3-compatible clients.
+    links:
+      - name: 'S3 authentication'
+        link: 'https://supabase.com/docs/guides/storage/s3/authentication'
+
+  - id: 'storage.analytics.enabled'
+    title: 'storage.analytics.enabled'
+    tags: ['storage']
+    required: false
+    default: 'false'
+    description: |
+      Enable analytics buckets.
+    links:
+      - name: 'Analytics buckets'
+        link: 'https://supabase.com/docs/guides/storage/analytics/introduction'
+
+  - id: 'storage.analytics.max_namespaces'
+    title: 'storage.analytics.max_namespaces'
+    tags: ['storage']
+    required: false
+    default: '5'
+    description: |
+      Maximum number of analytics namespaces.
+    links:
+      - name: 'Analytics bucket limits'
+        link: 'https://supabase.com/docs/guides/storage/analytics/limits'
+
+  - id: 'storage.analytics.max_tables'
+    title: 'storage.analytics.max_tables'
+    tags: ['storage']
+    required: false
+    default: '10'
+    description: |
+      Maximum number of analytics tables.
+    links:
+      - name: 'Analytics bucket limits'
+        link: 'https://supabase.com/docs/guides/storage/analytics/limits'
+
+  - id: 'storage.analytics.max_catalogs'
+    title: 'storage.analytics.max_catalogs'
+    tags: ['storage']
+    required: false
+    default: '2'
+    description: |
+      Maximum number of analytics catalogs.
+    links:
+      - name: 'Analytics bucket limits'
+        link: 'https://supabase.com/docs/guides/storage/analytics/limits'
+
+  - id: 'storage.analytics.buckets.bucket_name'
+    title: 'storage.analytics.buckets.<bucket_name>'
+    tags: ['storage']
+    required: false
+    description: |
+      Declares an analytics bucket, keyed by the bucket name. The table has no settings of its own.
+    links:
+      - name: 'Creating analytics buckets'
+        link: 'https://supabase.com/docs/guides/storage/analytics/creating-analytics-buckets'
+
+  - id: 'storage.vector.enabled'
+    title: 'storage.vector.enabled'
+    tags: ['storage']
+    required: false
+    default: 'true'
+    description: |
+      Enable vector buckets.
+    links:
+      - name: 'Vector buckets'
+        link: 'https://supabase.com/docs/guides/storage/vector/introduction'
+      - name: 'Vector buckets in local development'
+        link: 'https://supabase.com/docs/guides/storage/vector/local-development'
+
+  - id: 'storage.vector.max_buckets'
+    title: 'storage.vector.max_buckets'
+    tags: ['storage']
+    required: false
+    default: '10'
+    description: |
+      Maximum number of vector buckets.
+    links:
+      - name: 'Vector bucket limits'
+        link: 'https://supabase.com/docs/guides/storage/vector/limits'
+
+  - id: 'storage.vector.max_indexes'
+    title: 'storage.vector.max_indexes'
+    tags: ['storage']
+    required: false
+    default: '5'
+    description: |
+      Maximum number of vector indexes.
+    links:
+      - name: 'Vector bucket limits'
+        link: 'https://supabase.com/docs/guides/storage/vector/limits'
+
+  - id: 'storage.vector.buckets.bucket_name'
+    title: 'storage.vector.buckets.<bucket_name>'
+    tags: ['storage']
+    required: false
+    description: |
+      Declares a vector bucket, keyed by the bucket name. The table has no settings of its own.
+    links:
+      - name: 'Creating vector buckets'
+        link: 'https://supabase.com/docs/guides/storage/vector/creating-vector-buckets'
+
   - id: 'auth.enabled'
     title: 'auth.enabled'
     tags: ['auth']
@@ -849,6 +1059,92 @@ parameters:
     links:
       - name: 'Anonymous Sign Ins'
         link: 'https://supabase.com/docs/guides/auth/auth-anonymous'
+
+  - id: 'auth.oauth_server.enabled'
+    title: 'auth.oauth_server.enabled'
+    tags: ['auth']
+    required: false
+    default: 'false'
+    description: |
+      Enable the OAuth 2.1 server, so that your project can act as an identity provider for other applications.
+    links:
+      - name: 'OAuth 2.1 server'
+        link: 'https://supabase.com/docs/guides/auth/oauth-server'
+
+  - id: 'auth.oauth_server.authorization_url_path'
+    title: 'auth.oauth_server.authorization_url_path'
+    tags: ['auth']
+    required: false
+    default: '"/oauth/consent"'
+    description: |
+      The path of the OAuth consent screen in your app. Auth redirects the user there during the authorization flow.
+    links:
+      - name: 'OAuth 2.1 server'
+        link: 'https://supabase.com/docs/guides/auth/oauth-server'
+
+  - id: 'auth.oauth_server.allow_dynamic_registration'
+    title: 'auth.oauth_server.allow_dynamic_registration'
+    tags: ['auth']
+    required: false
+    default: 'false'
+    description: |
+      Allow OAuth clients to register themselves through dynamic client registration.
+    links:
+      - name: 'OAuth 2.1 server'
+        link: 'https://supabase.com/docs/guides/auth/oauth-server'
+
+  - id: 'auth.captcha.enabled'
+    title: 'auth.captcha.enabled'
+    tags: ['auth']
+    required: false
+    default: 'false'
+    description: |
+      Enable CAPTCHA verification.
+    links:
+      - name: 'CAPTCHA protection'
+        link: 'https://supabase.com/docs/guides/auth/auth-captcha'
+
+  - id: 'auth.captcha.provider'
+    title: 'auth.captcha.provider'
+    tags: ['auth']
+    required: false
+    description: |
+      The CAPTCHA provider to use. One of `hcaptcha` or `turnstile`.
+    links:
+      - name: 'CAPTCHA protection'
+        link: 'https://supabase.com/docs/guides/auth/auth-captcha'
+
+  - id: 'auth.captcha.secret'
+    title: 'auth.captcha.secret'
+    tags: ['auth']
+    required: false
+    description: |
+      The secret key of the CAPTCHA provider. Use `env(NAME)` or an `encrypted:` value to keep it out of your config file.
+    links:
+      - name: 'CAPTCHA protection'
+        link: 'https://supabase.com/docs/guides/auth/auth-captcha'
+
+  - id: 'auth.web3.solana.enabled'
+    title: 'auth.web3.solana.enabled'
+    tags: ['auth']
+    required: false
+    default: 'false'
+    description: |
+      Enable the Solana Web3 provider.
+    links:
+      - name: 'Sign in with Web3'
+        link: 'https://supabase.com/docs/guides/auth/auth-web3'
+
+  - id: 'auth.web3.ethereum.enabled'
+    title: 'auth.web3.ethereum.enabled'
+    tags: ['auth']
+    required: false
+    default: 'false'
+    description: |
+      Enable the Ethereum Web3 provider.
+    links:
+      - name: 'Sign in with Web3'
+        link: 'https://supabase.com/docs/guides/auth/auth-web3'
 
   - id: 'auth.email.enable_signup'
     title: 'auth.email.enable_signup'
