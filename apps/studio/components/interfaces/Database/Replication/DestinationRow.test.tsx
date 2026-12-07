@@ -228,9 +228,8 @@ describe('DestinationRow', () => {
 
     await act(async () => finishPipelineRequest())
 
-    expect(await screen.findByText('supabase_realtime')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Pipeline options' })).toBeInTheDocument()
     expect(row).toHaveAttribute('tabindex', '0')
-    expect(screen.getByRole('button', { name: 'Pipeline options' })).toBeInTheDocument()
   })
 
   test('starts only the selected cluster when two rows share a pipeline ID', async () => {
@@ -362,7 +361,7 @@ describe('DestinationRow', () => {
     const { rerender } = customRender(renderRow(originalClusterId), {
       initialUrl: '/project/default/database/pipelines',
     })
-    await screen.findByText('supabase_realtime')
+    await screen.findByRole('button', { name: 'Pipeline options' })
     await userEvent.click(screen.getByRole('button', { name: 'Pipeline options' }))
     await userEvent.click(screen.getByRole('menuitem', { name: 'Delete pipeline' }))
     await userEvent.click(screen.getByPlaceholderText('Type the pipeline name'))
@@ -432,7 +431,7 @@ describe('DestinationRow', () => {
     })
     const queryClient = new QueryClient()
     customRender(<DestinationRow destinationId={DESTINATION_ID} />, { queryClient })
-    await screen.findByText('supabase_realtime')
+    await screen.findByRole('button', { name: 'Pipeline options' })
     await userEvent.click(screen.getByRole('button', { name: 'Pipeline options' }))
     await userEvent.click(screen.getByRole('menuitem', { name: 'Delete pipeline' }))
     await userEvent.click(screen.getByPlaceholderText('Type the pipeline name'))
@@ -460,8 +459,9 @@ describe('DestinationRow', () => {
       initialUrl: '/project/default/database/pipelines',
     })
 
-    const row = (await screen.findByText('supabase_realtime')).closest('tr')
+    const row = (await screen.findByRole('button', { name: 'Pipeline options' })).closest('tr')
     expect(row).not.toBeNull()
+    expect(screen.queryByText(`#${PIPELINE_ID}`)).not.toBeInTheDocument()
     await userEvent.click(row!)
 
     await waitFor(() =>
@@ -475,7 +475,7 @@ describe('DestinationRow', () => {
       initialUrl: '/project/default/database/pipelines',
     })
 
-    await screen.findByText('supabase_realtime')
+    await screen.findByRole('button', { name: 'Pipeline options' })
     await userEvent.click(screen.getByRole('button', { name: 'Pipeline options' }))
 
     expect(router.state.location.href).toBe('/project/default/database/pipelines')
