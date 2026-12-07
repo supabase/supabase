@@ -129,6 +129,27 @@ describe('UsPrivacyChoices', () => {
     expect(screen.getByText(/currently opted in to/)).toBeInTheDocument()
   })
 
+  it('keeps an explicit opt-out when an earlier save lands while the modal is open', async () => {
+    const { onSave, rerender, user } = renderChoices({ isAllowed: false })
+
+    await user.click(toggle())
+    await user.click(toggle())
+    rerender([category(true, true), category(false, true)])
+
+    expect(toggle()).not.toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Save my choices' }))
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(false)
+  })
+
+  it('announces consent that loads after the modal opens', () => {
+    const { rerender } = renderChoices({ categories: null })
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+
+    rerender([category(true, true), category(false, false)])
+
+    expect(screen.getByRole('status')).toHaveTextContent(/currently opted out of/)
+  })
+
   it('asks before overriding a GPC opt-out, and keeps it on request', async () => {
     const { onSave, user } = renderChoices({ isAllowed: false, isGpcDetected: true })
     expect(screen.getByText(/detected your Global Privacy Control signal/)).toBeInTheDocument()

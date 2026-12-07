@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Button, DialogFooter, DialogSection, DialogSectionSeparator, Label, Switch } from 'ui'
+import { Button, cn, DialogFooter, DialogSection, DialogSectionSeparator, Label, Switch } from 'ui'
 
 import { Admonition } from '../Admonition'
 
@@ -37,12 +37,12 @@ export const UsPrivacyChoices = ({
   const [isGpcConflictOpen, setIsGpcConflictOpen] = useState(false)
 
   const handleCheckedChange = (checked: boolean) => {
-    setChoice(checked === isSavedAllowed ? null : checked)
+    setChoice(checked)
     setIsGpcConflictOpen(checked && isGpcDetected)
   }
 
   const keepOptOut = () => {
-    setChoice(isSavedAllowed ? false : null)
+    setChoice(false)
     setIsGpcConflictOpen(false)
   }
 
@@ -101,17 +101,25 @@ export const UsPrivacyChoices = ({
                 }
               />
             )}
-            <p className="text-xs text-foreground-lighter">
+          </>
+        )}
+        {/* Always mounted so screen readers announce consent that loads or changes while open. */}
+        <p
+          role="status"
+          className={cn('text-xs text-foreground-lighter', categories === null && 'sr-only')}
+        >
+          {categories !== null && (
+            <>
               You are currently {isSavedAllowed ? 'opted in to' : 'opted out of'} the sale and
               sharing of your personal information.
-            </p>
-            {isGpcDetected && (
-              <p className="text-xs text-brand-600">
-                ✓ We detected your Global Privacy Control signal and have applied it as an opt-out
-                for this browser.
-              </p>
-            )}
-          </>
+            </>
+          )}
+        </p>
+        {categories !== null && isGpcDetected && (
+          <p className="text-xs text-brand-600">
+            ✓ We detected your Global Privacy Control signal and have applied it as an opt-out for
+            this browser.
+          </p>
         )}
         <p className="text-xs text-foreground-lighter">
           Your choice takes effect as soon as possible and applies to this browser. To opt out
@@ -132,8 +140,8 @@ export const UsPrivacyChoices = ({
         {categories !== null && (
           <Button
             disabled={isGpcConflictOpen}
-            // Saving partial consent untouched would widen it to every service.
-            onClick={() => (choice === null && isPartial ? onCancel() : onSave(isAllowed))}
+            // Saving partial consent as allowed would widen it to every service.
+            onClick={() => (isPartial && isAllowed ? onCancel() : onSave(isAllowed))}
           >
             Save my choices
           </Button>
