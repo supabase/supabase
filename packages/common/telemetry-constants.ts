@@ -17,6 +17,61 @@ export type TelemetryGroups = {
   organization: string
 }
 
+/**
+ * Product area attached automatically to Studio telemetry events from the active route.
+ */
+export const TELEMETRY_FEATURE_AREAS = [
+  'Table Editor',
+  'SQL Editor',
+  'Auth',
+  'Storage',
+  'Edge Functions',
+  'Database',
+  'Settings',
+  'Billing',
+  'other',
+] as const
+
+export type TelemetryFeatureArea = (typeof TELEMETRY_FEATURE_AREAS)[number]
+
+/**
+ * Resource kind targeted by a Studio telemetry event.
+ */
+export const TELEMETRY_RESOURCE_TYPES = [
+  'table',
+  'function',
+  'bucket',
+  'key',
+  'policy',
+  'user',
+  'project',
+  'other',
+] as const
+
+export type TelemetryResourceType = (typeof TELEMETRY_RESOURCE_TYPES)[number]
+
+/**
+ * Entry-point or surface origin of a Studio telemetry event.
+ */
+export const TELEMETRY_ENTRY_SOURCES = ['sidebar', 'cmd_k', 'link', 'assistant', 'other'] as const
+
+export type TelemetryEntrySource = (typeof TELEMETRY_ENTRY_SOURCES)[number]
+
+/**
+ * Shared properties injected onto Studio telemetry events by the shared tracking helpers.
+ * `feature_area` is derived from the route; `resource_type` and `entry_source` are inferred from
+ * the action, properties, and route. `entry_source` is distinct from existing event-specific
+ * `source` properties so every event carries the shared enum without collisions.
+ *
+ * Uses snake_case as an explicit exception to the camelCase event-property guideline to match the
+ * cross-event analytics contract (FE-5263).
+ */
+export type TelemetrySharedProperties = {
+  feature_area: TelemetryFeatureArea
+  resource_type: TelemetryResourceType
+  entry_source: TelemetryEntrySource
+}
+
 export const TABLE_EVENT_ACTIONS = {
   TableCreated: 'table_created',
   TableDataAdded: 'table_data_added',
@@ -4505,6 +4560,48 @@ export interface RequestUpgradeSubmittedEvent {
 }
 
 /**
+ * User clicked the Configure button on a row of the project Add-ons page.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/settings/addons
+ */
+export interface AddonConfigureButtonClickedEvent {
+  action: 'addon_configure_button_clicked'
+  properties: {
+    /** Add-on the row belongs to */
+    addon:
+      | 'ipv4'
+      | 'customDomain'
+      | 'computeSize'
+      | 'readReplicas'
+      | 'pitr'
+      | 'advancedDisk'
+      | 'pipelines'
+      | 'logDrains'
+      | 'smsMfa'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User opened an add-on side panel on the project Add-ons page, from a row's Configure button,
+ * the PITR alert, or a URL that already carries the panel.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/settings/addons
+ */
+export interface AddonSidePanelOpenedEvent {
+  action: 'addon_side_panel_opened'
+  properties: {
+    /** Add-on the side panel configures */
+    addon: 'pitr' | 'customDomain' | 'ipv4'
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * Triggered when a Studio error UI element is displayed (mounted).
  * This includes error Admonitions, Toast notifications, and ErrorDisplay components.
  *
@@ -5832,6 +5929,8 @@ export type TelemetryEvent =
   | ProjectSecurityCtaClickedEvent
   | RequestUpgradeModalOpenedEvent
   | RequestUpgradeSubmittedEvent
+  | AddonConfigureButtonClickedEvent
+  | AddonSidePanelOpenedEvent
   | DashboardErrorCreatedEvent
   | InlineErrorTroubleshooterExposedEvent
   | InlineErrorTroubleshooterStepClickedEvent
