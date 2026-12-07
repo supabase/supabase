@@ -243,7 +243,6 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
             icon: 'reference-kotlin',
             href: '/reference/kotlin',
             level: 'reference_kotlin',
-            community: true,
             enabled: sdkKotlinEnabled,
           },
         ],

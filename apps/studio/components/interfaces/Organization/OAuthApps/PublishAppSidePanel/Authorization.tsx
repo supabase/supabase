@@ -1,5 +1,5 @@
 import { ChevronDownIcon, ScaleIcon } from 'lucide-react'
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Control, useWatch } from 'react-hook-form'
 import { Badge, Card, cn, FormField, RadioGroupStacked, RadioGroupStackedItem } from 'ui'
 
@@ -10,8 +10,10 @@ import {
   getAllProjectsRowLabel,
   getResultingGrantDescription,
 } from './Authorization.utils'
+import { DIRECT_DATABASE_ACCESS_ID } from './DirectDatabaseAccess'
 import { FormSchemaWithOAuthAppScopedGrants } from './PublishAppSidePanel.utils'
 import { INTERSTITIAL_WIDTH_CLASS } from '@/components/layouts/InterstitialLayout'
+import { InlineLinkClassName } from '@/components/ui/InlineLink'
 
 const APPROVER_OPTIONS = {
   looser: {
@@ -105,6 +107,7 @@ interface PermanentChoiceFieldProps {
   /** The value currently persisted on the app, or undefined for an app that has never been saved. */
   savedValue?: string
   onChange: (value: string) => void
+  stricterDisabledReason?: ReactNode
 }
 
 const PermanentChoiceField = ({
@@ -114,6 +117,7 @@ const PermanentChoiceField = ({
   value,
   savedValue,
   onChange,
+  stricterDisabledReason,
 }: PermanentChoiceFieldProps) => {
   const isLockedToStricter = savedValue === stricter.value
 
@@ -142,8 +146,19 @@ const PermanentChoiceField = ({
           badge={getLooserBadge()}
           isDisabled={isLockedToStricter}
         />
-        <PermanentChoiceItem option={stricter} badge={stricterBadge} />
+        <PermanentChoiceItem
+          option={stricter}
+          badge={stricterBadge}
+          isDisabled={stricterDisabledReason !== undefined}
+        />
       </RadioGroupStacked>
+      <p
+        role="status"
+        aria-live="polite"
+        className={cn('text-sm text-foreground-light', stricterDisabledReason && 'mt-2')}
+      >
+        {stricterDisabledReason}
+      </p>
     </fieldset>
   )
 }
@@ -285,6 +300,7 @@ export interface AuthorizationSectionProps {
   organizationName?: string
   /** The scopes the app is asking for, mirrored into the consent preview. */
   scopes?: string[]
+  hasDirectDatabaseAccess?: boolean
 }
 
 export const AuthorizationSection = ({
@@ -292,6 +308,7 @@ export const AuthorizationSection = ({
   savedValues,
   organizationName,
   scopes = [],
+  hasDirectDatabaseAccess = false,
 }: AuthorizationSectionProps) => {
   const [appName, isMemberBoundGrant, isProjectScopingEnabled] = useWatch({
     control,
@@ -313,6 +330,26 @@ export const AuthorizationSection = ({
         render={({ field }) => (
           <PermanentChoiceField
             legend="Who approves access?"
+            stricterDisabledReason={
+              hasDirectDatabaseAccess ? (
+                <>
+                  Remove{' '}
+                  <button
+                    type="button"
+                    tabIndex={0}
+                    className={InlineLinkClassName}
+                    onClick={() =>
+                      document
+                        .getElementById(DIRECT_DATABASE_ACCESS_ID)
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                    }
+                  >
+                    database token access
+                  </button>{' '}
+                  before switching to member authorization.
+                </>
+              ) : undefined
+            }
             looser={APPROVER_OPTIONS.looser}
             stricter={APPROVER_OPTIONS.stricter}
             value={toChoiceValue(APPROVER_OPTIONS, field.value)}

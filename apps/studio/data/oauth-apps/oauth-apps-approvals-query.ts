@@ -10,11 +10,15 @@ export type OAuthApprovalsVariables = {
   cursor?: string
 }
 
-export async function getOAuthApprovals({ slug, cursor }: OAuthApprovalsVariables) {
+export async function getOAuthApprovals(
+  { slug, cursor }: OAuthApprovalsVariables,
+  signal?: AbortSignal
+) {
   if (!slug) throw new Error('Organization slug is required')
 
   const { data, error } = await get('/platform/organizations/{slug}/oauth/approvals', {
     params: { path: { slug }, query: { page: { after: cursor } } },
+    signal,
   })
 
   if (error) handleError(error)
