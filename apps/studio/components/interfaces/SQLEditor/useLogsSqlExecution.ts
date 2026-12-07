@@ -1,6 +1,7 @@
 import { useFlag, useParams } from 'common'
 import { useCallback } from 'react'
 
+import { getRowCountBucket } from './SQLEditor.utils'
 import { resolveLogTimeRange } from '@/components/interfaces/QuerySources/LogTimeRange.utils'
 import { useExecuteLogsSqlMutation } from '@/data/logs/execute-logs-sql-mutation'
 import { type SafeLogSqlFragment } from '@/data/logs/safe-analytics-sql'
@@ -28,10 +29,21 @@ export function useLogsSqlExecution({ id }: UseLogsSqlExecutionArgs) {
   const sessionSnap = useSqlEditorSessionSnapshot()
 
   const { mutate, isPending: isExecuting } = useExecuteLogsSqlMutation({
-    onSuccess: (data) => {
+    onSuccess: (data, vars) => {
+      track(
+        'sql_editor_query_completed',
+        { source: 'logs', result: 'success', rowCountBucket: getRowCountBucket(data.rows.length) },
+        { project: vars.projectRef }
+      )
       sessionSnap.addResult(id, data.rows)
     },
-    onError: (error) => {
+    onError: (error, vars) => {
+      // The logs mutation normalizes every failure to a message, so there is no finer category.
+      track(
+        'sql_editor_query_completed',
+        { source: 'logs', result: 'error', errorType: 'logs_query_error' },
+        { project: vars.projectRef }
+      )
       sessionSnap.addResultError(id, error)
     },
   })

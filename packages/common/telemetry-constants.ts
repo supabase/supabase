@@ -2098,6 +2098,44 @@ export interface SqlEditorQueryRunButtonClickedEvent {
 }
 
 /**
+ * A query run from the SQL editor returned, with a result or an error. Fires once for each run
+ * that `sql_editor_query_run_button_clicked` counts, after the response arrives.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorQueryCompletedEvent {
+  action: 'sql_editor_query_completed'
+  properties: {
+    /** Which backend the query ran against. */
+    source: 'database' | 'logs'
+    /** Whether the query returned rows or an error. */
+    result: 'success' | 'error'
+    /**
+     * Number of rows the query returned, as a bucket: `100+` means more than 100. Only on success.
+     * The SQL editor's default row limit caps most database results at 100 rows.
+     */
+    rowCountBucket?: '0' | '1-100' | '100+'
+    /** Category of the error. Only on error. Never the error message. */
+    errorType?:
+      | 'sql_error'
+      | 'connection_timeout'
+      | 'session_pool_limit'
+      | 'network_unreachable'
+      | 'request_aborted'
+      | 'platform_error'
+      | 'api_error'
+      | 'malformed_response'
+      | 'logs_query_error'
+      | 'unexpected'
+    /** Postgres SQLSTATE code (e.g. `42601`) when Postgres rejected the SQL. Only on error. */
+    sqlState?: string
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * User clicked on the "Cancel subscription" Button on the billing settings page.
  *
  * @group Events
@@ -5753,6 +5791,7 @@ export type TelemetryEvent =
   | ImportDataAddedEvent
   | SendFeedbackButtonClickedEvent
   | SqlEditorQueryRunButtonClickedEvent
+  | SqlEditorQueryCompletedEvent
   | LogExplorerQueryRunButtonClickedEvent
   | StorageExplorerNavigateClickedEvent
   | StorageExplorerNavigateSubmittedEvent

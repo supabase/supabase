@@ -8,6 +8,8 @@ import type { PotentialIssues } from './SQLEditor.types'
 import {
   analyzeQueryIssues,
   buildExecuteParams,
+  getQueryErrorTelemetry,
+  getRowCountBucket,
   hasBlockingIssues,
   resolveConnectionString,
   shouldAutoGenerateTitle,
@@ -76,6 +78,16 @@ export function useSqlEditorExecution({
 
   const { mutate: execute, isPending: isExecuting } = useExecuteSqlMutation({
     onSuccess(data, vars) {
+      track(
+        'sql_editor_query_completed',
+        {
+          source: 'database',
+          result: 'success',
+          rowCountBucket: getRowCountBucket(Array.isArray(data.result) ? data.result.length : 0),
+        },
+        { project: vars.projectRef }
+      )
+
       if (id) {
         sessionSnap.addResult(id, data.result, vars.autoLimit)
       }
@@ -85,6 +97,12 @@ export function useSqlEditorExecution({
       refocusEditorAfterRunIfNeeded()
     },
     onError(error, vars) {
+      track(
+        'sql_editor_query_completed',
+        { source: 'database', result: 'error', ...getQueryErrorTelemetry(error) },
+        { project: vars.projectRef }
+      )
+
       if (id) {
         editor.highlightErrorLine(error, hasSelection)
         sessionSnap.addResultError(id, error, vars.autoLimit)
