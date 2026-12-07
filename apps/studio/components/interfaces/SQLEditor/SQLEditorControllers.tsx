@@ -78,7 +78,7 @@ type RunContextValue = {
   isExecuting: boolean
   potentialIssues: SqlEditorExecution['potentialIssues']
   resetPotentialIssues: () => void
-  prettifyQuery: () => void
+  prettifyQuery: () => Promise<boolean>
   runSource: QuerySourceBinding
   executeLogsQuery: (sql: SafeLogSqlFragment) => void
   readEditorLogsSql: () => UntrustedLogSqlFragment | undefined

@@ -26,7 +26,7 @@ export type MonacoEditorProps = {
   monacoRef: RefObject<Monaco | null>
   autoFocus?: boolean
   executeQuery: () => void
-  prettifyQuery: () => void
+  prettifyQuery: () => Promise<boolean>
   onHasSelection: (value: boolean) => void
   onMount?: (editor: IStandaloneCodeEditor) => void
   onPrompt?: (value: {
@@ -137,9 +137,11 @@ export const MonacoEditor = ({
       keybindings: [monaco.KeyMod.Alt | monaco.KeyMod.Shift | monaco.KeyCode.KeyF],
       contextMenuGroupId: 'operation',
       contextMenuOrder: 2,
-      run: (_editor, ...args) => {
-        prettifyQueryRef.current()
-        trackRef.current('sql_editor_prettify_clicked', { trigger: getEditorActionTrigger(args) })
+      run: async (_editor, ...args) => {
+        const trigger = getEditorActionTrigger(args)
+        if (await prettifyQueryRef.current()) {
+          trackRef.current('sql_editor_prettify_clicked', { trigger })
+        }
       },
     })
 

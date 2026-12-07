@@ -13,7 +13,7 @@ import { useShortcut } from '@/state/shortcuts/useShortcut'
 type UseSqlEditorShortcutsArgs = {
   isDiffOpen: boolean
   isPromptOpen: boolean
-  prettifyQuery: () => void
+  prettifyQuery: () => Promise<boolean>
   acceptAiHandler: () => void
   discardAiHandler: () => void
   resetPrompt: () => void
@@ -54,9 +54,10 @@ export function useSqlEditorShortcuts({
     registerInCommandMenu: true,
   })
 
-  const prettifyFromShortcut = useCallback(() => {
-    prettifyQuery()
-    track('sql_editor_prettify_clicked', { trigger: 'shortcut' })
+  const prettifyFromShortcut = useCallback(async () => {
+    if (await prettifyQuery()) {
+      track('sql_editor_prettify_clicked', { trigger: 'shortcut' })
+    }
   }, [prettifyQuery, track])
 
   useShortcut(SHORTCUT_IDS.SQL_EDITOR_FORMAT, prettifyFromShortcut, {

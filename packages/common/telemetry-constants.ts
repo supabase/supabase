@@ -2185,8 +2185,6 @@ export interface SqlEditorSnippetFavoriteUpdatedEvent {
   properties: {
     /** Whether the snippet is a favorite after the change. */
     isFavorite: boolean
-    /** Where the user changed the favorite: the toolbar button or its More actions menu item. */
-    trigger: 'toolbar'
   }
   groups: TelemetryGroups
 }

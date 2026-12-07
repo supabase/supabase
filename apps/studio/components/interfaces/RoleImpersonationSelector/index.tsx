@@ -115,6 +115,7 @@ export const RoleImpersonationSelectorInterface = (
               state={state}
               disabled={selectedOption !== 'authenticated'}
               onUserImpersonationCleared={keepAuthenticatedSelected}
+              telemetrySurface={props.telemetrySurface}
             />
           </>
         )}

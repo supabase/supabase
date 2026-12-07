@@ -97,18 +97,22 @@ export const QuerySourceMenu = ({ id, runSource, canCreateLogsSnippet }: QuerySo
   }
 
   const updateDatabaseIdentifier = (identifier: string) => {
+    const isChanged = identifier !== databaseIdentifier
     databaseSelector.setSelectedDatabaseId(identifier)
     setLastSelectedDatabase(identifier)
     sessionSnap.resetResult(id)
-    track('sql_editor_database_updated', {
-      databaseType: identifier === ref ? 'primary' : 'read_replica',
-    })
+    if (isChanged) {
+      track('sql_editor_database_updated', {
+        databaseType: identifier === ref ? 'primary' : 'read_replica',
+      })
+    }
   }
 
   const updateRowLimit = (value: string) => {
     const rowLimit = Number(value)
+    const isChanged = rowLimit !== sessionSnap.limit
     sessionSnap.setLimit(rowLimit)
-    track('sql_editor_row_limit_updated', { rowLimit })
+    if (isChanged) track('sql_editor_row_limit_updated', { rowLimit })
   }
 
   return (

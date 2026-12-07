@@ -58,7 +58,7 @@ export type UtilityActionsProps = {
   isExecuting?: boolean
   isDisabled?: boolean
   hasSelection?: boolean
-  prettifyQuery: () => void
+  prettifyQuery: () => Promise<boolean>
   executeQuery: () => void
   className?: string
 }
@@ -124,26 +124,31 @@ export const UtilityActions = ({
 
   const updateFavorite = (nextIsFavorite: boolean) => {
     saveFavorite(id, nextIsFavorite)
-    track('sql_editor_snippet_favorite_updated', { isFavorite: nextIsFavorite, trigger: 'toolbar' })
+    track('sql_editor_snippet_favorite_updated', { isFavorite: nextIsFavorite })
   }
 
-  const prettifyFromToolbar = () => {
-    prettifyQuery()
-    track('sql_editor_prettify_clicked', { trigger: 'toolbar' })
+  const prettifyFromToolbar = async () => {
+    if (await prettifyQuery()) {
+      track('sql_editor_prettify_clicked', { trigger: 'toolbar' })
+    }
   }
 
   const onSelectDatabase = (databaseId: string) => {
+    const isChanged = databaseId !== (lastSelectedDb || ref)
     sessionSnap.resetResult(id)
     setLastSelectedDb(databaseId)
-    track('sql_editor_database_updated', {
-      databaseType: databaseId === ref ? 'primary' : 'read_replica',
-    })
+    if (isChanged) {
+      track('sql_editor_database_updated', {
+        databaseType: databaseId === ref ? 'primary' : 'read_replica',
+      })
+    }
   }
 
   const updateRowLimit = (value: string) => {
     const rowLimit = Number(value)
+    const isChanged = rowLimit !== sessionSnap.limit
     sessionSnap.setLimit(rowLimit)
-    track('sql_editor_row_limit_updated', { rowLimit })
+    if (isChanged) track('sql_editor_row_limit_updated', { rowLimit })
   }
 
   return (
