@@ -12,6 +12,7 @@ import { TelemetryEvent, TelemetryGroups } from 'common/telemetry-constants'
 import { buildTelemetryEventRequest } from 'common/telemetry-event'
 import { useCallback } from 'react'
 
+import { getStudioSharedTelemetryProperties } from './shared-properties'
 import { organizationKeys } from '@/data/organizations/keys'
 import { getOrganizations } from '@/data/organizations/organizations-query'
 import { projectKeys } from '@/data/projects/keys'
@@ -161,7 +162,13 @@ export const useTrack = () => {
         ...(groups && { groups }),
       } as EventMap[A]
 
-      const request = buildTelemetryEventRequest(API_URL, event, pathname)
+      const sharedProperties = getStudioSharedTelemetryProperties({
+        pathname,
+        action,
+        properties,
+      })
+
+      const request = buildTelemetryEventRequest(API_URL, event, pathname, sharedProperties)
       if (!request) return
 
       void attachOrgGroup(request, {
