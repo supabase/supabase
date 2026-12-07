@@ -48,6 +48,7 @@ export default function App() {
 
     // Only the latest request wins. A failed one is reported, not treated as signed out
     let latest = 0
+    let userId
     const loadClaims = async () => {
       const request = ++latest
       const { data, error } = await supabase.auth.getClaims()
@@ -63,7 +64,9 @@ export default function App() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      // Drop claims that belong to an ended session or another user
+      // Drop claims and errors that belong to an ended session or another user
+      if (session?.user.id !== userId) setClaimsError(null)
+      userId = session?.user.id
       setClaims((current) => (current?.sub === session?.user.id ? current : null))
       loadClaims()
     })
@@ -152,6 +155,7 @@ export default function App() {
     return (
       <div>
         <h1>Welcome!</h1>
+        {claimsError && <p>Could not verify your session. Reload the page to try again.</p>}
         <p>You are logged in as: {claims.email}</p>
         <button onClick={handleLogout}>Sign Out</button>
       </div>
