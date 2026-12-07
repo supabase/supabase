@@ -52,6 +52,18 @@ or in case of a self-hosted instance (see [Accessing Postgres](/docs/guides/self
 npx supabase gen types typescript --remote=postgres://postgres.[POOLER_TENANT_ID]:[POSTGRES_PASSWORD]@[your-domain-or-ip]:5432/postgres --schema public > database.types.ts
 ```
 
+To include more than one schema, pass a comma-separated list to `--schema`, or repeat the flag. For how to query a schema other than `public` with `supabase-js`, see [Using custom schemas](/docs/guides/api/using-custom-schemas).
+
+```bash
+npx supabase gen types typescript --remote="$PROJECT_REF" --schema public,private > database.types.ts
+```
+
+To generate types from a [branch](/docs/guides/deployment/branching), pass the branch name to `--remote` instead of the project reference:
+
+```bash
+npx supabase gen types typescript --remote=<branch-name> --schema public > database.types.ts
+```
+
 These types are generated from your database schema. Given a table `public.movies`, the generated types will look like:
 
 ```sql
