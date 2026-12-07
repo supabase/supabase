@@ -4,6 +4,7 @@ import {
   formatFunctionBodyToFiles,
   getDefaultSelectedFileId,
   getFunctionZipEntries,
+  getUnimportedFiles,
 } from './EdgeFunctions.utils'
 
 describe('formatFunctionBodyToFiles', () => {
@@ -287,5 +288,122 @@ describe('getFunctionZipEntries', () => {
       expect(path.split('/')).not.toContain('..')
       expect(path.split('/')).not.toContain('')
     }
+  })
+})
+
+describe('getUnimportedFiles', () => {
+  const file = (name: string, content = '') => ({ name, content })
+
+  it('returns nothing when every file is reachable from the entrypoint', () => {
+    const files = [
+      file('index.ts', `import { a } from './a.ts'\nexport * from "./nested/b.ts"`),
+      file('a.ts', `import './nested/c.ts'`),
+      file('nested/b.ts'),
+      file('nested/c.ts'),
+    ]
+    expect(getUnimportedFiles(files, 'index.ts')).toEqual([])
+  })
+
+  it('flags JS/TS files that nothing imports', () => {
+    const files = [file('index.ts', 'Deno.serve(() => new Response())'), file('file2.ts', 'x')]
+    expect(getUnimportedFiles(files, 'index.ts')).toEqual(['file2.ts'])
+  })
+
+  it('does not flag a file once the entrypoint imports it', () => {
+    const files = [file('index.ts', `import { x } from "./file2.ts"`), file('file2.ts')]
+    expect(getUnimportedFiles(files, 'index.ts')).toEqual([])
+  })
+
+  it('follows dynamic imports and parent-relative paths', () => {
+    const files = [
+      file('index.ts', `const m = await import('./lib/a.ts')`),
+      file('lib/a.ts', `import '../shared.ts'`),
+      file('shared.ts'),
+    ]
+    expect(getUnimportedFiles(files, 'index.ts')).toEqual([])
+  })
+
+  it('flags files only reachable from an unreachable file', () => {
+    const files = [file('index.ts'), file('a.ts', `import './b.ts'`), file('b.ts')]
+    expect(getUnimportedFiles(files, 'index.ts')).toEqual(['a.ts', 'b.ts'])
+  })
+
+  it('ignores non-source files, which are deployed as static files', () => {
+    const files = [file('index.ts'), file('data.csv', 'a,b'), file('notes.md')]
+    expect(getUnimportedFiles(files, 'index.ts')).toEqual([])
+  })
+
+  it('treats files referenced from an import map as imported', () => {
+    const files = [
+      file('index.ts', `import '@utils'`),
+      file('deno.json', JSON.stringify({ imports: { '@utils': './utils.ts', 'lib/': './lib/' } })),
+      file('utils.ts'),
+      file('lib/a.ts'),
+    ]
+    expect(getUnimportedFiles(files, 'index.ts')).toEqual([])
+  })
+
+  it('falls back to the deploy entrypoint heuristic when the entrypoint file is missing', () => {
+    const files = [file('main.ts', `import './a.ts'`), file('a.ts'), file('other.ts')]
+    expect(getUnimportedFiles(files, 'index.ts')).toEqual(['other.ts'])
+  })
+
+  it('follows imports from .mjs and .mts files', () => {
+    const files = [
+      file('index.ts', `import './helper.mjs'`),
+      file('helper.mjs', `import './a.ts'`),
+      file('a.ts', `import './b.ts'`),
+      file('b.ts'),
+    ]
+    expect(getUnimportedFiles(files, 'index.ts')).toEqual([])
+  })
+
+  it('reads import maps written as JSONC, with comments and trailing commas', () => {
+    const files = [
+      file('index.ts'),
+      file(
+        'deno.jsonc',
+        `{
+          // aliases
+          "imports": {
+            "@utils": "./utils.ts", /* local */
+            "std/": "https://deno.land/std/",
+          },
+        }`
+      ),
+      file('utils.ts'),
+      file('orphan.ts'),
+    ]
+    expect(getUnimportedFiles(files, 'index.ts')).toEqual(['orphan.ts'])
+  })
+
+  it('skips the check when an import map cannot be parsed', () => {
+    const files = [file('index.ts'), file('deno.json', '{ not json'), file('utils.ts')]
+    expect(getUnimportedFiles(files, 'index.ts')).toEqual([])
+  })
+
+  it('reads every import map, not just the first', () => {
+    const files = [
+      file('index.ts'),
+      file('deno.json', JSON.stringify({ imports: { a: './a.ts' } })),
+      file('nested/deno.json', JSON.stringify({ imports: { b: './b.ts' } })),
+      file('a.ts'),
+      file('nested/b.ts'),
+    ]
+    expect(getUnimportedFiles(files, 'index.ts')).toEqual([])
+  })
+
+  it('detects imports without whitespace, as in minified code', () => {
+    const files = [
+      file('index.ts', `import{a}from'./a.ts';export*from"./b.ts"`),
+      file('a.ts'),
+      file('b.ts'),
+    ]
+    expect(getUnimportedFiles(files, 'index.ts')).toEqual([])
+  })
+
+  it('stays fast on large files with many import keywords and no specifiers', () => {
+    const files = [file('index.ts', 'import x '.repeat(200_000)), file('other.ts')]
+    expect(getUnimportedFiles(files, 'index.ts')).toEqual(['other.ts'])
   })
 })

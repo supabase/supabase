@@ -228,6 +228,105 @@ export const getStaticPatterns = (files: Omit<FileData, 'id' | 'content' | 'stat
     .map(({ name }) => name)
 }
 
+// Files that get flagged when nothing imports them. `.mjs`/`.mts` are deployed as static files, so
+// they're never flagged, but they can still import other files and are scanned for imports.
+const SOURCE_FILE_REGEX = /\.(js|ts|jsx|tsx)$/i
+const SCANNED_FILE_REGEX = /\.(js|ts|jsx|tsx|mjs|mts)$/i
+const IMPORT_MAP_REGEX = /(^|\/)(deno|import_map)\.jsonc?$/i
+// Each pattern anchors on a short literal and then matches a quoted specifier, so scanning stays
+// linear in file size even for odd input like minified bundles. (An unbounded "anything between
+// `import` and `from`" pattern backtracks quadratically.)
+const IMPORT_SPECIFIER_REGEXES = [
+  /\bfrom\s*['"]([^'"\n]+)['"]/g, // import … from '…' and export … from '…'
+  /\bimport\s*['"]([^'"\n]+)['"]/g, // import '…'
+  /\bimport\s*\(\s*['"]([^'"\n]+)['"]/g, // import('…')
+]
+
+const resolveRelativeImport = (fromFile: string, specifier: string): string => {
+  const dir = dirname(fromFile)
+  return resolveAbsolute(`/${dir === '.' ? '' : dir}/${specifier}`).slice(1)
+}
+
+// Import map entries (e.g. `"@utils": "./utils.ts"`) are treated as reachable so that files
+// referenced through an alias aren't reported. A trailing `/` maps a whole folder.
+// `deno.jsonc` allows comments and trailing commas. Strings are matched first so `//` inside a URL
+// isn't mistaken for a comment.
+const parseJsonc = (content: string) =>
+  JSON.parse(
+    content.replace(
+      /("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\/|,(?=\s*[}\]])/g,
+      (_match, string?: string) => string ?? ''
+    )
+  )
+
+// Returns undefined when the import map can't be parsed, so callers can skip the check rather than
+// report files that may be referenced through it.
+const getImportMapTargets = (importMap: {
+  name: string
+  content: string
+}): string[] | undefined => {
+  try {
+    const { imports = {}, scopes = {} } = parseJsonc(importMap.content)
+    const entries = [imports, ...Object.values<Record<string, unknown>>(scopes)]
+    return entries
+      .flatMap((entry) => Object.values(entry ?? {}))
+      .filter((value): value is string => typeof value === 'string' && value.startsWith('.'))
+      .map((value) => {
+        const resolved = resolveRelativeImport(importMap.name, value)
+        return value.endsWith('/') ? `${resolved}/` : resolved
+      })
+  } catch {
+    return undefined
+  }
+}
+
+// Edge Functions are bundled from the entrypoint, so a JS/TS file that nothing imports is left out
+// of the deployed bundle. Returns those files so the UI can warn before they silently disappear.
+export const getUnimportedFiles = (
+  files: { name: string; content: string }[],
+  entrypointName?: string
+): string[] => {
+  const filesByName = new Map(files.map((file) => [file.name, file]))
+  const entrypoint =
+    entrypointName && filesByName.has(entrypointName)
+      ? entrypointName
+      : getFallbackEntrypointPath(files)
+
+  const importMapTargetLists = files
+    .filter(({ name }) => IMPORT_MAP_REGEX.test(name))
+    .map(getImportMapTargets)
+  // An import map we can't read may reference any file, so don't risk a wrong warning
+  if (importMapTargetLists.some((targets) => targets === undefined)) return []
+  const importMapTargets = importMapTargetLists.flat() as string[]
+  const isImportMapTarget = (name: string) =>
+    importMapTargets.some(
+      (target) => name === target || (target.endsWith('/') && name.startsWith(target))
+    )
+
+  const reachable = new Set<string>()
+  const queue = [entrypoint, ...files.map((f) => f.name).filter(isImportMapTarget)]
+
+  while (queue.length > 0) {
+    const name = queue.pop()!
+    const file = filesByName.get(name)
+    if (!file || reachable.has(name)) continue
+    reachable.add(name)
+
+    if (!SCANNED_FILE_REGEX.test(name)) continue
+    const specifiers = IMPORT_SPECIFIER_REGEXES.flatMap((regex) =>
+      [...file.content.matchAll(regex)].map((match) => match[1])
+    )
+
+    specifiers
+      .filter((specifier) => specifier.startsWith('.'))
+      .forEach((specifier) => queue.push(resolveRelativeImport(name, specifier)))
+  }
+
+  return files
+    .filter(({ name }) => SOURCE_FILE_REGEX.test(name) && !reachable.has(name))
+    .map(({ name }) => name)
+}
+
 // Finds the body file the entrypoint refers to: any file whose path is a trailing path of the
 // entrypoint. When several match (e.g. `index.ts` and `functions/hello/index.ts` for an entrypoint
 // ending in `functions/hello/index.ts`), the one closest to the root wins.
