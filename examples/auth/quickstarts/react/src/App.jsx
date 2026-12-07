@@ -11,6 +11,7 @@ export default function App() {
   const [loading, setLoading] = useState(false)
   const [email, setEmail] = useState('')
   const [claims, setClaims] = useState(null)
+  const [claimsError, setClaimsError] = useState(null)
 
   // Check URL params on initial render
   const params = new URLSearchParams(window.location.search)
@@ -45,12 +46,14 @@ export default function App() {
         })
     }
 
-    // Only the latest request wins, and a failed one keeps the current claims
+    // Only the latest request wins. A failed one is reported, not treated as signed out
     let latest = 0
     const loadClaims = async () => {
       const request = ++latest
       const { data, error } = await supabase.auth.getClaims()
-      if (request === latest && !error) setClaims(data?.claims)
+      if (request !== latest) return
+      setClaimsError(error)
+      if (!error) setClaims(data?.claims)
     }
 
     // Check for existing session using getClaims
@@ -59,11 +62,16 @@ export default function App() {
     // Listen for auth changes
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => {
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      // Drop claims that belong to an ended session or another user
+      setClaims((current) => (current?.sub === session?.user.id ? current : null))
       loadClaims()
     })
 
-    return () => subscription.unsubscribe()
+    return () => {
+      latest++
+      subscription.unsubscribe()
+    }
   }, [])
 
   const handleLogin = async (event) => {
@@ -114,6 +122,16 @@ export default function App() {
         >
           Return to login
         </button>
+      </div>
+    )
+  }
+
+  // The session could not be checked
+  if (claimsError && !claims) {
+    return (
+      <div>
+        <h1>Authentication</h1>
+        <p>Could not verify your session. Reload the page to try again.</p>
       </div>
     )
   }
