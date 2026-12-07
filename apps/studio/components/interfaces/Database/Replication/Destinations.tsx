@@ -1,5 +1,5 @@
 import { useQueries, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link, linkOptions, useNavigate } from '@tanstack/react-router'
 import { useFeatureFlags, useParams } from 'common'
 import { MoreVerticalIcon, PlusIcon, SearchIcon, WorkflowIcon, XIcon } from 'lucide-react'
 import { parseAsStringEnum, useQueryState } from 'nuqs'
@@ -41,7 +41,6 @@ import { useRedirectLegacyReadReplicaDestination } from './useRedirectLegacyRead
 import { usePipelineCreationPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
-import { DynamicLink } from '@/components/ui/DynamicLink'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { useReplicationDestinationsQuery } from '@/data/replication/destinations-query'
@@ -243,14 +242,15 @@ export const Destinations = () => {
 
   const canLinkToWizard =
     isWizardEnabled && hasWizardDestination && !!projectRef && !replicationNotEnabled && canCreate
-  const wizardHref = `/project/${projectRef}/database/pipelines/new`
+  const wizardLink = linkOptions({
+    to: '/project/$ref/database/pipelines/new',
+    params: { ref: projectRef ?? '_' },
+    search: { cluster_id: clusterId },
+  })
 
   const openCreation = (type: DestinationType) => {
     if (isWizardEnabled && hasWizardDestination && projectRef) {
-      void navigate({
-        to: '/project/$ref/database/pipelines/new',
-        params: { ref: projectRef },
-      })
+      void navigate(wizardLink)
     } else {
       setDestinationType(type)
     }
@@ -276,7 +276,8 @@ export const Destinations = () => {
     pendingCreationTypeRef.current = null
     if (
       type &&
-      queryClient.getQueryState(replicationKeys.sources(projectRef))?.status === 'success'
+      queryClient.getQueryState(replicationKeys.sources(projectRef, clusterId))?.status ===
+        'success'
     ) {
       openCreation(type)
     }
@@ -409,11 +410,7 @@ export const Destinations = () => {
               asChild={canLinkToWizard}
               onClick={canLinkToWizard ? undefined : handleAddPipeline}
             >
-              {canLinkToWizard ? (
-                <DynamicLink href={wizardHref}>Add pipeline</DynamicLink>
-              ) : (
-                'Add pipeline'
-              )}
+              {canLinkToWizard ? <Link {...wizardLink}>Add pipeline</Link> : 'Add pipeline'}
             </ButtonTooltip>
           </Shortcut>
         </div>
@@ -512,11 +509,7 @@ export const Destinations = () => {
               asChild={canLinkToWizard}
               onClick={canLinkToWizard ? undefined : handleAddPipeline}
             >
-              {canLinkToWizard ? (
-                <DynamicLink href={wizardHref}>Add pipeline</DynamicLink>
-              ) : (
-                'Add pipeline'
-              )}
+              {canLinkToWizard ? <Link {...wizardLink}>Add pipeline</Link> : 'Add pipeline'}
             </ButtonTooltip>
           </EmptyStatePresentational>
         )}

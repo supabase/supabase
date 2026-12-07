@@ -8,7 +8,8 @@ import { beforeEach, expect, test, vi } from 'vitest'
 
 import { Destinations } from './Destinations'
 import { replicationKeys } from '@/data/replication/keys'
-import { createTestRouter, customRender } from '@/tests/lib/custom-render'
+import { ReplicationClusterProvider } from '@/state/replication-cluster'
+import { createTestRouter, customRender, CustomWrapper } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
 
 mockAnimationsApi()
@@ -54,7 +55,6 @@ vi.mock('./DestinationPanel/DestinationPanel', () => ({
 }))
 let isEnabled = false
 let enableGate: Promise<void> | undefined
-let navigateSpy: ReturnType<typeof vi.spyOn>
 beforeEach(() => {
   options.wizard = false
   options.previewLoading = false
@@ -132,17 +132,26 @@ beforeEach(() => {
     },
   })
 })
-const renderList = async (waitForSources = true) => {
+const listPath = '/project/default/database/pipelines'
+const renderList = async (waitForSources = true, clusterId?: string) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const router = createTestRouter('/project/default/database/pipelines')
-  navigateSpy = vi.spyOn(router, 'navigate')
-  const view = customRender(<Destinations />, { queryClient, router, nuqs: { hasMemory: true } })
+  const router = createTestRouter(listPath)
+  await router.load()
+  const view = customRender(<Destinations />, {
+    wrapper: ({ children }) => (
+      <CustomWrapper queryClient={queryClient} router={router} nuqs={{ hasMemory: true }}>
+        <ReplicationClusterProvider clusterId={clusterId}>{children}</ReplicationClusterProvider>
+      </CustomWrapper>
+    ),
+  })
   await screen.findByRole('heading', { name: 'Add a pipeline' })
   if (waitForSources)
     await waitFor(() =>
-      expect(queryClient.getQueryState(replicationKeys.sources('default'))?.status).toBe('success')
+      expect(queryClient.getQueryState(replicationKeys.sources('default', clusterId))?.status).toBe(
+        'success'
+      )
     )
-  return view
+  return { ...view, router }
 }
 const addPipeline = () =>
   fireEvent.click(screen.getAllByRole('button', { name: 'Add pipeline' })[0])
@@ -263,41 +272,31 @@ test.each(['loading', 'error'])('blocks creation when source status is %s', asyn
 test('renders both wizard entry controls as links', async () => {
   options.wizard = true
   isEnabled = true
-  await renderList()
+  const { router } = await renderList(true, 'eu-west-1')
   const links = screen.getAllByRole('link', { name: 'Add pipeline' })
   expect(links).toHaveLength(2)
   links.forEach((link) =>
-    expect(link).toHaveAttribute('href', '/project/default/database/pipelines/new')
+    expect(link).toHaveAttribute('href', `${listPath}/new?cluster_id=eu-west-1`)
   )
   fireEvent.click(links[0], { ctrlKey: true })
-  expect(navigateSpy).not.toHaveBeenCalled()
+  expect(router.history.location.href).toBe(listPath)
 })
-test('opens the wizard with the shortcut', async () => {
+test('opens the wizard in the active cluster with the shortcut', async () => {
   options.wizard = true
   isEnabled = true
-  await renderList()
+  const { router } = await renderList(true, 'eu-west-1')
   fireEvent.keyDown(document, { key: 'N', shiftKey: true })
-  expect(navigateSpy).toHaveBeenCalledWith(
-    expect.objectContaining({
-      to: '/project/$ref/database/pipelines/new',
-      params: { ref: 'default' },
-    })
+  await waitFor(() =>
+    expect(router.history.location.href).toBe(`${listPath}/new?cluster_id=eu-west-1`)
   )
 })
 test('enables Pipelines before opening the wizard', async () => {
   options.wizard = true
-  await renderList()
+  const { router } = await renderList()
   addPipeline()
-  expect(navigateSpy).not.toHaveBeenCalled()
+  expect(router.history.location.href).toBe(listPath)
   fireEvent.click(await screen.findByRole('button', { name: 'Enable' }))
-  await waitFor(() =>
-    expect(navigateSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        to: '/project/$ref/database/pipelines/new',
-        params: { ref: 'default' },
-      })
-    )
-  )
+  await waitFor(() => expect(router.history.location.href).toBe(`${listPath}/new`))
 })
 test.each(['previewLoading', 'flagsLoaded'] as const)(
   'waits for %s before choosing a creation flow',
@@ -309,19 +308,14 @@ test.each(['previewLoading', 'flagsLoaded'] as const)(
     expect(screen.getAllByRole('button', { name: 'Add pipeline' })[0]).toBeDisabled()
     addPipeline()
     fireEvent.keyDown(document, { key: 'N', shiftKey: true })
-    expect(navigateSpy).not.toHaveBeenCalled()
+    expect(view.router.history.location.href).toBe(listPath)
     expect(screen.queryByRole('heading', { name: /Creation sheet/ })).not.toBeInTheDocument()
     options.previewLoading = false
     options.flagsLoaded = true
     options.wizard = true
     view.rerender(<Destinations />)
     fireEvent.keyDown(document, { key: 'N', shiftKey: true })
-    expect(navigateSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        to: '/project/$ref/database/pipelines/new',
-        params: { ref: 'default' },
-      })
-    )
+    await waitFor(() => expect(view.router.history.location.href).toBe(`${listPath}/new`))
   }
 )
 
@@ -329,10 +323,10 @@ test('keeps request-access creation in the sheet when no wizard destination is a
   options.wizard = true
   options.bigQueryEnabled = false
   isEnabled = true
-  await renderList()
+  const { router } = await renderList()
   addPipeline()
   expect(
     await screen.findByRole('heading', { name: 'Creation sheet: BigQuery' })
   ).toBeInTheDocument()
-  expect(navigateSpy).not.toHaveBeenCalled()
+  expect(router.history.location.href).toBe(listPath)
 })

@@ -89,9 +89,9 @@ const LIFECYCLE_BY_STATUS: Partial<
 
 export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
   const { ref: projectRef, pipelineId } = useParams()
-  const clusterId = useReplicationClusterId()
   const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
   const navigate = useNavigate()
+  const clusterId = useReplicationClusterId()
   const [showUpdateVersionModal, setShowUpdateVersionModal] = useState(false)
   const [showDeleteDestination, setShowDeleteDestination] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -225,7 +225,11 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
       })
       setShowDeleteDestination(false)
       toast.success(`Deleted pipeline "${pipeline.destination_name}"`)
-      void navigate({ to: '/project/$ref/database/pipelines', params: { ref: projectRef } })
+      void navigate({
+        to: '/project/$ref/database/pipelines',
+        params: { ref: projectRef },
+        search: { cluster_id: clusterId },
+      })
     } catch (error) {
       toast.error(`Failed to delete pipeline: ${(error as StudioError).message}`)
     } finally {
@@ -254,7 +258,11 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link to="/project/$ref/database/pipelines" params={{ ref: projectRef ?? '_' }}>
+                <Link
+                  to="/project/$ref/database/pipelines"
+                  params={{ ref: projectRef ?? '_' }}
+                  search={{ cluster_id: clusterId }}
+                >
                   Pipelines
                 </Link>
               </BreadcrumbLink>
