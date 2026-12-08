@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { NotebookTextIcon, PlusIcon } from 'lucide-react'
 import { AiIconAnimation, Badge, Button } from 'ui'
@@ -13,12 +12,13 @@ import {
   useNotebooksInfiniteQuery,
   type NotebookRow,
 } from '@/data/content/notebooks/notebooks-infinite-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useTrack } from '@/lib/telemetry/track'
 
 const MAX_HOMEPAGE_NOTEBOOKS = 4
 
 export const NotebooksSection = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { createNotebook } = useCreateNotebook()
   const track = useTrack()
 
@@ -83,13 +83,7 @@ export const NotebooksSection = () => {
   )
 }
 
-function NotebookCard({
-  notebook,
-  projectRef,
-}: {
-  notebook: NotebookRow
-  projectRef: string | undefined
-}) {
+function NotebookCard({ notebook, projectRef }: { notebook: NotebookRow; projectRef: string }) {
   const { analyzeNotebook, isCreating } = useAnalyzeNotebook()
   const track = useTrack()
 

@@ -1,6 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
-import { LOCAL_STORAGE_KEYS, useFlag, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS, useFlag } from 'common'
 import { FilePlusIcon, FolderPlusIcon, PlusIcon, ScrollTextIcon, XIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -24,6 +24,7 @@ import {
 import { SearchList } from './SQLEditorNavV2/SearchList'
 import { SQLEditorNav } from './SQLEditorNavV2/SQLEditorNav'
 import { type SqlSnippetSource } from '@/components/interfaces/SQLEditor/querySource'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import {
   FGA_PERMISSIONS,
   useAsyncCheckUserContentPermissions,
@@ -38,7 +39,7 @@ import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state
 
 export const SQLEditorMenu = () => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { profile } = useProfile()
   const { data: project } = useSelectedProjectQuery()
   const snapV2 = useSqlEditorV2StateSnapshot()
@@ -51,7 +52,7 @@ export const SQLEditorMenu = () => {
   const [search, setSearch] = useState('')
   const [showSearch, setShowSearch] = useState(false)
   const [sort, setSort] = useLocalStorage<'name' | 'inserted_at'>(
-    LOCAL_STORAGE_KEYS.SQL_EDITOR_SORT(ref ?? ''),
+    LOCAL_STORAGE_KEYS.SQL_EDITOR_SORT(ref),
     'inserted_at'
   )
 
@@ -66,14 +67,12 @@ export const SQLEditorMenu = () => {
   )
 
   const createNewFolder = () => {
-    if (!ref) return console.error('Project ref is required')
     setSearch('')
     setShowSearch(false)
     snapV2.addNewFolder({ projectRef: ref })
   }
 
   const handleNewQuery = async (source: SqlSnippetSource = 'database') => {
-    if (!ref) return console.error('Project ref is required')
     if (!project) return console.error('Project is required')
     if (!profile) return console.error('Profile is required')
     if (!canCreateSQLSnippet) {
@@ -207,7 +206,7 @@ export const SQLEditorMenu = () => {
 
       <div className="p-4 border-t sticky bottom-0 bg-studio">
         <Button asChild block>
-          <Link to="/project/$ref/observability/connections" params={{ ref: ref ?? '_' }}>
+          <Link to="/project/$ref/observability/connections" params={{ ref }}>
             View running queries
           </Link>
         </Button>

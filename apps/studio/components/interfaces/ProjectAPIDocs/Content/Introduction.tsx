@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { CopyIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button, copyToClipboard } from 'ui'
@@ -11,11 +10,12 @@ import { DOCS_CONTENT } from '../ProjectAPIDocs.constants'
 import type { ContentProps } from './Content.types'
 import { apiKeysQueryOptions, getKeys } from '@/data/api-keys/api-keys-query'
 import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useGrant } from '@/lib/grants'
 import { useTrack } from '@/lib/telemetry/track'
 
 export const Introduction = ({ showKeys, language, apikey, endpoint }: ContentProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef: ref })
   const { data: apiKeysData } = useQuery(
     apiKeysQueryOptions({ projectRef: ref, grant: apiKeysGrant.grant }, { select: getKeys })

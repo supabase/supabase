@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import {
   ActivityIcon,
   BarChartIcon,
@@ -108,7 +107,6 @@ export const ChartHeader = ({
   getHeaderStats,
   focusedIndex,
 }: ChartHeaderProps) => {
-  const { ref } = useParams()
   const { hoveredIndex, isHovered } = useChartHoverState(syncId || 'default')
   const [localHighlightedValue, setLocalHighlightedValue] = useState(highlightedValue)
   const [localHighlightedLabel, setLocalHighlightedLabel] = useState(highlightedLabel)
@@ -345,7 +343,7 @@ export const ChartHeader = ({
               },
             }}
           >
-            <Link to="/project/$ref/logs/explorer" params={{ ref: ref ?? '_' }} search={{ q: sql }}>
+            <Link from="/project/$ref" to="/project/$ref/logs/explorer" search={{ q: sql }}>
               <SquareTerminalIcon className="w-4 h-4 text-foreground-lighter" />
             </Link>
           </ButtonTooltip>

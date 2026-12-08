@@ -1,5 +1,3 @@
-import { useParams } from 'common'
-
 import { DocSection } from './DocSection'
 import CodeSnippet from '@/components/interfaces/Docs/CodeSnippet'
 import Description from '@/components/interfaces/Docs/Description'
@@ -7,6 +5,7 @@ import Param from '@/components/interfaces/Docs/Param'
 import Snippets from '@/components/interfaces/Docs/Snippets'
 import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-query'
 import { ProjectJsonSchemaPaths } from '@/data/docs/project-json-schema-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 /**
  * TODO: need to support rpc with the same name and different params type
@@ -29,7 +28,7 @@ export const RpcContent = ({
   showApiKey,
   refreshDocs,
 }: RpcContentProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: settings } = useProjectSettingsV2Query({ projectRef })
   const protocol = settings?.app_config?.protocol ?? 'https'
   const hostEndpoint = settings?.app_config?.endpoint ?? ''

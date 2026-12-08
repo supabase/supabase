@@ -1,5 +1,4 @@
 import { Link, useMatchRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { PropsWithChildren } from 'react'
 import { NavMenu, NavMenuItem } from 'ui'
 import {
@@ -13,10 +12,11 @@ import { PageNav } from 'ui-patterns/PageNav'
 
 import AuthLayout from './AuthLayout'
 import { UnknownInterface } from '@/components/ui/UnknownInterface'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 
 export const AuthEmailsLayout = ({ children }: PropsWithChildren<{}>) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const matchRoute = useMatchRoute()
 
   const showEmails = useIsFeatureEnabled('authentication:emails')
@@ -51,11 +51,11 @@ export const AuthEmailsLayout = ({ children }: PropsWithChildren<{}>) => {
               {navItems.map((item) => (
                 <NavMenuItem
                   key={item.label}
-                  active={!!matchRoute({ to: item.to, params: { ref: ref ?? '_' }, fuzzy: false })}
+                  active={!!matchRoute({ to: item.to, params: { ref }, fuzzy: false })}
                 >
                   <Link
                     to={item.to}
-                    params={{ ref: ref ?? '_' }}
+                    params={{ ref }}
                     activeOptions={{ exact: true, includeSearch: false }}
                   >
                     {item.label}

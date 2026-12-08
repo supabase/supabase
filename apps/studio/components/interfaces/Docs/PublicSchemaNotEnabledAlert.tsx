@@ -1,10 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
+import { useProjectRef } from '@/hooks/misc/routeParams'
+
 const PublicSchemaNotEnabledAlert = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   return (
     <Admonition type="default">
@@ -16,7 +17,7 @@ const PublicSchemaNotEnabledAlert = () => {
       <Button asChild className="mt-1">
         <Link
           to="/project/$ref/settings/api"
-          params={{ ref: projectRef ?? '_' }}
+          params={{ ref: projectRef }}
           hash="postgrest-config"
           className="no-underline!"
         >

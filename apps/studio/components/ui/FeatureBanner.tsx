@@ -1,4 +1,3 @@
-import { useParams } from 'common/hooks'
 import { XIcon } from 'lucide-react'
 import { HTMLMotionProps, motion } from 'motion/react'
 import { ReactNode } from 'react'
@@ -25,7 +24,7 @@ interface NonDismissableFeatureBannerProps extends BaseFeatureBannerProps {
 // Type for dismissable banners (requires storageKey)
 interface DismissableFeatureBannerProps extends BaseFeatureBannerProps {
   dismissable: true
-  storageKey: string | ((ref: string) => string)
+  storageKey: string
 }
 
 // Union type that enforces the constraint
@@ -42,11 +41,8 @@ export const FeatureBanner = ({
   bgAlt = false,
   ...props
 }: FeatureBannerProps) => {
-  const { ref } = useParams()
-  const key = storageKey && typeof storageKey === 'function' ? storageKey(ref ?? '') : storageKey
-
   const [isDismissed, setIsDismissed] = useLocalStorageQuery(
-    key || 'feature-banner-dismissed',
+    storageKey || 'feature-banner-dismissed',
     defaultDismissed
   )
 

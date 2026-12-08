@@ -31,16 +31,16 @@ const createProjectRouter = async (initialUrl: string) => {
     path: '/project/$ref',
   })
   const tablesRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/project/$ref/database/tables',
+    getParentRoute: () => projectHomeRoute,
+    path: 'database/tables',
   })
   const policiesRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/project/$ref/database/policies',
+    getParentRoute: () => projectHomeRoute,
+    path: 'database/policies',
   })
   const router = createTestRouter(
     initialUrl,
-    rootRoute.addChildren([projectHomeRoute, tablesRoute, policiesRoute])
+    rootRoute.addChildren([projectHomeRoute.addChildren([tablesRoute, policiesRoute])])
   )
   await router.load()
   return router
@@ -52,7 +52,6 @@ vi.mock('common', async () => {
   return {
     ...actual,
     useFlag: mockUseFlag,
-    useParams: () => ({ ref: 'project-ref' }),
   }
 })
 

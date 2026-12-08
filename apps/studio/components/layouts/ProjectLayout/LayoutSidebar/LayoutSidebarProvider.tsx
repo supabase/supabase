@@ -48,6 +48,12 @@ export const SIDEBAR_KEY_VALUES = [
 
 const { useQueryState } = createQueryHooks('__root__')
 
+// A registered sidebar can outlive its route until the registration effect cleans up.
+function ProjectSidebar({ children }: PropsWithChildren) {
+  const ref = useOptionalProjectRef()
+  return ref ? <Suspense fallback={null}>{children}</Suspense> : null
+}
+
 export const LayoutSidebarProvider = ({ children }: PropsWithChildren) => {
   const ref = useOptionalProjectRef()
   const { data: project } = useSelectedProjectQuery()
@@ -67,9 +73,9 @@ export const LayoutSidebarProvider = ({ children }: PropsWithChildren) => {
   useRegisterSidebar(
     SIDEBAR_KEYS.AI_ASSISTANT,
     () => (
-      <Suspense fallback={null}>
+      <ProjectSidebar>
         <AIAssistant />
-      </Suspense>
+      </ProjectSidebar>
     ),
     {},
     !!project
@@ -77,9 +83,9 @@ export const LayoutSidebarProvider = ({ children }: PropsWithChildren) => {
   useRegisterSidebar(
     SIDEBAR_KEYS.EDITOR_PANEL,
     () => (
-      <Suspense fallback={null}>
+      <ProjectSidebar>
         <EditorPanel />
-      </Suspense>
+      </ProjectSidebar>
     ),
     {},
     !!project

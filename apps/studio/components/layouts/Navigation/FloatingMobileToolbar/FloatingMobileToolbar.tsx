@@ -1,4 +1,4 @@
-import { useParams, useViewport } from 'common'
+import { useViewport } from 'common'
 import { MenuIcon, SearchIcon, XIcon } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import { useRef } from 'react'
@@ -15,6 +15,7 @@ import { InlineEditorButton } from '@/components/layouts/AppLayout/InlineEditorB
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { HelpButton } from '@/components/ui/HelpPanel/HelpButton'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 
 export const FloatingMobileToolbar = ({ hideMobileMenu }: { hideMobileMenu?: boolean }) => {
   const navRef = useRef<HTMLElement | null>(null)
@@ -33,7 +34,7 @@ export const FloatingMobileToolbar = ({ hideMobileMenu }: { hideMobileMenu?: boo
     isDragging: drag.dragStartRef.current !== null,
   })
 
-  const { ref: projectRef } = useParams()
+  const projectRef = useOptionalProjectRef()
 
   return (
     <nav

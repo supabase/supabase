@@ -1,4 +1,4 @@
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { PropsWithChildren, useEffect } from 'react'
 
 import { ProjectLayoutWithAuth } from '../ProjectLayout'
@@ -8,16 +8,17 @@ import { useIsQueueOperationsEnabled } from '@/components/interfaces/Account/Pre
 import { BannerTableEditorQueueOperations } from '@/components/ui/BannerStack/Banners/BannerTableEditorQueueOperations'
 import { useBannerStack } from '@/components/ui/BannerStack/BannerStackProvider'
 import { NoPermission } from '@/components/ui/NoPermission'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 
 export const TableEditorLayout = ({ children }: PropsWithChildren<{}>) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { addBanner, dismissBanner } = useBannerStack()
   const isTableQueueOperationsEnabled = useIsQueueOperationsEnabled()
 
   const [isTableEditorQueueOperationsBannerDismissed] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.TABLE_EDITOR_QUEUE_OPERATIONS_BANNER_DISMISSED(ref ?? ''),
+    LOCAL_STORAGE_KEYS.TABLE_EDITOR_QUEUE_OPERATIONS_BANNER_DISMISSED(ref),
     false
   )
 

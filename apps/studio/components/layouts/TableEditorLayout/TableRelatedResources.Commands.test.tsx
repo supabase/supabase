@@ -16,11 +16,6 @@ import { addAPIMock } from '@/tests/lib/msw'
 
 const TABLE_ID = 101
 
-vi.mock('common', async (importOriginal) => {
-  const actual = (await importOriginal()) as typeof import('common')
-  return { ...actual, useParams: () => ({ ref: 'default', id: String(TABLE_ID) }) }
-})
-
 const { mockUseSelectedProjectQuery } = vi.hoisted(() => ({
   mockUseSelectedProjectQuery: vi.fn(),
 }))
@@ -154,6 +149,12 @@ const Harness = ({ autoOpen = true }: { autoOpen?: boolean }) => {
   )
 }
 
+const renderHarness = (autoOpen?: boolean) =>
+  customRender(<Harness autoOpen={autoOpen} />, {
+    initialUrl: `/project/default/editor/${TABLE_ID}`,
+    routeId: '/project/$ref/editor/$id',
+  })
+
 describe('useTableRelatedResourcesCommands', () => {
   let relatedRequests: string[]
   let functionRequests: string[]
@@ -213,7 +214,7 @@ describe('useTableRelatedResourcesCommands', () => {
       },
     })
 
-    customRender(<Harness />)
+    renderHarness()
 
     const section = await screen.findByRole('region', { name: SECTION })
     expect(section).toHaveTextContent('Authors can edit their posts')
@@ -223,7 +224,7 @@ describe('useTableRelatedResourcesCommands', () => {
   })
 
   it('lists the policies, triggers and functions of the open table in one section', async () => {
-    customRender(<Harness />)
+    renderHarness()
 
     const section = await screen.findByRole('region', { name: SECTION })
 
@@ -256,7 +257,7 @@ describe('useTableRelatedResourcesCommands', () => {
   })
 
   it('keeps the section while the user searches, without querying again', async () => {
-    customRender(<Harness />)
+    renderHarness()
 
     await screen.findByRole('region', { name: SECTION })
     await waitFor(() => expect(functionRequests).toHaveLength(1))
@@ -271,7 +272,7 @@ describe('useTableRelatedResourcesCommands', () => {
   })
 
   it('does not query the database until the command menu is opened', async () => {
-    customRender(<Harness autoOpen={false} />)
+    renderHarness(false)
 
     // The table itself is read from the cache the table editor already fills
     await waitFor(() => expect(tableRequests).toHaveLength(1))

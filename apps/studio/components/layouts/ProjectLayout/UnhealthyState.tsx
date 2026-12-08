@@ -1,5 +1,4 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { AlertTriangleIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -8,13 +7,14 @@ import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
 import { useProjectDetailQuery, useSetProjectStatus } from '@/data/projects/project-detail-query'
 import { useProjectRestartMutation } from '@/data/projects/project-restart-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
 
 export const UnhealthyState = () => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const { setProjectStatus } = useSetProjectStatus()
   const [showConfirm, setShowConfirm] = useState(false)
@@ -38,7 +38,7 @@ export const UnhealthyState = () => {
     onSuccess: () => {
       setProjectStatus({ ref: project?.ref ?? '', status: PROJECT_STATUS.RESTARTING })
       toast.success('Restarting project...')
-      if (ref) void navigate({ to: '/project/$ref', params: { ref } })
+      void navigate({ to: '/project/$ref', params: { ref } })
     },
     onError: (error) => {
       toast.error(`Failed to restart project: ${error.message}`)
@@ -87,7 +87,7 @@ export const UnhealthyState = () => {
         confirmLabelLoading="Restarting"
         loading={isRestarting}
         onCancel={() => setShowConfirm(false)}
-        onConfirm={() => restartProject({ ref: ref ?? '' })}
+        onConfirm={() => restartProject({ ref })}
       />
     </>
   )

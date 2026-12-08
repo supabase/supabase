@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { GlobeIcon, LayersIcon, MoreVerticalIcon } from 'lucide-react'
 import { type CSSProperties } from 'react'
 import {
@@ -37,6 +36,7 @@ import type {
   TableApiAccessMap,
 } from '@/data/privileges/table-api-access-query'
 import { useTableRowsCountQuery } from '@/data/table-rows/table-rows-count-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { pluralize } from '@/lib/helpers'
@@ -338,7 +338,7 @@ const EntityTooltipTrigger = ({
   foreignTableHasLints: boolean
   apiAccessData?: TableApiAccessData
 }) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   let tooltipContent = null
   const accessWarning = 'Data is publicly accessible via API'

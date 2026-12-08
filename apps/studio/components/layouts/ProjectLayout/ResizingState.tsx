@@ -1,11 +1,11 @@
-import { useParams } from 'common'
 import { Loader2Icon } from 'lucide-react'
 
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { PROJECT_STATUS } from '@/lib/constants'
 
 export const ResizingState = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   useProjectDetailQuery(
     { ref },
     {

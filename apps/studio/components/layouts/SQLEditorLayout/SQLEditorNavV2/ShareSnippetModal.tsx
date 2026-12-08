@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { EyeIcon, UnlockIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
@@ -6,6 +5,7 @@ import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 import { getContentById } from '@/data/content/content-id-query'
 import { useContentUpsertMutation } from '@/data/content/content-upsert-mutation'
 import { Snippet } from '@/data/content/sql-folders-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useTrack } from '@/lib/telemetry/track'
 import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
 import type { SqlSnippets } from '@/types'
@@ -19,7 +19,7 @@ export const ShareSnippetModal = ({
   onClose: () => void
   onSuccess?: () => void
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const snapV2 = useSqlEditorV2StateSnapshot()
   const track = useTrack()
 
@@ -30,7 +30,6 @@ export const ShareSnippetModal = ({
   })
 
   const onShareSnippet = async () => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!snippet) return console.error('Snippet ID is required')
 
     track('sql_editor_snippet_share_submitted')

@@ -1,4 +1,4 @@
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { PropsWithChildren } from 'react'
 import { Button } from 'ui'
 
@@ -7,6 +7,7 @@ import { RequestUpgradeToBillingOwners } from './RequestUpgradeToBillingOwners'
 import { getInfrastructurePath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { DynamicLink } from '@/components/ui/DynamicLink'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -45,7 +46,7 @@ export const UpgradePlanButton = ({
   slug: slugParam,
   onClick,
 }: PropsWithChildren<UpgradePlanButtonProps>) => {
-  const { ref } = useParams()
+  const ref = useOptionalProjectRef()
   const { data: organization } = useSelectedOrganizationQuery()
   const isFreePlan = organization?.plan?.id === 'free'
   const slug = slugParam ?? organization?.slug ?? '_'

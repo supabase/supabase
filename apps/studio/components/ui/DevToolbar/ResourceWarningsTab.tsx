@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { useEffect, useRef, useState } from 'react'
 import { cn, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Separator } from 'ui'
@@ -11,6 +10,7 @@ import { organizationKeys } from '@/data/organizations/keys'
 import { useOrganizationsQuery, type Organization } from '@/data/organizations/organizations-query'
 import { usageKeys } from '@/data/usage/keys'
 import type { ResourceWarning } from '@/data/usage/resource-warnings-query'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 
 type Severity = 'warning' | 'critical' | null
@@ -35,7 +35,7 @@ const INITIAL_STATE: WarningState = {
 }
 
 export const ResourceWarningsTab = () => {
-  const { ref } = useParams()
+  const ref = useOptionalProjectRef()
   const queryClient = useQueryClient()
   const { data: selectedOrg, isLoading: isOrgLoading } = useSelectedOrganizationQuery()
   const { data: organizations } = useOrganizationsQuery()

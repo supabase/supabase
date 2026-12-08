@@ -1,15 +1,15 @@
-import { useParams } from 'common'
 import { Badge } from 'ui'
 
 import { DOCS_RESOURCE_CONTENT } from '../ProjectAPIDocs.constants'
 import ResourceContent from '../ResourceContent'
 import type { ContentProps } from './Content.types'
 import { useBucketInfoQueryPreferCached } from '@/data/storage/buckets-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { formatBytes } from '@/lib/helpers'
 import { useAppStateSnapshot } from '@/state/app-state'
 
 export const Bucket = ({ language, apikey, endpoint }: ContentProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   const snap = useAppStateSnapshot()
   const resource = snap.activeDocsSection[1]

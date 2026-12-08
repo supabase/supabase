@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import {
   lazy,
   Suspense,
@@ -40,6 +39,7 @@ import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-que
 import { usePgbouncerConfigQuery } from '@/data/database/pgbouncer-config-query'
 import { useSupavisorConfigurationQuery } from '@/data/database/supavisor-configuration-query'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { useIsDataApiEnabled } from '@/hooks/misc/useIsDataApiEnabled'
@@ -58,7 +58,7 @@ interface ConnectStepsSectionProps {
  * Hook to fetch and prepare connection strings for step content.
  */
 function useConnectionStringPooler(deploymentMode: DeploymentMode): ConnectionStringPooler {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { hasAccess: allowPgBouncerSelection } = useCheckEntitlements('dedicated_pooler')
   const isHighAvailability = useIsHighAvailability()
 
@@ -228,7 +228,7 @@ function StepContent({
 }
 
 export function ConnectStepsSection({ steps, state, projectKeys }: ConnectStepsSectionProps) {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const isAws = useIsAwsCloudProvider()
   const stepsContainerRef = useRef<HTMLDivElement | null>(null)
   const deploymentMode = useDeploymentMode()
@@ -304,10 +304,7 @@ export function ConnectStepsSection({ steps, state, projectKeys }: ConnectStepsS
             description="Client library database queries will not work until the Data API is enabled."
             actions={[
               <Button asChild key="enable">
-                <Link
-                  to="/project/$ref/integrations/$id"
-                  params={{ ref: ref ?? '_', id: 'data_api' }}
-                >
+                <Link to="/project/$ref/integrations/$id" params={{ ref, id: 'data_api' }}>
                   Enable Data API
                 </Link>
               </Button>,
@@ -332,7 +329,7 @@ export function ConnectStepsSection({ steps, state, projectKeys }: ConnectStepsS
               <Button asChild>
                 <Link
                   to="/project/$ref/settings/addons"
-                  params={{ ref: ref ?? '_' }}
+                  params={{ ref }}
                   search={{ panel: 'ipv4' }}
                 >
                   Enable IPv4 add-on

@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { Database, Storage } from 'icons'
 import { ChevronDownIcon, DownloadIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -16,11 +15,12 @@ import { useBackupDownloadMutation } from '@/data/database/backup-download-mutat
 import { useProjectPauseStatusQuery } from '@/data/projects/project-pause-status-query'
 import { useStorageArchiveCreateMutation } from '@/data/storage/storage-archive-create-mutation'
 import { useStorageArchiveQuery } from '@/data/storage/storage-archive-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
 
 export const DownloadBackupsSection = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const [toastId, setToastId] = useState<string | number>()
   const [refetchInterval, setRefetchInterval] = useState<number | false>(false)
@@ -77,7 +77,6 @@ export const DownloadBackupsSection = () => {
   })
 
   const onSelectDownloadBackup = () => {
-    if (ref === undefined) return console.error('Project ref is required')
     if (!latestBackup) return toast.error('No backups available for download')
 
     const toastId = toast.loading('Fetching database backup')

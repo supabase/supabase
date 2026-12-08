@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { RotateCcwIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -19,6 +18,7 @@ import { TextConfirmModal } from '@/components/ui/TextConfirmModalWrapper'
 import { useBackupRestoreMutation } from '@/data/database/backup-restore-mutation'
 import { useBackupsQuery, type DatabaseBackup } from '@/data/database/backups-query'
 import { useSetProjectStatus } from '@/data/projects/project-detail-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { PROJECT_STATUS } from '@/lib/constants'
 
@@ -35,7 +35,7 @@ export const getRetryableBackups = (backups: readonly DatabaseBackup[] = []) =>
     .sort((a, b) => new Date(b.inserted_at).valueOf() - new Date(a.inserted_at).valueOf())
 
 export const RetryFailedRestore = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const [selectedBackupId, setSelectedBackupId] = useState<string>()
   const [isConfirming, setIsConfirming] = useState(false)
 
@@ -51,7 +51,6 @@ export const RetryFailedRestore = () => {
 
   const { mutate: restoreFromBackup, isPending: isRestoring } = useBackupRestoreMutation({
     onSuccess: () => {
-      if (!ref) return
       setIsConfirming(false)
       setProjectStatus({ ref, status: PROJECT_STATUS.RESTORING })
       toast.success('Restore started')
@@ -63,7 +62,6 @@ export const RetryFailedRestore = () => {
   })
 
   const handleConfirm = () => {
-    if (!ref) return console.error('Project ref is required')
     if (!selectedBackup) return console.error('Backup is required')
     restoreFromBackup({ ref, backup: selectedBackup })
   }
@@ -132,8 +130,8 @@ export const RetryFailedRestore = () => {
         visible={isConfirming}
         title="Retry restore"
         confirmLabel="Retry restore"
-        confirmPlaceholder={ref ?? ''}
-        confirmString={ref ?? ''}
+        confirmPlaceholder={ref}
+        confirmString={ref}
         loading={isRestoring}
         onCancel={() => setIsConfirming(false)}
         onConfirm={handleConfirm}

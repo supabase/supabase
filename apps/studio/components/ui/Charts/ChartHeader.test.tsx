@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
+import { act, fireEvent, renderHook, screen } from '@testing-library/react'
 import { Button, TooltipProvider } from 'ui'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -6,6 +6,7 @@ import { ChartHeader } from './ChartHeader'
 import { memoryCommitmentThresholds } from './Charts.test-fixtures'
 import { useChartHoverState } from './useChartHoverState'
 import { edgeFunctionReports } from '@/data/reports/v2/edge-functions.config'
+import { customRender as render } from '@/tests/lib/custom-render'
 
 it.each(['Warning', 'Problematic', 'Severe'])(
   'shows %s so the commitment risk is readable without opening details',
