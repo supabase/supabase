@@ -2,17 +2,29 @@ import { cn } from 'ui'
 
 interface LaunchWeek16StickersProps {
   className?: string
+  day?: keyof typeof STICKERS
   spots: string[]
 }
 
-export const LaunchWeek16Stickers = ({ className, spots }: LaunchWeek16StickersProps) => {
-  const stickers = [
+const STICKERS = {
+  1: [
     { file: 'day-1-database.svg', width: 52 },
     { file: 'day-1-restore-drive.svg', width: 48 },
     { file: 'day-1-versioning.webp', width: 78 },
     { file: 'day-1-v1.webp', width: 36 },
     { file: 'day-1-v2.webp', width: 39 },
-  ].map((sticker, index) => (
+  ],
+  2: [
+    { file: 'mcp-key.webp', width: 60 },
+    { file: 'mcp-foil.svg', width: 50 },
+    { file: 'mcp-read-only.webp', width: 84 },
+    { file: 'mcp-mcp.webp', width: 46 },
+    { file: 'mcp-scoped.webp', width: 78 },
+  ],
+}
+
+export const LaunchWeek16Stickers = ({ className, day = 1, spots }: LaunchWeek16StickersProps) => {
+  const stickers = STICKERS[day].map((sticker, index) => (
     <img
       key={sticker.file}
       src={`https://supabase.com/launch-week/sticker-pack-art/${sticker.file}`}
