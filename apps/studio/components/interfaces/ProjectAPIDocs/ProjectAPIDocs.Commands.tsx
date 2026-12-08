@@ -1,13 +1,9 @@
-import { useParams } from 'common'
 import type { CommandOptions } from 'ui-patterns/CommandMenu'
 import { useRegisterCommands } from 'ui-patterns/CommandMenu'
 
 import { COMMAND_MENU_SECTIONS } from '../App/CommandMenu/CommandMenu.utils'
 
-export function useApiDocsGotoCommands(options?: CommandOptions) {
-  let { ref } = useParams()
-  ref ||= '_'
-
+export function useApiDocsGotoCommands(ref: string, options?: CommandOptions) {
   useRegisterCommands(
     COMMAND_MENU_SECTIONS.NAVIGATE,
     [

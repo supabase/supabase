@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { NotebookTextIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Button, cn } from 'ui'
@@ -20,6 +19,7 @@ import {
 import type { QueryResult } from '@/components/interfaces/Explorer/types'
 import type { NotebookCellDiffEntry } from '@/data/content/notebooks/notebook-operations'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 export interface AssistantNotebookPreviewProps {
   entries: NotebookCellDiffEntry[]
@@ -52,7 +52,7 @@ export const AssistantNotebookPreview = ({
   results,
   className,
 }: AssistantNotebookPreviewProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const [isShowingAllEntries, setIsShowingAllEntries] = useState(false)
   const [expandedOverrides, setExpandedOverrides] = useState<Record<string, boolean>>({})
 

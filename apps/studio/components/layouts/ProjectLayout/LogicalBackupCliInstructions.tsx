@@ -1,5 +1,4 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { cn } from 'ui'
 import { CodeBlock } from 'ui-patterns/CodeBlock'
 import { InfoTooltip } from 'ui-patterns/info-tooltip'
@@ -13,6 +12,7 @@ import {
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { DOCS_URL } from '@/lib/constants'
 
@@ -30,7 +30,7 @@ export const LogicalBackupCliInstructions = ({
   note,
 }: LogicalBackupCliInstructionsProps) => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { can: canResetDbPassword } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.DATABASE_CONFIG_WRITE
   )
@@ -39,7 +39,7 @@ export const LogicalBackupCliInstructions = ({
     data: settings,
     isSuccess,
     isError,
-  } = useProjectSettingsV2Query({ projectRef: ref }, { enabled: enabled && Boolean(ref) })
+  } = useProjectSettingsV2Query({ projectRef: ref }, { enabled })
 
   const connectionUri =
     isSuccess && settings
@@ -53,7 +53,7 @@ export const LogicalBackupCliInstructions = ({
 
   const shellScript = connectionUri ? buildLogicalBackupShellScript(connectionUri) : ''
 
-  const resetPasswordHref = ref ? `/project/${ref}/database/settings#database-password` : '#'
+  const resetPasswordHref = `/project/${ref}/database/settings#database-password`
   const resetDisabled = !canResetDbPassword
 
   return (
@@ -118,7 +118,7 @@ export const LogicalBackupCliInstructions = ({
         <ButtonTooltip
           disabled={resetDisabled}
           onClick={() => {
-            if (!resetDisabled && ref) {
+            if (!resetDisabled) {
               void navigate({
                 to: '/project/$ref/database/settings',
                 params: { ref },

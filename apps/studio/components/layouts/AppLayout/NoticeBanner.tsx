@@ -1,9 +1,10 @@
 import { useLocation } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import dayjs from 'dayjs'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { HeaderBanner } from '@/components/interfaces/Organization/HeaderBanner'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
@@ -39,7 +40,7 @@ const SUPAVISOR_UPDATE_REGIONS = {
  */
 export const NoticeBanner = () => {
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { ref } = useParams()
+  const ref = useOptionalProjectRef()
   const { data: project } = useSelectedProjectQuery()
 
   const [bannerAcknowledged, setBannerAcknowledged, { isSuccess }] = useLocalStorageQuery(

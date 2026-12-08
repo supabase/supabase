@@ -1,4 +1,4 @@
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import {
   Auth,
   Compute,
@@ -77,8 +77,7 @@ function getRouteContext(ref?: string, project?: Project): RouteContext {
   }
 }
 
-export const useGenerateToolRoutes = (): Route[] => {
-  const { ref } = useParams()
+export const useGenerateToolRoutes = (ref: string): Route[] => {
   const { data: project } = useSelectedProjectQuery()
 
   const { isProjectActive, isProjectBuilding, buildingUrl } = getRouteContext(ref, project)
@@ -90,7 +89,7 @@ export const useGenerateToolRoutes = (): Route[] => {
       label: 'Table Editor',
       disabled: !isProjectActive,
       icon: <TableEditor size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
-      link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/editor`),
+      link: isProjectBuilding ? buildingUrl : `/project/${ref}/editor`,
       linkElement: <EditorIndexPageLink projectRef={ref} />,
       shortcutId: SHORTCUT_IDS.NAV_TABLE_EDITOR,
     },
@@ -101,7 +100,7 @@ export const useGenerateToolRoutes = (): Route[] => {
             label: 'Explorer',
             disabled: !isProjectActive,
             icon: <SqlEditor size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
-            link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/explorer`),
+            link: isProjectBuilding ? buildingUrl : `/project/${ref}/explorer`,
             shortcutId: SHORTCUT_IDS.NAV_SQL_EDITOR,
           },
         ]
@@ -111,7 +110,7 @@ export const useGenerateToolRoutes = (): Route[] => {
             label: 'SQL Editor',
             disabled: !isProjectActive,
             icon: <SqlEditor size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
-            link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/sql`),
+            link: isProjectBuilding ? buildingUrl : `/project/${ref}/sql`,
             shortcutId: SHORTCUT_IDS.NAV_SQL_EDITOR,
           },
         ]),
@@ -287,8 +286,7 @@ export const generateOtherRoutes = (
 }
 
 // [Joshen] Main hook to consume as it standardizes the generation of the menu items
-export const useGenerateOtherRoutes = (): Route[] => {
-  const { ref } = useParams()
+export const useGenerateOtherRoutes = (ref: string): Route[] => {
   const { data: project } = useSelectedProjectQuery()
   const { isEnabled: unifiedLogsEnabled } = useUnifiedLogsPreview()
   const isIssuesInboxEnabled = useFlag('issuesInbox')

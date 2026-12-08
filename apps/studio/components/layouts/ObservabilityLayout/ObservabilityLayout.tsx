@@ -1,5 +1,5 @@
 import { useLocation } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { PropsWithChildren, useEffect, useRef } from 'react'
 
 import { ProjectLayout } from '../ProjectLayout'
@@ -8,6 +8,7 @@ import { useIndexAdvisorStatus } from '@/components/interfaces/QueryPerformance/
 import { BannerIndexAdvisor } from '@/components/ui/BannerStack/Banners/BannerIndexAdvisor'
 import { useBannerStack } from '@/components/ui/BannerStack/BannerStackProvider'
 import { UnknownInterface } from '@/components/ui/UnknownInterface'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { withAuth } from '@/hooks/misc/withAuth'
@@ -20,13 +21,13 @@ const ObservabilityLayoutContent = ({
   title,
   children,
 }: PropsWithChildren<ObservabilityLayoutProps>) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const pathname = useLocation({ select: (location) => location.pathname })
   const { addBanner, dismissBanner } = useBannerStack()
   const { isIndexAdvisorAvailable, isIndexAdvisorEnabled } = useIndexAdvisorStatus()
 
   const [isIndexAdvisorBannerDismissed] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.INDEX_ADVISOR_NOTICE_DISMISSED(ref ?? ''),
+    LOCAL_STORAGE_KEYS.INDEX_ADVISOR_NOTICE_DISMISSED(ref),
     false
   )
 
@@ -80,7 +81,7 @@ const ObservabilityLayoutContent = ({
 }
 
 const ObservabilityLayout = (props: PropsWithChildren<ObservabilityLayoutProps>) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { reportsAll } = useIsFeatureEnabled(['reports:all'])
 
   if (reportsAll) {

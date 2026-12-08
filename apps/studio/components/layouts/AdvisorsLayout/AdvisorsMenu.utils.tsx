@@ -1,4 +1,4 @@
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { ArrowUpRightIcon } from 'lucide-react'
 
 import { useIsAdvisorRulesEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
@@ -6,6 +6,7 @@ import type {
   ProductMenuGroup,
   ProductMenuGroupItem,
 } from '@/components/ui/ProductMenu/ProductMenu.types'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { IS_PLATFORM } from '@/lib/constants'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
@@ -80,7 +81,7 @@ export const generateAdvisorsMenu = ({
 }
 
 export const useGenerateAdvisorsMenu = (): ProductMenuGroup[] => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const isAdvisorRulesEnabled = useIsAdvisorRulesEnabled()
   const isHealthAdvisorEnabled = useFlag('healthAdvisor')
 

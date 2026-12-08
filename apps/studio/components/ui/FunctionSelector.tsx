@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { uniqBy } from 'lodash'
 import { CheckIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -28,6 +27,7 @@ import {
   databaseFunctionsQueryOptions,
 } from '@/data/database-functions/database-functions-query'
 import { usePermissionsQueryV2 } from '@/data/permissions/permissions-query-v2'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useGrant } from '@/lib/grants'
 
@@ -57,7 +57,7 @@ const FunctionSelector = ({
   filterFunction = () => true,
   noResultsLabel = <span>No functions found in this schema.</span>,
 }: FunctionSelectorProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const [open, setOpen] = useState(false)
 

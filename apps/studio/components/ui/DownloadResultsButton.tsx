@@ -1,5 +1,5 @@
 import { Link, useLocation } from '@tanstack/react-router'
-import { IS_PLATFORM, useParams } from 'common'
+import { IS_PLATFORM } from 'common'
 import saveAs from 'file-saver'
 import { ChevronDownIcon, CopyIcon, DownloadIcon, SettingsIcon } from 'lucide-react'
 import { useMemo } from 'react'
@@ -20,6 +20,7 @@ import {
   convertResultsToJSON,
   convertResultsToMarkdown,
 } from '@/components/interfaces/SQLEditor/UtilityPanel/Results.utils'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
@@ -50,7 +51,7 @@ export const DownloadResultsButton = ({
   onCopyAsJSON,
   onCopyAsCSV,
 }: DownloadResultsButtonProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const pathname = useLocation({ select: (location) => location.pathname })
   const isLogs = pathname.includes('/logs')
   const isEmpty = useMemo(() => results.length === 0, [results])
@@ -146,7 +147,7 @@ export const DownloadResultsButton = ({
       <DropdownMenuContent align={align} className={enableCopyShortcuts ? 'w-60' : 'w-44'}>
         {isLogs && IS_PLATFORM && (
           <DropdownMenuItem asChild className="gap-x-2">
-            <Link to="/project/$ref/settings/log-drains" params={{ ref: ref ?? '_' }}>
+            <Link to="/project/$ref/settings/log-drains" params={{ ref }}>
               <SettingsIcon size={14} />
               <p>Add a Log Drain</p>
             </Link>

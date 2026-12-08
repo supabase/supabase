@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import dayjs from 'dayjs'
 import { useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle, Loading, WarningIcon } from 'ui'
@@ -19,6 +19,7 @@ import { ChartIntervalDropdown } from '@/components/ui/Logs/ChartIntervalDropdow
 import { CHART_INTERVALS } from '@/components/ui/Logs/logs.utils'
 import { UsageApiCounts, useProjectLogStatsQuery } from '@/data/analytics/project-log-stats-query'
 import { fillTimeseriesSorted } from '@/hooks/analytics/useFillTimeseriesSorted'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
@@ -53,7 +54,7 @@ type ServiceComputed = ServiceEntry & {
 
 export const ProjectUsageSection = () => {
   const navigate = useNavigate()
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: organization } = useSelectedOrganizationQuery()
   const track = useTrack()
   const { projectAuthAll: authEnabled, projectStorageAll: storageEnabled } = useIsFeatureEnabled([
@@ -65,7 +66,7 @@ export const ProjectUsageSection = () => {
   const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
 
   const [storedInterval, setStoredInterval] = useLocalStorageQuery<string | undefined>(
-    LOCAL_STORAGE_KEYS.HOME_CHART_INTERVAL(projectRef ?? ''),
+    LOCAL_STORAGE_KEYS.HOME_CHART_INTERVAL(projectRef),
     undefined
   )
   const interval = resolveChartInterval(storedInterval, retentionDays)
@@ -199,7 +200,7 @@ export const ProjectUsageSection = () => {
     if (isUnifiedLogsEnabled) {
       navigateToUrl(
         navigate,
-        buildUnifiedLogsUrl({ projectRef: projectRef!, logType: service.logType, start, end })
+        buildUnifiedLogsUrl({ projectRef, logType: service.logType, start, end })
       )
     } else {
       const queryParams = new URLSearchParams({

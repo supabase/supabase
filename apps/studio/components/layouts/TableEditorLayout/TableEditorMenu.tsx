@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { FilterIcon, PlusIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -38,6 +38,7 @@ import { useEntityTypesQuery } from '@/data/entity-types/entity-types-infinite-q
 import { partitionInfoQueryOptions } from '@/data/entity-types/partition-info-query'
 import { useTableApiAccessQuery } from '@/data/privileges/table-api-access-query'
 import { getTableEditor, useTableEditorQuery } from '@/data/table-editor/table-editor-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useLocalStorage } from '@/hooks/misc/useLocalStorage'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
@@ -57,7 +58,8 @@ type Sort = 'alphabetical' | 'grouped-alphabetical'
 export const TABLE_SEARCH_TRACK_DEBOUNCE_MS = 500
 
 export const TableEditorMenu = () => {
-  const { id: _id, ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
+  const _id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const id = _id ? Number(_id) : undefined
   const track = useTrack()
   const snap = useTableEditorStateSnapshot()

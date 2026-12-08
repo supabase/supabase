@@ -1,7 +1,8 @@
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 
 import { useIsAdvisorRulesEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import type { ProductMenuGroup } from '@/components/ui/ProductMenu/ProductMenu.types'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { IS_PLATFORM } from '@/lib/constants'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
@@ -65,7 +66,7 @@ export const generateIssuesMenu = ({
 ]
 
 export const useGenerateIssuesMenu = (): ProductMenuGroup[] => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const isAdvisorRulesEnabled = useIsAdvisorRulesEnabled()
   const isHealthAdvisorEnabled = useFlag('healthAdvisor')
 

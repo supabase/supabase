@@ -1,7 +1,8 @@
 import { useLocation } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 
 import { useContentQuery, type Content, type ContentBase } from '@/data/content/content-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useIsWarehouseEnabled } from '@/hooks/misc/useIsWarehouseEnabled'
 import { IS_PLATFORM } from '@/lib/constants'
@@ -47,7 +48,7 @@ const usePreservedQueryParams = () => {
 }
 
 export const useGenerateObservabilityMenu = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const preservedQueryParams = usePreservedQueryParams()
 
   const showOverview = useFlag('observabilityOverview')
@@ -164,7 +165,7 @@ function isReportContent(c: Content): c is ContentBase & {
 }
 
 export const useGenerateCustomReportsMenu = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const preservedQueryParams = usePreservedQueryParams()
 
   const { data: content, isPending: isLoading } = useContentQuery({

@@ -1,5 +1,5 @@
 import { useLocation } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { PropsWithChildren, useMemo } from 'react'
 
 import { useIsPlatformWebhooksEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
@@ -8,6 +8,7 @@ import { toSubMenuSections } from '@/components/layouts/AccountLayout/AccountLay
 import { WithSidebar } from '@/components/layouts/AccountLayout/WithSidebar'
 import { ProductMenuShortcuts } from '@/components/ui/ProductMenu/ProductMenuShortcuts'
 import { convertSectionsToProductMenu } from '@/components/ui/ProductMenu/SubMenu.utils'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
@@ -158,7 +159,7 @@ export const generateOrganizationSettingsSections = ({
 }
 
 export function OrganizationSettingsLayout({ children }: PropsWithChildren) {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const showPlatformWebhooks = useIsPlatformWebhooksEnabled()
   const showPrivateApps = useFlag('privateApps')
   const showAuditLogDrains = useFlag('auditLogsLogDrain')

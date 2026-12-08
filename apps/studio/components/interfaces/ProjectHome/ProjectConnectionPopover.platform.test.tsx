@@ -15,7 +15,7 @@ import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
 vi.mock('common', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('common')
-  return { ...actual, useIsLoggedIn: () => true, useParams: () => ({ ref: 'default' }) }
+  return { ...actual, useIsLoggedIn: () => true }
 })
 
 const withoutKeysRead = (): PermissionsV2Response => ({
@@ -113,7 +113,11 @@ const mockEndpointDeps = () => {
 
 const renderPopover = async () => {
   const user = userEvent.setup()
-  customRender(<ProjectConnectionPopover projectRef="default" />, { profileContext })
+  customRender(<ProjectConnectionPopover projectRef="default" />, {
+    initialUrl: '/project/default',
+    routeId: '/project/$ref/',
+    profileContext,
+  })
   await user.click(await screen.findByRole('button', { name: /Copy/ }))
 }
 

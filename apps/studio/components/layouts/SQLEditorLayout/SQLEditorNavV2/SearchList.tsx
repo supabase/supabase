@@ -1,5 +1,5 @@
 import { keepPreviousData } from '@tanstack/react-query'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { Loader2Icon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
@@ -14,6 +14,7 @@ import { RenameQueryModal } from '@/components/interfaces/SQLEditor/RenameQueryM
 import { useContentCountQuery } from '@/data/content/content-count-query'
 import { Snippet } from '@/data/content/sql-folders-query'
 import { useSqlSnippetsQuery } from '@/data/content/sql-snippets-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface SearchListProps {
   search: string
@@ -40,7 +41,7 @@ function useSnippetSearchTree(pages: { contents: Snippet[] }[] | undefined) {
 }
 
 export const SearchList = ({ search }: SearchListProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const [selectedSnippetToShare, setSelectedSnippetToShare] = useState<Snippet>()
   const [selectedSnippetToUnshare, setSelectedSnippetToUnshare] = useState<Snippet>()
