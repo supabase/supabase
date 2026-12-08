@@ -390,13 +390,6 @@ export const UnifiedLogs = ({
         : flatData,
     [flatData, missingSelectedId, selectedLogQuery.data]
   )
-  const { fetchLiveLogs } = useLiveLogBatches({
-    scope: JSON.stringify([projectRef, useOtel, searchParameters, columnFilters, sorting]),
-    isPlaceholderData,
-    fetchPreviousPage,
-    refetchLogs,
-    refetchCounts,
-  })
   const liveMode = useLiveMode(flatData)
 
   const totalDBRowCount = counts?.totalRowCount
