@@ -1,7 +1,7 @@
 import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { getRouteApi } from '@tanstack/react-router'
 import { useIntersectionObserver } from '@uidotdev/usehooks'
 import { useParams } from 'common'
-import { useQueryState } from 'nuqs'
 import { Fragment, useEffect, useMemo, useRef } from 'react'
 import { Card, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 import {
@@ -19,11 +19,15 @@ import { AlertError } from '@/components/ui/AlertError'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { useOAuthApprovalsQuery } from '@/data/oauth-apps/oauth-apps-approvals-query'
 import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
+
+const routeApi = getRouteApi('/_app/org/$slug/apps')
 
 export const OAuthAppsAuthorizedList = () => {
   const { slug } = useParams()
-  const [accessApp, setAccessApp] = useQueryState('access_app')
-  const handleCloseLinkedAccess = () => void setAccessApp(null)
+  const updateSearch = useUpdateSearch('/_app/org/$slug/apps')
+  const accessApp = routeApi.useSearch({ select: (search) => search.access_app ?? null })
+  const handleCloseLinkedAccess = () => void updateSearch({ access_app: undefined })
   const headingRef = useRef<HTMLHeadingElement>(null)
   const handleFocusFallback = () => headingRef.current?.focus()
 

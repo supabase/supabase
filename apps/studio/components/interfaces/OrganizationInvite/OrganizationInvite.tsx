@@ -1,5 +1,5 @@
-import { Link, useNavigate } from '@tanstack/react-router'
-import { useIsLoggedIn, useParams } from 'common'
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
+import { useIsLoggedIn } from 'common'
 import { type ReactNode } from 'react'
 import { Button, Card, CardContent } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -21,10 +21,12 @@ import { useOrganizationInvitationTokenQuery } from '@/data/organization-members
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useProfile, useProfileNameAndPicture } from '@/lib/profile'
 
+const routeApi = getRouteApi('/join')
+
 export const OrganizationInvite = () => {
   const navigate = useNavigate()
   const isLoggedIn = useIsLoggedIn()
-  const { slug, token } = useParams()
+  const { slug, token } = routeApi.useSearch({ shouldThrow: false }) ?? {}
   const { profile, isLoading: isLoadingProfile } = useProfile()
   const { username, avatarUrl, primaryEmail } = useProfileNameAndPicture()
 

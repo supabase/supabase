@@ -6,6 +6,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 
 import { SignInRecoveryCodeForm } from './SignInRecoveryCodeForm'
 import { auth } from '@/lib/gotrue'
+import { Route as SignInRecoveryCodeRoute } from '@/routes/_auth/sign-in-recovery-code'
 import { createTestRouter, customRender, CustomWrapper } from '@/tests/lib/custom-render'
 
 vi.mock('@/lib/telemetry/track', () => ({ useTrack: () => vi.fn() }))
@@ -24,7 +25,14 @@ beforeEach(() => {
 })
 
 const renderForm = () => {
-  const router = createTestRouter(`${window.location.pathname}${window.location.search}`)
+  const router = createTestRouter(
+    `${window.location.pathname}${window.location.search}`,
+    undefined,
+    {
+      routeId: '/_auth/sign-in-recovery-code',
+      validateSearch: SignInRecoveryCodeRoute.options.validateSearch,
+    }
+  )
   const navigateSpy = vi.spyOn(router, 'navigate')
   const rendered = customRender(
     <FeatureFlagContext.Provider

@@ -1,7 +1,6 @@
+import { getRouteApi, useParams } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { SearchIcon } from 'lucide-react'
-import { parseAsArrayOf, parseAsString, parseAsStringEnum, useQueryState } from 'nuqs'
 import { cn, Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { Input } from 'ui-patterns/DataInputs/Input'
@@ -16,27 +15,21 @@ import {
 import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
 
 import { InviteMemberButton } from './InviteMemberButton'
-import { MFA_FILTER_OPTIONS, type MfaFilter } from './MembersList.constants'
+import { MFA_FILTER_OPTIONS } from './MembersList.constants'
 import { MembersView } from './MembersView'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { FilterPopover } from '@/components/ui/FilterPopover'
 import { useOrganizationRolesV2Query } from '@/data/organization-members/organization-roles-query'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { DOCS_URL } from '@/lib/constants'
 
+const routeApi = getRouteApi('/_app/org/$slug/team')
+
 export const TeamSettings = () => {
-  const { slug } = useParams()
-  const [searchString, setSearchString] = useQueryState('search', parseAsString.withDefault(''))
-  const [mfaFilter, setMfaFilter] = useQueryState(
-    'mfa',
-    parseAsStringEnum<MfaFilter>(MFA_FILTER_OPTIONS.map((option) => option.value)).withDefault(
-      'all'
-    )
-  )
-  const [rolesFilter, setRoleNamesFilter] = useQueryState(
-    'roles',
-    parseAsArrayOf(parseAsString).withDefault([])
-  )
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
+  const updateSearch = useUpdateSearch('/_app/org/$slug/team')
+  const { search: searchString, mfa: mfaFilter, roles: rolesFilter } = routeApi.useSearch()
 
   const mfaFilterLabel =
     mfaFilter === 'all'
@@ -74,14 +67,19 @@ export const TeamSettings = () => {
                   autoComplete="off"
                   icon={<SearchIcon />}
                   value={searchString}
-                  onChange={(e) => setSearchString(e.target.value)}
+                  onChange={(e) => void updateSearch({ search: e.target.value })}
                   name="email"
                   id="email"
                   placeholder="Filter members"
                 />
                 <Select
                   value={mfaFilter}
-                  onValueChange={(value) => setMfaFilter(value as MfaFilter)}
+                  onValueChange={(value) => {
+                    const option = MFA_FILTER_OPTIONS.find((item) => item.value === value)
+                    if (option) {
+                      void updateSearch({ mfa: option.value })
+                    }
+                  }}
                 >
                   <SelectTrigger
                     size="tiny"
@@ -106,7 +104,7 @@ export const TeamSettings = () => {
                   labelKey="name"
                   valueKey="name"
                   activeOptions={rolesFilter}
-                  onSaveFilters={(values) => setRoleNamesFilter(values)}
+                  onSaveFilters={(values) => void updateSearch({ roles: values })}
                 />
               </div>
               <div className="flex flex-row gap-3 w-full md:w-auto">

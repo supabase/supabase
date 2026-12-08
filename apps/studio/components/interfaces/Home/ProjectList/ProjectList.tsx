@@ -1,6 +1,6 @@
+import { useSearch } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
-import { parseAsArrayOf, parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 import {
   Card,
@@ -20,8 +20,11 @@ import { ProjectCard } from './ProjectCard'
 import {
   getNextProjectListSortForColumn,
   getProjectListAriaSort,
-  PROJECT_LIST_SORT_VALUES,
+  isProjectListSort,
+  normalizeProjectListStatuses,
+  PROJECT_LIST_SEARCH_DEFAULTS,
   toTableHeadSortValue,
+  type ProjectListSort,
 } from './ProjectListSort.utils'
 import { ProjectTableRow } from './ProjectTableRow'
 import { AlertError } from '@/components/ui/AlertError'
@@ -33,6 +36,7 @@ import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infini
 import { useResourceWarningsQuery } from '@/data/usage/resource-warnings-query'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { IS_PLATFORM } from '@/lib/constants'
 import type { Organization } from '@/types'
 
@@ -45,17 +49,28 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
   const { slug: urlSlug } = useParams()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
 
-  const [search] = useQueryState('search', parseAsString.withDefault(''))
+  const updateSearch = useUpdateSearch()
+  const search = useSearch({
+    strict: false,
+    select: (s) => {
+      const value: unknown = s.search
+      return typeof value === 'string' ? value : ''
+    },
+  })
   const debouncedSearch = useDebounce(search, 500)
 
-  const [filterStatus, setFilterStatus] = useQueryState(
-    'status',
-    parseAsArrayOf(parseAsString, ',').withDefault([])
-  )
-  const [sort, setSort] = useQueryState(
-    'sort',
-    parseAsStringLiteral(PROJECT_LIST_SORT_VALUES).withDefault('name_asc')
-  )
+  const rawStatus: unknown = useSearch({
+    strict: false,
+    select: (s) => s.status,
+  })
+  const filterStatus = useMemo(() => normalizeProjectListStatuses(rawStatus), [rawStatus])
+  const sort = useSearch({
+    strict: false,
+    select: (s): ProjectListSort => {
+      const value: unknown = s.sort
+      return isProjectListSort(value) ? value : PROJECT_LIST_SEARCH_DEFAULTS.sort
+    },
+  })
   const [viewMode] = useLocalStorageQuery(LOCAL_STORAGE_KEYS.PROJECTS_VIEW, 'grid')
 
   const organization = organization_ ?? selectedOrganization
@@ -169,7 +184,7 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
                     const sortValue = sort.includes('created')
                       ? 'name_asc'
                       : getNextProjectListSortForColumn(sort)
-                    setSort(sortValue)
+                    void updateSearch({ sort: sortValue })
                   }}
                   className={cn(noResults && 'text-foreground-muted')}
                 >
@@ -190,7 +205,7 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
                     const sortValue = sort.includes('name')
                       ? 'created_asc'
                       : getNextProjectListSortForColumn(sort)
-                    setSort(sortValue)
+                    void updateSearch({ sort: sortValue })
                   }}
                   className={cn(noResults && 'text-foreground-muted')}
                 >
@@ -212,7 +227,7 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
                         : `No ${filterStatus[0] === 'INACTIVE' ? 'paused' : 'active'} projects found`
                     }
                     description="Your search for projects with the specified status did not return any results"
-                    onResetFilter={() => setFilterStatus([])}
+                    onResetFilter={() => void updateSearch({ status: undefined })}
                   />
                 </TableCell>
               </TableRow>
@@ -266,7 +281,7 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
               : `No ${filterStatus[0] === 'INACTIVE' ? 'paused' : 'active'} projects found`
           }
           description="Your search for projects with the specified status did not return any results"
-          onResetFilter={() => setFilterStatus([])}
+          onResetFilter={() => void updateSearch({ status: undefined })}
         />
       ) : noResultsFromSearch ? (
         <NoSearchResults searchString={search} />

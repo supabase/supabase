@@ -235,12 +235,7 @@ describe('PlatformWebhooksPage (project scope)', () => {
       return checkbox
     }
 
-    // The panel is kept in the URL, and the test adapter forgets URL changes on re-render unless it
-    // has memory. Without it the sheet would close as soon as the save starts re-rendering the page.
-    const renderEditablePage = () =>
-      customRender(<PlatformWebhooksPage scope="project" endpointId={ENDPOINT_ID} />, {
-        nuqs: { hasMemory: true },
-      })
+    const renderEditablePage = () => renderPage(ENDPOINT_ID)
 
     // The save request is held open, so the sheet can be inspected while the save is in progress.
     const mockHeldUpdate = (subscribedTo: Array<{ type: string }>) => {
