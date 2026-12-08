@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import {
   BanIcon,
@@ -48,7 +47,7 @@ interface UserOverviewProps {
 }
 
 export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const isEmailAuth = user.email !== null
   const isPhoneAuth = user.phone !== null
   const isBanned = user.banned_until !== null
@@ -154,12 +153,10 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
 
   const handleDeleteFactors = async () => {
     await timeout(200)
-    if (!projectRef) return console.error('Project ref is required')
     deleteUserMFAFactors({ projectRef, userId: user.id as string })
   }
 
   const handleUnban = () => {
-    if (projectRef === undefined) return console.error('Project ref is required')
     if (user.id === undefined) {
       return toast.error(`Failed to ban user: User ID not found`)
     }
@@ -246,7 +243,7 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
                     <Button asChild className="mt-2">
                       <Link
                         to="/project/$ref/auth/providers"
-                        params={{ ref: projectRef ?? '_' }}
+                        params={{ ref: projectRef }}
                         search={{
                           provider: provider.name === 'SAML' ? 'SAML 2.0' : provider.name,
                         }}
@@ -287,7 +284,7 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
                   isLoading: isResettingPassword,
                   disabled: !canSendRecovery,
                   onClick: () => {
-                    if (projectRef) resetPassword({ projectRef, user })
+                    resetPassword({ projectRef, user })
                   },
                 }}
                 success={
@@ -312,7 +309,7 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
                   isLoading: isSendingMagicLink,
                   disabled: !canSendMagicLink,
                   onClick: () => {
-                    if (projectRef) sendMagicLink({ projectRef, user })
+                    sendMagicLink({ projectRef, user })
                   },
                 }}
                 success={
@@ -338,7 +335,7 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
                 isLoading: isSendingOTP,
                 disabled: !canSendOtp,
                 onClick: () => {
-                  if (projectRef) sendOTP({ projectRef, user })
+                  sendOTP({ projectRef, user })
                 },
               }}
               success={

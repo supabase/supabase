@@ -1,6 +1,6 @@
 import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import {
   CircleArrowUpIcon,
   MoreVerticalIcon,
@@ -45,7 +45,7 @@ type DialogState =
   | { type: 'revoke'; key: UrlSigningKey }
 
 export const UrlSigningKeys = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const isProjectActive = useIsProjectActive()
   const track = useTrack()
   const [dialog, setDialog] = useState<DialogState>()

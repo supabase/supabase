@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -141,7 +141,7 @@ function buildPasskeysFormValues(
 }
 
 export const PasskeysSettingsForm = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
 
   const {
@@ -184,8 +184,6 @@ export const PasskeysSettingsForm = () => {
   })
 
   const onSubmit = (values: PasskeysSettings) => {
-    if (!projectRef) return
-
     const payload: Record<string, string | boolean | null> = {
       PASSKEY_ENABLED: values.PASSKEY_ENABLED,
       WEBAUTHN_RP_ID: values.WEBAUTHN_RP_ID.trim() || null,

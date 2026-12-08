@@ -1,5 +1,5 @@
 import { joinSqlFragments } from '@supabase/pg-meta'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -37,7 +37,7 @@ export const DeleteHookConfirmationDialog = ({
   onOpenChange,
   onDeleteSuccess,
 }: DeleteHookConfirmationDialogProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const { data: authConfig } = useAuthConfigQuery({ projectRef })
@@ -86,7 +86,7 @@ export const DeleteHookConfirmationDialog = ({
   const handleDeleteSendEmailHook = async (): Promise<void> => {
     if (!hook) return
     updateAuthHooks({
-      projectRef: projectRef!,
+      projectRef,
       config: {
         [hook.enabledKey]: false,
         [hook.uriKey]: null,

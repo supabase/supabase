@@ -2,7 +2,6 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { literal, safeSql } from '@supabase/pg-meta'
 import { useQueryClient } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -43,7 +42,7 @@ const vectorBucketRouteApi = getRouteApi('/project/$ref/storage/vectors/buckets/
 // Create foreign tables for vector bucket
 export const InitializeForeignSchemaDialog = () => {
   const queryClient = useQueryClient()
-  const { ref: projectRef, bucketId } = useParams()
+  const { ref: projectRef, bucketId } = vectorBucketRouteApi.useParams()
   const updateSearch = useUpdateSearch('/project/$ref/storage/vectors/buckets/$bucketId')
   const { data: project } = useSelectedProjectQuery()
   const { data: schemas } = useSchemasQuery({ projectRef })
@@ -77,8 +76,6 @@ export const InitializeForeignSchemaDialog = () => {
   const { mutateAsync: updateFDW } = useFDWUpdateMutation()
 
   const onSubmit: SubmitHandler<z.infer<typeof FormSchema>> = async (values) => {
-    if (!projectRef) return console.error('Project ref is required')
-    if (!bucketId) return console.error('Bucket ID is required')
     if (!wrapperInstance) return console.error('Wrapper instance is required')
 
     try {

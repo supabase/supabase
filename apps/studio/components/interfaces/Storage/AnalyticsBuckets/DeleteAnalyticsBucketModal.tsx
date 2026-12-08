@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
 import { useAnalyticsBucketDeleteCleanUp } from './AnalyticsBucketDetails/useAnalyticsBucketAssociatedEntities'
@@ -19,7 +19,7 @@ export const DeleteAnalyticsBucketModal = ({
   onClose,
   onSuccess,
 }: DeleteAnalyticsBucketModalProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
 
   const { mutateAsync: deleteAnalyticsBucketCleanUp, isPending: isCleaningUpAnalyticsBucket } =
@@ -36,7 +36,6 @@ export const DeleteAnalyticsBucketModal = ({
     })
 
   const onConfirmDelete = async () => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!bucketId) return console.error('No bucket is selected')
     deleteAnalyticsBucket({ projectRef, id: bucketId })
   }

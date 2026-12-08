@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -75,7 +75,7 @@ export const PhoneMfaForm = ({
   promptProPlanUpgrade,
   isBranch,
 }: PhoneMfaFormProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { mutate: updateAuthConfig, isPending: isUpdatingPhoneForm } = useAuthConfigUpdateMutation()
   const [isConfirmationModalVisible, setIsConfirmationModalVisible] = useState(false)
 
@@ -116,7 +116,7 @@ export const PhoneMfaForm = ({
     }
 
     updateAuthConfig(
-      { projectRef: projectRef!, config: payload },
+      { projectRef, config: payload },
       {
         onError: (error) => {
           toast.error(`Failed to update phone MFA settings: ${error?.message}`)

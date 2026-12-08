@@ -4,7 +4,7 @@ import type {
   OAuthClient,
   UpdateOAuthClientParams,
 } from '@supabase/supabase-js'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Storage } from 'icons'
 import { ImageOffIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -96,7 +96,7 @@ export const CreateOrUpdateOAuthAppSheet = ({
   onSuccess,
   onCancel,
 }: CreateOrUpdateOAuthAppSheetProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const [showRegenerateDialog, setShowRegenerateDialog] = useState(false)
   const [storagePickerOpen, setStoragePickerOpen] = useState(false)
@@ -246,13 +246,11 @@ export const CreateOrUpdateOAuthAppSheet = ({
 
   return (
     <>
-      {projectRef ? (
-        <LogoPicker
-          open={storagePickerOpen}
-          onOpenChange={setStoragePickerOpen}
-          onSelect={handlePickLogoFromStorage}
-        />
-      ) : null}
+      <LogoPicker
+        open={storagePickerOpen}
+        onOpenChange={setStoragePickerOpen}
+        onSelect={handlePickLogoFromStorage}
+      />
       <Sheet open={visible} onOpenChange={() => onCancel()}>
         <SheetContent
           size="lg"
@@ -319,7 +317,7 @@ export const CreateOrUpdateOAuthAppSheet = ({
                                     <Input
                                       {...field}
                                       value={field.value ?? ''}
-                                      className={cn('flex-1', projectRef ? 'pr-10' : '')}
+                                      className="flex-1 pr-10"
                                       placeholder="https://example.com/logo.png"
                                       onChange={(event) => {
                                         field.onChange(event)
@@ -327,18 +325,16 @@ export const CreateOrUpdateOAuthAppSheet = ({
                                         setLogoUrl(next.length > 0 ? next : undefined)
                                       }}
                                     />
-                                    {projectRef ? (
-                                      <Button
-                                        size="tiny"
-                                        icon={<Storage strokeWidth={1.5} />}
-                                        className="absolute right-1 top-1/2 h-6 w-6 -translate-y-1/2 justify-center overflow-hidden px-1 transition-all duration-150 group-hover:w-36 group-focus-within:w-36 [&_span]:hidden group-hover:[&_span]:block group-focus-within:[&_span]:block"
-                                        onClick={() => setStoragePickerOpen(true)}
-                                      >
-                                        <span className="hidden whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
-                                          Select from Storage
-                                        </span>
-                                      </Button>
-                                    ) : null}
+                                    <Button
+                                      size="tiny"
+                                      icon={<Storage strokeWidth={1.5} />}
+                                      className="absolute right-1 top-1/2 h-6 w-6 -translate-y-1/2 justify-center overflow-hidden px-1 transition-all duration-150 group-hover:w-36 group-focus-within:w-36 [&_span]:hidden group-hover:[&_span]:block group-focus-within:[&_span]:block"
+                                      onClick={() => setStoragePickerOpen(true)}
+                                    >
+                                      <span className="hidden whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+                                        Select from Storage
+                                      </span>
+                                    </Button>
                                   </div>
                                   {field.value ? (
                                     <Button

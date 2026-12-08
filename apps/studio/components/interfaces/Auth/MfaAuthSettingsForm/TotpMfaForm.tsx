@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -57,7 +57,7 @@ interface TotpMfaFormProps {
 }
 
 export const TotpMfaForm = ({ authConfig, canUpdateConfig }: TotpMfaFormProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { mutate: updateAuthConfig, isPending: isUpdatingTotpForm } = useAuthConfigUpdateMutation()
 
   const totpForm = useForm<TotpFormValues>({
@@ -83,7 +83,7 @@ export const TotpMfaForm = ({ authConfig, canUpdateConfig }: TotpMfaFormProps) =
     }
 
     updateAuthConfig(
-      { projectRef: projectRef!, config: payload },
+      { projectRef, config: payload },
       {
         onError: (error) => {
           toast.error(`Failed to update TOTP settings: ${error?.message}`)

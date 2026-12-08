@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -31,7 +31,7 @@ export const ResetTemplateDialog = ({
   hasUnsavedChanges: boolean
   onResetSuccess: (config: AuthConfigResponse) => void
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const [open, setOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { can: canUpdateConfig } = useAsyncCheckPermissionsV2(
@@ -50,7 +50,6 @@ export const ResetTemplateDialog = ({
   })
 
   const resetTemplateToDefault = async () => {
-    if (!projectRef) throw new Error('Project ref is required')
     if (!templateType) throw new Error('Template type is required')
 
     setError(null)

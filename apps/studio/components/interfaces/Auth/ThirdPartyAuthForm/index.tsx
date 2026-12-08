@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Loader2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -44,7 +44,7 @@ import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
 export const ThirdPartyAuthForm = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const integrationsGrant = useGrant('GET /v1/projects/{ref}/config/auth/third-party-auth', {
     projectRef,
   })
@@ -225,7 +225,7 @@ export const ThirdPartyAuthForm = () => {
             const type = getIntegrationType(selectedIntegrationForDeletion)
             try {
               await deleteIntegration({
-                projectRef: projectRef!,
+                projectRef,
                 tpaId: selectedIntegrationForDeletion.id,
                 grant: deleteGrant.grant,
               })

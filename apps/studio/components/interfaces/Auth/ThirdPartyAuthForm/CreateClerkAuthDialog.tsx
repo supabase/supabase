@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -59,7 +59,7 @@ export const CreateClerkAuthIntegrationDialog = ({
   visible,
   onClose,
 }: CreateClerkAuthIntegrationProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const createGrant = useGrant('POST /v1/projects/{ref}/config/auth/third-party-auth', {
     projectRef,
   })
@@ -99,7 +99,7 @@ export const CreateClerkAuthIntegrationDialog = ({
       return
     }
     createAuthIntegration({
-      projectRef: projectRef!,
+      projectRef,
       grant: createGrant.grant,
       oidcIssuerUrl: values.domain,
     })

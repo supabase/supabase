@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import {
   Button,
@@ -25,7 +25,7 @@ export const RevokeCredentialModal = ({
   selectedCredential,
   onClose,
 }: RevokeCredentialModalProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { mutate: deleteS3AccessKey, isPending: isDeleting } = useS3AccessKeyDeleteMutation({
     onSuccess: () => {
       toast.success('Successfully revoked S3 access key')

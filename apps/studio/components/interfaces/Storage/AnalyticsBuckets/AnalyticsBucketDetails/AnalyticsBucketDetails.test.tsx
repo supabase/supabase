@@ -23,11 +23,6 @@ vi.mock('@/lib/constants', async (importOriginal) => {
   return { ...actual, IS_PLATFORM: true }
 })
 
-vi.mock('common', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('common')>()
-  return { ...actual, useParams: () => ({ ref: 'default', bucketId: 'bucket' }) }
-})
-
 vi.mock('@/hooks/misc/useCheckPermissionsV2', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/hooks/misc/useCheckPermissionsV2')>()
   return { ...actual, useAsyncCheckPermissionsV2: () => ({ can: true }) }
@@ -180,7 +175,11 @@ describe('Analytics Buckets after Pipelines retirement', () => {
         schema="analytics"
         tables={[]}
         wrapperValues={{ warehouse: 'bucket' }}
-      />
+      />,
+      {
+        initialUrl: '/project/default/storage/analytics/buckets/bucket',
+        routeId: '/project/$ref/storage/analytics/buckets/$bucketId',
+      }
     )
 
     expect(await screen.findByText('No tables yet')).toBeInTheDocument()
@@ -200,7 +199,11 @@ describe('Analytics Buckets after Pipelines retirement', () => {
         schema="analytics"
         tables={[]}
         wrapperValues={{ warehouse: 'bucket' }}
-      />
+      />,
+      {
+        initialUrl: '/project/default/storage/analytics/buckets/bucket',
+        routeId: '/project/$ref/storage/analytics/buckets/$bucketId',
+      }
     )
     expect(await screen.findByText('analytics.events')).toBeInTheDocument()
     expect(screen.queryByText('Replication Status')).not.toBeInTheDocument()

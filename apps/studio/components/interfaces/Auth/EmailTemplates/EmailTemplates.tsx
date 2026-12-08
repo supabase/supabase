@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { ChevronRightIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
@@ -52,7 +51,7 @@ const NotificationsFormSchema = z.object({
 })
 
 export const EmailTemplates = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const { data: selectedProject } = useSelectedProjectQuery()
 
@@ -108,7 +107,6 @@ export const EmailTemplates = () => {
   })
 
   const onSubmit = (values: z.infer<typeof NotificationsFormSchema>) => {
-    if (!projectRef) return console.error('Project ref is required')
     updateAuthConfig({ projectRef: projectRef, config: { ...values } })
   }
 
@@ -172,7 +170,7 @@ export const EmailTemplates = () => {
                 layout="horizontal"
                 actions={
                   <Button asChild>
-                    <Link to="/project/$ref/auth/smtp" params={{ ref: projectRef ?? '_' }}>
+                    <Link to="/project/$ref/auth/smtp" params={{ ref: projectRef }}>
                       Set up SMTP
                     </Link>
                   </Button>
@@ -195,7 +193,7 @@ export const EmailTemplates = () => {
                     <CardContent key={`${template.id}`} className="p-0">
                       <Link
                         to="/project/$ref/auth/templates/$templateId"
-                        params={{ ref: projectRef ?? '_', templateId: templateSlug }}
+                        params={{ ref: projectRef, templateId: templateSlug }}
                         className="flex items-center justify-between hover:bg-surface-200 transition-colors py-4 px-6 w-full h-full"
                       >
                         <div className="flex flex-col">
@@ -239,7 +237,7 @@ export const EmailTemplates = () => {
                           >
                             <Link
                               to="/project/$ref/auth/templates/$templateId"
-                              params={{ ref: projectRef ?? '_', templateId: templateSlug }}
+                              params={{ ref: projectRef, templateId: templateSlug }}
                               className="flex flex-col flex-1 py-4 px-6"
                             >
                               <h3 className="text-sm text-foreground">{template.title}</h3>
@@ -267,7 +265,7 @@ export const EmailTemplates = () => {
 
                               <Link
                                 to="/project/$ref/auth/templates/$templateId"
-                                params={{ ref: projectRef ?? '_', templateId: templateSlug }}
+                                params={{ ref: projectRef, templateId: templateSlug }}
                                 className="py-6 pr-6"
                               >
                                 <ChevronRightIcon size={16} className="text-foreground-muted" />

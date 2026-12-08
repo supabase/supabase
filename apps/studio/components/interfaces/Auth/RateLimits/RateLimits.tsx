@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -43,7 +42,7 @@ import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useChe
 import { DOCS_URL } from '@/lib/constants'
 
 export const RateLimits = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { can: canUpdateConfig } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.AUTH_CONFIG_WRITE
   )
@@ -86,8 +85,6 @@ export const RateLimits = () => {
   })
 
   const onSubmitIPForwardingForm = (data: z.infer<typeof IPForwardingFormSchema>) => {
-    if (!projectRef) return console.error('Project ref is required')
-
     const payload: Partial<z.infer<typeof IPForwardingFormSchema>> = {}
 
     if (data.SECURITY_SB_FORWARDED_FOR_ENABLED !== authConfig?.SECURITY_SB_FORWARDED_FOR_ENABLED) {
@@ -158,8 +155,6 @@ export const RateLimits = () => {
   const { dirtyFields: rateLimitDirtyFields } = rateLimitForm.formState
 
   const onSubmitRateLimitForm = (data: z.infer<typeof RateLimitFormSchema>) => {
-    if (!projectRef) return console.error('Project ref is required')
-
     if (rateLimitDirtyFields.SMTP_MAX_FREQUENCY && data.SMTP_MAX_FREQUENCY < 1) {
       rateLimitForm.setError('SMTP_MAX_FREQUENCY', { message: 'Must be more than 0' })
       return
@@ -283,7 +278,7 @@ export const RateLimits = () => {
                                     <Button asChild size="tiny">
                                       <Link
                                         to="/project/$ref/auth/providers"
-                                        params={{ ref: projectRef ?? '_' }}
+                                        params={{ ref: projectRef }}
                                       >
                                         View auth providers
                                       </Link>
@@ -305,7 +300,7 @@ export const RateLimits = () => {
                                     <Button asChild size="tiny">
                                       <Link
                                         to="/project/$ref/auth/smtp"
-                                        params={{ ref: projectRef ?? '_' }}
+                                        params={{ ref: projectRef }}
                                       >
                                         View SMTP settings
                                       </Link>
@@ -313,7 +308,7 @@ export const RateLimits = () => {
                                     <Button asChild size="tiny">
                                       <Link
                                         to="/project/$ref/auth/hooks"
-                                        params={{ ref: projectRef ?? '_' }}
+                                        params={{ ref: projectRef }}
                                       >
                                         View hooks
                                       </Link>
@@ -367,7 +362,7 @@ export const RateLimits = () => {
                                 <Button asChild size="tiny">
                                   <Link
                                     to="/project/$ref/auth/providers"
-                                    params={{ ref: projectRef ?? '_' }}
+                                    params={{ ref: projectRef }}
                                   >
                                     View auth providers
                                   </Link>
@@ -513,7 +508,7 @@ export const RateLimits = () => {
                                 <Button asChild size="tiny">
                                   <Link
                                     to="/project/$ref/auth/providers"
-                                    params={{ ref: projectRef ?? '_' }}
+                                    params={{ ref: projectRef }}
                                   >
                                     View auth settings
                                   </Link>
@@ -611,7 +606,7 @@ export const RateLimits = () => {
                                 <Button asChild size="tiny">
                                   <Link
                                     to="/project/$ref/auth/providers"
-                                    params={{ ref: projectRef ?? '_' }}
+                                    params={{ ref: projectRef }}
                                   >
                                     View Auth provider settings
                                   </Link>
@@ -676,7 +671,7 @@ export const RateLimits = () => {
                                     <Button asChild size="tiny">
                                       <Link
                                         to="/project/$ref/auth/smtp"
-                                        params={{ ref: projectRef ?? '_' }}
+                                        params={{ ref: projectRef }}
                                       >
                                         View SMTP settings
                                       </Link>
