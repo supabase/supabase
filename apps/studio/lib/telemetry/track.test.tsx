@@ -24,7 +24,6 @@ import { createMockAuthContext, createMockSession } from '@/tests/lib/auth-helpe
 import { CustomWrapper } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
-import { RenderedRouteContext } from '@/tests/lib/route-aware-hooks'
 import { renderRoute } from '@/tests/lib/route-render'
 
 type ProjectDetailResponse = platformComponents['schemas']['ProjectDetailResponse_Output']
@@ -280,11 +279,9 @@ describe('useTrack', () => {
 
     const rootRoute = createRootRoute({
       component: () => (
-        <RenderedRouteContext.Provider value={true}>
-          <StudioFrameworkProvider>
-            <Outlet />
-          </StudioFrameworkProvider>
-        </RenderedRouteContext.Provider>
+        <StudioFrameworkProvider>
+          <Outlet />
+        </StudioFrameworkProvider>
       ),
     })
     const projectRoute = createRoute({

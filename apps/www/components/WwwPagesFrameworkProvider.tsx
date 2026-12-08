@@ -16,7 +16,6 @@ export function WwwPagesFrameworkProvider({ children }: { children: ReactNode })
       pathname: router.pathname,
       asPath: router.asPath,
       isReady: router.isReady,
-      params: router.query,
       push: (path: string) => router.push(path),
     }),
     [router]
