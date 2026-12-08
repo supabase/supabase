@@ -13,10 +13,11 @@ import { DiskManagementForm } from '@/components/interfaces/DiskManagement/DiskM
 import { InfrastructureTopology } from '@/components/interfaces/Settings/Infrastructure/InfrastructureTopology'
 import { ReadReplicasSection } from '@/components/interfaces/Settings/Infrastructure/ReadReplicas/ReadReplicasSection'
 import type { RecommendedComputeForReadReplicas } from '@/components/interfaces/Settings/Infrastructure/ReadReplicas/recommendCompute'
-import { searchBoolean } from '@/lib/search-params'
+import { searchBoolean, searchString } from '@/lib/search-params'
 
 const InfrastructureSearchSchema = z.object({
   addReplica: searchBoolean(),
+  upgrade: searchString(),
 })
 
 export const Route = createFileRoute('/project/$ref/settings/infrastructure/')({

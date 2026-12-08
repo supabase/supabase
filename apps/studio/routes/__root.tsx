@@ -91,9 +91,6 @@ import { configureMonacoLoader } from '@/lib/configure-monaco-loader'
 import { API_URL, BASE_PATH, IS_PLATFORM, useDefaultProvider } from '@/lib/constants'
 import { TimezoneProvider, useTimezone } from '@/lib/datetime'
 import { splitInternalUrl } from '@/lib/internal-url'
-// Custom adapter instead of `nuqs/adapters/tanstack-router` — the stock one
-// injects a trailing slash before the query on every nuqs write (see module).
-import { NuqsAdapter } from '@/lib/nuqs-tanstack-adapter'
 import { isPrerenderedRoute } from '@/lib/prerendered-routes'
 import { ProfileProvider } from '@/lib/profile'
 import { searchBoolean, searchEnum, searchString } from '@/lib/search-params'
@@ -311,20 +308,8 @@ const rootSearchSchema = z.object({
   source: searchString(),
 })
 
-type RootSearchOutput = z.output<typeof rootSearchSchema>
-type RootSearchInput = z.input<typeof rootSearchSchema>
-
-// TODO(FE-3191): Replace with `rootSearchSchema` in PR 11 once all routes declare `validateSearch`.
-// Widens only `_input` (not `_output`) so unmigrated PR 4–10 `<Link search>` targets compile
-// while `useSearch({ strict: false })` preserves narrowed output types.
-const rootSearchValidator = rootSearchSchema as unknown as z.ZodType<
-  RootSearchOutput,
-  z.ZodTypeDef,
-  RootSearchInput & Record<string, unknown>
->
-
 export const Route = createRootRouteWithContext<RouterContext>()({
-  validateSearch: rootSearchValidator,
+  validateSearch: rootSearchSchema,
   // Mirrors the redirect rules in `vercel.ts`. Vercel's
   // edge layer already handles these for the platform deploy; this is the
   // self-hosted (Node-server) fallback and the client-side safety net.
@@ -379,52 +364,50 @@ function RootComponent() {
   return (
     <ErrorBoundary FallbackComponent={GlobalErrorBoundaryState} onError={errorBoundaryHandler}>
       <StudioFrameworkProvider>
-        <NuqsAdapter>
-          <AuthProvider>
-            <FeatureFlagProviderWithOrgContext API_URL={API_URL} enabled={IS_PLATFORM}>
-              <ProfileProvider>
-                <TimezoneProvider>
-                  <TimestampInfoTimezoneBridge>
-                    <DynamicTitle />
-                    <TooltipProvider>
-                      <RouteValidationWrapper>
-                        <ThemeProvider>
-                          <DevToolbarProvider apiUrl={API_URL}>
-                            <AiAssistantStateContextProvider>
-                              <CommandProvider>
-                                <BannerStackProvider>
-                                  <FeaturePreviewContextProvider>
-                                    <MainScrollContainerProvider>
-                                      <HashScrollController />
-                                      <RecoveryReminderController href={location.href}>
-                                        {canRenderPage ? <Outlet /> : <ShellFallback />}
-                                      </RecoveryReminderController>
-                                    </MainScrollContainerProvider>
-                                    <GlobalShortcuts />
-                                    <StudioCommandMenu />
-                                    <FeaturePreviewModal />
-                                    <IndirectTaxDeclarationModal />
-                                  </FeaturePreviewContextProvider>
-                                </BannerStackProvider>
-                                <Toaster />
-                                <ToastErrorTracker />
-                                <MonacoThemeProvider />
-                                <AppearanceSettingsProvider />
-                              </CommandProvider>
-                            </AiAssistantStateContextProvider>
-                            <DevToolbar extraTabs={devToolbarExtraTabs} />
-                            <DevToolbarTrigger />
-                          </DevToolbarProvider>
-                        </ThemeProvider>
-                      </RouteValidationWrapper>
-                    </TooltipProvider>
-                    <Telemetry />
-                  </TimestampInfoTimezoneBridge>
-                </TimezoneProvider>
-              </ProfileProvider>
-            </FeatureFlagProviderWithOrgContext>
-          </AuthProvider>
-        </NuqsAdapter>
+        <AuthProvider>
+          <FeatureFlagProviderWithOrgContext API_URL={API_URL} enabled={IS_PLATFORM}>
+            <ProfileProvider>
+              <TimezoneProvider>
+                <TimestampInfoTimezoneBridge>
+                  <DynamicTitle />
+                  <TooltipProvider>
+                    <RouteValidationWrapper>
+                      <ThemeProvider>
+                        <DevToolbarProvider apiUrl={API_URL}>
+                          <AiAssistantStateContextProvider>
+                            <CommandProvider>
+                              <BannerStackProvider>
+                                <FeaturePreviewContextProvider>
+                                  <MainScrollContainerProvider>
+                                    <HashScrollController />
+                                    <RecoveryReminderController href={location.href}>
+                                      {canRenderPage ? <Outlet /> : <ShellFallback />}
+                                    </RecoveryReminderController>
+                                  </MainScrollContainerProvider>
+                                  <GlobalShortcuts />
+                                  <StudioCommandMenu />
+                                  <FeaturePreviewModal />
+                                  <IndirectTaxDeclarationModal />
+                                </FeaturePreviewContextProvider>
+                              </BannerStackProvider>
+                              <Toaster />
+                              <ToastErrorTracker />
+                              <MonacoThemeProvider />
+                              <AppearanceSettingsProvider />
+                            </CommandProvider>
+                          </AiAssistantStateContextProvider>
+                          <DevToolbar extraTabs={devToolbarExtraTabs} />
+                          <DevToolbarTrigger />
+                        </DevToolbarProvider>
+                      </ThemeProvider>
+                    </RouteValidationWrapper>
+                  </TooltipProvider>
+                  <Telemetry />
+                </TimestampInfoTimezoneBridge>
+              </TimezoneProvider>
+            </ProfileProvider>
+          </FeatureFlagProviderWithOrgContext>
+        </AuthProvider>
       </StudioFrameworkProvider>
       <TelemetryTagManager />
     </ErrorBoundary>

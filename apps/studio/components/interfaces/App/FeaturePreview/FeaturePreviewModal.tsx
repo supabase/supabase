@@ -114,7 +114,7 @@ export const FeaturePreviewModal = () => {
     if (shouldRedirect) {
       // Navigating away drops the `featurePreviewModal` query param, which is
       // what closes the modal. Don't also close it via
-      // toggleFeaturePreviewModal — its queued nuqs URL update races the push
+      // toggleFeaturePreviewModal — its search-param navigation races the push
       // and can navigate back to the current page, swallowing the redirect.
       navigateToUrl(navigate, selectedFeatureRoute)
       toast.success(`${selectedFeature.name} enabled`, {

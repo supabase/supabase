@@ -26,7 +26,6 @@ import {
   type FrameworkImageProps,
   type FrameworkLinkProps,
 } from 'common'
-import { NuqsTestingAdapter } from 'nuqs/adapters/testing'
 import {
   createContext,
   forwardRef,
@@ -46,7 +45,6 @@ import { navigateToUrl } from '@/lib/navigation'
 import { ProfileContext, type ProfileContextType } from '@/lib/profile'
 import { parseSearch, stringifySearch } from '@/lib/router-search-params'
 
-type AdapterProps = Partial<Parameters<typeof NuqsTestingAdapter>[0]>
 type TestSearchValidator = AnyRoute['options']['validateSearch']
 type TestSearchMiddlewares = NonNullable<AnyRoute['options']['search']>['middlewares']
 
@@ -426,7 +424,6 @@ const TestFrameworkProvider = ({ children }: { children: React.ReactNode }) => {
 export const CustomWrapper = ({
   children,
   queryClient,
-  nuqs,
   profileContext,
   authContext,
   router,
@@ -435,7 +432,6 @@ export const CustomWrapper = ({
 }: {
   children: React.ReactNode
   queryClient?: QueryClient
-  nuqs?: AdapterProps
   profileContext?: ProfileContextType
   authContext?: AuthContext
   router?: AnyRouter
@@ -456,15 +452,13 @@ export const CustomWrapper = ({
 
   let content = (
     <QueryClientProvider client={_queryClient}>
-      <NuqsTestingAdapter {...nuqs}>
-        <TooltipProvider>
-          <TestRouterProvider router={router} initialUrl={initialUrl} renderRouter={renderRouter}>
-            <TestFrameworkProvider>
-              <CommandProvider openKey="">{children}</CommandProvider>
-            </TestFrameworkProvider>
-          </TestRouterProvider>
-        </TooltipProvider>
-      </NuqsTestingAdapter>
+      <TooltipProvider>
+        <TestRouterProvider router={router} initialUrl={initialUrl} renderRouter={renderRouter}>
+          <TestFrameworkProvider>
+            <CommandProvider openKey="">{children}</CommandProvider>
+          </TestFrameworkProvider>
+        </TestRouterProvider>
+      </TooltipProvider>
     </QueryClientProvider>
   )
 
@@ -481,7 +475,6 @@ export const CustomWrapper = ({
 
 type CustomRenderOpts = RenderOptions & {
   queryClient?: QueryClient
-  nuqs?: AdapterProps
   profileContext?: ProfileContextType
   authContext?: AuthContextType
   router?: AnyRouter
@@ -505,7 +498,6 @@ export const customRender = (component: React.ReactElement, renderOptions?: Cust
     wrapper: ({ children }) => (
       <CustomWrapper
         queryClient={renderOptions?.queryClient}
-        nuqs={renderOptions?.nuqs}
         profileContext={renderOptions?.profileContext}
         authContext={renderOptions?.authContext}
         router={router}
@@ -532,7 +524,6 @@ export const customRenderHook = <T,>(hook: () => T, renderOptions?: CustomRender
     wrapper: ({ children }) => (
       <CustomWrapper
         queryClient={renderOptions?.queryClient}
-        nuqs={renderOptions?.nuqs}
         profileContext={renderOptions?.profileContext}
         authContext={renderOptions?.authContext}
         router={router}
