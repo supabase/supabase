@@ -56,7 +56,7 @@ Create the replacement key on the same Google Cloud service account so the pipel
 
 Before switching keys, confirm you can retrieve the old JSON file from secure storage in case you need to roll back. Google Cloud only lets you download the file when you create the key.
 
-For a planned rotation on a running pipeline, let any initial table syncs finish before restarting. A [pipeline restart](/docs/guides/database/replication/pipelines#pipeline-restarts-and-recovery) discards partial destination data for each table still syncing and starts its copy again.
+For a planned rotation on a running pipeline, let any [initial table syncs](/docs/guides/database/replication/pipelines-monitoring#table-states) finish before restarting. A [pipeline restart](/docs/guides/database/replication/pipelines#pipeline-restarts-and-recovery) discards partial destination data for each table still syncing and starts its copy again.
 
 1. In Google Cloud, open the service account's **Keys** tab. Select **Add key** > **Create new key**, choose **JSON**, and download the file. Keep it private.
 2. In the Supabase Dashboard, open **Edit pipeline** and paste or upload the new JSON under **Service account key**.
