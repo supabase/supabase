@@ -100,7 +100,7 @@ Use this when the same policy should apply to a small set of Storage actions.
 
 **Usage**
 
-This example lets authenticated users list their own objects and read their own authenticated objects:
+This example lets authenticated users list their own objects, download them with `storage.object.get_authenticated`, and retrieve object information such as metadata with `storage.object.get_authenticated_info`. The info operation doesn't return the file contents:
 
 ```sql
 create policy "Allow users to list and read their own authenticated objects"
