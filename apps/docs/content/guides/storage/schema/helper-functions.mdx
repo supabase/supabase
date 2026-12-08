@@ -1,8 +1,8 @@
 ---
 id: 'storage-schema'
 title: 'Storage Helper Functions'
-description: 'Learn the storage schema'
-subtitle: 'Learn the storage schema'
+description: 'SQL helper functions for writing Storage RLS policies'
+subtitle: 'SQL helper functions for writing Storage RLS policies'
 sidebar_label: 'Schema'
 ---
 
@@ -14,7 +14,7 @@ Returns the name of a file. For example, if your file is stored in `public/subfo
 
 **Usage**
 
-This example demonstrates how you would allow any user to download a file called `favicon.ico`:
+This example lets any user download a file called `favicon.ico`:
 
 ```sql
 create policy "Allow public downloads"
@@ -28,11 +28,11 @@ using (
 
 ## `storage.foldername()`
 
-Returns an array path, with all of the subfolders that a file belongs to. For example, if your file is stored in `public/subfolder/avatar.png` it would return: `[ 'public', 'subfolder' ]`
+Returns an array of the folders that contain a file. For example, if your file is stored in `public/subfolder/avatar.png` it would return: `[ 'public', 'subfolder' ]`
 
 **Usage**
 
-This example demonstrates how you would allow authenticated users to upload files to a folder called `private`:
+This example lets authenticated users upload files to a folder called `private`:
 
 ```sql
 create policy "Allow authenticated uploads"
@@ -50,7 +50,7 @@ Returns the extension of a file. For example, if your file is stored in `public/
 
 **Usage**
 
-This example demonstrates how you would allow restrict uploads to only PNG files inside a bucket called `cats`:
+This example restricts uploads to PNG files in a bucket called `cats`:
 
 ```sql
 create policy "Only allow PNG uploads"
@@ -79,7 +79,7 @@ The comparison remains exact after normalization. Partial values such as `object
 
 **Usage**
 
-This example demonstrates how you would allow authenticated users to list only their own objects:
+This example lets authenticated users list only their own objects:
 
 ```sql
 create policy "Allow users to list their own objects"
@@ -100,7 +100,7 @@ Use this when the same policy should apply to a small set of Storage actions.
 
 **Usage**
 
-This example demonstrates how you would allow authenticated users to list their own objects and read their own authenticated objects:
+This example lets authenticated users list their own objects and read their own authenticated objects:
 
 ```sql
 create policy "Allow users to list and read their own authenticated objects"
