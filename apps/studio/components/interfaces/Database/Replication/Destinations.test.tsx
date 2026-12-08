@@ -996,6 +996,28 @@ describe('regions', () => {
     await waitFor(() =>
       expect(within(dialog).getByRole('button', { name: 'Disable Pipelines' })).toBeDisabled()
     )
+    expect(
+      within(dialog).getByText('Delete all pipelines before disabling Pipelines')
+    ).toBeVisible()
+    expect(within(dialog).queryByText('Unable to verify every region')).not.toBeInTheDocument()
+  })
+
+  test('keeps verification copy when regional checks fail in an open disable dialog', async () => {
+    mockRegions([SINGAPORE])
+    isEnabled = true
+    const { queryClient } = renderRegions()
+    const dialog = await openDisableDialog()
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/sources',
+      response: () => HttpResponse.json<APIErrorBody>({ message: 'Unavailable' }, { status: 503 }),
+    })
+    await act(() => queryClient.invalidateQueries({ queryKey: replicationKeys.sources('default') }))
+    expect(await within(dialog).findByText('Unable to verify every region')).toBeVisible()
+    expect(within(dialog).getByRole('button', { name: 'Disable Pipelines' })).toBeDisabled()
+    expect(
+      within(dialog).queryByText('Delete all pipelines before disabling Pipelines')
+    ).not.toBeInTheDocument()
   })
 })
 

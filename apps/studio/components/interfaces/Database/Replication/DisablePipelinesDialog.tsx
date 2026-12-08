@@ -24,6 +24,7 @@ interface DisablePipelinesDialogProps {
   setOpen: (value: boolean) => void
   clusters: Pick<ReplicationCluster, 'clusterId' | 'regionName'>[]
   canConfirm?: boolean
+  hasPipelines: boolean
 }
 
 type DisableRegion = {
@@ -41,6 +42,7 @@ export const DisablePipelinesDialog = ({
   setOpen,
   clusters,
   canConfirm = true,
+  hasPipelines,
 }: DisablePipelinesDialogProps) => {
   const { ref: projectRef } = useParams()
   const [failure, setFailure] = useState<DisableFailure | null>(null)
@@ -115,8 +117,16 @@ export const DisablePipelinesDialog = ({
           <AlertDialogBody>
             <Admonition
               type="destructive"
-              title="Unable to verify every region"
-              description="Close this dialog and check the regional pipeline status before trying again."
+              title={
+                hasPipelines
+                  ? 'Delete all pipelines before disabling Pipelines'
+                  : 'Unable to verify every region'
+              }
+              description={
+                hasPipelines
+                  ? 'Close this dialog and delete the remaining pipelines, then try again.'
+                  : 'Close this dialog and check the regional pipeline status before trying again.'
+              }
             />
           </AlertDialogBody>
         )}
