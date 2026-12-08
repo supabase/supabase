@@ -286,7 +286,11 @@ export const UnifiedLogs = ({
     () => getUniqueLogRows(unifiedLogsData?.pages),
     [unifiedLogsData?.pages]
   )
-  const { rows: flatData, batches, fetchLiveLogs } = useLiveLogBatches({
+  const {
+    rows: flatData,
+    batches,
+    fetchLiveLogs,
+  } = useLiveLogBatches({
     scope: JSON.stringify([projectRef, useOtel, searchParameters, columnFilters, sorting]),
     rows: uniqueRows,
     firstPage: unifiedLogsData?.pages[0],
