@@ -8,7 +8,7 @@ sidebar_label: 'Limits'
 Look up Realtime limits by plan and the errors Realtime returns when you exceed one. Check this page when you see any of the following:
 
 - A Channel join refused with `too_many_channels`, `too_many_connections`, or `too_many_joins`, or a disconnect for `tenant_events`
-- A join error whose `reason` starts with `ChannelRateLimitReached`, `ConnectionRateLimitReached`, or `ClientJoinRateLimitReached`
+- A join error whose `reason` starts with `ChannelRateLimitReached`, `ConnectionRateLimitReached`, `ClientJoinRateLimitReached`, or `PresenceKeyTooLarge`
 - The **Realtime Messages** or **Realtime Concurrent Peak Connections** section of your organization's [**Usage**](/dashboard/org/_/usage) page
 
 To increase a limit, upgrade your plan or [contact support](/dashboard/support/new).
@@ -39,6 +39,12 @@ The following notes apply to every limit in the table:
 ## Postgres changes payload limit
 
 When this limit is reached, the `new` and `old` record payloads only include the fields with a value size of less than or equal to 64 bytes.
+
+## Presence key size limit
+
+A presence key is limited to 1,024 bytes on every plan. You can't change the limit per project. Realtime counts bytes, not characters, so a character such as `é` uses 2 or more bytes.
+
+When the key is larger than the limit, Realtime refuses the Channel join and the WebSocket connection stays open. The join reply has a `reason` that starts with `PresenceKeyTooLarge`.
 
 ## Limit errors
 
