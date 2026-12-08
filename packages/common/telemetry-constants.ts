@@ -4794,6 +4794,8 @@ export interface AddonSidePanelOpenedEvent {
   properties: {
     /** Add-on the side panel configures */
     addon: 'pitr' | 'customDomain' | 'ipv4'
+    /** Where the link that opened the page came from, read from its `source` query parameter */
+    origin?: string
   }
   groups: TelemetryGroups
 }
