@@ -33,13 +33,7 @@ import {
   type ErrorComponentProps,
 } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
-import {
-  FeatureFlagProvider,
-  getFlags,
-  TelemetryTagManager,
-  ThemeProvider,
-  useThemeSandbox,
-} from 'common'
+import { TelemetryTagManager, ThemeProvider, useThemeSandbox } from 'common'
 import { genFaviconLinks } from 'common/MetaFavicons/icons'
 import dayjs from 'dayjs'
 import customParseFormat from 'dayjs/plugin/customParseFormat'
@@ -48,7 +42,7 @@ import relativeTime from 'dayjs/plugin/relativeTime'
 import timezone from 'dayjs/plugin/timezone'
 import utc from 'dayjs/plugin/utc'
 import { DevToolbar, DevToolbarProvider, DevToolbarTrigger, type ExtraTab } from 'dev-tools'
-import { lazy, Suspense, useCallback, useEffect, type ComponentProps, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 import { TooltipProvider } from 'ui'
 import { TimestampInfoProvider } from 'ui-patterns/TimestampInfo'
@@ -58,6 +52,7 @@ import { RecoveryReminderController } from '@/components/interfaces/Account/Reco
 import { AppearanceSettingsProvider } from '@/components/interfaces/App/AppearanceSettingsProvider'
 import { StudioCommandMenu } from '@/components/interfaces/App/CommandMenu'
 import { StudioCommandProvider as CommandProvider } from '@/components/interfaces/App/CommandMenu/StudioCommandProvider'
+import { FeatureFlagProviderWithOrgContext } from '@/components/interfaces/App/FeatureFlagProviderWithOrgContext'
 import { FeaturePreviewContextProvider } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { FeaturePreviewModal } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewModal'
 import { HashScrollController } from '@/components/interfaces/App/HashScrollController'
@@ -79,16 +74,12 @@ import { GlobalErrorBoundaryState } from '@/components/ui/ErrorBoundary/GlobalEr
 import { useChunkLoadReload } from '@/components/ui/ErrorBoundary/useChunkLoadReload'
 import { GlobalShortcuts } from '@/components/ui/GlobalShortcuts/GlobalShortcuts'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
-import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { usePageviewMetric } from '@/hooks/misc/usePageviewMetric'
-import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
-import { useSelectedOrganizationCreatedAtQuery } from '@/hooks/misc/useSelectedOrganizationCreatedAt'
 import { AuthProvider } from '@/lib/auth'
 import { isChunkLoadError } from '@/lib/chunk-load-error'
 import { getCLIFaviconRoute } from '@/lib/cli-favicon'
-import { toUnixSecondsString } from '@/lib/configcat-attributes'
 import { configureMonacoLoader } from '@/lib/configure-monaco-loader'
-import { API_URL, BASE_PATH, IS_PLATFORM, useDefaultProvider } from '@/lib/constants'
+import { API_URL, BASE_PATH, IS_PLATFORM } from '@/lib/constants'
 import { TimezoneProvider, useTimezone } from '@/lib/datetime'
 import { splitInternalUrl } from '@/lib/internal-url'
 import { isPrerenderedRoute } from '@/lib/prerendered-routes'
@@ -109,45 +100,6 @@ dayjs.extend(duration)
 
 interface RouterContext {
   queryClient: QueryClient
-}
-
-const FeatureFlagProviderWithOrgContext = ({
-  children,
-  ...props
-}: ComponentProps<typeof FeatureFlagProvider>) => {
-  const { data: selectedOrganization } = useSelectedOrganizationQuery({ enabled: IS_PLATFORM })
-  const { data: organizationCreatedAt } = useSelectedOrganizationCreatedAtQuery()
-  const projectRef = useOptionalProjectRef()
-  const cloudProvider = useDefaultProvider()
-
-  const getConfigCatFlags = useCallback(
-    (userEmail?: string) => {
-      const customAttributes: Record<string, string> = {}
-      if (cloudProvider) customAttributes.cloud_provider = cloudProvider
-      if (selectedOrganization?.plan?.id) customAttributes.plan = selectedOrganization.plan.id
-      if (selectedOrganization?.slug) customAttributes.organization_slug = selectedOrganization.slug
-      const createdAtUnixSeconds = toUnixSecondsString(organizationCreatedAt)
-      if (createdAtUnixSeconds) customAttributes.organization_created_at = createdAtUnixSeconds
-      return getFlags(userEmail, customAttributes)
-    },
-    [
-      cloudProvider,
-      selectedOrganization?.plan?.id,
-      selectedOrganization?.slug,
-      organizationCreatedAt,
-    ]
-  )
-
-  return (
-    <FeatureFlagProvider
-      {...props}
-      getConfigCatFlags={getConfigCatFlags}
-      organizationSlug={selectedOrganization?.slug ?? undefined}
-      projectRef={projectRef}
-    >
-      {children}
-    </FeatureFlagProvider>
-  )
 }
 
 // Bridges the user's stored timezone preference into TimestampInfoProvider so

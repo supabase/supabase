@@ -4,7 +4,7 @@ import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import timezone from 'dayjs/plugin/timezone'
 import utc from 'dayjs/plugin/utc'
-import { afterAll, afterEach, beforeAll, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll } from 'vitest'
 
 import { mswServer } from './lib/msw'
 
@@ -21,17 +21,6 @@ dayjs.extend(relativeTime)
 //     return error
 //   },
 // })
-
-// This must stay at module scope: Vitest hoists `vi.mock` above imports.
-// Inside `renderRoute`, `useParams` reads from the memory router; elsewhere it uses the static mock.
-vi.mock('common', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('common')>()
-  const { routeAwareHook } = await import('./lib/route-aware-hooks')
-  return {
-    ...actual,
-    useParams: routeAwareHook(actual.useParams, () => ({ ref: 'default' })),
-  }
-})
 
 beforeAll(() => {
   mswServer.listen({ onUnhandledRequest: `error` })
