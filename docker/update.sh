@@ -163,11 +163,11 @@ list_status() {
 # --- upstream snapshots ------------------------------------------------------
 
 _sparse_init() {
-    git -C "$1" init -q
-    git -C "$1" remote add origin "$REPO_URL"
-    git -C "$1" config core.sparseCheckout true
-    git -C "$1" sparse-checkout init --cone >/dev/null 2>&1
-    git -C "$1" sparse-checkout set docker >/dev/null 2>&1
+    git -C "$1" init -q \
+        && git -C "$1" remote add origin "$REPO_URL" \
+        && git -C "$1" config core.sparseCheckout true \
+        && git -C "$1" sparse-checkout init --cone >/dev/null 2>&1 \
+        && git -C "$1" sparse-checkout set docker >/dev/null 2>&1
 }
 
 # fetch_snapshot <ref> <dest_dir>
@@ -176,13 +176,14 @@ _sparse_init() {
 fetch_snapshot() {
     _ref="$1"
     _dest="$2"
-    _work=$(mktemp -d "$TMP_ROOT/fetch.XXXXXX")
+    _work=$(mktemp -d "$TMP_ROOT/fetch.XXXXXX") || return 1
+    # The caller tests our exit status, so set -e cannot stop a failed copy.
     if _sparse_init "$_work" \
         && git -C "$_work" fetch --depth=1 --filter=blob:none -q origin "$_ref" 2>/dev/null \
         && git -C "$_work" checkout -q FETCH_HEAD 2>/dev/null \
-        && [ -d "$_work/docker" ]; then
-        mkdir -p "$_dest"
-        cp -rf "$_work/docker/." "$_dest/"
+        && [ -d "$_work/docker" ] \
+        && mkdir -p "$_dest" \
+        && cp -rf "$_work/docker/." "$_dest/"; then
         rm -rf "$_work"
     else
         rm -rf "$_work"
