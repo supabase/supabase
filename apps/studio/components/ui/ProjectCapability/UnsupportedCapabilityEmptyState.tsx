@@ -31,11 +31,11 @@ export function UnsupportedCapabilityEmptyState({
   return (
     <EmptyStatePresentational
       icon={icon}
-      title={title ?? getUnsupportedCapabilityTitle(projectType.label, feature)}
+      title={title ?? getUnsupportedCapabilityTitle(projectType.unavailableOn, feature)}
       description={capabilityResult.isSupported ? undefined : capabilityResult.reason}
       className={cn('w-full max-w-md mx-auto', className)}
     >
-      <UpgradeProjectButton />
+      <UpgradeProjectButton variant="primary" />
     </EmptyStatePresentational>
   )
 }

@@ -6,7 +6,7 @@ import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 /**
- * Warns on every project page while an upgrade to Scale has the project offline. It can't be
+ * Warns on every project page while a compute upgrade has the project offline. It can't be
  * dismissed, since nothing in the project works until the upgrade is done. The upgrade's own page
  * already shows this, so it's left out there.
  */
@@ -20,7 +20,7 @@ export const ScaleUpgradeBanner = () => {
   return (
     <HeaderBanner
       variant="warning"
-      title="Upgrading to Scale"
+      title="Upgrading compute"
       description={
         <>
           {`Your project is offline for ${SCALE_UPGRADE_DOWNTIME}. `}

@@ -1,4 +1,5 @@
 import { Button, Card, CardContent } from 'ui'
+import { ComputeBadge } from 'ui-patterns/ComputeBadge'
 import {
   PageSection,
   PageSectionContent,
@@ -11,11 +12,13 @@ import {
 import { ProjectTypeBadge } from '@/components/interfaces/ProjectType/ProjectTypeBadge'
 import { useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { SPARK_SIZE } from '@/lib/project-types/project-types'
 import { markAsSpark, openUpgradeDialog, unmarkAsSpark } from '@/state/spark-projects-mock'
 
 /**
- * The project's type and its upgrade. The "Treat as Spark" row is PROTOTYPE ONLY: it tags an
- * existing project so the lightweight Studio can be tried without the Spark API.
+ * What the project runs on, shared compute or its own instance, and the upgrade between them.
+ * The shared compute toggle is PROTOTYPE ONLY: it tags an existing project as Spark so shared
+ * compute can be tried without the Spark API.
  */
 export function ProjectTypeSection() {
   const { data: project } = useSelectedProjectQuery()
@@ -27,13 +30,11 @@ export function ProjectTypeSection() {
   const canGraduate = projectType.graduatesTo !== undefined
 
   return (
-    <PageSection id="project-type">
+    <PageSection id="compute">
       <PageSectionMeta>
         <PageSectionSummary>
-          <PageSectionTitle>Project type</PageSectionTitle>
-          <PageSectionDescription>
-            What this project runs on and what it includes
-          </PageSectionDescription>
+          <PageSectionTitle>Compute</PageSectionTitle>
+          <PageSectionDescription>What this project runs on</PageSectionDescription>
         </PageSectionSummary>
       </PageSectionMeta>
       <PageSectionContent>
@@ -42,8 +43,11 @@ export function ProjectTypeSection() {
             <div className="flex flex-col @lg:flex-row @lg:justify-between @lg:items-center gap-4">
               <div className="max-w-[420px]">
                 <div className="flex items-center gap-x-2">
-                  <p className="text-sm">{projectType.label}</p>
-                  <ProjectTypeBadge typeId={projectType.id} isGraduating={isGraduating} />
+                  {isSpark ? (
+                    <ProjectTypeBadge typeId={projectType.id} isGraduating={isGraduating} />
+                  ) : (
+                    <ComputeBadge infraComputeSize={project.infra_compute_size} />
+                  )}
                 </div>
                 <p className="text-sm text-foreground-lighter">{projectType.description}</p>
               </div>
@@ -53,7 +57,7 @@ export function ProjectTypeSection() {
                   disabled={isGraduating}
                   onClick={() => openUpgradeDialog(project.ref)}
                 >
-                  {isGraduating ? 'Upgrading...' : 'Upgrade project'}
+                  {isGraduating ? 'Upgrading...' : 'Upgrade compute'}
                 </Button>
               )}
             </div>
@@ -62,9 +66,10 @@ export function ProjectTypeSection() {
             <CardContent>
               <div className="flex flex-col @lg:flex-row @lg:justify-between @lg:items-center gap-4">
                 <div className="max-w-[420px]">
-                  <p className="text-sm">Treat as Spark (prototype)</p>
+                  <p className="text-sm">{`Run on ${SPARK_SIZE} compute (prototype)`}</p>
                   <p className="text-sm text-foreground-lighter">
-                    Stored in this browser only. Shows the lightweight Studio for this project.
+                    Stored in this browser only. Shows this project as it would be on shared
+                    compute.
                   </p>
                 </div>
                 <Button
@@ -72,7 +77,7 @@ export function ProjectTypeSection() {
                   disabled={isGraduating}
                   onClick={() => (isSpark ? unmarkAsSpark(project.ref) : markAsSpark(project.ref))}
                 >
-                  {isSpark ? 'Stop treating as Spark' : 'Treat as Spark'}
+                  {isSpark ? `Stop using ${SPARK_SIZE}` : `Use ${SPARK_SIZE}`}
                 </Button>
               </div>
             </CardContent>

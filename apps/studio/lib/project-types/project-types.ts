@@ -88,6 +88,8 @@ export interface ProjectTypeDefinition {
    * Explorer-shaped page. `full` keeps the regular Studio.
    */
   shell: 'full' | 'lightweight'
+  /** Ends "Unavailable on …", e.g. "High Availability projects" or "shared compute" */
+  unavailableOn: string
 }
 
 const MULTIGRES_PENDING =
@@ -95,17 +97,20 @@ const MULTIGRES_PENDING =
 
 // Spark limits below are prototype assumptions taken from the Spark scope (Database, Data API,
 // Auth and Storage). Confirm each one with the Spark team before this leaves the prototype.
-const SPARK_GRADUATE = 'Upgrade to Scale to use it.'
+/** PROTOTYPE: what the smallest compute size is called, in one place while the name settles */
+export const SPARK_SIZE = 'Spark'
+const SPARK_GRADUATE = 'Upgrade compute to use it.'
+const SPARK_NOT_INCLUDED = `Not included on ${SPARK_SIZE} compute. ${SPARK_GRADUATE}`
 
 export const PROJECT_TYPES: Record<ProjectTypeId, ProjectTypeDefinition> = {
   standard: {
     id: 'standard',
-    label: 'Scale',
-    description:
-      'Your own Postgres instance with every Supabase product, resizable compute, backups and branching.',
+    label: 'Larger sizes',
+    description: 'Every Supabase product, with resizable compute, backups and branching.',
     unsupported: {},
     hidesUnsupported: false,
     shell: 'full',
+    unavailableOn: 'Instance projects',
   },
   multigres: {
     id: 'multigres',
@@ -113,6 +118,7 @@ export const PROJECT_TYPES: Record<ProjectTypeId, ProjectTypeDefinition> = {
     description: 'A highly available Postgres cluster.',
     hidesUnsupported: false,
     shell: 'full',
+    unavailableOn: 'High Availability projects',
     unsupported: {
       observability: MULTIGRES_PENDING,
       connectionPooling: MULTIGRES_PENDING,
@@ -137,33 +143,34 @@ export const PROJECT_TYPES: Record<ProjectTypeId, ProjectTypeDefinition> = {
   },
   spark: {
     id: 'spark',
-    label: 'Spark',
+    // Spark is the project's smallest compute size, not a kind of project. The copy names the
+    // size and what a larger one adds, so it holds whatever the size is called or runs on.
+    label: SPARK_SIZE,
     description:
-      'Lightweight Postgres with an instant API, plus Auth and Storage. Ready in seconds, for prototypes and side projects.',
+      'Covers the database, Data API, Auth and Storage. Ready in seconds, for prototypes and side projects.',
     graduatesTo: 'standard',
-    hidesUnsupported: true,
-    shell: 'lightweight',
+    hidesUnsupported: false,
+    shell: 'full',
+    unavailableOn: `${SPARK_SIZE} compute`,
     unsupported: {
-      edgeFunctions: `Spark projects don't run Edge Functions. ${SPARK_GRADUATE}`,
-      realtime: `Spark projects don't include Realtime. ${SPARK_GRADUATE}`,
-      compute: `Spark projects don't include Compute. ${SPARK_GRADUATE}`,
-      observability: `Spark projects show request and error rates on the project home. ${SPARK_GRADUATE}`,
-      connectionPooling: `Spark projects connect through the Data API. ${SPARK_GRADUATE}`,
-      sslEnforcement: `Spark projects connect through the Data API. ${SPARK_GRADUATE}`,
-      networkBans: `Spark projects connect through the Data API. ${SPARK_GRADUATE}`,
-      networkRestrictions: `Spark projects connect through the Data API. ${SPARK_GRADUATE}`,
-      readReplicas: `Spark projects run on shared infrastructure. ${SPARK_GRADUATE}`,
-      scheduledBackups: `Spark projects aren't backed up. ${SPARK_GRADUATE}`,
-      pitr: `Spark projects aren't backed up. ${SPARK_GRADUATE}`,
-      restoreToNewProject: `Spark projects aren't backed up. ${SPARK_GRADUATE}`,
-      pipelines: `Spark projects don't replicate to other destinations. ${SPARK_GRADUATE}`,
-      branching: `Spark projects don't have branches. ${SPARK_GRADUATE}`,
-      infrastructure: `Spark projects run on shared infrastructure. ${SPARK_GRADUATE}`,
-      computeSize: `Spark projects run on shared infrastructure. ${SPARK_GRADUATE}`,
-      diskManagement: `Spark projects run on shared infrastructure. ${SPARK_GRADUATE}`,
-      addons: `Spark projects don't take add-ons. ${SPARK_GRADUATE}`,
-      customDomains: `Spark projects use their supabase.co domain. ${SPARK_GRADUATE}`,
-      logDrains: `Spark projects keep logs in Studio. ${SPARK_GRADUATE}`,
+      edgeFunctions: SPARK_NOT_INCLUDED,
+      realtime: SPARK_NOT_INCLUDED,
+      compute: SPARK_NOT_INCLUDED,
+      observability: `On ${SPARK_SIZE} compute, request and error rates show on the project home. ${SPARK_GRADUATE}`,
+      connectionPooling: `On ${SPARK_SIZE} compute, apps connect through the Data API. Upgrade compute to connect to Postgres directly.`,
+      sslEnforcement: `On ${SPARK_SIZE} compute, apps connect through the Data API. ${SPARK_GRADUATE}`,
+      networkBans: `On ${SPARK_SIZE} compute, apps connect through the Data API. ${SPARK_GRADUATE}`,
+      networkRestrictions: `On ${SPARK_SIZE} compute, apps connect through the Data API. ${SPARK_GRADUATE}`,
+      readReplicas: SPARK_NOT_INCLUDED,
+      scheduledBackups: `${SPARK_SIZE} compute doesn't include backups. Upgrade compute to back up this project.`,
+      pitr: `${SPARK_SIZE} compute doesn't include backups. Upgrade compute to back up this project.`,
+      restoreToNewProject: `${SPARK_SIZE} compute doesn't include backups. ${SPARK_GRADUATE}`,
+      pipelines: SPARK_NOT_INCLUDED,
+      branching: SPARK_NOT_INCLUDED,
+      diskManagement: `Disk is managed for you on ${SPARK_SIZE} compute. Upgrade compute to size it yourself.`,
+      addons: SPARK_NOT_INCLUDED,
+      customDomains: `On ${SPARK_SIZE} compute, the project uses its supabase.co domain. Upgrade compute to add your own.`,
+      logDrains: `On ${SPARK_SIZE} compute, logs stay in Studio. Upgrade compute to send them elsewhere.`,
     },
   },
 }
@@ -292,6 +299,92 @@ export function resolveLightweightRoute(pathname: string): LightweightRoute {
     return { status: 'redirect', to: `/project/${ref}/${LIGHTWEIGHT_REDIRECTS[redirect]}` }
   }
   return { status: 'unsupported' }
+}
+
+/**
+ * Full Studio pages that do the job of a lightweight page, so a project on shared compute keeps
+ * them in the full rail: the Table Editor for Data, the SQL Editor for the Explorer, the files
+ * browser for Files, Auth's users for Users, and the API docs and settings for the Data API.
+ */
+const LIGHTWEIGHT_EQUIVALENTS = [
+  'editor',
+  'database/tables',
+  'sql',
+  'storage/files',
+  'auth/users',
+  'integrations/data_api',
+  'api',
+  // Shows the compute size and the upgrade, with what the size doesn't include blocked off inside
+  'settings/infrastructure',
+]
+
+/** Section roots that only redirect into one of their pages, which is then checked itself */
+const SECTION_ROOTS = ['storage', 'auth', 'database', 'settings']
+
+/** What to call a page a project on shared compute can't use, by path after `/project/:ref/` */
+const UNAVAILABLE_PAGE_LABELS: Record<string, string> = {
+  advisors: 'Advisors',
+  issues: 'Issues',
+  integrations: 'Integrations',
+  'auth/overview': 'the Auth overview',
+  'auth/audit-logs': 'Auth audit logs',
+  'auth/hooks': 'Auth Hooks',
+  'auth/oauth-apps': 'OAuth apps',
+  'auth/oauth-server': 'the OAuth Server',
+  'auth/passkeys': 'passkeys',
+  'auth/performance': 'Auth performance settings',
+  'auth/protection': 'attack protection',
+  'auth/rate-limits': 'rate limits',
+  'auth/sessions': 'session settings',
+  'auth/third-party': 'third-party Auth',
+  database: 'this database page',
+  'database/schemas': 'the Schema Visualizer',
+  'database/functions': 'database functions',
+  'database/triggers': 'triggers',
+  'database/indexes': 'indexes',
+  'database/extensions': 'extensions',
+  'database/policies': 'the Policies page',
+  'database/roles': 'roles',
+  'database/types': 'enumerated types',
+  'database/publications': 'publications',
+  'database/migrations': 'migrations',
+  'database/column-privileges': 'column privileges',
+  'database/settings': 'database settings',
+  'database/backups': 'backups',
+  'storage/analytics': 'analytics buckets',
+  'storage/vectors': 'vector buckets',
+  'storage/s3': 'the S3 connection',
+  'storage/signing-keys': 'Storage signing keys',
+  'settings/api': 'Data API settings',
+  'settings/code-configuration': 'code configuration',
+  'settings/dashboard': 'dashboard settings',
+  'settings/integrations': 'integrations',
+  'settings/webhooks': 'webhooks',
+}
+
+/**
+ * PROTOTYPE: the page a project on shared compute (Spark) can't use, named for the upgrade, or
+ * undefined when it can. Spark keeps the full rail, so this follows what the lightweight shell
+ * kept: its pages, their full Studio equivalents, and nothing else.
+ */
+export function getUnavailablePage(
+  typeId: ProjectTypeId,
+  pathname: string
+): { label: string } | undefined {
+  if (typeId !== 'spark') return undefined
+  const match = pathname.match(/^\/project\/[^/]+(?:\/(.*?))?\/?$/)
+  const rest = match?.[1] ?? ''
+  if (rest === '' || SECTION_ROOTS.includes(rest)) return undefined
+
+  const isUnder = (prefix: string) => rest === prefix || rest.startsWith(`${prefix}/`)
+  if ([...LIGHTWEIGHT_PAGES, ...LIGHTWEIGHT_EQUIVALENTS].some(isUnder)) return undefined
+
+  const segments = rest.split('/')
+  for (let length = segments.length; length > 0; length--) {
+    const label = UNAVAILABLE_PAGE_LABELS[segments.slice(0, length).join('/')]
+    if (label !== undefined) return { label }
+  }
+  return { label: 'this page' }
 }
 
 /**

@@ -111,7 +111,7 @@ export const NetworkRestrictions = () => {
 
   const isSectionDisabled = isUnsupportedType || isAwsK8s || !canUpdateNetworkRestrictions
   const sectionDisabledReason = isUnsupportedType
-    ? getUnsupportedCapabilityTitle(projectType.label, 'Network restrictions')
+    ? getUnsupportedCapabilityTitle(projectType.unavailableOn, 'Network restrictions')
     : isAwsK8s
       ? AWS_K8S_DISABLED_TITLE
       : 'You need additional permissions to update network restrictions'

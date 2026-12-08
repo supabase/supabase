@@ -4,16 +4,14 @@ import { useContext, useEffect, useMemo, type PropsWithChildren } from 'react'
 import { Badge } from 'ui'
 
 import { ProjectLayout } from '../ProjectLayout'
-import { ComputeUpgradeState } from '@/components/interfaces/Compute/ComputeUpgradeState'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { ProductMenu } from '@/components/ui/ProductMenu'
 import type { ProductMenuGroup } from '@/components/ui/ProductMenu/ProductMenu.types'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
-import { useProjectCapability, useSelectedProjectType } from '@/hooks/misc/useProjectType'
+import { useProjectCapability } from '@/hooks/misc/useProjectType'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { withAuth } from '@/hooks/misc/withAuth'
 import { PRODUCT_NAME } from '@/lib/constants/compute'
-import { PROJECT_TYPES } from '@/lib/project-types/project-types'
 
 const useGenerateComputeMenu = (): ProductMenuGroup[] => {
   const { ref: projectRef = 'default' } = useParams()
@@ -70,9 +68,8 @@ const ComputeLayoutContent = ({ children, title }: PropsWithChildren<ComputeLayo
     }
   }, [navigate, hasLoaded, computeEnabled, projectRef])
 
-  const { isSupported, isPending: isProjectTypePending } = useProjectCapability('compute')
-  const { projectType } = useSelectedProjectType()
-  const upgradeTypeId = projectType.graduatesTo
+  // Wait for the project type, so a project without Compute never flashes the instances list
+  const { isPending: isProjectTypePending } = useProjectCapability('compute')
 
   if (!computeEnabled) return null
 
@@ -83,22 +80,6 @@ const ComputeLayoutContent = ({ children, title }: PropsWithChildren<ComputeLayo
         product={PRODUCT_NAME}
         browserTitle={{ entity: PRODUCT_NAME, section: title }}
       />
-    )
-  }
-
-  // A type that upgrades into Compute keeps the page and leads to the upgrade instead
-  if (!isSupported && upgradeTypeId !== undefined && projectRef) {
-    return (
-      <ProjectLayout
-        product={PRODUCT_NAME}
-        isBlocking={false}
-        browserTitle={{ entity: PRODUCT_NAME }}
-      >
-        <ComputeUpgradeState
-          projectRef={projectRef}
-          upgradeLabel={PROJECT_TYPES[upgradeTypeId].label}
-        />
-      </ProjectLayout>
     )
   }
 

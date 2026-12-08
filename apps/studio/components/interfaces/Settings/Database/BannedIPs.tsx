@@ -64,7 +64,8 @@ export const BannedIPs = () => {
   }
 
   const sectionDisabledReason = useMemo(() => {
-    if (isUnsupportedType) return getUnsupportedCapabilityTitle(projectType.label, 'Network bans')
+    if (isUnsupportedType)
+      return getUnsupportedCapabilityTitle(projectType.unavailableOn, 'Network bans')
     if (isAwsK8s) return V3_DISABLED_TITLE
     return 'You need additional permissions to unban networks'
   }, [isUnsupportedType, isAwsK8s, projectType.label])

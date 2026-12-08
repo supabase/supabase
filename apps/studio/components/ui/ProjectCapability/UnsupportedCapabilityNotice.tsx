@@ -7,15 +7,13 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import type { ProjectCapability } from '@/lib/project-types/project-types'
 import { openUpgradeDialog } from '@/state/spark-projects-mock'
 
-/** "{feature} unavailable on {type} projects", or a generic title without a feature name */
-export function getUnsupportedCapabilityTitle(typeLabel: string, feature?: string) {
-  return feature
-    ? `${feature} unavailable on ${typeLabel} projects`
-    : `Unavailable on ${typeLabel} projects`
+/** "{feature} unavailable on {where}", or a generic title without a feature name */
+export function getUnsupportedCapabilityTitle(unavailableOn: string, feature?: string) {
+  return feature ? `${feature} unavailable on ${unavailableOn}` : `Unavailable on ${unavailableOn}`
 }
 
 /** Offers the upgrade dialog when the selected project's type can graduate */
-export function UpgradeProjectButton() {
+export function UpgradeProjectButton({ variant = 'default' }: { variant?: 'default' | 'primary' }) {
   const { data: project } = useSelectedProjectQuery()
   const { projectType } = useSelectedProjectType()
 
@@ -23,8 +21,8 @@ export function UpgradeProjectButton() {
 
   const ref = project.ref
   return (
-    <Button variant="default" icon={<ArrowUpCircleIcon />} onClick={() => openUpgradeDialog(ref)}>
-      Upgrade project
+    <Button variant={variant} icon={<ArrowUpCircleIcon />} onClick={() => openUpgradeDialog(ref)}>
+      Upgrade compute
     </Button>
   )
 }
@@ -52,7 +50,7 @@ export function UnsupportedCapabilityNotice({
   return (
     <Admonition
       type="default"
-      title={title ?? getUnsupportedCapabilityTitle(projectType.label, feature)}
+      title={title ?? getUnsupportedCapabilityTitle(projectType.unavailableOn, feature)}
       className={className}
     >
       <div className="flex flex-col items-start gap-y-3">

@@ -1,10 +1,10 @@
-import type { ProjectTypeId } from '@/lib/project-types/project-types'
+import { SPARK_SIZE, type ProjectTypeId } from '@/lib/project-types/project-types'
 
-// Keys stay strings, as the URL's type filter is read as plain strings
+// Filters by what the project runs on. Keys stay strings, as the URL's filter is read as strings
 export const PROJECT_TYPE_FILTER_OPTIONS: { key: string; label: string }[] = [
-  { key: 'standard', label: 'Scale' },
+  { key: 'spark', label: SPARK_SIZE },
+  { key: 'standard', label: 'Larger sizes' },
   { key: 'multigres', label: 'High Availability' },
-  { key: 'spark', label: 'Spark' },
 ]
 
 /**

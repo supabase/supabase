@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  getUnavailablePage,
   getCapability,
   getGraduationGains,
   getRouteCapability,
@@ -39,7 +40,7 @@ describe('getCapability', () => {
   it('explains to Spark users why Edge Functions are missing', () => {
     const result = getCapability('spark', 'edgeFunctions')
     expect(result.isSupported).toBe(false)
-    if (!result.isSupported) expect(result.reason).toMatch(/Upgrade to Scale/)
+    if (!result.isSupported) expect(result.reason).toMatch(/Upgrade compute/)
   })
 
   it('keeps the Data API products Spark is built around', () => {
@@ -142,5 +143,30 @@ describe('getSparkProjectCost', () => {
   it('charges $1 a month for each Spark project past the first 100', () => {
     expect(getSparkProjectCost(100)).toEqual({ isFree: false, monthlyPrice: 1 })
     expect(getSparkProjectCost(250)).toEqual({ isFree: false, monthlyPrice: 1 })
+  })
+})
+
+describe('getUnavailablePage', () => {
+  it('keeps the pages the lightweight shell had, and their full Studio equivalents', () => {
+    for (const path of ['', '/editor/1', '/sql/new', '/storage/files/buckets/a', '/auth/users']) {
+      expect(getUnavailablePage('spark', `/project/ref${path}`)).toBeUndefined()
+    }
+    expect(getUnavailablePage('spark', '/project/ref/settings/infrastructure')).toBeUndefined()
+  })
+
+  it("names the page a project on the smallest size can't use, for the upgrade prompt", () => {
+    expect(getUnavailablePage('spark', '/project/ref/auth/oauth-server')).toEqual({
+      label: 'the OAuth Server',
+    })
+    expect(getUnavailablePage('spark', '/project/ref/database/functions')).toEqual({
+      label: 'database functions',
+    })
+    expect(getUnavailablePage('spark', '/project/ref/something-new')).toEqual({
+      label: 'this page',
+    })
+  })
+
+  it('never blocks a page on larger compute sizes', () => {
+    expect(getUnavailablePage('standard', '/project/ref/auth/oauth-server')).toBeUndefined()
   })
 })

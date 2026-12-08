@@ -41,6 +41,8 @@ export const FormSchema = z
     dbPassStrengthMessage: z.string().default(''),
     dbPassStrengthWarning: z.string().default(''),
     instanceSize: z.string().optional(),
+    /** PROTOTYPE: runs the project on shared compute (Spark) instead of its own instance */
+    isSharedCompute: z.boolean(),
     githubRepositoryId: z.string().optional().default(''),
     githubInstallationId: z.number().optional(),
     githubRepositoryName: z.string().optional().default(''),

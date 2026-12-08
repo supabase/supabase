@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
-import { ArchiveIcon, BoxIcon, DatabaseIcon, GitBranchIcon, Loader2Icon } from 'lucide-react'
+import { ArchiveIcon, CpuIcon, DatabaseIcon, GitBranchIcon, Loader2Icon } from 'lucide-react'
 import { useMemo } from 'react'
-import { Badge, cn, GithubIcon, Skeleton } from 'ui'
+import { cn, GithubIcon, Skeleton } from 'ui'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { HighAvailabilityBadge } from './HighAvailabilityBadge'
@@ -171,7 +171,7 @@ export const ActivityStats = () => {
   return (
     <div className="@container">
       <div className="grid grid-cols-1 @md:grid-cols-2 gap-2 @md:gap-6 flex-wrap">
-        {/* While the project upgrades to Scale, its status is the upgrade */}
+        {/* While the project's compute upgrades, its status is the upgrade */}
         {isGraduating ? (
           <SingleStat
             href={`/project/${ref}/upgrade`}
@@ -186,20 +186,13 @@ export const ActivityStats = () => {
         )}
 
         <SingleStat
-          href={
-            hasComputeSize
-              ? getInfrastructurePath(ref)
-              : `/project/${ref}/settings/general#project-type`
-          }
-          icon={<BoxIcon size={18} strokeWidth={1.5} className="text-foreground" />}
-          label={<span>Type</span>}
+          href={getInfrastructurePath(ref)}
+          icon={<CpuIcon size={18} strokeWidth={1.5} className="text-foreground" />}
+          label={<span>Compute size</span>}
           trackingProperties={{ stat_type: 'compute' }}
           value={
             <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
-              {projectType.id === 'multigres' && <HighAvailabilityBadge />}
               {projectType.id === 'spark' && <ProjectTypeBadge typeId="spark" />}
-              {projectType.id === 'standard' && <Badge>{projectType.label}</Badge>}
-              {/* Spark runs on shared infrastructure, so it has no compute size to show */}
               {hasComputeSize && project?.infra_compute_size && (
                 <ComputeBadgeWrapper
                   projectRef={project?.ref}
@@ -208,6 +201,7 @@ export const ActivityStats = () => {
                   computeSize={project.infra_compute_size}
                 />
               )}
+              {projectType.id === 'multigres' && <HighAvailabilityBadge />}
             </div>
           }
         />

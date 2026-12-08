@@ -28,9 +28,9 @@ import { PROJECT_STATUS } from '@/lib/constants'
 import {
   CAPABILITY_LABELS,
   getGraduationGains,
-  PROJECT_TYPES,
   type ProjectCapability,
 } from '@/lib/project-types/project-types'
+import { SPARK_SIZE } from '@/lib/project-types/project-types'
 import {
   closeUpgradeDialog,
   openUpgradeReview,
@@ -50,12 +50,12 @@ const UPGRADE_HIGHLIGHTS: ProjectCapability[] = [
 ]
 
 /**
- * Upgrades a project to the type it graduates to. Mounted once in ProjectLayout and opened with
+ * Upgrades a project's compute, from shared compute to its own instance. Mounted once in ProjectLayout and opened with
  * `openUpgradeDialog(ref)` from anywhere that hits a missing capability.
  *
  * Follows the compute size change: review the monthly cost before and after here, then the
  * upgrade's own page reviews what each step does, runs it and shows when it's done. A
- * Free Plan organization with no room for another Scale project is sent to the plan change
+ * Free Plan organization with no room for another instance is sent to the plan change
  * first.
  *
  * PROTOTYPE: the upgrade is faked by the Spark mock store. What carries over (data, URL, keys,
@@ -71,7 +71,6 @@ export function UpgradeProjectDialog() {
   )
 
   const projectType = getProjectType(project)
-  const targetType = projectType.graduatesTo ? PROJECT_TYPES[projectType.graduatesTo] : undefined
   const highlights = getGraduationGains(projectType.id).filter((capability) =>
     UPGRADE_HIGHLIGHTS.includes(capability)
   )
@@ -84,15 +83,15 @@ export function UpgradeProjectDialog() {
     navigate({ to: '/project/$ref/upgrade', params: { ref: project.ref } })
   }
 
-  if (targetType === undefined) return null
+  if (projectType.graduatesTo === undefined) return null
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && closeUpgradeDialog()}>
       <DialogContent className="min-w-[560px] p-0 gap-0 overflow-hidden">
         <DialogHeader className="px-5 py-4">
-          <DialogTitle>{`Upgrade to ${targetType.label}`}</DialogTitle>
+          <DialogTitle>Upgrade compute</DialogTitle>
           <DialogDescription>
-            Offline for a few minutes. Your data, API keys and users stay the same.
+            {`Moves this project from ${SPARK_SIZE} to a larger compute size. Offline for a few minutes. Your data, API keys and users stay the same.`}
           </DialogDescription>
         </DialogHeader>
         <DialogSectionSeparator />
@@ -101,13 +100,13 @@ export function UpgradeProjectDialog() {
           <Admonition
             type="default"
             className="border-x-0 border-t-0 rounded-none"
-            title={`Free Plan includes ${quote.limit} ${targetType.label} projects`}
+            title={`Free Plan includes ${quote.limit} projects on larger compute sizes`}
             description={
               <div className="flex flex-col items-start gap-y-3">
                 <p>Upgrade your plan to add another.</p>
                 <UpgradePlanButton
                   source="sparkProjectUpgrade"
-                  featureProposition={`upgrade a Spark project to ${targetType.label}`}
+                  featureProposition="upgrade a project's compute"
                   onClick={() => closeUpgradeDialog()}
                 />
               </div>

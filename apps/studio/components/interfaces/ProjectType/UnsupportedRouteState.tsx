@@ -22,11 +22,11 @@ export function UnsupportedRouteState({ capability }: { capability?: ProjectCapa
   const result = capability ? getCapability(projectType.id, capability) : undefined
   const reason =
     result === undefined || result.isSupported
-      ? `${projectType.label} projects keep to their data, files, users and logs. Upgrade to Scale for the rest of Supabase.`
+      ? `Not included on ${projectType.unavailableOn}. ${projectType.graduatesTo ? 'Upgrade compute to use it.' : ''}`.trim()
       : result.reason
   const title = capability
-    ? `${CAPABILITY_LABELS[capability]} isn't part of ${projectType.label}`
-    : `This page isn't part of ${projectType.label}`
+    ? `${CAPABILITY_LABELS[capability]} unavailable on ${projectType.unavailableOn}`
+    : `Unavailable on ${projectType.unavailableOn}`
 
   return (
     <div className="flex h-full w-full items-center justify-center p-8">
@@ -39,7 +39,7 @@ export function UnsupportedRouteState({ capability }: { capability?: ProjectCapa
         <div className="flex items-center gap-x-2">
           {projectType.graduatesTo !== undefined && project && (
             <Button variant="primary" onClick={() => openUpgradeDialog(project.ref)}>
-              Upgrade project
+              Upgrade compute
             </Button>
           )}
           {project && (

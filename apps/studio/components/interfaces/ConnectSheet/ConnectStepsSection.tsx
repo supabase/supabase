@@ -34,6 +34,7 @@ import { buildConnectionStringPooler, getConnectionStrings } from './DatabaseSet
 import { getAddons } from '@/components/interfaces/Billing/Subscription/Subscription.utils'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { InlineLink } from '@/components/ui/InlineLink'
+import { UnsupportedCapabilityNotice } from '@/components/ui/ProjectCapability/UnsupportedCapabilityNotice'
 import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-query'
 import { usePgbouncerConfigQuery } from '@/data/database/pgbouncer-config-query'
 import { useSupavisorConfigurationQuery } from '@/data/database/supavisor-configuration-query'
@@ -42,6 +43,7 @@ import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { useIsDataApiEnabled } from '@/hooks/misc/useIsDataApiEnabled'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useProjectCapability } from '@/hooks/misc/useProjectType'
 import { useIsAwsCloudProvider, useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 import { pluckObjectFields } from '@/lib/helpers'
@@ -242,16 +244,22 @@ export function ConnectStepsSection({ steps, state, projectKeys }: ConnectStepsS
       },
     }
   )
-  const showIpv4AddonNotice = shouldShowIpv4AddonNotice({
-    isAws,
-    isPlatform: deploymentMode.isPlatform,
-    isIpv4Enabled: projectAddonsDedicatedIpv4Address,
-    mode: state.mode,
-    connectionMethod: state.connectionMethod,
-    useSharedPooler: state.useSharedPooler,
-    hasIpv4Addon: !!ipv4Addon,
-    isHighAvailability,
-  })
+  // PROTOTYPE: the smallest compute size (Spark) has no direct database connections until compute upgrades
+  const { isSupported: hasDirectConnections } = useProjectCapability('connectionPooling')
+  const isDatabaseConnectionMode = state.mode === 'direct' || state.mode === 'orm'
+  const showSharedComputeNotice = !hasDirectConnections && isDatabaseConnectionMode
+  const showIpv4AddonNotice =
+    hasDirectConnections &&
+    shouldShowIpv4AddonNotice({
+      isAws,
+      isPlatform: deploymentMode.isPlatform,
+      isIpv4Enabled: projectAddonsDedicatedIpv4Address,
+      mode: state.mode,
+      connectionMethod: state.connectionMethod,
+      useSharedPooler: state.useSharedPooler,
+      hasIpv4Addon: !!ipv4Addon,
+      isHighAvailability,
+    })
   const showSessionPoolerNotice = shouldShowSessionPoolerNotice({
     isPlatform: deploymentMode.isPlatform,
     mode: state.mode,
@@ -305,6 +313,13 @@ export function ConnectStepsSection({ steps, state, projectKeys }: ConnectStepsS
                 </Link>
               </Button>,
             ]}
+          />
+        )}
+
+        {showSharedComputeNotice && (
+          <UnsupportedCapabilityNotice
+            capability="connectionPooling"
+            title="Direct connections need a larger compute size"
           />
         )}
 

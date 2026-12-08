@@ -9,7 +9,7 @@ const projects = [
 ]
 
 describe('filterProjectsByType', () => {
-  it('shows every project when no type is picked, so Spark sits alongside other projects', () => {
+  it('shows every project when no type is picked, so shared compute projects sit alongside the rest', () => {
     expect(filterProjectsByType(projects, [], (p) => p.type)).toHaveLength(3)
   })
 

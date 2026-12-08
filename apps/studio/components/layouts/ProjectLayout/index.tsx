@@ -53,6 +53,8 @@ import { isFreeMicroUpgradeBannerSnoozed } from '@/components/ui/BannerStack/Ban
 import { BANNER_ID, useBannerStack } from '@/components/ui/BannerStack/BannerStackProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import PartnerIcon from '@/components/ui/PartnerIcon'
+import { UnavailablePageEmptyState } from '@/components/ui/ProjectCapability/UnavailablePageEmptyState'
+import { UnsupportedCapabilityEmptyState } from '@/components/ui/ProjectCapability/UnsupportedCapabilityEmptyState'
 import { ResourceExhaustionWarningBanner } from '@/components/ui/ResourceExhaustionWarningBanner/ResourceExhaustionWarningBanner'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
@@ -66,8 +68,11 @@ import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { navigateToUrl } from '@/lib/navigation'
 import { buildStudioPageTitle } from '@/lib/page-title'
 import {
+  CAPABILITY_LABELS,
   getRouteCapability,
+  getUnavailablePage,
   isCapabilityHidden,
+  isCapabilitySupported,
   resolveLightweightRoute,
 } from '@/lib/project-types/project-types'
 import { useAppStateSnapshot } from '@/state/app-state'
@@ -473,6 +478,7 @@ const ContentWrapper = ({ children }: ContentWrapperProps) => {
   const routePattern = useRoutePattern()
   const { projectType, isGraduating } = useSelectedProjectType()
   const routeCapability = getRouteCapability(pathname)
+  const unavailablePage = getUnavailablePage(projectType.id, pathname)
   const lightweightRoute =
     projectType.shell === 'lightweight' ? resolveLightweightRoute(pathname) : undefined
   const lightweightRedirect =
@@ -586,6 +592,26 @@ const ContentWrapper = ({ children }: ContentWrapperProps) => {
   ) {
     return <UnsupportedRouteState capability={routeCapability} />
   }
+
+  // A type that upgrades into the capability keeps the page in place and leads to the upgrade
+  if (
+    routeCapability !== undefined &&
+    projectType.graduatesTo !== undefined &&
+    !isCapabilitySupported(projectType.id, routeCapability)
+  ) {
+    return (
+      <div className="flex h-full w-full items-center justify-center p-8">
+        <UnsupportedCapabilityEmptyState
+          capability={routeCapability}
+          title={`Upgrade compute to use ${CAPABILITY_LABELS[routeCapability]}`}
+        />
+      </div>
+    )
+  }
+
+  // Pages no capability covers, which shared compute leaves out all the same
+  if (unavailablePage !== undefined)
+    return <UnavailablePageEmptyState label={unavailablePage.label} />
 
   return <Fragment key={selectedProject?.ref}>{children}</Fragment>
 }

@@ -86,7 +86,11 @@ import { DOCS_URL, PROJECT_STATUS, PROVIDERS, useDefaultProvider } from '@/lib/c
 import { getInitialMigrationSQLFromGitHubRepo } from '@/lib/integration-utils'
 import { useProfile } from '@/lib/profile'
 import { generateStrongPassword } from '@/lib/project'
-import { getSparkProjectCost, SPARK_FREE_PROJECTS } from '@/lib/project-types/project-types'
+import {
+  getSparkProjectCost,
+  SPARK_FREE_PROJECTS,
+  SPARK_SIZE,
+} from '@/lib/project-types/project-types'
 import { trimSafeSqlFragment } from '@/lib/sql'
 import { classifyApiError, classifyValidationError } from '@/lib/telemetry/funnel-errors'
 import { useTrack } from '@/lib/telemetry/track'
@@ -98,11 +102,8 @@ const sizesWithNoCostConfirmationRequired: DesiredInstanceSize[] = ['micro', 'sm
 interface ProjectCreationFormProps {
   isVercelIntegrationFlow?: boolean
   onCreateSuccess?: (ref: string) => void
-  /**
-   * PROTOTYPE: `spark` hides everything a Spark project doesn't choose (compute, region, password,
-   * GitHub, security options) and tags the created project as Spark in the local mock store.
-   */
-  projectType?: 'standard' | 'spark'
+  /** PROTOTYPE: starts on shared compute (Spark), the smallest size, instead of an instance */
+  defaultToSharedCompute?: boolean
 }
 
 /**
@@ -125,9 +126,8 @@ interface ProjectCreationFormProps {
 export const ProjectCreationForm = ({
   isVercelIntegrationFlow = false,
   onCreateSuccess,
-  projectType = 'standard',
+  defaultToSharedCompute = false,
 }: ProjectCreationFormProps) => {
-  const isSpark = projectType === 'spark'
   const track = useTrack()
   const navigate = useNavigate()
   const { profile } = useProfile()
@@ -149,7 +149,9 @@ export const ProjectCreationForm = ({
   const { data: currentOrg } = useSelectedOrganizationQuery()
   const hasSelectedOrganization = currentOrg !== undefined
   const isFreePlan = currentOrg?.plan?.id === 'free'
-  const canChooseInstanceSize = !isFreePlan && !isSpark
+  const canChooseInstanceSize = !isFreePlan
+  // PROTOTYPE: the Vercel flow keeps today's sizes, without the smallest Spark size
+  const canChooseSharedCompute = !isVercelIntegrationFlow
 
   const { lastVisitedOrganization } = useLastVisitedOrganization()
   const { can: isAdmin } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.ORGANIZATION.PROJECTS_CREATE)
@@ -205,6 +207,7 @@ export const ProjectCreationForm = ({
       githubInstallationId: undefined,
       githubRepositoryName: '',
       instanceSize: canChooseInstanceSize ? sizes[0] : undefined,
+      isSharedCompute: canChooseSharedCompute && defaultToSharedCompute,
       dataApi: true,
       dataApiDefaultPrivileges: !isDataApiRevokeOnCreateDefault,
       enableRlsEventTrigger: false,
@@ -216,6 +219,7 @@ export const ProjectCreationForm = ({
   const { getFieldState, resetField, setError, setValue } = form
   const {
     instanceSize: watchedInstanceSize,
+    isSharedCompute = false,
     cloudProvider,
     dbRegion,
     githubRepositoryName,
@@ -427,7 +431,7 @@ export const ProjectCreationForm = ({
           organization: res.organization_slug,
         }
       )
-      if (isSpark) markAsSpark(res.ref)
+      if (isSharedCompute) markAsSpark(res.ref)
       onCreateSuccess?.(res.ref)
       if (surface === 'main') navigate({ to: '/project/$ref', params: { ref: res.ref } })
     },
@@ -455,7 +459,7 @@ export const ProjectCreationForm = ({
     // High availability projects are free during Alpha, so the forced large compute
     // doesn't incur the usual compute costs.
     const requiresCostConfirmation =
-      !isSpark &&
+      !values.isSharedCompute &&
       !values.highAvailability &&
       additionalMonthlySpend > 0 &&
       (hasOAuthApps || launchingLargerInstance)
@@ -751,13 +755,13 @@ export const ProjectCreationForm = ({
 
   const sparkPasswordRef = useRef(false)
   useEffect(() => {
-    // Spark projects connect through the Data API, so nobody picks a database password
-    if (!isSpark || sparkPasswordRef.current) return
+    // Shared compute projects connect through the Data API, so nobody picks a database password
+    if (!isSharedCompute || sparkPasswordRef.current) return
     sparkPasswordRef.current = true
     const password = generateStrongPassword()
     setValue('dbPass', password)
     void updatePasswordStrength(form, password)
-  }, [isSpark, setValue, form])
+  }, [isSharedCompute, setValue, form])
 
   useEffect(() => {
     if (!githubRepositoryName) return
@@ -820,9 +824,10 @@ export const ProjectCreationForm = ({
               isSuccessNewProject={isSuccessNewProject}
               isLoadingAvailableRegions={isFetchingAvailableRegions}
               cancelAction={isVercelIntegrationFlow ? 'close' : 'studio'}
-              submitLabel={isSpark ? 'Create Spark project' : undefined}
-              hideComputeCosts={isSpark}
-              costSummary={isSpark ? <SparkCostSummary slug={currentOrg?.slug} /> : undefined}
+              hideComputeCosts={isSharedCompute}
+              costSummary={
+                isSharedCompute ? <SparkCostSummary slug={currentOrg?.slug} /> : undefined
+              }
             />
           }
         >
@@ -838,7 +843,7 @@ export const ProjectCreationForm = ({
 
                 {canCreateProject && (
                   <>
-                    {!isVercelIntegrationFlow && !isSpark && canConfigureGitHubOnCreate && (
+                    {!isVercelIntegrationFlow && !isSharedCompute && canConfigureGitHubOnCreate && (
                       <Panel.Content>
                         <GitHubRepositoryField
                           form={form}
@@ -872,15 +877,23 @@ export const ProjectCreationForm = ({
                     )}
                     <ProjectNameInput form={form} />
 
-                    {!isSpark && (
+                    {!isSharedCompute && (
+                      <HighAvailabilityInput
+                        form={form}
+                        highAvailabilityRegionName={highAvailabilityRegion?.name}
+                      />
+                    )}
+
+                    {(canChooseInstanceSize || canChooseSharedCompute) && (
+                      <ComputeSizeSelector
+                        form={form}
+                        canChooseInstanceSize={canChooseInstanceSize}
+                        canChooseSharedCompute={canChooseSharedCompute}
+                      />
+                    )}
+
+                    {!isSharedCompute && (
                       <>
-                        <HighAvailabilityInput
-                          form={form}
-                          highAvailabilityRegionName={highAvailabilityRegion?.name}
-                        />
-
-                        {canChooseInstanceSize && <ComputeSizeSelector form={form} />}
-
                         <DatabasePasswordInput form={form} />
 
                         <RegionSelector
@@ -896,21 +909,21 @@ export const ProjectCreationForm = ({
 
                     {isVercelIntegrationFlow && !!externalId && <DataSeeding form={form} />}
 
-                    {!isSpark && <SecurityOptions form={form} surface={surface} />}
+                    {!isSharedCompute && <SecurityOptions form={form} surface={surface} />}
 
                     {showAdvancedConfig &&
-                      !isSpark &&
+                      !isSharedCompute &&
                       !!availableOrioleVersion &&
                       highAvailability !== true && <AdvancedConfiguration form={form} />}
 
-                    {showInternalOnlyConfiguration && !isSpark && (
+                    {showInternalOnlyConfiguration && !isSharedCompute && (
                       <InternalOnlyConfiguration
                         form={form}
                         isV3AdvancedDeploymentEnabled={isV3AdvancedDeploymentEnabled}
                       />
                     )}
 
-                    {shouldShowFreeProjectInfo && !isSpark ? (
+                    {shouldShowFreeProjectInfo && !isSharedCompute ? (
                       <Admonition
                         className="rounded-none border-0"
                         type="note"
@@ -1005,7 +1018,7 @@ export const ProjectCreationForm = ({
   )
 }
 
-/** What this Spark project will cost, in the footer where Scale projects show compute costs */
+/** What a shared compute project costs, in the footer where instances show compute costs */
 const SparkCostSummary = ({ slug }: { slug?: string }) => {
   const sparkProjectCount = useOrgSparkProjectCount(slug)
   const cost = getSparkProjectCost(sparkProjectCount)
@@ -1027,8 +1040,8 @@ const SparkCostSummary = ({ slug }: { slug?: string }) => {
       </div>
       <p className="mt-1 text-sm text-foreground-light">
         {cost.isFree
-          ? `${cost.freeRemaining} of ${SPARK_FREE_PROJECTS} free Spark projects left`
-          : `All ${SPARK_FREE_PROJECTS} free Spark projects used`}
+          ? `${cost.freeRemaining} of ${SPARK_FREE_PROJECTS} free ${SPARK_SIZE} projects left`
+          : `All ${SPARK_FREE_PROJECTS} free ${SPARK_SIZE} projects used`}
       </p>
     </div>
   )

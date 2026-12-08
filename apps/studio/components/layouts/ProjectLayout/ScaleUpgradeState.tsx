@@ -13,6 +13,7 @@ import {
 } from '@/components/interfaces/ProjectType/useScaleUpgradeProgress'
 import { WorkingIllustration } from '@/components/ui/WorkingIllustration'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { SPARK_SIZE } from '@/lib/project-types/project-types'
 import {
   closeUpgradeReview,
   dismissUpgradeComplete,
@@ -23,21 +24,21 @@ const STAGE_TRANSITION = { duration: 0.3, ease: 'easeOut' } as const
 
 const STAGE_HEADINGS: Record<ScaleUpgradeStage, { title: string; description: string }> = {
   review: {
-    title: 'Upgrade to Scale',
+    title: 'Upgrade compute',
     description: 'Your data, files, users, API URL and API keys stay the same.',
   },
   upgrading: {
-    title: 'Upgrading to Scale',
+    title: 'Upgrading compute',
     description: 'You can leave this page. The upgrade carries on.',
   },
   complete: {
-    title: 'Your project is now on Scale',
-    description: 'Back online, with every Supabase product in the sidebar.',
+    title: 'Compute upgraded',
+    description: 'Back online, with Realtime, Edge Functions and the rest of Supabase.',
   },
 }
 
 /**
- * A Spark project's upgrade to Scale, from reviewing what each step does to continuing into
+ * A shared compute project's upgrade to its own instance, from reviewing what each step does to continuing into
  * the full Studio. It's the upgrade's own page, and while the upgrade runs it also stands in for
  * every project page but Home, since the project is offline and its pages are about to change.
  *
@@ -87,7 +88,7 @@ export const ScaleUpgradeState = () => {
               <StagePart key="review">
                 <div className="flex items-center justify-between gap-x-4">
                   <p className="text-sm text-foreground-lighter">
-                    You can't move back to Spark afterward.
+                    {`You can't move back to ${SPARK_SIZE} afterward.`}
                   </p>
                   <div className="flex shrink-0 gap-x-2">
                     <Button onClick={handleCancel}>Cancel</Button>

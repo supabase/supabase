@@ -271,8 +271,8 @@ describe('applyProjectTypeToRoutes', () => {
   const routes = generateProductRoutes('ref', undefined, { compute: true })
   const keys = (list: Route[]) => list.map((route) => route.key)
 
-  it('keeps the Spark rail to the products a Spark project has', () => {
-    expect(keys(applyProjectTypeToRoutes(routes, 'spark'))).toEqual(['database', 'auth', 'storage'])
+  it('keeps every product on the smallest compute size, whose pages lead to the upgrade', () => {
+    expect(keys(applyProjectTypeToRoutes(routes, 'spark'))).toEqual(keys(routes))
   })
 
   it('keeps every product for High Availability projects, whose pages explain what is pending', () => {

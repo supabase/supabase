@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { PlusIcon } from 'lucide-react'
+import { BoxIcon, PlusIcon } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { useState } from 'react'
 import { Button, CommandGroup } from 'ui'
@@ -10,7 +10,6 @@ import { AppLayoutDropdownTriggerButton } from './AppLayoutDropdown'
 import { sanitizeRoute } from './ProjectDropdown.utils'
 import { ProjectRowLink } from './ProjectRowLink'
 import { useEmbeddedCloseHandler } from './useEmbeddedCloseHandler'
-import { ProjectTypeIcon } from '@/components/interfaces/ProjectType/ProjectTypeIcon'
 import { CommandItemLink } from '@/components/ui/CommandItemLink'
 import { OrganizationProjectSelector } from '@/components/ui/OrganizationProjectSelector'
 import PartnerIcon from '@/components/ui/PartnerIcon'
@@ -18,7 +17,6 @@ import { getManagedByFromOrganizationPartner } from '@/data/organizations/manage
 import type { OrgProject } from '@/data/projects/org-projects-infinite-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -86,7 +84,6 @@ function ProjectDropdownPlatformView({
   projectManagedBy,
   selectorProps,
 }: ProjectDropdownPlatformViewProps) {
-  const { projectType } = useSelectedProjectType()
   return (
     <div className="flex items-center shrink-0">
       <Link
@@ -94,7 +91,7 @@ function ProjectDropdownPlatformView({
         params={{ ref: projectRef ?? '_' }}
         className="flex items-center gap-2 shrink-0 text-sm"
       >
-        <ProjectTypeIcon typeId={projectType.id} />
+        <BoxIcon size={14} strokeWidth={1.5} className="text-foreground-lighter" />
         <span title={projectName} className="text-foreground max-w-32 lg:max-w-64 truncate">
           {projectName}
         </span>
