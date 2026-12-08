@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { useIaNavVariant } from '~/features/IaNav/useIaNavVariant'
+import { useIaNavVariant, useIsIaNavFlagOff } from '~/features/IaNav/useIaNavVariant'
 import { LOCAL_STORAGE_KEYS } from 'common/constants/local-storage'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
@@ -11,7 +11,10 @@ const { sendTelemetryEvent, insert } = vi.hoisted(() => ({
   insert: vi.fn((_row: unknown) => ({ abortSignal: async () => ({ error: null }) })),
 }))
 
-vi.mock('~/features/IaNav/useIaNavVariant', () => ({ useIaNavVariant: vi.fn() }))
+vi.mock('~/features/IaNav/useIaNavVariant', () => ({
+  useIaNavVariant: vi.fn(),
+  useIsIaNavFlagOff: vi.fn(() => false),
+}))
 vi.mock('~/features/IaNav/useIaNavReady', () => ({ useIaNavReady: () => true }))
 vi.mock('~/features/IaNav/IaNavRouteProvider', () => ({
   useIaNavRouteVariant: () => null,
@@ -58,6 +61,14 @@ it('switches to the new layout in one click and records the switch', () => {
     action: 'docs_layout_updated',
     properties: { layoutVariant: 'option-1', assignedVariant: 'control' },
   })
+})
+
+it('hides the switch when the flag is off', () => {
+  vi.mocked(useIaNavVariant).mockReturnValue('control')
+  vi.mocked(useIsIaNavFlagOff).mockReturnValueOnce(true)
+  render(<LayoutSwitchButton />)
+
+  expect(screen.queryByRole('button', { name: 'Switch to new layout' })).toBeNull()
 })
 
 it('stores the reason as a layout switch comment, then switches to classic', async () => {

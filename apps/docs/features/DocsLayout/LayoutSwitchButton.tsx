@@ -4,7 +4,7 @@ import { IA_NAV_FLAG, isIaNavVariant, type IaNavVariant } from '~/features/IaNav
 import { useDocsPathname, useIaNavRouteVariant } from '~/features/IaNav/IaNavRouteProvider'
 import { setLayoutChoice } from '~/features/IaNav/layoutChoice'
 import { useIaNavReady } from '~/features/IaNav/useIaNavReady'
-import { useIaNavVariant } from '~/features/IaNav/useIaNavVariant'
+import { useIaNavVariant, useIsIaNavFlagOff } from '~/features/IaNav/useIaNavVariant'
 import { BASE_PATH, IS_PLATFORM } from '~/lib/constants'
 import { supabase } from '~/lib/supabase'
 import { useSendTelemetryEvent } from '~/lib/telemetry'
@@ -22,6 +22,7 @@ interface LayoutSwitchButtonProps {
 
 export const LayoutSwitchButton = ({ className }: LayoutSwitchButtonProps) => {
   const variant = useIaNavVariant()
+  const isFlagOff = useIsIaNavFlagOff()
   const isNavReady = useIaNavReady()
   const sendTelemetryEvent = useSendTelemetryEvent()
   const assignedVariant = useFeatureFlags().posthog[IA_NAV_FLAG]
@@ -76,6 +77,8 @@ export const LayoutSwitchButton = ({ className }: LayoutSwitchButtonProps) => {
 
   // the server renders control, so the button waits for the known variant
   if (!isNavReady) return null
+  // the kill switch ignores a picked layout, so a click does not change the layout
+  if (isFlagOff) return null
 
   return (
     <>

@@ -30,6 +30,14 @@ const readKnownFlag = () => {
   return readSessionOverride() ?? safeLocalStorage.getItem(LOCAL_STORAGE_KEYS.IA_NAV_FLAG)
 }
 
+// a disabled flag ignores the picked layout, so the flag stays the kill switch
+export function useIsIaNavFlagOff(): boolean {
+  const { posthog, hasLoaded } = useFeatureFlags()
+  const knownFlag = useSyncExternalStore(subscribeToNothing, readKnownFlag, () => null)
+  const hasPosthogFlags = hasLoaded && Object.keys(posthog).length > 0
+  return hasPosthogFlags ? !(IA_NAV_FLAG in posthog) : knownFlag === IA_NAV_FLAG_OFF
+}
+
 /**
  * Reads the `docs-ia-mvp-v1` PostHog experiment flag. A layout the user picked wins over the flag, unless the flag is off.
  * While the flags load, or when the posthog request fails, it uses the value from the last visit.
@@ -63,8 +71,7 @@ export function useIaNavVariant(): IaNavVariant {
   // `false` means the visitor is outside the rollout, not assigned to control.
   const isAssigned = isVariant(flagValue)
   const flagVariant: IaNavVariant = flagValue === 'option-1' ? 'option-1' : 'control'
-  // a disabled flag ignores the picked layout, so the flag stays the kill switch
-  const isFlagOff = hasPosthogFlags ? !(IA_NAV_FLAG in posthog) : knownFlag === IA_NAV_FLAG_OFF
+  const isFlagOff = useIsIaNavFlagOff()
   const override =
     routeVariant ??
     (isVariant(urlOverride) ? urlOverride : sessionOverride) ??
