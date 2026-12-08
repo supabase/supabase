@@ -316,6 +316,8 @@ const LIGHTWEIGHT_EQUIVALENTS = [
   'api',
   // Shows the compute size and the upgrade, with what the size doesn't include blocked off inside
   'settings/infrastructure',
+  // PROTOTYPE: Spark is assumed to deploy from GitHub like every other size
+  'settings/integrations',
 ]
 
 /** Section roots that only redirect into one of their pages, which is then checked itself */
@@ -358,7 +360,6 @@ const UNAVAILABLE_PAGE_LABELS: Record<string, string> = {
   'settings/api': 'Data API settings',
   'settings/code-configuration': 'code configuration',
   'settings/dashboard': 'dashboard settings',
-  'settings/integrations': 'integrations',
   'settings/webhooks': 'webhooks',
 }
 

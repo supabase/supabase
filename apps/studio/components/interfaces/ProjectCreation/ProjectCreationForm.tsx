@@ -843,7 +843,7 @@ export const ProjectCreationForm = ({
 
                 {canCreateProject && (
                   <>
-                    {!isVercelIntegrationFlow && !isSharedCompute && canConfigureGitHubOnCreate && (
+                    {!isVercelIntegrationFlow && canConfigureGitHubOnCreate && (
                       <Panel.Content>
                         <GitHubRepositoryField
                           form={form}
@@ -877,13 +877,6 @@ export const ProjectCreationForm = ({
                     )}
                     <ProjectNameInput form={form} />
 
-                    {!isSharedCompute && (
-                      <HighAvailabilityInput
-                        form={form}
-                        highAvailabilityRegionName={highAvailabilityRegion?.name}
-                      />
-                    )}
-
                     {(canChooseInstanceSize || canChooseSharedCompute) && (
                       <ComputeSizeSelector
                         form={form}
@@ -894,6 +887,12 @@ export const ProjectCreationForm = ({
 
                     {!isSharedCompute && (
                       <>
+                        {/* Under the compute size, so picking Spark doesn't move the selector */}
+                        <HighAvailabilityInput
+                          form={form}
+                          highAvailabilityRegionName={highAvailabilityRegion?.name}
+                        />
+
                         <DatabasePasswordInput form={form} />
 
                         <RegionSelector

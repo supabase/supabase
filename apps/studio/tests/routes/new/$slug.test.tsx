@@ -1300,7 +1300,7 @@ describe('project creation wizard', () => {
         screen
           .getByText('High availability')
           .compareDocumentPosition(screen.getByText('Compute size'))
-      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+      ).toBe(Node.DOCUMENT_POSITION_PRECEDING)
       expect(
         screen.queryByRole('button', { name: 'Internal-only Configuration' })
       ).not.toBeInTheDocument()
