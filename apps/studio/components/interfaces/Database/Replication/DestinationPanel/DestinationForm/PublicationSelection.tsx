@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
 import { FormControl, FormField } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -10,6 +9,7 @@ import { PublicationsComboBox } from './PublicationsComboBox'
 import { useReplicationPublicationNamesQuery } from '@/data/replication/publication-names-query'
 import { useReplicationPublicationQuery } from '@/data/replication/publication-query'
 import { useReplicationSourcesQuery } from '@/data/replication/sources-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 type PublicationSelectionProps = {
   form: UseFormReturn<DestinationPanelSchemaType>
@@ -24,7 +24,7 @@ export const PublicationSelection = ({
   clusterId,
   showLoadError = true,
 }: PublicationSelectionProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const publicationName = useWatch({ control: form.control, name: 'publicationName' })
 
   const {

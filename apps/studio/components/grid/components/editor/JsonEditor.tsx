@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { MaximizeIcon } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import type { RenderEditCellProps } from 'react-data-grid'
@@ -65,7 +65,7 @@ export const JsonEditor = <TRow, TSummaryRow = unknown>({
   onExpandEditor,
 }: JsonEditorProps<TRow, TSummaryRow>) => {
   const track = useTrack()
-  const { id: _id } = useParams()
+  const _id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const id = _id ? Number(_id) : undefined
   const { data: project } = useSelectedProjectQuery()
   const isQueueOperationsEnabled = useIsQueueOperationsEnabled()

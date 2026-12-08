@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { RotateCcwIcon } from 'lucide-react'
 import { useFormState, useWatch, type UseFormReturn } from 'react-hook-form'
@@ -23,6 +22,7 @@ import FormMessage from '../ui/FormMessage'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useDiskAttributesQuery } from '@/data/config/disk-attributes-query'
 import { useDiskUtilizationQuery } from '@/data/config/disk-utilization-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL, GB } from '@/lib/constants'
@@ -33,7 +33,7 @@ type DiskSizeFieldProps = {
 }
 
 export function DiskSizeField({ form, disableInput }: DiskSizeFieldProps) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { control, setValue, trigger, resetField } = form
   const { data: org } = useSelectedOrganizationQuery()
   const { data: project } = useSelectedProjectQuery()

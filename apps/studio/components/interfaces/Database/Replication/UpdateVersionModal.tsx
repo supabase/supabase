@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { toast } from 'sonner'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
@@ -7,6 +6,7 @@ import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-s
 import { useReplicationPipelineVersionQuery } from '@/data/replication/pipeline-version-query'
 import { Pipeline } from '@/data/replication/pipelines-query'
 import { useUpdatePipelineVersionMutation } from '@/data/replication/update-pipeline-version-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import {
   PipelineStatusRequestStatus,
   usePipelineRequestStatus,
@@ -26,7 +26,7 @@ export const UpdateVersionModal = ({
   pipeline,
   onClose,
 }: UpdateVersionModalProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { runWithRequestStatus } = usePipelineRequestStatus({ clusterId })
 
   const { data: pipelineStatusData } = useReplicationPipelineStatusQuery({
@@ -51,7 +51,7 @@ export const UpdateVersionModal = ({
     useUpdatePipelineVersionMutation()
 
   const onConfirmUpdate = async () => {
-    if (!projectRef || !pipeline?.id) return
+    if (!pipeline?.id) return
     const versionId = versionData?.new_version?.id
     if (!versionId) return
 

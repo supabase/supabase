@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { UseFormReturn } from 'react-hook-form'
 import {
   Badge,
@@ -25,6 +24,7 @@ import FormMessage from '../ui/FormMessage'
 import { useIsV3DiskModificationEnabled } from '@/components/interfaces/DiskManagement/useIsDiskConfigurationSupported'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useDiskAttributesQuery } from '@/data/config/disk-attributes-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 type StorageTypeFieldProps = {
@@ -35,7 +35,7 @@ type StorageTypeFieldProps = {
 export function StorageTypeField({ form, disableInput }: StorageTypeFieldProps) {
   const { control, trigger } = form
   const { data: project } = useSelectedProjectQuery()
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const isV3DiskModificationEnabled = useIsV3DiskModificationEnabled()
   const isIo2Supported =

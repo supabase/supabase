@@ -439,7 +439,9 @@ export const useTableRowsQuery = <TData = TableRowsData>(
   { enabled = true, ...options }: UseCustomQueryOptions<TableRowsData, TableRowsError, TData> = {}
 ) => {
   const queryClient = useQueryClient()
-  const { connectionString, identifier: readReplicaIdentifier } = useConnectionStringForReadOps()
+  const { connectionString, identifier: readReplicaIdentifier } = useConnectionStringForReadOps({
+    projectRef,
+  })
 
   // [Ali] Exclude preflightCheck from query key — it controls how the query
   // executes (whether an EXPLAIN guard runs first), not what data is returned.

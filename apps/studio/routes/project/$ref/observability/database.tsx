@@ -133,7 +133,7 @@ const DatabaseUsage = () => {
     ? [...DATABASE_REPORT_SUMMARY_ATTRIBUTES, 'orioledb_undo_size']
     : DATABASE_REPORT_SUMMARY_ATTRIBUTES
 
-  const report = useDatabaseReport()
+  const report = useDatabaseReport({ projectRef: ref })
   const { data, params, largeObjectsSql, isPending: isLoading, refresh } = report
   const summaryQuery = useInfraMonitoringAttributesQuery(
     {

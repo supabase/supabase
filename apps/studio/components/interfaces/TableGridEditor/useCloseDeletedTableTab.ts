@@ -1,7 +1,7 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
 
 import type { Entity } from '@/data/table-editor/table-editor-types'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useDashboardHistory } from '@/hooks/misc/useDashboardHistory'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { splitInternalUrl } from '@/lib/internal-url'
@@ -14,7 +14,8 @@ import { createTabId, useTabsStateSnapshot, type TabRouter } from '@/state/tabs'
  */
 export const useCloseDeletedTableTab = () => {
   const navigate = useNavigate()
-  const { ref, id: routeTableId } = useParams()
+  const ref = useProjectRef()
+  const routeTableId = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const { selectedSchema } = useQuerySchemaState()
   const tabs = useTabsStateSnapshot()
   const { setLastVisitedTable } = useDashboardHistory()
@@ -42,7 +43,7 @@ export const useCloseDeletedTableTab = () => {
       setLastVisitedTable(undefined)
       void navigate({
         to: '/project/$ref/editor',
-        params: { ref: ref ?? '' },
+        params: { ref },
         search: { schema: selectedSchema },
       })
     }

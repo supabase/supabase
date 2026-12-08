@@ -1,4 +1,4 @@
-import { FeatureFlagContext, useFlag, useParams } from 'common'
+import { FeatureFlagContext, useFlag } from 'common'
 import isEqual from 'lodash/isEqual'
 import { useContext, useEffect, useState } from 'react'
 
@@ -10,8 +10,13 @@ import type { ReportDateRange } from '@/hooks/misc/useReportDateRange'
 import { IS_PLATFORM } from '@/lib/constants'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 
-export const useStorageReport = (dateRange: ReportDateRange) => {
-  const { ref: projectRef } = useParams()
+export const useStorageReport = ({
+  projectRef,
+  dateRange,
+}: {
+  projectRef: string
+  dateRange: ReportDateRange
+}) => {
   const [filters, setFilters] = useState<ReportFilterItem[]>([])
   const state = useDatabaseSelectorStateSnapshot()
   const desiredUseOtel = useFlag('otelReports')
@@ -19,11 +24,8 @@ export const useStorageReport = (dateRange: ReportDateRange) => {
   const [appliedUseOtel, setAppliedUseOtel] = useState<boolean | null>(null)
 
   const identifier = state.selectedDatabaseId
-  const hasAppliedQueryMode = appliedUseOtel !== null
+  const areQueriesReady = appliedUseOtel !== null
   const useOtel = appliedUseOtel ?? false
-  const resolvedProjectRef = IS_PLATFORM ? projectRef : (projectRef ?? 'default')
-  const hasResolvedProjectRef = !IS_PLATFORM || projectRef !== undefined
-  const areQueriesReady = hasAppliedQueryMode && hasResolvedProjectRef
 
   const dateRangeParams = {
     iso_timestamp_start: dateRange.period_start.date,
@@ -32,14 +34,14 @@ export const useStorageReport = (dateRange: ReportDateRange) => {
 
   const queryHooks = queriesFactory<keyof typeof PRESET_CONFIG.api.queries>(
     PRESET_CONFIG.api.queries,
-    resolvedProjectRef,
+    projectRef,
     useOtel,
     areQueriesReady,
     dateRangeParams
   )
   const storageQueryHooks = queriesFactory<keyof typeof PRESET_CONFIG.storage.queries>(
     PRESET_CONFIG.storage.queries,
-    resolvedProjectRef,
+    projectRef,
     useOtel,
     areQueriesReady,
     dateRangeParams

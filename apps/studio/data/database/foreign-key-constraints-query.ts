@@ -92,7 +92,9 @@ export const useForeignKeyConstraintsQuery = <TData = ForeignKeyConstraintsData>
     ...options
   }: UseCustomQueryOptions<ForeignKeyConstraintsData, ForeignKeyConstraintsError, TData> = {}
 ) => {
-  const { connectionString: connectionStringReadOps } = useConnectionStringForReadOps()
+  const { connectionString: connectionStringReadOps } = useConnectionStringForReadOps({
+    projectRef,
+  })
   const connectionString = connectionStringOverride || connectionStringReadOps
 
   return useQuery<ForeignKeyConstraintsData, ForeignKeyConstraintsError, TData>({

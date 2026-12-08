@@ -1,12 +1,12 @@
-import { useParams } from 'common'
 import { TerminalIcon } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from 'ui'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
 
 import CommandRender from '@/components/interfaces/Functions/CommandRender'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 export const MigrationsEmptyState = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   const commands = [
     {

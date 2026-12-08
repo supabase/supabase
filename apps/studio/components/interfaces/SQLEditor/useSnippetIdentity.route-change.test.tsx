@@ -1,20 +1,10 @@
 import { createRootRoute, createRoute } from '@tanstack/react-router'
 import { act, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { useSnippetIdentity } from './useSnippetIdentity'
 import { createTestRouter, customRenderHook } from '@/tests/lib/custom-render'
 import { resetSqlEditorStores, seedSnippet } from '@/tests/lib/sql-editor-test-utils'
-
-// `common`'s `useParams` is globally stubbed (see tests/vitestSetup.ts) to a
-// constant `{ ref: 'default' }` so most tests don't have to think about
-// routing. This suite is specifically about behavior across route changes, so
-// it swaps in the real implementation, which the test `FrameworkProvider` in
-// tests/lib/custom-render.tsx feeds from the TanStack test router.
-vi.mock('common', async (importOriginal) => {
-  const actual = (await importOriginal()) as object
-  return { ...actual }
-})
 
 const createSqlRouter = (initialUrl: string) => {
   const rootRoute = createRootRoute()

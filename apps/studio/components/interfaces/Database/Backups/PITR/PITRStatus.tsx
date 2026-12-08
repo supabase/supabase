@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { AlertCircleIcon } from 'lucide-react'
 import { Card, CardContent, CardFooter } from 'ui'
@@ -7,6 +6,7 @@ import { TimezoneSelection } from './TimezoneSelection'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useBackupsQuery } from '@/data/database/backups-query'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import type { Timezone } from '@/lib/constants/timezones'
 
@@ -21,7 +21,7 @@ export const PITRStatus = ({
   onUpdateTimezone,
   onSetConfiguration,
 }: PITRStatusProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: backups } = useBackupsQuery({ projectRef: ref })
   const { data: databases } = useReadReplicasQuery({ projectRef: ref })
 

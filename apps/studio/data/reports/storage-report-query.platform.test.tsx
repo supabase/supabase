@@ -54,7 +54,7 @@ describe('storage report date range', () => {
     const { result } = customRenderHook(
       () => {
         const { selectedDateRange, handleDatePickerChange } = useReportDateRange()
-        const report = useStorageReport(selectedDateRange)
+        const report = useStorageReport({ projectRef: 'default', dateRange: selectedDateRange })
         return { report, handleDatePickerChange }
       },
       {

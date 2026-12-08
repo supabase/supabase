@@ -1,5 +1,4 @@
 import MotionNumber from '@number-flow/react'
-import { useParams } from 'common'
 import { InfoIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useTheme } from 'next-themes'
@@ -11,6 +10,7 @@ import { DiskStorageSchemaType } from '../DiskManagement.schema'
 import { AUTOSCALING_THRESHOLD } from './DiskManagement.constants'
 import { useDiskBreakdownQuery } from '@/data/config/disk-breakdown-query'
 import { useDiskUtilizationQuery } from '@/data/config/disk-utilization-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { GB } from '@/lib/constants'
 import { formatBytes } from '@/lib/helpers'
@@ -20,7 +20,7 @@ interface DiskSpaceBarProps {
 }
 
 export const DiskSpaceBar = ({ form }: DiskSpaceBarProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { resolvedTheme } = useTheme()
   const { formState } = form
   const isDarkMode = resolvedTheme?.includes('dark')

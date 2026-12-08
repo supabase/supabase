@@ -1,5 +1,4 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { ClockIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -16,13 +15,14 @@ import { UpgradeToPro } from '@/components/ui/UpgradeToPro'
 import { useBackupRestoreMutation } from '@/data/database/backup-restore-mutation'
 import { DatabaseBackup, useBackupsQuery } from '@/data/database/backups-query'
 import { useSetProjectStatus } from '@/data/projects/project-detail-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useIsHighAvailability, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
 
 export const BackupsList = () => {
   const navigate = useNavigate()
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const [selectedBackup, setSelectedBackup] = useState<DatabaseBackup>()
   const { hasAccess: hasAccessToBackups } = useCheckEntitlements('backup.retention_days')
 
@@ -38,17 +38,15 @@ export const BackupsList = () => {
     isSuccess: isSuccessBackup,
   } = useBackupRestoreMutation({
     onSuccess: () => {
-      if (projectRef) {
-        setTimeout(() => {
-          setProjectStatus({ ref: projectRef, status: PROJECT_STATUS.RESTORING })
-          toast.success(
-            `Restoring database back to ${dayjs(selectedBackup?.inserted_at).format(
-              'DD MMM YYYY HH:mm:ss'
-            )}`
-          )
-          void navigate({ to: '/project/$ref', params: { ref: projectRef } })
-        }, 3000)
-      }
+      setTimeout(() => {
+        setProjectStatus({ ref: projectRef, status: PROJECT_STATUS.RESTORING })
+        toast.success(
+          `Restoring database back to ${dayjs(selectedBackup?.inserted_at).format(
+            'DD MMM YYYY HH:mm:ss'
+          )}`
+        )
+        void navigate({ to: '/project/$ref', params: { ref: projectRef } })
+      }, 3000)
     },
   })
 
@@ -108,7 +106,6 @@ export const BackupsList = () => {
         loading={isRestoring || isSuccessBackup}
         onCancel={() => setSelectedBackup(undefined)}
         onConfirm={() => {
-          if (projectRef === undefined) return console.error('Project ref required')
           if (selectedBackup === undefined) return console.error('Backup required')
           restoreFromBackup({ ref: projectRef, backup: selectedBackup })
         }}

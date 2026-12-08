@@ -1,5 +1,4 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -23,6 +22,7 @@ import { constructHeaders } from '@/data/fetchers'
 import { stripSqlCodeFences } from '@/data/logs/logs-sql-rewrite'
 import { isError } from '@/data/utils/error-check'
 import { useLogsAttributeKeys } from '@/hooks/analytics/useLogsAttributeKeys'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { BASE_PATH } from '@/lib/constants'
@@ -77,7 +77,7 @@ export function useSqlEditorAi({
   const { editor, diff: diffController, refocusEditor } = useSQLEditorContext()
 
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { profile } = useProfile()
   const { data: project } = useSelectedProjectQuery()
   const { data: org } = useSelectedOrganizationQuery()
@@ -103,7 +103,6 @@ export function useSqlEditorAi({
 
   const handleNewQuery = useCallback(
     async (sql: string, name: string) => {
-      if (!ref) return console.error('Project ref is required')
       if (!profile) return console.error('Profile is required')
       if (!project) return console.error('Project is required')
 

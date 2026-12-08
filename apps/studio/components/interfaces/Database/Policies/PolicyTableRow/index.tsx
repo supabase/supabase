@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { noop } from 'lodash'
 import { memo, useMemo } from 'react'
 import {
@@ -23,6 +22,7 @@ import { getTableAdmonitionMessage, getTableDataApiStatus } from './PolicyTableR
 import { PolicyTableRowHeader } from './PolicyTableRowHeader'
 import { AlertError } from '@/components/ui/AlertError'
 import { useTableApiAccessQuery } from '@/data/privileges/table-api-access-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 export interface PolicyTableRowProps {
@@ -42,7 +42,7 @@ const PolicyTableRowComponent = ({
   onSelectEditPolicy = noop,
   onSelectDeletePolicy = noop,
 }: PolicyTableRowProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const { getPoliciesForTable, isPoliciesLoading, isPoliciesError, policiesError } =
     usePoliciesData()

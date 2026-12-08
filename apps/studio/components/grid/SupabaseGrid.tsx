@@ -1,5 +1,5 @@
 import { keepPreviousData } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { PropsWithChildren, useRef } from 'react'
 import { DataGridHandle } from 'react-data-grid'
 
@@ -30,7 +30,7 @@ export const SupabaseGrid = ({
     gridProps?: GridProps
   }
 >) => {
-  const { id: _id } = useParams()
+  const _id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const tableId = _id ? Number(_id) : undefined
 
   const { data: project } = useSelectedProjectQuery()

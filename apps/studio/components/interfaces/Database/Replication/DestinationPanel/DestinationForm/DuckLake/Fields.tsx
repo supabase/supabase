@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { CheckIcon, EyeIcon, EyeOffIcon, PlusIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
@@ -60,6 +59,7 @@ import {
 } from './DuckLake.constants'
 import { useBucketCreateMutation } from '@/data/storage/bucket-create-mutation'
 import { usePaginatedBucketsQuery } from '@/data/storage/buckets-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsOrioleDb } from '@/hooks/misc/useSelectedProject'
 
 const DUCKLAKE_MODE_OPTIONS = [
@@ -105,7 +105,7 @@ const DuckLakeModeSelector = ({
 }
 
 const DuckLakeSupabaseFields = ({ form }: { form: UseFormReturn<DestinationPanelSchemaType> }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const [showNewBucketDialog, setShowNewBucketDialog] = useState(false)
   const [newBucketName, setNewBucketName] = useState('')
@@ -120,7 +120,7 @@ const DuckLakeSupabaseFields = ({ form }: { form: UseFormReturn<DestinationPanel
 
   const handleCreateBucket = () => {
     const name = newBucketName.trim()
-    if (!name || !projectRef) return
+    if (!name) return
     if (name.includes('/')) {
       return toast.error('Bucket name cannot contain "/".')
     }
@@ -579,7 +579,7 @@ const BucketSelection = ({
 }) => {
   const [searchTerm, setSearchTerm] = useState('')
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const {
     data: bucketsData,
@@ -587,7 +587,7 @@ const BucketSelection = ({
     isFetching: isFetchingBuckets,
     isError: isErrorBuckets,
     refetch: refetchBuckets,
-  } = usePaginatedBucketsQuery({ projectRef }, { enabled: !!projectRef })
+  } = usePaginatedBucketsQuery({ projectRef })
 
   const buckets = useMemo(
     () =>
@@ -602,7 +602,7 @@ const BucketSelection = ({
     buckets.length
   )
   const { handleOpenChange: handleRefreshBucketsOnOpen } = useRefreshOnOpen({
-    isEnabled: !!projectRef,
+    isEnabled: true,
     refetch: refetchBuckets,
   })
 

@@ -1,5 +1,5 @@
 import { Hotkey } from '@tanstack/react-hotkeys'
-import { LOCAL_STORAGE_KEYS, useFlag, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS, useFlag } from 'common'
 import {
   AlignLeftIcon,
   ChevronDownIcon,
@@ -38,6 +38,7 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DatabaseSelector } from '@/components/ui/DatabaseSelector'
 import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip'
 import { type QuerySourceBinding } from '@/data/query-sources/query-source-registry'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { IS_PLATFORM } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
@@ -73,7 +74,7 @@ export const UtilityActions = ({
   executeQuery,
   className,
 }: UtilityActionsProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const track = useTrack()
   const snapV2 = useSqlEditorV2StateSnapshot()
   const sessionSnap = useSqlEditorSessionSnapshot()
@@ -98,7 +99,7 @@ export const UtilityActions = ({
     true
   )
   const [lastSelectedDb, setLastSelectedDb] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.SQL_EDITOR_LAST_SELECTED_DB(ref as string),
+    LOCAL_STORAGE_KEYS.SQL_EDITOR_LAST_SELECTED_DB(ref),
     ''
   )
 
