@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -36,6 +35,7 @@ import { useWarehouseReplicatedTargets } from './useWarehouseReplicatedTargets'
 import { type WarehouseSetupTarget } from './Warehouse.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { useWarehouseDisableMutation } from '@/data/warehouse/warehouse-disable-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useTrack } from '@/lib/telemetry/track'
 
 const FormSchema = z.object({ shouldDeleteData: z.boolean() })
@@ -43,7 +43,7 @@ type FormValues = z.infer<typeof FormSchema>
 const defaultValues: FormValues = { shouldDeleteData: false }
 
 export const WarehouseDisableCard = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const form = useForm<FormValues>({ resolver: zodResolver(FormSchema), defaultValues })
   const track = useTrack()
   const [isConfirming, setIsConfirming] = useState(false)
@@ -71,7 +71,6 @@ export const WarehouseDisableCard = () => {
   })
 
   const handleDisable = ({ shouldDeleteData }: FormValues) => {
-    if (!projectRef) return undefined
     targetsAtConfirm.current = replicatedTargets
     // Returned so the dialog stays open on failure and closes once the disable succeeds.
     return disableMutation.mutateAsync({ projectRef, shouldDeleteData })
@@ -181,7 +180,6 @@ export const WarehouseDisableCard = () => {
             <AlertDialogAction
               variant="danger"
               loading={disableMutation.isPending}
-              disabled={!projectRef}
               onClick={() => {
                 return form.handleSubmit(handleDisable)()
               }}

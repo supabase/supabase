@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Button } from 'ui'
@@ -15,6 +14,7 @@ import { useCheckEligibilityDeployReplica } from './useCheckEligibilityDeployRep
 import { AlertError } from '@/components/ui/AlertError'
 import { useEnablePhysicalBackupsMutation } from '@/data/database/enable-physical-backups-mutation'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
@@ -29,7 +29,7 @@ export const ReadReplicaEligibilityWarnings = ({
   eligibility,
   onRecommendCompute,
 }: ReadReplicaEligibilityWarningsProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: org } = useSelectedOrganizationQuery()
   const { data: project } = useSelectedProjectQuery()
   const planId = org?.plan?.id

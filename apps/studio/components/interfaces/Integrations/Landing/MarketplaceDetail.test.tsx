@@ -13,13 +13,8 @@ import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 type OAuthAppResponse = components['schemas']['OAuthAppResponse_Output']
 type PartnerIntegrationListResponse = components['schemas']['PartnerIntegrationListResponse_Output']
 
-const STABLE_PARAMS = { ref: 'default', id: 'grafana', pageId: 'overview' }
 const STABLE_PROJECT = { data: { ref: 'default', connectionString: 'postgres://x' } }
 const STABLE_ORG = { data: { slug: 'acme' } }
-vi.mock('common', async (importOriginal) => {
-  const actual = await importOriginal<Record<string, unknown>>()
-  return { ...actual, useParams: () => STABLE_PARAMS }
-})
 vi.mock('@/hooks/misc/useSelectedProject', () => ({
   useSelectedProjectQuery: () => STABLE_PROJECT,
 }))
@@ -140,7 +135,10 @@ describe('MarketplaceDetail', () => {
   test('a permission-denied resource does not put the page into an endless refetch loop', async () => {
     mockProjectResources()
 
-    customRender(<MarketplaceDetail />)
+    customRender(<MarketplaceDetail />, {
+      initialUrl: '/project/default/integrations/grafana/overview',
+      routeId: '/project/$ref/integrations/$id/$pageId/',
+    })
 
     // Let any queries settle, plus a few ticks to catch a refetch loop if one exists.
     await new Promise((resolve) => setTimeout(resolve, 300))

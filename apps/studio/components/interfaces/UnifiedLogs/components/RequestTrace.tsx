@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { LockIcon, WaypointsIcon } from 'lucide-react'
 import { Badge, Skeleton, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { Trace } from 'ui-patterns/Trace'
@@ -12,6 +11,7 @@ import { getTraceStartMs, getTraceServices, toTraceData } from './RequestTrace.u
 import { AlertError } from '@/components/ui/AlertError'
 import { unifiedLogRequestTimelineQueryOptions } from '@/data/logs/unified-log-request-timeline-query'
 import { unifiedLogTraceSpansQueryOptions } from '@/data/logs/unified-log-trace-spans-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useFormatDateTime } from '@/lib/datetime'
 import { getWriteGrantTooltip, useGrant } from '@/lib/grants'
 
@@ -72,7 +72,7 @@ const LiveStatus = ({ message }: { message: string }) => (
 )
 
 export function RequestTrace({ row }: { row: ColumnSchema }) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const formatDateTime = useFormatDateTime()
   const { traceId, isResolving, isResolvingError, resolvingError } = useRequestTraceId(
     row,

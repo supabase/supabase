@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useState } from 'react'
 import { Button, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 
@@ -7,11 +6,12 @@ import { Markdown } from '../Markdown'
 import { formatIssueResource, sortAffected } from './Issues.utils'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import type { Issue, IssueAffectedResource } from '@/data/issues/issue.types'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 const COLLAPSED_ROW_COUNT = 5
 
 const AffectedResourceFix = ({ affected }: { affected: IssueAffectedResource }) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   if (ref && affected.lint) {
     return <LintCTA title={affected.lint.name} projectRef={ref} metadata={affected.lint.metadata} />

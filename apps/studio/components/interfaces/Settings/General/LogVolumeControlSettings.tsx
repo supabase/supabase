@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -31,6 +30,7 @@ import {
   type LogVolumeControl,
 } from './useLogVolumeControl'
 import { AlertError } from '@/components/ui/AlertError'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 const FORM_ID = 'log-volume-control-form'
 
@@ -49,7 +49,7 @@ const OPTIONS: { value: LogVolumeControl; label: string; description: string }[]
 ]
 
 interface LogVolumeControlFormProps {
-  projectRef?: string
+  projectRef: string
 }
 
 const LogVolumeControlForm = ({ projectRef }: LogVolumeControlFormProps) => {
@@ -158,7 +158,7 @@ const LogVolumeControlForm = ({ projectRef }: LogVolumeControlFormProps) => {
 }
 
 export const LogVolumeControlSettings = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   return <LogVolumeControlForm key={projectRef} projectRef={projectRef} />
 }

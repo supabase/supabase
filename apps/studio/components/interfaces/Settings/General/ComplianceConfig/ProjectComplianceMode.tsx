@@ -1,4 +1,4 @@
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { Loader2Icon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -17,12 +17,13 @@ import { DocsButton } from '@/components/ui/DocsButton'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useComplianceConfigUpdateMutation } from '@/data/config/project-compliance-config-mutation'
 import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { DOCS_URL } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
 
 export const ComplianceConfig = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const track = useTrack()
   const isIssuesInboxEnabled = useFlag('issuesInbox')
   const [isSensitive, setIsSensitive] = useState(false)
@@ -53,7 +54,6 @@ export const ComplianceConfig = () => {
     })
 
   const toggleIsSensitive = async () => {
-    if (!ref) return console.error('Project ref is required')
     setIsSensitive(!isSensitive)
     updateComplianceConfig({ projectRef: ref, isSensitive: !isSensitive })
   }

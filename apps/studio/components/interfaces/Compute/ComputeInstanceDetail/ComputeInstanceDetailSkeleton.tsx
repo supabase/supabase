@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { ReactNode } from 'react'
 import { BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator, cn } from 'ui'
 import { PageBreadcrumbs } from 'ui-patterns/PageBreadcrumbs'
@@ -23,6 +22,7 @@ import {
 } from 'ui-patterns/PageSection'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { PRODUCT_NAME } from '@/lib/constants/compute'
 
 // Widths roughly follow the Overview, Invocations, Logs and Activity tab labels
@@ -60,7 +60,7 @@ interface ComputeInstanceDetailSkeletonProps {
  * Pass the placeholder for the active tab as children.
  */
 export const ComputeInstanceDetailSkeleton = ({ children }: ComputeInstanceDetailSkeletonProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   return (
     <div aria-busy="true" className="w-full min-h-full flex flex-col items-stretch">
@@ -68,7 +68,7 @@ export const ComputeInstanceDetailSkeleton = ({ children }: ComputeInstanceDetai
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
-              <Link to="/project/$ref/compute" params={{ ref: projectRef ?? '_' }}>
+              <Link to="/project/$ref/compute" params={{ ref: projectRef }}>
                 {PRODUCT_NAME}
               </Link>
             </BreadcrumbLink>

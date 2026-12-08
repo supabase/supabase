@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { isEqual } from 'lodash'
 import { HelpCircleIcon, SettingsIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -54,7 +54,10 @@ type Privileges = { select?: boolean; insert?: boolean; update?: boolean; delete
 interface QueueSettingsProps {}
 
 export const QueueSettings = ({}: QueueSettingsProps) => {
-  const { childId: name } = useParams()
+  const name = useParams({
+    from: '/project/$ref/integrations/$id/$pageId/$childId/',
+    select: (p) => p.childId,
+  })
   const { data: project } = useSelectedProjectQuery()
 
   const [open, setOpen] = useState(false)
@@ -85,8 +88,8 @@ export const QueueSettings = ({}: QueueSettingsProps) => {
     connectionString: project?.connectionString,
     schema: 'pgmq',
   })
-  const queueRelname = name ? pgmqQueueTable(name) : undefined
-  const archiveRelname = name ? pgmqArchiveTable(name) : undefined
+  const queueRelname = pgmqQueueTable(name)
+  const archiveRelname = pgmqArchiveTable(name)
   const queueTable = queueTables?.find((x) => x.name === queueRelname)
   const archiveTable = queueTables?.find((x) => x.name === archiveRelname)
 

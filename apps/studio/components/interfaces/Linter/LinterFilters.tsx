@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { RefreshCwIcon } from 'lucide-react'
 import { Button } from 'ui'
 
@@ -7,6 +6,7 @@ import { DownloadResultsButton } from '@/components/ui/DownloadResultsButton'
 import { FilterPopover } from '@/components/ui/FilterPopover'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { Lint } from '@/data/lint/lint-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 interface LinterFiltersProps {
@@ -33,7 +33,7 @@ const LinterFilters = ({
   setFilters,
   onClickRefresh,
 }: LinterFiltersProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   const updateFilters = (level: LINTER_LEVELS, newFilters: string[]) => {
     const updatedFilters = [...filters]

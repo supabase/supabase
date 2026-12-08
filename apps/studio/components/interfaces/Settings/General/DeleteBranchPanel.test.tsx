@@ -28,7 +28,6 @@ vi.mock('common', async (importOriginal) => {
   return {
     ...actual,
     useIsLoggedIn: () => true,
-    useParams: () => ({ ref: BRANCH_TEST_SCOPE.branchRef }),
   }
 })
 
@@ -53,7 +52,11 @@ function mockEndpoints() {
 }
 
 const renderPanel = () =>
-  customRender(<DeleteBranchPanel />, { profileContext: createMockProfileContext() })
+  customRender(<DeleteBranchPanel />, {
+    profileContext: createMockProfileContext(),
+    initialUrl: `/project/${BRANCH_TEST_SCOPE.branchRef}`,
+    routeId: '/project/$ref/',
+  })
 
 const getDeleteButton = () => screen.findByRole('button', { name: 'Delete branch' })
 

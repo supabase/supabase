@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { toast } from 'sonner'
 import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
 
@@ -9,6 +8,7 @@ import { replicaKeys } from '@/data/read-replicas/keys'
 import { useReadReplicaRemoveMutation } from '@/data/read-replicas/replica-remove-mutation'
 import type { Database } from '@/data/read-replicas/replicas-query'
 import { formatDatabaseID } from '@/data/read-replicas/replicas.utils'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface DropReplicaConfirmationModalProps {
   selectedReplica?: Database
@@ -21,7 +21,7 @@ export const DropReplicaConfirmationModal = ({
   onSuccess,
   onCancel,
 }: DropReplicaConfirmationModalProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const queryClient = useQueryClient()
   const formattedId = formatDatabaseID(selectedReplica?.identifier ?? '')
 
@@ -71,7 +71,6 @@ export const DropReplicaConfirmationModal = ({
   })
 
   const onConfirmRemove = async () => {
-    if (!projectRef) return console.error('Project is required')
     if (selectedReplica === undefined) return toast.error('No replica selected')
 
     removeReadReplica({

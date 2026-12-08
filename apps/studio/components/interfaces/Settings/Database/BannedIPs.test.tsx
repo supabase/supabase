@@ -1,8 +1,8 @@
 import { QueryClient } from '@tanstack/react-query'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'vitest'
 
 import { BannedIPs } from './BannedIPs'
 import type { deleteBannedIPs } from '@/data/banned-ips/banned-ips-delete-mutations'
@@ -13,15 +13,9 @@ import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 
 mockAnimationsApi()
 
-const routeParams = vi.hoisted(() => ({ ref: 'default' }))
-beforeEach(() => {
-  routeParams.ref = 'default'
-})
-
 vi.mock('common', async (importOriginal) => ({
   ...(await importOriginal<typeof import('common')>()),
   IS_PLATFORM: true,
-  useParams: () => routeParams,
 }))
 
 vi.mock('@/lib/constants', async (importOriginal) => ({
@@ -44,7 +38,7 @@ test('shows a project-details error instead of leaving Network bans loading', as
       HttpResponse.json<APIErrorBody>({ message: 'Project unavailable' }, { status: 500 }),
   })
 
-  customRender(<BannedIPs />)
+  customRender(<BannedIPs />, { initialUrl: '/project/default', routeId: '/project/$ref/' })
 
   expect(await screen.findByText('Failed to retrieve project details')).toBeVisible()
   expect(screen.getByText('Error: Project unavailable')).toBeVisible()
@@ -109,20 +103,22 @@ test.each([
     },
   })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const { rerender } = customRender(<BannedIPs />, { queryClient })
+  const { router } = customRender(<BannedIPs />, {
+    queryClient,
+    initialUrl: '/project/default',
+    routeId: '/project/$ref/',
+  })
 
   fireEvent.click(await screen.findByRole('button', { name: 'Unban IP' }))
   expect(await screen.findByRole('dialog', { name: 'Confirm Unban IP' })).toBeVisible()
 
-  routeParams.ref = 'unsupported'
-  rerender(<BannedIPs />)
+  await act(() => router.navigate({ to: '/project/$ref', params: { ref: 'unsupported' } }))
 
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   expect(screen.queryByRole('button', { name: 'Unban IP' })).not.toBeInTheDocument()
   expect(unbanRequests).toEqual([])
 
-  routeParams.ref = 'default'
-  rerender(<BannedIPs />)
+  await act(() => router.navigate({ to: '/project/$ref', params: { ref: 'default' } }))
 
   const unbanButton = await screen.findByRole('button', { name: 'Unban IP' })
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

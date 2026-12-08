@@ -1,5 +1,4 @@
 import { useDebounce } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { CheckIcon, HomeIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -23,6 +22,7 @@ import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import { BURSTABLE_IO_METRIC_KEYS, DEPRECATED_REPORTS } from './Reports.constants'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { useContentQuery } from '@/data/content/content-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
 import { Metric, METRIC_CATEGORIES, METRICS } from '@/lib/constants/metrics'
@@ -38,7 +38,7 @@ interface MetricOptionsProps {
 }
 
 export const MetricOptions = ({ config, onAddCharts }: MetricOptionsProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { openSidebar } = useSidebarManagerSnapshot()
   const [search, setSearch] = useState('')
   const [selectedMetrics, setSelectedMetrics] = useState<Metric[]>([])

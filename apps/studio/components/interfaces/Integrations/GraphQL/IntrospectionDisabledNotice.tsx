@@ -1,4 +1,4 @@
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from 'ui'
@@ -8,6 +8,7 @@ import { PG_GRAPHQL_CONFIG_DOCS_URL } from './constants'
 import { IntrospectionConfirmModal } from './IntrospectionConfirmModal'
 import { useSetIntrospection } from './useSetIntrospection'
 import { InlineLink } from '@/components/ui/InlineLink'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 
 interface IntrospectionDisabledNoticeProps {
@@ -21,10 +22,10 @@ export const IntrospectionDisabledNotice = ({
   currentSchemaComment,
   onEnabled,
 }: IntrospectionDisabledNoticeProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const [showConfirm, setShowConfirm] = useState(false)
   const [isCollapsed, setIsCollapsed] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.GRAPHQL_INTROSPECTION_NOTICE_COLLAPSED(projectRef ?? ''),
+    LOCAL_STORAGE_KEYS.GRAPHQL_INTROSPECTION_NOTICE_COLLAPSED(projectRef),
     false
   )
 

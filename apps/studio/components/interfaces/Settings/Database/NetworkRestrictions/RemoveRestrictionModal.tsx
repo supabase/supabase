@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -14,6 +13,7 @@ import { Admonition } from 'ui-patterns/Admonition'
 
 import { useNetworkRestrictionsQuery } from '@/data/network-restrictions/network-restrictions-query'
 import { useNetworkRestrictionsApplyMutation } from '@/data/network-restrictions/network-retrictions-apply-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface RemoveRestrictionModalProps {
   visible: boolean
@@ -26,7 +26,7 @@ const RemoveRestrictionModal = ({
   selectedRestriction,
   onClose,
 }: RemoveRestrictionModalProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   const { data } = useNetworkRestrictionsQuery({ projectRef: ref }, { enabled: visible })
   const ipv4Restrictions = data?.config?.dbAllowedCidrs ?? []
@@ -45,7 +45,6 @@ const RemoveRestrictionModal = ({
     restrictedIps.length === 1 && restrictedIps[0] === selectedRestriction
 
   const onSubmit = async () => {
-    if (!ref) return console.error('Project ref is required')
     if (!selectedRestriction) return console.error('Missing selected restriction')
 
     const dbAllowedCidrs = ipv4Restrictions.includes(selectedRestriction)

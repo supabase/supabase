@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { template } from 'lodash'
 import { DownloadIcon, Loader2Icon } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -24,12 +23,13 @@ import { useJitDbAccessQuery } from '@/data/jit-db-access/jit-db-access-query'
 import { useSSLEnforcementQuery } from '@/data/ssl-enforcement/ssl-enforcement-query'
 import { useSSLEnforcementUpdateMutation } from '@/data/ssl-enforcement/ssl-enforcement-update-mutation'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { DOCS_URL } from '@/lib/constants'
 
 export const SSLConfiguration = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false)
 
   const { data: settings } = useProjectSettingsV2Query({ projectRef: ref })
@@ -120,7 +120,6 @@ export const SSLConfiguration = () => {
   )
 
   const setSSLEnforcement = (isTargetEnforced: boolean) => {
-    if (!ref) return console.error('Project ref is required')
     updateSSLEnforcement({ projectRef: ref, requestedConfig: { database: isTargetEnforced } })
   }
 

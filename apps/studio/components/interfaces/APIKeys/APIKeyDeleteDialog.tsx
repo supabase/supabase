@@ -1,8 +1,8 @@
-import { useParams } from 'common'
 import { Trash2Icon } from 'lucide-react'
 
 import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip'
 import type { APIKeysData } from '@/data/api-keys/api-keys-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { getWriteGrantTooltip, useGrant } from '@/lib/grants'
 
 interface APIKeyDeleteDialogProps {
@@ -11,7 +11,7 @@ interface APIKeyDeleteDialogProps {
 }
 
 export const APIKeyDeleteDialog = ({ apiKey, setKeyToDelete }: APIKeyDeleteDialogProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const deleteGrant = useGrant('DELETE /v1/projects/{ref}/api-keys/{id}', { projectRef })
   const canDeleteAPIKeys = deleteGrant.status === 'granted'
 

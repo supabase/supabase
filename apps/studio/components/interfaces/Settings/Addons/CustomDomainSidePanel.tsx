@@ -1,4 +1,4 @@
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { AlertCircleIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -20,6 +20,7 @@ import { useProjectAddonRemoveMutation } from '@/data/subscriptions/project-addo
 import { useProjectAddonUpdateMutation } from '@/data/subscriptions/project-addon-update-mutation'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
 import type { AddonVariantId } from '@/data/subscriptions/types'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { DOCS_URL } from '@/lib/constants'
@@ -27,7 +28,7 @@ import { formatCurrency } from '@/lib/helpers'
 import { useAddonsPagePanel } from '@/state/addons-page'
 
 const CustomDomainSidePanel = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const customDomainsDisabledDueToQuota = useFlag('customDomainsDisabledDueToQuota')
 
   const [selectedOption, setSelectedOption] = useState<string>('cd_none')
@@ -84,7 +85,6 @@ const CustomDomainSidePanel = () => {
   }, [visible, isLoading])
 
   const onConfirm = async () => {
-    if (!projectRef) return console.error('Project ref is required')
     if (selectedOption === 'cd_none' && subscriptionCDOption !== undefined) {
       removeAddon({ projectRef, variant: subscriptionCDOption.variant.identifier })
     } else {

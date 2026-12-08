@@ -1,16 +1,16 @@
-import { useParams } from 'common'
 import { AlertCircleIcon } from 'lucide-react'
 import { Alert, AlertTitle, cn } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
 import { DataApiEnableSwitch } from '@/components/interfaces/Settings/API/DataApiEnableSwitch'
 import { DataApiProjectUrlCard } from '@/components/interfaces/Settings/API/DataApiProjectUrlCard'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsDataApiEnabled } from '@/hooks/misc/useIsDataApiEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM, PROJECT_STATUS } from '@/lib/constants'
 
 export const DataApiURLSettings = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project, isPending: isProjectLoading } = useSelectedProjectQuery()
   const { isEnabled, isPending: isConfigLoading } = useIsDataApiEnabled({ projectRef })
   const isLoading = isProjectLoading || isConfigLoading

@@ -1,6 +1,5 @@
 import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { PlusIcon } from 'lucide-react'
 import { useCallback, useMemo } from 'react'
 import { toast } from 'sonner'
@@ -30,6 +29,7 @@ import {
   type GitHubConnection,
 } from '@/data/integrations/github-connections-query'
 import type { IntegrationProjectConnection } from '@/data/integrations/integrations.types'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import {
@@ -60,7 +60,7 @@ const toIntegrationProjectConnection = (
 
 export const GitHubSection = ({ isProjectScoped = false }: { isProjectScoped?: boolean }) => {
   const navigate = useNavigate()
-  const { ref: projectRef } = useParams()
+  const projectRef = useOptionalProjectRef()
   const { data: org } = useSelectedOrganizationQuery()
 
   const { can: canReadGitHubConnection, isLoading: isLoadingPermissions } =

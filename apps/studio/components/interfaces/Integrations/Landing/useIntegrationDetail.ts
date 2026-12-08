@@ -1,11 +1,11 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { useEffect, useMemo } from 'react'
 
 import { useProjectOAuthIntegrationData } from './Landing.utils'
 import { useAvailableIntegrations } from './useAvailableIntegrations'
 import { useInstalledIntegrations } from './useInstalledIntegrations'
 import { getInstallActionType, type InstallActionType } from './useIntegrationDetail.utils'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { navigateToUrl } from '@/lib/navigation'
@@ -18,7 +18,10 @@ export type IntegrationTab = {
 
 export const useIntegrationDetail = () => {
   const navigate = useNavigate()
-  const { ref, id, pageId, childId } = useParams()
+  const ref = useProjectRef()
+  const id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
+  const pageId = useParams({ strict: false, shouldThrow: false, select: (p) => p?.pageId })
+  const childId = useParams({ strict: false, shouldThrow: false, select: (p) => p?.childId })
 
   const { integrationsWrappers } = useIsFeatureEnabled(['integrations:wrappers'])
 

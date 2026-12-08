@@ -16,11 +16,6 @@ const {
   mockUseSupavisorConfigurationQuery: vi.fn(),
 }))
 
-vi.mock('common', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('common')>()),
-  useParams: () => ({ ref: 'ha-project' }),
-}))
-
 vi.mock('@/hooks/misc/useHighAvailability', () => ({
   useHighAvailability: mockUseHighAvailability,
 }))
@@ -57,7 +52,10 @@ describe('PoolingModesModal', () => {
   it('renders nothing and skips the supavisor query for High Availability projects', () => {
     mockUseHighAvailability.mockReturnValue({ isHighAvailability: true, isPending: false })
 
-    const { container } = customRender(<PoolingModesModal />)
+    const { container } = customRender(<PoolingModesModal />, {
+      initialUrl: '/project/ha-project',
+      routeId: '/project/$ref/',
+    })
 
     expect(container).toBeEmptyDOMElement()
     expectEveryQueryCall(mockUseSupavisorConfigurationQuery, false)
@@ -66,7 +64,10 @@ describe('PoolingModesModal', () => {
   it('does not fetch supavisor config while the high availability state is pending', () => {
     mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: true })
 
-    customRender(<PoolingModesModal />)
+    customRender(<PoolingModesModal />, {
+      initialUrl: '/project/ha-project',
+      routeId: '/project/$ref/',
+    })
 
     expectEveryQueryCall(mockUseSupavisorConfigurationQuery, false)
   })
@@ -74,7 +75,10 @@ describe('PoolingModesModal', () => {
   it('renders the modal and fetches supavisor config for non high availability projects', () => {
     mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
 
-    customRender(<PoolingModesModal />)
+    customRender(<PoolingModesModal />, {
+      initialUrl: '/project/ha-project',
+      routeId: '/project/$ref/',
+    })
 
     expect(screen.getByText('Which pooling mode should I use?')).toBeInTheDocument()
     expectEveryQueryCall(mockUseSupavisorConfigurationQuery, true)

@@ -1,5 +1,5 @@
 import { Link, useSearch } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import type { AddonConfigureButtonClickedEvent } from 'common/telemetry-constants'
 import {
   CopyIcon,
@@ -67,6 +67,7 @@ import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-que
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import {
@@ -123,7 +124,7 @@ const AddonActionButton = ({
   addon: AddonId
   action: AddonAction
   isFreePlan: boolean
-  projectRef?: string
+  projectRef: string
 }) => {
   const track = useTrack()
   const trackConfigureClick = () => track('addon_configure_button_clicked', { addon })
@@ -161,7 +162,7 @@ const AddonActionButton = ({
     <Button asChild size="tiny">
       <Link
         to={action.to}
-        params={{ ref: projectRef ?? '' }}
+        params={{ ref: projectRef }}
         hash={action.hash}
         onClick={trackConfigureClick}
         onAuxClick={(event) => {
@@ -219,7 +220,7 @@ const AddonsBillingSidebar = ({
 )
 
 export const Addons = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { panel, setPanel } = useAddonsPagePanel()
   const source = useSearch({ from: '/project/$ref/settings/addons', select: (s) => s.source })
   const track = useTrack()

@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { isEqual } from 'lodash'
 import { ExternalLinkIcon, Loader2Icon, MegaphoneIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -15,6 +14,7 @@ import { DocsButton } from '@/components/ui/DocsButton'
 import { NoPermission } from '@/components/ui/NoPermission'
 import ShimmerLine from '@/components/ui/ShimmerLine'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { DOCS_URL } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
@@ -33,7 +33,7 @@ const NoResultAlert = ({
   hasChannelSet: boolean
   showSendMessage: () => void
 }) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   const { can: canReadAPIKeys, isLoading: isLoadingPermissions } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.API_GATEWAY_KEYS_READ
@@ -85,7 +85,7 @@ const NoResultAlert = ({
               </div>
               <Link
                 to="/project/$ref/realtime/inspector"
-                params={{ ref: ref ?? '_' }}
+                params={{ ref }}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -104,7 +104,7 @@ const NoResultAlert = ({
               </div>
               <Link
                 to="/project/$ref/database/publications"
-                params={{ ref: ref ?? '_' }}
+                params={{ ref }}
                 target="_blank"
                 rel="noreferrer"
               >

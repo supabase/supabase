@@ -1,5 +1,3 @@
-import { useParams } from 'common'
-
 import { useProjectUpgradeEligibilityQuery } from '@/data/config/project-upgrade-eligibility-query'
 import { isCollationLineageCrossed } from '@/data/config/project-upgrade-eligibility.utils'
 import { useOverdueInvoicesQuery } from '@/data/invoices/invoices-overdue-query'
@@ -9,6 +7,7 @@ import {
   useReadReplicasQuery,
 } from '@/data/read-replicas/replicas-query'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import {
@@ -18,7 +17,7 @@ import {
 } from '@/hooks/misc/useSelectedProject'
 
 export const useCheckEligibilityDeployReplica = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const isAwsK8s = useIsAwsK8sCloudProvider()
   const { data: project } = useSelectedProjectQuery()
   const { data: org } = useSelectedOrganizationQuery()

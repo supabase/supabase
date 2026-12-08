@@ -1,5 +1,3 @@
-import { useParams } from 'common'
-
 import {
   calculateIOPSPrice,
   calculateThroughputPrice,
@@ -10,10 +8,11 @@ import {
 } from '@/components/interfaces/DiskManagement/ui/DiskManagement.constants'
 import { useDiskAttributesQuery } from '@/data/config/disk-attributes-query'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { formatCurrency } from '@/lib/helpers'
 
 export const useGetReplicaCost = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const {
     data: addons,
     isError: isAddonsError,
