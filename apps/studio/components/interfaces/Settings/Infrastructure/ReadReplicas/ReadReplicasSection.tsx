@@ -83,7 +83,7 @@ export const ReadReplicasSection = ({ onRecommendCompute }: ReadReplicasSectionP
 
   return (
     <>
-      <PageSection>
+      <PageSection id="read-replicas">
         <PageSectionMeta>
           <PageSectionSummary>
             <PageSectionTitle>Read replicas</PageSectionTitle>

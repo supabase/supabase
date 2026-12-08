@@ -130,9 +130,8 @@ On platform, the endpoint resolves organization access and `getTools` includes p
 
 The chat Assistant shares code with other Studio AI features, but those have separate endpoints:
 
-- [routes/api/ai/sql/](../../routes/api/ai/sql/) contains policy generation, SQL title, filter, and cron helpers alongside the chat endpoint.
+- [routes/api/ai/sql/](../../routes/api/ai/sql/) contains SQL title, filter, and cron helpers alongside the chat endpoint.
 - [routes/api/ai/code/complete.ts](../../routes/api/ai/code/complete.ts) handles code completions.
-- [routes/api/ai/onboarding/design.ts](../../routes/api/ai/onboarding/design.ts) handles onboarding design.
 - [data/ai/](../../data/ai/) contains client queries and mutations for AI helpers and feedback. The chat transport itself lives in `ai-assistant-state.tsx`.
 
 ## Local development and validation
