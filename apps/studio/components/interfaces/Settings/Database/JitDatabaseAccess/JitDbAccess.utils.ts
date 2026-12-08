@@ -336,3 +336,51 @@ export function serializeDraftRolesForGrantMutation(draft: JitUserRuleDraft) {
       }
     })
 }
+
+/** Title and description of the admin note when token access is unavailable, by reason. */
+export function getAdminUnavailableNote(reason?: string): { title: string; description: string } {
+  switch (reason) {
+    case 'ssl_enforcement_required':
+      return {
+        title: 'SSL enforcement required',
+        description:
+          'Token access requires SSL enforcement so that database connections are encrypted.',
+      }
+    case 'postgres_upgrade_required':
+      return {
+        title: 'Postgres upgrade required',
+        description: 'Upgrade to Postgres 17 or later to use token access.',
+      }
+    case 'platform_unsupported':
+      return {
+        title: 'Token access not supported',
+        description:
+          'This project doesn’t support token access. Contact support if this is blocking your work.',
+      }
+    case 'temporarily_unavailable':
+      return {
+        title: 'Token access temporarily unavailable',
+        description:
+          'Unable to check token access for this project. Contact support if this persists.',
+      }
+    default:
+      return {
+        title: 'Database token access unavailable',
+        description:
+          'This feature is currently unavailable for this project. Contact support if you need help enabling it.',
+      }
+  }
+}
+
+/**
+ * Returns the saved token access setting. `state` is the live value, and the saved
+ * setting is not rolled back when applying it fails, so when `appliedSuccessfully`
+ * is false the saved setting is the opposite of `state`.
+ */
+export function isJitDbAccessSetToEnabled(config?: {
+  state?: string
+  appliedSuccessfully?: boolean
+}) {
+  if (!config || config.state === 'unavailable') return false
+  return config.appliedSuccessfully ? config.state === 'enabled' : config.state === 'disabled'
+}

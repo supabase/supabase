@@ -14,6 +14,7 @@ import {
   PageSectionTitle,
 } from 'ui-patterns/PageSection'
 
+import { isJitDbAccessSetToEnabled } from './JitDatabaseAccess/JitDbAccess.utils'
 import { SSLEnforcementConfirmDialog } from './SSLEnforcementConfirmDialog'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -78,9 +79,9 @@ export const SSLConfiguration = () => {
   )
 
   // Database token access requires SSL enforcement to be enabled, so SSL enforcement
-  // can't be turned off again while database token access is still enabled.
-  const isTemporaryAccessEnabled =
-    jitDbAccessConfiguration?.state === 'enabled' && jitDbAccessConfiguration.appliedSuccessfully
+  // can't be turned off while token access is set to enabled. The lock follows the saved
+  // token access setting, which is what the API checks.
+  const isTemporaryAccessEnabled = isJitDbAccessSetToEnabled(jitDbAccessConfiguration)
 
   const isSwitchDisabled =
     isLoading ||
