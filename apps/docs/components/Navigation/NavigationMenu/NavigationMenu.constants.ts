@@ -996,8 +996,12 @@ const ormQuickstarts: NavMenuSection = {
       items: [
         { name: 'Connecting with Prisma', url: '/guides/database/prisma' as `/${string}` },
         {
-          name: 'Prisma troubleshooting',
+          name: 'Prisma connection errors',
           url: '/guides/database/prisma/prisma-troubleshooting' as `/${string}`,
+        },
+        {
+          name: 'Prisma migration errors',
+          url: '/guides/database/prisma/prisma-migration-errors' as `/${string}`,
         },
       ],
     },
@@ -2924,6 +2928,10 @@ export const platform: NavMenuConstant = {
             {
               name: 'Member access rules',
               url: '/guides/platform/database-token-access/member-access-rules' as `/${string}`,
+            },
+            {
+              name: 'Token connection errors',
+              url: '/guides/platform/database-token-access/connection-errors' as `/${string}`,
             },
           ],
         },
