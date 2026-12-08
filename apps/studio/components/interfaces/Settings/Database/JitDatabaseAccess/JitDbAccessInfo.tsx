@@ -40,7 +40,7 @@ export const JitDbAccessInfo = ({ roles }: { roles: JitDbAccessStatusData['user_
 
   return (
     <>
-      <div className="flex flex-col gap-y-3">
+      <div className="flex flex-col gap-y-3 px-5 sm:px-6">
         <p className="text-sm text-foreground-light">Roles and settings</p>
         <Card>
           {roles.map((role) => {
@@ -82,7 +82,7 @@ export const JitDbAccessInfo = ({ roles }: { roles: JitDbAccessStatusData['user_
       </div>
 
       {connectionRole && (
-        <div className="flex flex-col gap-y-4 border-t pt-8">
+        <div className="flex flex-col gap-y-4 border-t px-5 pt-8 sm:px-6">
           {activeRoles.length > 1 && (
             <div className="flex flex-col gap-y-2">
               <label htmlFor={roleSelectId} className="text-sm text-foreground-light">
