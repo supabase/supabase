@@ -1,4 +1,5 @@
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { useCallback } from 'react'
 
 import { useLocalStorageQuery } from './useLocalStorage'
@@ -9,7 +10,7 @@ const DEFAULT_HISTORY = { editor: undefined, sql: undefined, explorer: undefined
 
 export const useDashboardHistory = () => {
   // [Joshen] History should always refer to the project that the user is currently on
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
 
   const [history, setHistory, { isSuccess }] = useLocalStorageQuery<DashboardHistory>(
     LOCAL_STORAGE_KEYS.DASHBOARD_HISTORY(ref ?? ''),

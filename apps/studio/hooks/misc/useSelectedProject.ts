@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 
 import {
   isOrioleDbVersionAtLeast,
@@ -9,7 +9,7 @@ import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
 import { PROJECT_STATUS, PROVIDERS } from '@/lib/constants'
 
 export function useSelectedProjectQuery({ enabled = true } = {}) {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
 
   return useProjectDetailQuery(
     { ref },

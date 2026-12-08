@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Auth } from 'icons'
 import { Loader2Icon } from 'lucide-react'
 import { useMemo } from 'react'
@@ -17,7 +17,7 @@ interface PolicySearchResultsProps {
 }
 
 export function PolicySearchResults({ query }: PolicySearchResultsProps) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { data: project } = useSelectedProjectQuery()
 
   const trimmedQuery = query.trim()

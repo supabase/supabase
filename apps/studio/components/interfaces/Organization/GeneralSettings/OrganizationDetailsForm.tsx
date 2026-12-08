@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -21,7 +21,7 @@ const OrgDetailsSchema = z.object({
 })
 
 export const OrganizationDetailsForm = () => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const queryClient = useQueryClient()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
 
@@ -41,8 +41,6 @@ export const OrganizationDetailsForm = () => {
     if (!canUpdateOrganization) {
       return toast.error('You do not have the required permissions to update this organization')
     }
-    if (!slug) return console.error('Slug is required')
-
     updateOrganization(
       { slug, name: values.name },
       {

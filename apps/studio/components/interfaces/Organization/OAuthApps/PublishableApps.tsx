@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { CheckIcon, XIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import {
@@ -42,7 +42,7 @@ type PublishedAppsSort = 'created:asc' | 'created:desc'
 type PublishedAppsSortColumn = 'created'
 
 export const PublishableApps = () => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const [createdApp, setCreatedApp] = useState<OAuthAppCreateResponse>()
   const [publishedAppsSort, setPublishedAppsSort] = useState<PublishedAppsSort>('created:asc')
   const [showPublishModal, setShowPublishModal] = useState(false)

@@ -1,7 +1,7 @@
 import { Elements } from '@stripe/react-stripe-js'
 import { loadStripe, StripeAddressElement, StripeElementsOptions } from '@stripe/stripe-js'
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useTheme } from 'next-themes'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useInView } from 'react-intersection-observer'
@@ -38,7 +38,7 @@ import { STRIPE_PUBLIC_KEY } from '@/lib/constants'
 const stripePromise = loadStripe(STRIPE_PUBLIC_KEY)
 
 export const BillingCustomerData = () => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const queryClient = useQueryClient()
   const { resolvedTheme } = useTheme()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()

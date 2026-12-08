@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useRef } from 'react'
 import { UseFormReturn } from 'react-hook-form'
 import { type CloudProvider } from 'shared-data'
@@ -30,7 +30,7 @@ export const InternalOnlyConfiguration = ({
   form,
   isV3AdvancedDeploymentEnabled,
 }: InternalOnlyConfigurationProps) => {
-  const { slug } = useParams()
+  const slug = useParams({ strict: false, shouldThrow: false, select: (p) => p?.slug })
   const showNonProdFields = !isProductionEnvironment()
   const canConfigureDeployment = showNonProdFields || isV3AdvancedDeploymentEnabled
   const highAvailability = useWatch({ control: form.control, name: 'highAvailability' })

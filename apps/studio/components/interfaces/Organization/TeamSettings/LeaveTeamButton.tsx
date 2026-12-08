@@ -1,5 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
@@ -17,7 +16,7 @@ import { useProfile } from '@/lib/profile'
 
 export const LeaveTeamButton = () => {
   const navigate = useNavigate()
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const { profile } = useProfile()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const { setLastVisitedOrganization } = useLastVisitedOrganization()
@@ -61,7 +60,6 @@ export const LeaveTeamButton = () => {
   })
 
   const leaveTeam = async () => {
-    if (!slug) return console.error('Org slug is required')
     if (!profile) return console.error('Profile is required')
 
     setIsLeaving(true)

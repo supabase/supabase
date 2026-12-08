@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { ArrowRightIcon, CheckIcon, ChevronRightIcon, XIcon } from 'lucide-react'
 import { memo, useMemo } from 'react'
 import {
@@ -37,7 +36,7 @@ export const MemberRow = memo(function MemberRow({
   index,
   style,
 }: RowComponentBaseProps<OrganizationMember>) {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const { profile } = useProfile()
   const { roles, isLoadingRoles, totalNumOrgProjects } = useTeamSettingsData()
 

@@ -1,6 +1,6 @@
-import { useSearch } from '@tanstack/react-router'
+import { useParams, useSearch } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { useMemo } from 'react'
 import {
   Card,
@@ -46,7 +46,7 @@ export interface ProjectListProps {
 }
 
 export const ProjectList = ({ organization: organization_, rewriteHref }: ProjectListProps) => {
-  const { slug: urlSlug } = useParams()
+  const urlSlug = useParams({ strict: false, shouldThrow: false, select: (p) => p?.slug })
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
 
   const updateSearch = useUpdateSearch()

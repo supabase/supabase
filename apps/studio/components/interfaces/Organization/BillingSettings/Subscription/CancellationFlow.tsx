@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { ComponentProps, useEffect, useMemo, useState } from 'react'
 
 import { DowngradeModal } from './DowngradeModal'
@@ -26,7 +26,7 @@ type CancellationFlowState =
   | 'show-exit-survey'
 
 export const CancellationFlow = (props: CancellationFlowProps) => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const track = useTrack()
 
   const [flowState, setFlowState] = useState<CancellationFlowState>(
@@ -121,7 +121,7 @@ type InitiateCancellationFlowButtonProps = Pick<
 >
 
 export const InitiateCancellationFlowButton = (props: InitiateCancellationFlowButtonProps) => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const track = useTrack()
 
   const { data: selectedOrganization } = useSelectedOrganizationQuery()

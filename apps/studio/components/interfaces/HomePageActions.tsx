@@ -1,7 +1,7 @@
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { GridIcon, ListIcon, Loader2Icon, PlusIcon, SearchIcon, XIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef } from 'react'
 import { Button, ToggleGroup, ToggleGroupItem, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -45,7 +45,7 @@ interface HomePageActionsProps {
 }
 
 export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePageActionsProps) => {
-  const { slug: urlSlug } = useParams()
+  const urlSlug = useParams({ strict: false, shouldThrow: false, select: (p) => p?.slug })
   const navigate = useNavigate()
   const track = useTrack()
   const queryClient = useQueryClient()

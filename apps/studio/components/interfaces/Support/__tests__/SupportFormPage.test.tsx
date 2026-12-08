@@ -189,7 +189,6 @@ vi.mock(import('common'), async (importOriginal) => {
   })
   return {
     ...actual,
-    useParams: vi.fn().mockReturnValue({ ref: 'default' }),
     useIsLoggedIn: vi.fn().mockReturnValue(true),
     useFlag: vi.fn().mockReturnValue(false),
     isFeatureEnabled: vi.fn((feature: any, disabledFeatures: any) => {

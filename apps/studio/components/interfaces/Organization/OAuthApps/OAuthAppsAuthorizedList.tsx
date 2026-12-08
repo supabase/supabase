@@ -1,7 +1,6 @@
 import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { getRouteApi } from '@tanstack/react-router'
 import { useIntersectionObserver } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { Fragment, useEffect, useMemo, useRef } from 'react'
 import { Card, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 import {
@@ -24,7 +23,7 @@ import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 const routeApi = getRouteApi('/_app/org/$slug/apps')
 
 export const OAuthAppsAuthorizedList = () => {
-  const { slug } = useParams()
+  const slug = routeApi.useParams({ select: (p) => p.slug })
   const updateSearch = useUpdateSearch('/_app/org/$slug/apps')
   const accessApp = routeApi.useSearch({ select: (search) => search.access_app ?? null })
   const handleCloseLinkedAccess = () => void updateSearch({ access_app: undefined })

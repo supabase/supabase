@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -24,7 +24,7 @@ const DeletePaymentMethodModal = ({
   selectedPaymentMethod,
   onClose,
 }: DeletePaymentMethodModalProps) => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
 
   const { mutateAsync: deletePayment } = useOrganizationPaymentMethodDeleteMutation({
     onSuccess: () => {
@@ -36,7 +36,6 @@ const DeletePaymentMethodModal = ({
   })
 
   const onConfirmDelete = async () => {
-    if (!slug) return console.error('Slug is required')
     if (!selectedPaymentMethod) return console.error('Card ID is required')
     await deletePayment({ slug, cardId: selectedPaymentMethod.id })
   }

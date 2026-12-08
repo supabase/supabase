@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Alert, AlertTitle, InfoIcon } from 'ui'
 
@@ -16,7 +16,7 @@ interface Props {
 }
 
 export const OAuthSecrets = ({ selectedApp }: Props) => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const [createdSecret, setCreatedSecret] = useState<CreatedSecret>()
   const { can: canManageSecrets } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.ORGANIZATION.CONFIG_WRITE
@@ -32,7 +32,6 @@ export const OAuthSecrets = ({ selectedApp }: Props) => {
   })
 
   const handleCreateSecret = () => {
-    if (!slug) return console.error('Slug is required')
     if (!appId) return console.error('App ID is required')
     createSecret({ slug, appId })
   }

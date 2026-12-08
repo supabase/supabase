@@ -1,5 +1,4 @@
-import { useLocation, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useLocation, useNavigate, useParams } from '@tanstack/react-router'
 import { CheckIcon, ExternalLinkIcon, FlaskConicalIcon, SquareIcon } from 'lucide-react'
 import { useMemo } from 'react'
 import { useLatest } from 'react-use'
@@ -30,7 +29,7 @@ const FEATURE_PREVIEWS_PAGE_NAME = 'Feature previews'
 export function useFeaturePreviewCommands() {
   const navigate = useNavigate()
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { dismissBanner } = useBannerStack()
   const setPage = useSetPage()
   const setIsOpen = useSetCommandMenuOpen()

@@ -27,7 +27,6 @@ vi.mock('common', async (importOriginal) => {
     ...original,
     // The customer-profile query is platform-only; IS_PLATFORM is false by default in tests.
     IS_PLATFORM: true,
-    useParams: () => ({ slug: SLUG }),
   }
 })
 
@@ -104,7 +103,7 @@ describe('BillingEmail', () => {
       additional_emails: ['cc@example.com'],
     })
 
-    customRender(<BillingEmail />)
+    customRender(<BillingEmail />, { initialUrl: `/org/${SLUG}/billing` })
 
     expect(await screen.findByPlaceholderText('Email')).toHaveValue('billing@example.com')
     expect(screen.getByText('cc@example.com')).toBeInTheDocument()
@@ -116,7 +115,7 @@ describe('BillingEmail', () => {
       isSuccess: true,
     }))
 
-    customRender(<BillingEmail />)
+    customRender(<BillingEmail />, { initialUrl: `/org/${SLUG}/billing` })
 
     expect(await screen.findByText(/view this organization's email recipients/)).toBeInTheDocument()
     expect(screen.queryByPlaceholderText('Email')).not.toBeInTheDocument()
@@ -129,7 +128,7 @@ describe('BillingEmail', () => {
     }))
     mockCustomerProfile({ email: 'billing@example.com', additional_emails: [] })
 
-    customRender(<BillingEmail />)
+    customRender(<BillingEmail />, { initialUrl: `/org/${SLUG}/billing` })
 
     expect(await screen.findByPlaceholderText('Email')).toBeDisabled()
     expect(await screen.findByPlaceholderText('Add additional recipients')).toBeDisabled()
@@ -145,7 +144,7 @@ describe('BillingEmail', () => {
     })
     const requests = mockUpdateCustomerProfile()
 
-    customRender(<BillingEmail />)
+    customRender(<BillingEmail />, { initialUrl: `/org/${SLUG}/billing` })
 
     const emailInput = await screen.findByPlaceholderText('Email')
     await userEvent.clear(emailInput)
@@ -164,7 +163,7 @@ describe('BillingEmail', () => {
     mockCustomerProfile({ email: 'billing@example.com', additional_emails: [] })
     const requests = mockUpdateCustomerProfile()
 
-    customRender(<BillingEmail />)
+    customRender(<BillingEmail />, { initialUrl: `/org/${SLUG}/billing` })
     await screen.findByPlaceholderText('Email')
 
     await addRecipient('new@example.com')
@@ -181,7 +180,7 @@ describe('BillingEmail', () => {
     mockCustomerProfile({ email: 'billing@example.com', additional_emails: ['cc@example.com'] })
     const requests = mockUpdateCustomerProfile()
 
-    customRender(<BillingEmail />)
+    customRender(<BillingEmail />, { initialUrl: `/org/${SLUG}/billing` })
     await screen.findByText('cc@example.com')
 
     removeRecipient('cc@example.com')
@@ -201,7 +200,7 @@ describe('BillingEmail', () => {
     })
     const requests = mockUpdateCustomerProfile()
 
-    customRender(<BillingEmail />)
+    customRender(<BillingEmail />, { initialUrl: `/org/${SLUG}/billing` })
     await screen.findByText('existing@example.com')
 
     await addRecipient('new@example.com')
@@ -233,7 +232,7 @@ describe('BillingEmail', () => {
       },
     })
 
-    customRender(<BillingEmail />, { queryClient })
+    customRender(<BillingEmail />, { queryClient, initialUrl: `/org/${SLUG}/billing` })
 
     const emailInput = await screen.findByPlaceholderText('Email')
     await waitFor(() => expect(emailInput).toHaveValue('initial@example.com'))

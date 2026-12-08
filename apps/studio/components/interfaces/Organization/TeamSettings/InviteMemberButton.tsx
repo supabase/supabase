@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { UserPlusIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -67,7 +67,7 @@ import { useProfile } from '@/lib/profile'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export const InviteMemberButton = () => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const { profile } = useProfile()
   const { data: organization } = useSelectedOrganizationQuery()
   const { data: permissionsV2 } = usePermissionsQueryV2()
@@ -95,7 +95,7 @@ export const InviteMemberButton = () => {
   }
 
   const { hasAccess: hasAccessToSso } = useCheckEntitlements('auth.platform.sso')
-  const hasAccessToProjectLevelPermissions = useHasAccessToProjectLevelPermissions(slug as string)
+  const hasAccessToProjectLevelPermissions = useHasAccessToProjectLevelPermissions(slug)
 
   const userMemberData = members?.find((m) => m.gotrue_id === profile?.gotrue_id)
   const hasOrgRole =
@@ -155,7 +155,6 @@ export const InviteMemberButton = () => {
   const pendingRoleName = getRoleName(pendingInvite?.role)
 
   const onInviteMember = async (values: z.infer<typeof FormSchema>) => {
-    if (!slug) return console.error('Slug is required')
     if (profile?.id === undefined) return console.error('Profile ID required')
     const emails = parseEmails(values.email).map((e) => e.toLowerCase())
 

@@ -1,5 +1,6 @@
 import { permissions } from '@supabase/shared-types'
-import { useIsLoggedIn, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useIsLoggedIn } from 'common'
 import { useMemo } from 'react'
 
 import { useSelectedOrganizationQuery } from './useSelectedOrganization'
@@ -95,7 +96,7 @@ export function usePermissionScopeV2({
   const organizationSlug =
     organizationSlugOverride === undefined ? organizationData?.slug : organizationSlugOverride
 
-  const { ref: urlProjectRef } = useParams()
+  const urlProjectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const projectRef = projectRefOverride === undefined ? urlProjectRef : projectRefOverride
 
   const getProjectDataFromParamsRef = !!urlProjectRef && projectRef === urlProjectRef && enabled

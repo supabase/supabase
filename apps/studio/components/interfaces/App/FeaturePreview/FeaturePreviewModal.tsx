@@ -1,5 +1,5 @@
-import { useLocation, useNavigate } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { useLocation, useNavigate, useParams } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { ExternalLinkIcon, EyeIcon, EyeOffIcon, FlaskConicalIcon } from 'lucide-react'
 import { ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -65,7 +65,7 @@ const FEATURE_PREVIEW_KEY_TO_CONTENT: {
 export const FeaturePreviewModal = () => {
   const navigate = useNavigate()
   const currentPath = useLocation({ select: (location) => location.pathname.replace(/\/$/, '') })
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { dismissBanner } = useBannerStack()
   const previewsByCategory = useVisibleFeaturePreviewsByCategory()
   const {

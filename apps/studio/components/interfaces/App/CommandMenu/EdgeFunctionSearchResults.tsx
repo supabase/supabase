@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { EdgeFunctions } from 'icons'
 import { Loader2Icon } from 'lucide-react'
 import { useMemo } from 'react'
@@ -16,7 +16,7 @@ interface EdgeFunctionSearchResultsProps {
 }
 
 export function EdgeFunctionSearchResults({ query }: EdgeFunctionSearchResultsProps) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
 
   const trimmedQuery = query.trim()
 

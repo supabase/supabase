@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { getStringArrayFlag, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { getStringArrayFlag } from 'common'
 
 import { useIsFeatureEnabled } from './useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from './useSelectedOrganization'
@@ -19,7 +20,7 @@ const WAREHOUSE_ALLOW_ALL_SENTINEL = 'all'
  * flag, so this mirrors that check client-side and tab visibility matches what the API allows.
  */
 export function useIsWarehouseEnabled(): boolean {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { projectConnectionShowWarehouse: isFeatureFlagEnabled } = useIsFeatureEnabled([
     'project_connection:show_warehouse',
   ])

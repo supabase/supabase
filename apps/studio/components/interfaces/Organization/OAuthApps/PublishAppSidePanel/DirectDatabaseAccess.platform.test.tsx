@@ -97,7 +97,7 @@ const renderApp = async ({
       </FeatureFlagContext.Provider>
     ),
   })
-  await renderRoute(AppRoute, { routeId: '/org/$slug/apps', url: '/org/test-org/apps' })
+  await renderRoute(AppRoute, { routeId: '/_app/org/$slug/apps', url: '/org/test-org/apps' })
   await act(async () => eligibilityResponse)
   return { onClose }
 }

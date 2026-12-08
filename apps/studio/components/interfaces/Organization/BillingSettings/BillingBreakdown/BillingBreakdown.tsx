@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import {
   PageSection,
@@ -20,7 +20,7 @@ import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganizati
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 
 const BillingBreakdown = () => {
-  const { slug: orgSlug } = useParams()
+  const orgSlug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
 
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
 
