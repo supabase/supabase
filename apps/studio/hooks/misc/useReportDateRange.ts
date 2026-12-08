@@ -1,6 +1,7 @@
+import { useSearch } from '@tanstack/react-router'
 import dayjs from 'dayjs'
-import { createParser, useQueryState } from 'nuqs'
 import { useCallback, useMemo, useState } from 'react'
+import { z } from 'zod'
 
 import {
   REPORT_DATERANGE_HELPER_LABELS,
@@ -12,6 +13,17 @@ import { isStartOutsideRetention } from '@/components/interfaces/Settings/Logs/L
 import { AnalyticsInterval } from '@/data/analytics/constants'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useCurrentOrgPlan } from '@/hooks/misc/useCurrentOrgPlan'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
+import { searchBoolean, searchString } from '@/lib/search-params'
+
+export const reportDateRangeSearchFields = {
+  its: searchString(),
+  ite: searchString(),
+  isHelper: searchBoolean(),
+  helperText: searchString(),
+}
+
+export const reportDateRangeSearchSchema = z.object(reportDateRangeSearchFields)
 
 export const getIntervalGranularity = (from: string, to: string): AnalyticsInterval => {
   const diffInDays = dayjs(to).diff(from, 'day', true)
@@ -57,23 +69,6 @@ export interface ReportDateRange {
   interval: AnalyticsInterval
 }
 
-// Create parsers for individual URL parameters
-const stringWithDefault = (defaultValue: string) =>
-  createParser({
-    parse: (v) => v ?? defaultValue,
-    serialize: (v) => v || '',
-  })
-
-const booleanWithDefault = (defaultValue: boolean) =>
-  createParser({
-    parse: (v) => {
-      if (v === 'true') return true
-      if (v === 'false') return false
-      return defaultValue
-    },
-    serialize: (v) => String(v),
-  })
-
 export const useReportDateRange = (
   defaultHelper:
     | REPORT_DATERANGE_HELPER_LABELS
@@ -84,6 +79,7 @@ export const useReportDateRange = (
   const { getEntitlementNumericValue } = useCheckEntitlements('log.retention_days')
   const entitledToAuditLogDays = getEntitlementNumericValue()
   const [showUpgradePrompt, setShowUpgradePrompt] = useState(false)
+  const updateSearch = useUpdateSearch()
 
   // Get filtered date picker helpers based on organization plan
   const datePickerHelpers: ReportsDatetimeHelper[] = useMemo(
@@ -95,11 +91,21 @@ export const useReportDateRange = (
     []
   )
 
-  // Use nuqs for URL state management with individual parameters (empty defaults)
-  const [timestampStartValue, setTimestampStart] = useQueryState('its', stringWithDefault(''))
-  const [timestampEndValue, setTimestampEnd] = useQueryState('ite', stringWithDefault(''))
-  const [isHelperValue, setIsHelper] = useQueryState('isHelper', booleanWithDefault(false))
-  const [helperTextValue, setHelperText] = useQueryState('helperText', stringWithDefault(''))
+  const {
+    its: timestampStartValue,
+    ite: timestampEndValue,
+    isHelper: isHelperValue,
+    helperText: helperTextValue,
+  } = useSearch({
+    strict: false,
+    structuralSharing: true,
+    select: (search) => ({
+      its: search.its ?? '',
+      ite: search.ite ?? '',
+      isHelper: search.isHelper === true,
+      helperText: search.helperText ?? '',
+    }),
+  })
 
   const hasAccessToHelper = useCallback(
     (helper: ReportsDatetimeHelper) => {
@@ -112,7 +118,7 @@ export const useReportDateRange = (
 
   const getDefaultHelper = useCallback(() => {
     const targetHelper =
-      resolveHelperFromUrl(Boolean(isHelperValue), helperTextValue ?? '') ??
+      resolveHelperFromUrl(isHelperValue, helperTextValue) ??
       resolveHelperFromArgument(defaultHelper)
 
     // Check if the target helper is available for the current entitlement
@@ -197,7 +203,7 @@ export const useReportDateRange = (
   // For helper state, use URL values or defaults from helper when no URL params exist
   const isHelper = useMemo(() => {
     if (timestampStartValue && timestampEndValue) {
-      return Boolean(isHelperValue)
+      return isHelperValue
     }
     // If no URL params, get default from helper
     return getDefaultHelper().helper.isHelper
@@ -223,24 +229,28 @@ export const useReportDateRange = (
 
   const updateDateRange = useCallback(
     (from: string, to: string) => {
-      setTimestampStart(from)
-      setTimestampEnd(to)
-      setIsHelper(false)
-      setHelperText('')
+      void updateSearch({
+        its: from,
+        ite: to,
+        isHelper: false,
+        helperText: undefined,
+      })
     },
-    [setTimestampStart, setTimestampEnd, setIsHelper, setHelperText]
+    [updateSearch]
   )
 
   // For backward compatibility, provide a setter that updates the derived state
   const setSelectedDateRange = useCallback(
     (newRange: ReportDateRange) => {
-      setTimestampStart(newRange.period_start.date)
-      setTimestampEnd(newRange.period_end.date)
       // When setting directly, assume it's not from a helper
-      setIsHelper(false)
-      setHelperText('')
+      void updateSearch({
+        its: newRange.period_start.date,
+        ite: newRange.period_end.date,
+        isHelper: false,
+        helperText: undefined,
+      })
     },
-    [setTimestampStart, setTimestampEnd, setIsHelper, setHelperText]
+    [updateSearch]
   )
 
   // Convert to DatePickerValue format for LogsDatePicker
@@ -254,34 +264,52 @@ export const useReportDateRange = (
     [timestampStart, timestampEnd, isHelper, helperText]
   )
 
-  const handleDatePickerChange = (values: DatePickerValue) => {
-    const shouldShowUpgradePrompt = isStartOutsideRetention(values.from, entitledToAuditLogDays)
-    if (shouldShowUpgradePrompt) {
-      setShowUpgradePrompt(true)
-      return true
-    } else {
-      if (values.from && values.to) {
-        setTimestampStart(values.from)
-        setTimestampEnd(values.to)
-        setIsHelper(values.isHelper || false)
-        setHelperText(values.text || '')
+  const handleDatePickerChange = useCallback(
+    (values: DatePickerValue) => {
+      const shouldShowUpgradePrompt = isStartOutsideRetention(values.from, entitledToAuditLogDays)
+      if (shouldShowUpgradePrompt) {
+        setShowUpgradePrompt(true)
+        return true
+      } else {
+        if (values.from && values.to) {
+          void updateSearch({
+            its: values.from,
+            ite: values.to,
+            isHelper: values.isHelper || false,
+            helperText: values.text || undefined,
+          })
+        }
+        return false
       }
-      return false
-    }
-  }
+    },
+    [entitledToAuditLogDays, updateSearch]
+  )
 
-  return {
-    selectedDateRange,
-    setSelectedDateRange,
-    updateDateRange,
-    datePickerValue,
-    datePickerHelpers,
-    isOrgPlanLoading,
-    orgPlan,
-    showUpgradePrompt,
-    setShowUpgradePrompt,
-    handleDatePickerChange,
-  }
+  return useMemo(
+    () => ({
+      selectedDateRange,
+      setSelectedDateRange,
+      updateDateRange,
+      datePickerValue,
+      datePickerHelpers,
+      isOrgPlanLoading,
+      orgPlan,
+      showUpgradePrompt,
+      setShowUpgradePrompt,
+      handleDatePickerChange,
+    }),
+    [
+      selectedDateRange,
+      setSelectedDateRange,
+      updateDateRange,
+      datePickerValue,
+      datePickerHelpers,
+      isOrgPlanLoading,
+      orgPlan,
+      showUpgradePrompt,
+      handleDatePickerChange,
+    ]
+  )
 }
 
 export function useRefreshHandler(

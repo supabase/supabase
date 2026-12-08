@@ -1,19 +1,13 @@
 import { InfoIcon } from 'lucide-react'
-import { parseAsJson, useQueryStates } from 'nuqs'
 import React, { useMemo } from 'react'
 import { cn, Skeleton, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import { useQueryPerformanceQuery } from './useQueryPerformanceQuery'
-import { NumericFilter } from '@/components/interfaces/Reports/v2/ReportsNumericFilter'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 
 export const QueryPerformanceMetrics = () => {
   const { data: queryMetrics, isLoading } = useQueryPerformanceQuery({ preset: 'queryMetrics' })
-
-  const [, setSearchParams] = useQueryStates({
-    totalTimeFilter: parseAsJson<NumericFilter | null>((value) =>
-      value === null || value === undefined ? null : (value as NumericFilter)
-    ),
-  })
+  const updateSearch = useUpdateSearch('/project/$ref/observability/query-performance')
 
   const stats = useMemo(() => {
     const slowQueriesTitle = queryMetrics?.[0]?.slow_queries === 1 ? 'Slow Query' : 'Slow Queries'
@@ -24,11 +18,11 @@ export const QueryPerformanceMetrics = () => {
         title: slowQueriesTitle,
         value: slowQueriesValue,
         onClick: () => {
-          setSearchParams({
+          void updateSearch({
             totalTimeFilter: {
               operator: '>',
               value: 1000,
-            } as NumericFilter,
+            },
           })
         },
       },
@@ -45,7 +39,7 @@ export const QueryPerformanceMetrics = () => {
           'Average number of rows returned per query execution. Helps identify queries that return too much or too little data.',
       },
     ]
-  }, [queryMetrics, setSearchParams])
+  }, [queryMetrics, updateSearch])
 
   return (
     <section className="px-6 pt-2 pb-4 flex flex-wrap gap-x-6 gap-y-2 w-full">
