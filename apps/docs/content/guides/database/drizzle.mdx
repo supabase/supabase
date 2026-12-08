@@ -46,7 +46,7 @@ If you plan on solely using Drizzle instead of the Supabase Data API (PostgREST)
 
     <StepHikeCompact.Code>
 
-    ```ts schema.ts
+    ```ts name=schema.ts
     import { pgTable, serial, text, varchar } from "drizzle-orm/pg-core";
 
     export const users = pgTable('users', {
@@ -74,7 +74,7 @@ If you plan on solely using Drizzle instead of the Supabase Data API (PostgREST)
 
     <StepHikeCompact.Code>
 
-    ```ts db.ts
+    ```ts name=db.ts
     import 'dotenv/config'
 
     import { drizzle } from 'drizzle-orm/postgres-js'

@@ -29,7 +29,7 @@ In this example, you will implement two user roles with specific permissions:
 - `moderator`: A moderator can delete all messages but not channels.
 - `admin`: An admin can delete all messages and channels.
 
-```sql supabase/migrations/init.sql
+```sql name=supabase/migrations/init.sql
 -- Custom types
 create type public.app_permission as enum ('channels.delete', 'messages.delete');
 create type public.app_role as enum ('admin', 'moderator');
@@ -73,7 +73,7 @@ For the [full schema](https://github.com/supabase/supabase/blob/master/examples/
 
 You can now manage your roles and permissions in SQL. For example, to add the mentioned roles and permissions from above, run:
 
-```sql supabase/seed.sql
+```sql name=supabase/seed.sql
 insert into public.role_permissions (role, permission)
 values
   ('admin', 'channels.delete'),
@@ -94,7 +94,7 @@ The [Custom Access Token Auth Hook](/docs/guides/auth/auth-hooks/custom-access-t
 >
 <TabPanel id="plpgsql" label="PL/pgSQL (best performance)">
 
-```sql supabase/migrations/auth_hook.sql
+```sql name=supabase/migrations/auth_hook.sql
 -- Create the auth hook function
 create or replace function public.custom_access_token_hook(event jsonb)
 returns jsonb
@@ -168,7 +168,7 @@ To learn more about Auth Hooks, see the [Auth Hooks docs](/docs/guides/auth/auth
 
 To use Role-Based Access Control (RBAC) in Row Level Security (RLS) policies, create an `authorize` method that reads the user's role from their JWT and checks the role's permissions:
 
-```sql supabase/migrations/init.sql
+```sql name=supabase/migrations/init.sql
 create or replace function public.authorize(
   requested_permission app_permission
 )
