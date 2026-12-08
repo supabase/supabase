@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { components, paths } from 'api-types'
 import { HttpResponse } from 'msw'
@@ -33,7 +33,7 @@ vi.mock('@/hooks/misc/useSelectedProject', () => ({
   useSelectedProjectQuery: mockUseSelectedProjectQuery,
 }))
 
-const HA_TOOLTIP = 'SSL is always enforced on High Availability projects'
+const HA_TOOLTIP = 'SSL is always enforced on High Availability projects.'
 
 function mockProjectSettings() {
   addAPIMock({
@@ -147,6 +147,54 @@ describe('SSLConfiguration', () => {
     expect(sslEnforcementRequests.count).toBe(1)
   })
 
+  it.each([true, false])(
+    'keeps the fetched SSL state (%s) when the latest update did not apply',
+    async (database) => {
+      mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
+      mockSSLEnforcement({ appliedSuccessfully: false, currentConfig: { database } })
+
+      customRender(<SSLConfiguration />)
+
+      const sslSwitch = await screen.findByRole('switch')
+      if (database) expect(sslSwitch).toBeChecked()
+      else expect(sslSwitch).not.toBeChecked()
+      expect(await screen.findByText('SSL enforcement was not updated successfully')).toBeVisible()
+    }
+  )
+
+  it('explains the locked switch in a keyboard-accessible tooltip while preserving the SSL warning', async () => {
+    mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
+    mockSSLEnforcement({ appliedSuccessfully: false, currentConfig: { database: true } })
+    addAPIMock({
+      method: 'get',
+      path: '/v1/projects/:ref/jit-access',
+      response: () =>
+        HttpResponse.json<JitAccessConfigResponse>({
+          state: 'enabled',
+          appliedSuccessfully: true,
+        }),
+    })
+
+    customRender(<SSLConfiguration />)
+
+    const sslSwitch = await screen.findByRole('switch')
+    await waitFor(() => expect(sslSwitch).toBeDisabled())
+    expect(sslSwitch).toBeChecked()
+    expect(
+      screen.queryByText('SSL enforcement is required while token access is on')
+    ).not.toBeInTheDocument()
+    expect(screen.getByText('SSL enforcement was not updated successfully')).toBeVisible()
+    const switchWrapper = sslSwitch.parentElement
+    if (!switchWrapper) throw new Error('Expected the disabled switch to have a focusable wrapper')
+    expect(switchWrapper).toHaveAttribute('tabindex', '0')
+    fireEvent.focus(switchWrapper)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Database token access requires SSL enforcement.'
+    )
+    await userEvent.click(sslSwitch)
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
   it('opens the confirm dialog from the switch and leaves it unchanged on cancel', async () => {
     mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
     mockSSLEnforcement({ appliedSuccessfully: true, currentConfig: { database: false } })
@@ -157,8 +205,10 @@ describe('SSLConfiguration', () => {
     await userEvent.click(sslSwitch)
 
     const dialog = await screen.findByRole('alertdialog')
-    expect(dialog).toHaveTextContent('Updating SSL enforcement involves a brief downtime')
-    expect(screen.getByRole('button', { name: 'Enable SSL' })).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole('heading', { name: 'Enforce SSL on connections' })
+    ).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Enforce SSL' })).toBeInTheDocument()
     // Controlled switch must not flip while the dialog is open
     expect(sslSwitch).not.toBeChecked()
 
@@ -166,5 +216,31 @@ describe('SSLConfiguration', () => {
 
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(sslSwitch).not.toBeChecked()
+  })
+
+  it('disables SSL enforcement without a confirm dialog', async () => {
+    mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
+    mockSSLEnforcement({ appliedSuccessfully: true, currentConfig: { database: true } })
+    const updateRequests: unknown[] = []
+    addAPIMock({
+      method: 'put',
+      path: '/v1/projects/:ref/ssl-enforcement',
+      response: async ({ request }) => {
+        updateRequests.push(await request.json())
+        return HttpResponse.json<SslEnforcementResponse>({
+          appliedSuccessfully: true,
+          currentConfig: { database: false },
+        })
+      },
+    })
+
+    customRender(<SSLConfiguration />)
+
+    const sslSwitch = await screen.findByRole('switch')
+    expect(sslSwitch).toBeChecked()
+    await userEvent.click(sslSwitch)
+
+    await waitFor(() => expect(updateRequests).toEqual([{ requestedConfig: { database: false } }]))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 })

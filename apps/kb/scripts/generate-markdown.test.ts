@@ -174,6 +174,14 @@ describe('renderMarkdown', () => {
   it('skips the heading/lead lines gracefully when title or description are missing', () => {
     expect(renderMarkdown({}, 'Body text.')).toBe('Body text.\n')
   })
+
+  it('puts the last-updated date beneath the title and description', () => {
+    const data = { title: 'Sample guide', description: 'A short summary.' }
+
+    expect(renderMarkdown(data, 'Body text.', new Date('2026-10-23'))).toBe(
+      '# Sample guide\n\nA short summary.\n\nLast updated: 2026-10-23\n\nBody text.\n'
+    )
+  })
 })
 
 describe('renderTopicMarkdown', () => {

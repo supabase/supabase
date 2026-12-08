@@ -2,11 +2,12 @@ const { defineConfig } = require('eslint/config')
 const { fixupPluginRules } = require('@eslint/compat')
 const barrelFiles = require('eslint-plugin-barrel-files')
 const valtio = require('eslint-plugin-valtio')
+const reactGoogleTranslate = require('eslint-plugin-react-google-translate')
 // eslint-plugin-react-hook-form@0.3.1 (latest) still calls the ESLint 8
 // `context.getScope()`, which ESLint 9 removed. fixupPluginRules shims the
 // deprecated context methods so the rules run under flat config.
 const reactHookForm = require('eslint-plugin-react-hook-form')
-const supabaseConfig = require('eslint-config-supabase/next')
+const supabaseConfig = require('eslint-config-supabase/react')
 const fga = require('./scripts/eslint-rules/fga.cjs')
 
 // Analytics SQL wire boundary — see the block below for context. Shared so the
@@ -63,21 +64,8 @@ const FETCH_TYPE_BYPASS_EXCEPTIONS = [
   'data/__templates/resource-update-mutation.ts',
   'data/log-drains/delete-log-drain-mutation.ts',
   // untyped `fetchGet` / `fetchPost`
+  'lib/api/self-hosted/auth-senders.ts',
   'lib/api/self-hosted/generate-types.ts',
-  'pages/api/platform/auth/[[]ref]/invite.ts',
-  'pages/api/platform/auth/[[]ref]/magiclink.ts',
-  'pages/api/platform/auth/[[]ref]/otp.ts',
-  'pages/api/platform/auth/[[]ref]/recover.ts',
-  'pages/api/platform/pg-meta/[[]ref]/column-privileges.ts',
-  'pages/api/platform/pg-meta/[[]ref]/extensions.ts',
-  'pages/api/platform/pg-meta/[[]ref]/foreign-tables.ts',
-  'pages/api/platform/pg-meta/[[]ref]/materialized-views.ts',
-  'pages/api/platform/pg-meta/[[]ref]/policies.ts',
-  'pages/api/platform/pg-meta/[[]ref]/publications.ts',
-  'pages/api/platform/pg-meta/[[]ref]/tables.ts',
-  'pages/api/platform/pg-meta/[[]ref]/triggers.ts',
-  'pages/api/platform/pg-meta/[[]ref]/types.ts',
-  'pages/api/platform/pg-meta/[[]ref]/views.ts',
 ]
 
 const APPROVAL_GATE_MESSAGE =
@@ -104,6 +92,9 @@ const TOOL_MODULE_RESTRICTED_IMPORT_PATTERNS = [
 ]
 
 module.exports = defineConfig([
+  // Keep `.next` and `next-env.d.ts` ignored so dev checkouts with stale pre-migration Next output
+  // don't trip local lint runs.
+  { ignores: ['.next', 'next-env.d.ts', '.output', '.vercel'] },
   { files: ['**/*.ts', '**/*.tsx'] },
   supabaseConfig,
   {
@@ -116,13 +107,14 @@ module.exports = defineConfig([
       'barrel-files': barrelFiles,
       valtio,
       'react-hook-form': fixupPluginRules(reactHookForm),
+      'react-google-translate': reactGoogleTranslate,
     },
     rules: {
-      '@next/next/no-img-element': 'off',
       'react/no-unescaped-entities': 'off',
       'react/display-name': 'warn',
       'react/no-unstable-nested-components': 'warn',
       'react/jsx-key': 'error',
+      'import/no-anonymous-default-export': 'error',
       'no-restricted-imports': [
         'error',
         {
@@ -150,7 +142,7 @@ module.exports = defineConfig([
       'jsx-a11y/no-aria-hidden-on-focusable': 'error',
       'jsx-a11y/tabindex-no-positive': 'error',
       'jsx-a11y/anchor-is-valid': 'warn',
-      'jsx-a11y/heading-has-content': 'warn',
+      'jsx-a11y/heading-has-content': 'error',
       'jsx-a11y/no-distracting-elements': 'error',
       'valtio/state-snapshot-rule': 'warn',
       'valtio/avoid-this-in-proxy': 'error',
@@ -158,6 +150,8 @@ module.exports = defineConfig([
       'react-hook-form/no-access-control': 'error',
       'react-hook-form/no-nested-object-setvalue': 'error',
       'react-hook-form/no-use-watch': 'error',
+      'react-google-translate/no-conditional-text-nodes-with-siblings': 'error',
+      'react-google-translate/no-return-text-nodes': 'error',
     },
   },
   {
@@ -201,7 +195,7 @@ module.exports = defineConfig([
   // re-includes the analytics selectors because flat config replaces (not
   // merges) a rule's options for overlapping files.
   {
-    files: ['pages/api/**/*.ts', 'pages/api/**/*.tsx', 'routes/**/*.ts', 'routes/**/*.tsx'],
+    files: ['routes/**/*.ts', 'routes/**/*.tsx'],
     rules: {
       'no-restricted-syntax': [
         'error',

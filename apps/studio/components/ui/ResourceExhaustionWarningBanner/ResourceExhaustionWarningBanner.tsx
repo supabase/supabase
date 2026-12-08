@@ -7,9 +7,6 @@ import {
   SparklesIcon,
   WrenchIcon,
 } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
-import { COMPUTE_DISK } from 'shared-data'
 import {
   Alert,
   AlertDescription,
@@ -37,11 +34,12 @@ import {
   isComputeUpgradeWarning,
   type TroubleshootItem,
 } from './ResourceExhaustionWarningBanner.utils'
-import { mapComputeSizeNameToAddonVariantId } from '@/components/interfaces/DiskManagement/DiskManagement.utils'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useResourceWarningsQuery } from '@/data/usage/resource-warnings-query'
+import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
+import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
-import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useShowDiskIOBurstBalanceChart } from '@/hooks/misc/useShowDiskIOBurstBalanceChart'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
@@ -78,10 +76,10 @@ const TroubleshootMenuItem = ({
   if (item.kind === 'metrics') {
     return (
       <DropdownMenuItem asChild onClick={() => onTroubleshootClick(item)}>
-        <Link href={item.href} className="flex items-center gap-x-2 cursor-pointer">
+        <DynamicLink href={item.href} className="flex items-center gap-x-2 cursor-pointer">
           <ChartLineIcon size={14} />
           {item.menuLabel}
-        </Link>
+        </DynamicLink>
       </DropdownMenuItem>
     )
   }
@@ -102,14 +100,13 @@ const TroubleshootMenuItem = ({
 
 export const ResourceExhaustionWarningBanner = () => {
   const { ref } = useParams()
-  const router = useRouter()
+  const routePattern = useRoutePattern()
   const { data: organization, isLoading: isOrgLoading } = useSelectedOrganizationQuery()
-  const { data: project } = useSelectedProjectQuery()
-  const diskIoBaselineLabel = (() => {
-    const variant = mapComputeSizeNameToAddonVariantId(project?.infra_compute_size)
-    const baseline = COMPUTE_DISK[variant]?.baselineThroughputMBps
-    return typeof baseline === 'number' ? `${baseline} MB/s` : 'its baseline'
-  })()
+  const { limits: diskLimits } = useProjectDiskLimits()
+  const diskIoBaselineLabel =
+    typeof diskLimits?.baselineThroughputMBps === 'number'
+      ? `${diskLimits.baselineThroughputMBps} MB/s`
+      : 'its baseline'
   const applyDiskIoBaseline = (text?: string) =>
     text ? text.replace(/\{baseline\}/g, diskIoBaselineLabel) : text
   const { openSidebar } = useSidebarManagerSnapshot()
@@ -242,7 +239,7 @@ export const ResourceExhaustionWarningBanner = () => {
   const hasNoWarningContent =
     warningContent === undefined || (!warningContent?.title && !warningContent?.description)
   const isUsageOrInfraPage =
-    router.pathname.endsWith('/usage') || router.pathname.endsWith('/infrastructure')
+    routePattern.endsWith('/usage') || routePattern.endsWith('/infrastructure')
   // Compute warnings now link to infrastructure, so they should remain visible on usage.
   const onUsageOrInfraAndNotInReadOnlyMode =
     isUsageOrInfraPage &&
@@ -251,34 +248,14 @@ export const ResourceExhaustionWarningBanner = () => {
   // Suppress when already on the target page (no-op CTA). Paid-plan compute warnings link to
   // infrastructure; free-plan links to billing instead, so we keep the banner visible for them.
   const shouldSuppressOnInfrastructurePage =
-    router.pathname.endsWith('settings/infrastructure') &&
+    routePattern.endsWith('settings/infrastructure') &&
     (activeWarnings.includes('is_readonly_mode_enabled') || (isComputeUpgradeMetric && !isFreePlan))
-
-  // these take precedence over each other, so there's only one active warning to check
-  const activeWarning = RESOURCE_WARNING_MESSAGES[activeWarnings[0]]
-  const restrictToRoutes = activeWarning?.restrictToRoutes
-
-  const isVisible =
-    restrictToRoutes === undefined ||
-    restrictToRoutes.some((route: string) => {
-      // check for exact match with /project/[ref] (project home) first
-      // doing this let's us avoid checking with regex, keeping it simple
-      if (route === '/project/[ref]') {
-        const isExactMatch = router.pathname === '/project/[ref]'
-        return isExactMatch
-      }
-
-      // For other routes, use the original startsWith logic
-      const isMatch = router.pathname.startsWith(route)
-      return isMatch
-    })
 
   if (
     hasNoWarnings ||
     hasNoWarningContent ||
     onUsageOrInfraAndNotInReadOnlyMode ||
-    shouldSuppressOnInfrastructurePage ||
-    !isVisible
+    shouldSuppressOnInfrastructurePage
   ) {
     return null
   }
@@ -322,7 +299,9 @@ export const ResourceExhaustionWarningBanner = () => {
             icon={<ChartLineIcon size={14} />}
             onClick={() => handleTroubleshootClick(soleTroubleshootItem)}
           >
-            <Link href={soleTroubleshootItem.href}>{soleTroubleshootItem.buttonLabel}</Link>
+            <DynamicLink href={soleTroubleshootItem.href}>
+              {soleTroubleshootItem.buttonLabel}
+            </DynamicLink>
           </Button>
         )}
         {soleTroubleshootItem?.kind === 'docs' && (
@@ -351,7 +330,7 @@ export const ResourceExhaustionWarningBanner = () => {
               })
             }
           >
-            <Link href={correctionUrl}>{buttonText ?? 'Check'}</Link>
+            <DynamicLink href={correctionUrl}>{buttonText ?? 'Check'}</DynamicLink>
           </Button>
         )}
       </div>
