@@ -13,6 +13,7 @@ import {
   DatabaseZap,
   Eye,
   FileCode2,
+  FileStack,
   Folders,
   GitBranch,
   Globe,
@@ -2012,6 +2013,43 @@ Supabase's S3 compatibility allows seamless integration with existing workflows 
     slug: 's3-compatibility',
     status: {
       stage: PRODUCT_STAGES.GA,
+      availableOnSelfHosted: true,
+    },
+  },
+  {
+    title: 'Object versioning',
+    subtitle: 'Restore a Storage file after a delete or an overwrite.',
+    description: `
+Use object versioning to restore a file in Supabase Storage after a script, a coding agent, or a wrong click deletes or overwrites the file. Object versioning is a bucket setting that keeps the earlier version of a file after an overwrite or a delete. Your upload, download, and delete calls stay the same, so you protect a bucket without changing how your app reads and writes files.
+
+## Key benefits
+1. Overwrites keep the earlier version: When an upload replaces a file, Storage keeps the earlier version under its own version ID, and you can restore the file from before the upload.
+2. Deletes hide the file: After a delete, your app gets "not found" and Storage keeps the file, so you can bring the file back. Turn on Show archived in the dashboard to see deleted files.
+3. Restore in the dashboard: The file preview panel shows the version history of a file, and you restore the version you pick without a support ticket.
+4. Restore from code: supabase-js lists, downloads, and restores versions by version ID, so you can restore a file from your own code.
+5. Access rules cover every version: Row Level Security policies on \`storage.objects\` apply to every version of a file, so earlier versions follow the access rules you already wrote.
+6. Set how long earlier versions stay: A lifecycle policy on the bucket deletes earlier versions after the number of days you set, so those versions stop counting toward your storage size.
+
+## When to use object versioning
+- A migration script overwrites files it should have left alone. List the versions with supabase-js and restore the earlier version of each file.
+- A coding agent or an automation has write access to a bucket. With versioning on, Storage keeps the earlier version of each file the agent overwrites or deletes, so you can restore the file.
+- A user deletes their own upload, then asks you to bring the upload back. Turn on Show archived in the dashboard, open the file, and restore the file.
+
+## How it works
+A bucket keeps earlier versions from the day you turn versioning on, so a file deleted or overwritten before that day stays gone. When you delete by version ID, Storage removes that version for good, and when you empty a bucket, Storage removes every version. Kept versions count toward your storage size. Versioning works on file buckets only, and you list, read, and restore versions in the dashboard or with supabase-js. In a public bucket, anyone with a version ID can fetch an earlier version of a file.
+
+## Get started
+- In the dashboard, open Storage, edit a file bucket, and turn on Object versioning. With supabase-js, call \`updateBucket\` with \`versioningStatus: 'ENABLED'\` and the bucket's current \`public\` value.
+- Read [Object versioning](https://supabase.com/docs/guides/storage/buckets/object-versioning) to list, read, and restore versions with supabase-js.
+`,
+    icon: FileStack,
+    products: [PRODUCT_SHORTNAMES.STORAGE],
+    heroImage: '',
+    docsUrl: 'https://supabase.com/docs/guides/storage/buckets/object-versioning',
+    blogUrl: 'https://supabase.com/blog/storage-versioning',
+    slug: 'object-versioning',
+    status: {
+      stage: PRODUCT_STAGES.PUBLIC_ALPHA,
       availableOnSelfHosted: true,
     },
   },

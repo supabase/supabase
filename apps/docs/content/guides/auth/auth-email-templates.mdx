@@ -213,7 +213,9 @@ Instead, point the link in the email template at your server-side endpoint. For 
 </a>
 ```
 
-When the user clicks the link, the request goes to `https://api.example.com/v1/authenticate`. Read the `token_hash`, `type`, and `redirect_to` query parameters from the URL, then call [`verifyOtp`](/docs/reference/javascript/auth-verifyotp) to get a session. `verifyOtp` sends a `POST` request to Supabase Auth, so the session comes back in the response body, where the server can read it. Then redirect the user to `redirect_to`. For example:
+When the user clicks the link, the request goes to `https://api.example.com/v1/authenticate`. Read the `token_hash`, `type`, and `redirect_to` query parameters from the URL, then call [`verifyOtp`](/docs/reference/javascript/auth-verifyotp) to get a session. `verifyOtp` sends a `POST` request to Supabase Auth, so the session comes back in the response body, where the server can read it.
+
+If `verifyOtp` returns an error, redirect the user to an error page on your app. Anyone can change `redirect_to` in the link, so an unchecked redirect can send a signed-in user to another site. When `redirect_to` points to your app, redirect the user there. If it doesn't, redirect them to your app's home page. For example:
 
 ```ts
 import { createClient, type EmailOtpType } from '@supabase/supabase-js'
@@ -222,14 +224,20 @@ const supabase = createClient('https://your-project-id.supabase.co', 'sb_publish
 declare const request: Request
 
 // ---cut---
-const { token_hash, type } = Object.fromEntries(new URL(request.url).searchParams)
+const appOrigin = 'https://example.com'
+const { token_hash, type, redirect_to } = Object.fromEntries(new URL(request.url).searchParams)
 const {
   data: { session },
   error,
 } = await supabase.auth.verifyOtp({ token_hash, type: type as EmailOtpType })
 
-// subsequently redirect the user back to the client using the redirect_to param
-// ...
+let redirectUrl = `${appOrigin}/auth/auth-code-error`
+if (!error) {
+  // Keep "redirect_to" only when it points to your app
+  const target = URL.parse(redirect_to ?? '/', appOrigin)
+  redirectUrl = target?.origin === appOrigin ? target.href : appOrigin
+}
+// Then redirect the user to redirectUrl
 ```
 
 ## Mobile deep linking

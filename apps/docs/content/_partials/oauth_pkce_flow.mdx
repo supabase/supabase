@@ -104,7 +104,7 @@ Create a new file at `app/auth/callback/route.ts` and populate with the followin
 import { NextResponse } from 'next/server'
 
 // The client you created from the Server-Side Auth instructions
-import { createClient } from '@/utils/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
@@ -184,7 +184,8 @@ Create a new file at `src/pages/auth/callback.ts` and populate with the followin
 import { createServerClient, parseCookieHeader } from '@supabase/ssr'
 import { type APIRoute } from 'astro'
 
-export const GET: APIRoute = async ({ request, cookies, redirect }) => {
+export const GET: APIRoute = async ({ request, cookies }) => {
+  const responseHeaders = new Headers()
   const requestUrl = new URL(request.url)
   const code = requestUrl.searchParams.get('code')
   // Keep "next" only when it points to this site
@@ -204,12 +205,11 @@ export const GET: APIRoute = async ({ request, cookies, redirect }) => {
       {
         cookies: {
           getAll() {
-            return parseCookieHeader(Astro.request.headers.get('Cookie') ?? '')
+            return parseCookieHeader(request.headers.get('Cookie') ?? '')
           },
-          setAll(cookiesToSet, _headers) {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              Astro.cookies.set(name, value, options)
-            )
+          setAll(cookiesToSet, cacheHeaders) {
+            cookiesToSet.forEach(({ name, value, options }) => cookies.set(name, value, options))
+            Object.entries(cacheHeaders).forEach(([key, value]) => responseHeaders.set(key, value))
           },
         },
       }
@@ -218,12 +218,14 @@ export const GET: APIRoute = async ({ request, cookies, redirect }) => {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
 
     if (!error) {
-      return redirect(next)
+      responseHeaders.set('Location', next)
+      return new Response(null, { status: 302, headers: responseHeaders })
     }
   }
 
   // return the user to an error page with instructions
-  return redirect('/auth/auth-code-error')
+  responseHeaders.set('Location', '/auth/auth-code-error')
+  return new Response(null, { status: 302, headers: responseHeaders })
 }
 ```
 
@@ -320,10 +322,14 @@ app.get("/auth/callback", async function (req, res) {
       },
     },
   })
-    await supabase.auth.exchangeCodeForSession(code)
+    const { error } = await supabase.auth.exchangeCodeForSession(code)
+    if (!error) {
+      return res.redirect(303, next)
+    }
   }
 
-  res.redirect(303, next)
+  // return the user to an error page with instructions
+  res.redirect(303, '/auth/auth-code-error')
 })
 ```
 
