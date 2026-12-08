@@ -19,7 +19,6 @@ vi.mock('common', async () => {
   return {
     ...actual,
     useIsLoggedIn: () => true,
-    useParams: () => ({ ref: 'default', bucketId: 'bucket' }),
   }
 })
 vi.mock('../useS3VectorsWrapper', () => ({
@@ -70,7 +69,11 @@ const mockApiKeys = () => {
 
 const openJavaScriptExample = async () => {
   const user = userEvent.setup()
-  customRender(<VectorBucketTableExamplesSheet index={index} />, { profileContext })
+  customRender(<VectorBucketTableExamplesSheet index={index} />, {
+    profileContext,
+    initialUrl: '/project/default/storage/vectors/buckets/bucket',
+    routeId: '/project/$ref/storage/vectors/buckets/$bucketId',
+  })
   await user.click(screen.getByRole('button', { name: 'Insert vectors' }))
   await user.click(await screen.findByRole('button', { name: /SQL/ }))
   await user.click(await screen.findByText('JavaScript'))

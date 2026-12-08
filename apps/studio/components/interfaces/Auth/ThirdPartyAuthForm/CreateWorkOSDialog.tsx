@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { TrashIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
@@ -23,6 +22,7 @@ import * as z from 'zod'
 
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useCreateThirdPartyAuthIntegrationMutation } from '@/data/third-party-auth/integration-create-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib/grants'
 
 interface CreateWorkOSIntegrationProps {
@@ -57,7 +57,7 @@ export const CreateWorkOSIntegrationDialog = ({
   // TODO: Remove this if this Dialog is only used for creating.
   const isCreating = true
 
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const createGrant = useGrant('POST /v1/projects/{ref}/config/auth/third-party-auth', {
     projectRef,
   })
@@ -97,7 +97,7 @@ export const CreateWorkOSIntegrationDialog = ({
       return
     }
     createAuthIntegration({
-      projectRef: projectRef!,
+      projectRef,
       grant: createGrant.grant,
       oidcIssuerUrl: values.issuerURL,
     })

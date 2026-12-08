@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useEffect } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -37,6 +36,7 @@ import { InlineLink } from '@/components/ui/InlineLink'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { DOCS_URL } from '@/lib/constants'
 
@@ -76,7 +76,7 @@ const formSchema = z.discriminatedUnion('SECURITY_CAPTCHA_ENABLED', [
 type FormSchema = z.infer<typeof formSchema>
 
 export const ProtectionAuthSettingsForm = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const {
     data: authConfig,
     error: authConfigError,
@@ -126,7 +126,7 @@ export const ProtectionAuthSettingsForm = () => {
   }, [authConfig, isUpdatingConfig])
 
   const onSubmitProtection: SubmitHandler<z.infer<typeof formSchema>> = (values) => {
-    updateAuthConfig({ projectRef: projectRef!, config: values })
+    updateAuthConfig({ projectRef, config: values })
   }
 
   const SECURITY_CAPTCHA_ENABLED = useWatch({
@@ -282,7 +282,7 @@ export const ProtectionAuthSettingsForm = () => {
                         </Badge>
                         <Link
                           to="/project/$ref/auth/providers"
-                          params={{ ref: projectRef ?? '_' }}
+                          params={{ ref: projectRef }}
                           search={{ provider: 'Email' }}
                         >
                           <Button>Configure in email provider</Button>

@@ -1,10 +1,10 @@
-import { useParams } from 'common'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { PurgeCDNCacheDialog } from '@/components/interfaces/Storage/FilesBuckets/PurgeCDNCacheDialog'
 import { useBucketPurgeCDNCacheMutation } from '@/data/storage/bucket-purge-cdn-cache-mutation'
 import { Bucket } from '@/data/storage/buckets-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 export interface PurgeBucketCDNCacheModalProps {
   visible: boolean
@@ -18,7 +18,7 @@ export const PurgeBucketCDNCacheModal = ({
   onClose,
 }: PurgeBucketCDNCacheModalProps) => {
   const [status, setStatus] = useState('')
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const { mutateAsync: purgeBucketCDNCache, isPending: isPurgingBucketCDNCache } =
     useBucketPurgeCDNCacheMutation({
@@ -36,7 +36,6 @@ export const PurgeBucketCDNCacheModal = ({
     })
 
   const onConfirm = async () => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!bucket) return console.error('No bucket is selected')
     setStatus(`Purging CDN cache for bucket “${bucket.name}”…`)
     return purgeBucketCDNCache({ projectRef, id: bucket.id })

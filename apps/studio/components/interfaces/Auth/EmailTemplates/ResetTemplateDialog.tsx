@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -20,6 +19,7 @@ import { type AuthTemplate } from './EmailTemplates.types'
 import { getAuthTemplateType } from './EmailTemplates.utils'
 import { AuthConfigResponse } from '@/data/auth/auth-config-query'
 import { useAuthTemplateResetMutation } from '@/data/auth/auth-template-reset-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 
 export const ResetTemplateDialog = ({
@@ -31,7 +31,7 @@ export const ResetTemplateDialog = ({
   hasUnsavedChanges: boolean
   onResetSuccess: (config: AuthConfigResponse) => void
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const [open, setOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { can: canUpdateConfig } = useAsyncCheckPermissionsV2(
@@ -50,7 +50,6 @@ export const ResetTemplateDialog = ({
   })
 
   const resetTemplateToDefault = async () => {
-    if (!projectRef) throw new Error('Project ref is required')
     if (!templateType) throw new Error('Template type is required')
 
     setError(null)

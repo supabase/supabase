@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import dayjs from 'dayjs'
 import { BarChart2Icon, ChevronRightIcon, ExternalLinkIcon, TelescopeIcon } from 'lucide-react'
 import { AiIconAnimation, Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -48,6 +48,7 @@ import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/L
 import { AlertError } from '@/components/ui/AlertError'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ErrorCodeTooltip } from '@/components/ui/ErrorCodeTooltip/ErrorCodeTooltip'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { splitInternalUrl } from '@/lib/internal-url'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
@@ -122,7 +123,7 @@ interface OverviewMetricsProps {
 }
 
 export const OverviewMetrics = ({ metrics, isLoading, error }: OverviewMetricsProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const useOtel = useFlag('otelLegacyLogs')
   const { isEnabled: isUnifiedLogsEnabled, isDefaultOptIn } = useUnifiedLogsPreview()
   const shouldUseUnifiedLogs = isUnifiedLogsEnabled || isDefaultOptIn
@@ -165,8 +166,7 @@ export const OverviewMetrics = ({ metrics, isLoading, error }: OverviewMetricsPr
     error: responseError,
   } = useQuery({
     queryKey: ['auth-overview', ref, 'top-response-errors', { otel: useOtel }],
-    queryFn: () => fetchTopResponseErrors(ref as string, useOtel),
-    enabled: !!ref,
+    queryFn: () => fetchTopResponseErrors(ref, useOtel),
   })
 
   const {
@@ -176,8 +176,7 @@ export const OverviewMetrics = ({ metrics, isLoading, error }: OverviewMetricsPr
     error: codeError,
   } = useQuery({
     queryKey: ['auth-overview', ref, 'top-auth-error-codes', { otel: useOtel }],
-    queryFn: () => fetchTopAuthErrorCodes(ref as string, useOtel),
-    enabled: !!ref,
+    queryFn: () => fetchTopAuthErrorCodes(ref, useOtel),
   })
 
   const responseErrors: ResponseErrorRow[] = Array.isArray(respErrData?.result)
@@ -219,7 +218,7 @@ export const OverviewMetrics = ({ metrics, isLoading, error }: OverviewMetricsPr
               <PageSectionTitle>Usage</PageSectionTitle>
               <Link
                 to="/project/$ref/observability/auth"
-                params={{ ref: ref ?? '_' }}
+                params={{ ref }}
                 search={{
                   its: startDate,
                   ite: endDate,
@@ -346,7 +345,7 @@ export const OverviewMetrics = ({ metrics, isLoading, error }: OverviewMetricsPr
                         render: (row) => (
                           <div className="flex justify-end items-center gap-2">
                             <div className="text-right text-xs tabular-nums">{row.count}</div>
-                            {ref && respErrData && (
+                            {respErrData && (
                               <LogsLink
                                 href={
                                   shouldUseUnifiedLogs

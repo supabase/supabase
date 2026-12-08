@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -23,6 +23,7 @@ import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-muta
 import { pickLogsQueryBuilder } from '@/data/logs/logs-endpoint'
 import { safeSql } from '@/data/logs/safe-analytics-sql'
 import { useTablesQuery } from '@/data/tables/tables-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
@@ -53,7 +54,7 @@ const AUTH_AUDIT_LOGS_QUERY_OTEL = safeSql`
 `
 
 export const AuditLogsForm = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const useOtel = useFlag('otelLegacyLogs')
   const { data: project } = useSelectedProjectQuery()
   const authAuditLogsQuery = pickLogsQueryBuilder(
@@ -103,7 +104,6 @@ export const AuditLogsForm = () => {
   const isDisabling = !currentlyDisabled && formValueDisablePostgres
 
   const onSubmitAuditLogs = (values: any) => {
-    if (!projectRef) return console.error('Project ref is required')
     updateAuthConfig({ projectRef: projectRef, config: values })
   }
 

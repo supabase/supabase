@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -32,10 +31,11 @@ import { DocsButton } from '@/components/ui/DocsButton'
 import { HorizontalShimmerWithIcon } from '@/components/ui/Shimmers'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { DOCS_URL } from '@/lib/constants'
 
 export const RedirectUrls = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const {
     data: authConfig,
     error: authConfigError,
@@ -60,7 +60,7 @@ export const RedirectUrls = () => {
     const payload = URI_ALLOW_LIST_ARRAY.filter((url: string) => !urls.includes(url))
     const payloadString = payload.join(',')
     await updateAuthConfig(
-      { projectRef: projectRef!, config: { URI_ALLOW_LIST: payloadString } },
+      { projectRef, config: { URI_ALLOW_LIST: payloadString } },
       {
         onError: (error) => {
           toast.error(`Failed to remove URL(s): ${error?.message}`)

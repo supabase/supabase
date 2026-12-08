@@ -12,7 +12,7 @@ import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
 vi.mock('common', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('common')
-  return { ...actual, useIsLoggedIn: () => true, useParams: () => ({ ref: 'default' }) }
+  return { ...actual, useIsLoggedIn: () => true }
 })
 
 vi.mock('./SimpleConfigurationDetails', () => ({ SimpleConfigurationDetails: () => null }))
@@ -33,6 +33,8 @@ const withoutSecretKeys = (): PermissionsV2Response => ({
 const renderCallout = () =>
   customRender(<WrapperMissing bucketName="bucket" />, {
     profileContext: createMockProfileContext(),
+    initialUrl: '/project/default/storage/analytics/buckets/bucket',
+    routeId: '/project/$ref/storage/analytics/buckets/$bucketId',
   })
 
 const secretKey = {

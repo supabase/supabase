@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -37,6 +36,7 @@ import {
 } from './MfaAuthSettingsForm.utils'
 import { ProjectAuthConfigData } from '@/data/auth/auth-config-query'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { preprocessEmptyNumberInput } from '@/lib/forms/zod-number-input'
 
 const totpSchema = z.object({
@@ -57,7 +57,7 @@ interface TotpMfaFormProps {
 }
 
 export const TotpMfaForm = ({ authConfig, canUpdateConfig }: TotpMfaFormProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { mutate: updateAuthConfig, isPending: isUpdatingTotpForm } = useAuthConfigUpdateMutation()
 
   const totpForm = useForm<TotpFormValues>({
@@ -83,7 +83,7 @@ export const TotpMfaForm = ({ authConfig, canUpdateConfig }: TotpMfaFormProps) =
     }
 
     updateAuthConfig(
-      { projectRef: projectRef!, config: payload },
+      { projectRef, config: payload },
       {
         onError: (error) => {
           toast.error(`Failed to update TOTP settings: ${error?.message}`)

@@ -1,6 +1,5 @@
 import { THRESHOLD_COUNT, type OptimizedSearchColumns } from '@supabase/pg-meta'
 import { keepPreviousData } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { HelpCircleIcon, Loader2Icon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -9,6 +8,7 @@ import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 import type { Filter, SpecificFilterColumn } from './Users.constants'
 import { formatEstimatedCount } from '@/components/grid/components/footer/pagination/Pagination.utils'
 import { useUsersCountQuery } from '@/data/auth/users-count-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 interface UsersFooterProps {
@@ -24,7 +24,7 @@ export const UsersFooter = ({
   selectedProviders,
   specificFilterColumn,
 }: UsersFooterProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
 
   const [forceExactCount, setForceExactCount] = useState(false)

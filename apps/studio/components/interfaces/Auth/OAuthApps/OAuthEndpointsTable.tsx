@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { Card, CardContent, cn } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
@@ -13,6 +12,7 @@ import {
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { useOpenIDConfigurationQuery } from '@/data/oauth-server-apps/oauth-openid-configuration-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface OAuthEndpointsTableProps {
   isLoading?: boolean
@@ -23,7 +23,7 @@ export const OAuthEndpointsTable = ({
   isLoading: isLoadingProp = false,
   className,
 }: OAuthEndpointsTableProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const { data: openidConfig, isLoading: isEndpointsLoading } = useOpenIDConfigurationQuery(
     { projectRef },

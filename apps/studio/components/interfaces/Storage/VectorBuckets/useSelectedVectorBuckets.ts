@@ -1,9 +1,11 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 
 import { useVectorBucketsQuery } from '@/data/storage/vector-buckets-query'
 
 export const useSelectedVectorBucket = () => {
-  const { ref: projectRef, bucketId } = useParams()
+  const { ref: projectRef, bucketId } = useParams({
+    from: '/project/$ref/storage/vectors/buckets/$bucketId',
+  })
 
   return useVectorBucketsQuery(
     { projectRef },

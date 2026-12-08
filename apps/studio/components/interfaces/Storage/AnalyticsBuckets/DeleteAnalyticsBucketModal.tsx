@@ -1,9 +1,9 @@
-import { useParams } from 'common'
 import { toast } from 'sonner'
 
 import { useAnalyticsBucketDeleteCleanUp } from './AnalyticsBucketDetails/useAnalyticsBucketAssociatedEntities'
 import { TextConfirmModal } from '@/components/ui/TextConfirmModalWrapper'
 import { useAnalyticsBucketDeleteMutation } from '@/data/storage/analytics-bucket-delete-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 export interface DeleteAnalyticsBucketModalProps {
@@ -19,7 +19,7 @@ export const DeleteAnalyticsBucketModal = ({
   onClose,
   onSuccess,
 }: DeleteAnalyticsBucketModalProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
 
   const { mutateAsync: deleteAnalyticsBucketCleanUp, isPending: isCleaningUpAnalyticsBucket } =
@@ -36,7 +36,6 @@ export const DeleteAnalyticsBucketModal = ({
     })
 
   const onConfirmDelete = async () => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!bucketId) return console.error('No bucket is selected')
     deleteAnalyticsBucket({ projectRef, id: bucketId })
   }

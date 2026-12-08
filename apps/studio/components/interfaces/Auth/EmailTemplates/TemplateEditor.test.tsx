@@ -1,9 +1,3 @@
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterContextProvider,
-} from '@tanstack/react-router'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -11,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { TEMPLATES_SCHEMAS } from './AuthTemplatesValidation'
 import { TemplateEditor } from './TemplateEditor'
-import { render } from '@/tests/helpers'
+import { customRender } from '@/tests/lib/custom-render'
 
 const {
   resetTemplateMock,
@@ -30,15 +24,6 @@ const {
   useAsyncCheckPermissionsMock: vi.fn(),
   validateSpamMock: vi.fn(),
 }))
-
-vi.mock(import('common'), async (importOriginal) => {
-  const actual = await importOriginal()
-
-  return {
-    ...actual,
-    useParams: vi.fn().mockReturnValue({ ref: 'project-ref' }),
-  }
-})
 
 vi.mock('@/components/ui/CodeEditor/CodeEditor', () => ({
   CodeEditor: ({
@@ -138,13 +123,10 @@ const renderTemplateEditor = ({
     isPending: false,
   }))
 
-  // the unsaved-changes guard blocks navigation through the router
-  const router = createRouter({ routeTree: createRootRoute(), history: createMemoryHistory() })
-  return render(
-    <RouterContextProvider router={router}>
-      <TemplateEditor template={confirmationTemplate} />
-    </RouterContextProvider>
-  )
+  return customRender(<TemplateEditor template={confirmationTemplate} />, {
+    initialUrl: '/project/project-ref/auth/templates/confirmation',
+    routeId: '/project/$ref/auth/templates/$templateId',
+  })
 }
 
 describe('TemplateEditor reset to default', () => {

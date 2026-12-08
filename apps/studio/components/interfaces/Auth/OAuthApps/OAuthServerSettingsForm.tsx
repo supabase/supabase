@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -28,6 +27,7 @@ import { NoPermission } from '@/components/ui/NoPermission'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
 import { useOAuthServerAppsQuery } from '@/data/oauth-server-apps/oauth-server-apps-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { DOCS_URL } from '@/lib/constants'
 
@@ -72,7 +72,7 @@ interface OAuthServerSettings {
 }
 
 export const OAuthServerSettingsForm = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const {
     data: authConfig,
@@ -140,8 +140,6 @@ export const OAuthServerSettingsForm = () => {
   }, [isSuccess])
 
   const onSubmit = async (values: OAuthServerSettings) => {
-    if (!projectRef) return console.error('Project ref is required')
-
     const config = {
       OAUTH_SERVER_ENABLED: values.OAUTH_SERVER_ENABLED,
       OAUTH_SERVER_ALLOW_DYNAMIC_REGISTRATION: values.OAUTH_SERVER_ALLOW_DYNAMIC_REGISTRATION,
@@ -249,7 +247,7 @@ export const OAuthServerSettingsForm = () => {
                             The base URL of your application, configured in{' '}
                             <Link
                               to="/project/$ref/auth/url-configuration"
-                              params={{ ref: projectRef ?? '_' }}
+                              params={{ ref: projectRef }}
                               rel="noreferrer"
                               className="text-foreground-light underline hover:text-foreground transition"
                             >
