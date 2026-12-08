@@ -5,7 +5,7 @@ subtitle: "Learn how to configure and deploy Supabase with Docker."
 tocVideo: "FqiQKRKsfZE"
 ---
 
-Docker is the easiest way to get started with self-hosted Supabase. It should take you less than 15 minutes to get up and running.
+Use Docker to run self-hosted Supabase on your own server. Setup should take less than 15 minutes.
 
 ## Before you begin
 
@@ -43,7 +43,7 @@ If you don't need specific services, such as Realtime, Storage, imgproxy, or Edg
 
 <Admonition type="note">
 
-The default configuration does not include [Logs & Analytics](/features/logs-analytics). You can [enable](#enabling-analytics) Logflare (Analytics), Vector (log collection), and the Log Explorer in Studio by using an optional docker-compose override file. Note that enabling these services will increase resource requirements.
+The default configuration does not include [Logs & Analytics](/features/logs-analytics). You can [enable](#enabling-analytics) Logflare (Analytics), Vector (log collection), and the Log Explorer in Studio by using an optional docker-compose override file. Enabling these services increases resource requirements.
 
 </Admonition>
 
@@ -51,8 +51,8 @@ The default configuration does not include [Logs & Analytics](/features/logs-ana
 
 The Docker configuration is distributed as part of the [Supabase repository](https://github.com/supabase/supabase/tree/master/docker). There are two paths to get it onto your machine:
 
-- **[Quick start (Linux)](#quick-start-linux)** - one command installs Docker, fetches the configuration, generates all secrets and keys, and prompts for your URLs. Fastest path if you're on a supported Linux distribution.
-- **[Manual installation](#manual-installation)** - clone the repository yourself on any OS, then configure secrets and URLs as described below.
+- **[Quick start (Linux)](#quick-start-linux)**: one command installs Docker, fetches the configuration, generates all secrets and keys, and prompts for your URLs. Use it on a supported Linux distribution.
+- **[Manual installation](#manual-installation)**: clone the repository yourself on any OS, then configure secrets and URLs as described in [Configuring and securing Supabase](#configuring-and-securing-supabase).
 
 ### Quick start (Linux)
 
@@ -62,7 +62,7 @@ Run the automated install script to set up a new project in the current director
 curl -fsSL https://supabase.link/setup.sh | sh
 ```
 
-The script supports Linux only (Debian/Ubuntu and RHEL/CentOS/Fedora) and will:
+The script supports Linux only (Debian/Ubuntu and RHEL/CentOS/Fedora). It performs these steps:
 
 - Install prerequisites (`git`, `openssl`, `jq`) and Docker Engine if not already present
 - Sparse-clone the `docker/` directory from the main Supabase [repository](https://github.com/supabase/supabase/)
@@ -72,9 +72,9 @@ The script supports Linux only (Debian/Ubuntu and RHEL/CentOS/Fedora) and will:
 - Generate all secrets, including a random `DASHBOARD_PASSWORD`, and the asymmetric JWT signing key pair (runs `generate-keys.sh` and `add-new-auth-keys.sh`, and enables the matching entries in `docker-compose.yml`)
 - Pull the Docker images
 
-The shortened link points to [setup.sh](https://raw.githubusercontent.com/supabase/supabase/refs/heads/master/docker/setup.sh) - you can inspect it before running. Use `-y` to run non-interactively with default values.
+The shortened link points to [setup.sh](https://raw.githubusercontent.com/supabase/supabase/refs/heads/master/docker/setup.sh), which you can inspect before you run it. Use `-y` to run non-interactively with default values.
 
-When the script installs Docker for you, it also adds the user to the `docker` group. Log out and back in before continuing, otherwise the `docker` commands below need `sudo`.
+When the script installs Docker for you, it also adds the user to the `docker` group. Log out and back in before you continue. Otherwise, the following `docker` commands need `sudo`.
 
 After the script finishes, start the stack:
 
@@ -83,7 +83,7 @@ cd supabase-project && \
 sh run.sh start
 ```
 
-View the generated credentials any time via:
+To view the generated credentials at any time, run:
 
 ```sh
 sh run.sh secrets
@@ -91,7 +91,7 @@ sh run.sh secrets
 
 Next, see [Starting and stopping](#starting-and-stopping) for how to check service health and follow logs, then [Accessing Supabase Studio (Dashboard)](#accessing-supabase-studio-dashboard) and the other related sections. To customize the install further, browse [Configuring and securing Supabase](#configuring-and-securing-supabase) and [Advanced topics](#advanced-topics).
 
-Not on Linux, or want to do it manually? See [Manual installation](#manual-installation) below.
+If you're not on Linux, or want to install manually, see [Manual installation](#manual-installation).
 
 ### Manual installation
 
@@ -176,23 +176,23 @@ docker compose pull
 
 <Admonition type="note">
 
-  If you are using rootless Docker, edit `.env` and set `DOCKER_SOCKET_LOCATION` to your docker socket location. For example: `/run/user/1000/docker.sock`. Otherwise, you will see an error like `container supabase-vector exited (0)`.
+  If you are using rootless Docker, edit `.env` and set `DOCKER_SOCKET_LOCATION` to your Docker socket location. For example: `/run/user/1000/docker.sock`. Otherwise, you see an error like `container supabase-vector exited (0)`.
 
 </Admonition>
 
 ## Configuring and securing Supabase
 
-While we provided example placeholder passwords and keys in the `.env.example` file, you should **never** start your self-hosted Supabase using these defaults.
+The `.env.example` file contains placeholder passwords and keys. **Never** start your self-hosted Supabase with these defaults.
 
 <Admonition type="danger">
 
-  Review the configuration steps below and ensure you set all secrets properly before starting the services.
+  Services that start with the placeholder secrets are insecure. Complete the following configuration steps and set all secrets before you start the services.
 
 </Admonition>
 
 <Admonition type="note">
 
-  If you used [Quick start (Linux)](#quick-start-linux), these tasks were already done - `setup.sh` configured secrets, keys, URLs, and a random `DASHBOARD_PASSWORD`. You can skip ahead to [Starting and stopping](#starting-and-stopping), or read on to review what was set and how to change it.
+  If you used [Quick start (Linux)](#quick-start-linux), `setup.sh` already configured secrets, keys, URLs, and a random `DASHBOARD_PASSWORD`. Skip to [Starting and stopping](#starting-and-stopping), or read on to review what was set and how to change it.
 
 </Admonition>
 
@@ -220,15 +220,15 @@ Without `--update-env`, each script prints the values and asks `Update .env file
 
 Complete these steps **before proceeding** to configure [Supabase URLs](#configure-supabase-urls).
 
-For a description of all secrets refer to the [related section](#configuring-secrets) in the "Advanced topics" below. If you'd like to learn more about how the new API keys and asymmetric JWT signing work in a self-hosted Supabase setup, make sure to read the detailed [how-to guide](/docs/guides/self-hosting/self-hosted-auth-keys).
+For a description of all secrets, see [Configuring secrets](#configuring-secrets). To learn how the new API keys and asymmetric JWT signing work in a self-hosted Supabase setup, see [New API Keys and Asymmetric Authentication](/docs/guides/self-hosting/self-hosted-auth-keys).
 
 ### Configure Supabase URLs
 
 Review and change URL configuration variables:
 
-- `SUPABASE_PUBLIC_URL`: base URL for accessing Supabase from the Internet (Dashboard, API, Storage, etc.), e.g., `http://example.com:8000`
-- `API_EXTERNAL_URL`: used by the Auth service to configure callback URLs, e.g., `http://example.com:8000/auth/v1`
-- `SITE_URL`: default [redirect URL](/docs/guides/auth/redirect-urls) for Auth, e.g., `http://example.com:3000`
+- `SUPABASE_PUBLIC_URL`: base URL for reaching Supabase from the internet, including the Dashboard, API, and Storage. For example, `http://example.com:8000`.
+- `API_EXTERNAL_URL`: used by the Auth service to configure callback URLs. For example, `http://example.com:8000/auth/v1`.
+- `SITE_URL`: default [redirect URL](/docs/guides/auth/redirect-urls) for Auth. For example, `http://example.com:3000`.
 
 <Admonition type="note" title="What your-domain means in the docs">
 
@@ -244,7 +244,7 @@ Review and change URL configuration variables:
 The generated secrets and password are written to the `.env` file. The ones you are most likely to need when connecting your application to self-hosted Supabase are:
 
 - `POSTGRES_PASSWORD`: database password used in Postgres connection strings and by `psql`
-- `SUPABASE_PUBLISHABLE_KEY`: publishable API key for client-side use (e.g., in your frontend)
+- `SUPABASE_PUBLISHABLE_KEY`: publishable API key for client-side use, such as in your frontend
 - `SUPABASE_SECRET_KEY`: secret API key for server-side use. Never expose this in client code
 - `SUPABASE_PUBLIC_URL`: base URL you pass as `supabaseUrl` to the client libraries
 
@@ -260,7 +260,7 @@ Access to Studio (Dashboard) is protected with **HTTP basic authentication**.
 
 <Admonition type="danger">
 
-  A secure password MUST be set before starting Supabase. The password must include at least one letter - do not use numbers only or any special characters.
+  Set a secure password before you start Supabase. The password must include at least one letter. Don't use only numbers or any special characters.
 
 </Admonition>
 
@@ -282,13 +282,13 @@ Check the status of the services:
 docker compose ps
 ```
 
-After a minute or less, all services should have a status `Up [...] (healthy)`. If you see a status such as `created` but not `Up`, run the test script to determine what the problem might be:
+After a minute or less, all services have a status of `Up [...] (healthy)`. If a service shows a status such as `created` but not `Up`, run the test script to find the problem:
 
 ```sh
 sh tests/test-container-logs.sh
 ```
 
-Then try inspecting the Docker logs for a specific container, e.g.,
+Then inspect the Docker logs for a specific container. For example:
 
 ```sh
 sh run.sh logs storage
@@ -367,10 +367,10 @@ sh run.sh start
 
 This layers `docker-compose.logs.yml` on top of the base configuration and starts two additional services:
 
-- **Logflare** (Analytics) - log management and event analytics
-- **Vector** - collects logs from all running containers and forwards them to Logflare
+- **Logflare** (Analytics): log management and event analytics
+- **Vector**: collects logs from all running containers and forwards them to Logflare
 
-The Log Explorer in Studio is also enabled automatically. Note that these services increase resource requirements.
+The Log Explorer in Studio is also enabled automatically. These services increase resource requirements.
 
 ## Configuring HTTPS
 
@@ -380,7 +380,7 @@ See the [Configure HTTPS](/docs/guides/self-hosting/self-hosted-proxy-https) gui
 
 ## Managing the stack
 
-Two helper scripts - `run.sh` and `reset.sh` are available in your project directory and wrap common operations.
+Two helper scripts, `run.sh` and `reset.sh`, are in your project directory and wrap common operations.
 
 **`run.sh`** manages the Docker Compose stack. Key commands:
 
@@ -407,9 +407,9 @@ To follow the updates, refer to the self-hosted Supabase [changelog](https://git
 
 The `update.sh` script updates an existing deployment in place. By default, it pulls the [latest](https://github.com/supabase/supabase/tags) `self-hosted/v*` configuration and merges it over your files with a three-way merge.
 
-Refer to [Update your self-hosted deployment](/docs/guides/self-hosting/updating) for the full walkthrough - breaking changes, conflict resolution, pinning a release, and older installs without a recorded version.
+Refer to [Update your self-hosted deployment](/docs/guides/self-hosting/updating) for the full walkthrough, including breaking changes, conflict resolution, pinning a release, and older installs without a recorded version.
 
-To change or roll back a single service's image instead of updating everything - for example, Studio:
+To change or roll back a single service's image instead of updating everything, follow these steps. This example uses Studio:
 
 1. Check the [supabase/studio](https://hub.docker.com/r/supabase/studio/tags) images on [Supabase Docker Hub](https://hub.docker.com/u/supabase)
 2. Find the version (tag) you want. It looks something like `2026.04.27-sha-5f60601`
@@ -420,7 +420,7 @@ To change or roll back a single service's image instead of updating everything -
 
 <Admonition type="danger">
 
-    Be careful - the following destroys all data, including the database and storage volumes!
+    Uninstalling destroys all data, including the database and storage volumes.
 
 </Admonition>
 
@@ -430,7 +430,8 @@ To uninstall, run the following from the same directory as your `docker-compose.
 sh reset.sh
 ```
 
-This will:
+The script performs these steps:
+
 - Stop all containers and remove Docker-managed volumes (`docker compose down -v --remove-orphans`)
 - Delete the Postgres data directory (`volumes/db/data`) and Storage data (`volumes/storage`)
 - Back up your `.env` to `.env.old` and restore `.env.example` as the new `.env`
@@ -445,7 +446,7 @@ Everything beyond this point in the guide helps you understand how the system wo
 
 Supabase is built from open source tools, each chosen or developed for production use.
 
-If the tools and communities already exist, with an MIT, Apache 2, PostgreSQL, or equivalent open source license, we will use and support that tool. If the tool doesn't exist, we build and open source it ourselves.
+If the tools and communities already exist, with an MIT, Apache 2, PostgreSQL, or equivalent open source license, we use and support that tool. If the tool doesn't exist, we build and open source it ourselves.
 
 <Image
   alt="Diagram showing the architecture of self-hosted Supabase. The API gateway (Envoy) sits in front of 7 services: Auth, PostgREST, Realtime, Storage, Edge Runtime, postgres-meta, and Studio. The services connect to a single Postgres instance, with Studio reaching it through pg-meta. Supavisor pools connections to the same Postgres instance."
@@ -458,19 +459,19 @@ If the tools and communities already exist, with an MIT, Apache 2, PostgreSQL, o
   height={767}
 />
 
-- **[Studio](https://github.com/supabase/supabase/tree/master/apps/studio)** - A dashboard for managing your self-hosted Supabase project
-- **[Envoy](https://www.envoyproxy.io/)** - API gateway (default; Kong available as an optional override)
-- **[Auth](https://github.com/supabase/auth)** - JWT-based authentication API for user sign-ups, logins, and session management
-- **[PostgREST](https://github.com/PostgREST/postgrest)** - Web server that turns your Postgres database directly into a RESTful API
-- **[Realtime](https://github.com/supabase/realtime)** - Elixir server that listens to Postgres database changes and broadcasts them to subscribed clients
-- **[Storage](https://github.com/supabase/storage)** - RESTful API for managing files in S3, with Postgres handling permissions
-- **[imgproxy](https://github.com/imgproxy/imgproxy)** - Fast and secure image processing server
-- **[postgres-meta](https://github.com/supabase/postgres-meta)** - RESTful API for managing Postgres (fetch tables, add roles, run queries)
-- **[Postgres](https://github.com/supabase/postgres)** - Object-relational database with over 30 years of active development
-- **[Edge Runtime](https://github.com/supabase/edge-runtime)** - Web server based on Deno runtime for running JavaScript, TypeScript, and WASM services
-- **[Logflare](https://github.com/Logflare/logflare)** - Log management and event analytics platform
-- **[Vector](https://github.com/vectordotdev/vector)** - High-performance observability data pipeline for logs
-- **[Supavisor](https://github.com/supabase/supavisor)** - Supabase's Postgres connection pooler
+- **[Studio](https://github.com/supabase/supabase/tree/master/apps/studio)**: A dashboard for managing your self-hosted Supabase project
+- **[Envoy](https://www.envoyproxy.io/)**: API gateway (default; Kong available as an optional override)
+- **[Auth](https://github.com/supabase/auth)**: JWT-based authentication API for user sign-ups, logins, and session management
+- **[PostgREST](https://github.com/PostgREST/postgrest)**: Web server that turns your Postgres database directly into a RESTful API
+- **[Realtime](https://github.com/supabase/realtime)**: Elixir server that listens to Postgres database changes and broadcasts them to subscribed clients
+- **[Storage](https://github.com/supabase/storage)**: RESTful API for managing files in S3, with Postgres handling permissions
+- **[imgproxy](https://github.com/imgproxy/imgproxy)**: Fast and secure image processing server
+- **[postgres-meta](https://github.com/supabase/postgres-meta)**: RESTful API for managing Postgres (fetch tables, add roles, run queries)
+- **[Postgres](https://github.com/supabase/postgres)**: Object-relational database with over 30 years of active development
+- **[Edge Runtime](https://github.com/supabase/edge-runtime)**: Web server based on Deno runtime for running JavaScript, TypeScript, and WASM services
+- **[Logflare](https://github.com/Logflare/logflare)**: Log management and event analytics platform
+- **[Vector](https://github.com/vectordotdev/vector)**: High-performance observability data pipeline for logs
+- **[Supavisor](https://github.com/supabase/supavisor)**: Supabase's Postgres connection pooler
 
 Multiple services require specific configuration within the Postgres database. Refer to the documentation describing the [default roles](/docs/guides/database/postgres/roles#supabase-roles) to learn more.
 
@@ -538,7 +539,7 @@ If you change `JWT_SECRET` after you run `add-new-auth-keys.sh`, `JWT_KEYS` and 
 
 Each service has a number of configuration options you can find in the related documentation.
 
-Configuration options are generally added to the `.env` file and referenced in `docker-compose.yml` service definitions, e.g.,
+Configuration options are generally added to the `.env` file and referenced in `docker-compose.yml` service definitions. For example:
 
 <$CodeTabs>
 
@@ -569,7 +570,7 @@ See the [Configure Phone sign-in & MFA](/docs/guides/self-hosting/self-hosted-ph
 
 ### Configuring an email server
 
-You will need to use a production-ready SMTP server for sending emails. You can configure the SMTP server by updating the following environment variables in the `.env` file:
+Use a production-ready SMTP server to send emails. You can configure the SMTP server by updating the following environment variables in the `.env` file:
 
 ```sh name=.env
 SMTP_ADMIN_EMAIL=admin@example.com
