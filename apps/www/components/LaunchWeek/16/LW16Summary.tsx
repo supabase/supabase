@@ -90,6 +90,7 @@ export const LW16Summary = ({ currentPath }: { currentPath: string }) => {
         {lw16Days.map((day, i) => {
           const isNext = day.id === nextDayId
           const isCurrent = day.id === currentDayId
+          const hasBand = isCurrent || day.id === latestDayId
 
           if (!day.shipped && !isNext) {
             return (
@@ -115,9 +116,7 @@ export const LW16Summary = ({ currentPath }: { currentPath: string }) => {
                 day.shipped && 'hover:bg-surface-75 focus-within:bg-surface-75'
               )}
             >
-              <div
-                className={cn('flex min-w-0 flex-1 flex-col gap-1', isCurrent && 'pt-14 sm:pt-0')}
-              >
+              <div className={cn('flex min-w-0 flex-1 flex-col gap-1', hasBand && 'pt-14 sm:pt-0')}>
                 <span className="flex items-center justify-between gap-2 font-mono text-xs uppercase tracking-wide">
                   <span className="flex items-center gap-2">
                     Day {i + 1}
@@ -168,7 +167,7 @@ export const LW16Summary = ({ currentPath }: { currentPath: string }) => {
                 row={i}
                 stickers={day.shipped ? day.stickers : LW16_MYSTERY_STICKERS}
                 layout={day.id === latestDayId ? 'apart' : day.shipped ? 'pile' : 'sealed'}
-                hasBand={isCurrent}
+                hasBand={hasBand}
               />
             </li>
           )
