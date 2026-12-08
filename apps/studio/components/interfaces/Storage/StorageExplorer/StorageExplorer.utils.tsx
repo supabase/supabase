@@ -69,7 +69,7 @@ export function parseStoragePath(value: string | null | undefined): string[] {
   return value.split('/').filter((segment) => segment.length > 0)
 }
 
-/** Joins folder segments into `?path`; empty at the root so nuqs' `clearOnDefault` strips it. */
+/** Joins folder segments into `?path`; empty at the root so the URL param is omitted. */
 export function serializeStoragePath(paths: string[]): string {
   return paths.filter((segment) => segment.length > 0).join('/')
 }

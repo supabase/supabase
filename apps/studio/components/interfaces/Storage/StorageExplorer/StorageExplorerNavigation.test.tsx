@@ -1,5 +1,4 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { NuqsTestingAdapter } from 'nuqs/adapters/testing'
 import type { PropsWithChildren } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,6 +8,9 @@ import {
   StorageExplorerNavigationProvider,
   useStorageExplorerNavigation,
 } from './StorageExplorerNavigation'
+import { parseSearch } from '@/lib/router-search-params'
+import { Route as BucketRoute } from '@/routes/project/$ref/storage/files/buckets/$bucketId'
+import { createTestRouter, CustomWrapper } from '@/tests/lib/custom-render'
 
 const { mockUseStorageExplorerStateSnapshot } = vi.hoisted(() => ({
   mockUseStorageExplorerStateSnapshot: vi.fn(),
@@ -66,48 +68,49 @@ function createSnapshot({
   }
 }
 
-/**
- * The nuqs adapter has to sit outside the provider, so the wrapper is composed here
- * rather than going through `customRenderHook` (whose `wrapper` option would replace
- * the adapter instead of nesting inside it).
- */
+const BUCKET_PATH = '/project/default/storage/files/buckets/my-bucket'
+
 function renderWithProvider({
   searchParams = '',
   searchString = '',
   isBucketReady = true,
-  hasMemory = false,
 }: {
   searchParams?: string
   searchString?: string
   isBucketReady?: boolean
-  /** Lets `setSearchParams` stand in for Back/forward or a pasted link. */
-  hasMemory?: boolean
 } = {}) {
-  const onUrlUpdate = vi.fn()
-  let currentSearchParams = searchParams
+  const router = createTestRouter(`${BUCKET_PATH}${searchParams}`, undefined, {
+    routeId: '/project/$ref/storage/files/buckets/$bucketId',
+    validateSearch: BucketRoute.options.validateSearch,
+  })
+  const pushSpy = vi.spyOn(router.history, 'push')
+  const replaceSpy = vi.spyOn(router.history, 'replace')
+
   const utils = renderHook(() => useStorageExplorerNavigation(), {
     wrapper: ({ children }: PropsWithChildren) => (
-      <NuqsTestingAdapter
-        searchParams={currentSearchParams}
-        onUrlUpdate={onUrlUpdate}
-        hasMemory={hasMemory}
-      >
+      <CustomWrapper router={router}>
         <StorageExplorerNavigationProvider
           isBucketReady={isBucketReady}
           searchString={searchString}
         >
           {children}
         </StorageExplorerNavigationProvider>
-      </NuqsTestingAdapter>
+      </CustomWrapper>
     ),
   })
+
   return {
     ...utils,
-    onUrlUpdate,
-    setSearchParams: (next: string) => {
-      currentSearchParams = next
-      utils.rerender()
-    },
+    router,
+    pushSpy,
+    replaceSpy,
+    getTotalHistoryWrites: () => pushSpy.mock.calls.length + replaceSpy.mock.calls.length,
+    getSearchParams: () => new URLSearchParams(router.state.location.searchStr),
+    setSearchParams: (next: string) =>
+      router.navigate({
+        search: parseSearch(next) as never,
+        replace: true,
+      }),
   }
 }
 
@@ -176,23 +179,78 @@ describe('StorageExplorerNavigation', () => {
     expect(snapshot.fetchFoldersByPath).not.toHaveBeenCalled()
   })
 
-  it('writes the URL when jumping to a path and lets the restore effect fetch it', async () => {
+  it('writes the URL with push history when jumping to a path and lets the restore effect fetch it', async () => {
     const snapshot = createSnapshot({
       openedFolders: [makeFolder('images')],
       columns: [makeColumn('my-bucket'), makeColumn('images')],
     })
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
 
-    const { result, onUrlUpdate } = renderWithProvider({ searchParams: '?path=images' })
+    const { result, pushSpy, replaceSpy, getSearchParams } = renderWithProvider({
+      searchParams: '?path=images',
+    })
 
-    act(() => {
+    await act(async () => {
       result.current.navigateToPath(['archive', '2025'])
     })
 
-    await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled())
-    const [update] = onUrlUpdate.mock.calls.at(-1)!
-    expect(update.queryString).toContain('path=archive/2025')
-    expect(update.options.history).toBe('push')
+    await waitFor(() => expect(getSearchParams().get('path')).toBe('archive/2025'))
+    expect(pushSpy).toHaveBeenCalledTimes(1)
+    expect(replaceSpy).not.toHaveBeenCalled()
+  })
+
+  it('pushes folder navigation, replaces file preview, and clears ?path on Back navigation', async () => {
+    // Guards the E2E Back-navigation invariant (`storage.spec.ts`): opening a folder pushes
+    // history, previewing a file replaces that entry, and Back walks up to bucket root.
+    const folder = makeFolder('images')
+    const file = makeFile('photo.png')
+    const snapshot = createSnapshot({
+      columns: [makeColumn('my-bucket', [folder])],
+    })
+    snapshot.openFolder.mockImplementation(async () => {
+      snapshot.openedFolders = [folder]
+      snapshot.columns = [makeColumn('my-bucket', [folder]), makeColumn('images', [file])]
+    })
+    mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
+
+    const { result, router, rerender, pushSpy, replaceSpy, getSearchParams } = renderWithProvider()
+    const initialHistoryLength = router.history.length
+
+    await act(async () => {
+      await result.current.openFolderAtIndex(0, folder)
+    })
+    act(() => {
+      rerender()
+    })
+
+    await waitFor(() => expect(getSearchParams().get('path')).toBe('images'))
+    expect(pushSpy).toHaveBeenCalledTimes(1)
+    expect(router.history.length).toBe(initialHistoryLength + 1)
+
+    await act(async () => {
+      result.current.setPreviewedFile({ ...file, columnIndex: 1 })
+    })
+
+    await waitFor(() => {
+      expect(getSearchParams().get('path')).toBe('images')
+      expect(getSearchParams().get('preview')).toBe('photo.png')
+    })
+    expect(replaceSpy).toHaveBeenCalledTimes(1)
+    expect(router.history.length).toBe(initialHistoryLength + 1)
+
+    await act(async () => {
+      router.history.back()
+    })
+
+    await waitFor(() => {
+      expect(getSearchParams().get('path')).toBeNull()
+      expect(getSearchParams().get('preview')).toBeNull()
+      expect(snapshot.fetchFoldersByPath).toHaveBeenLastCalledWith({
+        paths: [],
+        searchString: '',
+        showLoading: true,
+      })
+    })
   })
 
   it('falls back to the bucket root when a path segment no longer exists', async () => {
@@ -202,7 +260,9 @@ describe('StorageExplorerNavigation', () => {
       .mockResolvedValue({ missingPaths: [] })
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
 
-    const { onUrlUpdate } = renderWithProvider({ searchParams: '?path=images/2024' })
+    const { pushSpy, replaceSpy, getSearchParams } = renderWithProvider({
+      searchParams: '?path=images/2024',
+    })
 
     // Re-fetches the root rather than leaving the store on the dead path
     await waitFor(() => {
@@ -213,10 +273,9 @@ describe('StorageExplorerNavigation', () => {
       })
     })
     // ...and corrects the URL to match, without a history entry
-    await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled())
-    const [update] = onUrlUpdate.mock.calls.at(-1)!
-    expect(update.queryString).not.toContain('path=')
-    expect(update.options.history).toBe('replace')
+    await waitFor(() => expect(getSearchParams().get('path')).toBeNull())
+    expect(replaceSpy).toHaveBeenCalledTimes(1)
+    expect(pushSpy).not.toHaveBeenCalled()
   })
 
   it('keeps ?preview while the listing is incomplete, and resolves it once a later page brings the file in', async () => {
@@ -228,9 +287,11 @@ describe('StorageExplorerNavigation', () => {
     })
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
 
-    const { rerender, onUrlUpdate } = renderWithProvider({ searchParams: '?preview=a.png' })
+    const { rerender, getTotalHistoryWrites } = renderWithProvider({
+      searchParams: '?preview=a.png',
+    })
     await Promise.resolve()
-    expect(onUrlUpdate).not.toHaveBeenCalled()
+    expect(getTotalHistoryWrites()).toBe(0)
     expect(snapshot.setSelectedFilePreview).not.toHaveBeenCalled()
 
     mockUseStorageExplorerStateSnapshot.mockReturnValue({
@@ -252,11 +313,13 @@ describe('StorageExplorerNavigation', () => {
     })
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
 
-    const { onUrlUpdate } = renderWithProvider({ searchParams: '?preview=a.png' })
+    const { replaceSpy, pushSpy, getSearchParams } = renderWithProvider({
+      searchParams: '?preview=a.png',
+    })
 
-    await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled())
-    const [update] = onUrlUpdate.mock.calls.at(-1)!
-    expect(update.queryString).not.toContain('preview=')
+    await waitFor(() => expect(getSearchParams().get('preview')).toBeNull())
+    expect(replaceSpy).toHaveBeenCalledTimes(1)
+    expect(pushSpy).not.toHaveBeenCalled()
   })
 
   it('records an opened preview in ?preview without adding a history entry', async () => {
@@ -265,17 +328,16 @@ describe('StorageExplorerNavigation', () => {
     })
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
 
-    const { result, onUrlUpdate } = renderWithProvider()
+    const { result, pushSpy, replaceSpy, getSearchParams } = renderWithProvider()
 
-    act(() => {
+    await act(async () => {
       result.current.setPreviewedFile({ ...makeFile('a.png'), columnIndex: 0 })
     })
 
     expect(snapshot.setSelectedFilePreview).toHaveBeenCalled()
-    await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled())
-    const [update] = onUrlUpdate.mock.calls.at(-1)!
-    expect(update.queryString).toContain('preview=a.png')
-    expect(update.options.history).toBe('replace')
+    await waitFor(() => expect(getSearchParams().get('preview')).toBe('a.png'))
+    expect(replaceSpy).toHaveBeenCalledTimes(1)
+    expect(pushSpy).not.toHaveBeenCalled()
   })
 
   it('restores a previewed file from ?preview once its column has loaded', async () => {
@@ -336,19 +398,19 @@ describe('StorageExplorerNavigation', () => {
     })
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
 
-    const { result, onUrlUpdate } = renderWithProvider({ searchParams: '?path=images' })
+    const { result, pushSpy, replaceSpy, getSearchParams } = renderWithProvider({
+      searchParams: '?path=images',
+    })
 
-    act(() => {
+    await act(async () => {
       result.current.setPreviewedFile({ ...makeFile('a.png'), columnIndex: 0 })
     })
 
-    await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled())
-    expect(onUrlUpdate).toHaveBeenCalledTimes(1)
-    const [update] = onUrlUpdate.mock.calls.at(-1)!
-    expect(update.queryString).toContain('preview=a.png')
-    expect(update.queryString).not.toContain('path=images')
-    // Collapsing columns is a navigation, so Back returns to the deeper folder
-    expect(update.options.history).toBe('push')
+    await waitFor(() => expect(getSearchParams().get('preview')).toBe('a.png'))
+    expect(getSearchParams().get('path')).toBeNull()
+    // Collapsing columns is a navigation, so Back returns to the deeper folder in one push
+    expect(pushSpy).toHaveBeenCalledTimes(1)
+    expect(replaceSpy).not.toHaveBeenCalled()
     expect(snapshot.popColumnAtIndex).toHaveBeenCalledWith(0)
   })
 
@@ -364,21 +426,26 @@ describe('StorageExplorerNavigation', () => {
     })
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
 
-    const { onUrlUpdate, rerender, setSearchParams } = renderWithProvider({
+    const { pushSpy, replaceSpy, rerender, setSearchParams } = renderWithProvider({
       searchParams: '?path=images/2024',
-      hasMemory: true,
     })
     await waitFor(() => expect(snapshot.fetchFoldersByPath).toHaveBeenCalledTimes(1))
 
     // Back, while the first restore is still in flight
-    act(() => setSearchParams('?path=images'))
+    await act(async () => {
+      await setSearchParams('?path=images')
+    })
+    pushSpy.mockClear()
+    replaceSpy.mockClear()
+
     await act(async () => {
       releases.shift()!()
     })
     act(() => rerender())
 
     // Finishing the first restore must not write `images/2024` back over the newer URL
-    expect(onUrlUpdate).not.toHaveBeenCalled()
+    expect(pushSpy).not.toHaveBeenCalled()
+    expect(replaceSpy).not.toHaveBeenCalled()
     await waitFor(() => expect(snapshot.fetchFoldersByPath).toHaveBeenCalledTimes(2))
     expect(snapshot.fetchFoldersByPath).toHaveBeenLastCalledWith({
       paths: ['images'],
@@ -413,13 +480,13 @@ describe('StorageExplorerNavigation', () => {
     })
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
 
-    const { onUrlUpdate } = renderWithProvider({
+    const { getTotalHistoryWrites } = renderWithProvider({
       searchParams: '?preview=a.png',
       searchString: 'other',
     })
 
     await act(async () => {})
-    expect(onUrlUpdate).not.toHaveBeenCalled()
+    expect(getTotalHistoryWrites()).toBe(0)
     expect(snapshot.setSelectedFilePreview).not.toHaveBeenCalled()
   })
 
