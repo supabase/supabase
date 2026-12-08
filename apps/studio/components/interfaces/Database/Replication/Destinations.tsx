@@ -29,6 +29,7 @@ import { GenericTableLoader, ShimmeringLoader } from 'ui-patterns/ShimmeringLoad
 import { DestinationPanel } from './DestinationPanel/DestinationPanel'
 import { DestinationType } from './DestinationPanel/DestinationPanel.types'
 import { DestinationRow } from './DestinationRow'
+import { getWarningMessage } from './Destinations.utils'
 import { DisablePipelinesDialog } from './DisablePipelinesDialog'
 import { EnablePipelinesModal } from './EnablePipelinesCallout'
 import { useUrlReplicationClusterId } from './PipelineClusterScope'
@@ -58,20 +59,32 @@ type DestinationSortColumn = 'name' | 'status'
 type DestinationSort = `${DestinationSortColumn}:${'asc' | 'desc'}`
 
 export const Destinations = () => {
-  const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const { ref: projectRef } = useParams()
+  const { data: organization } = useSelectedOrganizationQuery()
   const { isEnabled: isWizardEnabled, isLoading: isPreviewLoading } = usePipelineCreationPreview()
+
   const bigQuery = useIsPipelinesBigQueryEnabled()
   const duckLake = useIsPipelinesDuckLakeEnabled()
   const snowflake = useIsPipelinesSnowflakeEnabled()
   const clickHouse = useIsPipelinesClickHouseEnabled()
   const hasWizardDestination = bigQuery || duckLake || snowflake || clickHouse
+
   const { hasLoaded: hasFlagsLoaded } = useFeatureFlags()
   const isCreationGateLoading = isPreviewLoading || (IS_PLATFORM && !hasFlagsLoaded)
-  const { ref: projectRef } = useParams()
-  const { data: organization } = useSelectedOrganizationQuery()
 
   useRedirectLegacyReadReplicaDestination()
+
+  useShortcut(
+    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+    () => {
+      searchInputRef.current?.focus()
+      searchInputRef.current?.select()
+    },
+    { label: 'Search pipelines' }
+  )
+  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => setFilterString(''))
 
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [filterString, setFilterString] = useState<string>('')
@@ -201,45 +214,18 @@ export const Destinations = () => {
     ? 'Replication unavailable locally'
     : 'Failed to retrieve pipeline enablement status'
 
-  const failedRegionName = failedRegions[0]?.cluster.regionName ?? 'the default region'
   const hasVisibleOtherRegions =
     hasClusterErrors &&
     sortedDestinations.some(
       ({ cluster }) =>
         !failedRegions.some((failed) => failed.cluster.clusterId === cluster.clusterId)
     )
-  const hasGeneralErrors = isRegionsError || hasSourceErrors
-  const getWarningTitle = () => {
-    if (hasGeneralErrors) return 'Could not load pipeline information'
-    if (failedRegions.length === 1) return `Could not load results from ${failedRegionName}`
-    return 'Could not load results from some regions'
-  }
-  const warningTitle = getWarningTitle()
-  const unavailableInformation = [
-    isRegionsError && 'the region list',
-    hasSourceErrors &&
-      (failedSourceRegions.every(({ cluster }) => cluster.clusterId === undefined)
-        ? 'setup details'
-        : `setup details for ${failedSourceRegions.map(({ cluster }) => cluster.regionName ?? 'the default region').join(', ')}`),
-    hasClusterErrors &&
-      `results from ${failedRegions.length === 1 ? failedRegionName : 'some regions'}`,
-  ].filter((item): item is string => Boolean(item))
-  const otherRegionsDescription = hasVisibleOtherRegions
-    ? ' Pipelines from other regions are still shown.'
-    : ''
-  const getWarningDescription = () => {
-    if (!hasGeneralErrors) {
-      return failedRegions.length === 1
-        ? `Any pipelines in this region are missing from this view.${otherRegionsDescription}`
-        : 'Any pipelines in the following regions are missing from this view:'
-    }
-    const information =
-      unavailableInformation.length > 1
-        ? `${unavailableInformation.slice(0, -1).join(', ')}${unavailableInformation.length > 2 ? ',' : ''} and ${unavailableInformation.at(-1)}`
-        : (unavailableInformation[0] ?? 'Pipeline information')
-    const verb = unavailableInformation.length === 1 && isRegionsError ? 'is' : 'are'
-    return `${information.charAt(0).toUpperCase()}${information.slice(1)} ${verb} unavailable.${failedRegions.length > 1 ? '' : otherRegionsDescription}`
-  }
+  const { title: warningTitle, description: warningDescription } = getWarningMessage({
+    isRegionsError,
+    sourceErrorRegions: failedSourceRegions.map(({ cluster }) => cluster),
+    failedRegions: failedRegions.map(({ cluster }) => cluster),
+    hasVisibleOtherRegions,
+  })
   const pipelineListStatus = hasListErrors ? `Warning: ${warningTitle}` : ''
 
   const canLinkToWizard =
@@ -282,17 +268,6 @@ export const Destinations = () => {
       openCreation(type)
     }
   }
-
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
-    () => {
-      searchInputRef.current?.focus()
-      searchInputRef.current?.select()
-    },
-    { label: 'Search pipelines' }
-  )
-
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => setFilterString(''))
 
   return (
     <div className="w-full space-y-4">
@@ -412,7 +387,7 @@ export const Destinations = () => {
             type="warning"
             layout="responsive"
             title={warningTitle}
-            description={getWarningDescription()}
+            description={warningDescription}
             actions={
               <Button loading={isRetryingList} onClick={retryList}>
                 Retry
