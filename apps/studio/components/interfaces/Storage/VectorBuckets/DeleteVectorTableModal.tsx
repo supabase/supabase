@@ -1,5 +1,4 @@
 import { getRouteApi } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
@@ -14,7 +13,7 @@ import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 const vectorBucketRouteApi = getRouteApi('/project/$ref/storage/vectors/buckets/$bucketId')
 
 export const DeleteVectorTableModal = () => {
-  const { ref: projectRef, bucketId } = useParams()
+  const { ref: projectRef, bucketId } = vectorBucketRouteApi.useParams()
   const { data: project } = useSelectedProjectQuery()
   const updateSearch = useUpdateSearch('/project/$ref/storage/vectors/buckets/$bucketId')
 

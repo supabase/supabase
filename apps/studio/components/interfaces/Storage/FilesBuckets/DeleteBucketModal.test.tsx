@@ -11,21 +11,24 @@ import { Bucket } from '@/data/storage/buckets-query'
 import { createTestRouter, customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 
-// Use the real `useParams` (backed by the TanStack test router) instead of the global stub, so the
-// modal sees the `bucketId` of the current URL.
-vi.mock('common', async (importOriginal) => importOriginal<typeof import('common')>())
-
 const createStorageRouter = (initialUrl: string) => {
   const rootRoute = createRootRoute()
-  const filesRoute = createRoute({
+  const projectRoute = createRoute({
     getParentRoute: () => rootRoute,
-    path: '/project/$ref/storage/files',
+    path: 'project/$ref',
+  })
+  const filesRoute = createRoute({
+    getParentRoute: () => projectRoute,
+    path: 'storage/files',
   })
   const bucketRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/project/$ref/storage/files/buckets/$bucketId',
+    getParentRoute: () => projectRoute,
+    path: 'storage/files/buckets/$bucketId',
   })
-  return createTestRouter(initialUrl, rootRoute.addChildren([filesRoute, bucketRoute]))
+  return createTestRouter(
+    initialUrl,
+    rootRoute.addChildren([projectRoute.addChildren([filesRoute, bucketRoute])])
+  )
 }
 
 const bucket: Bucket = {

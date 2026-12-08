@@ -1,5 +1,5 @@
+import { useParams } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { ArrowDownNarrowWideIcon, SearchIcon } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import {
@@ -36,9 +36,9 @@ export const BucketsPicker = ({
   onSelectBucket: (bucket: Bucket) => void
   allowedBucketType?: AllowedBucketType
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const [createBucketShown, showCreateBucket] = useState(false)
-  const { sortBucket, setSortBucket } = useStoragePreference(projectRef!)
+  const { sortBucket, setSortBucket } = useStoragePreference(projectRef)
 
   const [filterString, setFilterString] = useState('')
   const debouncedFilterString = useDebounce(filterString, 250)
@@ -148,7 +148,7 @@ export const BucketsPicker = ({
               <Card className="min-h-0 flex-1 overflow-hidden">
                 <BucketsTable
                   buckets={fileBuckets}
-                  projectRef={projectRef ?? '_'}
+                  projectRef={projectRef}
                   filterString={filterString}
                   formattedGlobalUploadLimit={formattedGlobalUploadLimit}
                   onSelectBucket={onSelectBucket}

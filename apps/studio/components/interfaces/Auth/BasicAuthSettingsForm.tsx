@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { ExternalLinkIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -49,7 +48,7 @@ const schema = z.object({
 })
 
 export const BasicAuthSettingsForm = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const showManualLinking = useIsFeatureEnabled('authentication:show_manual_linking')
 
   const {
@@ -109,7 +108,7 @@ export const BasicAuthSettingsForm = () => {
     payload.MAILER_AUTOCONFIRM = !values.MAILER_AUTOCONFIRM
 
     updateAuthConfig(
-      { projectRef: projectRef!, config: payload },
+      { projectRef, config: payload },
       {
         onError: (error) => {
           toast.error(`Failed to update settings: ${error?.message}`)
@@ -269,7 +268,7 @@ export const BasicAuthSettingsForm = () => {
                             We strongly advise{' '}
                             <Link
                               to="/project/$ref/database/policies"
-                              params={{ ref: projectRef ?? '_' }}
+                              params={{ ref: projectRef }}
                               className="text-foreground underline"
                             >
                               reviewing your RLS policies

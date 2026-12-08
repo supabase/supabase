@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { ExternalLinkIcon, EyeIcon, EyeOffIcon, LoaderIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button, CardContent, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -20,7 +19,7 @@ export const DecryptedReadOnlyInput = ({
   descriptionText: string
   label: string
 }) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const [showHidden, setShowHidden] = useState(false)
 
@@ -57,7 +56,7 @@ export const DecryptedReadOnlyInput = ({
                     target="_blank"
                     rel="noreferrer noopener"
                     to="/project/$ref/integrations/$id/$pageId"
-                    params={{ ref: ref ?? '_', id: 'vault', pageId: 'secrets' }}
+                    params={{ ref, id: 'vault', pageId: 'secrets' }}
                     search={{ search: value }}
                   >
                     <ExternalLinkIcon

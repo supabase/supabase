@@ -5,7 +5,7 @@ import {
   safeSql,
   type SafeSqlFragment,
 } from '@supabase/pg-meta/src/pg-format'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useEffect, useMemo } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -121,7 +121,7 @@ export const CreateHookSheet = ({
   onClose,
   onDelete,
 }: CreateHookSheetProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
 
   const definition = useMemo(
@@ -255,7 +255,7 @@ revoke execute on function ${ident(schema)}.${ident(functionName)} from authenti
       [secretsLabel]: values.selectedType === 'https' ? values.httpsValues.secret : null,
     }
 
-    updateAuthHooks({ projectRef: projectRef!, config: payload })
+    updateAuthHooks({ projectRef, config: payload })
   }
 
   useEffect(() => {

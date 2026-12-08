@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { LockIcon, MailIcon } from 'lucide-react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -36,7 +36,7 @@ const CreateUserFormSchema = z.object({
 })
 
 const CreateUserModal = ({ visible, setVisible }: CreateUserModalProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { can: canCreateUsers } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.AUTH_USERS_WRITE
   )
@@ -50,7 +50,6 @@ const CreateUserModal = ({ visible, setVisible }: CreateUserModalProps) => {
   })
 
   const onCreateUser: SubmitHandler<z.infer<typeof CreateUserFormSchema>> = async (values) => {
-    if (!projectRef) return console.error('Project ref is required')
     createUser({ projectRef, user: values })
   }
 

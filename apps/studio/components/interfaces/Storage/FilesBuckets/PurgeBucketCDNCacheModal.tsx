@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -18,7 +18,7 @@ export const PurgeBucketCDNCacheModal = ({
   onClose,
 }: PurgeBucketCDNCacheModalProps) => {
   const [status, setStatus] = useState('')
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const { mutateAsync: purgeBucketCDNCache, isPending: isPurgingBucketCDNCache } =
     useBucketPurgeCDNCacheMutation({
@@ -36,7 +36,6 @@ export const PurgeBucketCDNCacheModal = ({
     })
 
   const onConfirm = async () => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!bucket) return console.error('No bucket is selected')
     setStatus(`Purging CDN cache for bucket “${bucket.name}”…`)
     return purgeBucketCDNCache({ projectRef, id: bucket.id })

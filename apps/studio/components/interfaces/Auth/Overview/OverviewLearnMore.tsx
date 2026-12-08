@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Logs } from 'icons'
 import { BookOpenIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
@@ -21,7 +21,7 @@ import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
 export const OverviewLearnMore = () => {
   const [isMounted, setIsMounted] = useState(false)
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const aiSnap = useAiAssistantStateSnapshot()
   const { openSidebar } = useSidebarManagerSnapshot()
   const { resolvedTheme } = useTheme()

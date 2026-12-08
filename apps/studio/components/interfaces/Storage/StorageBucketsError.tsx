@@ -1,5 +1,5 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
@@ -11,7 +11,7 @@ export interface StorageBucketsErrorProps {
 }
 
 const StorageBucketsError = ({ error }: StorageBucketsErrorProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   return (
     <div className="storage-container flex items-center justify-center grow">

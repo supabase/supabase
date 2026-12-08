@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -30,14 +30,16 @@ import { DOCS_URL } from '@/lib/constants'
 
 // Create foreign tables for namespace tables
 export const InitializeForeignSchemaDialog = ({ namespace }: { namespace: string }) => {
-  const { ref: projectRef, bucketId } = useParams()
+  const { ref: projectRef, bucketId } = useParams({
+    from: '/project/$ref/storage/analytics/buckets/$bucketId',
+  })
   const { data: project } = useSelectedProjectQuery()
   const { data: schemas } = useSchemasQuery({ projectRef })
 
   const [isOpen, setIsOpen] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
 
-  const serverName = getAnalyticsBucketFDWServerName(bucketId ?? '')
+  const serverName = getAnalyticsBucketFDWServerName(bucketId)
 
   const FormSchema = z.object({
     schema: z
@@ -57,8 +59,6 @@ export const InitializeForeignSchemaDialog = ({ namespace }: { namespace: string
   const { mutateAsync: importForeignSchema } = useFDWImportForeignSchemaMutation()
 
   const onSubmit: SubmitHandler<z.infer<typeof FormSchema>> = async (values) => {
-    if (!projectRef) return console.error('Project ref is required')
-
     try {
       setIsCreating(true)
 

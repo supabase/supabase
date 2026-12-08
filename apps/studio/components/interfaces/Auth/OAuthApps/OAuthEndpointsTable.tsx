@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Card, CardContent, cn } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
@@ -23,7 +23,7 @@ export const OAuthEndpointsTable = ({
   isLoading: isLoadingProp = false,
   className,
 }: OAuthEndpointsTableProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const { data: openidConfig, isLoading: isEndpointsLoading } = useOpenIDConfigurationQuery(
     { projectRef },

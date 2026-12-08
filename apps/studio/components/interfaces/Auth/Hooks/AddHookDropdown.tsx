@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { ChevronDownIcon } from 'lucide-react'
 import { useMemo } from 'react'
 import {
@@ -37,7 +37,7 @@ export const AddHookDropdown = ({
   onOpenChange,
   onSelectHook,
 }: AddHookDropdownProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: organization } = useSelectedOrganizationQuery()
 
   const { data: authConfig } = useAuthConfigQuery({ projectRef })

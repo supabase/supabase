@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -56,7 +56,7 @@ function HoursOrNeverText({ value }: { value: number }) {
 }
 
 export const SessionsAuthSettingsForm = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const {
     data: authConfig,
     error: authConfigError,
@@ -170,7 +170,7 @@ export const SessionsAuthSettingsForm = () => {
     setIsUpdatingAccessToken(true)
 
     updateAuthConfig(
-      { projectRef: projectRef!, config: payload },
+      { projectRef, config: payload },
       {
         onError: (error) => {
           toast.error(`Failed to update access token settings: ${error?.message}`)
@@ -189,7 +189,7 @@ export const SessionsAuthSettingsForm = () => {
     setIsUpdatingRefreshTokens(true)
 
     updateAuthConfig(
-      { projectRef: projectRef!, config: payload },
+      { projectRef, config: payload },
       {
         onError: (error) => {
           toast.error(`Failed to update refresh token settings: ${error?.message}`)
@@ -208,7 +208,7 @@ export const SessionsAuthSettingsForm = () => {
     setIsUpdatingUserSessions(true)
 
     updateAuthConfig(
-      { projectRef: projectRef!, config: payload },
+      { projectRef, config: payload },
       {
         onError: (error) => {
           toast.error(`Failed to update user session settings: ${error?.message}`)

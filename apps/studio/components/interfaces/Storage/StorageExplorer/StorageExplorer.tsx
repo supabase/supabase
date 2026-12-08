@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 
 import { useSelectedBucket } from '../FilesBuckets/useSelectedBucket'
 import { ArchivedFilesProvider } from './ArchivedFilesContext'
@@ -9,7 +9,7 @@ import { IS_PLATFORM } from '@/lib/constants'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
 export const StorageExplorer = () => {
-  const { ref, bucketId } = useParams()
+  const { ref, bucketId } = useParams({ from: '/project/$ref/storage/files/buckets/$bucketId' })
   const { selectedBucket, debouncedSearchString, itemSearchString, setItemSearchString } =
     useStorageExplorerStateSnapshot()
   useProjectStorageConfigQuery({ projectRef: ref }, { enabled: IS_PLATFORM })

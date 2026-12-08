@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -36,7 +36,7 @@ interface BanUserModalProps {
 }
 
 export const BanUserModal = ({ visible, user, onClose }: BanUserModalProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const { mutate: updateUser, isPending: isBanningUser } = useUserUpdateMutation({
     onSuccess: (_, vars) => {
@@ -65,7 +65,6 @@ export const BanUserModal = ({ visible, user, onClose }: BanUserModalProps) => {
   const bannedUntil = dayjs().add(Number(value), unit).format('DD MMM YYYY HH:mm (ZZ)')
 
   const onSubmit = (data: FormType) => {
-    if (projectRef === undefined) return console.error('Project ref is required')
     if (user.id === undefined) {
       return toast.error(`Failed to ban user: User ID not found`)
     }

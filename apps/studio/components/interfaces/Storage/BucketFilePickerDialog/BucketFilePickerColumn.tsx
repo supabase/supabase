@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
+import { useParams } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { compact, get, sum, uniqBy } from 'lodash'
 import { UploadIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -101,13 +101,13 @@ export const BucketFilePickerColumn = ({
   index,
   fullWidth = false,
 }: BucketFilePickerColumnProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const queryClient = useQueryClient()
 
   const [isDraggedOver, setIsDraggedOver] = useState(false)
   const columnRef = useRef<HTMLDivElement | null>(null)
 
-  const { hostEndpoint } = useProjectApiUrl({ projectRef: projectRef! })
+  const { hostEndpoint } = useProjectApiUrl({ projectRef })
   const { can: canUpdateStorage } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.STORAGE_WRITE
   )
@@ -142,7 +142,7 @@ export const BucketFilePickerColumn = ({
   }
   const isLastFolder = index === columns.length
 
-  const { view, sortBy, sortByOrder } = useStoragePreference(projectRef!)
+  const { view, sortBy, sortByOrder } = useStoragePreference(projectRef)
   // v2's sortBy.column doesn't support 'last_accessed_at'; the picker's own sort dropdown no
   // longer offers it, but the preference is shared with the (still v1) main file explorer.
   const sortColumn = sortBy === STORAGE_SORT_BY.LAST_ACCESSED_AT ? STORAGE_SORT_BY.NAME : sortBy
@@ -278,7 +278,7 @@ export const BucketFilePickerColumn = ({
     const files = Array.from(event.dataTransfer?.files ?? []) as File[]
     await uploadFilesToBucket({
       files,
-      projectRef: projectRef!,
+      projectRef,
       hostEndpoint: hostEndpoint,
       bucketName: bucket.name,
       bucketId: bucket.id,
@@ -287,7 +287,7 @@ export const BucketFilePickerColumn = ({
     })
 
     queryClient.invalidateQueries({
-      queryKey: storageKeys.objects(projectRef!, bucket.id, columns.slice(0, index).join('/')),
+      queryKey: storageKeys.objects(projectRef, bucket.id, columns.slice(0, index).join('/')),
     })
 
     setIsDraggedOver(false)

@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useFlag, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import { useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -53,7 +54,7 @@ const AUTH_AUDIT_LOGS_QUERY_OTEL = safeSql`
 `
 
 export const AuditLogsForm = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const useOtel = useFlag('otelLegacyLogs')
   const { data: project } = useSelectedProjectQuery()
   const authAuditLogsQuery = pickLogsQueryBuilder(
@@ -103,7 +104,6 @@ export const AuditLogsForm = () => {
   const isDisabling = !currentlyDisabled && formValueDisablePostgres
 
   const onSubmitAuditLogs = (values: any) => {
-    if (!projectRef) return console.error('Project ref is required')
     updateAuthConfig({ projectRef: projectRef, config: values })
   }
 

@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { ExternalLinkIcon } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle, Button, WarningIcon } from 'ui'
 import {
@@ -20,7 +20,7 @@ import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
 import { DOCS_URL } from '@/lib/constants'
 
 export const AuthProvidersForm = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const {
     data: authConfig,
     error: authConfigError,

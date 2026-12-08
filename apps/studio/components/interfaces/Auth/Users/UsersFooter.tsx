@@ -1,6 +1,6 @@
 import { THRESHOLD_COUNT, type OptimizedSearchColumns } from '@supabase/pg-meta'
 import { keepPreviousData } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { HelpCircleIcon, Loader2Icon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -24,7 +24,7 @@ export const UsersFooter = ({
   selectedProviders,
   specificFilterColumn,
 }: UsersFooterProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
 
   const [forceExactCount, setForceExactCount] = useState(false)

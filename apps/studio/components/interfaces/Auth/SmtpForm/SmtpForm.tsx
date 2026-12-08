@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -76,7 +76,7 @@ const smtpSchema = z.discriminatedUnion('ENABLE_SMTP', [smtpEnabledSchema, smtpD
 type SmtpFormValues = z.infer<typeof smtpSchema>
 
 export const SmtpForm = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const {
     data: authConfig,
     error: authConfigError,
@@ -164,7 +164,7 @@ export const SmtpForm = () => {
     }
 
     updateAuthConfig(
-      { projectRef: projectRef!, config: payload as any },
+      { projectRef, config: payload as any },
       {
         onError: (error) => {
           toast.error(`Failed to update settings: ${error.message}`)
@@ -191,7 +191,7 @@ export const SmtpForm = () => {
   }
 
   const handleConfirmDisable = (): Promise<void> => {
-    if (!pendingValues || !projectRef) return Promise.resolve()
+    if (!pendingValues) return Promise.resolve()
 
     return new Promise<void>((resolve, reject) => {
       doUpdate({

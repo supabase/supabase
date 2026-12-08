@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { FilesBucket as FilesBucketIcon } from 'icons'
 import { noop } from 'lodash'
 import { forwardRef, type CSSProperties } from 'react'
@@ -51,7 +51,7 @@ export const StoragePoliciesBucketRow = forwardRef<HTMLDivElement, StoragePolici
     },
     ref
   ) => {
-    const { ref: projectRef } = useParams()
+    const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
     return (
       <Card ref={ref} style={style}>
@@ -107,9 +107,7 @@ export const StoragePoliciesBucketRow = forwardRef<HTMLDivElement, StoragePolici
             </Table>
           </CardContent>
         )}
-        {bucket !== undefined && projectRef !== undefined && (
-          <BucketLifecycleRules projectRef={projectRef} bucket={bucket} />
-        )}
+        {bucket !== undefined && <BucketLifecycleRules projectRef={projectRef} bucket={bucket} />}
       </Card>
     )
   }

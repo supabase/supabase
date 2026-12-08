@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import type { editor } from 'monaco-editor'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -87,7 +87,7 @@ const getPreviewSrcDoc = (html: string) => {
 }
 
 export const TemplateEditor = ({ template, isReadOnly = false }: TemplateEditorProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { can: canUpdateConfig } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.AUTH_CONFIG_WRITE
   )
@@ -145,7 +145,6 @@ export const TemplateEditor = ({ template, isReadOnly = false }: TemplateEditorP
   })
 
   const onSubmit = (values: z.infer<typeof template.validationSchema>) => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!canEdit) return
 
     setIsSavingTemplate(true)
@@ -251,7 +250,7 @@ export const TemplateEditor = ({ template, isReadOnly = false }: TemplateEditorP
   }, [authConfig, getFormValuesFromConfig, messageSlug, form])
 
   useEffect(() => {
-    if (projectRef && id && !!authConfig) {
+    if (id && !!authConfig) {
       const [subjectKey] = Object.keys(properties)
 
       validateSpam({

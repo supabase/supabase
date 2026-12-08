@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { AlertCircleIcon, LoaderCircleIcon, XIcon } from 'lucide-react'
 import SVG from 'react-inlinesvg'
 import { Button } from 'ui'
@@ -12,13 +12,13 @@ import { formatBytes } from '@/lib/helpers'
 const PREVIEW_SIZE_LIMIT = 10 * 1024 * 1024 // 10MB
 
 const PreviewFile = ({ item }: { item: StorageItemWithColumn }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { bucket, columns } = useBucketFilePickerStateSnapshot()
   const path = columns.slice(0, item.columnIndex).concat(item.name).join('/')
 
   const { data: previewUrl, isPending: isLoading } = useFetchFileUrlQuery({
     path,
-    projectRef: projectRef!,
+    projectRef,
     bucket,
   })
 
@@ -108,7 +108,7 @@ const PreviewFile = ({ item }: { item: StorageItemWithColumn }) => {
 }
 
 export const PreviewPane = ({ onSelect }: { onSelect: (url: string) => void }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const {
     selectedFilePreview: file,
     setSelectedFilePreview,
@@ -118,7 +118,7 @@ export const PreviewPane = ({ onSelect }: { onSelect: (url: string) => void }) =
 
   const path = file ? columns.slice(0, file.columnIndex).concat(file.name).join('/') : ''
   const { data: previewUrl, isLoading } = useFetchFileUrlQuery(
-    { path, projectRef: projectRef!, bucket },
+    { path, projectRef, bucket },
     { enabled: !!file }
   )
 

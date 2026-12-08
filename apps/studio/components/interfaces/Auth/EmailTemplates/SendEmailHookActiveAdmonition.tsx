@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
@@ -12,7 +11,7 @@ import { DOCS_URL } from '@/lib/constants'
  * the hook, not rendered HTML — so templates are irrelevant while it's enabled.
  */
 export const SendEmailHookActiveAdmonition = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   return (
     <Admonition
@@ -32,7 +31,7 @@ export const SendEmailHookActiveAdmonition = () => {
         <Button asChild>
           <Link
             to="/project/$ref/auth/hooks"
-            params={{ ref: projectRef ?? '_' }}
+            params={{ ref: projectRef }}
             search={{ hook: 'send-email' }}
           >
             Manage hook

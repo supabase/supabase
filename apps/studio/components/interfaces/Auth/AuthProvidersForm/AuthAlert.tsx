@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { ExternalLinkIcon } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle, Button, WarningIcon } from 'ui'
 
@@ -12,7 +11,7 @@ export const AuthAlert = ({
   title: string
   isHookSendSMSEnabled: boolean
 }) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   switch (title) {
     // TODO (KM): Remove after 10th October 2024 when we disable the provider
@@ -47,7 +46,7 @@ export const AuthAlert = ({
             <AlertDescription className="flex flex-col gap-y-3">
               <p>The SMS hook will be used in place of the SMS provider configured</p>
               <Button asChild className="w-min" icon={<ExternalLinkIcon />}>
-                <Link to="/project/$ref/auth/hooks" params={{ ref: ref ?? '_' }}>
+                <Link to="/project/$ref/auth/hooks" params={{ ref }}>
                   View auth hooks
                 </Link>
               </Button>

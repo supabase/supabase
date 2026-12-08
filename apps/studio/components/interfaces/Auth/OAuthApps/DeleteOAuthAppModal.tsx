@@ -1,5 +1,5 @@
 import type { OAuthClient } from '@supabase/supabase-js'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
@@ -20,7 +20,7 @@ export const DeleteOAuthAppModal = ({
   onDelete,
   isLoading,
 }: DeleteOAuthAppModalProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const { hostEndpoint: clientEndpoint } = useProjectApiUrl({ projectRef })
 
