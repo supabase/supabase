@@ -10,7 +10,7 @@ To invoke edge functions from the browser, you need to handle [CORS Preflight](h
 
 The [`withSupabase`](/docs/guides/functions/auth) wrapper handles CORS and preflight (`OPTIONS`) requests for you, so you don't add headers manually:
 
-```ts index.ts
+```ts name=index.ts
 import { withSupabase } from 'npm:@supabase/server@^1'
 
 export default {
@@ -33,7 +33,7 @@ If your function doesn't use `withSupabase`, add the headers yourself. See the [
 
 Import `corsHeaders` from `npm:@supabase/supabase-js@^2/cors` to automatically get all required headers:
 
-```ts index.ts
+```ts name=index.ts
 import { corsHeaders } from 'npm:@supabase/supabase-js@^2/cors'
 
 console.log(`Function "browser-with-cors" up and running!`)
@@ -79,7 +79,7 @@ The full list, and when each header is sent:
 
 If you're using `@supabase/supabase-js` before v2.95.0, you'll need to hardcode the CORS headers. Add a `cors.ts` file within a [`_shared` folder](/docs/guides/functions/development-environment#recommended-project-structure). The list must cover every header your calling clients send — include the trace context headers if any client enables `tracePropagation`:
 
-```ts _shared/cors.ts
+```ts name=_shared/cors.ts
 export const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers':
@@ -90,7 +90,7 @@ export const corsHeaders = {
 
 Then import it in your function:
 
-```ts index.ts
+```ts name=index.ts
 import { corsHeaders } from '../_shared/cors.ts'
 
 // ... rest of your function code

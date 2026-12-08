@@ -146,7 +146,7 @@ A custom log message can contain up to 10,000 characters. A function can log up 
 
 When debugging Edge Functions, a common mistake is to try to log headers to the developer console via code like this:
 
-```ts index.ts
+```ts name=index.ts
 // ❌ This doesn't work as expected
 
 Deno.serve(async (req) => {
@@ -158,7 +158,7 @@ The `req.headers` object appears empty because Headers objects don't store data 
 
 Instead, you have to convert headers to a plain object first, for example using `Object.fromEntries`.
 
-```ts index.ts
+```ts name=index.ts
 // ✅ This works correctly
 Deno.serve(async (req) => {
   const headersObject = Object.fromEntries(req.headers)

@@ -51,7 +51,7 @@ create table public.movies (
 );
 ```
 
-```py ./database_types.py
+```py name=./database_types.py
 class PublicMovies(BaseModel):
     data: Optional[Json[Any]] = Field(alias="data")
     id: int = Field(alias="id")

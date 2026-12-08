@@ -60,7 +60,7 @@ Create a `.env.local` file in the project root directory. In the file, set the p
 
 <TabPanel id="nextjs" label="Next.js">
 
-```bash .env.local
+```bash name=.env.local
 NEXT_PUBLIC_SUPABASE_URL=supabase_project_url
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=supabase_publishable_key
 ```
@@ -68,7 +68,7 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=supabase_publishable_key
 </TabPanel>
 <TabPanel id="sveltekit" label="SvelteKit">
 
-```bash .env.local
+```bash name=.env.local
 PUBLIC_SUPABASE_URL=supabase_project_url
 PUBLIC_SUPABASE_PUBLISHABLE_KEY=supabase_publishable_key
 ```
@@ -76,7 +76,7 @@ PUBLIC_SUPABASE_PUBLISHABLE_KEY=supabase_publishable_key
 </TabPanel>
 <TabPanel id="astro" label="Astro">
 
-```bash .env
+```bash name=.env
 PUBLIC_SUPABASE_URL=supabase_project_url
 PUBLIC_SUPABASE_PUBLISHABLE_KEY=supabase_publishable_key
 ```
@@ -84,7 +84,7 @@ PUBLIC_SUPABASE_PUBLISHABLE_KEY=supabase_publishable_key
 </TabPanel>
 <TabPanel id="remix" label="Remix">
 
-```bash .env
+```bash name=.env
 SUPABASE_URL=supabase_project_url
 SUPABASE_PUBLISHABLE_KEY=supabase_publishable_key
 ```
@@ -92,14 +92,14 @@ SUPABASE_PUBLISHABLE_KEY=supabase_publishable_key
 </TabPanel>
 <TabPanel id="nuxt" label="Nuxt">
 
-```bash .env
+```bash name=.env
 NUXT_PUBLIC_SUPABASE_URL=supabase_project_url
 NUXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=supabase_publishable_key
 ```
 
 In `nuxt.config.ts`, map these public env vars into runtime config keys used by the examples below:
 
-```ts nuxt.config.ts
+```ts name=nuxt.config.ts
 export default defineNuxtConfig({
   runtimeConfig: {
     public: {
@@ -115,7 +115,7 @@ export default defineNuxtConfig({
 </TabPanel>
 <TabPanel id="react-router" label="React Router">
 
-```bash .env
+```bash name=.env
 SUPABASE_URL=supabase_project_url
 SUPABASE_PUBLISHABLE_KEY=supabase_publishable_key
 ```
@@ -123,7 +123,7 @@ SUPABASE_PUBLISHABLE_KEY=supabase_publishable_key
 </TabPanel>
 <TabPanel id="express" label="Express">
 
-```bash .env
+```bash name=.env
 SUPABASE_URL=supabase_project_url
 SUPABASE_PUBLISHABLE_KEY=supabase_publishable_key
 ```
@@ -160,14 +160,14 @@ pnpm add dotenv
 
 Then load the file before you read any variable from it. Put this on the first line of your entry point, above every other import:
 
-```js app.js
+```js name=app.js
 require('dotenv').config()
 ```
 
 </TabPanel>
 <TabPanel id="hono" label="Hono">
 
-```bash .env
+```bash name=.env
 SUPABASE_URL=supabase_project_url
 SUPABASE_PUBLISHABLE_KEY=supabase_publishable_key
 ```
@@ -175,7 +175,7 @@ SUPABASE_PUBLISHABLE_KEY=supabase_publishable_key
 </TabPanel>
 <TabPanel id="tanstack" label="TanStack Start">
 
-```bash .env.local
+```bash name=.env.local
 VITE_SUPABASE_URL=supabase_project_url
 VITE_SUPABASE_PUBLISHABLE_KEY=supabase_publishable_key
 ```
@@ -383,7 +383,7 @@ You can now use any Supabase feature from your client or server code.
 
 Astro apps are static by default, so requests for data happen at build time rather than when a user requests a page. At build time there is no user, session, or cookie. Configure Astro for SSR if you want data fetched per request.
 
-```js astro.config.mjs
+```js name=astro.config.mjs
 import { defineConfig } from 'astro/config'
 
 export default defineConfig({
@@ -402,7 +402,7 @@ export default defineConfig({
 >
 <TabPanel id="astro-server" label="Server">
 
-```ts index.astro
+```ts name=index.astro
 ---
 import { createServerClient, parseCookieHeader } from "@supabase/ssr";
 
@@ -431,7 +431,7 @@ const supabase = createServerClient(
 
 <TabPanel id="astro-browser" label="Browser">
 
-```html index.astro
+```html name=index.astro
 <script>
   import { createBrowserClient } from "@supabase/ssr";
 
@@ -446,7 +446,7 @@ const supabase = createServerClient(
 
 <TabPanel id="astro-server-endpoint" label="Server Endpoint">
 
-```ts route.ts
+```ts name=route.ts
 import { createServerClient, parseCookieHeader } from '@supabase/ssr'
 import type { APIContext } from 'astro'
 
@@ -479,7 +479,7 @@ export async function GET(context: APIContext) {
 
 <TabPanel id="astro-middleware" label="Middleware">
 
-```ts middleware.ts
+```ts name=middleware.ts
 import { createServerClient, parseCookieHeader } from '@supabase/ssr'
 import { defineMiddleware } from 'astro:middleware'
 
@@ -535,7 +535,7 @@ Configure Supabase clients as follows:
 
 The following example shows all three exports in one route module:
 
-```ts _index.tsx
+```ts name=_index.tsx
 import { json, type ActionFunctionArgs, type LoaderFunctionArgs } from '@remix-run/node'
 import { useLoaderData } from '@remix-run/react'
 import {
@@ -641,7 +641,7 @@ You can now use any Supabase feature from your client or server code.
 >
 <TabPanel id="nuxt-server" label="Server route">
 
-```ts server/api/hello.ts
+```ts name=server/api/hello.ts
 import { createServerClient, parseCookieHeader, serializeCookieHeader } from '@supabase/ssr'
 import { appendHeader, defineEventHandler, getHeader, setHeader } from 'h3'
 
@@ -676,7 +676,7 @@ export default defineEventHandler(async (event) => {
 
 <TabPanel id="nuxt-browser" label="Browser plugin">
 
-```ts plugins/supabase.client.ts
+```ts name=plugins/supabase.client.ts
 import { createBrowserClient } from '@supabase/ssr'
 
 export default defineNuxtPlugin(() => {
@@ -715,7 +715,7 @@ You can now use any Supabase feature from your client or server code.
 
 In React Router, a route module such as `_index.tsx` can export a `loader`, an `action`, and a default component. Create a server client inside the `loader` and `action`, and a browser client inside the component, passing the env vars through the `loader`.
 
-```ts _index.tsx
+```ts name=_index.tsx
 import { data, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router'
 import { useLoaderData } from 'react-router'
 import {
@@ -820,7 +820,7 @@ You can now use any Supabase feature from your client or server code.
 >
 <TabPanel id="server-client" label="Server Client">
 
-```js lib/supabase.js
+```js name=lib/supabase.js
 const { createServerClient, parseCookieHeader, serializeCookieHeader } = require('@supabase/ssr')
 
 exports.createClient = (context) => {
@@ -843,7 +843,7 @@ exports.createClient = (context) => {
 </TabPanel>
 <TabPanel id="express-route" label="Route">
 
-```js app.js
+```js name=app.js
 require("dotenv").config()
 
 const express = require("express")
