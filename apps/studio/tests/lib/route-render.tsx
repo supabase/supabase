@@ -10,7 +10,6 @@ import {
 import { act, render, type RenderOptions } from '@testing-library/react'
 
 import { CustomWrapper, toRouteNodes, type RouteSearchOptions } from './custom-render'
-import { RenderedRouteContext } from './route-aware-hooks'
 import { StudioFrameworkProvider } from '@/components/interfaces/App/StudioFrameworkProvider'
 import { parseSearch, stringifySearch } from '@/lib/router-search-params'
 
@@ -30,11 +29,9 @@ type RenderRouteOptions = Omit<
 }
 
 const RenderedRouteRoot = () => (
-  <RenderedRouteContext.Provider value={true}>
-    <StudioFrameworkProvider>
-      <Outlet />
-    </StudioFrameworkProvider>
-  </RenderedRouteContext.Provider>
+  <StudioFrameworkProvider>
+    <Outlet />
+  </StudioFrameworkProvider>
 )
 
 // Mounts the real file route under a bare root, rebuilding its id chain the way

@@ -33,8 +33,10 @@ export function Telemetry() {
 
   const user = useUser()
 
-  // Project ref from the URL params, mirroring the backend's `request.params.ref`
+  // Project ref and org slug from the URL params so initial page telemetry has org context
+  // on org-scoped routes before the organizations query resolves.
   const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
+  const routeOrgSlug = useParams({ strict: false, shouldThrow: false, select: (p) => p?.slug })
 
   // Mirror the user's org-list length into a PostHog person property so feature
   // flags and analytics can segment by current org membership. signup_timestamp
@@ -84,7 +86,7 @@ export function Telemetry() {
       platform="studio"
       hasAcceptedConsent={hasAcceptedConsent}
       enabled={IS_PLATFORM}
-      organizationSlug={organization?.slug}
+      organizationSlug={organization?.slug ?? routeOrgSlug}
       projectRef={projectRef}
       sessionReplay={IS_SESSION_REPLAY_ENABLED ? SESSION_REPLAY_CONFIG : undefined}
       getEventSharedProperties={getStudioPageEventSharedProperties}

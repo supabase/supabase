@@ -12,7 +12,7 @@ Routes live under `apps/studio/routes/**` using TanStack Start file-based routin
 
 ## File Routes & Layouts (`routes/**`)
 
-- Use native TanStack Router APIs (`createFileRoute`, `Link`, `useNavigate`, `Route.useParams()` inside route files, `useSearch`) — never import from `next/*`. Inside shared components under `components/**`, use `useParams()` from `'common'` (do not mix `useParams()` and `Route.useParams()` in the same file).
+- Use native TanStack Router APIs (`createFileRoute`, `Link`, `useNavigate`, `Route.useParams()` / `Route.useSearch()` inside route files, `useParams` / `useSearch` / `getRouteApi`) — never import from `next/*` or removed `common` `useParams`. Outside `routes/**`, use `useParams({ from: '/project/$ref', select })` / `useParams({ from: '/_app/org/$slug', select })` (or `useParams({ strict: false, shouldThrow: false, select })` in global/multi-route chrome) for route params, and `getRouteApi(from).useSearch({ select })` + `useUpdateSearch(from?)` for search params.
 - Route files export only `Route`. Shared components live in `components/**`; avoid trivial pass-through wrappers (`function FooPage() { return <FooContent /> }`).
 - Layouts are pathless (`routes/_app.tsx`, `routes/_auth.tsx`) or sibling-file shells (`routes/project/$ref/database.tsx` wraps `routes/project/$ref/database/**`); layouts like `routes/_app.tsx` and section shells read route metadata via `staticData`.
 - In layout shells, always pass `select` to `useMatches({ select })` — calling `useMatches()` without `select` returns a fresh array on every router tick and re-renders the entire shell subtree.
@@ -20,7 +20,7 @@ Routes live under `apps/studio/routes/**` using TanStack Start file-based routin
 ## Navigation, Params & Redirects
 
 - Use typed `<Link to="..." params={...} search={...}>` for known internal routes, and render navigation triggers as `<Button asChild><Link ...>` rather than `<button onClick={() => navigate(...)}>` so `⌘`/middle-click works. (For `InlineLink`, `DynamicLink`, `SupportLink`, and external `DOCS_URL` links, see `studio-ui-patterns`.)
-- Prefer TanStack Router location APIs over `window.location` (Router strips `BASE_PATH` automatically). Avoid `?error=` and mixing `useParams` (see `apps/studio/AGENTS.md`).
+- Prefer TanStack Router location APIs over `window.location` (Router strips `BASE_PATH` automatically). Avoid `?error=` (see `apps/studio/AGENTS.md`).
 - Validate untrusted search/route params at entry with Zod, encode dynamic segments with `encodeURIComponent` when interpolating into URLs (always validate path identifiers with an explicit allowlist regex too — `encodeURIComponent` leaves `.` and `..` intact, allowing dot-segment traversal), and avoid leaking unrelated contextual search params across routes.
 - Register permanent route moves directly to their final destination in `apps/studio/redirects.shared.ts` (avoid multi-hop chains; consumed by both `apps/studio/vercel.ts` and `apps/studio/routes/__root.tsx`) and delete replaced route files.
 
