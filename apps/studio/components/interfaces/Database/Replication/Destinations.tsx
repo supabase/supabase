@@ -127,7 +127,16 @@ export const Destinations = () => {
   const hasDestinations = clusterResults.some(
     ({ visibleDestinations }) => visibleDestinations.length > 0
   )
-  const hasClusterErrors = clusterResults.some(({ error }) => error !== null)
+  const failedRegions = clusterResults.filter(({ destinationsResult, pipelinesResult }) => {
+    const error = destinationsResult.error ?? pipelinesResult.error
+    return error !== null && !checkLocalPipelinesNotSetUp(error)
+  })
+  const hasClusterErrors = failedRegions.length > 0
+  const failedSourceRegions = clusterResults.filter(({ sourcesResult }) => sourcesResult.isError)
+  const hasSourceErrors = failedSourceRegions.length > 0
+  const failedRequestRegions = clusterResults.filter(
+    (region) => failedRegions.includes(region) || failedSourceRegions.includes(region)
+  )
   const shouldShowTable = hasDestinations
   const tableColumnCount = 6
 
@@ -147,8 +156,9 @@ export const Destinations = () => {
   }: (typeof clusterResults)[number]) =>
     destinationsResult.isFetching || pipelinesResult.isFetching || sourcesResult.isFetching
 
-  const failedRegions = clusterResults.filter(({ error }) => error !== null)
-  const pendingRegions = clusterResults.filter(({ isPending, error }) => isPending && !error)
+  const pendingRegions = clusterResults.filter(
+    (region) => region.isPending && !failedRegions.includes(region)
+  )
   const loadingStatus = isDestinationsLoading ? 'Loading pipelines' : ''
 
   const {
@@ -156,7 +166,6 @@ export const Destinations = () => {
     isSuccess: isSourcesSuccess,
     isError: isSourcesError,
     error: sourcesError,
-    refetch: refetchSources,
   } = clusterResults[0].sourcesResult
   const clustersWithProjectSource = clusterResults
     .filter(({ sourcesResult }) =>
@@ -182,20 +191,11 @@ export const Destinations = () => {
   const isDefaultRegionEnabled = defaultSources?.sources.some(({ name }) => name === projectRef)
   const canCreate = isSourcesSuccess && !isCreationGateLoading
   const isCheckingPipelineStatus = isCreationGateLoading || (!isSourcesSuccess && !isSourcesError)
-  const hasListErrors = isRegionsError || isSourcesError || hasClusterErrors
-  const isRetryingList =
-    isRetryingDiscovery ||
-    failedRegions.some(isRetryingRegion) ||
-    (isSourcesError && clusterResults[0].sourcesResult.isFetching)
+  const hasListErrors = isRegionsError || hasSourceErrors || hasClusterErrors
+  const isRetryingList = isRetryingDiscovery || failedRequestRegions.some(isRetryingRegion)
   const retryList = () => {
     if (isRegionsError) void refetchRegions()
-    failedRegions.forEach(retryRegion)
-    if (
-      isSourcesError &&
-      !failedRegions.some(({ sourcesResult }) => sourcesResult === clusterResults[0].sourcesResult)
-    ) {
-      void refetchSources()
-    }
+    failedRequestRegions.forEach(retryRegion)
   }
   const sourceErrorTitle = checkLocalPipelinesNotSetUp(sourcesError)
     ? 'Replication unavailable locally'
@@ -208,7 +208,7 @@ export const Destinations = () => {
       ({ cluster }) =>
         !failedRegions.some((failed) => failed.cluster.clusterId === cluster.clusterId)
     )
-  const hasGeneralErrors = isRegionsError || isSourcesError
+  const hasGeneralErrors = isRegionsError || hasSourceErrors
   const getWarningTitle = () => {
     if (hasGeneralErrors) return 'Could not load pipeline information'
     if (failedRegions.length === 1) return `Could not load results from ${failedRegionName}`
@@ -217,7 +217,10 @@ export const Destinations = () => {
   const warningTitle = getWarningTitle()
   const unavailableInformation = [
     isRegionsError && 'the region list',
-    isSourcesError && 'setup details',
+    hasSourceErrors &&
+      (failedSourceRegions.every(({ cluster }) => cluster.clusterId === undefined)
+        ? 'setup details'
+        : `setup details for ${failedSourceRegions.map(({ cluster }) => cluster.regionName ?? 'the default region').join(', ')}`),
     hasClusterErrors &&
       `results from ${failedRegions.length === 1 ? failedRegionName : 'some regions'}`,
   ].filter((item): item is string => Boolean(item))
@@ -500,7 +503,7 @@ export const Destinations = () => {
           </Card>
         )}
 
-        {!isDestinationsLoading && !hasDestinations && !hasClusterErrors && (
+        {!isDestinationsLoading && !hasDestinations && !hasListErrors && (
           <EmptyStatePresentational
             icon={WorkflowIcon}
             title="Add a pipeline"

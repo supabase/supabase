@@ -172,7 +172,8 @@ const renderList = async (waitForSources = true) => {
   const router = createListRouter()
   await router.load()
   const view = mountList(router)
-  await screen.findByRole('heading', { name: 'Add a pipeline' })
+  if (waitForSources) await screen.findByRole('heading', { name: 'Add a pipeline' })
+  else await screen.findAllByRole('button', { name: 'Add pipeline' })
   if (waitForSources)
     await waitFor(() =>
       expect(view.queryClient.getQueryState(replicationKeys.sources('default'))?.status).toBe(
@@ -683,6 +684,78 @@ describe('regions', () => {
       expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
     )
   })
+
+  test.each(['omitted', '2'])(
+    'reports a source failure in cluster %s as setup information and retries only that request',
+    async (failedCluster) => {
+      mockRegions()
+      mockRegionResources()
+      const requests: string[] = []
+      let unavailable = true
+      addAPIMock({
+        method: 'get',
+        path: '/platform/replication/:ref/sources',
+        response: ({ request }) => {
+          const cluster = clusterOf(request)
+          requests.push(cluster)
+          if (cluster === failedCluster && unavailable)
+            return HttpResponse.json<APIErrorBody>({ message: 'Unavailable' }, { status: 503 })
+          return sourcesResponse(true)
+        },
+      })
+      renderRegions()
+      await screen.findByText('Singapore sync')
+      await screen.findByText('Frankfurt sync')
+      const description =
+        failedCluster === 'omitted'
+          ? 'Setup details are unavailable.'
+          : 'Setup details for Frankfurt are unavailable.'
+      expect(await screen.findByText(description)).toBeInTheDocument()
+      expect(screen.queryByText(/Any pipelines.*missing from this view/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/Could not load results/)).not.toBeInTheDocument()
+      const successfulRequests = requests.filter((cluster) => cluster !== failedCluster).length
+      unavailable = false
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+      await waitFor(() => expect(screen.queryByText(description)).not.toBeInTheDocument())
+      expect(requests.filter((cluster) => cluster !== failedCluster)).toHaveLength(
+        successfulRequests
+      )
+      expect(screen.getByText('Singapore sync')).toBeInTheDocument()
+      expect(screen.getByText('Frankfurt sync')).toBeInTheDocument()
+    }
+  )
+
+  test.each(['regions', 'sources'])(
+    'does not claim the project is empty when %s fails without pipeline rows',
+    async (resource) => {
+      mockRegions()
+      mockRegionResources({ hasDestinations: false })
+      let unavailable = true
+      addAPIMock({
+        method: 'get',
+        path:
+          resource === 'regions'
+            ? '/platform/replication/regions'
+            : '/platform/replication/:ref/sources',
+        response: () => {
+          if (unavailable)
+            return HttpResponse.json<APIErrorBody>({ message: 'Unavailable' }, { status: 503 })
+          if (resource === 'regions')
+            return HttpResponse.json<ReplicationClustersData>({
+              default_cluster_id: '1',
+              regions: [],
+            })
+          return sourcesResponse(true)
+        },
+      })
+      renderRegions()
+      await screen.findByText('Could not load pipeline information')
+      expect(screen.queryByRole('heading', { name: 'Add a pipeline' })).not.toBeInTheDocument()
+      unavailable = false
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+      expect(await screen.findByRole('heading', { name: 'Add a pipeline' })).toBeInTheDocument()
+    }
+  )
 
   test('shows regional errors instead of the empty state when all regions fail', async () => {
     mockRegions()
