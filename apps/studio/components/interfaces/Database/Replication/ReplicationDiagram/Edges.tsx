@@ -1,5 +1,6 @@
+import { useParams } from '@tanstack/react-router'
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, type EdgeProps } from '@xyflow/react'
-import { useParams, useReducedMotion } from 'common'
+import { useReducedMotion } from 'common'
 import { useMemo } from 'react'
 
 import { getStatusName } from '../Pipeline.utils'
@@ -31,7 +32,7 @@ export const SmoothstepEdge = ({
   markerEnd,
   data,
 }: EdgeProps) => {
-  const { ref: projectRef = 'default' } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const prefersReducedMotion = useReducedMotion()
   const { identifier, shiftEdgeEnd } = (data || {}) as EdgeData
 

@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { DownloadIcon } from 'lucide-react'
 import { Badge, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
@@ -24,7 +24,7 @@ export const BackupItem = ({
   backup,
   onSelectBackup,
 }: BackupItemProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { can: canTriggerScheduledBackups } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.BACKUPS_WRITE
   )
@@ -77,7 +77,6 @@ export const BackupItem = ({
               loading={isDownloading}
               disabled={!canTriggerScheduledBackups || isDownloading}
               onClick={() => {
-                if (!projectRef) return console.error('Project ref is required')
                 downloadBackup({ ref: projectRef, backupId: backup.id })
               }}
               tooltip={{

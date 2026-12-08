@@ -1,5 +1,6 @@
 import { useQueries } from '@tanstack/react-query'
-import { FeatureFlagContext, useFlag, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { FeatureFlagContext, useFlag } from 'common'
 import isEqual from 'lodash/isEqual'
 import { useContext, useState } from 'react'
 
@@ -62,7 +63,7 @@ const fetchApiReportMetric = async ({
 }
 
 export const useApiReport = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const state = useDatabaseSelectorStateSnapshot()
   const flagUseOtel = useFlag('otelReports')
   const { hasLoaded: hasLoadedFlags } = useContext(FeatureFlagContext)

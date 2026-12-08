@@ -1,6 +1,6 @@
 import type { OnMount } from '@monaco-editor/react'
 import { MAX_CHARACTERS } from '@supabase/pg-meta/src/query/table-row-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useCallback, useEffect, useState } from 'react'
 import remarkGfm from 'remark-gfm'
 import { toast } from 'sonner'
@@ -35,7 +35,7 @@ export const TextEditor = ({
   closePanel,
   onSaveField,
 }: TextEditorProps) => {
-  const { id: _id } = useParams()
+  const _id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const id = _id ? Number(_id) : undefined
   const { data: project } = useSelectedProjectQuery()
 

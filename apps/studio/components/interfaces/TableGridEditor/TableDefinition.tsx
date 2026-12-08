@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { Button, FloatingPlate } from 'ui'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
@@ -17,7 +16,7 @@ export interface TableDefinitionProps {
 }
 
 export const TableDefinition = ({ entity }: TableDefinitionProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
 
   const viewResult = useViewDefinitionQuery(
@@ -70,7 +69,7 @@ export const TableDefinition = ({ entity }: TableDefinitionProps) => {
           <Button asChild>
             <Link
               to="/project/$ref/sql/$id"
-              params={{ ref: ref ?? '_', id: 'new' }}
+              params={{ ref, id: 'new' }}
               search={{ content: formattedDefinition ?? '' }}
             >
               Open in SQL Editor

@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { TableEditor } from 'icons'
 import { MoreVerticalIcon, RotateCcwIcon } from 'lucide-react'
 import {
@@ -40,7 +39,7 @@ export const TableReplicationRow = ({
   onSelectRestart,
   onSelectShowError,
 }: TableReplicationRowProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const statusConfig = getStatusConfig(table.state as TableState['state'])
   const tableName = `${table.schema}.${table.name}`
   const canRestart = !showDisabledState && !isRestarting && !isAnyRestartInProgress
@@ -138,7 +137,7 @@ export const TableReplicationRow = ({
                   target="_blank"
                   rel="noopener noreferrer"
                   to="/project/$ref/editor/$id"
-                  params={{ ref: ref ?? '_', id: String(table.id) }}
+                  params={{ ref, id: String(table.id) }}
                 >
                   <TableEditor size={14} />
                   <span>View in Table Editor</span>

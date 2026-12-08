@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { UseFormReturn } from 'react-hook-form'
 import {
   Badge,
@@ -34,7 +34,7 @@ type StorageTypeFieldProps = {
 export function StorageTypeField({ form, disableInput }: StorageTypeFieldProps) {
   const { control, trigger } = form
   const { data: project } = useSelectedProjectQuery()
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const isIo2Supported = IO2_AVAILABLE_REGIONS.includes(project?.region ?? '')
 

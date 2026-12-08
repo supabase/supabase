@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { RotateCcwIcon } from 'lucide-react'
 import { useFormState, useWatch, type UseFormReturn } from 'react-hook-form'
@@ -33,7 +33,7 @@ type DiskSizeFieldProps = {
 }
 
 export function DiskSizeField({ form, disableInput }: DiskSizeFieldProps) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { control, setValue, trigger, resetField } = form
   const { data: org } = useSelectedOrganizationQuery()
   const { data: project } = useSelectedProjectQuery()

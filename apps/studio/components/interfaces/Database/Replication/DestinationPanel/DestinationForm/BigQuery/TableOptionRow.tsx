@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { RotateCcwIcon } from 'lucide-react'
 import { useState } from 'react'
 import { get, useController, useFormState, type Control, type FieldErrors } from 'react-hook-form'
@@ -63,7 +63,7 @@ const TableOptionEditor = ({
   clusterId,
   onClear,
 }: TableOptionEditorProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const sourceId = useReplicationSourceId({ projectRef, clusterId })
 
   const shouldInitiallyLoadColumns =

@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { noop } from 'lodash'
 import {
   CopyIcon,
@@ -63,7 +62,7 @@ export const FunctionList = ({
   deleteFunction = noop,
 }: FunctionListProps) => {
   const navigate = useNavigate()
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const { selectedSchema: schema } = useQuerySchemaState()
   const aiSnap = useAiAssistantStateSnapshot()

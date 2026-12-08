@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { AlertCircleIcon, InfoIcon, SearchIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -38,7 +37,7 @@ interface PublicationEvent {
 }
 
 export const PublicationsList = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const [filterString, setFilterString] = useState<string>('')
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -219,7 +218,7 @@ export const PublicationsList = () => {
                         <Button asChild style={{ paddingTop: 3, paddingBottom: 3 }}>
                           <Link
                             to="/project/$ref/database/publications/$id"
-                            params={{ ref: ref ?? '_', id: String(x.id) }}
+                            params={{ ref, id: String(x.id) }}
                           >
                             {x.tables === null
                               ? 'All tables'

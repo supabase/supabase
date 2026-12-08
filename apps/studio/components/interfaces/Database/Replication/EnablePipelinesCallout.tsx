@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -39,7 +39,7 @@ export const EnablePipelinesModal = ({
   /** The cluster to enable Pipelines on. `undefined` (the default) means the default cluster. */
   clusterId?: string
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const [_open, _setOpen] = useState(false)
 
   const open = extOpen ?? _open
@@ -62,7 +62,6 @@ export const EnablePipelinesModal = ({
 
   const onEnablePipelines = async () => {
     if (isLoading || !hasAccess) return
-    if (!projectRef) return console.error('Project ref is required')
     createTenantSource({ projectRef, clusterId })
   }
 

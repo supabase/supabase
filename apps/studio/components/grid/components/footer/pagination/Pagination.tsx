@@ -1,6 +1,6 @@
 import { THRESHOLD_COUNT } from '@supabase/pg-meta'
 import { keepPreviousData } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { AlertCircleIcon, ArrowLeftIcon, ArrowRightIcon, HelpCircleIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -53,7 +53,7 @@ type PaginationProps = {
 }
 
 export const Pagination = ({ enableForeignRowsQuery = true }: PaginationProps) => {
-  const { id: _id } = useParams()
+  const _id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const id = _id ? Number(_id) : undefined
 
   const { sorts } = useTableSort()

@@ -1,6 +1,6 @@
 import type { PGTable } from '@supabase/pg-meta'
 import { keepPreviousData } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { KeyIcon } from 'lucide-react'
 import { useMemo, useRef } from 'react'
 import DataGrid, { CalculatedColumn, Column } from 'react-data-grid'
@@ -36,7 +36,7 @@ interface ReferenceRecordPeekProps {
 }
 
 export const ReferenceRecordPeek = ({ table, filters }: ReferenceRecordPeekProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
 
   const {

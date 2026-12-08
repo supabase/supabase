@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { noop } from 'lodash'
 import { memo, useMemo } from 'react'
 import {
@@ -42,7 +42,7 @@ const PolicyTableRowComponent = ({
   onSelectEditPolicy = noop,
   onSelectDeletePolicy = noop,
 }: PolicyTableRowProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const { getPoliciesForTable, isPoliciesLoading, isPoliciesError, policiesError } =
     usePoliciesData()

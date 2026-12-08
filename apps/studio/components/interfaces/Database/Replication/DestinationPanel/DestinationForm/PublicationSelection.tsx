@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
 import { FormControl, FormField } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -24,7 +24,7 @@ export const PublicationSelection = ({
   clusterId,
   showLoadError = true,
 }: PublicationSelectionProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const publicationName = useWatch({ control: form.control, name: 'publicationName' })
 
   const {

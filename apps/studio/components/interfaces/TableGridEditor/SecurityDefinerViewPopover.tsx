@@ -1,4 +1,5 @@
-import { useFlag, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import { UnlockIcon } from 'lucide-react'
 import { Button, Popover, PopoverContent, PopoverTrigger } from 'ui'
 
@@ -12,7 +13,7 @@ export const SecurityDefinerViewPopover = ({
   lint: Lint | null
   onAutofix?: () => void
 }) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const isIssuesInboxEnabled = useFlag('issuesInbox')
 
   return (

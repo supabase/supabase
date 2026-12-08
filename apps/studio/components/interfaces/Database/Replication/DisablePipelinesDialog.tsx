@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -27,7 +27,7 @@ export const DisablePipelinesDialog = ({
   setOpen,
   canConfirm = true,
 }: DisablePipelinesDialogProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const [error, setError] = useState<string | null>(null)
 
   const { mutateAsync: deleteReplicationTenant, isPending: isSubmitting } =
@@ -44,7 +44,6 @@ export const DisablePipelinesDialog = ({
     setError(null)
 
     try {
-      if (!projectRef) throw new Error('Project ref is required')
       await deleteReplicationTenant({ projectRef })
     } catch (error) {
       setError(

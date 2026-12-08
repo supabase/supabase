@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { includes, sortBy } from 'lodash'
 import {
   CheckIcon,
@@ -50,7 +50,7 @@ export const EventTriggerList = ({
   onDuplicateTrigger,
   onDeleteTrigger,
 }: EventTriggerListProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const orderedTriggers = useMemo(() => {
     const searchValue = filterString.toLowerCase()

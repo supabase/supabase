@@ -1,7 +1,7 @@
 import '@xyflow/react/dist/style.css'
 
+import { useParams } from '@tanstack/react-router'
 import { Background, ColorMode, ReactFlow, ReactFlowProvider, useReactFlow } from '@xyflow/react'
-import { useParams } from 'common'
 import { useTheme } from 'next-themes'
 import { useEffect, useMemo } from 'react'
 
@@ -30,7 +30,7 @@ const edgeTypes = { smoothstep: SmoothstepEdge }
 const ReplicationDiagramContent = () => {
   const reactFlow = useReactFlow()
   const { resolvedTheme } = useTheme()
-  const { ref: projectRef = 'default' } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   // The diagram only ever shows the default cluster (no clusterId).
   const {

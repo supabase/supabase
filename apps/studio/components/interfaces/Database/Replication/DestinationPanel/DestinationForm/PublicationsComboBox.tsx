@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { CheckIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { ControllerRenderProps } from 'react-hook-form'
@@ -40,7 +40,7 @@ export const PublicationsComboBox = ({
   field,
   onNewPublicationClick,
 }: PublicationsComboBoxProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const [searchTerm, setSearchTerm] = useState('')
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
@@ -56,7 +56,7 @@ export const PublicationsComboBox = ({
   const isLoadingStateVisible = isMetadataListLoading(isPending || isFetching, publications.length)
   const isErrorStateVisible = isMetadataListErrorVisible(isError, publications.length)
   const { handleOpenChange: handleRefreshPublicationsOnOpen } = useRefreshOnOpen({
-    isEnabled: projectRef !== undefined && sourceId !== undefined,
+    isEnabled: sourceId !== undefined,
     refetch: refetchPublications,
   })
 

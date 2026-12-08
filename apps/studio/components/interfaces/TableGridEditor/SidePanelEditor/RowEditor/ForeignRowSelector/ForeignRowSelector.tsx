@@ -1,5 +1,5 @@
 import { keepPreviousData } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Loader2Icon, XIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button, SidePanel, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -42,7 +42,7 @@ export const ForeignRowSelector = ({
   onSelect,
   closePanel,
 }: ForeignRowSelectorProps) => {
-  const { id } = useParams()
+  const id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const { data: project } = useSelectedProjectQuery()
   const { data: selectedTable } = useTableEditorQuery({
     projectRef: project?.ref,

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { RefreshCwIcon } from 'lucide-react'
 import { Button } from 'ui'
 
@@ -14,7 +14,7 @@ export type RefreshButtonProps = {
 }
 
 export const RefreshButton = ({ tableId, isRefetching }: RefreshButtonProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const queryClient = useQueryClient()
   const { invalidate: invalidateIndexAdvisor } = useTableIndexAdvisor()
   const queryKey = tableRowKeys.tableRowsAndCount(ref, tableId)

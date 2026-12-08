@@ -1,6 +1,6 @@
 import type { PGTrigger } from '@supabase/pg-meta'
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { UseFormReturn } from 'react-hook-form'
 import {
@@ -46,7 +46,7 @@ export interface FormContentsProps {
 }
 
 export const FormContents = ({ form, selectedHook }: FormContentsProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
 
   const restUrl = project?.restUrl
@@ -79,7 +79,7 @@ export const FormContents = ({ form, selectedHook }: FormContentsProps) => {
   useEffect(() => {
     if (!isSuccessEdgeFunctions) return
 
-    const isEdgeFunctionSelected = isEdgeFunctionUrl(httpUrl, ref ?? '', restUrl)
+    const isEdgeFunctionSelected = isEdgeFunctionUrl(httpUrl, ref, restUrl)
 
     if (httpUrl && isEdgeFunctionSelected) {
       const fnSlug = httpUrl.split('/').at(-1)
@@ -233,11 +233,11 @@ export const FormContents = ({ form, selectedHook }: FormContentsProps) => {
                         const fnSlug = functions[0]?.slug
                         const defaultFunctionUrl = buildDatabaseEdgeFunctionUrl(
                           fnSlug ?? '',
-                          ref ?? '',
+                          ref,
                           restUrl
                         )
                         const currentUrl = form.getValues('http_url')
-                        if (!isEdgeFunctionUrl(currentUrl, ref ?? '', restUrl)) {
+                        if (!isEdgeFunctionUrl(currentUrl, ref, restUrl)) {
                           form.setValue('http_url', defaultFunctionUrl, { shouldDirty: false })
                         }
                       }

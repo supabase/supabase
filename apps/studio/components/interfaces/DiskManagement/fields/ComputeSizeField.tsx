@@ -1,5 +1,5 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { CpuIcon, LockIcon, MicrochipIcon } from 'lucide-react'
 import { useMemo } from 'react'
 import { UseFormReturn, useWatch } from 'react-hook-form'
@@ -76,7 +76,7 @@ export function ComputeSectionBillingBadge({
 }
 
 export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: org } = useSelectedOrganizationQuery()
   const {
     project,

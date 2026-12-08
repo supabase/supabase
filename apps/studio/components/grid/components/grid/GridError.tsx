@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { ChevronDownIcon } from 'lucide-react'
 import { useCallback } from 'react'
 import { Button, Collapsible, CollapsibleContent, CollapsibleTrigger } from 'ui'
@@ -21,7 +21,7 @@ import { useTableEditorStateSnapshot } from '@/state/table-editor'
 import { useTableEditorTableStateSnapshot } from '@/state/table-editor-table'
 
 export const GridError = ({ error }: { error?: StudioError | null }) => {
-  const { id: _id } = useParams()
+  const _id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const tableId = _id ? Number(_id) : undefined
 
   const queryClient = useQueryClient()
@@ -95,7 +95,7 @@ export const GridError = ({ error }: { error?: StudioError | null }) => {
 }
 
 const ForeignTableMissingVaultKeyError = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const isBranch = project?.parent_project_ref !== undefined
 
@@ -178,7 +178,7 @@ const InvalidOrderingOperatorError = ({ error }: { error: StudioError }) => {
 }
 
 const IcebergUnauthorizedError = ({ error }: { error: StudioError }) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   return (
     <Admonition

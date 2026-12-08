@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { LOCAL_STORAGE_KEYS, useFeatureFlags, useFlag, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS, useFeatureFlags, useFlag } from 'common'
 
 import { replicaKeys } from './keys'
 import { DashboardPreference } from '@/components/interfaces/Settings/General/DashboardPreferences'
@@ -93,7 +94,7 @@ export const useConnectionStringForReadOps = (): {
   identifier: string | undefined
   connectionString: string | undefined | null
 } => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { hasLoaded: flagsLoaded } = useFeatureFlags()
   const showDashboardPreferences = useFlag('dashboardPreferences')
 

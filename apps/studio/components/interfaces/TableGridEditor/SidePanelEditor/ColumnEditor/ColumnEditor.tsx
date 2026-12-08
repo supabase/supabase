@@ -1,6 +1,5 @@
 import { safeSql } from '@supabase/pg-meta'
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { isEmpty, noop } from 'lodash'
 import { ExternalLinkIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -96,7 +95,7 @@ export const ColumnEditor = ({
   saveChanges = noop,
   updateEditorDirty = noop,
 }: ColumnEditorProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
 
   const [errors, setErrors] = useState<{ [key: string]: string }>({})
@@ -305,7 +304,7 @@ export const ColumnEditor = ({
                         target="_blank"
                         rel="noreferrer"
                         to="/project/$ref/database/types"
-                        params={{ ref: ref ?? '_' }}
+                        params={{ ref }}
                       >
                         Create enum types
                       </Link>

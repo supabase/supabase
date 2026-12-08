@@ -1,5 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { partition } from 'lodash'
 import { toast } from 'sonner'
 import { cn, SQL_ICON } from 'ui'
@@ -19,7 +18,7 @@ import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state
 
 const SQLExamples = () => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { profile } = useProfile()
   const { data: project } = useSelectedProjectQuery()
   const [, quickStart] = partition(SQL_TEMPLATES, { type: 'template' })
@@ -33,7 +32,6 @@ const SQLExamples = () => {
   )
 
   const handleNewQuery = async (sql: string, name: string) => {
-    if (!ref) return console.error('Project ref is required')
     if (!project) return console.error('Project is required')
     if (!profile) return console.error('Profile is required')
 

@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -57,7 +56,7 @@ interface RenameQueryFormProps {
 }
 
 const RenameQueryForm = ({ snippet, onCancel, onComplete }: RenameQueryFormProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const navigate = useNavigate()
 
   const snapV2 = useSqlEditorV2StateSnapshot()
@@ -101,7 +100,6 @@ const RenameQueryForm = ({ snippet, onCancel, onComplete }: RenameQueryFormProps
   const { mutateAsync: upsertContent } = useContentUpsertMutation()
 
   const onSubmit: SubmitHandler<z.infer<typeof formSchema>> = async ({ name, description }) => {
-    if (!ref) return console.error('Project ref is required')
     if (!id) return console.error('Snippet ID is required')
 
     try {

@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { Button } from 'ui'
 
@@ -35,7 +35,7 @@ const ColumnForeignKey = ({
   onUpdateColumnType,
   onUpdateFkRelations,
 }: ColumnForeignKeyProps) => {
-  const { id: _id } = useParams()
+  const _id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const [open, setOpen] = useState(false)
   const [selectedFk, setSelectedFk] = useState<ForeignKey>()
   const { data: project } = useSelectedProjectQuery()

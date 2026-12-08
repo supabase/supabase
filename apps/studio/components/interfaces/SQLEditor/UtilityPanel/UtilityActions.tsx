@@ -1,5 +1,6 @@
 import { Hotkey } from '@tanstack/react-hotkeys'
-import { LOCAL_STORAGE_KEYS, useFlag, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS, useFlag } from 'common'
 import {
   AlignLeftIcon,
   ChevronDownIcon,
@@ -73,7 +74,7 @@ export const UtilityActions = ({
   executeQuery,
   className,
 }: UtilityActionsProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const track = useTrack()
   const snapV2 = useSqlEditorV2StateSnapshot()
   const sessionSnap = useSqlEditorSessionSnapshot()
@@ -98,7 +99,7 @@ export const UtilityActions = ({
     true
   )
   const [lastSelectedDb, setLastSelectedDb] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.SQL_EDITOR_LAST_SELECTED_DB(ref as string),
+    LOCAL_STORAGE_KEYS.SQL_EDITOR_LAST_SELECTED_DB(ref),
     ''
   )
 
