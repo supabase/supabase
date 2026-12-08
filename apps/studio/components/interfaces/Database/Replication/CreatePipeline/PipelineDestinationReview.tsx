@@ -20,7 +20,7 @@ import {
   SNOWFLAKE_DATABASE_FIELD_COPY,
   SNOWFLAKE_SCHEMA_FIELD_COPY,
 } from '../DestinationPanel/DestinationForm/DestinationFormFieldCopy'
-import { PipelineRegionReadonly } from '../DestinationPanel/DestinationForm/PipelineRegionField'
+import { PipelineRegionField } from '../DestinationPanel/DestinationForm/PipelineRegionField'
 import type { DestinationType } from '../DestinationPanel/DestinationPanel.types'
 import { PipelineConnectionReview } from './PipelineConnectionReview'
 import { PipelineValidationAdmonition } from './PipelineValidationAdmonition'
@@ -49,6 +49,7 @@ export const PipelineDestinationReview = ({
   type,
   control,
   clusterId,
+  databaseRegion,
   onEditDestination,
   onEditConnection,
   validationFailures = [],
@@ -56,6 +57,7 @@ export const PipelineDestinationReview = ({
   type: DestinationType
   control: Control<DestinationPanelSchemaType>
   clusterId?: string
+  databaseRegion?: string
   onEditDestination?: () => void
   onEditConnection?: () => void
   validationFailures?: ValidationFailure[]
@@ -195,14 +197,7 @@ export const PipelineDestinationReview = ({
             </FormItemLayout>
           ))}
           <PipelineConnectionReview type={type} control={control} />
-          <FormItemLayout
-            isReactForm={false}
-            layout="horizontal"
-            label="Pipeline region"
-            description={`All pipelines run from this region. ${type} connections originate here.`}
-          >
-            <PipelineRegionReadonly clusterId={clusterId} />
-          </FormItemLayout>
+          <PipelineRegionField clusterId={clusterId} databaseRegion={databaseRegion} />
         </div>
         <PipelineValidationAdmonition failures={validationFailures} />
       </section>

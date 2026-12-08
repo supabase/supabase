@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { AdvancedSettings } from '../DestinationPanel/DestinationForm/AdvancedSettings'
 import type { DestinationPanelSchemaType } from '../DestinationPanel/DestinationForm/DestinationForm.schema'
+import { PipelineRegionField } from '../DestinationPanel/DestinationForm/PipelineRegionField'
 import type { DestinationType } from '../DestinationPanel/DestinationPanel.types'
 import { PipelineConnectionSection } from './PipelineConnectionSection'
 import { customRender } from '@/tests/lib/custom-render'
@@ -37,7 +38,7 @@ const TestSection = ({
       {group === 'data' ? (
         <AdvancedSettings type={type} form={form} group="data" />
       ) : (
-        <PipelineConnectionSection type={type} form={form}>
+        <PipelineConnectionSection type={type} form={form} regionField={<PipelineRegionField />}>
           <p>Credentials</p>
         </PipelineConnectionSection>
       )}

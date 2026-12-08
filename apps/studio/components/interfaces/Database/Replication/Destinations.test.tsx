@@ -484,6 +484,22 @@ describe('regions', () => {
     expect(await screen.findByRole('heading', { name: 'Creation sheet: BigQuery' })).toBeVisible()
   })
 
+  test('opens the wizard directly when only a non-default region has a source', async () => {
+    options.wizard = true
+    mockRegions()
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/sources',
+      response: ({ request }) => sourcesResponse(clusterOf(request) === '2'),
+    })
+    renderRegions()
+
+    const links = await screen.findAllByRole('link', { name: 'Add pipeline' })
+    for (const link of links) {
+      expect(link).toHaveAttribute('href', `${listPath}/new`)
+    }
+  })
+
   test('shows the pipeline region for a single region without cluster_id', async () => {
     const { statusRequests } = mockRegionResources()
     renderRegions()

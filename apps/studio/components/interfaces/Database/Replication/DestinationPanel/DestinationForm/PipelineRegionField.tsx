@@ -1,10 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Loader2Icon } from 'lucide-react'
 import { AWS_REGIONS } from 'shared-data'
-import { cn } from 'ui'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
-import type { DestinationType } from '../DestinationPanel.types'
 import { RegionFlag } from '@/components/ui/RegionFlag'
 import { replicationClustersQueryOptions } from '@/data/replication/clusters-query'
 import { IS_STAGING_OR_LOCAL } from '@/lib/constants'
@@ -19,7 +17,6 @@ export const PipelineRegionField = ({
   isPreparing = false,
   isEditing = false,
 }: {
-  destinationType?: DestinationType
   clusterId?: string
   databaseRegion?: string
   isPreparing?: boolean
@@ -56,21 +53,11 @@ const usePipelineRegion = (selectedClusterId: string | undefined) => {
   return data?.regions.find((item) => item.cluster_id === clusterId)
 }
 
-export const PipelineRegionReadonly = ({
-  clusterId: selectedClusterId,
-  className,
-}: {
-  clusterId?: string
-  className?: string
-}) => <PipelineRegionDisplay cluster={usePipelineRegion(selectedClusterId)} className={className} />
-
 const PipelineRegionDisplay = ({
   cluster,
-  className,
   isPreparing = false,
 }: {
   cluster: ReturnType<typeof usePipelineRegion>
-  className?: string
   isPreparing?: boolean
 }) => {
   const regionCode = cluster ? cluster.region_code : PIPELINE_REGION.code
@@ -79,10 +66,7 @@ const PipelineRegionDisplay = ({
     <div
       aria-live="polite"
       aria-atomic="true"
-      className={cn(
-        'flex h-9 min-w-0 items-center gap-x-2 rounded-md border bg-surface-200 px-3 text-sm',
-        className
-      )}
+      className="flex h-9 min-w-0 items-center gap-x-2 rounded-md border bg-surface-200 px-3 text-sm"
     >
       {regionCode && <RegionFlag className="w-5 shrink-0" region={regionCode} />}
       <span className="min-w-0 truncate text-foreground">
