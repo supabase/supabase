@@ -120,13 +120,13 @@ Pipelines uses an RSA key pair to authenticate with Snowflake. Snowflake accepts
      printf 'Key directory: %s\n' "$key_dir"
    ```
 
-3. Open `rsa_key.pub` and copy the text between the `BEGIN PUBLIC KEY` and `END PUBLIC KEY` lines. Join it into a single line. Replace `YOUR_PUBLIC_KEY` with the copied text and run this statement in Snowflake:
+3. Open `rsa_key.pub` from the directory printed in step 2 and copy the text between the `BEGIN PUBLIC KEY` and `END PUBLIC KEY` lines. Join it into a single line. Replace `YOUR_PUBLIC_KEY` with the copied text and run this statement in Snowflake:
 
    ```sql
    alter user PIPELINES_USER set rsa_public_key = 'YOUR_PUBLIC_KEY';
    ```
 
-4. When configuring the destination, paste or upload the complete `rsa_key.p8` file into **Private key**. Preserve its PEM header and footer. For a passphrase-protected key, enter the passphrase into **Private key passphrase**.
+4. When configuring the destination, paste or upload the complete `rsa_key.p8` file from that same directory into **Private key**. Preserve its PEM header and footer. For a passphrase-protected key, enter the passphrase into **Private key passphrase**.
 
 Keep `rsa_key.p8` and its passphrase secret. The Dashboard accepts unencrypted PKCS #1 and PKCS #8 keys. It also accepts encrypted PKCS #8 keys with a passphrase, but not encrypted PKCS #1 keys.
 
@@ -163,14 +163,14 @@ Complete validation and review the initial sync estimate before confirming creat
 Snowflake lets a service user have two active public keys. Keep the old key active until every pipeline or other client that uses it has connected with the replacement.
 
 1. Run `desc user PIPELINES_USER` in Snowflake. Check `RSA_PUBLIC_KEY_FP` and `RSA_PUBLIC_KEY_2_FP` to see which slots are occupied. If both slots are occupied, free a slot only after confirming its key is no longer in use.
-2. Follow steps 1 and 2 in [Generate a key pair](#generate-a-key-pair). Use the same passphrase protection as the current key so you can switch back during rotation. Register the new public key in the **unused** slot. If the second slot is free, replace `YOUR_NEW_PUBLIC_KEY` with the body of the new `rsa_key.pub` on one line, omitting the PEM header and footer:
+2. Follow steps 1 and 2 in [Generate a key pair](#generate-a-key-pair). Use the same passphrase protection as the current key so you can switch back during rotation. Register the new public key in the **unused** slot. Copy the body of the new `rsa_key.pub` from the printed directory onto one line, omitting the PEM header and footer. Substitute it for `YOUR_NEW_PUBLIC_KEY`. The statement below uses the second slot. If the first slot is free instead, change `rsa_public_key_2` to `rsa_public_key` before running it.
 
    ```sql
    alter user PIPELINES_USER set rsa_public_key_2 = 'YOUR_NEW_PUBLIC_KEY';
    ```
 
-3. In the Supabase Dashboard, open **Edit pipeline** and replace **Private key**. For an encrypted replacement, enter its passphrase in **Private key passphrase**. Leaving this field blank keeps the saved passphrase. Apply the changes and restart the pipeline. Confirm that a new change to a replicated source table reaches Snowflake. Repeat for every consumer of the old key. If a consumer fails to connect, restore its previous key and, if encrypted, its previous passphrase while the old key is active.
-4. Remove the old public key from Snowflake. If it was in the first slot, run:
+3. In the Supabase Dashboard, open **Edit pipeline** and replace **Private key**. For an encrypted replacement, enter its passphrase in **Private key passphrase**. Leaving this field blank keeps the saved passphrase. Apply the changes and restart the pipeline. Confirm that a new change to a replicated source table reaches Snowflake. Repeat for every consumer of the old key. If a consumer fails to connect, pause the rotation. Restore its previous key and passphrase if needed. Keep the old public key registered while you fix the issue and retry the consumer with the replacement.
+4. Once every consumer has connected with the replacement, remove the old public key from Snowflake. If it was in the first slot, run:
 
    ```sql
    alter user PIPELINES_USER unset rsa_public_key;
@@ -370,7 +370,7 @@ Use these checks to diagnose replication and query failures:
 
 | Symptom                                                | What to check                                                                                                                                                                        |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Authentication fails                                   | [Account identifier](#find-the-account-identifier), user, [key fingerprint and PEM](#generate-a-key-pair), and passphrase. Omit the passphrase for an unencrypted key.               |
+| Authentication fails                                   | [Account identifier](#find-the-account-identifier), user, [key fingerprint][snowflake-fingerprint], [PEM](#generate-a-key-pair), and passphrase (encrypted keys only).               |
 | Database or schema isn't found                         | Exact identifier case and `USAGE` permissions on both objects                                                                                                                        |
 | Validation passes but table or view creation fails     | [Grants and ownership](#prepare-snowflake-resources), including `CREATE TABLE` and `CREATE VIEW`                                                                                     |
 | Tables are created but writes fail                     | [SQL and streaming role alignment](#keep-the-sql-and-streaming-roles-aligned), table permissions, and network access to the account control and discovered Snowpipe ingest endpoints |
@@ -379,6 +379,8 @@ Use these checks to diagnose replication and query failures:
 | Current-state results contain unexpected `NULL` values | Use the companion view for partial history; check [diagnostic columns](#query-current-state) and [history requirements](#requirements-for-current-state-queries).                    |
 | Startup reports a conflicting companion view           | Use a dedicated destination schema. Do not create objects that conflict with generated companion views or change their ownership or comments.                                        |
 | A schema change fails                                  | [Supported changes](#schema-change-support); do not repair managed tables manually                                                                                                   |
+
+[snowflake-fingerprint]: https://docs.snowflake.com/en/user-guide/key-pair-auth#verify-the-users-public-key-fingerprint
 
 Use [pipeline monitoring](/docs/guides/database/replication/pipelines-monitoring) to inspect errors. For unresolved failures, [contact support](/dashboard/support/new) with the pipeline ID and error details.
 
