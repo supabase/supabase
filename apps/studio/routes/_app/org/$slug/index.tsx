@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, stripSearchParams } from '@tanstack/react-router'
 import { useIsMFAEnabled } from 'common'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -12,12 +12,20 @@ import {
 import { PageSection } from 'ui-patterns/PageSection'
 
 import { ProjectList } from '@/components/interfaces/Home/ProjectList/ProjectList'
+import {
+  PROJECT_LIST_SEARCH_DEFAULTS,
+  projectListSearchSchema,
+} from '@/components/interfaces/Home/ProjectList/ProjectListSort.utils'
 import { HomePageActions } from '@/components/interfaces/HomePageActions'
 import { PlanUsageCard } from '@/components/interfaces/ProjectHome/PlanUsageCard'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useShowUpgradeCta } from '@/hooks/misc/useShowUpgradeCta'
 
 export const Route = createFileRoute('/_app/org/$slug/')({
+  validateSearch: projectListSearchSchema,
+  search: {
+    middlewares: [stripSearchParams(PROJECT_LIST_SEARCH_DEFAULTS)],
+  },
   component: OrgSlugIndex,
   staticData: {
     orgLayoutTitle: 'Projects',

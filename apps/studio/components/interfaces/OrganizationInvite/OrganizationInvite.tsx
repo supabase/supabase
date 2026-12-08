@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
-import { useConsentState, useIsLoggedIn, useParams } from 'common'
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
+import { useConsentState, useIsLoggedIn } from 'common'
 import { useEffect, type ReactNode } from 'react'
 import { Button, Card, CardContent } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -31,13 +31,15 @@ import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useProfile, useProfileNameAndPicture } from '@/lib/profile'
 import { useTrack } from '@/lib/telemetry/track'
 
+const routeApi = getRouteApi('/join')
+
 export const OrganizationInvite = () => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const track = useTrack()
   const { hasAccepted } = useConsentState()
   const isLoggedIn = useIsLoggedIn()
-  const { slug, token } = useParams()
+  const { slug, token } = routeApi.useSearch({ shouldThrow: false }) ?? {}
   const { profile, isLoading: isLoadingProfile } = useProfile()
   const { username, avatarUrl, primaryEmail } = useProfileNameAndPicture()
 

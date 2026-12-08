@@ -4,16 +4,18 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { FeatureFlagContext } from 'common'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
-import { parseAsString, useQueryState } from 'nuqs'
 import { Button } from 'ui'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { TOTPFactors } from './index'
 import { storePendingInvite } from '@/components/interfaces/OrganizationInvite/OrganizationInvite.utils'
 import { recoveryCodeKeys } from '@/data/recovery-codes/keys'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { auth } from '@/lib/gotrue'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
+
+const { useSetQueryState } = createQueryHooks('/_app/account/security')
 
 mockAnimationsApi()
 
@@ -31,8 +33,8 @@ const availableCodes: AuthMFARecoveryCodesStatusResponse = {
 }
 
 const ReturnNavigation = () => {
-  const [, setTarget] = useQueryState('removeAuthenticator', parseAsString)
-  return <Button onClick={() => void setTarget('authenticator-a')}>Resume removal</Button>
+  const setAuthenticator = useSetQueryState('removeAuthenticator')
+  return <Button onClick={() => void setAuthenticator('authenticator-a')}>Resume removal</Button>
 }
 
 const renderFactors = (searchParams = '') => {
@@ -50,7 +52,11 @@ const renderFactors = (searchParams = '') => {
       <ReturnNavigation />
       <TOTPFactors findings={[]} primaryAction={undefined} />
     </FeatureFlagContext.Provider>,
-    { queryClient, nuqs: { searchParams, hasMemory: true } }
+    {
+      queryClient,
+      initialUrl: `/account/security${searchParams}`,
+      routeId: '/_app/account/security',
+    }
   )
   return queryClient
 }
