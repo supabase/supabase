@@ -1,5 +1,5 @@
 import { IS_PLATFORM } from 'common'
-import { EditIcon, FileIcon, TrashIcon } from 'lucide-react'
+import { EditIcon, FileIcon, TrashIcon, TriangleAlertIcon } from 'lucide-react'
 import {
   cn,
   ContextMenu,
@@ -18,6 +18,7 @@ import { FileData } from './FileExplorerAndEditor.types'
 
 type FileExplorerAndEditorRowProps = INodeRendererProps & {
   files: FileData[]
+  unimportedFileNames: string[]
   selectedFileId: number
   setSelectedFileId: (id: number) => void
   handleFileNameChange: (id: number, newName: string) => void
@@ -32,6 +33,7 @@ export const FileExplorerAndEditorRow = ({
   getNodeProps,
   level,
   files,
+  unimportedFileNames,
   selectedFileId,
   setSelectedFileId,
   handleFileNameChange,
@@ -43,6 +45,8 @@ export const FileExplorerAndEditorRow = ({
     typeof element.metadata?.originalId === 'number' ? element.metadata.originalId : null
   const state = element.metadata?.state as FileData['state']
   const isEditing = Boolean(element.metadata?.isEditing)
+  const isUnimported = !isEditing && unimportedFileNames.includes(element.name)
+  const hasStateMarker = state !== 'unchanged'
 
   return (
     <ContextMenu modal={false}>
@@ -83,16 +87,28 @@ export const FileExplorerAndEditorRow = ({
               }
             }}
             actions={
-              state !== 'unchanged' && (
-                <div className="flex items-center justify-center w-3">
-                  <Tooltip>
-                    <TooltipTrigger className="text-xs">
-                      {state === 'new' ? 'U' : 'M'}
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">
-                      {state === 'new' ? 'Unsaved' : 'Modified'}
-                    </TooltipContent>
-                  </Tooltip>
+              (isUnimported || hasStateMarker) && (
+                <div className="flex items-center justify-center gap-x-1.5">
+                  {isUnimported && (
+                    <Tooltip>
+                      <TooltipTrigger aria-label="Not imported">
+                        <TriangleAlertIcon size={12} className="text-warning" />
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom">
+                        Not imported, so it won’t be deployed
+                      </TooltipContent>
+                    </Tooltip>
+                  )}
+                  {hasStateMarker && (
+                    <Tooltip>
+                      <TooltipTrigger className="text-xs">
+                        {state === 'new' ? 'U' : 'M'}
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom">
+                        {state === 'new' ? 'Unsaved' : 'Modified'}
+                      </TooltipContent>
+                    </Tooltip>
+                  )}
                 </div>
               )
             }
