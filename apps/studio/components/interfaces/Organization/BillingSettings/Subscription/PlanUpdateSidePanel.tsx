@@ -1,6 +1,5 @@
 import { getRouteApi } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { isEqual } from 'lodash'
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { plans as subscriptionsPlans } from 'shared-data/plans'
@@ -124,7 +123,7 @@ const parseUpgradedFromPlanId = (planId: string | undefined): UpgradedFromPlanId
   UPGRADED_FROM_PLAN_IDS.find((id) => id === planId)
 
 export const PlanUpdateSidePanel = () => {
-  const { slug } = useParams()
+  const slug = routeApi.useParams({ select: (p) => p.slug })
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const isPartnerBilledOrganization = isPartnerBillingOrganization(
     selectedOrganization?.billing_partner
@@ -323,7 +322,7 @@ export const PlanUpdateSidePanel = () => {
 
   return (
     <>
-      {isUpgradeComplete && upgradedPlanId && slug && (
+      {isUpgradeComplete && upgradedPlanId && (
         <PlanUpgradeSuccessView
           planId={upgradedPlanId}
           previousPlanId={upgradedFromPlanId}

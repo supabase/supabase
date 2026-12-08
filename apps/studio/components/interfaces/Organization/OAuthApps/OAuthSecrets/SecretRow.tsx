@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { CheckIcon, KeyIcon, TrashIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -19,7 +19,7 @@ export interface SecretRowProps {
 }
 
 export const SecretRow = ({ secret, appId }: SecretRowProps) => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const { can: canManageSecrets } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.ORGANIZATION.CONFIG_WRITE
@@ -42,7 +42,6 @@ export const SecretRow = ({ secret, appId }: SecretRowProps) => {
   })
 
   const handleDelete = () => {
-    if (!slug) return console.error('Slug is required')
     if (!appId) return console.error('App ID is required')
     deleteSecret({ slug, appId, secretId: secret.id })
   }

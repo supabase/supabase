@@ -1,9 +1,10 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 
 import { InlineLink } from '@/components/ui/InlineLink'
 
 export const PlatformWebhooksPreview = () => {
-  const { slug = '_', ref = '_' } = useParams()
+  const slug = useParams({ strict: false, shouldThrow: false, select: (p) => p?.slug }) ?? '_'
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref }) ?? '_'
 
   return (
     <div className="space-y-2">

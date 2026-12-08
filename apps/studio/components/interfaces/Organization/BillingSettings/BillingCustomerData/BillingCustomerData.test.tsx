@@ -5,19 +5,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BillingCustomerData } from './BillingCustomerData'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
-import { createMockOrganization, render } from '@/tests/helpers'
+import { createMockOrganization } from '@/tests/helpers'
+import { customRender } from '@/tests/lib/custom-render'
 
 mockIntersectionObserver()
 
 const mockSelectedOrganization = vi.hoisted(() => vi.fn())
-
-vi.mock('common', async (importOriginal) => {
-  const original = (await importOriginal()) as typeof import('common')
-  return {
-    ...original,
-    useParams: () => ({ slug: 'stripe-org' }),
-  }
-})
 
 vi.mock('next-themes', () => ({
   useTheme: () => ({ resolvedTheme: 'dark' }),
@@ -118,7 +111,7 @@ describe('BillingCustomerData', () => {
   })
 
   it('keeps Stripe-connected orgs editable in Studio', () => {
-    render(<BillingCustomerData />)
+    customRender(<BillingCustomerData />, { initialUrl: '/org/stripe-org/billing' })
 
     expect(screen.queryByTestId('partner-managed-resource')).not.toBeInTheDocument()
     expect(screen.getByTestId('billing-customer-data-form')).toBeInTheDocument()
@@ -133,7 +126,7 @@ describe('BillingCustomerData', () => {
       })
     )
 
-    render(<BillingCustomerData />)
+    customRender(<BillingCustomerData />, { initialUrl: '/org/vercel-org/billing' })
 
     expect(screen.getByTestId('partner-managed-resource')).toBeInTheDocument()
   })

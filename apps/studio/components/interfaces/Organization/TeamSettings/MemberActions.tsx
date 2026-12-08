@@ -1,4 +1,5 @@
-import { useIsLoggedIn, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useIsLoggedIn } from 'common'
 import { MoreVerticalIcon, Redo2Icon, TrashIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -28,7 +29,7 @@ interface MemberActionsProps {
 }
 
 export const MemberActions = ({ member }: MemberActionsProps) => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const { profile } = useProfile()
   const isLoggedIn = useIsLoggedIn()
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
@@ -100,7 +101,6 @@ export const MemberActions = ({ member }: MemberActionsProps) => {
   const isLoading = isDeletingMember || isDeletingInvite || isCreatingInvite
 
   const handleMemberDelete = () => {
-    if (!slug) return console.error('slug is required')
     if (!member.gotrue_id) return console.error('gotrue_id is required')
     deleteOrganizationMember({ slug, gotrueId: member.gotrue_id })
   }
@@ -109,7 +109,6 @@ export const MemberActions = ({ member }: MemberActionsProps) => {
     const roleId = (member?.role_ids ?? [])[0]
     const invitedId = member.invited_id
 
-    if (!slug) return console.error('Slug is required')
     if (!invitedId) return console.error('Member invited ID is required')
 
     deleteInvitation(
@@ -138,7 +137,6 @@ export const MemberActions = ({ member }: MemberActionsProps) => {
 
   const handleRevokeInvitation = (member: OrganizationMember) => {
     const invitedId = member.invited_id
-    if (!slug) return console.error('Slug is required')
     if (!invitedId) return console.error('Member invited ID is required')
 
     deleteInvitation(

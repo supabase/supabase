@@ -26,16 +26,14 @@ import { createMockProfileContext } from '@/tests/lib/profile-helpers'
 
 type OrganizationResponse = ReturnType<typeof createMockOrganizationResponse>
 
-const mocks = vi.hoisted((): { isPlatform: boolean; params: { ref?: string } } => ({
+const mocks = vi.hoisted((): { isPlatform: boolean } => ({
   isPlatform: true,
-  params: { ref: 'default' },
 }))
 
 vi.mock('common', async (importOriginal) => {
   const actual = await importOriginal<typeof import('common')>()
   return {
     ...actual,
-    useParams: () => mocks.params,
     useIsLoggedIn: () => true,
   }
 })
@@ -113,7 +111,6 @@ function mockProjectDetail() {
 
 beforeEach(() => {
   mocks.isPlatform = true
-  mocks.params = { ref: 'default' }
 })
 
 describe('getGrant', () => {
@@ -331,7 +328,6 @@ describe('useGrant', () => {
   })
 
   test('resolves a branch from the URL to its parent but records the branch ref', async () => {
-    mocks.params = { ref: 'branch-ref' }
     addAPIMock({
       method: 'get',
       path: '/platform/projects/:ref',
@@ -349,6 +345,7 @@ describe('useGrant', () => {
 
     const { result } = customRenderHook(() => useGrant(BRANCHES, {}), {
       profileContext: PROFILE_CONTEXT,
+      initialUrl: '/project/branch-ref',
     })
 
     await waitFor(() => expect(result.current.status).toBe('granted'))

@@ -1,5 +1,5 @@
+import { useParams } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { AnalyticsBucket as AnalyticsBucketIcon, FilesBucket, Storage, VectorBucket } from 'icons'
 import { Loader2Icon } from 'lucide-react'
 import { useCallback, useMemo } from 'react'
@@ -51,7 +51,7 @@ function filterBuckets<T>(
 }
 
 export function StorageSearchResults({ query }: StorageSearchResultsProps) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
 
   const isAnalyticsBucketsEnabled = useIsAnalyticsBucketsEnabled({ projectRef })
   const isVectorBucketsEnabled = useIsVectorBucketsEnabled({ projectRef })

@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Alert, AlertDescription, AlertTitle, WarningIcon } from 'ui'
 
 import { Markdown } from '@/components/interfaces/Markdown'
@@ -7,7 +7,7 @@ import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { BASE_PATH, DOCS_URL } from '@/lib/constants'
 
 export const CLSPreview = () => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
 
   const { docsRowLevelSecurityGuidePath } = useCustomContent(['docs:row_level_security_guide_path'])
 

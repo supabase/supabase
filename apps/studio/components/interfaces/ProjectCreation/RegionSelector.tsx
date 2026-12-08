@@ -1,4 +1,5 @@
-import { useFeatureFlags, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useFeatureFlags } from 'common'
 import { EarthIcon, Loader2Icon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { UseFormReturn } from 'react-hook-form'
@@ -85,7 +86,7 @@ export const RegionSelector = ({
   isLoading: isParentLoading = false,
   isFreePlan,
 }: RegionSelectorProps) => {
-  const { slug } = useParams()
+  const slug = useParams({ strict: false, shouldThrow: false, select: (p) => p?.slug })
   const track = useTrack()
   const cloudProvider = form.getValues('cloudProvider') as CloudProvider
   const highAvailability = useWatch({ control: form.control, name: 'highAvailability' })

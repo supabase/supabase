@@ -16,11 +16,6 @@ const {
   mockUseProjectDetailQuery: vi.fn(),
 }))
 
-vi.mock('common', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('common')>()),
-  useParams: () => ({ slug: 'test-org' }),
-}))
-
 vi.mock('@/hooks/misc/useCheckPermissionsV2', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/misc/useCheckPermissionsV2')>()),
   useAsyncCheckPermissionsV2: mockUseAsyncCheckPermissions,

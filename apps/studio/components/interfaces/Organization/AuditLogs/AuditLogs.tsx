@@ -1,4 +1,5 @@
 import { keepPreviousData } from '@tanstack/react-query'
+import { useParams } from '@tanstack/react-router'
 import {
   getCoreRowModel,
   getSortedRowModel,
@@ -6,7 +7,6 @@ import {
   type RowSelectionState,
   type SortingState,
 } from '@tanstack/react-table'
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { RefreshCwIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -66,7 +66,7 @@ const CONTENT_PADDING = 'w-full px-6 xl:px-9'
 const logsUpgradeError = 'upgrade to Team or Enterprise Plan to access audit logs.'
 
 export const AuditLogs = () => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
 
   const [dateRange, setDateRange] = useState(getDefaultAuditLogRange)
   const [selectedLog, setSelectedLog] = useState<AuditLog>()

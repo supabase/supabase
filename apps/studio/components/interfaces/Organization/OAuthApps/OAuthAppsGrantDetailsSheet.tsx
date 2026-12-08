@@ -1,5 +1,5 @@
+import { useParams } from '@tanstack/react-router'
 import { useIntersectionObserver } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { BuildingIcon, UserIcon } from 'lucide-react'
 import { ComponentProps, useEffect, useRef } from 'react'
 import { Button, SheetContent, SheetFooter, SheetHeader, SheetSection, SheetTitle } from 'ui'
@@ -23,7 +23,7 @@ export const OAuthAppsGrantDetailsSheet = ({
   ...props
 }: OAuthAppsGrantDetailsSheetProps) => {
   const titleRef = useRef<HTMLHeadingElement>(null)
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const {
     data,
     error,

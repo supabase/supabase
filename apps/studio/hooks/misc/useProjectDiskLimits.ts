@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import {
   COMPUTE_DISK,
   getInstanceDiskLimits,
@@ -26,7 +26,7 @@ export type ProjectDiskLimits = {
  * floors as fallback (loading states, configurations missing from the table).
  */
 export const useProjectDiskLimits = (): ProjectDiskLimits => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { data: project, isPending: isPendingProject } = useSelectedProjectQuery()
   const { database: primary, isLoading: isPendingDatabases } = usePrimaryDatabase({ projectRef })
 

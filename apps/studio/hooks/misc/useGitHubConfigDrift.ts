@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useCallback, useMemo } from 'react'
 
 import {
@@ -33,7 +33,7 @@ export function getGitBranchName(branch?: Branch): string | undefined {
 }
 
 export function useSelectedGitHubConfigDrift() {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const projectQuery = useSelectedProjectQuery()
   const project = projectQuery.data
   const parentProjectRef = project?.parentRef ?? projectRef

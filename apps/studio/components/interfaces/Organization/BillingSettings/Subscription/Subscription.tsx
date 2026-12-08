@@ -1,6 +1,6 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { Link } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import { ExternalLinkIcon } from 'lucide-react'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -31,7 +31,7 @@ const COMPARE_PLANS_URL = 'https://supabase.com/pricing#compare-plans'
 const AWS_MARKETPLACE_URL = 'https://supabase.com/aws-marketplace'
 
 const Subscription = () => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const { setPanel } = useOrgSettingsPanel()
   const projectUpdateDisabled = useFlag('disableProjectCreationAndUpdate')
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
@@ -187,7 +187,7 @@ const Subscription = () => {
                         Projects may become unresponsive when this organization exceeds its{' '}
                         <Link
                           to="/org/$slug/usage"
-                          params={{ slug: slug ?? '_' }}
+                          params={{ slug }}
                           className={InlineLinkClassName}
                         >
                           included usage quota

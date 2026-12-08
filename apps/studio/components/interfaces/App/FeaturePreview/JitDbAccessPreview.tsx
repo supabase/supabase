@@ -1,9 +1,9 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 
 import { InlineLink } from '@/components/ui/InlineLink'
 
 export const JitDbAccessPreview = () => {
-  const { ref = '_' } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref }) ?? '_'
 
   return (
     <div className="space-y-4">

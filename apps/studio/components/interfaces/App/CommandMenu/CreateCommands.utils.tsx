@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { useSetPage } from 'ui-patterns/CommandMenu'
 
@@ -84,8 +84,7 @@ export function getIntegrationCommandName(integration: IntegrationDefinition): s
 }
 
 export function useCreateCommandsConfig() {
-  let { ref } = useParams()
-  ref ||= '_'
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref }) || '_'
   const setPage = useSetPage()
   const { openSidebar } = useSidebarManagerSnapshot()
   const snap = useAiAssistantStateSnapshot()

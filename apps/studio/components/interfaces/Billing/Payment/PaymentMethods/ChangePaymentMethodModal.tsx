@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -23,7 +23,7 @@ const ChangePaymentMethodModal = ({
   selectedPaymentMethod,
   onClose,
 }: ChangePaymentMethodModalProps) => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const { mutateAsync: markAsDefault } = useOrganizationPaymentMethodMarkAsDefaultMutation({
     onSuccess: () => {
       toast.success(
@@ -39,7 +39,6 @@ const ChangePaymentMethodModal = ({
   })
 
   const onConfirmUpdate = async () => {
-    if (!slug) return console.error('Slug is required')
     if (!selectedPaymentMethod) return console.error('Card ID is required')
 
     await markAsDefault({

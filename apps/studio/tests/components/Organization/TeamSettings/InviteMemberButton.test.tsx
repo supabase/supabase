@@ -40,7 +40,6 @@ vi.mock('common', async (importOriginal) => {
   const actual = (await importOriginal()) as typeof import('common')
   return {
     ...actual,
-    useParams: () => ({ slug: ORG_SLUG }),
     useIsLoggedIn: () => true,
   }
 })
@@ -258,6 +257,7 @@ describe('InviteMemberButton', () => {
   test('disables the button with a reason when member creation is turned off', async () => {
     setupMocks()
     customRender(<InviteMemberButton />, {
+      initialUrl: `/org/${ORG_SLUG}/team`,
       profileContext: {
         ...PROFILE_CONTEXT,
         profile: {
@@ -279,7 +279,10 @@ describe('InviteMemberButton', () => {
 
   test('disables the button with a permission warning when the user has no org role', async () => {
     setupMocks({ members: [buildMember({ role_ids: [] })] })
-    customRender(<InviteMemberButton />, { profileContext: PROFILE_CONTEXT })
+    customRender(<InviteMemberButton />, {
+      profileContext: PROFILE_CONTEXT,
+      initialUrl: `/org/${ORG_SLUG}/team`,
+    })
 
     const button = screen.getByRole('button', INVITE_BUTTON)
     await userEvent.hover(button)
@@ -295,7 +298,10 @@ describe('InviteMemberButton', () => {
 
   test('renders each role with its permission description and a roles docs link', async () => {
     setupMocks()
-    customRender(<InviteMemberButton />, { profileContext: PROFILE_CONTEXT })
+    customRender(<InviteMemberButton />, {
+      profileContext: PROFILE_CONTEXT,
+      initialUrl: `/org/${ORG_SLUG}/team`,
+    })
     await openDialog()
 
     // Every role is rendered as a selectable card
@@ -318,7 +324,10 @@ describe('InviteMemberButton', () => {
 
   test('sends emails and the default Developer role_id in the request body', async () => {
     const { invitePayloads } = setupMocks()
-    customRender(<InviteMemberButton />, { profileContext: PROFILE_CONTEXT })
+    customRender(<InviteMemberButton />, {
+      profileContext: PROFILE_CONTEXT,
+      initialUrl: `/org/${ORG_SLUG}/team`,
+    })
     await openDialog()
     await screen.findByText('Developer')
 
@@ -341,7 +350,10 @@ describe('InviteMemberButton', () => {
     'asks for confirmation before inviting as %s, then sends its role_id',
     async (roleName, roleId) => {
       const { invitePayloads } = setupMocks()
-      customRender(<InviteMemberButton />, { profileContext: PROFILE_CONTEXT })
+      customRender(<InviteMemberButton />, {
+        profileContext: PROFILE_CONTEXT,
+        initialUrl: `/org/${ORG_SLUG}/team`,
+      })
       await openDialog()
 
       await userEvent.click(await screen.findByRole('radio', { name: roleName }))
@@ -361,7 +373,10 @@ describe('InviteMemberButton', () => {
 
   test('lowercases and de-duplicates emails before sending', async () => {
     const { invitePayloads } = setupMocks()
-    customRender(<InviteMemberButton />, { profileContext: PROFILE_CONTEXT })
+    customRender(<InviteMemberButton />, {
+      profileContext: PROFILE_CONTEXT,
+      initialUrl: `/org/${ORG_SLUG}/team`,
+    })
     await openDialog()
     await screen.findByText('Developer')
 
@@ -379,7 +394,10 @@ describe('InviteMemberButton', () => {
 
   test('shows a validation error for an invalid email', async () => {
     const { invitePayloads } = setupMocks()
-    customRender(<InviteMemberButton />, { profileContext: PROFILE_CONTEXT })
+    customRender(<InviteMemberButton />, {
+      profileContext: PROFILE_CONTEXT,
+      initialUrl: `/org/${ORG_SLUG}/team`,
+    })
     await fillAndSubmit('not-an-email')
 
     expect(await screen.findByText(/invalid email address: "not-an-email"/i)).toBeInTheDocument()
@@ -388,7 +406,10 @@ describe('InviteMemberButton', () => {
 
   test('skips the request when every email is already a member', async () => {
     const { invitePayloads } = setupMocks()
-    customRender(<InviteMemberButton />, { profileContext: PROFILE_CONTEXT })
+    customRender(<InviteMemberButton />, {
+      profileContext: PROFILE_CONTEXT,
+      initialUrl: `/org/${ORG_SLUG}/team`,
+    })
     await fillAndSubmit('existing@example.com')
 
     await waitFor(() => {
@@ -401,7 +422,10 @@ describe('InviteMemberButton', () => {
 
   test('still invites new emails in a batch that also contains an existing member', async () => {
     const { invitePayloads } = setupMocks()
-    customRender(<InviteMemberButton />, { profileContext: PROFILE_CONTEXT })
+    customRender(<InviteMemberButton />, {
+      profileContext: PROFILE_CONTEXT,
+      initialUrl: `/org/${ORG_SLUG}/team`,
+    })
     await fillAndSubmit('new@example.com, existing@example.com')
 
     await waitFor(() => expect(invitePayloads).toHaveLength(1))
@@ -413,7 +437,10 @@ describe('InviteMemberButton', () => {
     setupMocks({
       inviteResponse: { succeeded: ['alice@example.com', 'bob@example.com'], failed: [] },
     })
-    customRender(<InviteMemberButton />, { profileContext: PROFILE_CONTEXT })
+    customRender(<InviteMemberButton />, {
+      profileContext: PROFILE_CONTEXT,
+      initialUrl: `/org/${ORG_SLUG}/team`,
+    })
     await fillAndSubmit('alice@example.com, bob@example.com')
 
     await waitFor(() => {
@@ -428,7 +455,10 @@ describe('InviteMemberButton', () => {
         failed: [{ email: 'bob@example.com', error: 'Domain not allowed' }],
       },
     })
-    customRender(<InviteMemberButton />, { profileContext: PROFILE_CONTEXT })
+    customRender(<InviteMemberButton />, {
+      profileContext: PROFILE_CONTEXT,
+      initialUrl: `/org/${ORG_SLUG}/team`,
+    })
     await fillAndSubmit('alice@example.com, bob@example.com')
 
     await waitFor(() => {
@@ -446,7 +476,10 @@ describe('InviteMemberButton', () => {
         failed: [{ email: 'new@example.com', error: 'Domain not allowed' }],
       },
     })
-    customRender(<InviteMemberButton />, { profileContext: PROFILE_CONTEXT })
+    customRender(<InviteMemberButton />, {
+      profileContext: PROFILE_CONTEXT,
+      initialUrl: `/org/${ORG_SLUG}/team`,
+    })
     await fillAndSubmit('new@example.com')
 
     await waitFor(() => {
@@ -460,7 +493,10 @@ describe('InviteMemberButton', () => {
   describe('project-scoped access', () => {
     test('requires at least one project when "Grant this role on all projects" is off', async () => {
       const { invitePayloads } = setupMocks({ projectScoped: true })
-      customRender(<InviteMemberButton />, { profileContext: PROFILE_CONTEXT })
+      customRender(<InviteMemberButton />, {
+        profileContext: PROFILE_CONTEXT,
+        initialUrl: `/org/${ORG_SLUG}/team`,
+      })
       await openDialog()
 
       const toggle = await screen.findByRole('switch')
@@ -479,7 +515,10 @@ describe('InviteMemberButton', () => {
 
     test('sends the selected projects as role_scoped_projects when multiple are chosen', async () => {
       const { invitePayloads } = setupMocks({ projectScoped: true })
-      customRender(<InviteMemberButton />, { profileContext: PROFILE_CONTEXT })
+      customRender(<InviteMemberButton />, {
+        profileContext: PROFILE_CONTEXT,
+        initialUrl: `/org/${ORG_SLUG}/team`,
+      })
       await openDialog()
 
       await userEvent.click(await screen.findByRole('switch'))

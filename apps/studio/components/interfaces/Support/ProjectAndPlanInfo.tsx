@@ -1,7 +1,6 @@
 // End of third-party imports
 
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { CheckIcon, ChevronsUpDownIcon, ExternalLinkIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import type { UseFormReturn } from 'react-hook-form'
@@ -54,7 +53,7 @@ interface ProjectSelectorProps {
 }
 
 function ProjectSelector({ form, orgSlug, projectRef }: ProjectSelectorProps) {
-  const { ref: routeProjectRef } = useParams()
+  const routeProjectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
 
   return (
     <FormField

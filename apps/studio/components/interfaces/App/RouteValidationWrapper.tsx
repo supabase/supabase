@@ -1,5 +1,5 @@
-import { useMatches, useNavigate } from '@tanstack/react-router'
-import { useIsLoggedIn, useIsMFAEnabled, useParams } from 'common'
+import { useMatches, useNavigate, useParams } from '@tanstack/react-router'
+import { useIsLoggedIn, useIsMFAEnabled } from 'common'
 import { PropsWithChildren, useEffect } from 'react'
 import { toast } from 'sonner'
 
@@ -18,7 +18,9 @@ export const RouteValidationWrapper = ({ children }: PropsWithChildren<{}>) => {
   const routePattern = useMatches({
     select: (matches) => matches.at(-1)?.fullPath.replace(/(.)\/$/, '$1') ?? '',
   })
-  const { ref, slug, id } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
+  const slug = useParams({ strict: false, shouldThrow: false, select: (p) => p?.slug })
+  const id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const { data: organization } = useSelectedOrganizationQuery()
 
   const isLoggedIn = useIsLoggedIn()
