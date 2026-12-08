@@ -116,7 +116,9 @@ Removing a rule blocks new connections but doesn't close the ones the team membe
 
 ## Check your own access
 
-A team member can see their own rule with the Management API. Use a [personal access token](/docs/guides/platform/personal-access-tokens). A scoped token needs **Database token access** with **Read only** access:
+In the dashboard, go to [Database Settings](/dashboard/project/_/database/settings) > **Database access**. Your row in the **Members** list has a **You** badge. Click **View access** to see each role you can assume with its expiry, allowed IP ranges, and branch setting. Below the roles, choose **Direct connection** or **Shared pooler (session mode)** under **Connection method** and copy the connection string. Replace `[ACCOUNT_ACCESS_TOKEN]` in the connection string with your access token. If you can't manage member access rules, the list shows only your own row.
+
+A team member can also see their own rule with the Management API. Use a [personal access token](/docs/guides/platform/personal-access-tokens) and give a scoped token at least **Read only** on the **Database token access** permission:
 
 ```bash
 curl "https://api.supabase.com/v1/projects/$PROJECT_REF/database/jit" \
