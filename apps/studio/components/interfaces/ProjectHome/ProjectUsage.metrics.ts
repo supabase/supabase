@@ -75,10 +75,9 @@ export const getBucketLogRange = (
   timestamp: string,
   interval: ChartIntervalKey
 ): { start: string; end: string } => {
-  const [amount, unit]: [number, dayjs.OpUnitType] =
-    interval === '1hr' ? [1, 'minute'] : interval === '1day' ? [1, 'hour'] : [6, 'hour']
+  const bucketDurationMinutes = { '1hr': 1, '1day': 60, '7day': 360 }[interval]
   return {
     start: timestamp,
-    end: dayjs.utc(timestamp).add(amount, unit).toISOString(),
+    end: dayjs.utc(timestamp).add(bucketDurationMinutes, 'minute').toISOString(),
   }
 }
