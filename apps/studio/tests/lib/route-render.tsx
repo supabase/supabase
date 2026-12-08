@@ -9,20 +9,24 @@ import {
 } from '@tanstack/react-router'
 import { act, render, type RenderOptions } from '@testing-library/react'
 
-import { CustomWrapper } from './custom-render'
+import { CustomWrapper, toRouteNodes, type RouteSearchOptions } from './custom-render'
 import { RenderedRouteContext } from './route-aware-hooks'
 import { StudioFrameworkProvider } from '@/components/interfaces/App/StudioFrameworkProvider'
 import { parseSearch, stringifySearch } from '@/lib/router-search-params'
 
-type RouteNode = { id: string } | { path: string }
-
 type RenderRouteOptions = Omit<
   Parameters<typeof CustomWrapper>[0],
-  'children' | 'router' | 'initialUrl'
+  'children' | 'router' | 'initialUrl' | 'renderRouter'
 > & {
   routeId: string
   url: string
   renderOptions?: RenderOptions
+  /**
+   * Search validator / middlewares keyed by ancestor routeId (including `'__root__'`,
+   * `'/project/$ref/logs'`, `'/_app/org'`). Matching ancestor prefixes are split into real
+   * intermediate routes so `Route.useSearch()` and `search.middlewares` inherit them faithfully.
+   */
+  parentSearch?: Record<string, RouteSearchOptions>
 }
 
 const RenderedRouteRoot = () => (
@@ -33,37 +37,36 @@ const RenderedRouteRoot = () => (
   </RenderedRouteContext.Provider>
 )
 
-// `/_app/org/$slug/general` → [{ id: '_app' }, { path: 'org/$slug/general' }]
-// `/project/$ref/` → [{ path: 'project/$ref' }, { path: '/' }]
-function toRouteNodes(routeId: string): RouteNode[] {
-  const segments = routeId.split('/').slice(1)
-  const isIndexRoute = routeId.endsWith('/')
-  const { nodes, pending } = segments.reduce<{ nodes: RouteNode[]; pending: string[] }>(
-    (acc, segment) => {
-      if (!segment) return acc
-      const isPathless = segment.startsWith('_') && segment.length > 1
-      if (!isPathless) return { ...acc, pending: [...acc.pending, segment] }
-      const pathNodes = acc.pending.length ? [{ path: acc.pending.join('/') }] : []
-      return { nodes: [...acc.nodes, ...pathNodes, { id: segment }], pending: [] }
-    },
-    { nodes: [], pending: [] }
-  )
-  const pathNodes = pending.length ? [{ path: pending.join('/') }] : []
-  return [...nodes, ...pathNodes, ...(isIndexRoute ? [{ path: '/' }] : [])]
-}
-
 // Mounts the real file route under a bare root, rebuilding its id chain the way
-// routeTree.gen.ts does, so `Route.useParams()` and friends resolve without
-// loading the app's real layouts.
-function buildRouteTree(route: AnyRoute, routeId: string) {
-  const rootRoute = createRootRoute({ component: RenderedRouteRoot })
-  const nodes = toRouteNodes(routeId)
-  const parents = nodes.slice(0, -1).reduce<AnyRoute[]>((acc, node) => {
+// routeTree.gen.ts does, so `Route.useParams()`, `useParams({ from })`, and
+// `getRouteApi(...)` resolve without loading the app's real layouts.
+function buildRouteTree(
+  route: AnyRoute,
+  routeId: string,
+  parentSearch?: Record<string, RouteSearchOptions>
+) {
+  const rootSearch = parentSearch?.['__root__']
+  const rootRoute = createRootRoute({
+    component: RenderedRouteRoot,
+    validateSearch: rootSearch?.validateSearch,
+    search: rootSearch?.search,
+  })
+  const nodes = toRouteNodes(routeId, parentSearch)
+  const parents = nodes.slice(0, -1).reduce<AnyRoute[]>((acc, { searchOptions, ...node }) => {
     const parent = acc.at(-1) ?? rootRoute
-    return [...acc, createRoute({ getParentRoute: () => parent, ...node })]
+    return [
+      ...acc,
+      createRoute({
+        getParentRoute: () => parent,
+        ...node,
+        validateSearch: searchOptions?.validateSearch,
+        search: searchOptions?.search,
+      }),
+    ]
   }, [])
   const leafParent = parents.at(-1) ?? rootRoute
-  Object.assign(route.options, { getParentRoute: () => leafParent, ...nodes.at(-1) })
+  const { searchOptions: _leafSearch, ...leafNode } = nodes.at(-1)!
+  Object.assign(route.options, { getParentRoute: () => leafParent, ...leafNode })
   ;[...parents, route].reduceRight<AnyRoute | undefined>((child, parent) => {
     if (child) parent.addChildren([child])
     return parent
@@ -78,10 +81,10 @@ function buildRouteTree(route: AnyRoute, routeId: string) {
  */
 export async function renderRoute(
   route: AnyRoute,
-  { routeId, url, renderOptions, ...wrapper }: RenderRouteOptions
+  { routeId, url, renderOptions, parentSearch, ...wrapper }: RenderRouteOptions
 ) {
   const router = createRouter({
-    routeTree: buildRouteTree(route, routeId),
+    routeTree: buildRouteTree(route, routeId, parentSearch),
     history: createMemoryHistory({ initialEntries: [url] }),
     parseSearch,
     stringifySearch,
@@ -90,7 +93,7 @@ export async function renderRoute(
   await act(() => router.load())
   const result = render(<RouterProvider router={router} />, {
     wrapper: ({ children }) => (
-      <CustomWrapper {...wrapper} router={router}>
+      <CustomWrapper {...wrapper} router={router} renderRouter={false}>
         {children}
       </CustomWrapper>
     ),

@@ -32,9 +32,16 @@ export function parseSearch(searchStr: string): SearchRecord {
   return searchParamsToRecord(new URLSearchParams(searchStr))
 }
 
+function serializeSearchValue(value: unknown): string | undefined {
+  if (value === undefined || value === null) return undefined
+  if (typeof value === 'object') return JSON.stringify(value)
+  return String(value)
+}
+
 // Values are usually strings/string[] (round-tripped from `parseSearch`),
-// but TanStack-native call sites may pass numbers/booleans — serialize those
-// with String(), never JSON (no added quotes). null/undefined are omitted.
+// but TanStack-native call sites may pass numbers/booleans/objects —
+// serialize primitives with String() (never JSON-quoting strings) and plain
+// objects via JSON.stringify(). null/undefined are omitted.
 // Returns '' or a `?`-prefixed string, matching TanStack's contract.
 export function stringifySearch(search: Record<string, unknown>): string {
   const params = new URLSearchParams()
@@ -42,11 +49,12 @@ export function stringifySearch(search: Record<string, unknown>): string {
     if (value === undefined || value === null) continue
     if (Array.isArray(value)) {
       for (const item of value) {
-        if (item === undefined || item === null) continue
-        params.append(key, String(item))
+        const serialized = serializeSearchValue(item)
+        if (serialized !== undefined) params.append(key, serialized)
       }
     } else {
-      params.append(key, String(value))
+      const serialized = serializeSearchValue(value)
+      if (serialized !== undefined) params.append(key, serialized)
     }
   }
   const str = params.toString()
