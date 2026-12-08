@@ -110,7 +110,8 @@ to authenticated
 using (
   storage.allow_any_operation(ARRAY[
     'object.list',
-    'storage.object.get_authenticated'
+    'storage.object.get_authenticated',
+    'storage.object.get_authenticated_info'
   ])
   and owner_id = (select auth.uid()::text)
 );
