@@ -40,7 +40,11 @@ export const useCloseDeletedTableTab = () => {
     const isDeletedTableOpen = routeTableId === String(table.id)
     if (isDeletedTableOpen && !hasNavigated) {
       setLastVisitedTable(undefined)
-      void navigate({ to: '/project/$ref/editor', params: { ref: ref ?? '' } })
+      void navigate({
+        to: '/project/$ref/editor',
+        params: { ref: ref ?? '' },
+        search: { schema: selectedSchema },
+      })
     }
   }
 
