@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { cn } from 'ui'
 
 import { STORAGE_VIEWS } from '../Storage.constants'
@@ -10,8 +10,8 @@ import { PreviewPane } from './BucketFilePickerPreviewPane'
 import { useBucketFilePickerStateSnapshot } from './BucketFilePickerState'
 
 export function BucketFilePickerExplorer({ onSelect }: { onSelect: (value: string) => void }) {
-  const { ref: projectRef } = useParams()
-  const { view } = useStoragePreference(projectRef!)
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
+  const { view } = useStoragePreference(projectRef)
   const { selectedItems, columns } = useBucketFilePickerStateSnapshot()
 
   return (

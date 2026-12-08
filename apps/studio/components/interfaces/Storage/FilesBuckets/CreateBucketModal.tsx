@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -65,7 +65,7 @@ interface CreateBucketModalProps {
 }
 
 export const CreateBucketModal = ({ open, onOpenChange }: CreateBucketModalProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const [selectedUnit, setSelectedUnit] = useState<string>(StorageSizeUnits.MB)
   const [hasAllowedMimeTypes, setHasAllowedMimeTypes] = useState(false)
   const [pendingEnableValues, setPendingEnableValues] = useState<BucketFormValues | null>(null)
@@ -96,8 +96,6 @@ export const CreateBucketModal = ({ open, onOpenChange }: CreateBucketModalProps
   const hasFileSizeLimit = useWatch({ control: form.control, name: 'has_file_size_limit' })
 
   const createBucketFromValues = async (values: BucketFormValues) => {
-    if (!ref) return console.error('Project ref is required')
-
     // [Joshen] Should shift this into superRefine in the form schema
     try {
       const fileSizeLimit =

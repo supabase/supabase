@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -55,7 +54,7 @@ import { useIsProjectActive, useSelectedProjectQuery } from '@/hooks/misc/useSel
 import { DOCS_URL } from '@/lib/constants'
 
 export const S3Connection = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const isProjectActive = useIsProjectActive()
   const { data: project, isPending: projectIsLoading } = useSelectedProjectQuery()
 
@@ -101,10 +100,9 @@ export const S3Connection = () => {
   const protocol = settings?.app_config?.protocol ?? 'https'
   const endpoint = settings?.app_config?.storage_endpoint || settings?.app_config?.endpoint
   const hasStorageCreds = storageCreds?.data && storageCreds.data.length > 0
-  const s3connectionUrl = getConnectionURL(projectRef ?? '', protocol, endpoint)
+  const s3connectionUrl = getConnectionURL(projectRef, protocol, endpoint)
 
   const onSubmit: SubmitHandler<z.infer<typeof FormSchema>> = async (data) => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!config) return console.error('Storage config is required')
     updateStorageConfig({
       projectRef,
@@ -247,7 +245,7 @@ export const S3Connection = () => {
                     </AlertDescription>
                     <div className="mt-3 flex items-center space-x-2">
                       <Button asChild>
-                        <Link to="/project/$ref" params={{ ref: projectRef ?? '_' }}>
+                        <Link to="/project/$ref" params={{ ref: projectRef }}>
                           Restore project
                         </Link>
                       </Button>
@@ -286,7 +284,7 @@ export const S3Connection = () => {
                 </AlertDescription>
                 <AlertDescription>
                   <Button asChild className="mt-3">
-                    <Link to="/project/$ref" params={{ ref: projectRef ?? '_' }}>
+                    <Link to="/project/$ref" params={{ ref: projectRef }}>
                       Restore project
                     </Link>
                   </Button>

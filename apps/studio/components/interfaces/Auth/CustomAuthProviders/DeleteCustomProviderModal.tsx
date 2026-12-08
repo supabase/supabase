@@ -1,5 +1,5 @@
 import type { CustomOAuthProvider } from '@supabase/auth-js'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
@@ -17,7 +17,7 @@ export const DeleteCustomProviderModal = ({
   selectedProvider,
   onClose,
 }: DeleteCustomProviderModalProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { hostEndpoint: clientEndpoint } = useProjectApiUrl({ projectRef })
   const { mutate, isPending } = useOAuthCustomProviderDeleteMutation({
     onSuccess: () => {

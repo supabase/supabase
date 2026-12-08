@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -40,7 +40,7 @@ const schema = z.object({
 })
 
 const SiteUrl = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const {
     data: authConfig,
     error: authConfigError,
@@ -74,7 +74,7 @@ const SiteUrl = () => {
     setIsUpdatingSiteUrl(true)
 
     updateAuthConfig(
-      { projectRef: projectRef!, config: values },
+      { projectRef, config: values },
       {
         onError: (error) => {
           toast.error(`Failed to update site URL: ${error?.message}`)

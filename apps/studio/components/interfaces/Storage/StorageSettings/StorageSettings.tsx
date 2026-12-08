@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { IS_PLATFORM, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { IS_PLATFORM } from 'common'
 import { useEffect, useMemo, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -57,7 +58,7 @@ import { formatBytes } from '@/lib/helpers'
 const formId = 'storage-settings-form'
 
 export const StorageSettings = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
 
   const { can: canReadStorageSettings, isLoading: isLoadingPermissions } =
@@ -167,7 +168,6 @@ export const StorageSettings = () => {
   })
 
   const onSubmit: SubmitHandler<z.infer<typeof FormSchema>> = async (data) => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!config) return console.error('Storage config is required')
 
     setIsUpdating(true)

@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { AnimatePresence } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
@@ -85,7 +85,7 @@ export const LifecyclePolicySection = ({
   error,
   bucketName,
 }: LifecyclePolicySectionProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const rulesHref = getRulesHref(ref, bucketName)
   const { control, setValue } = form
   const hasNoPolicy = !hasDays && !hasVersions

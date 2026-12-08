@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import {
   Button,
@@ -24,7 +24,7 @@ export interface EmptyBucketModalProps {
 }
 
 export const EmptyBucketModal = ({ visible, bucket, onClose }: EmptyBucketModalProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { fetchFolderContents } = useStorageExplorerStateSnapshot()
   // Not gated on the feature preview: the retained data is destroyed either way, so the
   // warning has to reflect the bucket rather than what the dashboard happens to be showing.
@@ -45,7 +45,6 @@ export const EmptyBucketModal = ({ visible, bucket, onClose }: EmptyBucketModalP
   })
 
   const onEmptyBucket = async () => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!bucket) return console.error('No bucket is selected')
     emptyBucket({ projectRef, id: bucket.id })
   }

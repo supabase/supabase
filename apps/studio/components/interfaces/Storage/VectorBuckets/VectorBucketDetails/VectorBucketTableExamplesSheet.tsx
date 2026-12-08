@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { SqlEditor } from 'icons'
 import { ChevronDownIcon, ListPlusIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -134,7 +133,9 @@ function VectorBucketIndexExamples({
   onShowLanguageChange,
   onSelectQueryFromPostgres,
 }: VectorBucketIndexExamplesProps) {
-  const { ref: projectRef, bucketId } = useParams()
+  const { ref: projectRef, bucketId } = useParams({
+    from: '/project/$ref/storage/vectors/buckets/$bucketId',
+  })
 
   const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef })
   const { data: apiKeysData } = useQuery(
@@ -291,7 +292,7 @@ const result = await index.putVectors({
                   target="_blank"
                   rel="noreferrer"
                   to="/project/$ref/sql/$id"
-                  params={{ ref: projectRef ?? '_', id: 'new' }}
+                  params={{ ref: projectRef, id: 'new' }}
                   search={{ content: sqlCode }}
                 >
                   Query in SQL Editor

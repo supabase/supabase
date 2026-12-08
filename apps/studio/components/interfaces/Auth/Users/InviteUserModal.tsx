@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -33,7 +33,7 @@ const formSchema = z.object({
 const formId = 'invite-user-form'
 
 const InviteUserModal = ({ visible, setVisible }: InviteUserModalProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -53,7 +53,6 @@ const InviteUserModal = ({ visible, setVisible }: InviteUserModalProps) => {
   )
 
   const onInviteUser: SubmitHandler<z.infer<typeof formSchema>> = async (values) => {
-    if (!projectRef) return console.error('Project ref is required')
     inviteUser(
       { projectRef, email: values.email },
       {

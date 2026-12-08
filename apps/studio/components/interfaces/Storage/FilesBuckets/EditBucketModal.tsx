@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { useForm, useWatch, type SubmitHandler } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -71,7 +71,7 @@ export interface EditBucketModalProps {
 const formId = 'edit-storage-bucket-form'
 
 export const EditBucketModal = ({ visible, bucket, onClose }: EditBucketModalProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const { data } = useProjectStorageConfigQuery({ projectRef: ref }, { enabled: IS_PLATFORM })
   const { value, unit } = convertFromBytes(data?.fileSizeLimit ?? 0)
@@ -89,7 +89,7 @@ export const EditBucketModal = ({ visible, bucket, onClose }: EditBucketModalPro
     error: lifecycleError,
   } = useQuery({
     ...bucketLifecycleQueryOptions({ projectRef: ref, bucketId: bucket?.id }),
-    enabled: isStorageVersioningEnabled && visible && !!ref && !!bucket?.id,
+    enabled: isStorageVersioningEnabled && visible && !!bucket?.id,
   })
   const storedPolicy = fromLifecycleRules(lifecycle)
   const isUnsupportedPolicy = hasUnsupportedLifecycleRules(lifecycle)
@@ -196,7 +196,6 @@ export const EditBucketModal = ({ visible, bucket, onClose }: EditBucketModalPro
 
   const persistChanges = async (values: BucketFormValues) => {
     if (bucket === undefined) return console.error('Bucket is required')
-    if (ref === undefined) return console.error('Project ref is required')
 
     enabledVersioningRef.current =
       isStorageVersioningEnabled &&
@@ -255,7 +254,6 @@ export const EditBucketModal = ({ visible, bucket, onClose }: EditBucketModalPro
 
   const onSubmit: SubmitHandler<BucketFormValues> = async (values) => {
     if (bucket === undefined) return console.error('Bucket is required')
-    if (ref === undefined) return console.error('Project ref is required')
 
     // Client-side validation: Check if bucket limit exceeds global limit
     // [Joshen] Should shift this into superRefine in the form schema
