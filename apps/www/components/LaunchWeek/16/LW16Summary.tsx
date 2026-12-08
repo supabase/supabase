@@ -211,7 +211,7 @@ const StickerImage = ({
 
 // `rotate` is set inline as its own property so the hover's scale and translate classes don't replace it.
 const HOVER_STICKER =
-  'opacity-0 scale-50 translate-y-4 transition-[opacity,scale,translate] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:scale-100 group-focus-within:translate-y-0 motion-reduce:transition-none'
+  'opacity-0 scale-50 translate-y-4 transition-[opacity,scale,translate] duration-300 ease-out group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:scale-100 group-focus-within:translate-y-0 motion-reduce:transition-none'
 
 const Stickers = ({
   row,
