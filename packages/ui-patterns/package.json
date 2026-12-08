@@ -58,6 +58,10 @@
       "import": "./src/Banners/Countdown.tsx",
       "types": "./src/Banners/Countdown.tsx"
     },
+    "./Banners/LaunchWeek16Stickers": {
+      "import": "./src/Banners/LaunchWeek16Stickers.tsx",
+      "types": "./src/Banners/LaunchWeek16Stickers.tsx"
+    },
     "./Chart/charts/chart-bar": {
       "import": "./src/Chart/charts/chart-bar.tsx",
       "types": "./src/Chart/charts/chart-bar.tsx"
@@ -414,6 +418,10 @@
     "./FilterBar/utils": {
       "import": "./src/FilterBar/utils.ts",
       "types": "./src/FilterBar/utils.ts"
+    },
+    "./GlassLens": {
+      "import": "./src/GlassLens/index.tsx",
+      "types": "./src/GlassLens/index.tsx"
     },
     "./GlassPanel": {
       "import": "./src/GlassPanel/index.tsx",
@@ -903,7 +911,7 @@
     "common": "workspace:*",
     "common-tags": "^1.8.2",
     "dayjs": "^1.11.13",
-    "github-slugger": "^2.0.0",
+    "github-slugger": "catalog:",
     "highlightjs-curl": "^1.3.0",
     "icons": "workspace:*",
     "js-yaml": "^3.14.1",

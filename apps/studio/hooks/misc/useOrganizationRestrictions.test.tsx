@@ -1,3 +1,4 @@
+import { RouterContextProvider } from '@tanstack/react-router'
 import { waitFor } from '@testing-library/react'
 import { platformComponents as components } from 'api-types'
 import { HttpResponse } from 'msw'
@@ -7,7 +8,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { useOrganizationRestrictions } from './useOrganizationRestrictions'
 import { RESTRICTION_MESSAGES } from '@/components/interfaces/Organization/restriction.constants'
 import { createMockOrganizationResponse } from '@/tests/helpers'
-import { customRenderHook } from '@/tests/lib/custom-render'
+import { createTestRouter, customRenderHook } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
 
@@ -53,13 +54,19 @@ const renderWarnings = async (overdueInvoices: OverdueInvoiceCount[]) => {
   return result
 }
 
+const testRouter = createTestRouter()
+
 const otherOrgsWarningMarkup = (result: {
   current: ReturnType<typeof useOrganizationRestrictions>
 }) => {
   const warning = result.current.warnings.find(
     (w) => w.title === RESTRICTION_MESSAGES.OVERDUE_INVOICES_FROM_OTHER_ORGS.title
   )
-  return warning ? renderToStaticMarkup(<>{warning.description}</>) : undefined
+  return warning
+    ? renderToStaticMarkup(
+        <RouterContextProvider router={testRouter}>{warning.description}</RouterContextProvider>
+      )
+    : undefined
 }
 
 describe('useOrganizationRestrictions: overdue invoices in other organizations', () => {

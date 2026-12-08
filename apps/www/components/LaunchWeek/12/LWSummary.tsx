@@ -8,13 +8,13 @@ const LW11Summary = () => {
   return (
     <div className="w-full border bg-alternative-200 flex flex-col rounded-lg text-foreground-lighter mt-12">
       <div className="w-full p-4 flex justify-between items-center">
-        <Link
+        <a
           href="/launch-week"
           className="flex items-center text-foreground font-medium gap-1.5 leading-none uppercase text-xs opacity-80 transition-opacity hover:opacity-100"
         >
           Launch Week
           <span className="font-mono">12</span>
-        </Link>
+        </a>
         <div className="font-mono uppercase tracking-wide text-xs">12-16 August</div>
       </div>
       <div className="pb-4 border-t p-4">
@@ -60,12 +60,12 @@ const LW11Summary = () => {
                 )
             )}
             <li className="border-t pt-4 mt-2">
-              <Link
+              <a
                 href="/launch-week#meetups"
                 className="relative flex items-center justify-between group w-full py-1 hover:text-foreground"
               >
                 Community Meetups
-              </Link>
+              </a>
             </li>
           </ul>
         </div>
