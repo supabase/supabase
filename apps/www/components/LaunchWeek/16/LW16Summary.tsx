@@ -63,8 +63,12 @@ const BAND_SCATTER: { left: string; top: number; rotate: number }[] = [
   { left: '88%', top: 22, rotate: 24 },
 ]
 
-export const LW16Summary = () => {
+export const LW16Summary = ({ currentPath }: { currentPath: string }) => {
   const nextDayId = lw16Days.find((day) => !day.shipped)?.id
+  // The post being read keeps its day's stickers on show. Other launched days reveal theirs on hover.
+  const currentDayId = lw16Days.find((day) =>
+    day.posts.some((post) => post.blog === currentPath)
+  )?.id
 
   return (
     <div className="mt-12 w-full overflow-hidden rounded-md border bg-alternative text-foreground-lighter">
@@ -81,6 +85,7 @@ export const LW16Summary = () => {
       <ul className="divide-y border-y">
         {lw16Days.map((day, i) => {
           const isNext = day.id === nextDayId
+          const isCurrent = day.id === currentDayId
 
           if (!day.shipped && !isNext) {
             return (
@@ -101,12 +106,17 @@ export const LW16Summary = () => {
           return (
             <li
               key={day.id}
-              className="relative flex min-h-18 items-center overflow-hidden px-4 py-3"
+              className={cn(
+                'group relative flex min-h-18 items-center overflow-hidden px-4 py-3',
+                day.shipped &&
+                  !isCurrent &&
+                  'transition-colors hover:bg-surface-75 focus-within:bg-surface-75'
+              )}
             >
               <div
                 className={cn(
                   'relative z-10 flex min-w-0 flex-1 flex-col gap-1',
-                  day.shipped && 'pt-14 sm:pt-0'
+                  isCurrent && 'pt-14 sm:pt-0'
                 )}
               >
                 <span className="flex items-center justify-between gap-2 font-mono text-xs uppercase tracking-wide">
@@ -126,6 +136,7 @@ export const LW16Summary = () => {
                       <li key={post.blog}>
                         <Link
                           href={post.blog}
+                          aria-current={post.blog === currentPath ? 'page' : undefined}
                           className="text-foreground underline-offset-4 hover:underline focus-visible:underline"
                         >
                           {post.title}
@@ -142,7 +153,7 @@ export const LW16Summary = () => {
               <Stickers
                 row={i}
                 stickers={day.shipped ? day.stickers : LW16_MYSTERY_STICKERS}
-                shipped={day.shipped}
+                mode={isCurrent ? 'current' : day.shipped ? 'hover' : 'mystery'}
               />
             </li>
           )
@@ -177,7 +188,15 @@ export const LW16Summary = () => {
   )
 }
 
-const StickerImage = ({ sticker, style }: { sticker: LW16Sticker; style: CSSProperties }) => (
+const StickerImage = ({
+  sticker,
+  style,
+  className,
+}: {
+  sticker: LW16Sticker
+  style: CSSProperties
+  className?: string
+}) => (
   // the art comes from the card app through a rewrite, so next/image does not optimize it
   <Image
     src={`${LW16_STICKER_ART}/${sticker.file}`}
@@ -185,25 +204,30 @@ const StickerImage = ({ sticker, style }: { sticker: LW16Sticker; style: CSSProp
     width={sticker.width}
     height={sticker.height}
     unoptimized
-    className="absolute"
+    className={cn('absolute', className)}
     style={style}
   />
 )
 
+// `rotate` is set inline as its own property so the hover's scale and translate classes don't replace it.
+const HOVER_STICKER =
+  'opacity-0 scale-50 translate-y-4 transition-[opacity,scale,translate] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:scale-100 group-focus-within:translate-y-0 motion-reduce:transition-none'
+
 const Stickers = ({
   row,
   stickers,
-  shipped,
+  mode,
 }: {
   row: number
   stickers: LW16Sticker[]
-  shipped: boolean
+  // current: the day of the post being read. hover: another launched day. mystery: the next sealed day.
+  mode: 'current' | 'hover' | 'mystery'
 }) => {
   const spots = SCATTER[row % SCATTER.length]
 
   return (
     <>
-      {shipped && (
+      {mode === 'current' && (
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-16 sm:hidden"
@@ -214,7 +238,7 @@ const Stickers = ({
               <StickerImage
                 key={sticker.file}
                 sticker={sticker}
-                style={{ left, top, transform: `rotate(${rotate}deg)` }}
+                style={{ left, top, rotate: `${rotate}deg` }}
               />
             )
           })}
@@ -224,7 +248,7 @@ const Stickers = ({
         aria-hidden="true"
         className={cn(
           'pointer-events-none absolute inset-y-0 right-0 w-48',
-          shipped ? 'hidden sm:block' : 'opacity-40'
+          mode === 'mystery' ? 'opacity-40' : 'hidden sm:block'
         )}
       >
         {stickers.map((sticker, i) => {
@@ -233,7 +257,13 @@ const Stickers = ({
             <StickerImage
               key={sticker.file}
               sticker={sticker}
-              style={{ right, top, transform: `rotate(${rotate}deg)` }}
+              className={mode === 'hover' ? HOVER_STICKER : undefined}
+              style={{
+                right,
+                top,
+                rotate: `${rotate}deg`,
+                transitionDelay: mode === 'hover' ? `${i * 40}ms` : undefined,
+              }}
             />
           )
         })}

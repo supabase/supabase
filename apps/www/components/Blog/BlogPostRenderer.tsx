@@ -229,7 +229,7 @@ const BlogPostRenderer = async ({
                   {isLaunchWeek13 && <LW13Summary />}
                   {isLaunchWeek14 && <LW14Summary />}
                   {isLaunchWeek15 && <LW15Summary />}
-                  {isLaunchWeek16 && <LW16Summary />}
+                  {isLaunchWeek16 && <LW16Summary currentPath={`/blog/${blogMetaData.slug}`} />}
 
                   <div className="lg:hidden py-8 flex flex-col gap-6">
                     <AiTools
