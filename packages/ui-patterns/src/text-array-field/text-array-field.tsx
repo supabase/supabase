@@ -234,11 +234,15 @@ export const TextArrayFieldInput = ({
 
   const handleInputKeyUp = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (inputRef.current != null) {
-      // Remove the last character as we want to check if it was one of the separator and not include it in the added value
-      const inputValue = inputRef.current.value.substring(0, inputRef.current.value.length - 1)
-      if (valueSeparator.includes(event.key) && canAddValue(inputValue)) {
-        handleAddValue(inputValue)
-        return
+      const inputValue = inputRef.current.value
+
+      if (valueSeparator.includes(event.key)) {
+        // Remove the last character as we don't want to include the separator in the added value
+        const inputValueWithoutSeparator = inputValue.substring(0, inputValue.length - 1)
+        if (canAddValue(inputValueWithoutSeparator)) {
+          handleAddValue(inputValueWithoutSeparator)
+          return
+        }
       }
 
       switch (event.key) {
