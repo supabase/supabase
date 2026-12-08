@@ -9,6 +9,7 @@ import {
   useSearchShortcut,
   type SearchLabels,
 } from 'docs-search/components'
+import { morphSearchDialog } from 'docs-search/dialog-morph'
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 
@@ -54,20 +55,12 @@ const showSearchDialog = ({
     return
   }
   // the render comes first, so a closing dialog still skips its exit animation and leaves the dom
-  const swap = () => {
+  morphSearchDialog(() => {
     // another open or close can occur before the transition calls this, so an old update does nothing
     if (isOpenRef.current !== isOpen) return
     flushSync(() => setIsOpen(isOpen))
     document.documentElement.toggleAttribute(HERO_SEARCH_OPEN_ATTRIBUTE, isOpen)
-  }
-  if (
-    typeof document.startViewTransition !== 'function' ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  ) {
-    swap()
-    return
-  }
-  document.startViewTransition(swap)
+  })
 }
 
 // mounted once in layout so every page shares one dialog shortcut

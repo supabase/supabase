@@ -37,6 +37,7 @@
   "exports": {
     "./ingest": "./src/ingest.ts",
     "./components": "./src/components/index.ts",
+    "./dialog-morph": "./src/dialog-morph.ts",
     "./styles.css": "./src/styles.css"
   },
   "peerDependencies": {

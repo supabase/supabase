@@ -1,3 +1,4 @@
+import { SEARCH_DIALOG_MORPH_CLASS } from 'docs-search/dialog-morph'
 import { Search } from 'lucide-react'
 import { cn, KeyboardShortcut } from 'ui'
 
@@ -14,21 +15,24 @@ export const HeroSearch = () => {
         'relative flex h-12 w-full items-center rounded-lg pl-3 pr-4',
         'border border-default bg-surface-75 text-left text-base text-foreground-lighter shadow-raised',
         'transition-colors hover:border-strong hover:text-foreground-light focus-ring',
-        '[view-transition-name:search-dialog] in-data-hero-search-open:invisible',
+        SEARCH_DIALOG_MORPH_CLASS.dialog,
+        'in-data-hero-search-open:invisible',
         'in-data-hero-search-open:[view-transition-name:none]'
       )}
     >
       <Search
         aria-hidden
         className={cn(
-          'size-4.5 shrink-0 [view-transition-name:search-dialog-icon]',
+          'size-4.5 shrink-0',
+          SEARCH_DIALOG_MORPH_CLASS.icon,
           'in-data-hero-search-open:[view-transition-name:none]'
         )}
         strokeWidth={2.25}
       />
       <span
         className={cn(
-          'flex-1 truncate px-2.5 [view-transition-name:search-dialog-input]',
+          'flex-1 truncate px-2.5',
+          SEARCH_DIALOG_MORPH_CLASS.input,
           'in-data-hero-search-open:[view-transition-name:none]'
         )}
       >

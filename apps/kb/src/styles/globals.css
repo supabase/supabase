@@ -111,7 +111,8 @@ h6:not(.font-mono),
   margin: 1.25rem 0;
 }
 
-html[data-hero-search-open] [role='dialog'] {
+/* the morph replaces the dialog animation. the dialog must leave the dom before the hero uses its transition names again */
+html[data-hero-search-open] [data-search-dialog] {
   animation: none;
 }
 
