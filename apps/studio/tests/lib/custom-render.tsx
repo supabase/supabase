@@ -140,7 +140,7 @@ function createDefaultTestRouteTree(options?: TestRouterOptions): AnyRoute {
   const hasSpecificRoute = Boolean(options?.routeId && options.routeId !== '__root__')
   const rootRoute = createRootRoute(
     hasSpecificRoute
-      ? undefined
+      ? { component: Outlet }
       : {
           validateSearch: options?.validateSearch,
           search: options?.search,
@@ -149,6 +149,9 @@ function createDefaultTestRouteTree(options?: TestRouterOptions): AnyRoute {
   const rootSplatRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '$',
+    // Navigating away from an explicit `routeId` should unmount the route's component rather
+    // than re-rendering it on the fallback splat where strict `getRouteApi(routeId)` throws.
+    ...(hasSpecificRoute ? { component: () => null } : undefined),
   })
 
   if (hasSpecificRoute && options?.routeId) {
@@ -164,7 +167,7 @@ function createDefaultTestRouteTree(options?: TestRouterOptions): AnyRoute {
             ...node,
             ...(isLeaf
               ? { validateSearch: options.validateSearch, search: options.search }
-              : undefined),
+              : { component: Outlet }),
           }),
         ]
       },

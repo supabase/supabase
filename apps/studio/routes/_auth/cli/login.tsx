@@ -1,11 +1,21 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useIsLoggedIn, useParams } from 'common'
+import { useIsLoggedIn } from 'common'
+import { z } from 'zod'
 
 import { CliLoginScreen } from '@/components/interfaces/CliLogin/CliLoginScreen'
 import { withAuth } from '@/hooks/misc/withAuth'
 import { buildStudioPageTitle } from '@/lib/page-title'
+import { searchString } from '@/lib/search-params'
+
+const CliLoginSearchSchema = z.object({
+  device_code: searchString(),
+  public_key: searchString(),
+  session_id: searchString(),
+  token_name: searchString(),
+})
 
 export const Route = createFileRoute('/_auth/cli/login')({
+  validateSearch: CliLoginSearchSchema,
   component: CliLogin,
 })
 
@@ -17,7 +27,7 @@ const PAGE_TITLE = buildStudioPageTitle({ section: 'Authorize CLI', brand: 'Supa
 
 function CliLoginPage() {
   const navigate = useNavigate()
-  const { session_id, public_key, token_name, device_code } = useParams()
+  const { session_id, public_key, token_name, device_code } = Route.useSearch()
   const isLoggedIn = useIsLoggedIn()
 
   return (

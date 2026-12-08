@@ -67,7 +67,8 @@ describe('Usage', () => {
 
   it('shows a coming-soon empty state for a High Availability project', () => {
     customRender(<Usage />, {
-      nuqs: { searchParams: { projectRef: 'ha-project' } },
+      initialUrl: '/org/test-org/usage?projectRef=ha-project',
+      routeId: '/_app/org/$slug/usage',
     })
 
     expect(screen.getByText('Usage unavailable on High Availability projects')).toBeInTheDocument()
