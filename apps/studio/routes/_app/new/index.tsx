@@ -1,14 +1,49 @@
 import HCaptcha from '@hcaptcha/react-hcaptcha'
 import { createFileRoute } from '@tanstack/react-router'
 import { useCallback, useEffect, useState } from 'react'
+import { z } from 'zod'
 
-import { NewOrgForm } from '@/components/interfaces/Organization/NewOrg/NewOrgForm'
+import {
+  orgKindSchema,
+  orgSizeSchema,
+} from '@/components/interfaces/OnboardingSurvey/OnboardingSurvey.constants'
+import {
+  NewOrgForm,
+  newOrgPlanSchema,
+} from '@/components/interfaces/Organization/NewOrg/NewOrgForm'
 import WizardLayout from '@/components/layouts/WizardLayout'
 import { SetupIntentResponse, useSetupIntent } from '@/data/stripe/setup-intent-mutation'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { buildStudioPageTitle } from '@/lib/page-title'
+import { searchBoolean, searchEnum, searchString } from '@/lib/search-params'
+
+function searchCaseInsensitiveEnum<TSchema extends z.ZodTypeAny>(schema: TSchema) {
+  return z
+    .preprocess((val) => {
+      const unwrapped = Array.isArray(val) ? val[0] : val
+      return typeof unwrapped === 'string' ? unwrapped : undefined
+    }, schema)
+    .optional()
+    .catch(undefined) as unknown as z.ZodType<
+    z.output<TSchema> | undefined,
+    z.ZodTypeDef,
+    z.output<TSchema> | undefined
+  >
+}
+
+const newOrgSearchSchema = z.object({
+  returnTo: searchString(),
+  auth_id: searchString(),
+  token: searchString(),
+  name: searchString(),
+  kind: searchCaseInsensitiveEnum(orgKindSchema),
+  plan: searchCaseInsensitiveEnum(newOrgPlanSchema),
+  size: searchEnum(orgSizeSchema.options),
+  spend_cap: searchBoolean(),
+})
 
 export const Route = createFileRoute('/_app/new/')({
+  validateSearch: newOrgSearchSchema,
   component: NewOrgRoute,
   staticData: {
     hideMobileMenu: true,

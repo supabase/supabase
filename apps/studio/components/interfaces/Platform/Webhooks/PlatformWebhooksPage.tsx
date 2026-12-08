@@ -1,7 +1,6 @@
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import { EllipsisVerticalIcon, PencilIcon, RotateCwIcon, SendIcon, Trash2Icon } from 'lucide-react'
-import { parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -30,6 +29,7 @@ import { Admonition } from 'ui-patterns/Admonition'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
+import { z } from 'zod'
 
 import { DELIVERIES_PAGE_SIZE, PLATFORM_WEBHOOK_EVENT_TYPES } from './PlatformWebhooks.constants'
 import type { WebhookEndpoint, WebhookScope } from './PlatformWebhooks.types'
@@ -74,11 +74,24 @@ import { useWebhookEndpointUpdateMutation } from '@/data/platform-webhooks/platf
 import { useWebhookEndpointsQuery } from '@/data/platform-webhooks/platform-webhook-endpoints-query'
 import type { WebhookScopeParams } from '@/data/platform-webhooks/platform-webhooks-fetchers'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { navigateToUrl } from '@/lib/navigation'
+import { searchEnum, searchString } from '@/lib/search-params'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
 const PANEL_VALUES = ['create', 'edit'] as const
+type PlatformWebhooksPanel = (typeof PANEL_VALUES)[number]
+
+export const platformWebhooksSearchSchema = z.object({
+  deliveryId: searchString(),
+  panel: searchEnum(PANEL_VALUES),
+  search: searchString(),
+})
+
+function isPlatformWebhooksPanel(value: unknown): value is PlatformWebhooksPanel {
+  return value === 'create' || value === 'edit'
+}
 
 interface PlatformWebhooksPageProps {
   scope: WebhookScope
@@ -112,12 +125,20 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
   const testEndpointMutation = useWebhookEndpointTestMutation()
   const retryDeliveryMutation = useWebhookDeliveryRetryMutation()
 
-  const [deliveryId, setDeliveryId] = useQueryState('deliveryId', parseAsString)
-  const [panel, setPanel] = useQueryState('panel', parseAsStringLiteral(PANEL_VALUES))
-  const [search, setSearch] = useQueryState(
-    'search',
-    parseAsString.withDefault('').withOptions({ history: 'replace', clearOnDefault: true })
-  )
+  const updateSearch = useUpdateSearch()
+  const deliveryId = useSearch({
+    strict: false,
+    select: (s) => s.deliveryId ?? null,
+  })
+  const panel = useSearch({
+    strict: false,
+    select: (s): PlatformWebhooksPanel | null =>
+      isPlatformWebhooksPanel(s.panel) ? s.panel : null,
+  })
+  const search = useSearch({
+    strict: false,
+    select: (s) => s.search ?? '',
+  })
 
   const [endpointIdPendingDelete, setEndpointIdPendingDelete] = useState<string | null>(null)
   const [signingSecretReveal, setSigningSecretReveal] = useState<{ signingSecret: string } | null>(
@@ -353,7 +374,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
       })
       navigateToUrl(navigate, `${webhooksHref}/${encodeURIComponent(created.id)}`)
       setSigningSecretReveal({ signingSecret: input.signingSecret })
-      setPanel(null)
+      void updateSearch({ panel: undefined })
       setEditEnabledOverride(null)
       toast.success('Endpoint created')
       return
@@ -370,7 +391,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
         console.error('Failed to update webhook endpoint', error)
         return
       }
-      setPanel(null)
+      void updateSearch({ panel: undefined })
       setEditEnabledOverride(null)
       toast.success('Endpoint updated')
     }
@@ -467,22 +488,22 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
 
   useEffect(() => {
     if (!selectedEndpoint && !!deliveryId) {
-      setDeliveryId(null)
+      void updateSearch({ deliveryId: undefined })
     }
-  }, [deliveryId, selectedEndpoint, setDeliveryId])
+  }, [deliveryId, selectedEndpoint, updateSearch])
 
   useEffect(() => {
     const deliveryUnavailable =
       (isSelectedDeliveryLoaded && !selectedDelivery) || isSelectedDeliveryError
     if (!!deliveryId && deliveryUnavailable) {
-      setDeliveryId(null)
+      void updateSearch({ deliveryId: undefined })
     }
   }, [
     deliveryId,
     isSelectedDeliveryError,
     isSelectedDeliveryLoaded,
     selectedDelivery,
-    setDeliveryId,
+    updateSearch,
   ])
 
   if (!platformWebhooksEnabled) {
@@ -506,7 +527,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
                 id={SHORTCUT_IDS.PLATFORM_WEBHOOKS_EDIT_ENDPOINT}
                 onTrigger={() => {
                   setEditEnabledOverride(null)
-                  setPanel('edit')
+                  void updateSearch({ panel: 'edit' })
                 }}
                 options={{ enabled: !isEndpointSheetOpen }}
               >
@@ -514,7 +535,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
                   icon={<PencilIcon size={14} />}
                   onClick={() => {
                     setEditEnabledOverride(null)
-                    setPanel('edit')
+                    void updateSearch({ panel: 'edit' })
                   }}
                 >
                   Edit
@@ -560,12 +581,14 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
                 filteredEndpoints={filteredEndpoints}
                 search={search}
                 webhooksHref={webhooksHref}
-                onCreateEndpoint={() => setPanel('create')}
+                onCreateEndpoint={() => void updateSearch({ panel: 'create' })}
                 onDeleteEndpoint={(id) => setEndpointIdPendingDelete(id)}
-                onSearchChange={setSearch}
+                onSearchChange={(nextSearch) =>
+                  void updateSearch({ search: nextSearch || undefined })
+                }
                 onViewEndpoint={(id) => {
                   navigateToUrl(navigate, `${webhooksHref}/${encodeURIComponent(id)}`)
-                  setPanel(null)
+                  void updateSearch({ panel: undefined })
                 }}
               />
             ) : (
@@ -590,7 +613,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
                 onPreviousPage={handlePreviousPage}
                 onOpenDelivery={(id) => {
                   setDeliveryDetailsTab('event')
-                  setDeliveryId(id)
+                  void updateSearch({ deliveryId: id })
                 }}
                 onRetryDelivery={handleRetryDelivery}
               />
@@ -606,7 +629,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
         open={!!selectedDelivery}
         selectedDelivery={selectedDelivery}
         onCopy={handleCopy}
-        onOpenChange={(open) => !open && setDeliveryId(null)}
+        onOpenChange={(open) => !open && void updateSearch({ deliveryId: undefined })}
         onRetryDelivery={handleRetryDelivery}
         onTabChange={setDeliveryDetailsTab}
       />
@@ -620,7 +643,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
         enabledOverride={panel === 'edit' ? editEnabledOverride : null}
         eventTypes={eventTypeOptions}
         onClose={() => {
-          setPanel(null)
+          void updateSearch({ panel: undefined })
           setEditEnabledOverride(null)
         }}
         onSubmit={handleUpsertEndpoint}

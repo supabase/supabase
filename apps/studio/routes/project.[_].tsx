@@ -1,8 +1,16 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 
+import {
+  PROJECT_LIST_SEARCH_DEFAULTS,
+  projectListSearchSchema,
+} from '@/components/interfaces/Home/ProjectList/ProjectListSort.utils'
 import { SelectProjectPage } from '@/components/interfaces/Home/ProjectList/SelectProjectPage'
 
 export const Route = createFileRoute('/project/_')({
+  validateSearch: projectListSearchSchema,
+  search: {
+    middlewares: [stripSearchParams(PROJECT_LIST_SEARCH_DEFAULTS)],
+  },
   component: ProjectWildcardIndexRoute,
 })
 

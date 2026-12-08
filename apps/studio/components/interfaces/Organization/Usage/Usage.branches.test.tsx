@@ -1,16 +1,15 @@
-import { createRootRoute, createRoute } from '@tanstack/react-router'
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { platformComponents as components } from 'api-types'
 import { HttpResponse } from 'msw'
-import type { UrlUpdateEvent } from 'nuqs/adapters/testing'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Usage } from './Usage'
 import type { Branch } from '@/data/branches/branches-query'
+import { Route } from '@/routes/_app/org/$slug/usage'
 import { createMockOrganizationResponse, createMockProject } from '@/tests/helpers'
 import { createTestBranch } from '@/tests/lib/branch-test-utils'
-import { createTestRouter, customRender } from '@/tests/lib/custom-render'
+import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 import { mockPermissions } from '@/tests/lib/msw-permissions'
 import { ALL_FGA_PERMISSIONS, allPermissionsFor } from '@/tests/lib/permissions-fixtures'
@@ -50,25 +49,16 @@ const branchDetail = {
 }
 
 function renderUsage(branchRef: string | null = branch.project_ref, projectRef = parent.ref) {
-  const onUrlUpdate = vi.fn<(event: UrlUpdateEvent) => void>()
   const searchParams: Record<string, string> = { projectRef }
   if (branchRef !== null) searchParams.branchRef = branchRef
-  const rootRoute = createRootRoute()
-  const usageRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/org/$slug/usage',
-  })
   const query = new URLSearchParams(searchParams).toString()
-  const router = createTestRouter(
-    `/org/test-org/usage${query ? `?${query}` : ''}`,
-    rootRoute.addChildren([usageRoute])
-  )
-  customRender(<Usage />, {
-    router,
+  const { router } = customRender(<Usage />, {
+    initialUrl: `/org/test-org/usage${query ? `?${query}` : ''}`,
+    routeId: '/_app/org/$slug/usage',
+    searchValidator: Route.options.validateSearch,
     profileContext: createMockProfileContext(),
-    nuqs: { searchParams, hasMemory: true, onUrlUpdate },
   })
-  return { onUrlUpdate }
+  return { router }
 }
 
 function captureUsageRequests() {
@@ -235,7 +225,7 @@ describe('Usage branch URLs', () => {
         return HttpResponse.json<Branch[]>([main, branch])
       },
     })
-    const { onUrlUpdate } = renderUsage(null, branch.project_ref)
+    const { router } = renderUsage(null, branch.project_ref)
 
     expect(await screen.findByText(`${branch.name} branch only.`)).toBeInTheDocument()
     await waitFor(() => {
@@ -266,10 +256,9 @@ describe('Usage branch URLs', () => {
 
     await waitFor(() => {
       expectUsageRefs(requests, [branch.project_ref, parent.ref, null])
-      const searchParams = onUrlUpdate.mock.lastCall?.[0].searchParams
-      expect(searchParams).toBeDefined()
-      expect(searchParams?.has('projectRef')).toBe(false)
-      expect(searchParams?.has('branchRef')).toBe(false)
+      const searchParams = new URLSearchParams(router.state.location.searchStr)
+      expect(searchParams.has('projectRef')).toBe(false)
+      expect(searchParams.has('branchRef')).toBe(false)
     })
     expect(await screen.findByText('23 / 5 GB')).toBeVisible()
     expect(screen.queryByLabelText('Filter by branch')).not.toBeInTheDocument()
@@ -454,7 +443,7 @@ describe('Usage branch URLs', () => {
           pagination: { count: 0, limit: 96, offset: 0 },
         }),
     })
-    const { onUrlUpdate } = renderUsage()
+    const { router } = renderUsage()
 
     expect(await screen.findByText('Failed to retrieve project')).toBeInTheDocument()
     expect(screen.queryByRole('status', { name: 'Loading branch usage' })).not.toBeInTheDocument()
@@ -477,10 +466,9 @@ describe('Usage branch URLs', () => {
 
     await waitFor(() => {
       expectUsageRefs(requests, [null])
-      const searchParams = onUrlUpdate.mock.lastCall?.[0].searchParams
-      expect(searchParams).toBeDefined()
-      expect(searchParams?.has('projectRef')).toBe(false)
-      expect(searchParams?.has('branchRef')).toBe(false)
+      const searchParams = new URLSearchParams(router.state.location.searchStr)
+      expect(searchParams.has('projectRef')).toBe(false)
+      expect(searchParams.has('branchRef')).toBe(false)
     })
     expect(screen.queryByText('Failed to retrieve project')).not.toBeInTheDocument()
     expect(screen.getByText('Usage Summary')).toBeInTheDocument()

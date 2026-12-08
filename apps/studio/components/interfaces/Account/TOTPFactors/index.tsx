@@ -1,6 +1,6 @@
+import { getRouteApi } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { LockKeyholeIcon, PlusIcon, ShieldCheckIcon, TrashIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import { Button, Card, CardContent } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -28,8 +28,11 @@ import type { SecurityAction } from '@/components/interfaces/Account/Security/Se
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useMfaListFactorsQuery } from '@/data/profile/mfa-list-factors-query'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import type { AccountRecoveryFinding } from '@/lib/account-recovery/evaluate-account-recovery'
 import { DATETIME_FORMAT } from '@/lib/constants'
+
+const routeApi = getRouteApi('/_app/account/security')
 
 export const TOTPFactors = ({
   findings,
@@ -40,10 +43,13 @@ export const TOTPFactors = ({
 }) => {
   const [isCheckingIdentity, setIsCheckingIdentity] = useState(false)
   const [isAddNewFactorOpen, setIsAddNewFactorOpen] = useState(false)
-  const [resumeFactorId, setResumeFactorId] = useQueryState('removeAuthenticator', parseAsString)
+  const updateSearch = useUpdateSearch('/_app/account/security')
+  const resumeFactorId = routeApi.useSearch({
+    select: (search) => search.removeAuthenticator ?? null,
+  })
   const [selectedFactorId, setSelectedFactorId] = useState<string | null | undefined>(undefined)
   const factorToBeDeleted = selectedFactorId === undefined ? resumeFactorId : selectedFactorId
-  const [securityAction, setSecurityAction] = useQueryState('securityAction', parseAsString)
+  const securityAction = routeApi.useSearch({ select: (search) => search.securityAction })
 
   const { data, isPending: isLoading, isError, isSuccess, error } = useMfaListFactorsQuery()
   const totpFactors = (data?.totp ?? []).filter((factor) => factor.status === 'verified')
@@ -242,7 +248,7 @@ export const TOTPFactors = ({
         visible={isAddNewFactorOpen || (securityAction === 'add-factor' && canAddApp)}
         onClose={() => {
           setIsAddNewFactorOpen(false)
-          if (securityAction === 'add-factor') void setSecurityAction(null)
+          if (securityAction === 'add-factor') void updateSearch({ securityAction: undefined })
         }}
       />
       <DeleteFactorModal
@@ -251,7 +257,7 @@ export const TOTPFactors = ({
         factorId={factorIdToDelete}
         onClose={() => {
           setSelectedFactorId(null)
-          void setResumeFactorId(null)
+          if (resumeFactorId !== null) void updateSearch({ removeAuthenticator: undefined })
         }}
       />
     </>

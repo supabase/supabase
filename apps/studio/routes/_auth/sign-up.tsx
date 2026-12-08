@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Button, cn } from 'ui'
+import { z } from 'zod'
 
 import { SignInOptions } from '@/components/interfaces/SignIn/SignInOptions'
 import { SignInWithExternalProvider } from '@/components/interfaces/SignIn/SignInWithExternalProvider'
@@ -13,12 +14,23 @@ import { useInboundBranding } from '@/hooks/misc/useInboundBranding'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { getSignInQuery } from '@/lib/gotrue'
 import { buildStudioPageTitle } from '@/lib/page-title'
+import { searchString } from '@/lib/search-params'
 
 const PAGE_TITLE = buildStudioPageTitle({ section: 'Sign up', brand: 'Supabase Dashboard' })
 const PAGE_DESCRIPTION =
   'Sign up for Supabase. Start for free. Build production-grade applications with a Postgres database, Authentication, instant APIs, Realtime, Functions, Storage and Vector embeddings.'
 
+const SignUpSearchSchema = z.object({
+  auth_id: searchString(),
+  token: searchString(),
+  organization_slug: searchString(),
+  returnTo: searchString(),
+  destination: searchString(),
+  method: searchString(),
+})
+
 export const Route = createFileRoute('/_auth/sign-up')({
+  validateSearch: SignUpSearchSchema,
   head: () => ({
     meta: [{ title: PAGE_TITLE }, { name: 'description', content: PAGE_DESCRIPTION }],
   }),

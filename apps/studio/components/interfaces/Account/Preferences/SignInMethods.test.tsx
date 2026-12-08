@@ -1,9 +1,3 @@
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterContextProvider,
-} from '@tanstack/react-router'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { http, HttpResponse } from 'msw'
@@ -100,17 +94,10 @@ const renderSignInMethods = (searchParams = '') => {
     )
   )
 
-  const router = createRouter({
-    routeTree: createRootRoute(),
-    history: createMemoryHistory({ initialEntries: ['/account/security'] }),
+  return customRender(<SignInMethods />, {
+    initialUrl: `/account/security${searchParams}`,
+    routeId: '/_app/account/security',
   })
-
-  return customRender(
-    <RouterContextProvider router={router}>
-      <SignInMethods />
-    </RouterContextProvider>,
-    { nuqs: { searchParams } }
-  )
 }
 
 const openAddPasswordDialog = async () => {
@@ -300,9 +287,10 @@ describe('SignInMethods', () => {
   })
   it('opens password setup from a deep link and closes on cancel', async () => {
     mockGetUser([githubIdentity])
-    renderSignInMethods('?securityAction=set-password&keep=yes')
+    const { router } = renderSignInMethods('?securityAction=set-password&keep=yes')
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(router.state.location.searchStr).toBe('?keep=yes')
   })
 })

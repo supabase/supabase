@@ -112,11 +112,16 @@ const createMockMemberGrants = (
   links: { next: null, prev: null },
 })
 
+const renderList = (initialUrl = '/org/northwind-traders/apps') =>
+  customRender(<OAuthAppsAuthorizedList />, {
+    initialUrl,
+    routeId: '/_app/org/$slug/apps',
+  })
+
 describe('OAuthAppsAuthorizedList', () => {
   test.each([false, true])(
     'opens and closes a linked app from real approval pages (later page: %s)',
     async (laterPage) => {
-      const onUrlUpdate = vi.fn()
       const linked = createMockApproval({
         id: 'linked-app',
         attributes: { app: { name: 'Linked Partner' } },
@@ -143,15 +148,14 @@ describe('OAuthAppsAuthorizedList', () => {
         path: '/platform/organizations/:slug/oauth/approvals/:app_id/grants',
         response: () => HttpResponse.json<OAuthAppMemberGrantsData>(createMockMemberGrants()),
       })
-      customRender(<OAuthAppsAuthorizedList />, {
-        nuqs: { searchParams: '?access_app=linked-app', onUrlUpdate },
-      })
+      const { router } = renderList('/org/northwind-traders/apps?access_app=linked-app')
       const access = await screen.findByRole('dialog', { name: 'Access for Linked Partner' })
       expect(await within(access).findByText('admin@example.com')).toBeInTheDocument()
       await userEvent.click(within(access).getByRole('button', { name: 'Close' }))
-      expect(onUrlUpdate).toHaveBeenCalledOnce()
-      expect(onUrlUpdate.mock.calls[0][0].searchParams.has('access_app')).toBe(false)
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      await waitFor(() => {
+        expect(new URLSearchParams(router.state.location.searchStr).has('access_app')).toBe(false)
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      })
     }
   )
 
@@ -202,7 +206,7 @@ describe('OAuthAppsAuthorizedList', () => {
           })
         )
       )
-      customRender(<OAuthAppsAuthorizedList />)
+      renderList()
 
       expect(await rowFor('Vercel')).toHaveTextContent(`Database token access · ${label}`)
       await userEvent.click(screen.getByRole('button', { name: 'Vercel' }))
@@ -245,7 +249,7 @@ describe('OAuthAppsAuthorizedList', () => {
       method: 'get',
       response: () => HttpResponse.json<OAuthAppMemberGrantsData>(createMockMemberGrants()),
     })
-    customRender(<OAuthAppsAuthorizedList />)
+    renderList()
     await user.click(await screen.findByRole('button', { name: 'Vercel' }))
     const sheet = await screen.findByRole('dialog', { name: 'Access for Vercel' })
     await user.click(within(sheet).getByRole('button', { name: 'approval_id' }))
@@ -264,7 +268,7 @@ describe('OAuthAppsAuthorizedList', () => {
       method: 'get',
       response: () => HttpResponse.json<OAuthAppMemberGrantsData>(createMockMemberGrants()),
     })
-    customRender(<OAuthAppsAuthorizedList />)
+    renderList()
     await userEvent.click(await rowFor('Vercel'))
     expect(await screen.findByRole('dialog', { name: 'Access for Vercel' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Close' }))
@@ -287,7 +291,7 @@ describe('OAuthAppsAuthorizedList', () => {
         method: 'get',
         response: () => HttpResponse.json<OAuthAppMemberGrantsData>(createMockMemberGrants()),
       })
-      customRender(<OAuthAppsAuthorizedList />)
+      renderList()
       const name = await screen.findByRole('button', { name: 'Vercel' })
       name.focus()
       await userEvent.keyboard(key)
@@ -306,7 +310,7 @@ describe('OAuthAppsAuthorizedList', () => {
       method: 'get',
       response: () => HttpResponse.json<OAuthApprovalsData>(createMockApprovals()),
     })
-    customRender(<OAuthAppsAuthorizedList />)
+    renderList()
     await openRowMenu('Vercel')
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Revoke access' }))
     const confirmation = await screen.findByRole('alertdialog', { name: 'Revoke access' })
@@ -331,7 +335,7 @@ describe('OAuthAppsAuthorizedList', () => {
       method: 'get',
       response: () => HttpResponse.json<OAuthAppMemberGrantsData>(createMockMemberGrants()),
     })
-    customRender(<OAuthAppsAuthorizedList />)
+    renderList()
 
     await openRowMenu('Vercel')
     await userEvent.click(await screen.findByText('View access'))
@@ -376,7 +380,7 @@ describe('OAuthAppsAuthorizedList', () => {
           ])
         ),
     })
-    customRender(<OAuthAppsAuthorizedList />)
+    renderList()
 
     await openRowMenu('Vercel')
     await userEvent.click(await screen.findByText('View access'))
@@ -406,7 +410,7 @@ describe('OAuthAppsAuthorizedList', () => {
           createMockMemberGrants([organizationGrant, memberGrant])
         ),
     })
-    customRender(<OAuthAppsAuthorizedList />)
+    renderList()
     await openRowMenu('Vercel')
     await userEvent.click(await screen.findByText('View access'))
     const sheet = await screen.findByRole('dialog', { name: 'Access for Vercel' })
@@ -434,7 +438,7 @@ describe('OAuthAppsAuthorizedList', () => {
       method: 'get',
       response: () => HttpResponse.json<OAuthAppMemberGrantsData>(createMockMemberGrants([grant])),
     })
-    customRender(<OAuthAppsAuthorizedList />)
+    renderList()
     await openRowMenu('Vercel')
     await userEvent.click(await screen.findByText('View access'))
     expect(await screen.findByText('No projects included.')).toBeInTheDocument()
@@ -453,7 +457,7 @@ describe('OAuthAppsAuthorizedList', () => {
       method: 'get',
       response: () => HttpResponse.json<OAuthAppMemberGrantsData>(createMockMemberGrants()),
     })
-    customRender(<OAuthAppsAuthorizedList />)
+    renderList()
     await openRowMenu('Vercel')
     await userEvent.click(await screen.findByText('View access'))
     const sheet = await screen.findByRole('dialog', { name: 'Access for Vercel' })
@@ -473,7 +477,7 @@ describe('OAuthAppsAuthorizedList', () => {
       method: 'get',
       response: () => HttpResponse.json<OAuthAppMemberGrantsData>(createMockMemberGrants()),
     })
-    customRender(<OAuthAppsAuthorizedList />)
+    renderList()
 
     await openRowMenu('Vercel')
     expect(await screen.findByText('View access')).toBeInTheDocument()
@@ -492,7 +496,7 @@ describe('OAuthAppsAuthorizedList', () => {
       method: 'get',
       response: () => HttpResponse.json<OAuthAppMemberGrantsData>(createMockMemberGrants()),
     })
-    customRender(<OAuthAppsAuthorizedList />)
+    renderList()
 
     await openRowMenu('Vercel')
     expect(await screen.findByText('View access')).toBeInTheDocument()
@@ -518,7 +522,7 @@ describe('OAuthAppsAuthorizedList', () => {
         return HttpResponse.json<APIErrorBody>({ message: 'Revoke failed' }, { status: 500 })
       },
     })
-    customRender(<OAuthAppsAuthorizedList />)
+    renderList()
     await openRowMenu('Vercel')
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Revoke access' }))
     const confirmation = await screen.findByRole('alertdialog', { name: 'Revoke access' })
@@ -557,7 +561,7 @@ describe('OAuthAppsAuthorizedList', () => {
         return HttpResponse.json({})
       },
     })
-    customRender(<OAuthAppsAuthorizedList />)
+    renderList()
     await openRowMenu('Vercel')
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Revoke access' }))
     const confirmation = await screen.findByRole('alertdialog', { name: 'Revoke access' })
@@ -587,7 +591,7 @@ describe('OAuthAppsAuthorizedList', () => {
       method: 'delete',
       response: () => HttpResponse.json({}),
     })
-    customRender(<OAuthAppsAuthorizedList />)
+    renderList()
 
     await openRowMenu('Vercel')
     await userEvent.click(await screen.findByText('Revoke access'))

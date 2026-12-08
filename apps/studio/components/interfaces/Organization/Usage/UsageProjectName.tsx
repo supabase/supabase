@@ -1,7 +1,5 @@
-import { useQueryStates } from 'nuqs'
+import { Link } from '@tanstack/react-router'
 import { cn } from 'ui'
-
-import { usageFilterParsers } from './Usage.utils'
 
 interface UsageProjectNameProps {
   name: string
@@ -16,22 +14,21 @@ export const UsageProjectName = ({
   selectedProjectRef,
   className,
 }: UsageProjectNameProps) => {
-  const [, setUsageFilter] = useQueryStates(usageFilterParsers)
-
   if (selectedProjectRef === projectRef) return <span className={className}>{name}</span>
 
   return (
-    <button
-      type="button"
-      tabIndex={0}
+    <Link
+      from="/org/$slug/usage"
+      search={(prev) => ({ ...prev, projectRef, branchRef: undefined })}
+      replace
+      resetScroll={false}
       title="Show usage for this project only"
       className={cn(
         'text-left transition underline-offset-2 hover:underline hover:text-foreground',
         className
       )}
-      onClick={() => setUsageFilter({ projectRef, branchRef: null })}
     >
       {name}
-    </button>
+    </Link>
   )
 }

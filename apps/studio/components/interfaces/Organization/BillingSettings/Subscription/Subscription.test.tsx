@@ -3,7 +3,13 @@ import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Subscription from './Subscription'
-import { customRender as render } from '@/tests/lib/custom-render'
+import { customRender } from '@/tests/lib/custom-render'
+
+const render = (ui: React.ReactElement) =>
+  customRender(ui, {
+    initialUrl: '/org/stripe-org/billing',
+    routeId: '/_app/org/$slug/billing',
+  })
 
 const { mockSubscription, mockSelectedOrganization, mockPermissions } = vi.hoisted(() => ({
   mockSubscription: vi.fn(),
@@ -65,16 +71,18 @@ describe('Subscription', () => {
   })
 
   it('shows the plan-change CTA and opens the side panel when clicked', async () => {
-    const onUrlUpdate = vi.fn()
-    render(<Subscription />, { nuqs: { onUrlUpdate } })
+    const { router } = render(<Subscription />)
     const button = screen.getByRole('button', { name: 'Change subscription plan' })
     expect(button).toBeInTheDocument()
-    expect(onUrlUpdate).not.toHaveBeenCalled()
+    expect(router.state.location.searchStr).toBe('')
 
     fireEvent.click(button)
 
-    await waitFor(() => expect(onUrlUpdate).toHaveBeenCalledTimes(1))
-    expect(onUrlUpdate.mock.calls[0][0].searchParams.get('panel')).toBe('subscriptionPlan')
+    await waitFor(() =>
+      expect(new URLSearchParams(router.state.location.searchStr).get('panel')).toBe(
+        'subscriptionPlan'
+      )
+    )
   })
 
   it('links to Compare plans and AWS Marketplace under More information', () => {

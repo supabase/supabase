@@ -1,6 +1,5 @@
 import { OAuthScope } from '@supabase/shared-types/out/constants'
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { CheckCircle2Icon, ChevronRightIcon, ChevronsLeftRightIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, cn, Collapsible, CollapsibleContent, CollapsibleTrigger } from 'ui'
@@ -17,6 +16,8 @@ import { useInvalidateProjectsInfiniteQuery } from '@/data/projects/org-projects
 import { BASE_PATH } from '@/lib/constants'
 import type { Organization } from '@/types'
 
+const routeApi = getRouteApi('/claim-project')
+
 export const ProjectClaimConfirm = ({
   selectedOrganization,
   projectClaim,
@@ -29,7 +30,7 @@ export const ProjectClaimConfirm = ({
   setStep: (step: 'choose-org' | 'benefits' | 'confirm') => void
 }) => {
   const navigate = useNavigate()
-  const { auth_id, token: claimToken } = useParams()
+  const { auth_id, token: claimToken } = routeApi.useSearch({ shouldThrow: false }) ?? {}
   const { invalidateProjectsQuery } = useInvalidateProjectsInfiniteQuery()
 
   const { mutateAsync: approveRequest, isPending: isApproving } =

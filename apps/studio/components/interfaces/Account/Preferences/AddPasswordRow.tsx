@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { getRouteApi } from '@tanstack/react-router'
 import { EyeIcon, EyeOffIcon, KeyRoundIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -24,7 +24,10 @@ import { z } from 'zod'
 
 import PasswordConditionsHelper from '@/components/interfaces/SignIn/PasswordConditionsHelper'
 import { useSetPasswordMutation } from '@/data/profile/profile-set-password-mutation'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { passwordValidation } from '@/lib/password-validation'
+
+const routeApi = getRouteApi('/_app/account/security')
 
 const FORM_ID = 'add-password-form'
 const EMAIL_INPUT_ID = 'add-password-email'
@@ -49,11 +52,14 @@ export const AddPasswordRow = ({
   isPrimary?: boolean
 }) => {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const [securityAction, setSecurityAction] = useQueryState('securityAction', parseAsString)
+  const updateSearch = useUpdateSearch('/_app/account/security')
+  const securityAction = routeApi.useSearch({ select: (search) => search.securityAction })
   const isOpen = isDialogOpen || securityAction === 'set-password'
   const handleOpenChange = (open: boolean) => {
     setIsDialogOpen(open)
-    if (!open && securityAction === 'set-password') void setSecurityAction(null)
+    if (!open && securityAction === 'set-password') {
+      void updateSearch({ securityAction: undefined })
+    }
   }
 
   return (

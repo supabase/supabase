@@ -1,9 +1,8 @@
 import HCaptcha from '@hcaptcha/react-hcaptcha'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { getRouteApi } from '@tanstack/react-router'
 import { EyeIcon, EyeOffIcon } from 'lucide-react'
 import { motion } from 'motion/react'
-import { parseAsString, useQueryStates } from 'nuqs'
 import { useRef, useState } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -42,6 +41,7 @@ const schema = z.object({
 })
 
 const formId = 'sign-up-form'
+const routeApi = getRouteApi('/_auth/sign-up')
 
 export const SignUpForm = ({ onSuccess }: { onSuccess?: () => void }) => {
   const captchaRef = useRef<HCaptcha>(null)
@@ -49,16 +49,15 @@ export const SignUpForm = ({ onSuccess }: { onSuccess?: () => void }) => {
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [passwordHidden, setPasswordHidden] = useState(true)
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
-  const { returnTo } = useParams()
+  const {
+    returnTo,
+    auth_id: authId = '',
+    token: searchToken = '',
+    organization_slug: organizationSlug = '',
+  } = routeApi.useSearch()
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: { email: '', password: '' },
-  })
-
-  const [searchParams] = useQueryStates({
-    auth_id: parseAsString.withDefault(''),
-    token: parseAsString.withDefault(''),
-    organization_slug: parseAsString.withDefault(''),
   })
 
   const trackFunnelError = useTrackFunnelError()
@@ -85,7 +84,7 @@ export const SignUpForm = ({ onSuccess }: { onSuccess?: () => void }) => {
       token = captchaResponse?.response ?? null
     }
 
-    const isInsideOAuthFlow = !!searchParams.auth_id
+    const isInsideOAuthFlow = !!authId
     const redirectUrlBase = `${
       process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview'
         ? location.origin
@@ -95,10 +94,10 @@ export const SignUpForm = ({ onSuccess }: { onSuccess?: () => void }) => {
     let redirectTo: string
 
     if (isInsideOAuthFlow) {
-      const authorizeParams = new URLSearchParams({ auth_id: searchParams.auth_id })
-      if (searchParams.token) authorizeParams.set('token', searchParams.token)
-      if (searchParams.organization_slug) {
-        authorizeParams.set('organization_slug', searchParams.organization_slug)
+      const authorizeParams = new URLSearchParams({ auth_id: authId })
+      if (searchToken) authorizeParams.set('token', searchToken)
+      if (organizationSlug) {
+        authorizeParams.set('organization_slug', organizationSlug)
       }
       redirectTo = `${redirectUrlBase}/authorize?${authorizeParams.toString()}`
     } else {
