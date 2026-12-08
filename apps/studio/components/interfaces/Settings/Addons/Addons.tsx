@@ -12,7 +12,8 @@ import {
   ScrollTextIcon,
   WorkflowIcon,
 } from 'lucide-react'
-import { Fragment, useEffect, type ReactNode } from 'react'
+import { useQueryState } from 'nuqs'
+import { Fragment, useEffect, useEffectEvent, type ReactNode } from 'react'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { PageContainer } from 'ui-patterns/PageContainer'
@@ -219,6 +220,7 @@ const AddonsBillingSidebar = ({
 export const Addons = () => {
   const { ref: projectRef } = useParams()
   const { panel, setPanel } = useAddonsPagePanel()
+  const [source] = useQueryState('source')
   const track = useTrack()
   const isAws = useIsAwsCloudProvider()
   const isProjectActive = useIsProjectActive()
@@ -525,9 +527,12 @@ export const Addons = () => {
 
   const hasTelemetryGroups = Boolean(selectedProject && selectedOrg)
   const openedPanel = !isHighAvailability && hasTelemetryGroups ? panel : undefined
+  const onPanelOpened = useEffectEvent((addon: NonNullable<typeof openedPanel>) => {
+    track('addon_side_panel_opened', { addon, origin: source ?? undefined })
+  })
   useEffect(() => {
-    if (openedPanel) track('addon_side_panel_opened', { addon: openedPanel })
-  }, [openedPanel, track])
+    if (openedPanel) onPanelOpened(openedPanel)
+  }, [openedPanel])
 
   return (
     <PageContainer size="default">
