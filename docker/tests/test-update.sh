@@ -124,6 +124,8 @@ printf 'brand new\n' > docker/new-only.txt
 printf '\000target\n' > docker/binary.dat
 printf 'target main\n' > docker/volumes/functions/main/index.ts
 printf 'greeting=target\nmiddle\ntail\n' > docker/volumes/functions/hello/index.ts
+# A target updater without --finalize must remain staged until finalization.
+printf '#!/bin/sh\necho OLDER-UPDATER\n' > docker/update.sh
 # A gitignored sample under volumes/snippets shipped by upstream: must NOT
 # overwrite the user's file of the same name (exercises is_excluded directly).
 mkdir -p docker/volumes/snippets
@@ -273,6 +275,9 @@ echo "=== update.sh: finalize a conflict without repeating merges ==="
 # Retrying before resolving the conflict must neither rewrite the file nor
 # advance the version. A manual resolution need not match either upstream
 # version and must survive finalization unchanged.
+assert_path_exists "update.sh.dist" "conflicted update stages the target updater"
+assert_file_contains "$WORK/apply.log" "Keep the current update.sh until sh update.sh --finalize succeeds." "conflicted update warns to keep current updater"
+assert_file_missing_pattern "$WORK/apply.log" "mv update.sh.dist update.sh" "conflicted update does not suggest replacing updater"
 cp docker-compose.yml "$WORK/conflicted-compose.yml"
 rc=0
 SUPABASE_REPO_URL="$SRC" sh ./update.sh --to self-hosted/v1.1.0 --yes > "$WORK/retry.log" 2>&1 || rc=$?
@@ -288,6 +293,7 @@ rc=0
 sh ./update.sh --finalize > "$WORK/unresolved.log" 2>&1 || rc=$?
 if [ "$rc" = "2" ]; then ok "finalize refuses unresolved conflict"; else bad "unresolved finalize expected exit 2, got $rc"; fi
 assert_file_contains ".supabase-version" "ref=self-hosted/v0.9.0" "unresolved finalize did not advance stamp"
+assert_file_missing_pattern "$WORK/unresolved.log" "mv update.sh.dist update.sh" "unresolved finalize does not suggest replacing updater"
 
 cat > docker-compose.yml <<'EOF'
 services:
@@ -316,6 +322,9 @@ if [ "$rc" = "0" ]; then ok "finalize exits 0"; else bad "finalize expected exit
 if cmp -s docker-compose.yml "$WORK/resolved-compose.yml"; then ok "manual resolution preserved"; else bad "finalize rewrote manual resolution"; fi
 assert_file_contains ".supabase-version" "ref=self-hosted/v1.1.0" "finalize advances stamp to the pending target"
 assert_path_absent ".supabase-update-pending" "finalize clears pending update"
+assert_file_contains "$WORK/finalize.log" "mv update.sh.dist update.sh" "successful finalize suggests replacing updater"
+if cmp -s update.sh "$UPDATE_SH"; then ok "finalize keeps running updater intact"; else bad "finalize modified running updater"; fi
+assert_file_contains "update.sh.dist" "OLDER-UPDATER" "target updater remains staged after finalize"
 assert_file_equals "volumes/functions/hello/index.ts" 'greeting=target\nmiddle\ntail\nuser hello\n' "finalize preserves already merged files"
 rc=0
 sh ./update.sh --finalize > "$WORK/no-pending.log" 2>&1 || rc=$?
@@ -358,6 +367,7 @@ rc=0
 SUPABASE_REPO_URL="$SRC" sh ./update.sh --to self-hosted/v1.1.0 --yes > "$WORK/clean.log" 2>&1 || rc=$?
 if [ "$rc" = "0" ]; then ok "clean apply exits 0"; else bad "clean apply expected exit 0, got $rc"; fi
 assert_file_contains "$WORK/clean.log" "Update applied cleanly."       "clean apply announced"
+assert_file_contains "$WORK/clean.log" "mv update.sh.dist update.sh" "clean apply still suggests replacing updater"
 assert_file_missing_pattern "docker-compose.yml" "<<<<<<<"             "clean apply wrote no conflict markers"
 assert_file_contains ".supabase-version" "ref=self-hosted/v1.1.0"     "stamp advanced on clean apply"
 assert_file_contains ".env" "NEW_KEY=new-default"                     "new .env key appended (clean)"

@@ -582,7 +582,11 @@ print_summary() {
             log "$SELF_NAME differs from the version in '$TARGET_REF'; a real run would stage that version as $SELF_NAME.dist (the running script is never overwritten in place)."
         else
             log "$SELF_NAME differs from the version in '$TARGET_REF', staged as $SELF_NAME.dist (the running script was not modified)."
-            log "Review it, then swap it in if needed: mv $SELF_NAME.dist $SELF_NAME"
+            if [ "$(count_status CONFLICT)" != "0" ] || [ "$(count_status merge-failed)" != "0" ]; then
+                log "Keep the current $SELF_NAME until sh $SELF_NAME --finalize succeeds."
+            else
+                log "Review it, then swap it in if needed: mv $SELF_NAME.dist $SELF_NAME"
+            fi
         fi
     fi
     if [ -s "$ENV_ADDED" ]; then
@@ -616,8 +620,9 @@ write_stamp() {
 # Re-merging from the old stamp would repeat conflicts, even after manual resolution.
 write_pending_update() {
     _pending_tmp=$(mktemp "./$PENDING_FILE.XXXXXX")
-    if jq -Rn --arg target "$TARGET_REF" --arg stamp "$(read_stamp_ref || true)" '
-        {target: $target, stamp: $stamp, files: [
+    if jq -Rn --arg target "$TARGET_REF" --arg stamp "$(read_stamp_ref || true)" \
+        --argjson self_staged "$(count_status self-staged)" '
+        {target: $target, stamp: $stamp, self_staged: ($self_staged > 0), files: [
             inputs | select(startswith("CONFLICT:") or startswith("merge-failed:"))
             | capture("^(?<status>[^:]+):(?<path>.*)$")
         ]}
@@ -675,8 +680,12 @@ EOF
         exit 2
     fi
 
+    _self_staged=$(jq -r '.self_staged // false' "$PENDING_FILE")
     write_stamp
     rm -f "$PENDING_FILE"
+    if [ "$_self_staged" = "true" ] && [ -f "$SELF_NAME.dist" ]; then
+        log "Review it, then swap it in if needed: mv $SELF_NAME.dist $SELF_NAME"
+    fi
     print_next_steps
     log "Update finalized at $TARGET_REF."
 }
