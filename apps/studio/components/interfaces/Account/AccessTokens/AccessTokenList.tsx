@@ -1,5 +1,5 @@
+import { getRouteApi } from '@tanstack/react-router'
 import { KeyIcon, MoreVerticalIcon, TrashIcon } from 'lucide-react'
-import { parseAsStringLiteral, useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -14,11 +14,7 @@ import {
 } from 'ui'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
-import {
-  ACCESS_TOKEN_SORT_VALUES,
-  AccessTokenSort,
-  AccessTokenSortColumn,
-} from './AccessToken.types'
+import type { AccessTokenSortColumn } from './AccessToken.types'
 import { filterAndSortTokens, handleSortChange } from './AccessToken.utils'
 import { RowLoading } from './AccessTokenTable/RowLoading'
 import { TableContainer } from './AccessTokenTable/TableContainer'
@@ -28,7 +24,10 @@ import { ViewTokenSheet } from './Scoped/ViewTokenSheet'
 import { AlertError } from '@/components/ui/AlertError'
 import { useAccessTokenDeleteMutation } from '@/data/access-tokens/access-tokens-delete-mutation'
 import { useScopedAccessTokenDeleteMutation } from '@/data/scoped-access-tokens/scoped-access-tokens-delete-mutation'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { useTrack } from '@/lib/telemetry/track'
+
+const routeApi = getRouteApi('/_app/account/tokens/')
 
 export interface AccessTokenListProps {
   searchString?: string
@@ -44,10 +43,8 @@ export const AccessTokenList = ({
   const track = useTrack()
   const [tokenToShow, setTokenToShow] = useState<MergedAccessToken | undefined>(undefined)
   const [tokenToDelete, setTokenToDelete] = useState<MergedAccessToken | undefined>(undefined)
-  const [sort, setSort] = useQueryState(
-    'sort',
-    parseAsStringLiteral<AccessTokenSort>(ACCESS_TOKEN_SORT_VALUES).withDefault('created_at:desc')
-  )
+  const updateSearch = useUpdateSearch('/_app/account/tokens/')
+  const sort = routeApi.useSearch({ select: (search) => search.sort })
 
   const { tokens, error, isLoading, isError } = useMergedAccessTokens({ scopedTokensEnabled })
 
@@ -78,7 +75,7 @@ export const AccessTokenList = ({
     })
 
   const onSortChange = (column: AccessTokenSortColumn) => {
-    handleSortChange(sort, column, setSort)
+    handleSortChange(sort, column, (nextSort) => void updateSearch({ sort: nextSort }))
   }
 
   const filteredTokens = useMemo(

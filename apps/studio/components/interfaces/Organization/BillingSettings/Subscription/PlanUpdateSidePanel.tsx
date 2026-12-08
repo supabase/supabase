@@ -1,11 +1,15 @@
+import { getRouteApi } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
 import { useParams } from 'common'
 import { isEqual } from 'lodash'
-import { parseAsStringLiteral, useQueryState } from 'nuqs'
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { plans as subscriptionsPlans } from 'shared-data/plans'
 
-import { useOrgSettingsPanel } from '../useOrgSettingsPanel'
+import {
+  UPGRADED_FROM_PLAN_IDS,
+  useOrgSettingsPanel,
+  type UpgradedFromPlanId,
+} from '../useOrgSettingsPanel'
 import { CancellationFlow } from './CancellationFlow'
 import { PlanCards } from './PlanCards'
 import { PlanUpdateFullScreenShell } from './PlanUpdatePanelShell'
@@ -25,6 +29,7 @@ import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-q
 import type { OrgPlan } from '@/data/subscriptions/types'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { useTrack } from '@/lib/telemetry/track'
 import { Organization } from '@/types/base'
@@ -95,16 +100,18 @@ const getStripeProjectsUpgradeCommand = (planId: string | null | undefined) => {
   return `stripe projects ${action} supabase/${currentTier}`
 }
 
+const routeApi = getRouteApi('/_app/org/$slug/billing')
+
 /**
  * Sends the panel opened event once per open. On a page load that lands on the panel, the
  * organization resolves after the panel is visible, so the event waits for its plan.
  */
 const useTrackPanelOpened = (isOpen: boolean, currentPlan: string | undefined) => {
   const track = useTrack()
-  const [source] = useQueryState('source')
+  const source = routeApi.useSearch({ select: (search) => search.source })
 
   const onOpened = useEffectEvent(() => {
-    track('studio_pricing_side_panel_opened', { currentPlan, origin: source ?? undefined })
+    track('studio_pricing_side_panel_opened', { currentPlan, origin: source })
   })
 
   const isReady = isOpen && currentPlan !== undefined
@@ -113,10 +120,8 @@ const useTrackPanelOpened = (isOpen: boolean, currentPlan: string | undefined) =
   }, [isReady])
 }
 
-const UPGRADED_FROM_PLAN_IDS = ['free', 'pro'] as const
-
-const parseUpgradedFromPlanId = (planId: string | undefined) =>
-  UPGRADED_FROM_PLAN_IDS.find((id) => id === planId) ?? null
+const parseUpgradedFromPlanId = (planId: string | undefined): UpgradedFromPlanId | undefined =>
+  UPGRADED_FROM_PLAN_IDS.find((id) => id === planId)
 
 export const PlanUpdateSidePanel = () => {
   const { slug } = useParams()
@@ -160,7 +165,8 @@ export const PlanUpdateSidePanel = () => {
     FGA_PERMISSIONS.ORGANIZATION.BILLING_WRITE
   )
 
-  const { panel, setPanel } = useOrgSettingsPanel()
+  const updateSearch = useUpdateSearch('/_app/org/$slug/billing')
+  const { panel } = useOrgSettingsPanel()
   const visible = panel === 'subscriptionPlan'
   const isUpgradeComplete = panel === 'planUpgraded'
   // Panel was already open when the page loaded (deep link), so skip the entry animation delay
@@ -181,20 +187,20 @@ export const PlanUpdateSidePanel = () => {
   const { data } = useOrganizationQuery({ slug })
   const hasOrioleProjects = !!data?.has_oriole_project
 
-  const [source, setSource] = useQueryState('source')
+  const source = routeApi.useSearch({ select: (search) => search.source })
 
   // Carries the pre-upgrade plan to the success screen. Kept in the URL so it survives anything
   // that remounts this panel after the subscription refetch, including a reload.
-  const [upgradedFromPlanId, setUpgradedFromPlanId] = useQueryState(
-    'upgradedFrom',
-    parseAsStringLiteral(UPGRADED_FROM_PLAN_IDS)
-  )
+  const upgradedFromPlanId = routeApi.useSearch({ select: (search) => search.upgradedFrom })
 
   const onClose = () => {
-    setPanel(null)
-    setUpgradedFromPlanId(null)
-    // A reopen from the billing page would otherwise report the previous entry point as its origin.
-    setSource(null)
+    // Clearing `source` alongside the panel ensures a reopen from the billing page does not
+    // report the previous entry point as its origin.
+    void updateSearch({
+      panel: undefined,
+      upgradedFrom: undefined,
+      source: undefined,
+    })
   }
 
   const { data: subscription, isSuccess: isSuccessSubscription } = useOrgSubscriptionQuery({
@@ -300,8 +306,10 @@ export const PlanUpdateSidePanel = () => {
   // Upgrades land on the post-upgrade screen; anything else returns to the billing page.
   const handlePlanChangeSuccess = ({ changeType }: { changeType: PlanChangeType }) => {
     if (changeType === 'upgrade') {
-      setPanel('planUpgraded')
-      setUpgradedFromPlanId(parseUpgradedFromPlanId(planIdBeforeChange))
+      void updateSearch({
+        panel: 'planUpgraded',
+        upgradedFrom: parseUpgradedFromPlanId(planIdBeforeChange),
+      })
     } else {
       onClose()
     }
@@ -318,14 +326,16 @@ export const PlanUpdateSidePanel = () => {
       {isUpgradeComplete && upgradedPlanId && slug && (
         <PlanUpgradeSuccessView
           planId={upgradedPlanId}
-          previousPlanId={upgradedFromPlanId ?? undefined}
+          previousPlanId={upgradedFromPlanId}
           organizationName={selectedOrganization?.name}
           organizationSlug={slug}
           projects={orgProjects}
           isSpendCapEnabled={subscription?.usage_billing_enabled === false}
           onManageSpendCap={() => {
-            setPanel('costControl')
-            setUpgradedFromPlanId(null)
+            void updateSearch({
+              panel: 'costControl',
+              upgradedFrom: undefined,
+            })
           }}
           onClose={onClose}
         />
@@ -353,7 +363,7 @@ export const PlanUpdateSidePanel = () => {
         <SubscriptionPlanUpdateView
           {...planChangeProps}
           onSuccess={handlePlanChangeSuccess}
-          origin={source ?? undefined}
+          origin={source}
         />
       )}
 

@@ -24,7 +24,13 @@ beforeEach(() => {
 })
 
 const renderForm = () => {
-  const router = createTestRouter(`${window.location.pathname}${window.location.search}`)
+  const router = createTestRouter(
+    `${window.location.pathname}${window.location.search}`,
+    undefined,
+    {
+      routeId: '/_auth/sign-in-recovery-code',
+    }
+  )
   const navigateSpy = vi.spyOn(router, 'navigate')
   const rendered = customRender(
     <FeatureFlagContext.Provider

@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Factor } from '@supabase/supabase-js'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, useLocation, useNavigate } from '@tanstack/react-router'
-import { useAuthError, useFlag, useParams } from 'common'
+import { Link, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
+import { useAuthError, useFlag } from 'common'
 import { LockIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
@@ -47,7 +47,10 @@ export const SignInMfaForm = ({ context = 'sign-in' }: SignInMfaFormProps) => {
     recoveryCodeSearchParams.set('context', 'forgot-password')
   }
   const recoveryCodeSearch = searchParamsToRecord(recoveryCodeSearchParams)
-  const { method: signInMethod = 'unknown' } = useParams()
+  const signInMethod = useSearch({
+    strict: false,
+    select: (search) => search.method ?? 'unknown',
+  })
   const enableAuthRecoveryCodes = useFlag('enableAuthRecoveryCodes')
   const { data: recoveryCodesStatus } = useRecoveryCodesStatusQuery({
     enabled: enableAuthRecoveryCodes,

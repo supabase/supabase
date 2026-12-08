@@ -7,13 +7,23 @@ import {
   PageHeaderSummary,
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
+import { z } from 'zod'
 
 import { SignInMethods } from '@/components/interfaces/Account/Preferences/SignInMethods'
 import { getPrimarySecurityAction } from '@/components/interfaces/Account/Security/Security.utils'
 import { TOTPFactors } from '@/components/interfaces/Account/TOTPFactors'
 import { useAccountRecovery } from '@/hooks/misc/useAccountRecovery'
+import { searchEnum, searchString } from '@/lib/search-params'
+
+const ACCOUNT_SECURITY_ACTIONS = ['set-password', 'add-factor'] as const
+
+const AccountSecuritySearchSchema = z.object({
+  securityAction: searchEnum(ACCOUNT_SECURITY_ACTIONS),
+  removeAuthenticator: searchString(),
+})
 
 export const Route = createFileRoute('/_app/account/security')({
+  validateSearch: AccountSecuritySearchSchema,
   component: AccountSecurityPage,
   staticData: {
     defaultLayoutHeaderTitle: 'Account',

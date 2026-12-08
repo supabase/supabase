@@ -1,6 +1,12 @@
+import { SupportCategories } from '@supabase/shared-types/out/constants'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createSupportFormUrl, selectInitialOrgAndProject } from './SupportForm.utils'
+import {
+  createSupportFormUrl,
+  loadSupportFormInitialParams,
+  loadSupportFormInitialParamsFromObject,
+  selectInitialOrgAndProject,
+} from './SupportForm.utils'
 import { createMockOrganization } from '@/tests/helpers'
 
 vi.mock('@/data/projects/project-detail-query', () => ({
@@ -16,6 +22,53 @@ describe('createSupportFormUrl', () => {
     const url = createSupportFormUrl({ projectRef: 'my-project', subject: 'help' })
     expect(url).toContain('projectRef=my-project')
     expect(url).toContain('subject=help')
+  })
+
+  it('omits empty default string fields and preserves errorMessage and normalized category', () => {
+    const url = createSupportFormUrl({
+      projectRef: '',
+      orgSlug: '',
+      category: 'problem' as SupportCategories,
+      errorMessage: 'boom',
+      sid: null,
+    })
+    expect(url).toBe('/support/new?category=Problem&errorMessage=boom')
+  })
+})
+
+describe('loadSupportFormInitialParams', () => {
+  it('parses categories case-insensitively and recovers invalid categories to null', () => {
+    expect(
+      loadSupportFormInitialParams('?category=dashboard_bug&projectRef=abc&sid=evt-1')
+    ).toEqual({
+      projectRef: 'abc',
+      orgSlug: '',
+      category: SupportCategories.DASHBOARD_BUG,
+      subject: '',
+      message: '',
+      errorMessage: null,
+      sid: 'evt-1',
+    })
+
+    expect(loadSupportFormInitialParams('?category=not_a_real_category').category).toBeNull()
+  })
+
+  it('parses partial objects without requiring string serialization', () => {
+    expect(
+      loadSupportFormInitialParamsFromObject({
+        category: 'permission_issue' as SupportCategories,
+        subject: 'Access inquiry',
+        errorMessage: null,
+      })
+    ).toEqual({
+      projectRef: '',
+      orgSlug: '',
+      category: 'Permission_issue',
+      subject: 'Access inquiry',
+      message: '',
+      errorMessage: null,
+      sid: null,
+    })
   })
 })
 

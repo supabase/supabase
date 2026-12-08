@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { getRouteApi } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { CardContent } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -38,8 +38,10 @@ const base64DataSchema = z.discriminatedUnion('type', [
 ])
 type Base64Data = z.infer<typeof base64DataSchema>
 
+const routeApi = getRouteApi('/stripe-atlas-application')
+
 export const StripeAtlasApplicationScreen = () => {
-  const params = useParams()
+  const data = routeApi.useSearch({ select: (search) => search.data })
 
   // give the router a chance to parse the query params
   const [hydrated, setHydrated] = useState<boolean>(false)
@@ -52,7 +54,7 @@ export const StripeAtlasApplicationScreen = () => {
     )
   }
 
-  const decoded = params.data ? decodeBase64Param(params.data) : null
+  const decoded = data ? decodeBase64Param(data) : null
 
   return (
     <InterstitialLayout

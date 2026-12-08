@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useMemo, useState } from 'react'
 import { Admonition } from 'ui-patterns/Admonition'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
+import { z } from 'zod'
 
 import { ProjectClaimBenefits } from '@/components/interfaces/Organization/ProjectClaim/benefits'
 import { ProjectClaimChooseOrg } from '@/components/interfaces/Organization/ProjectClaim/choose-org'
@@ -13,8 +13,16 @@ import { useOrganizationProjectClaimQuery } from '@/data/organizations/organizat
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { withAuth } from '@/hooks/misc/withAuth'
+import { searchString } from '@/lib/search-params'
+
+const ClaimProjectSearchSchema = z.object({
+  auth_id: searchString(),
+  token: searchString(),
+  org: searchString(),
+})
 
 export const Route = createFileRoute('/claim-project')({
+  validateSearch: ClaimProjectSearchSchema,
   component: ClaimProject,
 })
 
@@ -32,7 +40,7 @@ function ClaimProject() {
 }
 
 function ClaimProjectPage() {
-  const { auth_id, token: claimToken } = useParams()
+  const { auth_id, token: claimToken } = Route.useSearch()
   const [selectedOrgSlug, setSelectedOrgSlug] = useState<string>()
   const [step, setStep] = useState<'choose-org' | 'benefits' | 'confirm'>('choose-org')
 

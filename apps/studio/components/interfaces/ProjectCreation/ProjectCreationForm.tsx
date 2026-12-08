@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { acceptUntrustedSql, joinSqlFragments, untrustedSql } from '@supabase/pg-meta'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useFeatureFlags, useFlag, useParams } from 'common'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, useFormState } from 'react-hook-form'
@@ -120,7 +120,12 @@ export const ProjectCreationForm = ({
   const track = useTrack()
   const navigate = useNavigate()
   const { profile } = useProfile()
-  const { slug, projectName, externalId } = useParams()
+  const { slug } = useParams()
+  const projectName = useSearch({ strict: false, select: (search) => search.projectName })
+  const externalId = useSearch({
+    strict: false,
+    select: (search) => search.externalId ?? search['external-id'],
+  })
   const trackFunnelError = useTrackFunnelError()
   const defaultProviderFromHook = useDefaultProvider()
   const { infraCloudProviders: validCloudProviders } = useCustomContent(['infra:cloud_providers'])

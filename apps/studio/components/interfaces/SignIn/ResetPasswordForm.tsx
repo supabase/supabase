@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { EyeIcon, EyeOffIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -28,9 +27,11 @@ const recoveryPasswordSchema = z.object({
 
 type FormData = z.infer<typeof passwordSchema>
 
+const routeApi = getRouteApi('/_auth/reset-password')
+
 export const ResetPasswordForm = () => {
   const navigate = useNavigate()
-  const { type } = useParams()
+  const type = routeApi.useSearch({ shouldThrow: false, select: (search) => search.type })
   const requireCurrentPassword = type === 'change'
 
   const [showConditions, setShowConditions] = useState(false)

@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { getRouteApi } from '@tanstack/react-router'
 import { plans as subscriptionsPlans } from 'shared-data/plans'
 
 import { AwsMarketplacePurchaseCallout } from './AwsMarketplacePurchaseCallout'
@@ -23,6 +23,8 @@ export interface PlanCardsProps {
   onSelectTier: (tier: 'tier_free' | 'tier_pro' | 'tier_team') => void
 }
 
+const routeApi = getRouteApi('/_app/org/$slug/billing')
+
 export function PlanCards({
   availablePlans,
   isLoadingPlans,
@@ -35,7 +37,7 @@ export function PlanCards({
   showAwsMarketplacePurchase = false,
   onSelectTier,
 }: PlanCardsProps) {
-  const { source } = useParams()
+  const source = routeApi.useSearch({ select: (search) => search.source })
   const track = useTrack()
 
   const currentPlanIndex = subscriptionsPlans.findIndex(
