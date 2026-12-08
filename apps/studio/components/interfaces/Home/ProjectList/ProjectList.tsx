@@ -17,13 +17,13 @@ import {
 import { LoadingCardView, LoadingTableView, NoProjectsState } from './EmptyStates'
 import { LoadMoreRows } from './LoadMoreRow'
 import { ProjectCard } from './ProjectCard'
+import { filterProjectsByType } from './ProjectList.utils'
 import {
   getNextProjectListSortForColumn,
   getProjectListAriaSort,
   PROJECT_LIST_SORT_VALUES,
   toTableHeadSortValue,
 } from './ProjectListSort.utils'
-import { filterProjectsByType } from './ProjectList.utils'
 import { ProjectTableRow } from './ProjectTableRow'
 import { AlertError } from '@/components/ui/AlertError'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
@@ -192,7 +192,7 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
                 </TableHeadSort>
               </TableHead>
               <TableHead className={cn(noResults && 'text-foreground-muted')}>Status</TableHead>
-              <TableHead className={cn(noResults && 'text-foreground-muted')}>Compute</TableHead>
+              <TableHead className={cn(noResults && 'text-foreground-muted')}>Size</TableHead>
               <TableHead className={cn(noResults && 'text-foreground-muted')}>Region</TableHead>
               <TableHead
                 className={cn(noResults && 'text-foreground-muted')}

@@ -319,7 +319,7 @@ export function ConnectStepsSection({ steps, state, projectKeys }: ConnectStepsS
         {showSharedComputeNotice && (
           <UnsupportedCapabilityNotice
             capability="connectionPooling"
-            title="Direct connections need a larger compute size"
+            title="Direct connections need a larger size"
           />
         )}
 

@@ -887,7 +887,7 @@ export const ProjectCreationForm = ({
 
                     {!isSharedCompute && (
                       <>
-                        {/* Under the compute size, so picking Spark doesn't move the selector */}
+                        {/* Under the size, so picking Spark doesn't move the selector */}
                         <HighAvailabilityInput
                           form={form}
                           highAvailabilityRegionName={highAvailabilityRegion?.name}

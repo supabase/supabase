@@ -20,7 +20,7 @@ export const ScaleUpgradeBanner = () => {
   return (
     <HeaderBanner
       variant="warning"
-      title="Upgrading compute"
+      title="Upgrading your project"
       description={
         <>
           {`Your project is offline for ${SCALE_UPGRADE_DOWNTIME}. `}

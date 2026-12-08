@@ -32,8 +32,8 @@ describe('UnsupportedCapabilityNotice', () => {
 
     customRender(<UnsupportedCapabilityNotice capability="networkBans" feature="Network bans" />)
 
-    expect(screen.getByText('Network bans unavailable on Spark compute')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Upgrade compute' }))
+    expect(screen.getByText('Network bans unavailable on Spark')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Upgrade size' }))
     expect(mockOpenUpgradeDialog).toHaveBeenCalledWith('spark-ref')
 
     sparkProjectsMock.sparkRefs = []
@@ -49,7 +49,7 @@ describe('UnsupportedCapabilityNotice', () => {
     expect(
       screen.getByText('Network bans unavailable on High Availability projects')
     ).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Upgrade compute' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Upgrade size' })).not.toBeInTheDocument()
   })
 
   it('renders nothing when the project supports the feature', () => {

@@ -603,7 +603,7 @@ const ContentWrapper = ({ children }: ContentWrapperProps) => {
       <div className="flex h-full w-full items-center justify-center p-8">
         <UnsupportedCapabilityEmptyState
           capability={routeCapability}
-          title={`Upgrade compute to use ${CAPABILITY_LABELS[routeCapability]}`}
+          title={`Choose a larger size to use ${CAPABILITY_LABELS[routeCapability]}`}
         />
       </div>
     )

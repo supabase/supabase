@@ -49,7 +49,7 @@ vi.mock('@/hooks/misc/useHighAvailability', () => ({
 vi.mock('@/hooks/misc/useProjectType', () => ({
   useProjectCapability: mockUseProjectCapability,
   useSelectedProjectType: () => ({
-    projectType: { label: 'Spark', unavailableOn: 'Spark compute' },
+    projectType: { label: 'Spark', unavailableOn: 'Spark' },
   }),
 }))
 
@@ -180,7 +180,7 @@ describe('ConnectionPooling', () => {
 
     customRender(<ConnectionPooling />)
 
-    expect(screen.getByText('Connection pooling unavailable on Spark compute')).toBeInTheDocument()
+    expect(screen.getByText('Connection pooling unavailable on Spark')).toBeInTheDocument()
     expect(screen.getByText('Spark projects connect through the Data API.')).toBeInTheDocument()
     expect(screen.queryByText('Connection poolers')).not.toBeInTheDocument()
     expectEveryQueryCall(mockUsePgbouncerConfigQuery, false)

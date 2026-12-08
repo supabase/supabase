@@ -63,7 +63,7 @@ export const SCALE_UPGRADE_STEPS = [
     label: 'Provision',
     estimateMinutes: 2,
     isOffline: false,
-    detail: 'Your project keeps serving requests while its new compute starts.',
+    detail: 'Your project keeps serving requests while its larger size starts.',
   },
   {
     label: 'Copy data',

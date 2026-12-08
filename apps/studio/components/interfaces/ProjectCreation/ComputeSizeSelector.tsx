@@ -72,13 +72,13 @@ export const ComputeSizeSelector = ({
           }
 
           return (
-            <FormItemLayout id="instanceSize" layout="horizontal" label="Compute size">
+            <FormItemLayout id="instanceSize" layout="horizontal" label="Size">
               <Select value={selectedValue} onValueChange={handleValueChange}>
                 <SelectTrigger
                   id="instanceSize"
                   className="[&>span>div>div>[data-field=instance-details]]:hidden"
                 >
-                  <SelectValue placeholder="Select a compute size" />
+                  <SelectValue placeholder="Select a size" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
@@ -145,7 +145,7 @@ export const ComputeSizeSelector = ({
                     {!highAvailability && (
                       <SelectItem key={'disabled'} value={'disabled'} disabled>
                         <div className="flex items-center justify-center w-full">
-                          <span>Larger, dedicated compute available after creation</span>
+                          <span>Larger sizes available after creation</span>
                         </div>
                       </SelectItem>
                     )}
@@ -154,7 +154,7 @@ export const ComputeSizeSelector = ({
               </Select>
               {isSharedCompute && (
                 <p className="mt-3 text-sm text-foreground-light">
-                  Runs the database, Data API, Auth and Storage. Upgrade compute any time for
+                  Runs the database, Data API, Auth and Storage. Choose a larger size any time for
                   Realtime, Edge Functions and direct database connections.
                 </p>
               )}

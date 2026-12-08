@@ -16,8 +16,8 @@ export function UnavailablePageEmptyState({ label }: { label: string }) {
     <div className="flex h-full w-full items-center justify-center p-8">
       <EmptyStatePresentational
         icon={ServerIcon}
-        title={`Upgrade compute to use ${label}`}
-        description={`Not included on ${projectType.unavailableOn}. Upgrade compute to use it.`}
+        title={`Choose a larger size to use ${label}`}
+        description={`Not included on ${projectType.unavailableOn}.`}
         className="w-full max-w-md mx-auto"
       >
         <UpgradeProjectButton variant="primary" />

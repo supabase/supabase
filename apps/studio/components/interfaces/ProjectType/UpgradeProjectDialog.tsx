@@ -89,9 +89,9 @@ export function UpgradeProjectDialog() {
     <Dialog open={isOpen} onOpenChange={(open) => !open && closeUpgradeDialog()}>
       <DialogContent className="min-w-[560px] p-0 gap-0 overflow-hidden">
         <DialogHeader className="px-5 py-4">
-          <DialogTitle>Upgrade compute</DialogTitle>
+          <DialogTitle>Upgrade size</DialogTitle>
           <DialogDescription>
-            {`Moves this project from ${SPARK_SIZE} to a larger compute size. Offline for a few minutes. Your data, API keys and users stay the same.`}
+            {`Moves this project from ${SPARK_SIZE} to a larger size. Offline for a few minutes. Your data, API keys and users stay the same.`}
           </DialogDescription>
         </DialogHeader>
         <DialogSectionSeparator />
@@ -100,13 +100,13 @@ export function UpgradeProjectDialog() {
           <Admonition
             type="default"
             className="border-x-0 border-t-0 rounded-none"
-            title={`Free Plan includes ${quote.limit} projects on larger compute sizes`}
+            title={`Free Plan includes ${quote.limit} projects on larger sizes`}
             description={
               <div className="flex flex-col items-start gap-y-3">
                 <p>Upgrade your plan to add another.</p>
                 <UpgradePlanButton
                   source="sparkProjectUpgrade"
-                  featureProposition="upgrade a project's compute"
+                  featureProposition="upgrade a project's size"
                   onClick={() => closeUpgradeDialog()}
                 />
               </div>

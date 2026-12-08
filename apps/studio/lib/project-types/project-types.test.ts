@@ -40,7 +40,7 @@ describe('getCapability', () => {
   it('explains to Spark users why Edge Functions are missing', () => {
     const result = getCapability('spark', 'edgeFunctions')
     expect(result.isSupported).toBe(false)
-    if (!result.isSupported) expect(result.reason).toMatch(/Upgrade compute/)
+    if (!result.isSupported) expect(result.reason).toMatch(/larger size/)
   })
 
   it('keeps the Data API products Spark is built around', () => {

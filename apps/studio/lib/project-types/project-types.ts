@@ -99,14 +99,14 @@ const MULTIGRES_PENDING =
 // Auth and Storage). Confirm each one with the Spark team before this leaves the prototype.
 /** PROTOTYPE: what the smallest compute size is called, in one place while the name settles */
 export const SPARK_SIZE = 'Spark'
-const SPARK_GRADUATE = 'Upgrade compute to use it.'
-const SPARK_NOT_INCLUDED = `Not included on ${SPARK_SIZE} compute. ${SPARK_GRADUATE}`
+const SPARK_GRADUATE = 'Choose a larger size to use it.'
+const SPARK_NOT_INCLUDED = `Not included on ${SPARK_SIZE}. ${SPARK_GRADUATE}`
 
 export const PROJECT_TYPES: Record<ProjectTypeId, ProjectTypeDefinition> = {
   standard: {
     id: 'standard',
     label: 'Larger sizes',
-    description: 'Every Supabase product, with resizable compute, backups and branching.',
+    description: 'Every Supabase product, with backups, branching and room to grow.',
     unsupported: {},
     hidesUnsupported: false,
     shell: 'full',
@@ -151,26 +151,26 @@ export const PROJECT_TYPES: Record<ProjectTypeId, ProjectTypeDefinition> = {
     graduatesTo: 'standard',
     hidesUnsupported: false,
     shell: 'full',
-    unavailableOn: `${SPARK_SIZE} compute`,
+    unavailableOn: SPARK_SIZE,
     unsupported: {
       edgeFunctions: SPARK_NOT_INCLUDED,
       realtime: SPARK_NOT_INCLUDED,
       compute: SPARK_NOT_INCLUDED,
-      observability: `On ${SPARK_SIZE} compute, request and error rates show on the project home. ${SPARK_GRADUATE}`,
-      connectionPooling: `On ${SPARK_SIZE} compute, apps connect through the Data API. Upgrade compute to connect to Postgres directly.`,
-      sslEnforcement: `On ${SPARK_SIZE} compute, apps connect through the Data API. ${SPARK_GRADUATE}`,
-      networkBans: `On ${SPARK_SIZE} compute, apps connect through the Data API. ${SPARK_GRADUATE}`,
-      networkRestrictions: `On ${SPARK_SIZE} compute, apps connect through the Data API. ${SPARK_GRADUATE}`,
+      observability: `On ${SPARK_SIZE}, request and error rates show on the project home. ${SPARK_GRADUATE}`,
+      connectionPooling: `On ${SPARK_SIZE}, apps connect through the Data API. Choose a larger size to connect to Postgres directly.`,
+      sslEnforcement: `On ${SPARK_SIZE}, apps connect through the Data API. ${SPARK_GRADUATE}`,
+      networkBans: `On ${SPARK_SIZE}, apps connect through the Data API. ${SPARK_GRADUATE}`,
+      networkRestrictions: `On ${SPARK_SIZE}, apps connect through the Data API. ${SPARK_GRADUATE}`,
       readReplicas: SPARK_NOT_INCLUDED,
-      scheduledBackups: `${SPARK_SIZE} compute doesn't include backups. Upgrade compute to back up this project.`,
-      pitr: `${SPARK_SIZE} compute doesn't include backups. Upgrade compute to back up this project.`,
-      restoreToNewProject: `${SPARK_SIZE} compute doesn't include backups. ${SPARK_GRADUATE}`,
+      scheduledBackups: `${SPARK_SIZE} doesn't include backups. Choose a larger size to back up this project.`,
+      pitr: `${SPARK_SIZE} doesn't include backups. Choose a larger size to back up this project.`,
+      restoreToNewProject: `${SPARK_SIZE} doesn't include backups. ${SPARK_GRADUATE}`,
       pipelines: SPARK_NOT_INCLUDED,
       branching: SPARK_NOT_INCLUDED,
-      diskManagement: `Disk is managed for you on ${SPARK_SIZE} compute. Upgrade compute to size it yourself.`,
+      diskManagement: `Disk is managed for you on ${SPARK_SIZE}. Choose a larger size to manage it yourself.`,
       addons: SPARK_NOT_INCLUDED,
-      customDomains: `On ${SPARK_SIZE} compute, the project uses its supabase.co domain. Upgrade compute to add your own.`,
-      logDrains: `On ${SPARK_SIZE} compute, logs stay in Studio. Upgrade compute to send them elsewhere.`,
+      customDomains: `On ${SPARK_SIZE}, the project uses its supabase.co domain. Choose a larger size to add your own.`,
+      logDrains: `On ${SPARK_SIZE}, logs stay in Studio. Choose a larger size to send them elsewhere.`,
     },
   },
 }

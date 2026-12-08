@@ -22,7 +22,7 @@ export function UpgradeProjectButton({ variant = 'default' }: { variant?: 'defau
   const ref = project.ref
   return (
     <Button variant={variant} icon={<ArrowUpCircleIcon />} onClick={() => openUpgradeDialog(ref)}>
-      Upgrade compute
+      Upgrade size
     </Button>
   )
 }

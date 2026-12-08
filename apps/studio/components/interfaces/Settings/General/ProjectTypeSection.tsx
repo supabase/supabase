@@ -30,10 +30,10 @@ export function ProjectTypeSection() {
   const canGraduate = projectType.graduatesTo !== undefined
 
   return (
-    <PageSection id="compute">
+    <PageSection id="size">
       <PageSectionMeta>
         <PageSectionSummary>
-          <PageSectionTitle>Compute</PageSectionTitle>
+          <PageSectionTitle>Size</PageSectionTitle>
           <PageSectionDescription>What this project runs on</PageSectionDescription>
         </PageSectionSummary>
       </PageSectionMeta>
@@ -57,7 +57,7 @@ export function ProjectTypeSection() {
                   disabled={isGraduating}
                   onClick={() => openUpgradeDialog(project.ref)}
                 >
-                  {isGraduating ? 'Upgrading...' : 'Upgrade compute'}
+                  {isGraduating ? 'Upgrading...' : 'Upgrade size'}
                 </Button>
               )}
             </div>
@@ -66,7 +66,7 @@ export function ProjectTypeSection() {
             <CardContent>
               <div className="flex flex-col @lg:flex-row @lg:justify-between @lg:items-center gap-4">
                 <div className="max-w-[420px]">
-                  <p className="text-sm">{`Run on ${SPARK_SIZE} compute (prototype)`}</p>
+                  <p className="text-sm">{`Use the ${SPARK_SIZE} size (prototype)`}</p>
                   <p className="text-sm text-foreground-lighter">
                     Stored in this browser only. Shows this project as it would be on shared
                     compute.

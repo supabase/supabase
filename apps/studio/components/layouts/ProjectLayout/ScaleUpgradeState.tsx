@@ -24,15 +24,15 @@ const STAGE_TRANSITION = { duration: 0.3, ease: 'easeOut' } as const
 
 const STAGE_HEADINGS: Record<ScaleUpgradeStage, { title: string; description: string }> = {
   review: {
-    title: 'Upgrade compute',
+    title: 'Upgrade size',
     description: 'Your data, files, users, API URL and API keys stay the same.',
   },
   upgrading: {
-    title: 'Upgrading compute',
+    title: 'Upgrading your project',
     description: 'You can leave this page. The upgrade carries on.',
   },
   complete: {
-    title: 'Compute upgraded',
+    title: 'Upgrade complete',
     description: 'Back online, with Realtime, Edge Functions and the rest of Supabase.',
   },
 }

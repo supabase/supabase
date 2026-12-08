@@ -22,7 +22,7 @@ export function UnsupportedRouteState({ capability }: { capability?: ProjectCapa
   const result = capability ? getCapability(projectType.id, capability) : undefined
   const reason =
     result === undefined || result.isSupported
-      ? `Not included on ${projectType.unavailableOn}. ${projectType.graduatesTo ? 'Upgrade compute to use it.' : ''}`.trim()
+      ? `Not included on ${projectType.unavailableOn}. ${projectType.graduatesTo ? 'Choose a larger size to use it.' : ''}`.trim()
       : result.reason
   const title = capability
     ? `${CAPABILITY_LABELS[capability]} unavailable on ${projectType.unavailableOn}`

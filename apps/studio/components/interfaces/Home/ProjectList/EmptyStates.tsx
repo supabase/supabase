@@ -34,7 +34,7 @@ export const LoadingTableView = () => {
           <TableRow>
             <TableHead>Project</TableHead>
             <TableHead>Status</TableHead>
-            <TableHead>Compute</TableHead>
+            <TableHead>Size</TableHead>
             <TableHead>Region</TableHead>
             <TableHead>Created</TableHead>
           </TableRow>
