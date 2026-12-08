@@ -1,0 +1,62 @@
+---
+title: 'Scoped access for Supabase MCP'
+description: "Scope Supabase MCP to the projects you pick, keep each agent within its user's role, and get a confirmation prompt before risky changes."
+author: gregor_vand, pedro_rodrigues
+date: '2026-12-08'
+categories:
+  - product
+tags:
+  - ai
+  - mcp
+  - security
+imgSocial: 2026-12-08-scoped-access-for-supabase-mcp/og.png
+imgThumb: 2026-12-08-scoped-access-for-supabase-mcp/thumb.png
+toc_depth: 2
+---
+
+Supabase MCP is now more secure: it can be scoped to the individual project, kept within the role of the teammate who connected it, and configured to ask permission before making a risky change.
+
+## Choose which projects an agent can connect to
+
+When authorizing an agent through an OAuth app, Supabase asks which projects it can reach. Choose **All current and future projects**, or choose **Selected projects only**. You can give an agent only your staging project for a refactor, or only your production project when you need it to look into an error spike. If it needs another project later, connect again and add it.
+
+[How Supabase MCP enforces project access](https://supabase.com/docs/guides/integrations/build-a-supabase-oauth-integration/mcp-scoped-access)
+
+## Agents assume the role of the person who connects
+
+Team members can connect their own agents through an OAuth app without waiting for an owner or admin, as long as their role covers what the app asks for. Each member's agent gets no more access than their role allows. If an admin changes that member's role, the agent's access changes on its next request, and if the member leaves your organization, the agent loses access.
+
+Owners and admins get an email each time someone connects, and they can revoke an app for everyone under **Organization settings** > **OAuth Apps**.
+
+[Manage OAuth app access](https://supabase.com/docs/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access)
+
+## Elicitations: Confirmation before risky changes
+
+With MCP Elicitations, Supabase MCP stops and asks you in your agent's client before a risky action runs. It asks before running SQL it flags as destructive, whether the agent runs it as a query or a migration, and before creating a paid project or branch. When your agent adds a secret for an Edge Function, Supabase MCP sends you to the Supabase Dashboard to type the value yourself, so the secret never passes through the agent. Claude and Claude Code show the confirmation prompts, as do other clients that support elicitation.
+
+[MCP elicitations](https://supabase.com/docs/guides/ai-tools/mcp#elicitations)
+
+## Where you can use it
+
+The project and role controls above are two settings on a Supabase OAuth app: **Ask for specific projects** and **Use the permissions of the person who connects**. Existing connections keep working as they do today, and the settings apply the next time someone connects.
+
+- n8n Cloud, our launch partner, supports both today. Connect Supabase in n8n and choose your projects.
+- Any app built on Supabase OAuth can turn them on today in public alpha, including your team's own app connected to Claude, Claude Code, ChatGPT, Codex, Grok Build, or Antigravity CLI. [Scoped access for OAuth apps](https://supabase.com/docs/guides/integrations/build-a-supabase-oauth-integration/scoped-access) explains each setting.
+
+Each setting is one-way, so try it on a staging copy of your app first.
+
+### Coming to more agents
+
+We're working to bring both settings to the default Supabase connection in Claude, Codex, and other agents. Until then, a [scoped personal access token](https://supabase.com/docs/guides/platform/personal-access-tokens) limits any agent that accepts a custom header to the projects and permissions you choose.
+
+## Good habits for production work
+
+A project limit controls where an agent can act, but inside that project the agent can still read whatever the connection allows. That includes text in a support ticket or log entry written to trick it into sharing private data. Keep tool approval on your agent, and test changes on a [development branch](https://supabase.com/docs/guides/deployment/branching) first.
+
+[MCP security recommendations](https://supabase.com/docs/guides/ai-tools/mcp#recommendations)
+
+## Get started
+
+- In n8n Cloud, connect Supabase and choose your projects.
+- For your team, set up an OAuth app with the [manual OAuth app guide](https://supabase.com/docs/guides/ai-tools/mcp#manual-oauth-app) and configure which of the [scoped settings](https://supabase.com/docs/guides/integrations/build-a-supabase-oauth-integration/scoped-access) you want to try, then add it to Claude, Claude Code, ChatGPT, Codex, Grok Build, or Antigravity CLI.
+- Building an integration? Start with [Scoped access for OAuth apps](https://supabase.com/docs/guides/integrations/build-a-supabase-oauth-integration/scoped-access).

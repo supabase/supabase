@@ -88,10 +88,10 @@ Database token access doesn't work with the dedicated pooler.
 
 </Admonition>
 
-To connect, take a direct or shared pooler connection string, replace the password with your token, and use a role your member access rule allows as the user. For example, a team member mapped to the `postgres` role connects like this:
+To connect, take a direct or shared pooler connection string, replace the password with your token, and use a role your member access rule allows as the user. Add `sslmode=require` because token connections require SSL. For example, a team member mapped to the `postgres` role connects like this:
 
 ```bash
-psql 'postgres://postgres:sbp_111222333aaabbbccc@db.YOUR_PROJECT_REF.supabase.co/postgres'
+psql 'postgres://postgres:sbp_111222333aaabbbccc@db.YOUR_PROJECT_REF.supabase.co/postgres?sslmode=require'
 ```
 
 Because a personal access token works as a password, a service such as a GitHub Action can connect with its own scoped token instead of the database password. The service uses the member access rule of the team member who creates the token. You can give the token an expiry and limit the rule by expiry and network.
