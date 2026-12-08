@@ -9,6 +9,7 @@ import {
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
 import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
+import { z } from 'zod'
 
 import { TableList } from '@/components/interfaces/Database/Tables/TableList'
 import { DeleteConfirmationDialogs } from '@/components/interfaces/TableGridEditor/DeleteConfirmationDialogs'
@@ -18,9 +19,16 @@ import { AutoEnableRLSNotice } from '@/components/ui/AutoEnableRLSNotice'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { DOCS_URL } from '@/lib/constants'
+import { searchInt, searchString } from '@/lib/search-params'
 import { useTableEditorStateSnapshot } from '@/state/table-editor'
 
+const databaseTablesSearchSchema = z.object({
+  search: searchString(),
+  partitionsOf: searchInt(undefined, { min: 1 }),
+})
+
 export const Route = createFileRoute('/project/$ref/database/tables/')({
+  validateSearch: databaseTablesSearchSchema,
   component: DatabaseTables,
   staticData: {
     databaseLayoutTitle: 'Tables',

@@ -9,14 +9,22 @@ import {
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
 import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
+import { z } from 'zod'
 
 import { RolesList } from '@/components/interfaces/Database/Roles/RolesList'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { UnknownInterface } from '@/components/ui/UnknownInterface'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { DOCS_URL } from '@/lib/constants'
+import { searchBoolean, searchString } from '@/lib/search-params'
+
+const databaseRolesSearchSchema = z.object({
+  new: searchBoolean(),
+  delete: searchString(),
+})
 
 export const Route = createFileRoute('/project/$ref/database/roles')({
+  validateSearch: databaseRolesSearchSchema,
   component: DatabaseRoles,
   staticData: {
     databaseLayoutTitle: 'Roles',
