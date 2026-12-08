@@ -47,21 +47,18 @@ The migration also adds the RLS policy on `realtime.messages` that lets players 
 Give the function long-lived access keys for a dedicated IAM user. Allow only the three GameLift calls it makes:
 
 ```bash
-ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text --profile supabase_admin)
-
 aws iam create-user --user-name supabase-gamelift-edge-function --profile supabase_admin
 
 aws iam put-user-policy --user-name supabase-gamelift-edge-function \
   --policy-name gamelift-matchmaking \
-  --policy-document "{
-    \"Version\": \"2012-10-17\",
-    \"Statement\": [
-      { \"Effect\": \"Allow\", \"Action\": \"gamelift:StartMatchmaking\",
-        \"Resource\": \"arn:aws:gamelift:eu-west-1:$ACCOUNT_ID:matchmakingconfiguration/fakegame\" },
-      { \"Effect\": \"Allow\", \"Action\": [\"gamelift:DescribeMatchmaking\", \"gamelift:ListLocations\"],
-        \"Resource\": \"*\" }
+  --policy-document '{
+    "Version": "2012-10-17",
+    "Statement": [
+      { "Effect": "Allow",
+        "Action": ["gamelift:StartMatchmaking", "gamelift:DescribeMatchmaking", "gamelift:ListLocations"],
+        "Resource": "*" }
     ]
-  }" \
+  }' \
   --profile supabase_admin
 ```
 
@@ -101,11 +98,28 @@ In [step 7 of deployment.md](deployment.md#7-supabase-connection-secret), point 
 ```json
 {
   "SUPABASE_URL": "https://<project-ref>.supabase.co",
-  "SUPABASE_SERVICE_ROLE_KEY": "<service_role or secret key>"
+  "SUPABASE_SERVICE_ROLE_KEY": "<service_role API key or secret API key>"
 }
 ```
 
-Find the key under **Project Settings → API Keys**: the legacy `service_role` key or a secret key (`sb_secret_...`). Either bypasses RLS, which the Lambda needs. Keep it out of Git; `secret.json` is gitignored.
+`SUPABASE_SERVICE_ROLE_KEY` must be one of the project's **service-level API keys**, from **Project Settings → API Keys**:
+
+- a secret API key (`sb_secret_...`), or
+- the legacy `service_role` API key (a JWT starting `eyJ...`).
+
+Either bypasses RLS, which the Lambda needs. **Don't use the `anon` or publishable (`sb_publishable_...`) API key.** On the API Keys page it sits next to the `service_role` key and looks the same (a JWT of the same length), but the migration grants it nothing on the `gamelift` schema. With it, every Lambda query fails with `code=42501, message=permission denied for schema gamelift`.
+
+Keep the key out of Git; `secret.json` is gitignored.
+
+To check which key the secret holds without printing it (this shows the URL and `service_role`, `secret key` or, if wrong, `anon`):
+
+```bash
+aws secretsmanager get-secret-value --secret-id gamelift-events/supabase \
+  --region eu-west-1 --profile supabase_admin --query SecretString --output text |
+node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s),k=j.SUPABASE_SERVICE_ROLE_KEY;console.log(j.SUPABASE_URL, k.startsWith('sb_')?k.split('_').slice(0,2).join('_')+' key':JSON.parse(Buffer.from(k.split('.')[1],'base64url')).role)})"
+```
+
+The Lambda also logs this at each cold start, in CloudWatch: `Supabase config loaded from secret ...: url=..., key=JWT role=service_role`. If the key is the wrong one, the log line says `(wrong key: needs service_role or secret)`.
 
 ## Tear down
 

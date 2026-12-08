@@ -140,10 +140,12 @@ The stack creates the secret `gamelift-events/supabase` with empty values. Until
 
 Create `lambda/secret.json` (gitignored; never commit it). For a hosted project, the URL and key are described in [supabase-deployment.md](supabase-deployment.md#lambda-secret-values).
 
+`SUPABASE_SERVICE_ROLE_KEY` must be a service-level Supabase API key from **Project Settings → API Keys**: a secret API key (`sb_secret_...`) or the legacy `service_role` API key. The `anon` or publishable API key doesn't work, and every query fails with `permission denied for schema gamelift`.
+
 ```json
 {
   "SUPABASE_URL": "https://<project-ref>.supabase.co",
-  "SUPABASE_SERVICE_ROLE_KEY": "<service-role-key>"
+  "SUPABASE_SERVICE_ROLE_KEY": "<service_role API key or secret API key>"
 }
 ```
 

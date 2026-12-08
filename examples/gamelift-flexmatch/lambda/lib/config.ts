@@ -32,7 +32,34 @@ export async function loadSupabaseConfig(): Promise<SupabaseConfig> {
     throw new Error(`SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must both be set in ${source}`)
   }
 
+  // never log the key itself, only what kind of key it is
+  console.info(
+    `Supabase config loaded from ${source}: url=${values.SUPABASE_URL}, key=${describeKey(values.SUPABASE_SERVICE_ROLE_KEY)}`
+  )
+
   return { url: values.SUPABASE_URL, serviceRoleKey: values.SUPABASE_SERVICE_ROLE_KEY }
+}
+
+/**
+ * Describes a key without revealing it: "secret key" for sb_secret_..., the role claim for a
+ * legacy JWT key (should be service_role; anon is denied by the gamelift schema grants).
+ */
+function describeKey(key: string): string {
+  if (key.startsWith('sb_secret_')) return 'secret key'
+  if (key.startsWith('sb_publishable_'))
+    return 'publishable key (wrong key: needs service_role or secret)'
+
+  try {
+    const payload = JSON.parse(Buffer.from(key.split('.')[1] ?? '', 'base64url').toString()) as {
+      role?: string
+    }
+    const role = payload.role ?? 'unknown'
+    return role === 'service_role'
+      ? 'JWT role=service_role'
+      : `JWT role=${role} (wrong key: needs service_role or secret)`
+  } catch {
+    return 'unrecognized format'
+  }
 }
 
 async function readSecret(secretId: string): Promise<SupabaseSecret> {

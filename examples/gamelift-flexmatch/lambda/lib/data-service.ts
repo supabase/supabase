@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 
 import type { match } from './db-models.js'
 import type {
@@ -20,6 +20,19 @@ import type {
 
 export const createGameLiftDataService = (supabaseAdmin: SupabaseClient): GameLiftDataService => {
   const db = () => supabaseAdmin.schema('gamelift')
+
+  /*
+  build an error that keeps the PostgREST details (code, message, details, hint).
+  e.g. 42501 "permission denied for schema gamelift" means the key isn't service_role.
+  */
+  const dbError = (action: string, ticketIds: string[], error: PostgrestError): Error => {
+    const parts = [`code=${error.code}`, `message=${error.message}`]
+    if (error.details) parts.push(`details=${error.details}`)
+    if (error.hint) parts.push(`hint=${error.hint}`)
+    return new Error(`error ${action} for tickets: ${ticketIds} (${parts.join(', ')})`, {
+      cause: error,
+    })
+  }
 
   /*
   map a matchmaking event to the ticket status it implies.
@@ -82,7 +95,7 @@ export const createGameLiftDataService = (supabaseAdmin: SupabaseClient): GameLi
       .select('*')
 
     if (updateTicketsStatusError) {
-      throw new Error(`error updating matches status for tickets: ${ticketIds}`)
+      throw dbError('updating matches status', ticketIds, updateTicketsStatusError)
     }
 
     return updateTicketsStatusData as unknown as match[]
@@ -108,7 +121,7 @@ export const createGameLiftDataService = (supabaseAdmin: SupabaseClient): GameLi
       .select('*')
 
     if (updateTicketsStatusError) {
-      throw new Error(`error updating matches status for tickets: ${ticketIds}`)
+      throw dbError('updating matches status', ticketIds, updateTicketsStatusError)
     }
 
     return updateTicketsStatusData as unknown as match[]
@@ -136,7 +149,7 @@ export const createGameLiftDataService = (supabaseAdmin: SupabaseClient): GameLi
       .select('*')
 
     if (updateTicketsStatusError) {
-      throw new Error(`error updating matches status for tickets: ${ticketIds}`)
+      throw dbError('updating matches status', ticketIds, updateTicketsStatusError)
     }
 
     return updateTicketsStatusData as unknown as match[]
@@ -151,7 +164,7 @@ export const createGameLiftDataService = (supabaseAdmin: SupabaseClient): GameLi
       .returns<match[]>()
 
     if (matchesError) {
-      throw new Error(`error getting matches for tickets: ${ticketIds}`)
+      throw dbError('getting matches', ticketIds, matchesError)
     }
 
     return matchesData as unknown as match[]
