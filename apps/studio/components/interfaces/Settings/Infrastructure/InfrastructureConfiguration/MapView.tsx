@@ -1,9 +1,7 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { partition, uniqBy } from 'lodash'
 import { MoreVerticalIcon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useCallback, useEffect, useState } from 'react'
 import {
   ComposableMap,
@@ -34,6 +32,7 @@ import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { formatDatabaseID } from '@/data/read-replicas/replicas.utils'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { getComputeSizeLabel } from '@/lib/compute-labels'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 
@@ -41,7 +40,7 @@ const MAP_WIDTH = 800
 const MAP_HEIGHT = 600
 
 const MapView = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const dbSelectorState = useDatabaseSelectorStateSnapshot()
   const { projectHomepageShowInstanceSize } = useIsFeatureEnabled([
     'project_homepage:show_instance_size',
@@ -58,7 +57,7 @@ const MapView = () => {
     y: number
     region: { key: string; country?: string; name?: string; region?: string }
   }>()
-  const [, setShowConnect] = useQueryState('showConnect', parseAsBoolean.withDefault(false))
+  const updateSearch = useUpdateSearch('/project/$ref')
 
   const { data } = useReadReplicasQuery({ projectRef: ref })
   const databases = data ?? []
@@ -318,7 +317,7 @@ const MapView = () => {
                               className="gap-x-2"
                               disabled={database.status !== REPLICA_STATUS.ACTIVE_HEALTHY}
                               onClick={() => {
-                                setShowConnect(true)
+                                void updateSearch({ showConnect: true })
                                 dbSelectorState.setSelectedDatabaseId(database.identifier)
                               }}
                             >

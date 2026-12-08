@@ -1,4 +1,4 @@
-import { parseAsBoolean, useQueryState } from 'nuqs'
+import { getRouteApi } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -19,7 +19,10 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useOrganizationCustomerProfileUpdateMutation } from '@/data/organizations/organization-customer-profile-update-mutation'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { IS_PLATFORM } from '@/lib/constants'
+
+const rootRouteApi = getRouteApi('__root__')
 
 type IndirectTaxDeclaration = 'yes' | 'no'
 type DeclarationModal = 'declaration-form' | 'submission-confirmation' | null
@@ -30,10 +33,10 @@ export const IndirectTaxDeclarationModal = () => {
   const [response, setResponse] = useState<IndirectTaxDeclaration | ''>('')
   const [failedSubmissionSlug, setFailedSubmissionSlug] = useState<string>()
 
-  const [shouldShowDeclarationConfirmation, setShouldShowDeclarationConfirmation] = useQueryState(
-    'submit_indirect_tax_declaration',
-    parseAsBoolean.withDefault(false)
-  )
+  const shouldShowDeclarationConfirmation = rootRouteApi.useSearch({
+    select: (s) => s.submit_indirect_tax_declaration === true,
+  })
+  const updateSearch = useUpdateSearch('__root__')
 
   useEffect(() => {
     setResponse('')
@@ -84,7 +87,7 @@ export const IndirectTaxDeclarationModal = () => {
   }
 
   const closeSubmissionConfirmation = () => {
-    setShouldShowDeclarationConfirmation(null)
+    void updateSearch({ submit_indirect_tax_declaration: undefined })
   }
 
   return (

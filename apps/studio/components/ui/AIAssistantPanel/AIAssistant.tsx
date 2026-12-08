@@ -1,5 +1,5 @@
 import type { UIMessage as MessageType } from '@ai-sdk/react'
-import { useLocation, useNavigate } from '@tanstack/react-router'
+import { getRouteApi, useLocation, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common/hooks'
 import { useEffect, useEffectEvent } from 'react'
 import { toast } from 'sonner'
@@ -35,13 +35,16 @@ const isSameSnippet = (snippet: SqlSnippet, currentQuery: CurrentQuerySnippet) =
   snippet.content === currentQuery.content &&
   snippet.source === currentQuery.source
 
+const rootRouteApi = getRouteApi('__root__')
+
 export const AIAssistant = ({ className }: AIAssistantProps) => {
   const navigate = useNavigate()
   const routePattern = useRoutePattern()
   const handoffToken = useLocation({
     select: (location) => (location.search as SearchRecord)[ASSISTANT_HANDOFF_QUERY_PARAM],
   })
-  const { id: entityId, source: sourceParam, ref: routeRef } = useParams()
+  const { id: entityId, ref: routeRef } = useParams()
+  const sourceParam = rootRouteApi.useSearch({ select: (s) => s.source })
   const snap = useAiAssistantStateSnapshot()
   const state = useAiAssistantState()
   const { snippets } = useSqlEditorV2StateSnapshot()

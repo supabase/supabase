@@ -1,11 +1,12 @@
+import { useSearch } from '@tanstack/react-router'
 import { PlugIcon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { ComponentProps } from 'react'
 import { Button, cn } from 'ui'
 
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { PROJECT_STATUS } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAppStateSnapshot } from '@/state/app-state'
@@ -27,10 +28,11 @@ export const ConnectButton = ({
   const isActiveHealthy = selectedProject?.status === PROJECT_STATUS.ACTIVE_HEALTHY
   const track = useTrack()
 
-  const [showConnect, setShowConnect] = useQueryState(
-    'showConnect',
-    parseAsBoolean.withDefault(false)
-  )
+  const showConnect = useSearch({
+    strict: false,
+    select: (s) => s.showConnect === true,
+  })
+  const updateSearch = useUpdateSearch('/project/$ref')
 
   if (isActiveHealthy) {
     return (
@@ -48,7 +50,7 @@ export const ConnectButton = ({
           onClick={() => {
             track('header_connect_button_clicked')
             setConnectSheetSource('header_button')
-            setShowConnect(true)
+            void updateSearch({ showConnect: true })
           }}
         >
           {!iconOnly && <span>Connect</span>}
@@ -66,7 +68,7 @@ export const ConnectButton = ({
       onClick={() => {
         track('header_connect_button_clicked')
         setConnectSheetSource('header_button')
-        setShowConnect(true)
+        void updateSearch({ showConnect: true })
       }}
       tooltip={{
         content: {
