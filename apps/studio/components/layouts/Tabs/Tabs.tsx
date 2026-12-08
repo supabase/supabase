@@ -8,7 +8,6 @@ import {
 } from '@dnd-kit/core'
 import { horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable'
 import { useLocation } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { PlusIcon, XIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ReactNode, useState } from 'react'
@@ -56,7 +55,6 @@ export const EditorTabs = ({
   isCollapseButtonHidden,
   onTabChange,
 }: EditorTabsProps) => {
-  const { ref } = useParams()
   const router = useTabRouter()
   const hasNewTab = useLocation({ select: (location) => location.href.includes('/new') })
   const { setLastVisitedSnippet, setLastVisitedTable, setLastVisitedExplorerTab } =
@@ -147,10 +145,7 @@ export const EditorTabs = ({
 
       closeWithConfirmation(tabsToClose, () => {
         trackTabClosed('all')
-        tabs.closeTabs(tabsToClose)
-        onClearDashboardHistory()
-        const editorPath = editor === 'table' ? 'editor' : editor
-        router.push(`/project/${ref}/${editorPath}`)
+        tabs.handleTabCloseAll({ editor, router, onClearDashboardHistory })
       })
     }
   }

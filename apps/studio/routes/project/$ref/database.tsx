@@ -1,8 +1,22 @@
 import { createFileRoute, Outlet, useMatches } from '@tanstack/react-router'
+import { z } from 'zod'
 
 import { DatabaseLayout } from '@/components/layouts/DatabaseLayout/DatabaseLayout'
+import { searchString } from '@/lib/search-params'
+
+// TODO(FE-3191): remove temporary child search keys (`search`, `cluster_id`, `destinationType`)
+// in PR 7 once `/database/policies` and `/database/pipelines/**` declare their own `validateSearch`.
+// Avoid `.passthrough()` here: an index signature on any route widens TanStack Router's
+// `PartialMergeAllObject` (`FullSearchSchema` / `FullSearchSchemaInput`) to `{ [x: string]: unknown }`.
+const DatabaseSearchSchema = z.object({
+  schema: searchString(),
+  search: searchString(),
+  cluster_id: searchString(),
+  destinationType: searchString(),
+})
 
 export const Route = createFileRoute('/project/$ref/database')({
+  validateSearch: DatabaseSearchSchema,
   component: DatabaseShell,
 })
 

@@ -428,3 +428,27 @@ describe('explorer query tabs', () => {
     expect(onClose.mock.calls.map(([tab]) => tab.metadata?.queryId)).toEqual(['query-1', 'query-2'])
   })
 })
+
+describe('closing table editor tabs', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it.each(['last', 'all'])('keeps the selected schema when closing %s', (action) => {
+    const store = createTabsState('default')
+    const router = fakeRouter()
+    router.query.schema = 'sales & tax'
+    const id = 'r-1'
+    store.addTab({
+      id,
+      type: ENTITY_TYPE.TABLE,
+      label: 'orders',
+      metadata: { tableId: 1, schema: 'public', name: 'orders' },
+    })
+    const options = { router, editor: 'table' as const, onClearDashboardHistory: () => {} }
+    if (action === 'last') store.handleTabClose({ ...options, id })
+    else store.handleTabCloseAll(options)
+
+    expect(router.push).toHaveBeenCalledWith('/project/default/editor?schema=sales%20%26%20tax')
+  })
+})
