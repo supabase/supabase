@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link, useNavigate } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { Link, useNavigate, useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import { useMemo, useRef, useState, type ComponentPropsWithoutRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { AWS_REGIONS, CloudProvider } from 'shared-data'
@@ -59,7 +59,7 @@ export const ResumeProjectButton = ({
 }: ResumeProjectButtonProps) => {
   const navigate = useNavigate()
   const track = useTrack()
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const { setProjectStatus } = useSetProjectStatus()

@@ -1,5 +1,5 @@
-import { useLocation } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { useLocation, useParams } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { CircleHelpIcon, FileIcon, MoreVerticalIcon, RotateCcwIcon } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -17,7 +17,7 @@ import { useProjectStorageConfigQuery } from '@/data/config/project-storage-conf
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 
 export const BannerStorageVersioningManager = () => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const pathname = useLocation({ select: (location) => location.pathname })
   const { isInitialized } = useFeaturePreviewContext()
   const { data } = useProjectStorageConfigQuery({ projectRef: ref })

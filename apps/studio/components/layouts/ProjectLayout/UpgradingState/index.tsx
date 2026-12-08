@@ -1,7 +1,6 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
 import { DatabaseUpgradeProgress, DatabaseUpgradeStatus } from '@supabase/shared-types/out/events'
-import { useLocation } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useLocation, useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import {
   AlertCircleIcon,
@@ -23,7 +22,7 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
 
 export const UpgradingState = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const trackingId = useLocation({
     select: (location) => new URLSearchParams(location.searchStr).get('trackingId'),
   })
@@ -64,7 +63,7 @@ export const UpgradingState = () => {
   const refetchProjectDetails = async () => {
     setLoading(true)
 
-    if (ref) await invalidateProjectDetailsQuery(ref)
+    await invalidateProjectDetailsQuery(ref)
   }
 
   const subject = 'Upgrade failed for project'

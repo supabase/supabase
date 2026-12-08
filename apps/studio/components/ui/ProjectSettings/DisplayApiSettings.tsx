@@ -1,6 +1,6 @@
 import { JwtSecretUpdateStatus } from '@supabase/shared-types/out/events'
-import { Link } from '@tanstack/react-router'
-import { IS_PLATFORM, useFlag, useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
+import { IS_PLATFORM, useFlag } from 'common'
 import { AlertCircleIcon, Loader2Icon } from 'lucide-react'
 import { useMemo, useRef } from 'react'
 import { toast } from 'sonner'
@@ -24,7 +24,7 @@ export const DisplayApiSettings = ({
   showNotice?: boolean
   showLegacyText?: boolean
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const track = useTrack()
 
   const {
@@ -163,7 +163,7 @@ export const DisplayApiSettings = ({
                         Prefer using{' '}
                         <Link
                           to="/project/$ref/settings/api-keys"
-                          params={{ ref: projectRef ?? '_' }}
+                          params={{ ref: projectRef }}
                           className="text-link underline"
                         >
                           Secret API keys
@@ -181,7 +181,7 @@ export const DisplayApiSettings = ({
                         Prefer using{' '}
                         <Link
                           to="/project/$ref/settings/api-keys"
-                          params={{ ref: projectRef ?? '_' }}
+                          params={{ ref: projectRef }}
                           className="text-link underline"
                         >
                           Publishable API keys

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -32,7 +32,7 @@ import {
 import { useTrack } from '@/lib/telemetry/track'
 
 export const ToggleLegacyApiKeysPanel = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: org } = useSelectedOrganizationQuery()
 
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
@@ -203,7 +203,7 @@ const ToggleApiKeysModal = ({
   legacyAPIKeysStatusData: { enabled: boolean }
   toggleGrant: GrantResult<'PUT /v1/projects/{ref}/api-keys/legacy'>
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const track = useTrack()
   const { enabled: isLegacyKeysEnabled } = legacyAPIKeysStatusData || {}
 

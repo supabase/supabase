@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useMemo, type ComponentProps, type PropsWithChildren } from 'react'
 
 import { ProjectLayout } from '../ProjectLayout'
@@ -10,7 +10,7 @@ import { withAuth } from '@/hooks/misc/withAuth'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 const useGenerateEdgeFunctionsMenu = (): ProductMenuGroup[] => {
-  const { ref: projectRef = 'default' } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   return useMemo(
     () => [

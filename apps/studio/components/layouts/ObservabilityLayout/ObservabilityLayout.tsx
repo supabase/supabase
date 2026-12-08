@@ -1,5 +1,5 @@
-import { useLocation } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { useLocation, useParams } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { PropsWithChildren, useEffect, useRef } from 'react'
 
 import { ProjectLayout } from '../ProjectLayout'
@@ -20,13 +20,13 @@ const ObservabilityLayoutContent = ({
   title,
   children,
 }: PropsWithChildren<ObservabilityLayoutProps>) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const pathname = useLocation({ select: (location) => location.pathname })
   const { addBanner, dismissBanner } = useBannerStack()
   const { isIndexAdvisorAvailable, isIndexAdvisorEnabled } = useIndexAdvisorStatus()
 
   const [isIndexAdvisorBannerDismissed] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.INDEX_ADVISOR_NOTICE_DISMISSED(ref ?? ''),
+    LOCAL_STORAGE_KEYS.INDEX_ADVISOR_NOTICE_DISMISSED(ref),
     false
   )
 
@@ -80,7 +80,7 @@ const ObservabilityLayoutContent = ({
 }
 
 const ObservabilityLayout = (props: PropsWithChildren<ObservabilityLayoutProps>) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { reportsAll } = useIsFeatureEnabled(['reports:all'])
 
   if (reportsAll) {

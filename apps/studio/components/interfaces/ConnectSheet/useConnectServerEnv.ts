@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useRevealedSecret } from '@/components/interfaces/APIKeys/useRevealedSecret'
@@ -48,7 +48,7 @@ export interface UseConnectServerEnvResult {
 }
 
 export function useConnectServerEnv(): UseConnectServerEnvResult {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
 
   const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef })
   const canReadAPIKeys = apiKeysGrant.status === 'granted'

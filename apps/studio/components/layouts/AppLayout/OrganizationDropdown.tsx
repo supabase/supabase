@@ -1,5 +1,5 @@
-import { Link } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import { BoxesIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Badge, cn } from 'ui'
@@ -33,7 +33,7 @@ export const OrganizationDropdown = ({
   onClose,
 }: OrganizationDropdownProps = {}) => {
   const routePattern = useRoutePattern()
-  const { slug: routeSlug } = useParams()
+  const routeSlug = useParams({ strict: false, shouldThrow: false, select: (p) => p?.slug })
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const {
     data: organizations,

@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 
 import { EdgeFunctionBlock } from '../EdgeFunctionBlock/EdgeFunctionBlock'
@@ -31,7 +31,7 @@ export const EdgeFunctionRenderer = ({
   errorText,
   confirmState,
 }: EdgeFunctionRendererProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const track = useTrack()
   const [showReplaceWarning, setShowReplaceWarning] = useState(false)
 

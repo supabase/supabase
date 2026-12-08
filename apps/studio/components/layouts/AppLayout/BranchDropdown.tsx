@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
@@ -28,7 +28,7 @@ export const BranchDropdown = ({
   className,
   onClose,
 }: BranchDropdownProps = {}) => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const snap = useAppStateSnapshot()
   const { data: projectDetails } = useSelectedProjectQuery()
 

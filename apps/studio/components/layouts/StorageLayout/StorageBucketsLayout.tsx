@@ -1,5 +1,5 @@
-import { Link, useMatchRoute } from '@tanstack/react-router'
-import { IS_PLATFORM, useParams } from 'common'
+import { Link, useMatchRoute, useParams } from '@tanstack/react-router'
+import { IS_PLATFORM } from 'common'
 import { PropsWithChildren } from 'react'
 import { NavMenu, NavMenuItem } from 'ui'
 import {
@@ -28,7 +28,7 @@ export const StorageBucketsLayout = ({
   hideSubtitle = false,
   children,
 }: PropsWithChildren<{ title?: string; hideSubtitle?: boolean }>) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const matchRoute = useMatchRoute()
   const page = useStorageV2Page()
   const config = getPageHeaderConfig(page)
@@ -79,11 +79,11 @@ export const StorageBucketsLayout = ({
               {navigationItems.map((item) => (
                 <NavMenuItem
                   key={item.label}
-                  active={!!matchRoute({ to: item.to, params: { ref: ref ?? '_' }, fuzzy: false })}
+                  active={!!matchRoute({ to: item.to, params: { ref }, fuzzy: false })}
                 >
                   <Link
                     to={item.to}
-                    params={{ ref: ref ?? '_' }}
+                    params={{ ref }}
                     activeOptions={{ exact: true, includeSearch: false }}
                   >
                     {item.label}

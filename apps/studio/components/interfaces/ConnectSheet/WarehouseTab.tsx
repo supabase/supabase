@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
@@ -46,7 +45,7 @@ const getNotProvisionedContent = (setupStatus?: WarehouseSetupStatus) => {
  * replicate, and disabling it all live on the Warehouse integration instead.
  */
 export const WarehouseTab = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { data, isPending, isFetching, isError, error, refetch } = useWarehouseSetupStatusQuery({
     projectRef,
   })

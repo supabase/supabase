@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 
 import CodeSnippet from './CodeSnippet'
 import { DocSection } from './DocSection'
@@ -13,7 +13,7 @@ interface Props {
 }
 
 export default function Introduction({ selectedLang }: Props) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const { data: settings } = useProjectSettingsV2Query({ projectRef })
   const { data: config, isSuccess } = useProjectPostgrestConfigQuery({ projectRef })

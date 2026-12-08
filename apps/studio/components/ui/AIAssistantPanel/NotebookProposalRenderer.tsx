@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { Loader2Icon } from 'lucide-react'
 import { useEffect, useEffectEvent, type PropsWithChildren, type ReactNode } from 'react'
 import { Button } from 'ui'
@@ -100,7 +99,7 @@ const MODE_CONTRACTS = {
 } as const satisfies Record<NotebookProposalMode, unknown>
 
 export const NotebookProposalRenderer = (props: NotebookProposalRendererProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { mode, state, input, output, confirmState, onApprove, onDeny, denyWithReason } = props
 
   if (
@@ -165,7 +164,7 @@ function UpdateNotebookTerminalSummary({
   state,
   output,
 }: Pick<NotebookProposalRendererProps, 'state' | 'output'>) {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const parsedOutput = updateNotebookContract.outputSchema.safeParse(output)
   const label =
     state === 'output-available'
@@ -386,7 +385,7 @@ function UpdateNotebookProposal({
   onDeny,
   denyWithReason,
 }: NotebookProposalStepPropsWithOutput) {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const notebooksSnap = useNotebooksStateSnapshot()
   const parsedInput = updateNotebookContract.inputSchema.safeParse(input)
   const isCompleted = state === 'output-available'
@@ -524,7 +523,7 @@ function DeleteNotebookProposal({
   onApprove,
   onDeny,
 }: NotebookProposalStepPropsWithOutput) {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const notebooksSnap = useNotebooksStateSnapshot()
   const parsedInput = deleteNotebookContract.inputSchema.safeParse(input)
   const isCompleted = state === 'output-available'

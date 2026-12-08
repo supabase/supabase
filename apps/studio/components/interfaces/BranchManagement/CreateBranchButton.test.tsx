@@ -19,7 +19,6 @@ vi.mock('common', async (importOriginal) => {
   return {
     ...actual,
     useIsLoggedIn: () => true,
-    useParams: () => ({ ref: BRANCH_TEST_SCOPE.branchRef }),
   }
 })
 
@@ -29,7 +28,11 @@ vi.mock('@/lib/constants', async (importOriginal) => {
 })
 
 const renderButton = () =>
-  customRender(<CreateBranchButton />, { profileContext: createMockProfileContext() })
+  customRender(<CreateBranchButton />, {
+    initialUrl: `/project/${BRANCH_TEST_SCOPE.branchRef}/branches`,
+    routeId: '/project/$ref/branches',
+    profileContext: createMockProfileContext(),
+  })
 
 const getCreateButton = () => screen.findByRole('button', { name: 'Create branch' })
 

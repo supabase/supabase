@@ -52,7 +52,6 @@ const {
 }))
 
 vi.mock('common', () => ({
-  useParams: () => ({ ref: 'default' }),
   mergeRefs:
     (..._refs: any[]) =>
     (_value: unknown) => {},
@@ -268,12 +267,17 @@ const ResourceMenuHarness = () => {
 
 const createProjectRouter = async () => {
   const rootRoute = createRootRoute()
-  const routes = [
-    '/project/$ref',
-    '/project/$ref/branches',
-    '/project/$ref/observability/query-performance',
-  ].map((path) => createRoute({ getParentRoute: () => rootRoute, path }))
-  const router = createTestRouter(mockRoute.url, rootRoute.addChildren(routes))
+  const projectRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/project/$ref',
+  })
+  const childRoutes = ['branches', 'observability/query-performance'].map((path) =>
+    createRoute({ getParentRoute: () => projectRoute, path })
+  )
+  const router = createTestRouter(
+    mockRoute.url,
+    rootRoute.addChildren([projectRoute.addChildren(childRoutes)])
+  )
   await router.load()
   return router
 }

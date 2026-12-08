@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { ArchiveIcon, CpuIcon, DatabaseIcon, GitBranchIcon } from 'lucide-react'
 import { useMemo } from 'react'
@@ -77,7 +77,7 @@ export const BranchStatValue = ({
 }
 
 export const ActivityStats = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const { isHighAvailability } = useHighAvailability()
   const { data: organization } = useSelectedOrganizationQuery()

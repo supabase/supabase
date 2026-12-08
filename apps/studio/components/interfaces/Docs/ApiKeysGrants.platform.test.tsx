@@ -18,7 +18,7 @@ import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
 vi.mock('common', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('common')
-  return { ...actual, useIsLoggedIn: () => true, useParams: () => ({ ref: 'default' }) }
+  return { ...actual, useIsLoggedIn: () => true }
 })
 
 const withoutKeysRead = (): PermissionsV2Response => ({
@@ -40,9 +40,14 @@ const profileContext = createMockProfileContext()
  * Renders and waits for the permissions query to settle. A denied grant renders the same as a
  * loading one, so without this the denied assertions would also pass while the grant is loading.
  */
+const routeOptions = {
+  initialUrl: '/project/default',
+  routeId: '/project/$ref/',
+}
+
 const renderWithSettledGrants = async (ui: React.ReactElement) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  customRender(ui, { profileContext, queryClient })
+  customRender(ui, { ...routeOptions, profileContext, queryClient })
   await vi.waitFor(() =>
     expect(queryClient.getQueryState(permissionKeys.listV2())?.status).not.toBe('pending')
   )
@@ -113,7 +118,7 @@ const langSelector = (
   />
 )
 
-const renderLangSelector = () => customRender(langSelector, { profileContext })
+const renderLangSelector = () => customRender(langSelector, { ...routeOptions, profileContext })
 
 describe('LangSelector', () => {
   it('offers the keys when api-keys are readable', async () => {
@@ -155,7 +160,10 @@ describe('Authentication', () => {
     mockApiKeys()
     mockSettings()
 
-    customRender(<Authentication selectedLang="bash" showApiKey="anon" />, { profileContext })
+    customRender(<Authentication selectedLang="bash" showApiKey="anon" />, {
+      ...routeOptions,
+      profileContext,
+    })
 
     expect((await screen.findAllByText(/anon-jwt/)).length).toBeGreaterThan(0)
   })

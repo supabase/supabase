@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { createContext, useContext, useState, type PropsWithChildren } from 'react'
 import { toast } from 'sonner'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
@@ -27,7 +27,7 @@ export const useExplorerDeleteItem = () => {
 
 export const ExplorerProvider = ({ children }: PropsWithChildren) => {
   const router = useTabRouter()
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const tabs = useTabsStateSnapshot()
   const notebooksSnap = useNotebooksStateSnapshot()
   const aiAssistantSnap = useAiAssistantStateSnapshot()
@@ -61,7 +61,6 @@ export const ExplorerProvider = ({ children }: PropsWithChildren) => {
     if (!pending) return
 
     if (pending.type === 'notebook') {
-      if (!ref) return
       deleteNotebook({ projectRef: ref, ids: [pending.id] })
     } else {
       aiAssistantSnap.deleteChat(pending.id)

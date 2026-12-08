@@ -1,4 +1,5 @@
-import { useFlag, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import type { CommandOptions } from 'ui-patterns/CommandMenu'
 import { useRegisterCommands } from 'ui-patterns/CommandMenu'
 import type { IRouteCommand } from 'ui-patterns/CommandMenu/internal/types'
@@ -6,8 +7,7 @@ import type { IRouteCommand } from 'ui-patterns/CommandMenu/internal/types'
 import { COMMAND_MENU_SECTIONS } from '@/components/interfaces/App/CommandMenu/CommandMenu.utils'
 
 export function useAdvisorsGoToCommands(options?: CommandOptions) {
-  let { ref } = useParams()
-  ref ||= '_'
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref }) || '_'
   const isHealthAdvisorEnabled = useFlag('healthAdvisor')
 
   useRegisterCommands(

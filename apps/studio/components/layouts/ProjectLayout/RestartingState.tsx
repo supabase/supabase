@@ -1,11 +1,11 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Loader2Icon } from 'lucide-react'
 
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
 import { PROJECT_STATUS } from '@/lib/constants'
 
 const RestartingState = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   useProjectDetailQuery(
     { ref },
     {

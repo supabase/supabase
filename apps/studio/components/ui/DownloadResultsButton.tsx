@@ -1,5 +1,5 @@
-import { Link, useLocation } from '@tanstack/react-router'
-import { IS_PLATFORM, useParams } from 'common'
+import { Link, useLocation, useParams } from '@tanstack/react-router'
+import { IS_PLATFORM } from 'common'
 import saveAs from 'file-saver'
 import { ChevronDownIcon, CopyIcon, DownloadIcon, SettingsIcon } from 'lucide-react'
 import { useMemo } from 'react'
@@ -50,7 +50,7 @@ export const DownloadResultsButton = ({
   onCopyAsJSON,
   onCopyAsCSV,
 }: DownloadResultsButtonProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const pathname = useLocation({ select: (location) => location.pathname })
   const isLogs = pathname.includes('/logs')
   const isEmpty = useMemo(() => results.length === 0, [results])
@@ -146,7 +146,7 @@ export const DownloadResultsButton = ({
       <DropdownMenuContent align={align} className={enableCopyShortcuts ? 'w-60' : 'w-44'}>
         {isLogs && IS_PLATFORM && (
           <DropdownMenuItem asChild className="gap-x-2">
-            <Link to="/project/$ref/settings/log-drains" params={{ ref: ref ?? '_' }}>
+            <Link to="/project/$ref/settings/log-drains" params={{ ref }}>
               <SettingsIcon size={14} />
               <p>Add a Log Drain</p>
             </Link>

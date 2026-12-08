@@ -4,30 +4,19 @@ import { type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { EdgeFunctionRenderer } from './EdgeFunctionRenderer'
-import { render } from '@/tests/helpers'
+import { customRender } from '@/tests/lib/custom-render'
 
 const {
   mockTrack,
   mockUseEdgeFunctionQuery,
-  mockUseParams,
   mockUseProjectSettingsV2Query,
   mockUseSelectedOrganizationQuery,
 } = vi.hoisted(() => ({
   mockTrack: vi.fn(),
   mockUseEdgeFunctionQuery: vi.fn(),
-  mockUseParams: vi.fn(),
   mockUseProjectSettingsV2Query: vi.fn(),
   mockUseSelectedOrganizationQuery: vi.fn(),
 }))
-
-vi.mock('common', async () => {
-  const actual = await vi.importActual<typeof import('common')>('common')
-
-  return {
-    ...actual,
-    useParams: mockUseParams,
-  }
-})
 
 vi.mock('@/data/config/project-settings-v2-query', () => ({
   useProjectSettingsV2Query: mockUseProjectSettingsV2Query,
@@ -94,7 +83,6 @@ describe('EdgeFunctionRenderer', () => {
   beforeEach(() => {
     mockTrack.mockReset()
     mockUseEdgeFunctionQuery.mockReset()
-    mockUseParams.mockReturnValue({ ref: 'project-ref' })
     mockUseProjectSettingsV2Query.mockReturnValue({ data: undefined })
     mockUseSelectedOrganizationQuery.mockReturnValue({ data: { slug: 'org-slug' } })
   })
@@ -105,14 +93,15 @@ describe('EdgeFunctionRenderer', () => {
 
     mockUseEdgeFunctionQuery.mockReturnValue({ data: { slug: 'hello-world' } })
 
-    render(
+    customRender(
       <EdgeFunctionRenderer
         label="Deploy Edge Function"
         code="Deno.serve(() => new Response('ok'))"
         functionName="hello-world"
         confirmState="approval-requested"
         onApprove={onApprove}
-      />
+      />,
+      { initialUrl: '/project/project-ref' }
     )
 
     await user.click(screen.getByRole('button', { name: 'Deploy' }))
@@ -134,14 +123,15 @@ describe('EdgeFunctionRenderer', () => {
 
     mockUseEdgeFunctionQuery.mockReturnValue({ data: undefined })
 
-    render(
+    customRender(
       <EdgeFunctionRenderer
         label="Deploy Edge Function"
         code="Deno.serve(() => new Response('ok'))"
         functionName="hello-world"
         confirmState="approval-requested"
         onApprove={onApprove}
-      />
+      />,
+      { initialUrl: '/project/project-ref' }
     )
 
     await user.click(screen.getByRole('button', { name: 'Deploy' }))

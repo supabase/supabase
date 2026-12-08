@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import {
   AlertTriangleIcon,
   BookOpenIcon,
@@ -99,7 +99,7 @@ const TroubleshootMenuItem = ({
 }
 
 export const ResourceExhaustionWarningBanner = () => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const routePattern = useRoutePattern()
   const { data: organization, isLoading: isOrgLoading } = useSelectedOrganizationQuery()
   const { limits: diskLimits } = useProjectDiskLimits()

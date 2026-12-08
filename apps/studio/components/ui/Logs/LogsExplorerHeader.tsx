@@ -1,4 +1,5 @@
-import { useFlag, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import {
   BookOpenIcon,
   CheckIcon,
@@ -57,7 +58,7 @@ const LogsExplorerHeader = ({ subtitle }: LogsExplorerHeaderProps) => {
   const [selectedRef, setSelectedRef] = useState(schemas[0]?.reference)
   const selectedSchema = schemas.find((s) => s.reference === selectedRef) ?? schemas[0]
 
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: discoveredKeys, isPending: isLoadingKeys } = useOtelLogKeysQuery(
     { projectRef, source: selectedRef },
     { enabled: useOtel && showReference }

@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { EyeOffIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
@@ -18,7 +18,7 @@ export const UnshareSnippetModal = ({
   onClose: () => void
   onSuccess?: () => void
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const snapV2 = useSqlEditorV2StateSnapshot()
 
   const { mutate: upsertContent } = useContentUpsertMutation({
@@ -28,7 +28,6 @@ export const UnshareSnippetModal = ({
   })
 
   const onUnshareSnippet = async () => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!snippet) return console.error('Snippet ID is required')
 
     const storeSnippet = snapV2.snippets[snippet.id]

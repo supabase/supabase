@@ -1,6 +1,6 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { createRootRoute, createRoute, RouterContextProvider } from '@tanstack/react-router'
-import { render, waitFor } from '@testing-library/react'
+import { createRootRoute, createRoute } from '@tanstack/react-router'
+import { waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AIAssistant } from './AIAssistant'
@@ -9,28 +9,21 @@ import {
   storeAssistantHandoff,
 } from '@/components/interfaces/Support/SupportAssistant.utils'
 import type { SubmittedSupportRequest } from '@/components/interfaces/Support/SupportForm.state'
-import { createTestRouter } from '@/tests/lib/custom-render'
+import { createTestRouter, customRender } from '@/tests/lib/custom-render'
 
 // Every hook this component depends on is mocked directly below (no React Query hooks,
-// no network calls) — this targets the handoff effect's internal logic, not data fetching,
-// so plain `render` is used here rather than `customRender`/`addAPIMock` (same pattern as
-// the neighboring SupportAssistantSuccessCard.test.tsx).
-const { chats, mockNewChat, mockSelectChat, mockSyncSupportChatToFront, mockToastError, routeRef } =
+// no network calls) — this targets the handoff effect's internal logic, not data fetching.
+const { chats, mockNewChat, mockSelectChat, mockSyncSupportChatToFront, mockToastError } =
   vi.hoisted(() => ({
     chats: {} as Record<string, { supportMetadata?: unknown }>,
     mockNewChat: vi.fn(),
     mockSelectChat: vi.fn(),
     mockSyncSupportChatToFront: vi.fn(),
     mockToastError: vi.fn(),
-    routeRef: { current: 'project-a' as string | undefined },
   }))
 
 vi.mock('sonner', () => ({
   toast: { error: mockToastError },
-}))
-
-vi.mock('common/hooks', () => ({
-  useParams: () => ({ id: undefined, source: undefined, ref: routeRef.current }),
 }))
 
 vi.mock('@/state/ai-assistant-state', () => ({
@@ -95,11 +88,7 @@ const renderAssistant = (initialUrl = '/project/project-a') => {
   })
   const router = createTestRouter(initialUrl, rootRoute.addChildren([projectRoute]))
   const navigateSpy = vi.spyOn(router, 'navigate')
-  const view = render(
-    <RouterContextProvider router={router}>
-      <AIAssistant />
-    </RouterContextProvider>
-  )
+  const view = customRender(<AIAssistant />, { router })
   return { ...view, router, navigateSpy }
 }
 
@@ -110,7 +99,6 @@ describe('AIAssistant handoff', () => {
     mockSelectChat.mockReset()
     mockSyncSupportChatToFront.mockReset()
     mockToastError.mockReset()
-    routeRef.current = 'project-a'
     sessionStorage.clear()
 
     mockNewChat.mockImplementation(() => {
@@ -141,7 +129,6 @@ describe('AIAssistant handoff', () => {
   })
 
   it('starts a new chat and shows a toast when the handoff project does not match the route', async () => {
-    routeRef.current = 'project-b'
     storeAssistantHandoff('token-1', supportRequest)
 
     const { router } = renderAssistant(

@@ -1,5 +1,5 @@
 import { keepPreviousData } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useEffect, useMemo } from 'react'
 import {
   InnerSideBarEmptyPanel,
@@ -59,7 +59,7 @@ export const LogsSnippetsSection = ({
   onSelectDelete,
   onSelectRename,
 }: LogsSnippetsSectionProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const { data, isLoading, isSuccess, isError, hasNextPage, fetchNextPage, isFetchingNextPage } =
     useSqlSnippetsQuery(

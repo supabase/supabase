@@ -1,4 +1,5 @@
-import { useFlag, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import { PropsWithChildren } from 'react'
 import { Button } from 'ui'
 
@@ -45,7 +46,7 @@ export const UpgradePlanButton = ({
   slug: slugParam,
   onClick,
 }: PropsWithChildren<UpgradePlanButtonProps>) => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { data: organization } = useSelectedOrganizationQuery()
   const isFreePlan = organization?.plan?.id === 'free'
   const slug = slugParam ?? organization?.slug ?? '_'

@@ -28,7 +28,6 @@ vi.mock('common', async (importOriginal) => {
     ...actual,
     IS_PLATFORM: true,
     useIsLoggedIn: () => true,
-    useParams: () => ({ ref: PROJECT_REF }),
     useFlag: () => flags.showDiskIOBurstBalanceChart,
   }
 })
@@ -121,7 +120,11 @@ const renderBanner = (warnings: Partial<ProjectResourceWarningsResponse>) => {
       HttpResponse.json<ProjectResourceWarningsResponse[]>([{ ...NO_WARNINGS, ...warnings }]),
   })
 
-  return customRender(<ResourceExhaustionWarningBanner />, { profileContext: PROFILE_CONTEXT })
+  return customRender(<ResourceExhaustionWarningBanner />, {
+    initialUrl: `/project/${PROJECT_REF}`,
+    routeId: '/project/$ref/',
+    profileContext: PROFILE_CONTEXT,
+  })
 }
 
 const openTroubleshootMenu = async () => {

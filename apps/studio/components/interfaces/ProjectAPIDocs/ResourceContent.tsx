@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { SimpleCodeBlock } from 'ui-patterns/SimpleCodeBlock'
 
 import { Markdown } from '../Markdown'
@@ -17,7 +17,7 @@ interface ResourceContentProps {
 }
 
 const ResourceContent = ({ selectedLanguage, snippet, codeSnippets }: ResourceContentProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const track = useTrack()
 
   const handleCopy = (title: string) => {
@@ -36,7 +36,7 @@ const ResourceContent = ({ selectedLanguage, snippet, codeSnippets }: ResourceCo
             <article className="text text-sm text-foreground-light">
               <Markdown
                 className="max-w-none"
-                content={snippet.description.replaceAll('[ref]', projectRef ?? '_')}
+                content={snippet.description.replaceAll('[ref]', projectRef)}
               />
             </article>
           </div>

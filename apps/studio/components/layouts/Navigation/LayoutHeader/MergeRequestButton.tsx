@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { GitMergeIcon } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -13,7 +12,7 @@ import { useGrant } from '@/lib/grants'
 import { useTrack } from '@/lib/telemetry/track'
 
 export const MergeRequestButton = () => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const navigate = useNavigate()
   const { data: projectDetails } = useSelectedProjectQuery()
   const track = useTrack()

@@ -17,7 +17,6 @@ import { setupSqlEditorMocks } from '@/tests/lib/sql-editor-test-utils'
 const testContext = vi.hoisted(() => ({
   track: vi.fn(),
   flags: { otelLegacyLogs: true } as Record<string, boolean>,
-  params: { ref: 'default', id: 'query-test' } as { ref?: string; id?: string },
   /** Simulated editor selection — the mocked CodeEditor's fake editor reads this. */
   selectedText: undefined as string | undefined,
 }))
@@ -29,7 +28,6 @@ vi.mock('common', async (importOriginal) => {
   return {
     ...actual,
     IS_PLATFORM: true,
-    useParams: () => testContext.params,
     useFlag: (flag: string) => testContext.flags[flag] ?? false,
   }
 })
@@ -165,7 +163,11 @@ const renderQueryTab = (tabsState = createTabsState('default'), queryClient?: Qu
     <TabsStateContext.Provider value={tabsState}>
       <ExplorerQueryTab />
     </TabsStateContext.Provider>,
-    { queryClient }
+    {
+      queryClient,
+      initialUrl: '/project/default/explorer/query/query-test',
+      routeId: '/project/$ref/explorer/query/$id',
+    }
   )
 
 /**
@@ -246,7 +248,6 @@ beforeEach(() => {
   testContext.track.mockClear()
   setupSqlEditorMocks()
   testContext.flags.otelLegacyLogs = true
-  testContext.params = { ref: 'default', id: 'query-test' }
   testContext.selectedText = undefined
   explorerQueryState.removeDraft({ id: 'query-test', projectRef: 'default' })
 })
@@ -254,15 +255,6 @@ beforeEach(() => {
 afterEach(() => explorerQueryState.flushPendingPersistence())
 
 describe('QueryTab execution', () => {
-  it('keeps loading while dynamic route parameters are unavailable', () => {
-    testContext.params = {}
-
-    renderQueryTab()
-
-    expect(screen.getByRole('status', { name: 'Loading query' })).toBeInTheDocument()
-    expect(screen.queryByText('Query draft not found')).not.toBeInTheDocument()
-  })
-
   it('auto-runs a draft created with autoRun, then clears the flag', async () => {
     // `/platform/pg-meta/:ref/query` is also hit by unrelated background metadata fetches
     // (autocomplete definitions, event triggers, ...), so the run is asserted via the stored
@@ -463,14 +455,14 @@ describe('QueryTab execution', () => {
       role: { type: 'postgrest', role: 'service_role' },
     })
 
-    const { rerender } = renderQueryTab()
+    const { router } = renderQueryTab()
     expect(await screen.findByTestId('impersonated-role')).toHaveTextContent('service_role')
 
-    testContext.params = { ref: 'default', id: 'query-test-2' }
-    rerender(
-      <TabsStateContext.Provider value={createTabsState('default')}>
-        <ExplorerQueryTab />
-      </TabsStateContext.Provider>
+    await act(() =>
+      router.navigate({
+        to: '/project/$ref/explorer/query/$id',
+        params: { ref: 'default', id: 'query-test-2' },
+      })
     )
 
     expect(await screen.findByTestId('impersonated-role')).toHaveTextContent('none')
