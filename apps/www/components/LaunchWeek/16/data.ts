@@ -63,9 +63,17 @@ export const lw16Days: LW16Day[] = [
     id: 'day-2',
     label: 'Tue 8 Dec',
     launchAt: '2026-12-08T15:00:00Z',
-    shipped: false,
-    posts: [],
-    stickers: [],
+    shipped: true,
+    posts: [
+      { title: 'Scoped access for Supabase MCP', blog: '/blog/scoped-access-for-supabase-mcp' },
+    ],
+    stickers: [
+      { file: 'mcp-key.webp', width: 60, height: 52 },
+      { file: 'mcp-foil.svg', width: 50, height: 50 },
+      { file: 'mcp-read-only.webp', width: 84, height: 22 },
+      { file: 'mcp-mcp.webp', width: 46, height: 23 },
+      { file: 'mcp-scoped.webp', width: 78, height: 22 },
+    ],
   },
   {
     id: 'day-3',
