@@ -1,30 +1,19 @@
-/* Stickers on another launched day are tossed in from the right when its row is hovered.
-   Each one starts at its own offset (--dx, --dy) and extra spin (--spin), set inline. */
-.hoverSticker {
-  opacity: 0;
-  translate: var(--dx) var(--dy);
-  rotate: calc(var(--rotate) + var(--spin));
-  scale: 0.85;
+.pile {
+  translate: var(--pile-x) var(--pile-y);
+  scale: 0.75;
   transition:
-    opacity 200ms ease-out,
-    translate 400ms cubic-bezier(0.3, 1.15, 0.6, 1),
-    rotate 400ms cubic-bezier(0.3, 1.15, 0.6, 1),
-    scale 400ms cubic-bezier(0.3, 1.15, 0.6, 1);
+    translate 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    scale 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-:global(.group):hover .hoverSticker,
-:global(.group):focus-within .hoverSticker {
-  opacity: 1;
+:global(.group):hover .unstack,
+:global(.group):focus-within .unstack {
   translate: 0 0;
-  rotate: var(--rotate);
   scale: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hoverSticker {
-    translate: 0 0;
-    rotate: var(--rotate);
-    scale: 1;
-    transition: opacity 200ms ease-out;
+  .pile {
+    transition: none;
   }
 }
