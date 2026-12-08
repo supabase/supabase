@@ -126,7 +126,7 @@ export const DisablePipelinesDialog = ({
               {hasMultipleFailures && (
                 <>
                   <p>Pipelines remains enabled in:</p>
-                  <ul role="list">
+                  <ul>
                     {failure.regions.map(({ clusterId, name }) => (
                       <li key={clusterId ?? 'default'}>{name}</li>
                     ))}
