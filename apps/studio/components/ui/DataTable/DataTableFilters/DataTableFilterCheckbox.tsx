@@ -1,5 +1,4 @@
 import { MinusIcon, PlusIcon, SearchIcon } from 'lucide-react'
-import { useQueryStates } from 'nuqs'
 import { useState } from 'react'
 import { Checkbox, cn, Label, Skeleton } from 'ui'
 
@@ -8,8 +7,8 @@ import { formatCompactNumber } from '../DataTable.utils'
 import { InputWithAddons } from '../primitives/InputWithAddons'
 import { useDataTable } from '../providers/DataTableProvider'
 import { DataTableFilterCheckboxLoader } from './DataTableFilterCheckboxLoader'
-import { SEARCH_PARAMS_PARSER } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.constants'
 import { isLogsFilterColumnValue } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.filters'
+import { useUnifiedLogsViewOptionBooleans } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.hooks'
 
 export function DataTableFilterCheckbox<TData>({
   value: _value,
@@ -19,13 +18,7 @@ export function DataTableFilterCheckbox<TData>({
   const value = _value as string
   const [inputValue, setInputValue] = useState('')
   const [expandedOptions, setExpandedOptions] = useState<Set<string>>(new Set())
-  const [searchParams, setSearchParams] = useQueryStates(SEARCH_PARAMS_PARSER)
-
-  // Nested options map 1:1 to a boolean search param via their `value`
-  // (e.g. `show_connection_logs`), so they can be read/written generically.
-  const getBooleanParam = (key: string) => Boolean(searchParams[key as keyof typeof searchParams])
-  const setBooleanParam = (key: string, val: boolean) =>
-    setSearchParams({ [key]: val } as Partial<typeof searchParams>)
+  const { getBooleanParam, setBooleanParam } = useUnifiedLogsViewOptionBooleans()
 
   const toggleExpanded = (key: string) =>
     setExpandedOptions((prev) => {

@@ -21,6 +21,10 @@ import { forwardRef, useMemo, type ForwardedRef, type ReactNode } from 'react'
 import { applyBasePath, isAbsoluteUrl, splitInternalUrl, toRoutePattern } from '@/lib/internal-url'
 import { navigateToUrl } from '@/lib/navigation'
 
+function stringifyParamValue(value: unknown): string {
+  return typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value)
+}
+
 function normalizeParams(
   search: Record<string, unknown> | undefined,
   params: Record<string, unknown> | undefined
@@ -31,9 +35,9 @@ function normalizeParams(
     if (typeof value === 'string') {
       normalized[key] = value
     } else if (Array.isArray(value)) {
-      normalized[key] = value.map(String)
+      normalized[key] = value.map(stringifyParamValue)
     } else if (value !== undefined && value !== null) {
-      normalized[key] = String(value)
+      normalized[key] = stringifyParamValue(value)
     }
   }
   return normalized

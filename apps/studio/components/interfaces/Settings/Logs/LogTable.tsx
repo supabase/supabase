@@ -1,4 +1,5 @@
-import { IS_PLATFORM, useParams } from 'common'
+import { useSearch } from '@tanstack/react-router'
+import { IS_PLATFORM } from 'common'
 import { CopyIcon, EyeIcon, EyeOffIcon, PlayIcon } from 'lucide-react'
 import { Key, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DataGrid, {
@@ -45,7 +46,6 @@ import { LogsTableEmptyState } from './LogsTableEmptyState'
 import { MultiSelectActionBar, type LogCopyFormat } from './MultiSelectActionBar'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DownloadResultsButton } from '@/components/ui/DownloadResultsButton'
-import { useSelectedLog } from '@/hooks/analytics/useSelectedLog'
 import {
   FGA_PERMISSIONS,
   useAsyncCheckUserContentPermissions,
@@ -148,8 +148,7 @@ export const LogTable = ({
   sqlQuery,
   columnRenderers,
 }: Props) => {
-  const { ref } = useParams()
-  const [selectedLogId] = useSelectedLog()
+  const selectedLogId = useSearch({ strict: false, select: (s) => s.log })
   const [selectedRow, setSelectedRow] = useState<LogData | null>(null)
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set())
   const [copiedFormat, setCopiedFormat] = useState<LogCopyFormat | null>(null)
@@ -427,7 +426,7 @@ export const LogTable = ({
   }, [selectedLog, isSelectedLogLoading])
 
   useEffect(() => {
-    if (!isLoading && !selectedRow) {
+    if (!isLoading && !selectedRow && selectedLogId) {
       const logData = data.find((x) => x.id === selectedLogId)
       if (logData) setSelectedRow(logData)
     }
@@ -489,7 +488,7 @@ export const LogTable = ({
           variant="text"
           text={`Results ${data && data.length ? `(${data.length})` : ''}`}
           results={data}
-          fileName={`supabase-logs-${ref}.csv`}
+          fileName={`supabase-logs-${projectRef}.csv`}
           enableCopyShortcuts={selectedRowsData.length === 0}
         />
       </div>

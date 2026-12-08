@@ -1,18 +1,12 @@
-import {
-  createParser,
-  parseAsArrayOf,
-  parseAsBoolean,
-  parseAsInteger,
-  parseAsString,
-  parseAsStringLiteral,
-  parseAsTimestamp,
-} from 'nuqs'
+import { z } from 'zod'
 
 import {
+  ARRAY_DELIMITER,
   RANGE_DELIMITER,
   SLIDER_DELIMITER,
   SORT_DELIMITER,
 } from '@/components/ui/DataTable/DataTable.constants'
+import { searchBoolean, searchEnum, searchInt, searchString } from '@/lib/search-params'
 
 export const REGIONS = ['ams', 'fra', 'gru', 'hkg', 'iad', 'syd'] as const
 export const METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'] as const
@@ -53,54 +47,292 @@ export const LOG_TYPE_TO_SOURCE: Record<Exclude<LogType, 'compute'>, string> = {
   pipelines: 'etl_replication_logs',
 }
 
-const parseAsSort = createParser({
-  parse(queryValue: string) {
-    const [id, desc] = queryValue.split(SORT_DELIMITER)
-    if (!id && !desc) return null
-    return { id, desc: desc === 'desc' }
-  },
-  serialize(value: { id: string; desc: boolean }) {
-    return `${value.id}.${value.desc ? 'desc' : 'asc'}`
-  },
-})
+export const DEFAULT_UNIFIED_LOGS_CURSOR = new Date()
 
-export const SEARCH_PARAMS_PARSER = {
-  // Equality filters. Repeatable `?filter=column:opAbbrev:value` (e.g. `level:eq:info`,
-  // `host:neq:foo`). Parsed with the helpers in `UnifiedLogs.filters.ts`.
-  filter: parseAsArrayOf(parseAsString),
+export const UNIFIED_LOGS_BOOLEAN_OPTION_DEFAULTS = {
+  show_connection_logs: true,
+  edge_auth: true,
+  edge_storage: true,
+  edge_postgrest: true,
+} as const
 
-  // Range/special filters keep their dedicated keys — their semantics are inherently
-  // multi-value (sliders, time ranges) and don't fit the eq/neq model.
-  latency: parseAsArrayOf(parseAsInteger, SLIDER_DELIMITER),
-  'timing.dns': parseAsArrayOf(parseAsInteger, SLIDER_DELIMITER),
-  'timing.connection': parseAsArrayOf(parseAsInteger, SLIDER_DELIMITER),
-  'timing.tls': parseAsArrayOf(parseAsInteger, SLIDER_DELIMITER),
-  'timing.ttfb': parseAsArrayOf(parseAsInteger, SLIDER_DELIMITER),
-  'timing.transfer': parseAsArrayOf(parseAsInteger, SLIDER_DELIMITER),
-  date: parseAsArrayOf(parseAsTimestamp, RANGE_DELIMITER),
+export type UnifiedLogsBooleanOptionKey = keyof typeof UNIFIED_LOGS_BOOLEAN_OPTION_DEFAULTS
 
-  // REQUIRED FOR SORTING & PAGINATION
-  sort: parseAsSort,
-  size: parseAsInteger.withDefault(40),
-  start: parseAsInteger.withDefault(0),
+export const UNIFIED_LOGS_SEARCH_DEFAULTS = {
+  size: 40,
+  start: 0,
+  direction: 'next' as const,
+  live: false,
+  ...UNIFIED_LOGS_BOOLEAN_OPTION_DEFAULTS,
+} as const
 
-  // REQUIRED FOR INFINITE SCROLLING (Live Mode and Load More)
-  direction: parseAsStringLiteral(['prev', 'next']).withDefault('next'),
-  cursor: parseAsTimestamp.withDefault(new Date()),
-  live: parseAsBoolean.withDefault(false),
+const ENCODED_ARRAY_DELIMITER = encodeURIComponent(ARRAY_DELIMITER)
+const SLIDER_RANGE_PATTERN = /^\d+(?:-\d+)*$/
+const SORT_PARAM_PATTERN = /^[^.]+\.(?:asc|desc)$/
+const DIGITS_ONLY_PATTERN = /^\d+$/
+const MAX_DATE_EPOCH_MS = 8_640_000_000_000_000
 
-  uuid: parseAsString,
-  id: parseAsString,
+type DelimitedStringField = z.ZodType<string | undefined, z.ZodTypeDef, string | undefined>
 
-  // View options
-  show_connection_logs: parseAsBoolean.withDefault(true),
-  edge_auth: parseAsBoolean.withDefault(true),
-  edge_storage: parseAsBoolean.withDefault(true),
-  edge_postgrest: parseAsBoolean.withDefault(true),
+function searchDelimitedString(pattern: RegExp): DelimitedStringField {
+  return z
+    .preprocess((val) => {
+      const unwrapped = Array.isArray(val) ? val[0] : val
+      return typeof unwrapped === 'string' && pattern.test(unwrapped) ? unwrapped : undefined
+    }, z.string())
+    .optional()
+    .catch(undefined) as unknown as DelimitedStringField
+}
 
-  // Support searching for user against user ID
-  // See userAttributionCondition in UnifiedLogs.queries.ts.
-  user: parseAsString,
+export function parseUnifiedLogsFilterParam(raw: string | undefined): string[] | null {
+  if (raw === undefined) return null
+  if (raw === '') return []
+  return raw
+    .split(ARRAY_DELIMITER)
+    .map((item) => item.replaceAll(ENCODED_ARRAY_DELIMITER, ARRAY_DELIMITER))
+}
+
+export function serializeUnifiedLogsFilterParam(
+  values: readonly string[] | null | undefined
+): string | undefined {
+  if (!values || values.length === 0) return undefined
+  return values
+    .map((value) => value.replaceAll(ARRAY_DELIMITER, ENCODED_ARRAY_DELIMITER))
+    .join(ARRAY_DELIMITER)
+}
+
+export function parseUnifiedLogsSliderParam(raw: string | undefined): number[] | null {
+  if (!raw) return null
+  const parts = raw.split(SLIDER_DELIMITER)
+  const parsed: number[] = []
+  for (const part of parts) {
+    if (!DIGITS_ONLY_PATTERN.test(part)) return null
+    const value = Number.parseInt(part, 10)
+    if (!Number.isSafeInteger(value)) return null
+    parsed.push(value)
+  }
+  return parsed.length > 0 ? parsed : null
+}
+
+export function serializeUnifiedLogsSliderParam(
+  values: readonly number[] | null | undefined
+): string | undefined {
+  if (!values || values.length === 0) return undefined
+  const parts: string[] = []
+  for (const value of values) {
+    if (!Number.isFinite(value)) return undefined
+    parts.push(String(Math.round(value)))
+  }
+  return parts.join(SLIDER_DELIMITER)
+}
+
+export function parseUnifiedLogsDateParam(raw: string | undefined): Date[] | null {
+  if (!raw) return null
+  const parts = raw.split(RANGE_DELIMITER)
+  const dates: Date[] = []
+  for (const part of parts) {
+    if (!DIGITS_ONLY_PATTERN.test(part)) return null
+    const ms = Number(part)
+    const date = new Date(ms)
+    if (!Number.isFinite(date.getTime())) return null
+    dates.push(date)
+  }
+  return dates.length > 0 ? dates : null
+}
+
+export function serializeUnifiedLogsDateParam(
+  values: readonly Date[] | null | undefined
+): string | undefined {
+  if (!values || values.length === 0) return undefined
+  const parts: string[] = []
+  for (const value of values) {
+    if (!(value instanceof Date) || !Number.isFinite(value.getTime())) return undefined
+    parts.push(String(value.getTime()))
+  }
+  return parts.join(RANGE_DELIMITER)
+}
+
+export function parseUnifiedLogsSortParam(
+  raw: string | undefined
+): { id: string; desc: boolean } | null {
+  if (!raw) return null
+  const [id, direction, ...rest] = raw.split(SORT_DELIMITER)
+  if (!id || rest.length > 0 || (direction !== 'asc' && direction !== 'desc')) return null
+  return { id, desc: direction === 'desc' }
+}
+
+export function serializeUnifiedLogsSortParam(
+  value: { id: string; desc: boolean } | null | undefined
+): string | undefined {
+  if (!value?.id) return undefined
+  return `${value.id}${SORT_DELIMITER}${value.desc ? 'desc' : 'asc'}`
+}
+
+const unifiedLogsDateStringSchema: DelimitedStringField = z
+  .preprocess((val) => {
+    const unwrapped = Array.isArray(val) ? val[0] : val
+    if (typeof unwrapped !== 'string' || !unwrapped) return undefined
+    const parsed = parseUnifiedLogsDateParam(unwrapped)
+    return parsed ? serializeUnifiedLogsDateParam(parsed) : undefined
+  }, z.string())
+  .optional()
+  .catch(undefined) as unknown as DelimitedStringField
+
+/**
+ * Route-level search schema for Unified Logs. Delimited params (`filter`, `latency`, `timing.*`,
+ * `date`, `sort`) stay as validated canonical strings so global `stringifySearch` never expands
+ * them into repeated keys; feature hooks decode/encode them to JS arrays/Dates/objects.
+ */
+export const unifiedLogsSearchShape = {
+  filter: searchString(),
+  latency: searchDelimitedString(SLIDER_RANGE_PATTERN),
+  'timing.dns': searchDelimitedString(SLIDER_RANGE_PATTERN),
+  'timing.connection': searchDelimitedString(SLIDER_RANGE_PATTERN),
+  'timing.tls': searchDelimitedString(SLIDER_RANGE_PATTERN),
+  'timing.ttfb': searchDelimitedString(SLIDER_RANGE_PATTERN),
+  'timing.transfer': searchDelimitedString(SLIDER_RANGE_PATTERN),
+  date: unifiedLogsDateStringSchema,
+  sort: searchDelimitedString(SORT_PARAM_PATTERN),
+  size: searchInt(UNIFIED_LOGS_SEARCH_DEFAULTS.size),
+  start: searchInt(UNIFIED_LOGS_SEARCH_DEFAULTS.start),
+  direction: searchEnum(['prev', 'next'], UNIFIED_LOGS_SEARCH_DEFAULTS.direction),
+  cursor: searchInt(undefined, { min: -MAX_DATE_EPOCH_MS, max: MAX_DATE_EPOCH_MS }),
+  live: searchBoolean(UNIFIED_LOGS_SEARCH_DEFAULTS.live),
+  uuid: searchString(),
+  id: searchString(),
+  show_connection_logs: searchBoolean(UNIFIED_LOGS_SEARCH_DEFAULTS.show_connection_logs),
+  edge_auth: searchBoolean(UNIFIED_LOGS_SEARCH_DEFAULTS.edge_auth),
+  edge_storage: searchBoolean(UNIFIED_LOGS_SEARCH_DEFAULTS.edge_storage),
+  edge_postgrest: searchBoolean(UNIFIED_LOGS_SEARCH_DEFAULTS.edge_postgrest),
+  user: searchString(),
+}
+
+export const unifiedLogsSearchSchema = z.object(unifiedLogsSearchShape)
+
+export type UnifiedLogsRouteSearch = z.output<typeof unifiedLogsSearchSchema>
+type UnifiedLogsRouteSearchInput = z.input<typeof unifiedLogsSearchSchema>
+
+export function decodeUnifiedLogsSearch(raw: Partial<UnifiedLogsRouteSearch>) {
+  return {
+    filter: parseUnifiedLogsFilterParam(raw.filter),
+    latency: parseUnifiedLogsSliderParam(raw.latency),
+    'timing.dns': parseUnifiedLogsSliderParam(raw['timing.dns']),
+    'timing.connection': parseUnifiedLogsSliderParam(raw['timing.connection']),
+    'timing.tls': parseUnifiedLogsSliderParam(raw['timing.tls']),
+    'timing.ttfb': parseUnifiedLogsSliderParam(raw['timing.ttfb']),
+    'timing.transfer': parseUnifiedLogsSliderParam(raw['timing.transfer']),
+    date: parseUnifiedLogsDateParam(raw.date),
+    sort: parseUnifiedLogsSortParam(raw.sort),
+    size: raw.size ?? UNIFIED_LOGS_SEARCH_DEFAULTS.size,
+    start: raw.start ?? UNIFIED_LOGS_SEARCH_DEFAULTS.start,
+    direction: raw.direction ?? UNIFIED_LOGS_SEARCH_DEFAULTS.direction,
+    cursor: raw.cursor !== undefined ? new Date(raw.cursor) : DEFAULT_UNIFIED_LOGS_CURSOR,
+    live: raw.live ?? UNIFIED_LOGS_SEARCH_DEFAULTS.live,
+    uuid: raw.uuid || null,
+    id: raw.id || null,
+    show_connection_logs:
+      raw.show_connection_logs ?? UNIFIED_LOGS_SEARCH_DEFAULTS.show_connection_logs,
+    edge_auth: raw.edge_auth ?? UNIFIED_LOGS_SEARCH_DEFAULTS.edge_auth,
+    edge_storage: raw.edge_storage ?? UNIFIED_LOGS_SEARCH_DEFAULTS.edge_storage,
+    edge_postgrest: raw.edge_postgrest ?? UNIFIED_LOGS_SEARCH_DEFAULTS.edge_postgrest,
+    user: raw.user || null,
+  }
+}
+
+export type UnifiedLogsDecodedSearch = ReturnType<typeof decodeUnifiedLogsSearch>
+
+export type UnifiedLogsSearchPatch = {
+  [K in keyof UnifiedLogsDecodedSearch]?: UnifiedLogsDecodedSearch[K] | null | undefined
+}
+
+const SLIDER_KEYS = [
+  'latency',
+  'timing.dns',
+  'timing.connection',
+  'timing.tls',
+  'timing.ttfb',
+  'timing.transfer',
+] as const
+
+const BOOLEAN_OPTION_KEYS = [
+  'show_connection_logs',
+  'edge_auth',
+  'edge_storage',
+  'edge_postgrest',
+] as const
+
+export function encodeUnifiedLogsSearchUpdate(
+  patch: UnifiedLogsSearchPatch
+): Partial<UnifiedLogsRouteSearchInput> {
+  const wire: Partial<UnifiedLogsRouteSearchInput> = {}
+
+  if ('filter' in patch) {
+    wire.filter = serializeUnifiedLogsFilterParam(patch.filter)
+  }
+
+  for (const key of SLIDER_KEYS) {
+    if (key in patch) {
+      wire[key] = serializeUnifiedLogsSliderParam(patch[key])
+    }
+  }
+
+  if ('date' in patch) {
+    wire.date = serializeUnifiedLogsDateParam(patch.date)
+  }
+
+  if ('sort' in patch) {
+    wire.sort = serializeUnifiedLogsSortParam(patch.sort)
+  }
+
+  if ('size' in patch) {
+    const val = patch.size
+    const rounded = typeof val === 'number' && Number.isFinite(val) ? Math.round(val) : undefined
+    wire.size = rounded === UNIFIED_LOGS_SEARCH_DEFAULTS.size ? undefined : rounded
+  }
+
+  if ('start' in patch) {
+    const val = patch.start
+    const rounded = typeof val === 'number' && Number.isFinite(val) ? Math.round(val) : undefined
+    wire.start = rounded === UNIFIED_LOGS_SEARCH_DEFAULTS.start ? undefined : rounded
+  }
+
+  if ('direction' in patch) {
+    wire.direction = patch.direction === 'prev' ? 'prev' : undefined
+  }
+
+  if ('cursor' in patch) {
+    const val = patch.cursor
+    wire.cursor =
+      val instanceof Date &&
+      Number.isFinite(val.getTime()) &&
+      val.getTime() !== DEFAULT_UNIFIED_LOGS_CURSOR.getTime()
+        ? val.getTime()
+        : undefined
+  }
+
+  if ('live' in patch) {
+    wire.live = patch.live === true ? true : undefined
+  }
+
+  if ('uuid' in patch) {
+    wire.uuid = patch.uuid || undefined
+  }
+
+  if ('id' in patch) {
+    wire.id = patch.id || undefined
+  }
+
+  for (const key of BOOLEAN_OPTION_KEYS) {
+    if (key in patch) {
+      wire[key] = patch[key] === false ? false : undefined
+    }
+  }
+
+  if ('user' in patch) {
+    wire.user = patch.user || undefined
+  }
+
+  return wire
 }
 
 const POSTGRES_STATUS_CODE_LABELS = {

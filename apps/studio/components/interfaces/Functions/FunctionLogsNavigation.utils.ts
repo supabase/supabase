@@ -1,5 +1,8 @@
 import { getFunctionLogsDateRange } from './EdgeFunctionOverview/EdgeFunctionOverview.utils'
-import { SEARCH_PARAMS_PARSER } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.constants'
+import {
+  parseUnifiedLogsDateParam,
+  parseUnifiedLogsFilterParam,
+} from '@/components/interfaces/UnifiedLogs/UnifiedLogs.constants'
 import { parseLogsFilterUrlParams } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.filters'
 import { serializeUnifiedLogsSearchParams } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.utils'
 
@@ -15,7 +18,7 @@ export function getFunctionLogsMigrationUrl({
   usesOtelLegacyLogs?: boolean
 }): string | null {
   const params = new URLSearchParams(searchParams)
-  const unifiedFilters = SEARCH_PARAMS_PARSER.filter.parse(params.get('filter') ?? '') ?? []
+  const unifiedFilters = parseUnifiedLogsFilterParam(params.get('filter') ?? undefined) ?? []
   const validFilters = unifiedFilters.filter(
     (filter) => parseLogsFilterUrlParams([filter]).length > 0
   )
@@ -47,7 +50,7 @@ export function getFunctionLogsMigrationUrl({
     }
   }
 
-  const unifiedDate = SEARCH_PARAMS_PARSER.date.parse(params.get('date') ?? '')
+  const unifiedDate = parseUnifiedLogsDateParam(params.get('date') ?? undefined)
   let date: Date[] | null = null
   if (unifiedDate?.length === 2 && unifiedDate.every((value) => Number.isFinite(value.getTime()))) {
     date = getFunctionLogsDateRange(unifiedDate[0].toISOString(), unifiedDate[1].toISOString())
