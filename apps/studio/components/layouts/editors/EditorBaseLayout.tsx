@@ -1,5 +1,4 @@
 import { useLocation } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { ComponentProps, ReactNode } from 'react'
 import { cn } from 'ui'
 
@@ -7,6 +6,7 @@ import { ProjectLayoutWithAuth } from '../ProjectLayout'
 import { CollapseButton } from '../Tabs/CollapseButton'
 import { EditorTabs } from '../Tabs/Tabs'
 import { useEditorType } from './EditorsLayout.hooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useTabsStateSnapshot } from '@/state/tabs'
 
 export interface ExplorerLayoutProps extends ComponentProps<typeof ProjectLayoutWithAuth> {
@@ -24,7 +24,7 @@ export const EditorBaseLayout = ({
   productMenu,
   browserTitle,
 }: ExplorerLayoutProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const pathname = useLocation({ select: (location) => location.pathname })
   const editor = useEditorType()
   const tabs = useTabsStateSnapshot()

@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { DownloadIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -10,6 +9,7 @@ import { DocsButton } from '@/components/ui/DocsButton'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useProjectPostgrestConfigQuery } from '@/data/config/project-postgrest-config-query'
 import { generateTypes } from '@/data/projects/project-type-generation-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { DOCS_URL } from '@/lib/constants'
 
 interface Props {
@@ -17,7 +17,7 @@ interface Props {
 }
 
 export function GeneratingTypes({ selectedLang }: Props) {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const [isGeneratingTypes, setIsGeneratingTypes] = useState(false)
 
   const { data: config } = useProjectPostgrestConfigQuery({ projectRef: ref })
@@ -87,10 +87,7 @@ export function GeneratingTypes({ selectedLang }: Props) {
             </p>
           </div>
           <CodeSnippet selectedLang={selectedLang} snippet={localSnippets.cliLogin()} />
-          <CodeSnippet
-            selectedLang={selectedLang}
-            snippet={localSnippets.generateTypes(ref ?? '')}
-          />
+          <CodeSnippet selectedLang={selectedLang} snippet={localSnippets.generateTypes(ref)} />
         </div>
       }
     />

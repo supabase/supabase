@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { ArrowRightIcon, Loader2Icon } from 'lucide-react'
 import { useEffect } from 'react'
 import { Badge, Button } from 'ui'
@@ -12,12 +11,13 @@ import { useInvalidateProjectsInfiniteQuery } from '@/data/projects/org-projects
 import { useInvalidateProjectDetailsQuery } from '@/data/projects/project-detail-query'
 import { useProjectStatusQuery } from '@/data/projects/project-status-query'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL, PROJECT_STATUS } from '@/lib/constants'
 
 const BuildingState = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
 
   const { invalidateProjectsQuery } = useInvalidateProjectsInfiniteQuery()
@@ -43,9 +43,7 @@ const BuildingState = () => {
   useEffect(() => {
     if (!isProjectStatusSuccess) return
     if (projectStatusData?.status === PROJECT_STATUS.ACTIVE_HEALTHY) {
-      if (ref) {
-        invalidateProjectDetailsQuery(ref)
-      }
+      invalidateProjectDetailsQuery(ref)
       invalidateProjectsQuery()
     }
   }, [

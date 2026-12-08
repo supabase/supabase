@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useMemo } from 'react'
 import {
   createMcpCopyHandler,
@@ -8,36 +7,14 @@ import {
   MCP_CLIENTS,
   McpConfigurationDisplay,
 } from 'ui-patterns/McpUrlBuilder'
-import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import type { StepContentProps } from '@/components/interfaces/ConnectSheet/Connect.types'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { IS_PLATFORM } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
 
 function McpCursorContent({ state, projectKeys }: StepContentProps) {
-  const { ref: projectRef } = useParams()
-
-  if (!projectRef) {
-    return (
-      <div className="flex flex-col gap-2">
-        <ShimmeringLoader className="w-3/4" />
-        <ShimmeringLoader className="w-1/2" />
-      </div>
-    )
-  }
-
-  return <McpCursorContentInner projectRef={projectRef} projectKeys={projectKeys} state={state} />
-}
-
-function McpCursorContentInner({
-  projectRef,
-  projectKeys,
-  state,
-}: {
-  projectRef: string
-  projectKeys: StepContentProps['projectKeys']
-  state: StepContentProps['state']
-}) {
+  const projectRef = useProjectRef()
   const track = useTrack()
 
   const selectedClient = useMemo(() => {
@@ -46,14 +23,14 @@ function McpCursorContentInner({
   }, [state.mcpClient])
 
   const readonly = Boolean(state.mcpReadonly)
-  const selectedFeatures = Array.isArray(state.mcpFeatures) ? state.mcpFeatures : []
 
   const selectedFeaturesSupported = useMemo(() => {
+    const selectedFeatures = Array.isArray(state.mcpFeatures) ? state.mcpFeatures : []
     const supportedFeatures = IS_PLATFORM ? FEATURE_GROUPS_PLATFORM : FEATURE_GROUPS_NON_PLATFORM
     return selectedFeatures.filter((feature) =>
       supportedFeatures.some((group) => group.id === feature)
     )
-  }, [selectedFeatures])
+  }, [state.mcpFeatures])
 
   const handleCopy = useMemo(
     () =>

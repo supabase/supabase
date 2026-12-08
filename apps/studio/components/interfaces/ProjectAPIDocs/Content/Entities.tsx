@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { DownloadIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -10,10 +9,11 @@ import type { ContentProps } from './Content.types'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { useProjectPostgrestConfigQuery } from '@/data/config/project-postgrest-config-query'
 import { generateTypes } from '@/data/projects/project-type-generation-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { DOCS_URL } from '@/lib/constants'
 
 export const Entities = ({ language }: ContentProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const [isGeneratingTypes, setIsGeneratingTypes] = useState(false)
 
   const { data: config } = useProjectPostgrestConfigQuery({ projectRef: ref })

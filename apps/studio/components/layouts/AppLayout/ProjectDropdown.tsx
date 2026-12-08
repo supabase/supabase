@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { BoxIcon, PlusIcon } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { useState } from 'react'
@@ -16,6 +15,7 @@ import PartnerIcon from '@/components/ui/PartnerIcon'
 import { getManagedByFromOrganizationPartner } from '@/data/organizations/managed-by-utils'
 import type { OrgProject } from '@/data/projects/org-projects-infinite-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -124,7 +124,7 @@ export const ProjectDropdown = ({
   onClose,
 }: ProjectDropdownProps = {}) => {
   const routePattern = useRoutePattern()
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project, isPending: isLoadingProject } = useSelectedProjectQuery()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
 

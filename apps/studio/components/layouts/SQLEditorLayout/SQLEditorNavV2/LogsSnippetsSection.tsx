@@ -1,5 +1,4 @@
 import { keepPreviousData } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { useEffect, useMemo } from 'react'
 import {
   InnerSideBarEmptyPanel,
@@ -20,6 +19,7 @@ import { getSnippetSource } from '@/components/interfaces/SQLEditor/querySource'
 import { useContentCountQuery } from '@/data/content/content-count-query'
 import { Snippet } from '@/data/content/sql-folders-query'
 import { useSqlSnippetsQuery } from '@/data/content/sql-snippets-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useLatest } from '@/hooks/misc/useLatest'
 
 interface LogsSnippetsSectionProps {
@@ -59,7 +59,7 @@ export const LogsSnippetsSection = ({
   onSelectDelete,
   onSelectRename,
 }: LogsSnippetsSectionProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const { data, isLoading, isSuccess, isError, hasNextPage, fetchNextPage, isFetchingNextPage } =
     useSqlSnippetsQuery(

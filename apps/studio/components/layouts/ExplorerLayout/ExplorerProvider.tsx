@@ -1,9 +1,9 @@
-import { useParams } from 'common'
 import { createContext, useContext, useState, type PropsWithChildren } from 'react'
 import { toast } from 'sonner'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
 import { useContentDeleteMutation } from '@/data/content/content-delete-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useDashboardHistory } from '@/hooks/misc/useDashboardHistory'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useNotebooksStateSnapshot } from '@/state/notebooks/notebooks-state'
@@ -27,7 +27,7 @@ export const useExplorerDeleteItem = () => {
 
 export const ExplorerProvider = ({ children }: PropsWithChildren) => {
   const router = useTabRouter()
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const tabs = useTabsStateSnapshot()
   const notebooksSnap = useNotebooksStateSnapshot()
   const aiAssistantSnap = useAiAssistantStateSnapshot()
@@ -61,7 +61,6 @@ export const ExplorerProvider = ({ children }: PropsWithChildren) => {
     if (!pending) return
 
     if (pending.type === 'notebook') {
-      if (!ref) return
       deleteNotebook({ projectRef: ref, ids: [pending.id] })
     } else {
       aiAssistantSnap.deleteChat(pending.id)

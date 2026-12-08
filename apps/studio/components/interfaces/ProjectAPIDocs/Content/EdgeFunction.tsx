@@ -1,13 +1,12 @@
-import { useParams } from 'common'
-
 import { DOCS_RESOURCE_CONTENT } from '../ProjectAPIDocs.constants'
 import ResourceContent from '../ResourceContent'
 import type { ContentProps } from './Content.types'
 import { useEdgeFunctionsQuery } from '@/data/edge-functions/edge-functions-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useAppStateSnapshot } from '@/state/app-state'
 
 export const EdgeFunction = ({ language, apikey = 'API_KEY', endpoint }: ContentProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const snap = useAppStateSnapshot()
   const { data } = useEdgeFunctionsQuery({ projectRef: ref })
 

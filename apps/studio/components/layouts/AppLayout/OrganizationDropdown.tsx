@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { BoxesIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Badge, cn } from 'ui'
@@ -15,6 +15,7 @@ import { useEmbeddedCloseHandler } from './useEmbeddedCloseHandler'
 import PartnerIcon from '@/components/ui/PartnerIcon'
 import { isPartnerBillingOrganization } from '@/data/organizations/managed-by-utils'
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
+import { useOptionalOrganizationSlug } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -33,7 +34,7 @@ export const OrganizationDropdown = ({
   onClose,
 }: OrganizationDropdownProps = {}) => {
   const routePattern = useRoutePattern()
-  const { slug: routeSlug } = useParams()
+  const routeSlug = useOptionalOrganizationSlug()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const {
     data: organizations,

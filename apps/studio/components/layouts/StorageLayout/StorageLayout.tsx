@@ -1,9 +1,9 @@
-import { useParams } from 'common'
 import { ReactNode } from 'react'
 
 import { ProjectLayout } from '../ProjectLayout'
 import { StorageMenuV2 } from '@/components/interfaces/Storage/StorageMenuV2'
 import { BannerStorageVersioningManager } from '@/components/ui/BannerStack/Banners/BannerStorageVersioning'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { withAuth } from '@/hooks/misc/withAuth'
 
 export interface StorageLayoutProps {
@@ -12,7 +12,7 @@ export interface StorageLayoutProps {
 }
 
 const StorageLayout = ({ title, children }: StorageLayoutProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   return (
     <ProjectLayout
@@ -20,7 +20,7 @@ const StorageLayout = ({ title, children }: StorageLayoutProps) => {
       browserTitle={{ section: title }}
       productMenu={<StorageMenuV2 />}
     >
-      <BannerStorageVersioningManager key={ref ?? '_'} />
+      <BannerStorageVersioningManager key={ref} />
       {children}
     </ProjectLayout>
   )

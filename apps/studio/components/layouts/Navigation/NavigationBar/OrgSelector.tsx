@@ -1,4 +1,4 @@
-import { useBreakpoint, useParams } from 'common'
+import { useBreakpoint } from 'common'
 import { BoxesIcon, ChevronsUpDownIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -23,13 +23,14 @@ import { OrgCommandItem } from '@/components/layouts/AppLayout/OrgCommandItem'
 import { CommandItemLink } from '@/components/ui/CommandItemLink'
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
+import { useOptionalOrganizationSlug } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 
 export function OrgSelector() {
   const routePattern = useRoutePattern()
-  const { slug: routeSlug } = useParams()
+  const routeSlug = useOptionalOrganizationSlug()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const { data: organizations, isPending: isLoadingOrganizations } = useOrganizationsQuery()
   const organizationCreationEnabled = useIsFeatureEnabled('organizations:create')

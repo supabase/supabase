@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { RefreshCwIcon, SettingsIcon } from 'lucide-react'
 import { Button } from 'ui'
 
@@ -8,11 +7,12 @@ import { SidebarBreadcrumb } from '@/components/layouts/Navigation/SidebarBreadc
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { useProjectIssues } from '@/data/issues/useProjectIssues'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { IS_PLATFORM } from '@/lib/constants'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export const IssuesSidebarHeader = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const isAdvisorRulesEnabled = useIsAdvisorRulesEnabled()
   const { isFetching, refetch } = useProjectIssues({ projectRef: ref })
 
@@ -53,7 +53,7 @@ export const IssuesSidebarHeader = () => {
             >
               <Link
                 to="/project/$ref/advisors/rules/security"
-                params={{ ref: ref ?? '_' }}
+                params={{ ref }}
                 aria-label="Check settings"
               />
             </ButtonTooltip>

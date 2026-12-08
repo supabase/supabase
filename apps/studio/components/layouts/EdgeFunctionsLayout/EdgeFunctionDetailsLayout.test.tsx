@@ -39,7 +39,7 @@ it('lets self-hosted users copy the function URL from the detail toolbar', async
   queryClient.setQueryData(subscriptionKeys.addons('default'), { selected_addons: [] })
   queryClient.setQueryData(customDomainKeys.list('default'), {})
   queryClient.setQueryData(miscKeys.enabledFeaturesOverride(), { disabled_features: [] })
-  queryClient.setQueryData<EdgeFunction>(edgeFunctionsKeys.detail('default', undefined), {
+  queryClient.setQueryData<EdgeFunction>(edgeFunctionsKeys.detail('default', 'send-email'), {
     id: 'function-id',
     name: 'Send email',
     slug: 'send-email',
@@ -69,7 +69,11 @@ it('lets self-hosted users copy the function URL from the detail toolbar', async
         </MainScrollContainerProvider>
       </MobileSheetProvider>
     </BannerStackProvider>,
-    { queryClient }
+    {
+      queryClient,
+      initialUrl: '/project/default/functions/send-email',
+      routeId: '/project/$ref/functions/$functionSlug',
+    }
   )
 
   await user.click(await screen.findByRole('button', { name: 'Copy URL' }))

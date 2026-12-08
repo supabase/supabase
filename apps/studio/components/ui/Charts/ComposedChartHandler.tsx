@@ -1,5 +1,4 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { ListIcon, Loader2Icon } from 'lucide-react'
 import React, { PropsWithChildren, useEffect, useMemo, useRef, useState } from 'react'
@@ -16,6 +15,7 @@ import { useInfraMonitoringQueries } from '@/data/analytics/infra-monitoring-que
 import { InfraMonitoringAttribute } from '@/data/analytics/infra-monitoring-query'
 import { useProjectDailyStatsQueries } from '@/data/analytics/project-daily-stats-queries'
 import { ProjectDailyStatsAttribute } from '@/data/analytics/project-daily-stats-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 
 const parseChartTimestamp = (value: string) => {
@@ -136,7 +136,7 @@ const ComposedChartHandler = ({
   ...otherProps
 }: PropsWithChildren<ComposedChartHandlerProps>) => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   const state = useDatabaseSelectorStateSnapshot()
   const [chartStyle, setChartStyle] = useState<string>(defaultChartStyle)
@@ -262,7 +262,6 @@ const ComposedChartHandler = ({
         label: 'Open in Postgres Logs',
         icon: <ListIcon size={12} />,
         onSelect: ({ start, end }) => {
-          if (!ref) return
           const its = parseChartTimestamp(start).toISOString()
           const ite = parseChartTimestamp(end).toISOString()
           void navigate({

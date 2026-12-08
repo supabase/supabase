@@ -1,5 +1,5 @@
 import { Link, useMatchRoute } from '@tanstack/react-router'
-import { IS_PLATFORM, useParams } from 'common'
+import { IS_PLATFORM } from 'common'
 import { PropsWithChildren } from 'react'
 import { NavMenu, NavMenuItem } from 'ui'
 import {
@@ -16,6 +16,7 @@ import { BUCKET_TYPES } from '@/components/interfaces/Storage/Storage.constants'
 import { useStorageV2Page } from '@/components/interfaces/Storage/Storage.utils'
 import { URL_SIGNING_KEYS_PAGE } from '@/components/interfaces/Storage/UrlSigningKeys/UrlSigningKeys.constants'
 import { DocsButton } from '@/components/ui/DocsButton'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 const getPageHeaderConfig = (page: ReturnType<typeof useStorageV2Page>) => {
   if (page === 'signing-keys') return URL_SIGNING_KEYS_PAGE
@@ -28,7 +29,7 @@ export const StorageBucketsLayout = ({
   hideSubtitle = false,
   children,
 }: PropsWithChildren<{ title?: string; hideSubtitle?: boolean }>) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const matchRoute = useMatchRoute()
   const page = useStorageV2Page()
   const config = getPageHeaderConfig(page)
@@ -79,11 +80,11 @@ export const StorageBucketsLayout = ({
               {navigationItems.map((item) => (
                 <NavMenuItem
                   key={item.label}
-                  active={!!matchRoute({ to: item.to, params: { ref: ref ?? '_' }, fuzzy: false })}
+                  active={!!matchRoute({ to: item.to, params: { ref }, fuzzy: false })}
                 >
                   <Link
                     to={item.to}
-                    params={{ ref: ref ?? '_' }}
+                    params={{ ref }}
                     activeOptions={{ exact: true, includeSearch: false }}
                   >
                     {item.label}

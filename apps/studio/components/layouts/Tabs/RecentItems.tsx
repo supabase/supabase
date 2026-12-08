@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { AnimatePresence, motion } from 'motion/react'
 
@@ -7,6 +6,7 @@ import { buildTableEditorUrl } from '@/components/grid/SupabaseGrid.utils'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { EntityTypeIcon } from '@/components/ui/EntityTypeIcon'
 import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { editorEntityTypes, useTabsStateSnapshot, type RecentItem } from '@/state/tabs'
 
 export function getRecentItemHref(item: RecentItem, projectRef: string) {
@@ -35,11 +35,11 @@ export function getRecentItemHref(item: RecentItem, projectRef: string) {
 }
 
 export function RecentItems() {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const tabs = useTabsStateSnapshot()
   const editor = useEditorType()
 
-  if (!tabs?.recentItems || !ref) return null
+  if (!tabs?.recentItems) return null
 
   // Filter items based on editor type
   const filteredItems = !editor

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useQuery } from '@tanstack/react-query'
-import { act, renderHook } from '@testing-library/react'
+import { act } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useConnectServerEnv } from '../useConnectServerEnv'
@@ -8,6 +8,7 @@ import { useRevealedSecret } from '@/components/interfaces/APIKeys/useRevealedSe
 import { getAPIKeysById } from '@/data/api-keys/api-key-id-query'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
 import { useGrant } from '@/lib/grants'
+import { customRenderHook as renderHook } from '@/tests/lib/custom-render'
 
 vi.mock('@/lib/grants', () => ({ useGrant: vi.fn() }))
 vi.mock('@tanstack/react-query', async (importOriginal) => ({
