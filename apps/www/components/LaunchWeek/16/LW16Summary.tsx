@@ -213,9 +213,9 @@ const StickerImage = ({
 // Where each hover sticker starts its toss: off to the right, alternating above and below, spun the other way.
 const tossFrom = (i: number) =>
   ({
-    '--dx': `${48 + i * 14}px`,
-    '--dy': `${i % 2 ? 28 : -28}px`,
-    '--spin': `${i % 2 ? 45 : -45}deg`,
+    '--dx': `${16 + i * 6}px`,
+    '--dy': `${i % 2 ? 10 : -10}px`,
+    '--spin': `${i % 2 ? 12 : -12}deg`,
   }) as CSSProperties
 
 const Stickers = ({

@@ -4,12 +4,12 @@
   opacity: 0;
   translate: var(--dx) var(--dy);
   rotate: calc(var(--rotate) + var(--spin));
-  scale: 0.7;
+  scale: 0.85;
   transition:
     opacity 200ms ease-out,
-    translate 450ms cubic-bezier(0.34, 1.4, 0.64, 1),
-    rotate 450ms cubic-bezier(0.34, 1.4, 0.64, 1),
-    scale 450ms cubic-bezier(0.34, 1.4, 0.64, 1);
+    translate 400ms cubic-bezier(0.3, 1.15, 0.6, 1),
+    rotate 400ms cubic-bezier(0.3, 1.15, 0.6, 1),
+    scale 400ms cubic-bezier(0.3, 1.15, 0.6, 1);
 }
 
 :global(.group):hover .hoverSticker,
