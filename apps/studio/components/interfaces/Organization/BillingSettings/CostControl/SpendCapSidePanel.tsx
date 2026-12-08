@@ -112,7 +112,7 @@ export const SpendCapSidePanel = () => {
   const hasChanges = selectedOption !== (isSpendCapOn ? 'on' : 'off')
 
   const { data: org } = useSelectedOrganizationQuery()
-  const losesGracePeriod = isSpendCapOn && selectedOption === 'off' && !!org?.restriction_status
+  const losesGracePeriod = isSpendCapOn && selectedOption === 'on' && !!org?.restriction_status
   const isBlockedByReplicas = isTurningOnCap && hasReplicas
 
   const disabled =
@@ -291,6 +291,14 @@ export const SpendCapSidePanel = () => {
               </div>
             </div>
 
+            {losesGracePeriod && (
+              <Admonition
+                type="default"
+                title="Disabling spend cap lifts your restrictions"
+                description="Disabling the spend cap lifts your organization's grace period and any restrictions. If you re-enable it within 30 days, you won't get a new grace period so projects are restricted immediately if you exceed your quota."
+              />
+            )}
+
             {isBlockedByReplicas ? (
               <Admonition
                 type="warning"
@@ -308,14 +316,6 @@ export const SpendCapSidePanel = () => {
                 type="note"
                 title="Charges apply for usage beyond included quota allowance"
                 description="Your projects will always remain responsive and active, and charges only apply when exceeding the included quota limit."
-              />
-            )}
-
-            {losesGracePeriod && (
-              <Admonition
-                type="warning"
-                title="Disabling spend cap clears your grace period"
-                description="Your organization is in a grace period or has restrictions. Disabling spend cap lifts them, but if you enable it again within 30 days you will not get a new grace period. If you exceed the quota again, your projects will be restricted right away."
               />
             )}
 
