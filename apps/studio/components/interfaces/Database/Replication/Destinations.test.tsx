@@ -463,6 +463,27 @@ describe('regions', () => {
 
   const renderRegions = () => mountList(createListRouter())
 
+  test('opens the sheet when only a non-default region has a source', async () => {
+    mockRegions()
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/sources',
+      response: ({ request }) => sourcesResponse(clusterOf(request) === '2'),
+    })
+    const { queryClient } = renderRegions()
+
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryState(replicationKeys.sources('default', FRANKFURT.cluster_id))?.status
+      ).toBe('success')
+    )
+
+    const [addPipeline] = await screen.findAllByRole('button', { name: 'Add pipeline' })
+    await waitFor(() => expect(addPipeline).toBeEnabled())
+    fireEvent.click(addPipeline)
+    expect(await screen.findByRole('heading', { name: 'Creation sheet: BigQuery' })).toBeVisible()
+  })
+
   test('shows the pipeline region for a single region without cluster_id', async () => {
     const { statusRequests } = mockRegionResources()
     renderRegions()

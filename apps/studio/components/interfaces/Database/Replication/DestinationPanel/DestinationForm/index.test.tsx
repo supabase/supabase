@@ -555,10 +555,8 @@ describe('DestinationForm', () => {
           onClose={vi.fn()}
         />
       )
-      expect(screen.queryByRole('region', { name: 'Destination review' }) !== null).toBe(
-        shouldShowSection
-      )
-      expect(screen.queryByRole('region', { name: 'Data review' }) !== null).toBe(shouldShowSection)
+      expect(screen.queryByRole('region', { name: 'Destination review' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'Data review' })).not.toBeInTheDocument()
       expect(screen.queryByRole('region', { name: 'Data' }) !== null).toBe(shouldShowSection)
       expect(screen.queryByRole('region', { name: 'Destination connection' }) !== null).toBe(
         shouldShowSection

@@ -1,8 +1,9 @@
 import { useFeatureFlags, useParams } from 'common'
 import { parseAsInteger, parseAsStringEnum, useQueryState } from 'nuqs'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
+  Button,
   DialogSectionSeparator,
   Sheet,
   SheetContent,
@@ -14,12 +15,15 @@ import {
 import { Admonition } from 'ui-patterns/Admonition'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { useEnsurePipelineRegionSource } from '../CreatePipeline/useEnsurePipelineRegionSource'
+import { usePipelineCreationSourceAvailability } from '../CreatePipeline/usePipelineCreationSourceAvailability'
 import { EnablePipelinesCallout } from '../EnablePipelinesCallout'
 import { PipelineStatusName } from '../Replication.constants'
 import { canModifyDestination } from '../ReplicationDiagram/Nodes.utils'
 import { UnknownDestinationNotice } from '../UnknownDestinationNotice'
 import { useDestinationInformation } from '../useDestinationInformation'
 import { useIsPipelinesEnabled } from '../useIsPipelinesEnabled'
+import { usePreferredPipelineClusterId } from '../usePreferredPipelineClusterId'
 import { DestinationForm } from './DestinationForm'
 import { NoDestinationsAvailable } from './DestinationForm/NoDestinationsAvailable'
 import { DESTINATION_DOCS_PATHS } from './DestinationPanel.constants'
@@ -30,6 +34,7 @@ import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { useReplicationDestinationsQuery } from '@/data/replication/destinations-query'
 import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
+import { useLatest } from '@/hooks/misc/useLatest'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
@@ -76,7 +81,7 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
     sourceId,
     pipeline,
     statusName,
-    replicationNotEnabled,
+    replicationNotEnabled: isEditSourceMissing,
     type: existingDestinationType,
     destinationFetcher,
   } = useDestinationInformation({ id: edit, clusterId })
@@ -86,14 +91,28 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
   const invalidExistingDestination = destinationFetcher.error?.code === 404
   const hasDestinationError = editMode && destinationFetcher.isError && !invalidExistingDestination
   const showNoDestinations = !isAccessLoading && !hasPipelinesDestinationAccess
-  const showEnablement = !isAccessLoading && hasPipelinesDestinationAccess && replicationNotEnabled
   const isEditLoading = editMode && destinationFetcher.isPending
-  const canEditDestination = !editMode || canModifyDestination(existingDestinationType)
-  const showDestinationForm =
+  const canCheckCreation = visible && !editMode && !isAccessLoading && hasPipelinesDestinationAccess
+  const {
+    hasSource,
+    isPending: isSourceAvailabilityPending,
+    error: sourceAvailabilityError,
+    retry: retrySourceAvailability,
+  } = usePipelineCreationSourceAvailability({ projectRef, enabled: canCheckCreation })
+  const preferredCluster = usePreferredPipelineClusterId({ enabled: canCheckCreation && hasSource })
+  const isCreationLoading = isSourceAvailabilityPending || !preferredCluster.isReady
+  const replicationNotEnabled = editMode ? isEditSourceMissing : !hasSource
+  const canRenderForm =
+    visible &&
     !isAccessLoading &&
-    hasPipelinesDestinationAccess &&
+    !isCreationLoading &&
+    !sourceAvailabilityError &&
+    hasPipelinesDestinationAccess
+  const showEnablement = canRenderForm && replicationNotEnabled
+  const showDestinationForm =
+    canRenderForm &&
     !replicationNotEnabled &&
-    canEditDestination
+    (!editMode || canModifyDestination(existingDestinationType))
 
   const existingDestination = editMode
     ? {
@@ -107,6 +126,79 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
     : undefined
 
   const checkIsDirtyRef = useRef<() => boolean>(() => false)
+
+  const [lockedPlacement, setLockedPlacement] = useState<{
+    clusterId: string | undefined
+    databaseRegion: string | undefined
+  }>()
+  const creationClusterId = lockedPlacement ? lockedPlacement.clusterId : preferredCluster.clusterId
+  const databaseRegion = lockedPlacement
+    ? lockedPlacement.databaseRegion
+    : preferredCluster.databaseRegion
+  const {
+    ensureRegionSource,
+    isCreatingSource,
+    hasAttemptedRegion,
+    isRetryingRegion,
+    attemptedClusterId,
+    error: sourcePreparationError,
+    reset: resetRegionSource,
+  } = useEnsurePipelineRegionSource(projectRef)
+
+  const canPrepareRegion = showDestinationForm && !editMode
+  const hasAttemptedCurrentRegion = hasAttemptedRegion && attemptedClusterId === creationClusterId
+  const isPreparingRegion = canPrepareRegion && (!hasAttemptedCurrentRegion || isCreatingSource)
+  const regionSourceError = hasAttemptedCurrentRegion ? sourcePreparationError : null
+  const [hasFinishedInitialPreparation, setHasFinishedInitialPreparation] = useState(false)
+  if (canPrepareRegion && !isPreparingRegion && !hasFinishedInitialPreparation) {
+    setHasFinishedInitialPreparation(true)
+  }
+  const isInitialPreparation = isPreparingRegion && !hasFinishedInitialPreparation
+
+  const latestPlacement = useLatest({
+    creationClusterId,
+    databaseRegion,
+    isPreparingRegion,
+    regionSourceError,
+  })
+  const lockCreationPlacement = (validatedClusterId: string | undefined) => {
+    const current = latestPlacement.current
+    if (
+      current.creationClusterId !== validatedClusterId ||
+      current.isPreparingRegion ||
+      current.regionSourceError
+    ) {
+      return false
+    }
+    // A late project lookup must not change the region after validation starts.
+    setLockedPlacement({ clusterId: validatedClusterId, databaseRegion: current.databaseRegion })
+    return true
+  }
+
+  useEffect(() => {
+    if (canPrepareRegion && !isCreatingSource && !hasAttemptedCurrentRegion) {
+      void ensureRegionSource(creationClusterId)
+    }
+  }, [
+    canPrepareRegion,
+    creationClusterId,
+    ensureRegionSource,
+    hasAttemptedCurrentRegion,
+    isCreatingSource,
+  ])
+
+  let sourceStatus = ''
+  if (isSourceAvailabilityPending) sourceStatus = 'Checking pipeline sources'
+  else if (isPreparingRegion) sourceStatus = 'Preparing pipeline region'
+  else if (regionSourceError) sourceStatus = 'Failed to prepare pipeline region.'
+  else if (canPrepareRegion) sourceStatus = 'Pipeline region is ready'
+
+  useEffect(() => {
+    if (visible && !editMode) return
+    setLockedPlacement(undefined)
+    setHasFinishedInitialPreparation(false)
+    resetRegionSource()
+  }, [visible, editMode, resetRegionSource])
 
   const onClose = () => {
     checkIsDirtyRef.current = () => false
@@ -173,7 +265,10 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
               />
             </SheetHeader>
 
-            {(isAccessLoading || isEditLoading) && (
+            <p role="status" aria-live="polite" className="sr-only">
+              {sourceStatus}
+            </p>
+            {(isAccessLoading || isEditLoading || isCreationLoading || isInitialPreparation) && (
               <SheetSection>
                 <GenericSkeletonLoader />
               </SheetSection>
@@ -181,6 +276,18 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
             {isUnknownDestination && (
               <SheetSection>
                 <UnknownDestinationNotice />
+              </SheetSection>
+            )}
+            {sourceAvailabilityError && (
+              <SheetSection>
+                <AlertError
+                  error={sourceAvailabilityError}
+                  subject="Failed to retrieve pipeline sources"
+                  projectRef={projectRef}
+                  additionalActions={
+                    <Button onClick={() => void retrySourceAvailability()}>Retry</Button>
+                  }
+                />
               </SheetSection>
             )}
             {hasDestinationError && (
@@ -205,9 +312,9 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
                 </SheetSection>
               </div>
             )}
-            {showDestinationForm && (
+            {showDestinationForm && !isInitialPreparation && (
               <DestinationForm
-                clusterId={clusterId}
+                clusterId={editMode ? clusterId : creationClusterId}
                 visible={visible}
                 selectedType={destinationType ?? 'BigQuery'}
                 existingDestination={existingDestination}
@@ -215,6 +322,18 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
                 checkIsDirtyRef={checkIsDirtyRef}
                 onClose={onClose}
                 onCancel={confirmOnClose}
+                databaseRegion={editMode ? undefined : databaseRegion}
+                isPreparingRegion={isPreparingRegion}
+                isRetryingRegion={hasAttemptedCurrentRegion && isRetryingRegion}
+                regionPreparationFailure={
+                  regionSourceError
+                    ? {
+                        error: regionSourceError,
+                        onRetry: () => void ensureRegionSource(creationClusterId),
+                      }
+                    : undefined
+                }
+                onStartCreationValidation={lockCreationPlacement}
               />
             )}
           </div>

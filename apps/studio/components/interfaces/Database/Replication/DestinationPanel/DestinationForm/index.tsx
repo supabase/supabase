@@ -10,10 +10,7 @@ import { Admonition } from 'ui-patterns/Admonition'
 import * as z from 'zod'
 
 import { PipelineConnectionSection } from '../../CreatePipeline/PipelineConnectionSection'
-import { PipelineDataReview } from '../../CreatePipeline/PipelineDataReview'
 import { PipelineDataSection } from '../../CreatePipeline/PipelineDataSection'
-import { PipelineDestinationReview } from '../../CreatePipeline/PipelineDestinationReview'
-import { PipelineReviewCosts } from '../../CreatePipeline/PipelineReviewCosts'
 import { PipelineValidationAdmonition } from '../../CreatePipeline/PipelineValidationAdmonition'
 import {
   useIsPipelinesBigQueryEnabled,
@@ -63,6 +60,7 @@ import { useReplicationPublicationNamesQuery } from '@/data/replication/publicat
 import { useReplicationPublicationQuery } from '@/data/replication/publication-query'
 import { useReplicationSourceId } from '@/data/replication/sources-query'
 import { useIsOrioleDb, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import type { StudioError } from '@/lib/errors/studio-errors'
 
 const formId = 'destination-editor'
 
@@ -76,6 +74,11 @@ interface DestinationFormProps {
   checkIsDirtyRef?: RefObject<() => boolean>
   onClose: () => void
   onCancel?: () => void
+  databaseRegion?: string
+  isPreparingRegion?: boolean
+  isRetryingRegion?: boolean
+  regionPreparationFailure?: { error: StudioError; onRetry: () => void }
+  onStartCreationValidation?: (clusterId: string | undefined) => boolean
 }
 
 export const DestinationForm = ({
@@ -87,6 +90,11 @@ export const DestinationForm = ({
   checkIsDirtyRef,
   onClose,
   onCancel = onClose,
+  databaseRegion,
+  isPreparingRegion = false,
+  isRetryingRegion = false,
+  regionPreparationFailure,
+  onStartCreationValidation,
 }: DestinationFormProps) => {
   const { ref: projectRef } = useParams()
   const isOrioleDb = useIsOrioleDb({ enabled: selectedType === 'DuckLake' })
@@ -253,6 +261,8 @@ export const DestinationForm = ({
   const isSubmitDisabled =
     isSaving ||
     (isManagedDuckLake && isDuckLakeProjectBlocked) ||
+    isPreparingRegion ||
+    !!regionPreparationFailure ||
     !isExistingConfigReady ||
     !isSuccessPublicationNames ||
     (!!publicationName && !isSuccessPublication) ||
@@ -285,6 +295,7 @@ export const DestinationForm = ({
   }
 
   const onSubmit = async (rawData: z.infer<typeof FormSchema>) => {
+    if (isPreparingRegion || regionPreparationFailure) return
     if (rawData.ducklakeMode === DUCKLAKE_MODE_SUPABASE && isDuckLakeProjectBlocked) return
 
     if (!isSuccessPublication || !selectedPublication) {
@@ -350,6 +361,8 @@ export const DestinationForm = ({
       })
       return
     }
+
+    if (onStartCreationValidation && !onStartCreationValidation(clusterId)) return
 
     const previousValidationFailures = allValidationFailures
     const previousWarnings = previousValidationFailures.filter((f) => f.failure_type === 'warning')
@@ -477,16 +490,48 @@ export const DestinationForm = ({
     </>
   )
 
+  const regionField = (
+    <>
+      <PipelineRegionField
+        clusterId={clusterId}
+        databaseRegion={databaseRegion}
+        isPreparing={isPreparingRegion}
+        isEditing={editMode}
+      />
+      {regionPreparationFailure && (
+        <AlertError
+          error={regionPreparationFailure.error}
+          subject="Failed to prepare pipeline region"
+          projectRef={projectRef}
+          additionalActions={
+            <Button
+              type="button"
+              loading={isPreparingRegion}
+              onClick={regionPreparationFailure.onRetry}
+            >
+              Retry
+            </Button>
+          }
+        />
+      )}
+    </>
+  )
+
   return (
     <>
       <SheetSection className="grow overflow-auto px-0 py-0">
         {typeSelection}
         <Form {...form}>
           <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
-            <fieldset disabled={!isExistingConfigReady} className="contents">
+            <fieldset disabled={!isExistingConfigReady || isPreparingRegion} className="contents">
               {shouldShowConnectionSection && (
                 <>
-                  <PipelineConnectionSection type={selectedType} form={form} clusterId={clusterId}>
+                  <PipelineConnectionSection
+                    type={selectedType}
+                    form={form}
+                    clusterId={clusterId}
+                    regionField={regionField}
+                  >
                     {destinationFields}
                   </PipelineConnectionSection>
                   <DialogSectionSeparator />
@@ -520,11 +565,7 @@ export const DestinationForm = ({
                         onSelectNewPublication={() => setPublicationPanelVisible(true)}
                       />
                       <TableCopySelection form={form} editMode={editMode} clusterId={clusterId} />
-                      <PipelineRegionField
-                        destinationType={selectedType}
-                        clusterId={clusterId}
-                        isEditing={editMode}
-                      />
+                      {regionField}
                     </div>
                   </div>
 
@@ -537,29 +578,6 @@ export const DestinationForm = ({
                     type={selectedType}
                     form={form}
                     group="all"
-                    clusterId={clusterId}
-                  />
-                </>
-              )}
-
-              {shouldShowConnectionSection && (
-                <>
-                  <DialogSectionSeparator />
-                  <PipelineDestinationReview
-                    type={selectedType}
-                    control={form.control}
-                    clusterId={clusterId}
-                  />
-                  <DialogSectionSeparator />
-                  <PipelineDataReview
-                    type={selectedType}
-                    control={form.control}
-                    publication={selectedPublication}
-                  />
-                  <DialogSectionSeparator />
-                  <PipelineReviewCosts
-                    control={form.control}
-                    publication={selectedPublication}
                     clusterId={clusterId}
                   />
                 </>
