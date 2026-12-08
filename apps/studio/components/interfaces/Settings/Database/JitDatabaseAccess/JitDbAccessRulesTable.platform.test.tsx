@@ -9,6 +9,7 @@ import { JitDbAccessConnectionString } from './JitDbAccessInfo'
 import { JitDbAccessRuleSheet } from './JitDbAccessRuleSheet'
 import { JitDbAccessRulesTable } from './JitDbAccessRulesTable'
 import { API_URL } from '@/lib/constants'
+import { Route as DatabaseSettingsRoute } from '@/routes/project/$ref/database/settings'
 import { createMockAuthContext } from '@/tests/lib/auth-helpers'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
@@ -54,6 +55,9 @@ function renderTable({ canManage = false, users = [otherMember], withSheet = fal
       )}
     </>,
     {
+      initialUrl: '/project/default/database/settings',
+      routeId: '/project/$ref/database/settings',
+      searchValidator: DatabaseSettingsRoute.options.validateSearch,
       profileContext: createMockProfileContext(),
       authContext: createMockAuthContext(),
     }

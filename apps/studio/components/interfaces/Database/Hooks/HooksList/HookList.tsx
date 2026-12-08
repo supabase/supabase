@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { includes } from 'lodash'
 import { EditIcon, MoreVerticalIcon, TrashIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import {
   Badge,
   Button,
@@ -21,6 +20,7 @@ import {
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { databaseHooksQueryOptions } from '@/data/database-triggers/database-triggers-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { isEdgeFunctionUrl } from '@/lib/api/edgeFunctions'
 import { BASE_PATH } from '@/lib/constants'
 import { useGrant } from '@/lib/grants'
@@ -31,7 +31,8 @@ export interface HookListProps {
 }
 
 export const HookList = ({ schema, filterString }: HookListProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
+  const updateSearch = useUpdateSearch()
   const { data: project } = useSelectedProjectQuery()
   const readGrant = useGrant(
     'POST /platform/pg-meta/{ref}/query',
@@ -51,9 +52,6 @@ export const HookList = ({ schema, filterString }: HookListProps) => {
     })
   )
 
-  const [, setSelectedHookIdToEdit] = useQueryState('edit', parseAsString.withDefault(''))
-  const [, setSelectedHookIdToDelete] = useQueryState('delete', parseAsString.withDefault(''))
-
   const restUrl = project?.restUrl
 
   const filteredHooks = (hooks ?? []).filter(
@@ -68,7 +66,7 @@ export const HookList = ({ schema, filterString }: HookListProps) => {
     <>
       {filteredHooks.map((x) => {
         const [url, method] = x.function_args
-        const isEdgeFunction = isEdgeFunctionUrl(url, ref ?? '', restUrl)
+        const isEdgeFunction = isEdgeFunctionUrl(url, ref, restUrl)
         const hookTypeLabel = isEdgeFunction ? 'Supabase Edge Function' : 'HTTP Request'
 
         return (
@@ -128,7 +126,7 @@ export const HookList = ({ schema, filterString }: HookListProps) => {
                     <DropdownMenuContent side="bottom" align="end" className="w-32">
                       <DropdownMenuItem
                         className="gap-x-2"
-                        onClick={() => setSelectedHookIdToEdit(x.id.toString())}
+                        onClick={() => void updateSearch({ edit: x.id.toString() })}
                       >
                         <EditIcon size={14} />
                         <p>Edit hook</p>
@@ -136,7 +134,7 @@ export const HookList = ({ schema, filterString }: HookListProps) => {
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
                         className="gap-x-2"
-                        onClick={() => setSelectedHookIdToDelete(x.id.toString())}
+                        onClick={() => void updateSearch({ delete: x.id.toString() })}
                       >
                         <TrashIcon size={14} />
                         <p>Delete hook</p>

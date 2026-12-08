@@ -1,44 +1,75 @@
 import { QueryClient, useQueryClient } from '@tanstack/react-query'
+import { createRootRoute, createRoute } from '@tanstack/react-router'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
 import { ReactNode, useRef } from 'react'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test } from 'vitest'
 
 import { PipelineClusterScope } from './PipelineClusterScope'
 import { ReplicationPipelineLayout } from './ReplicationPipelineLayout'
 import { ReplicationPipelineStatus } from './ReplicationPipelineStatus/ReplicationPipelineStatus'
 import type { DestinationWireResponse, PipelineWireResponse } from '@/data/replication/api-types'
 import { replicationKeys } from '@/data/replication/keys'
+import { Route as PipelinesLayoutRoute } from '@/routes/project/$ref/database/pipelines'
+import { Route as PipelineDetailRoute } from '@/routes/project/$ref/database/pipelines/$pipelineId'
 import {
   PipelineRequestStatusProvider,
   PipelineStatusRequestStatus,
   usePipelineRequestStatus,
 } from '@/state/replication-pipeline-request-status'
-import { customRender } from '@/tests/lib/custom-render'
+import { createTestRouter, customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 
 mockAnimationsApi()
 
-const routeParams = vi.hoisted(() => ({ ref: 'default', pipelineId: '42' }))
+const createPipelineDetailRouter = (initialUrl: string) => {
+  const rootRoute = createRootRoute()
+  const projectRoute = createRoute({ getParentRoute: () => rootRoute, path: 'project/$ref' })
+  const pipelinesRoute = createRoute({
+    getParentRoute: () => projectRoute,
+    path: 'database/pipelines',
+    validateSearch: PipelinesLayoutRoute.options.validateSearch,
+  })
+  const pipelinesIndexRoute = createRoute({
+    getParentRoute: () => pipelinesRoute,
+    path: '/',
+    component: () => null,
+  })
+  const detailRoute = createRoute({
+    getParentRoute: () => pipelinesRoute,
+    path: '$pipelineId',
+    validateSearch: PipelineDetailRoute.options.validateSearch,
+  })
+  const splatRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '$',
+    component: () => null,
+  })
+  const routeTree = rootRoute.addChildren([
+    projectRoute.addChildren([pipelinesRoute.addChildren([pipelinesIndexRoute, detailRoute])]),
+    splatRoute,
+  ])
+  return createTestRouter(initialUrl, routeTree)
+}
 
-// The global setup pins useParams to { ref: 'default' }; this layout also needs a pipeline id
-vi.mock('common', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('common')>()),
-  useParams: () => routeParams,
-}))
-
-const renderLayout = (children?: ReactNode, queryClient?: QueryClient, clusterId?: string) =>
+const renderLayout = (
+  children?: ReactNode,
+  queryClient?: QueryClient,
+  clusterId?: string,
+  pipelineId = '42'
+) =>
   customRender(
     <PipelineClusterScope>
       <ReplicationPipelineLayout>{children}</ReplicationPipelineLayout>
     </PipelineClusterScope>,
     {
       queryClient,
-      initialUrl: '/project/default/database/pipelines/42',
-      nuqs: { searchParams: clusterId ? { cluster_id: clusterId } : undefined },
+      router: createPipelineDetailRouter(
+        `/project/default/database/pipelines/${pipelineId}${clusterId ? `?cluster_id=${clusterId}` : ''}`
+      ),
     }
   )
 
@@ -201,7 +232,6 @@ const mockReplicationStatus = () =>
 
 describe('ReplicationPipelineLayout', () => {
   beforeEach(() => {
-    routeParams.pipelineId = '42'
     addAPIMock({
       method: 'get',
       path: '/platform/projects/:ref',
@@ -260,7 +290,11 @@ describe('ReplicationPipelineLayout', () => {
       <PipelineRequestStatusProvider>
         <ReplicationPipelineLayout />
       </PipelineRequestStatusProvider>,
-      { nuqs: { searchParams: '?edit=7&destinationType=BigQuery' } }
+      {
+        router: createPipelineDetailRouter(
+          '/project/default/database/pipelines/42?edit=7&destinationType=BigQuery'
+        ),
+      }
     )
 
     const dialog = await screen.findByRole('dialog')
@@ -291,7 +325,11 @@ describe('ReplicationPipelineLayout', () => {
       <PipelineRequestStatusProvider>
         <ReplicationPipelineLayout />
       </PipelineRequestStatusProvider>,
-      { nuqs: { searchParams: '?edit=7&destinationType=BigQuery' } }
+      {
+        router: createPipelineDetailRouter(
+          '/project/default/database/pipelines/42?edit=7&destinationType=BigQuery'
+        ),
+      }
     )
 
     await waitFor(() =>
@@ -369,7 +407,6 @@ describe('ReplicationPipelineLayout', () => {
   test.each([42, '42', '003l8j9rxqi6c8rd5mcx1w2ya'])(
     'renders pipeline %s and stops it using its original ID',
     async (pipelineId) => {
-      routeParams.pipelineId = String(pipelineId)
       const requestedClusters = mockPipeline(pipelineId)
       mockVersion(false, pipelineId)
       mockStatus('started', pipelineId)
@@ -387,7 +424,7 @@ describe('ReplicationPipelineLayout', () => {
 
       const queryClient = new QueryClient()
       queryClient.setQueryData(replicationKeys.clusters(), { default_cluster_id: '1', regions: [] })
-      renderLayout(undefined, queryClient, '1')
+      renderLayout(undefined, queryClient, '1', String(pipelineId))
 
       expect(await screen.findByRole('heading', { name: 'Analytics warehouse' })).toBeVisible()
       expect(requestedClusters).toEqual([null])

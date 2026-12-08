@@ -1,7 +1,5 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { getRouteApi, Link, useParams } from '@tanstack/react-router'
 import { ExternalLinkIcon, InfoIcon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { toast } from 'sonner'
 import { Alert, AlertDescription, AlertTitle, Button, InfoIcon as StatusInfoIcon } from 'ui'
 import {
@@ -28,6 +26,7 @@ import {
   useIsHighAvailability,
   useSelectedProjectQuery,
 } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { DOCS_URL } from '@/lib/constants'
 import { formatBytes } from '@/lib/helpers'
 
@@ -35,8 +34,11 @@ export interface DiskSizeConfigurationProps {
   disabled?: boolean
 }
 
+const databaseSettingsRoute = getRouteApi('/project/$ref/database/settings')
+
 export const DiskSizeConfiguration = ({ disabled = false }: DiskSizeConfigurationProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
+  const updateSearch = useUpdateSearch('/project/$ref/database/settings')
   const { data: project } = useSelectedProjectQuery()
   const { data: organization } = useSelectedOrganizationQuery()
 
@@ -44,10 +46,13 @@ export const DiskSizeConfiguration = ({ disabled = false }: DiskSizeConfiguratio
   const isHighAvailability = useIsHighAvailability()
   const { reportsAll } = useIsFeatureEnabled(['reports:all'])
 
-  const [showIncreaseDiskSizeModal, setShowIncreaseDiskSizeModal] = useQueryState(
-    'show_increase_disk_size_modal',
-    parseAsBoolean.withDefault(false)
-  )
+  const showIncreaseDiskSizeModal = databaseSettingsRoute.useSearch({
+    select: (search) => search.show_increase_disk_size_modal === true,
+  })
+  const setShowIncreaseDiskSizeModal = (value: boolean | ((prev: boolean) => boolean)) => {
+    const nextOpen = typeof value === 'function' ? value(showIncreaseDiskSizeModal) : value
+    void updateSearch({ show_increase_disk_size_modal: nextOpen ? true : undefined })
+  }
 
   const { can: canUpdateDiskSizeConfig } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.INFRA_DISK_CONFIG_WRITE
@@ -137,7 +142,7 @@ export const DiskSizeConfiguration = ({ disabled = false }: DiskSizeConfiguratio
                               <Button asChild iconRight={<ExternalLinkIcon size={14} />}>
                                 <Link
                                   to="/project/$ref/observability/database"
-                                  params={{ ref: projectRef ?? '_' }}
+                                  params={{ ref: projectRef }}
                                   hash="database-size-report"
                                 >
                                   View detailed summary

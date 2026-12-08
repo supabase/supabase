@@ -1,5 +1,4 @@
-import { Link, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
 import {
   ArrowRightIcon,
   ArrowUpCircleIcon,
@@ -10,7 +9,6 @@ import {
   RotateCcwIcon,
   TrashIcon,
 } from 'lucide-react'
-import { parseAsInteger, useQueryState } from 'nuqs'
 import { PropsWithChildren, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import {
@@ -70,6 +68,7 @@ import { useReplicationPipelineVersionQuery } from '@/data/replication/pipeline-
 import { useRestartPipelineMutation } from '@/data/replication/restart-pipeline-mutation'
 import { useStartPipelineMutation } from '@/data/replication/start-pipeline-mutation'
 import { useStopPipelineMutation } from '@/data/replication/stop-pipeline-mutation'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { DOCS_URL } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import {
@@ -87,9 +86,12 @@ const LIFECYCLE_BY_STATUS: Partial<
   [PipelineStatusName.FAILED]: { label: 'Restart', action: 'restart', icon: <RotateCcwIcon /> },
 }
 
+const pipelineDetailRoute = getRouteApi('/project/$ref/database/pipelines/$pipelineId')
+
 export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
   const navigate = useNavigate()
-  const { ref: projectRef, pipelineId } = useParams()
+  const { ref: projectRef, pipelineId } = pipelineDetailRoute.useParams()
+  const updateSearch = useUpdateSearch('/project/$ref/database/pipelines/$pipelineId')
   const clusterId = useUrlReplicationClusterId()
   const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
 
@@ -97,10 +99,6 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
   const [showDeleteDestination, setShowDeleteDestination] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
 
-  const [, setEdit] = useQueryState(
-    'edit',
-    parseAsInteger.withOptions({ history: 'push', clearOnDefault: true })
-  )
   const { getRequestStatus, isRequestPending, runWithRequestStatus } = usePipelineRequestStatus({
     clusterId,
   })
@@ -241,8 +239,8 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
   }
 
   const logsUrl = isUnifiedLogsEnabled
-    ? getPipelineUnifiedLogsUrl({ projectRef: projectRef!, pipelineId })
-    : getPipelineLegacyLogsUrl({ projectRef: projectRef!, pipelineId })
+    ? getPipelineUnifiedLogsUrl({ projectRef, pipelineId })
+    : getPipelineLegacyLogsUrl({ projectRef, pipelineId })
 
   return (
     <div className="flex min-h-full w-full flex-col items-stretch">
@@ -261,7 +259,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link to="/project/$ref/database/pipelines" params={{ ref: projectRef ?? '_' }}>
+                <Link to="/project/$ref/database/pipelines" params={{ ref: projectRef }}>
                   Pipelines
                 </Link>
               </BreadcrumbLink>
@@ -415,7 +413,9 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
                         className="gap-x-2"
                         disabled={pipeline === undefined}
                         onClick={() => {
-                          if (pipeline !== undefined) setEdit(pipeline.destination_id)
+                          if (pipeline !== undefined) {
+                            void updateSearch({ edit: pipeline.destination_id }, { replace: false })
+                          }
                         }}
                       >
                         <EditIcon size={14} />

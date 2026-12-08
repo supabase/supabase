@@ -1,13 +1,15 @@
 import { QueryClient } from '@tanstack/react-query'
+import { createRootRoute, createRoute, useSearch } from '@tanstack/react-router'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { http, HttpResponse } from 'msw'
-import { useQueryState } from 'nuqs'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { Destinations } from './Destinations'
 import { replicationKeys } from '@/data/replication/keys'
+import { Route as PipelinesLayoutRoute } from '@/routes/project/$ref/database/pipelines'
+import { Route as PipelinesIndexRoute } from '@/routes/project/$ref/database/pipelines/index'
 import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
 import { createTestRouter, customRender, CustomWrapper } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
@@ -55,7 +57,13 @@ vi.mock('@/hooks/misc/useCheckEntitlements', () => ({
 }))
 vi.mock('./DestinationPanel/DestinationPanel', () => ({
   DestinationPanel: () => {
-    const [type] = useQueryState('destinationType')
+    const type = useSearch({
+      strict: false,
+      select: (search) => {
+        const raw: unknown = search.destinationType
+        return typeof raw === 'string' ? raw : null
+      },
+    })
     return type ? <h2>Creation sheet: {type}</h2> : null
   },
 }))
@@ -153,14 +161,44 @@ beforeEach(() => {
   })
 })
 const listPath = '/project/default/database/pipelines'
-const createListRouter = () => createTestRouter(listPath)
+const createListRouter = () => {
+  const rootRoute = createRootRoute()
+  const projectRoute = createRoute({ getParentRoute: () => rootRoute, path: 'project/$ref' })
+  const pipelinesRoute = createRoute({
+    getParentRoute: () => projectRoute,
+    path: 'database/pipelines',
+    validateSearch: PipelinesLayoutRoute.options.validateSearch,
+  })
+  const pipelinesIndexRoute = createRoute({
+    getParentRoute: () => pipelinesRoute,
+    path: '/',
+    validateSearch: PipelinesIndexRoute.options.validateSearch,
+  })
+  const pipelinesNewRoute = createRoute({
+    getParentRoute: () => pipelinesRoute,
+    path: 'new',
+    component: () => null,
+  })
+  const splatRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '$',
+    component: () => null,
+  })
+  const routeTree = rootRoute.addChildren([
+    projectRoute.addChildren([
+      pipelinesRoute.addChildren([pipelinesIndexRoute, pipelinesNewRoute]),
+    ]),
+    splatRoute,
+  ])
+  return createTestRouter(listPath, routeTree)
+}
 const mountList = (router: ReturnType<typeof createListRouter>) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, retryDelay: 0 } },
   })
   const view = customRender(<Destinations />, {
     wrapper: ({ children }) => (
-      <CustomWrapper queryClient={queryClient} router={router} nuqs={{ hasMemory: true }}>
+      <CustomWrapper queryClient={queryClient} router={router}>
         <PipelineRequestStatusProvider>{children}</PipelineRequestStatusProvider>
       </CustomWrapper>
     ),
@@ -351,7 +389,8 @@ test('keeps request-access creation in the sheet when no wizard destination is a
   expect(
     await screen.findByRole('heading', { name: 'Creation sheet: BigQuery' })
   ).toBeInTheDocument()
-  expect(router.history.location.href).toBe(listPath)
+  expect(router.history.location.pathname).toBe(listPath)
+  expect(router.history.location.href).toBe(`${listPath}?destinationType=BigQuery`)
 })
 
 describe('regions', () => {

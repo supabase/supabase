@@ -1,9 +1,11 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useFeatureFlags } from 'common'
 import { useEffect } from 'react'
+import { z } from 'zod'
 
 import { usePipelineCreationPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { PipelineCreationFlow } from '@/components/interfaces/Database/Replication/CreatePipeline/PipelineCreationFlow'
+import { PIPELINE_CREATION_STEP_IDS } from '@/components/interfaces/Database/Replication/CreatePipeline/PipelineCreationFlow.constants'
 import { PipelineCreationHeader } from '@/components/interfaces/Database/Replication/CreatePipeline/PipelineCreationHeader'
 import { PipelineCreationSkeleton } from '@/components/interfaces/Database/Replication/CreatePipeline/PipelineCreationSkeleton'
 import { useUrlReplicationClusterId } from '@/components/interfaces/Database/Replication/PipelineClusterScope'
@@ -19,8 +21,14 @@ import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { withAuth } from '@/hooks/misc/withAuth'
 import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
+import { searchEnum } from '@/lib/search-params'
+
+const pipelineCreationSearchSchema = z.object({
+  step: searchEnum(PIPELINE_CREATION_STEP_IDS),
+})
 
 export const Route = createFileRoute('/project/$ref/database/pipelines/new')({
+  validateSearch: pipelineCreationSearchSchema,
   staticData: { skipProjectLayout: true, skipDatabaseLayout: true },
   component: PipelineCreationRoute,
 })

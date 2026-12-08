@@ -11,6 +11,7 @@ import {
 } from 'ui-patterns/PageHeader'
 import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
 import { GenericTableLoader, ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
+import { z } from 'zod'
 
 import { Destinations } from '@/components/interfaces/Database/Replication/Destinations'
 import { ReplicationDiagram } from '@/components/interfaces/Database/Replication/ReplicationDiagram'
@@ -21,8 +22,17 @@ import { UnknownInterface } from '@/components/ui/UnknownInterface'
 import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { DOCS_URL } from '@/lib/constants'
+import { searchEnum, searchInt } from '@/lib/search-params'
+
+// Preserve legacy `'Read Replica'` bookmarks so `useRedirectLegacyReadReplicaDestination`
+// can forward them to Infrastructure instead of stripping the param before mount.
+const pipelinesIndexSearchSchema = z.object({
+  edit: searchInt(),
+  destinationType: searchEnum(['BigQuery', 'DuckLake', 'Snowflake', 'ClickHouse', 'Read Replica']),
+})
 
 export const Route = createFileRoute('/project/$ref/database/pipelines/')({
+  validateSearch: pipelinesIndexSearchSchema,
   component: DatabasePipelinesPage,
 })
 
