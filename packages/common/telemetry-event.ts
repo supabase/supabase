@@ -3,7 +3,7 @@ import type { components } from 'api-types'
 import { hasConsented } from './consent-state'
 import { ensurePlatformSuffix } from './helpers'
 import { posthogClient } from './posthog-client'
-import type { TelemetryEvent } from './telemetry-constants'
+import type { TelemetryEvent, TelemetrySharedProperties } from './telemetry-constants'
 import { getSharedTelemetryData, getTelemetryPlatform } from './telemetry-utils'
 
 type EventBody = components['schemas']['TelemetryEventBodyV2']
@@ -35,7 +35,8 @@ export function setTelemetryFeatureFlags(flags: Record<string, unknown>) {
 export function buildTelemetryEventRequest(
   API_URL: string,
   event: TelemetryEvent,
-  pathname?: string
+  pathname?: string,
+  sharedProperties?: Partial<TelemetrySharedProperties>
 ) {
   if (!hasConsented()) return null
 
@@ -47,6 +48,7 @@ export function buildTelemetryEventRequest(
     action: event.action,
     custom_properties: {
       ...featureFlagProperties,
+      ...sharedProperties,
       ...('properties' in event ? event.properties : {}),
       ...(platform && { platform }),
     },

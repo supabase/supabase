@@ -25,6 +25,7 @@ Start from the information type, per [`03-page-structure.md`](./03-page-structur
 | Actions the reader performs in order              | A [procedure](#procedures)                         |
 | A stage-by-stage explanation                      | Prose, or a when/then [table](#tables)             |
 | The parts of something                            | A [table](#tables) or a [diagram](#diagrams)       |
+| How systems connect, or a flow across them        | A [diagram](#diagrams)                             |
 | A warning or a rule the reader must not miss      | An [admonition](#admonitions)                      |
 | A definition or an idea                           | Prose, a [list](#lists), or a [diagram](#diagrams) |
 | Alternative instructions per platform or language | [Tabs](#tabs)                                      |
@@ -138,6 +139,17 @@ Headings are also anchor targets. Other pages, `apps/www`, and Studio all deep-l
 guide anchors, so renaming a heading breaks those links. Moving a section or changing
 its level preserves the anchor; only renaming breaks it.
 
+#### Put at least one sentence under every heading
+
+Write at least one short sentence after a heading even when followed by a subhead. This
+sentence can tell a reader what the section covers.
+
+The following examples show a section heading with and without a sentence under it:
+
+- **Recommended**: `## Status codes`, then `The following sections group the status codes
+  by whether the request succeeded.`, then `### Success responses`
+- **Not recommended**: `## Status codes` followed directly by `### Success responses`
+
 ### Lists
 
 #### Choose the list type by whether order matters
@@ -145,6 +157,18 @@ its level preserves the anchor; only renaming breaks it.
 Use an ordered list for steps taken in sequence, and an unordered list when order
 doesn't matter. Use Arabic numerals (`1`, `2`, `3`) for ordered lists and dashes (`-`)
 for unordered lists.
+
+#### Introduce every list with a lead-in sentence
+
+Put a complete sentence directly before every list that says what the list holds. A
+heading or a bold label, such as `**Solution:**`, is not a lead-in. A reader who lands on
+the list, or an agent reading the markdown export, needs the sentence to know what the
+items are.
+
+The following examples show a bold label with and without a lead-in:
+
+- **Recommended**: `**Solution:** Try each of the following:`
+- **Not recommended**: `**Solution:**` followed directly by the list
 
 #### Point forward to a list with _the following_
 
@@ -400,10 +424,11 @@ one populated column is a list.
 Keep cells short. When a cell needs more than a sentence or two, the content probably
 belongs in prose with the table reduced to a summary.
 
-#### Introduce a table in the sentence before it
+#### Introduce every table with a lead-in sentence
 
-Not every screen reader announces that a table is coming. A reader can land in the first
-cell with no idea what the rows hold.
+Put a complete sentence directly before every table that says what the rows hold. A
+heading is not a lead-in. Not every screen reader announces that a table is coming, so a
+reader can land in the first cell with no idea what the rows hold.
 
 #### Don't merge cells
 
@@ -412,6 +437,13 @@ table, so the reader loses track of which heading applies. If the content needs 
 cells, it needs two tables.
 
 ### Diagrams
+
+#### Use a diagram when the text explains how parts connect
+
+Add a diagram when a passage explains how three or more components connect, or a
+sequence of steps across systems, such as a request that goes from the client through
+the pooler to Postgres. A reader gets that structure faster from a diagram than from a
+long paragraph. Keep the prose as well, per the next rule.
 
 #### Use a diagram to support the prose
 
@@ -432,16 +464,23 @@ through the shared `Mermaid` component, so theming follows light and dark mode
 automatically. For the full syntax, see the [Mermaid diagram
 reference](https://mermaid.js.org/intro/syntax-reference.html).
 
+<!-- prettier-ignore -->
 ````mdx
 ```mermaid
-sequenceDiagram accTitle: Sign-in token exchange accDescr { A user clicks Sign in. The
-browser requests authorization from Supabase, and Supabase returns a token to the
-browser. }
+sequenceDiagram
+  accTitle: Sign-in token exchange
+  accDescr {
+    A user clicks Sign in. The browser requests authorization from Supabase,
+    and Supabase returns a token to the browser.
+  }
 
-participant User participant Browser participant Supabase
+  participant User
+  participant Browser
+  participant Supabase
 
-User->>Browser: Clicks "Sign in" Browser->>Supabase: Request authorization
-Supabase->>Browser: Return token
+  User->>Browser: Clicks "Sign in"
+  Browser->>Supabase: Request authorization
+  Supabase->>Browser: Return token
 ```
 ````
 

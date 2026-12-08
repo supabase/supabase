@@ -35,15 +35,17 @@ const getTableSyncCopy = (
 
 export const usePipelineReviewCosts = ({
   control,
+  clusterId,
   publication,
   enabled = true,
 }: {
   control: Control<DestinationPanelSchemaType>
+  clusterId?: string
   publication?: ReplicationPublicationData
   enabled?: boolean
 }): PipelineReviewCostsState => {
   const { ref: projectRef } = useParams()
-  const sourceId = useReplicationSourceId({ projectRef })
+  const sourceId = useReplicationSourceId({ projectRef, clusterId })
   const [publicationName, mode, ids] = useWatch({
     control,
     name: ['publicationName', 'tableSyncCopyMode', 'tableSyncCopyTableIds'],
