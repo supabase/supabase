@@ -20,7 +20,7 @@ export const resourcesOverview: ContentListingGroup = {
 export const resourcesMigrate: ContentListingGroup = {
   id: 'resources-migrate',
   heading: 'Migrate to Supabase',
-  headingLevel: 'h3',
+  headingLevel: 'h2',
   type: 'grid',
   items: [
     {
@@ -107,13 +107,18 @@ export const resourcesMigrate: ContentListingGroup = {
       hasLightIcon: true,
       description: 'Migrate your Vercel Postgres database to Supabase.',
     },
+    {
+      title: 'InstantDB',
+      href: 'https://supabase.com/migrate/instantdb',
+      description: 'Migrate your InstantDB app to Supabase.',
+    },
   ],
 }
 
 export const resourcesPostgres: ContentListingGroup = {
   id: 'resources-postgres',
   heading: 'Postgres resources',
-  headingLevel: 'h3',
+  headingLevel: 'h2',
   type: 'grid',
   items: [
     {

@@ -7,26 +7,36 @@ interface BannerCardProps {
   onDismiss?: () => void
   children: React.ReactNode
   className?: string
+  background?: React.ReactNode
+  dismissButtonClassName?: string
 }
 
-export const BannerCard = ({ onDismiss, children, className }: BannerCardProps) => {
+export const BannerCard = ({
+  onDismiss,
+  children,
+  className,
+  background,
+  dismissButtonClassName,
+}: BannerCardProps) => {
   return (
     <Card className={cn('relative overflow-hidden shadow-lg rounded-2xl', className)}>
-      <div className="absolute -inset-16 z-0 opacity-100 pointer-events-none">
-        <img
-          src={`${BASE_PATH}/img/reports/bg-grafana-dark.svg`}
-          alt=""
-          aria-hidden="true"
-          className="w-full h-full object-cover object-right hidden dark:block"
-        />
-        <img
-          src={`${BASE_PATH}/img/reports/bg-grafana-light.svg`}
-          alt=""
-          aria-hidden="true"
-          className="w-full h-full object-cover object-right dark:hidden"
-        />
-        <div className="absolute inset-0 bg-linear-to-r from-background-alternative to-transparent" />
-      </div>
+      {background ?? (
+        <div className="absolute -inset-16 z-0 opacity-100 pointer-events-none">
+          <img
+            src={`${BASE_PATH}/img/reports/bg-grafana-dark.svg`}
+            alt=""
+            aria-hidden="true"
+            className="w-full h-full object-cover object-right hidden dark:block"
+          />
+          <img
+            src={`${BASE_PATH}/img/reports/bg-grafana-light.svg`}
+            alt=""
+            aria-hidden="true"
+            className="w-full h-full object-cover object-right dark:hidden"
+          />
+          <div className="absolute inset-0 bg-linear-to-r from-background-alternative to-transparent" />
+        </div>
+      )}
 
       <CardContent className="relative z-10 p-6">
         {onDismiss && (
@@ -40,7 +50,7 @@ export const BannerCard = ({ onDismiss, children, className }: BannerCardProps) 
                 e.preventDefault()
                 onDismiss()
               }}
-              className="opacity-75 hover:opacity-100 px-1"
+              className={cn('opacity-75 hover:opacity-100 px-1', dismissButtonClassName)}
               aria-label="Close banner"
             />
           </div>
