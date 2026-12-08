@@ -55,6 +55,26 @@ export const formatMemberRoleToProjectRoleConfiguration = (
   return roleConfiguration
 }
 
+/**
+ * The API keeps a hidden No-access role on every member, so emptying the configuration of
+ * an accepted member leaves them with No-access when the org has that role.
+ */
+export const getEmptyConfigurationNoAccessRoleId = (
+  member: Pick<OrganizationMember, 'invited_id'>,
+  allRoles?: OrganizationRolesResponse
+) =>
+  member.invited_id
+    ? undefined
+    : allRoles?.org_scoped_roles.find((role) => role.name === 'No-access')?.id
+
+export const withNoAccessIfEmpty = (
+  configuration: ProjectRoleConfiguration[],
+  noAccessRoleId?: number
+): ProjectRoleConfiguration[] =>
+  configuration.length === 0 && noAccessRoleId !== undefined
+    ? [{ ref: undefined, name: undefined, roleId: noAccessRoleId }]
+    : configuration
+
 export const deriveChanges = (
   original: ProjectRoleConfiguration[] = [],
   final: ProjectRoleConfiguration[] = []
@@ -94,12 +114,31 @@ export const deriveChanges = (
   return { removed, added, updated }
 }
 
+export const isOrgWideConfiguration = (configuration: ProjectRoleConfiguration[]) =>
+  configuration.length === 1 && configuration[0].ref === undefined
+
+/**
+ * An empty original or final configuration counts as No-access only when an org-scoped
+ * role request changes it: assigning an org-wide role, or emptying a member who holds an
+ * org-scoped role.
+ */
+export const deriveChangesWithNoAccess = (
+  original: ProjectRoleConfiguration[],
+  final: ProjectRoleConfiguration[],
+  noAccessRoleId?: number
+) =>
+  deriveChanges(
+    isOrgWideConfiguration(final) ? withNoAccessIfEmpty(original, noAccessRoleId) : original,
+    original.some((p) => p.ref === undefined) ? withNoAccessIfEmpty(final, noAccessRoleId) : final
+  )
+
 /** Order-insensitive: the same projects with the same roles count as unchanged */
 export const hasRoleConfigurationChanges = (
   original: ProjectRoleConfiguration[],
-  final: ProjectRoleConfiguration[]
+  final: ProjectRoleConfiguration[],
+  noAccessRoleId?: number
 ) => {
-  const { removed, added, updated } = deriveChanges(original, final)
+  const { removed, added, updated } = deriveChangesWithNoAccess(original, final, noAccessRoleId)
   return removed.length > 0 || added.length > 0 || updated.length > 0
 }
 
@@ -118,9 +157,24 @@ export const deriveRoleChangeActions = (
       originalBaseRole?: number
       updatedRole: number
     }[]
-  }
+  },
+  noAccessRoleIdForEmptyConfiguration?: number
 ) => {
   const { removed, added, updated } = changesToRoles
+
+  // Assigning an org-wide role wipes every other role, so no removal may follow it.
+  // Without an org-scoped role the member only holds project roles: removing them leaves No-access.
+  if (
+    noAccessRoleIdForEmptyConfiguration !== undefined &&
+    existingRoles.some((role) => role.projects.length === 0)
+  ) {
+    return {
+      toRemove: [],
+      toAssign: [{ roleId: noAccessRoleIdForEmptyConfiguration, refs: [] }],
+      toUpdate: [],
+    }
+  }
+
   const toRemove: number[] = []
   const toAssign: { roleId: number; refs: string[] }[] = []
   const toUpdate: { roleId: number; refs: string[] }[] = []

@@ -1,6 +1,16 @@
 import { describe, expect, test } from 'vitest'
 
-import { deriveRoleChangeActions, hasRoleConfigurationChanges } from './UpdateRolesPanel.utils'
+import {
+  deriveChanges,
+  deriveChangesWithNoAccess,
+  deriveRoleChangeActions,
+  formatMemberRoleToProjectRoleConfiguration,
+  getEmptyConfigurationNoAccessRoleId,
+  hasRoleConfigurationChanges,
+  withNoAccessIfEmpty,
+} from './UpdateRolesPanel.utils'
+import type { OrganizationRolesResponse } from '@/data/organization-members/organization-roles-query'
+import type { OrganizationMember } from '@/data/organizations/organization-members-query'
 
 // [Joshen] This is specifically testing the project scope changes
 describe('UpdateRolesPanel.utils.ts:deriveRoleChangeActions', () => {
@@ -459,5 +469,208 @@ describe('UpdateRolesPanel.utils.ts:hasRoleConfigurationChanges', () => {
       hasRoleConfigurationChanges(original, [...original, { ref: 'c', name: 'C', roleId: 3 }])
     ).toBe(true)
     expect(hasRoleConfigurationChanges(original, roleChanged)).toBe(true)
+  })
+})
+
+describe('UpdateRolesPanel.utils.ts:formatMemberRoleToProjectRoleConfiguration', () => {
+  const buildRole = (id: number, name: string) => ({
+    id,
+    name,
+    description: null,
+    projects: [],
+    base_role_id: id,
+  })
+  const allRoles: OrganizationRolesResponse = {
+    org_scoped_roles: [buildRole(3, 'Developer'), buildRole(5, 'No-access')],
+    project_scoped_roles: [],
+  }
+  const member = { role_ids: [] } as unknown as OrganizationMember
+
+  test('returns an empty configuration for a member with no role ids', () => {
+    const configuration = formatMemberRoleToProjectRoleConfiguration(member, allRoles)
+    expect(configuration).toStrictEqual([])
+    expect(hasRoleConfigurationChanges(configuration, [])).toBe(false)
+  })
+
+  test('moving a No-access member to project scope only assigns, without removing', () => {
+    const original = formatMemberRoleToProjectRoleConfiguration(member, allRoles)
+    const changes = deriveChanges(original, [{ ref: 'ref_1', name: 'Project 1', roleId: 3 }])
+    expect(changes.removed).toStrictEqual([])
+    const { toAssign, toRemove, toUpdate } = deriveRoleChangeActions([], changes)
+    expect(toAssign).toStrictEqual([{ roleId: 3, refs: ['ref_1'] }])
+    expect(toRemove).toStrictEqual([])
+    expect(toUpdate).toStrictEqual([])
+  })
+})
+
+describe('UpdateRolesPanel.utils.ts:emptied configuration', () => {
+  const NO_ACCESS_ID = 5
+  const buildOrgRole = (id: number, name: string) => ({
+    id,
+    name,
+    description: null,
+    projects: [],
+    base_role_id: id,
+  })
+  const developerOnProjectOne = {
+    id: 29,
+    name: 'Developer_one',
+    description: '',
+    base_role_id: 3,
+    projects: [{ ref: 'ref_1', name: 'Project 1' }],
+  }
+  const adminOnProjectTwo = {
+    id: 30,
+    name: 'Administrator_two',
+    description: '',
+    base_role_id: 2,
+    projects: [{ ref: 'ref_2', name: 'Project 2' }],
+  }
+  const allRoles: OrganizationRolesResponse = {
+    org_scoped_roles: [
+      buildOrgRole(2, 'Administrator'),
+      buildOrgRole(3, 'Developer'),
+      buildOrgRole(NO_ACCESS_ID, 'No-access'),
+    ],
+    project_scoped_roles: [developerOnProjectOne, adminOnProjectTwo],
+  }
+
+  const deriveActionsForEmptiedConfiguration = (member: OrganizationMember) => {
+    const original = formatMemberRoleToProjectRoleConfiguration(member, allRoles)
+    const changes = deriveChanges(original, [])
+    const existingRoles = member.role_ids.map((id) =>
+      [...allRoles.org_scoped_roles, ...allRoles.project_scoped_roles].find((r) => r.id === id)!
+    )
+    return deriveRoleChangeActions(existingRoles, changes, NO_ACCESS_ID)
+  }
+
+  test('removes only the project role of a member with None and a single project role', () => {
+    const member = { role_ids: [29] } as unknown as OrganizationMember
+    expect(deriveActionsForEmptiedConfiguration(member)).toStrictEqual({
+      toRemove: [29],
+      toAssign: [],
+      toUpdate: [],
+    })
+  })
+
+  test('assigns No-access org-wide, without removals, for an org-scoped role', () => {
+    const member = { role_ids: [3] } as unknown as OrganizationMember
+    expect(deriveActionsForEmptiedConfiguration(member)).toStrictEqual({
+      toRemove: [],
+      toAssign: [{ roleId: NO_ACCESS_ID, refs: [] }],
+      toUpdate: [],
+    })
+  })
+
+  test('assigns No-access org-wide, without removals, for an org role plus a project role', () => {
+    const member = { role_ids: [3, 30] } as unknown as OrganizationMember
+    expect(deriveActionsForEmptiedConfiguration(member)).toStrictEqual({
+      toRemove: [],
+      toAssign: [{ roleId: NO_ACCESS_ID, refs: [] }],
+      toUpdate: [],
+    })
+  })
+
+  test('removes every role when the org has no No-access role', () => {
+    const existingRoles = [{ ...developerOnProjectOne }, buildOrgRole(3, 'Developer')]
+    const changes = deriveChanges(
+      [
+        { ref: undefined, name: undefined, roleId: 3 },
+        { ref: 'ref_1', name: 'Project 1', roleId: 29, baseRoleId: 3 },
+      ],
+      []
+    )
+    const { toRemove, toAssign } = deriveRoleChangeActions(existingRoles, changes, undefined)
+    expect(toRemove).toStrictEqual([3, 29])
+    expect(toAssign).toStrictEqual([])
+  })
+
+  const configurationOf = (roleIds: number[]) =>
+    formatMemberRoleToProjectRoleConfiguration(
+      { role_ids: roleIds } as unknown as OrganizationMember,
+      allRoles
+    )
+
+  test('shows an emptied org-scoped role as an update to No-access, not a removal', () => {
+    expect(deriveChangesWithNoAccess(configurationOf([3]), [], NO_ACCESS_ID)).toStrictEqual({
+      removed: [],
+      added: [],
+      updated: [
+        {
+          ref: undefined,
+          name: undefined,
+          originalRole: 3,
+          originalBaseRole: undefined,
+          updatedRole: NO_ACCESS_ID,
+        },
+      ],
+    })
+  })
+
+  test('shows only the removal when the last project role of a member is removed', () => {
+    expect(deriveChangesWithNoAccess(configurationOf([29]), [], NO_ACCESS_ID)).toStrictEqual({
+      removed: [{ ref: 'ref_1', name: 'Project 1', roleId: 29, baseRoleId: 3 }],
+      added: [],
+      updated: [],
+    })
+  })
+
+  test('lists No-access to org-wide role as one update', () => {
+    expect(
+      deriveChangesWithNoAccess(
+        configurationOf([]),
+        [{ ref: undefined, name: undefined, roleId: 3 }],
+        NO_ACCESS_ID
+      )
+    ).toStrictEqual({
+      removed: [],
+      added: [],
+      updated: [
+        {
+          ref: undefined,
+          name: undefined,
+          originalRole: NO_ACCESS_ID,
+          originalBaseRole: undefined,
+          updatedRole: 3,
+        },
+      ],
+    })
+  })
+
+  test('shows only the added project roles for a No-access member', () => {
+    const projectOne = { ref: 'ref_1', name: 'Project 1', roleId: 3 }
+    expect(
+      deriveChangesWithNoAccess(configurationOf([]), [projectOne], NO_ACCESS_ID)
+    ).toStrictEqual({ removed: [], added: [projectOne], updated: [] })
+  })
+
+  test('treats picking No-access org-wide for a No-access member as no change', () => {
+    const noAccessOrgWide = [{ ref: undefined, name: undefined, roleId: NO_ACCESS_ID }]
+    expect(hasRoleConfigurationChanges(configurationOf([]), noAccessOrgWide, NO_ACCESS_ID)).toBe(
+      false
+    )
+    expect(hasRoleConfigurationChanges(configurationOf([]), noAccessOrgWide)).toBe(true)
+    expect(
+      hasRoleConfigurationChanges(
+        configurationOf([]),
+        [{ ref: 'ref_1', name: 'Project 1', roleId: 3 }],
+        NO_ACCESS_ID
+      )
+    ).toBe(true)
+  })
+
+  test('keeps an empty configuration when the org has no No-access role or the member is an invite', () => {
+    expect(withNoAccessIfEmpty([], undefined)).toStrictEqual([])
+    const orgWithoutNoAccess = {
+      ...allRoles,
+      org_scoped_roles: allRoles.org_scoped_roles.filter((r) => r.name !== 'No-access'),
+    }
+    expect(getEmptyConfigurationNoAccessRoleId({ invited_id: undefined }, orgWithoutNoAccess)).toBe(
+      undefined
+    )
+    expect(getEmptyConfigurationNoAccessRoleId({ invited_id: 1 }, allRoles)).toBe(undefined)
+    expect(getEmptyConfigurationNoAccessRoleId({ invited_id: undefined }, allRoles)).toBe(
+      NO_ACCESS_ID
+    )
   })
 })

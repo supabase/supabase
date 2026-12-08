@@ -31,6 +31,7 @@ import { canManageRole, getAssignableRoleIds, getOrgRole } from '../TeamSettings
 import { UpdateRolesConfirmationModal } from './UpdateRolesConfirmationModal'
 import {
   formatMemberRoleToProjectRoleConfiguration,
+  getEmptyConfigurationNoAccessRoleId,
   hasRoleConfigurationChanges,
   ProjectRoleConfiguration,
 } from './UpdateRolesPanel.utils'
@@ -88,7 +89,8 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
 
   const isApplyingRoleToAllProjects =
     projectsRoleConfiguration.length === 1 && projectsRoleConfiguration[0]?.ref === undefined
-  const canSaveRoles = projectsRoleConfiguration.length > 0
+  const noAccessRoleId = getEmptyConfigurationNoAccessRoleId(member, allRoles)
+  const canSaveRoles = projectsRoleConfiguration.length > 0 || noAccessRoleId !== undefined
 
   const lowerPermissionsRole = orgScopedRoles.find((r) => r.name === 'Developer')?.id
 
@@ -97,7 +99,8 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
   ).length
   const hasNoChanges = !hasRoleConfigurationChanges(
     originalConfiguration,
-    projectsRoleConfiguration
+    projectsRoleConfiguration,
+    noAccessRoleId
   )
 
   const getRoleForProject = (project: ProjectRoleConfiguration) =>
@@ -215,7 +218,13 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
                 </div>
               )}
 
-              {projectsRoleConfiguration.length === 0 && (
+              {projectsRoleConfiguration.length === 0 && noAccessRoleId !== undefined && (
+                <Admonition className="shrink-0">
+                  <span className="text-sm">Members without any role have No-access.</span>
+                </Admonition>
+              )}
+
+              {projectsRoleConfiguration.length === 0 && noAccessRoleId === undefined && (
                 <Alert>
                   <WarningIcon />
                   <AlertTitle>Team members need to be assigned at least one role</AlertTitle>

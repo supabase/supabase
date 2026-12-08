@@ -6,8 +6,11 @@ import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
 import {
   deriveChanges,
+  deriveChangesWithNoAccess,
   deriveRoleChangeActions,
   formatMemberRoleToProjectRoleConfiguration,
+  getEmptyConfigurationNoAccessRoleId,
+  isOrgWideConfiguration,
   ProjectRoleConfiguration,
 } from './UpdateRolesPanel.utils'
 import { organizationKeys } from '@/data/organization-members/keys'
@@ -57,6 +60,12 @@ export const UpdateRolesConfirmationModal = ({
   const originalConfiguration =
     allRoles !== undefined ? formatMemberRoleToProjectRoleConfiguration(member, allRoles) : []
   const changesToRoles = deriveChanges(originalConfiguration, projectsRoleConfiguration)
+  const noAccessRoleId = getEmptyConfigurationNoAccessRoleId(member, allRoles)
+  const displayedChanges = deriveChangesWithNoAccess(
+    originalConfiguration,
+    projectsRoleConfiguration,
+    noAccessRoleId
+  )
 
   const onConfirmUpdateMemberRoles = async () => {
     if (slug === undefined) return console.error('Slug is required')
@@ -69,8 +78,7 @@ export const UpdateRolesConfirmationModal = ({
       })
       .filter(Boolean) as OrganizationRole[]
 
-    const isChangeWithinOrgScope =
-      projectsRoleConfiguration.length === 1 && projectsRoleConfiguration[0].ref === undefined
+    const isChangeWithinOrgScope = isOrgWideConfiguration(projectsRoleConfiguration)
 
     // Early return if we're just updating org level roles
     // Everything else below is just project level role changes then
@@ -91,7 +99,11 @@ export const UpdateRolesConfirmationModal = ({
       }
     }
 
-    const { toRemove, toAssign, toUpdate } = deriveRoleChangeActions(existingRoles, changesToRoles)
+    const { toRemove, toAssign, toUpdate } = deriveRoleChangeActions(
+      existingRoles,
+      changesToRoles,
+      projectsRoleConfiguration.length === 0 ? noAccessRoleId : undefined
+    )
 
     try {
       for (const { roleId, refs } of toAssign) {
@@ -99,7 +111,7 @@ export const UpdateRolesConfirmationModal = ({
           slug,
           gotrueId,
           roleId,
-          projects: refs,
+          projects: refs.length > 0 ? refs : undefined,
           skipInvalidation: true,
         })
       }
@@ -149,14 +161,14 @@ export const UpdateRolesConfirmationModal = ({
           <span className="text-foreground">{organization?.name}</span>:
         </p>
         <div className="flex flex-col gap-y-2">
-          {changesToRoles.removed.length !== 0 && (
+          {displayedChanges.removed.length !== 0 && (
             <div>
               <p className="text-sm">
-                Removing {changesToRoles.removed.length} role
-                {changesToRoles.removed.length > 1 ? <span>s</span> : ''} <span>for user:</span>
+                Removing {displayedChanges.removed.length} role
+                {displayedChanges.removed.length > 1 ? <span>s</span> : ''} <span>for user:</span>
               </p>
               <ul className="list-disc pl-6">
-                {changesToRoles.removed.map((x, i) => {
+                {displayedChanges.removed.map((x, i) => {
                   const role =
                     org_scoped_roles.find((y) => y.id === x.roleId) ??
                     project_scoped_roles.find((y) => y.id === x.roleId)
@@ -172,14 +184,14 @@ export const UpdateRolesConfirmationModal = ({
               </ul>
             </div>
           )}
-          {changesToRoles.added.length !== 0 && (
+          {displayedChanges.added.length !== 0 && (
             <div>
               <p className="text-sm">
-                Adding {changesToRoles.added.length} role
-                {changesToRoles.added.length > 1 ? <span>s</span> : ''} <span>for user:</span>
+                Adding {displayedChanges.added.length} role
+                {displayedChanges.added.length > 1 ? <span>s</span> : ''} <span>for user:</span>
               </p>
               <ul className="list-disc pl-6">
-                {changesToRoles.added.map((x, i) => {
+                {displayedChanges.added.map((x, i) => {
                   const role = availableRoles.find((y) => y.id === x.roleId)
                   return (
                     <li key={`update-${i}`} className="text-sm text-foreground-light">
@@ -191,14 +203,14 @@ export const UpdateRolesConfirmationModal = ({
               </ul>
             </div>
           )}
-          {changesToRoles.updated.length !== 0 && (
+          {displayedChanges.updated.length !== 0 && (
             <div>
               <p className="text-sm">
-                Updating {changesToRoles.updated.length} role
-                {changesToRoles.updated.length > 1 ? <span>s</span> : ''} <span>for user:</span>
+                Updating {displayedChanges.updated.length} role
+                {displayedChanges.updated.length > 1 ? <span>s</span> : ''} <span>for user:</span>
               </p>
               <ul className="list-disc pl-6">
-                {changesToRoles.updated.map((x, i) => {
+                {displayedChanges.updated.map((x, i) => {
                   const originalRole =
                     org_scoped_roles.find((y) => y.id === x.originalRole) ??
                     project_scoped_roles.find((y) => y.id === x.originalRole)
