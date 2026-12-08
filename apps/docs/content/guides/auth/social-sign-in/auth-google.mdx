@@ -374,7 +374,7 @@ import type { accounts, CredentialResponse } from 'google-one-tap'
 import { useRouter } from 'next/navigation'
 import Script from 'next/script'
 
-import { createClient } from '@/utils/supabase/client'
+import { createClient } from '@/lib/supabase/client'
 
 declare const google: { accounts: accounts }
 
@@ -400,21 +400,18 @@ const OneTapComponent = () => {
     console.log('Nonce: ', nonce, hashedNonce)
 
     // check if there's already an existing session before initializing the one-tap UI
-    const {
-      data: { claims },
-      error,
-    } = await supabase.auth.getClaims()
+    const { data, error } = await supabase.auth.getClaims()
     if (error) {
       console.error('Error getting claims', error)
     }
-    if (claims) {
+    if (data?.claims) {
       router.push('/')
       return
     }
 
     /* global google */
     google.accounts.id.initialize({
-      client_id: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
+      client_id: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!,
       callback: async (response: CredentialResponse) => {
         try {
           // send id token returned in response.credential to supabase
@@ -441,7 +438,12 @@ const OneTapComponent = () => {
     google.accounts.id.prompt() // Display the One Tap UI
   }
 
-  return <Script onReady={initializeGoogleOneTap} src="https://accounts.google.com/gsi/client" />
+  return (
+    <Script
+      onReady={() => void initializeGoogleOneTap()}
+      src="https://accounts.google.com/gsi/client"
+    />
+  )
 }
 
 export default OneTapComponent
