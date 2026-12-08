@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { partition } from 'lodash'
 import { ArrowRightIcon, GitMergeIcon, MoreVerticalIcon, ShieldIcon, XIcon } from 'lucide-react'
 import { PropsWithChildren } from 'react'
@@ -60,7 +59,7 @@ function MergeRequestsRoute() {
 
 function MergeRequestsPage() {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const { ref } = Route.useParams()
   const { data: project } = useSelectedProjectQuery()
   const { data: selectedOrg } = useSelectedOrganizationQuery()
 
@@ -345,7 +344,7 @@ function MergeRequestsPage() {
 
 const MergeRequestsPageWrapper = ({ children }: PropsWithChildren<{}>) => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const { ref } = Route.useParams()
   const { data: project } = useSelectedProjectQuery()
 
   const isBranch = project?.parent_project_ref !== undefined

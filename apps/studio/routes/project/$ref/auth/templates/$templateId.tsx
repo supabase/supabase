@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -68,7 +67,7 @@ export const Route = createFileRoute('/project/$ref/auth/templates/$templateId')
 })
 
 function TemplatePage() {
-  const { templateId, ref } = useParams()
+  const { templateId, ref } = Route.useParams()
 
   const { can: canReadAuthSettings, isSuccess: isPermissionsLoaded } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.AUTH_CONFIG_READ
@@ -108,10 +107,7 @@ function TemplatePage() {
   })
 
   // Find template whose slug matches the URL slug
-  const template =
-    templateId && typeof templateId === 'string'
-      ? TEMPLATES_SCHEMAS.find((template) => slugifyTitle(template.title) === templateId)
-      : null
+  const template = TEMPLATES_SCHEMAS.find((template) => slugifyTitle(template.title) === templateId)
 
   // Determine if this is a security notification template
   const isSecurityTemplate = template?.misc?.emailTemplateType === 'security'
@@ -144,7 +140,6 @@ function TemplatePage() {
   })
 
   const onSubmit = (values: z.infer<typeof TemplateFormSchema>) => {
-    if (!ref) return console.error('Project ref is required')
     updateAuthConfig({ projectRef: ref, config: { ...values }, skipInvalidation: true })
   }
 
@@ -161,10 +156,6 @@ function TemplatePage() {
     return <NoPermission isFullPage resourceText="access your project's email settings" />
   }
 
-  if (!templateId) {
-    return null
-  }
-
   // Show error if templateId is invalid or template is not found
   if (!template) {
     return (
@@ -173,7 +164,7 @@ function TemplatePage() {
           className="max-w-md"
           type="default"
           title="Unable to find template"
-          description={`${templateId ? `The template "${templateId}"` : 'This template'} doesn’t seem to exist.`}
+          description={`The template "${templateId}" doesn’t seem to exist.`}
         >
           <Button asChild className="mt-2">
             <Link to="..">Head back</Link>

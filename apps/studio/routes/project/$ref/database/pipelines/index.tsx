@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { Admonition } from 'ui-patterns/Admonition'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
@@ -28,7 +27,7 @@ export const Route = createFileRoute('/project/$ref/database/pipelines/')({
 })
 
 function DatabasePipelinesPage() {
-  const { ref: projectRef } = useParams()
+  const { ref: projectRef } = Route.useParams()
   const { hasMultipleRegions } = useReplicationClusters()
   const { isHighAvailability, isPending } = useHighAvailability()
   const showPipelines = useIsFeatureEnabled('database:replication')

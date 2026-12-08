@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { IS_PLATFORM, useParams } from 'common'
+import { IS_PLATFORM } from 'common'
 import { useMemo } from 'react'
 import { Separator } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -22,7 +22,7 @@ export const Route = createFileRoute('/project/$ref/settings/api-keys/')({
 })
 
 function ApiKeysNewPage() {
-  const { ref: projectRef } = useParams()
+  const { ref: projectRef } = Route.useParams()
   const { isCli, isSelfHosted } = useDeploymentMode()
   const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef })
   const { data: apiKeysData = [], isSuccess: isSuccessAPIKeys } = useQuery(
