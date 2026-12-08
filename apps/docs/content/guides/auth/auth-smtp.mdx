@@ -25,7 +25,7 @@ For example, if your project's organization has these member accounts `person-a@
 
 To maintain the health and reputation of the default SMTP sending service, the number of messages your project can send is limited and can change without notice. Currently this value is set to <SharedData data="config">auth.rate_limits.email.inbuilt_smtp_per_hour</SharedData> messages per hour.
 
-This limit is the same on every plan, so upgrading your plan doesn't raise it. To send more messages, set up [custom SMTP](#how-to-set-up-a-custom-smtp-server), which the Free Plan supports, or the [Send Email hook](/docs/guides/auth/auth-hooks/send-email-hook). Then [change the email rate limit](/docs/guides/auth/rate-limits/change).
+This limit is the same on every plan, so upgrading your plan doesn't raise it. To send more messages, set up [custom SMTP](#how-to-set-up-a-custom-smtp-server) or the [Send Email hook](/docs/guides/auth/auth-hooks/send-email-hook). Both work on the Free Plan. Then [change the email rate limit](/docs/guides/auth/rate-limits/change).
 
 **No SLA guarantee on message delivery or uptime for the default SMTP service.**
 
