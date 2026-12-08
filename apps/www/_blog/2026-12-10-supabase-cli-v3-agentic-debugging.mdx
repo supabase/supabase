@@ -1,0 +1,157 @@
+---
+title: 'Introducing Supabase CLI v3 with agentic debugging'
+description: 'CLI v3 lets your AI coding agent read production logs and data from the terminal. Commands run locally by default, and remote changes need your confirmation.'
+author: carlos_robles,colum_ferry,steven_eubank
+date: '2026-12-10'
+categories:
+  - product
+tags:
+  - developer-tools
+  - ai
+launchweek: '16'
+toc_depth: 2
+---
+
+When something breaks in production, you want the cause fast. With [Supabase CLI v3](/changelog/supabase-cli-v3), your AI coding agent can investigate for you. It reads your logs and queries your database from the terminal, in read-only mode.
+
+CLI v3 also changes how commands run. A coding agent could run the same remote command with no check at all. With this update, commands run locally by default, and the CLI asks you to confirm before it makes changes to a remote target, so you always know which project is impacted.
+
+New projects get `config.jsonc`, a config file that your editor and your coding agent can check. Every project now uses [pg-delta](/docs/guides/local-development/diff-engines) as its default schema diff engine.
+
+<Admonition type="note">
+
+**CLI v3 introduces breaking changes.** We released [CLI 3.0.0](https://github.com/supabase/cli/releases/tag/v3.0.0) on November 2, 2026. Read the [Supabase CLI v3 migration guide](/docs/guides/local-development/cli/migrating-to-v3) before you upgrade. Its [CI quick reference](/docs/guides/local-development/cli/migrating-to-v3#quick-reference-for-ci) maps each v2 command to its v3 form.
+
+</Admonition>
+
+## Local target by default
+
+Supabase CLI v3 uses your [local stack](/docs/guides/local-development) as the default target for every command that can run locally. When your coding agent runs the [`supabase db push`](/docs/reference/cli/supabase-db-push) command, the migrations go to your local database:
+
+<video className="wide rounded-md border m-0 w-full" autoPlay loop muted playsInline controls>
+  <source
+    src="/images/blog/2026-12-10-supabase-cli-v3-agentic-debugging/1-cli-v3-local-target.mp4"
+    type="video/mp4"
+  />
+</video>
+
+Each command prints a `Target:` line first. For this command, the line is `Target: local stack (127.0.0.1:54322)`. If you linked a project with the [`supabase link`](/docs/reference/cli/supabase-link) command, the line also names that project.
+
+When the CLI detects a coding agent, it answers in JSON, and an error can include a suggested next step.
+
+For the full list of commands and targets, read [Running commands against local and hosted projects](/docs/guides/local-development/local-and-hosted-projects).
+
+## Remote changes with confirmation
+
+To use the linked project, add the `--remote` flag:
+
+```bash
+supabase db push --remote
+```
+
+Commands that work only on a remote target, such as [`supabase functions deploy`](/docs/reference/cli/supabase-functions-deploy), use the linked project without the flag. The `--remote` flag also accepts a project ref, a branch, or a database URL, such as `--remote=<project-ref>`.
+
+Every command that makes changes to a remote target lists the changes and asks you to confirm. For a push, a deploy, or a delete, the default answer is No. If you press Enter, the Supabase CLI makes no change. The `Target:` line now names the project:
+
+```txt
+Target: project My Project (abcdefghijklmnopqrst) · production
+Apply these migrations:
+ • 29990101000000_prompt_capture.sql
+│
+◇  Apply 1 migration on project My Project (abcdefghijklmnopqrst) · production?
+│  Yes
+Applying migration 29990101000000_prompt_capture.sql...
+Finished supabase db push.
+```
+
+The CLI doesn't ask a coding agent to confirm a change. The command stops, makes no change, and returns an error with the next step: "This is an agent run: ask the user before re-running with --yes."
+
+The CLI can't verify that the agent asked you, so add the [suggested Supabase CLI instructions for coding agents](/docs/guides/local-development/local-and-hosted-projects#agents) to your `AGENTS.md` or `CLAUDE.md` file.
+
+<video className="wide rounded-md border m-0 w-full" autoPlay loop muted playsInline controls>
+  <source
+    src="/images/blog/2026-12-10-supabase-cli-v3-agentic-debugging/2-cli-v3-remote-confirmation.mp4"
+    type="video/mp4"
+  />
+</video>
+
+CI pipelines run unattended too. The command fails and makes no change unless you add the `--yes` flag. To upgrade a pipeline from v2, add `--remote` to every command that must use a remote target. Then add `--yes` to every command that makes changes to one:
+
+```bash
+# before (v2)
+supabase db push
+supabase functions deploy
+
+# after (v3)
+supabase db push --yes --remote
+supabase functions deploy --yes
+```
+
+## Agentic debugging
+
+Agentic debugging means that your coding agent looks for the cause of a problem in your project for you. CLI v3 gives the agent two ways to read your project without a confirmation step. The [`supabase logs`](/docs/reference/cli/supabase-logs) command reads your logs, and the [`supabase db query`](/docs/reference/cli/supabase-db-query) command reads your data when the agent adds the `--read-only` flag.
+
+With the `--remote` flag, the `supabase logs` command reads the logs of your linked project. In your terminal, it opens a viewer that you can browse. When a coding agent runs it, the command reads the logs once and returns them as JSON. The agent can filter the logs by service, level, and time, as shown on [Logs in the CLI](/docs/guides/observability/cli-logs).
+
+Supabase gives each request an ID, and every API response returns it in the `sb-request-id` header. The API Gateway, Auth, Storage, and Edge Functions record that ID in their logs. Give your coding agent the ID of a failed request, and ask what happened. The agent can get every log line for that request with one SQL query:
+
+```bash
+supabase logs --remote --since 24h --output-format json --sql "
+select source, timestamp, event_message
+from logs
+where log_attributes['request_id'] = '<sb-request-id>'
+order by timestamp
+"
+```
+
+[Query logs with SQL](/docs/guides/observability/advanced-log-filtering#correlating-requests) has more queries for a request ID, a trace ID, or a user ID.
+
+To check the data behind an error, the agent runs a query with the `--read-only` flag. The command then accepts only statements that read:
+
+```bash
+supabase db query --remote --read-only "select id, status from orders where status = 'failed'"
+```
+
+<video className="wide rounded-md border m-0 w-full" autoPlay loop muted playsInline controls>
+  <source
+    src="/images/blog/2026-12-10-supabase-cli-v3-agentic-debugging/3-cli-v3-agentic-debugging.mp4"
+    type="video/mp4"
+  />
+</video>
+
+## config.jsonc for new projects
+
+`config.jsonc` is a new config file format for Supabase projects. It uses JSON syntax, and it allows comments. Since CLI 3.4.0, the [`supabase init` command creates `config.jsonc`](/changelog/supabase-cli-config-jsonc-default) by default for new projects. Existing projects keep `config.toml`, and the Supabase CLI continues to support it.
+
+Your coding agent can learn your config settings from the file itself. Comments explain the settings, and the `$schema` line points to our [JSON Schema for the config file](https://supabase.com/schemas/config/v1.json), which lists every setting and its valid values. To check its own changes, the agent can run [`supabase config validate`](/docs/reference/cli/supabase-config-validate). It reports every problem in one run and suggests a close match for an unknown key. Add this line to your `AGENTS.md` or `CLAUDE.md` file:
+
+```markdown
+- After you edit the Supabase config file, run `supabase config validate --output-format json` and fix every error it reports.
+```
+
+<video className="wide rounded-md border m-0 w-full" autoPlay loop muted playsInline controls>
+  <source
+    src="/images/blog/2026-12-10-supabase-cli-v3-agentic-debugging/4-cli-v3-config-jsonc.mp4"
+    type="video/mp4"
+  />
+</video>
+
+Your editor can use the same JSON Schema to autocomplete settings, show descriptions and default values, and flag wrong keys and values as you type. JetBrains IDEs load the schema automatically. VS Code needs one setting, as the [VS Code setup steps](/docs/guides/local-development/cli/config-formats#vs-code) show.
+
+To convert an existing project, run the [`supabase config convert`](/docs/reference/cli/supabase-config-convert) command, and add `--to toml` to go back. Your teammates and your CI pipelines need CLI 3.1.0 or newer to read `config.jsonc`.
+
+## More changes in CLI v3
+
+These changes can also affect your project when you upgrade:
+
+- Every project now uses [pg-delta](/docs/guides/local-development/diff-engines) as the schema diff engine, so the SQL from the [`supabase db diff`](/docs/reference/cli/supabase-db-diff) and [`supabase db pull`](/docs/reference/cli/supabase-db-pull) commands can change. To keep migra, set `experimental.pgdelta.enabled` to `false` in your config file.
+- Flags and environment variables now override the config file. To see what a push will change, run [`supabase config diff`](/docs/reference/cli/supabase-config-diff) before your first [`supabase config push`](/docs/reference/cli/supabase-config-push).
+- CLI v3 removes deprecated commands, flags, and config keys. A removed command stops and prints its replacement. If your config file has an `[inbucket]` section, rename it to `[local_smtp]`. For the full list, read [Removed commands and flags](/docs/guides/local-development/cli/migrating-to-v3#removed-commands-and-flags) in the migration guide.
+
+## Get started
+
+- Update to CLI v3 with `npm install supabase@latest --save-dev`, or choose another install method in [Install and run the CLI](/docs/guides/local-development/cli/getting-started).
+- Give your coding agent the Supabase agent skills with `npx skills add supabase/agent-skills`, as [Agent Skills](/docs/guides/ai-tools/ai-skills) explains.
+- Check your config file with [`supabase config validate`](/docs/reference/cli/supabase-config-validate), and set up your editor with the [Config file formats guide](/docs/guides/local-development/cli/config-formats).
+- Generate typed tables for Flutter and Swift with [`supabase gen types`](/docs/reference/cli/supabase-gen-types).
+- Send us your feedback with the [`supabase feedback add`](/docs/reference/cli/supabase-feedback-add) command, or [open an issue in the Supabase CLI repo](https://github.com/supabase/cli/issues).
