@@ -26,6 +26,8 @@ You need the following installed on your system:
   - **Linux desktop**: Install [Docker Desktop](https://docs.docker.com/desktop/setup/install/linux/)
   - **macOS**: Install [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/)
   - **Windows**: Install [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/)
+- `openssl`, which `generate-keys.sh` uses to create random secrets
+- [Node.js](https://nodejs.org/) 16 or later, which `add-new-auth-keys.sh` uses to create API keys. If Node.js is missing or earlier than 16, the script runs it in a Docker container instead.
 
 ## System requirements
 
@@ -196,19 +198,27 @@ While we provided example placeholder passwords and keys in the `.env.example` f
 
 ### Generate keys and secrets
 
-To generate secure passwords and secrets, run:
+Run both scripts, in this order. Together they write every password, secret, and API key that the rest of this guide uses.
 
-```sh
-sh utils/generate-keys.sh
-```
+1. Generate secure passwords and secrets, and write them to `.env`:
 
-As the **next step**, use the following script to add the new API keys and asymmetric key pair:
+   ```sh
+   sh utils/generate-keys.sh --update-env
+   ```
 
-```sh
-sh utils/add-new-auth-keys.sh
-```
+2. Add the publishable and secret API keys and the asymmetric key pair. The script reads `JWT_SECRET` from `.env`, so run it after the first script. It also enables the matching Auth, Realtime, Storage, and Edge Functions entries in `docker-compose.yml`:
 
-Review the output of both scripts and check the `.env` file **before proceeding** to configure [Supabase URLs](#configure-supabase-urls).
+   ```sh
+   sh utils/add-new-auth-keys.sh --update-env
+   ```
+
+3. Check that `.env` has values for `POSTGRES_PASSWORD`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY`.
+
+Both steps are required. `generate-keys.sh` leaves `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` empty, and later sections use them.
+
+Without `--update-env`, each script prints the values and asks `Update .env file? (y/N)`. The default is No. If standard input isn't a terminal, such as in a CI job, the script prints `Running non-interactively. Pass --update-env to write to .env.` and leaves `.env` unchanged.
+
+Complete these steps **before proceeding** to configure [Supabase URLs](#configure-supabase-urls).
 
 For a description of all secrets refer to the [related section](#configuring-secrets) in the "Advanced topics" below. If you'd like to learn more about how the new API keys and asymmetric JWT signing work in a self-hosted Supabase setup, make sure to read the detailed [how-to guide](/docs/guides/self-hosting/self-hosted-auth-keys).
 
@@ -283,6 +293,14 @@ Then try inspecting the Docker logs for a specific container, e.g.,
 ```sh
 sh run.sh logs storage
 ```
+
+When all services are healthy, check that each API key type works. The script sends requests to the API gateway at `http://localhost:8000` and needs `jq` and `openssl`:
+
+```sh
+sh tests/test-auth-keys.sh
+```
+
+To test another address, pass its base URL, for example `sh tests/test-auth-keys.sh https://<your-domain>`. The script exits with an error if any check fails.
 
 To stop Supabase, use:
 
@@ -509,6 +527,12 @@ The `generate-keys.sh` script sets the following secrets automatically. You can 
 - `S3_PROTOCOL_ACCESS_KEY_ID`: Access key ID (username-like) for [accessing](/docs/guides/self-hosting/self-hosted-s3) the S3 protocol endpoint in Storage. (Generate with `openssl rand -hex 16`)
 - `S3_PROTOCOL_ACCESS_KEY_SECRET`: Secret key (password-like) used with S3_PROTOCOL_ACCESS_KEY_ID. (Generate with `openssl rand -hex 32`)
 - `MINIO_ROOT_PASSWORD`: Root administrator password for the [RustFS or MinIO server](/docs/guides/self-hosting/self-hosted-s3). (Must be 8+ characters; generate with `openssl rand -hex 16`)
+
+<Admonition type="caution">
+
+If you change `JWT_SECRET` after you run `add-new-auth-keys.sh`, `JWT_KEYS` and `JWT_JWKS` keep the old value, because the script copied it from `.env`. Run `sh utils/add-new-auth-keys.sh --update-env` again to regenerate both. The new key pair signs out users with active sessions. For details, see [Regenerating asymmetric key pair](/docs/guides/self-hosting/self-hosted-auth-keys#regenerating-asymmetric-key-pair).
+
+</Admonition>
 
 ### Configuring Supabase services
 
