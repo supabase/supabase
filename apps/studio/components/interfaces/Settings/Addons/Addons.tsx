@@ -12,7 +12,8 @@ import {
   ScrollTextIcon,
   WorkflowIcon,
 } from 'lucide-react'
-import { Fragment, useEffect, type ReactNode } from 'react'
+import { useQueryState } from 'nuqs'
+import { Fragment, useEffect, useEffectEvent, type ReactNode } from 'react'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { PageContainer } from 'ui-patterns/PageContainer'
@@ -84,6 +85,8 @@ import { useAddonsPagePanel } from '@/state/addons-page'
 
 const ADDON_GROUPS = ['Networking', 'Database', 'Observability', 'Auth'] as const
 const FREE_PLAN_REASON = 'Upgrade to Pro to configure add-ons'
+// Links set `source` to an identifier. Anything else is typed text, which telemetry must not carry.
+const LINK_SOURCE_PATTERN = /^[A-Za-z0-9_-]{1,80}$/
 
 type AddonGroup = (typeof ADDON_GROUPS)[number]
 
@@ -219,6 +222,7 @@ const AddonsBillingSidebar = ({
 export const Addons = () => {
   const { ref: projectRef } = useParams()
   const { panel, setPanel } = useAddonsPagePanel()
+  const [source] = useQueryState('source')
   const track = useTrack()
   const isAws = useIsAwsCloudProvider()
   const isProjectActive = useIsProjectActive()
@@ -525,9 +529,13 @@ export const Addons = () => {
 
   const hasTelemetryGroups = Boolean(selectedProject && selectedOrg)
   const openedPanel = !isHighAvailability && hasTelemetryGroups ? panel : undefined
+  const onPanelOpened = useEffectEvent((addon: NonNullable<typeof openedPanel>) => {
+    const origin = source && LINK_SOURCE_PATTERN.test(source) ? source : undefined
+    track('addon_side_panel_opened', { addon, origin })
+  })
   useEffect(() => {
-    if (openedPanel) track('addon_side_panel_opened', { addon: openedPanel })
-  }, [openedPanel, track])
+    if (openedPanel) onPanelOpened(openedPanel)
+  }, [openedPanel])
 
   return (
     <PageContainer size="default">
