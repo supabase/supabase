@@ -1,5 +1,6 @@
 import { OAuthScope } from '@supabase/shared-types/out/constants'
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, Checkbox } from 'ui'
@@ -24,7 +25,7 @@ import { OrganizationSelect } from './OrganizationSelect'
 import { MAX_SELECTED_PROJECTS, ProjectMultiSelect } from './ProjectMultiSelect'
 import { ScopeGroupCard } from './ScopeGroupCard'
 import { ScopeGroupCardWithDiff } from './ScopeGroupCardWithDiff'
-import { useMemberOrganization } from './useMemberOrganization'
+import { NoOrganizationsError, useMemberOrganization } from './useMemberOrganization'
 import { ApiAuthorizationInvalidScreen } from '@/components/interfaces/ApiAuthorization/ApiAuthorization.Invalid'
 import { ApiAuthorizationLoadingScreen } from '@/components/interfaces/ApiAuthorization/ApiAuthorization.Loading'
 import { InterstitialLayout, LogoPair, SupabaseLogo } from '@/components/layouts/InterstitialLayout'
@@ -404,6 +405,31 @@ export const OAuthAppsAuthorizeScreen = ({
       >
         <div className="flex flex-col gap-6 px-6 pb-6">
           <AlertError subject="An error occurred while loading your data" error={preflightError} />
+        </div>
+      </InterstitialLayout>
+    )
+  }
+
+  if (isErrorMemberOrg && memberOrgError instanceof NoOrganizationsError) {
+    return (
+      <InterstitialLayout
+        logo={logo}
+        title={`Authorize ${request.name}`}
+        description="This application wants to access your Supabase account."
+      >
+        <div className="flex flex-col gap-6 px-6 pb-6">
+          <Admonition
+            type="warning"
+            title="No organizations found"
+            description="Create an organization before authorizing this request."
+            actions={[
+              <Button asChild key="new-org">
+                <Link to="/new" search={{ returnTo: `/authorize?auth_id=${authId}` }}>
+                  Create an organization
+                </Link>
+              </Button>,
+            ]}
+          />
         </div>
       </InterstitialLayout>
     )

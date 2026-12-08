@@ -180,6 +180,24 @@ describe('OAuthAppsAuthorizeScreen', () => {
     expect(screen.queryByAltText('Stacksync')).not.toBeInTheDocument()
   })
 
+  test('offers to create an organization when the user has none', async () => {
+    addAPIMock({
+      path: '/platform/oauth/authorizations/:id',
+      method: 'get',
+      response: () => HttpResponse.json<OAuthAppsAuthorizeRequestData>(createMockRequest()),
+    })
+    addAPIMock({
+      path: '/platform/organizations',
+      method: 'get',
+      response: () => HttpResponse.json<Organization[]>([]),
+    })
+    renderScreen()
+
+    expect(await screen.findByText('No organizations found')).toBeVisible()
+    const link = screen.getByRole('link', { name: 'Create an organization' })
+    expect(link).toHaveAttribute('href', expect.stringContaining('/new'))
+  })
+
   test('requires at least one selected project before authorizing', async () => {
     addAPIMock({
       path: '/platform/oauth/authorizations/:id',
