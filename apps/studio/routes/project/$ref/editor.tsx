@@ -1,10 +1,21 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router'
+import { z } from 'zod'
 
 import { EditorBaseLayout } from '@/components/layouts/editors/EditorBaseLayout'
 import { TableEditorLayout } from '@/components/layouts/TableEditorLayout/TableEditorLayout'
 import { TableEditorMenu } from '@/components/layouts/TableEditorLayout/TableEditorMenu'
+import { searchString } from '@/lib/search-params'
+
+// Keep `schema` optional without `stripSearchParams({ schema: 'public' })` so explicit
+// `?schema=public` URLs remain intact and `/editor?schema=auth` stays distinguishable from
+// the localStorage/default fallback.
+const EditorSearchSchema = z.object({
+  schema: searchString(),
+  create: searchString(),
+})
 
 export const Route = createFileRoute('/project/$ref/editor')({
+  validateSearch: EditorSearchSchema,
   component: TableEditorShell,
 })
 

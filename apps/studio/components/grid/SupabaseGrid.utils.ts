@@ -1,8 +1,7 @@
-import { useLocation } from '@tanstack/react-router'
+import { useLocation, useRouter } from '@tanstack/react-router'
 import AwesomeDebouncePromise from 'awesome-debounce-promise'
 import { safeLocalStorage, safeSessionStorage } from 'common'
 import { compact } from 'lodash'
-import { parseAsNativeArrayOf, parseAsString, useQueryStates } from 'nuqs'
 import { useEffect } from 'react'
 import {
   CalculatedColumn,
@@ -238,14 +237,6 @@ export function getTableIdFromPath(path: string) {
   return path.split(/[?#]/)[0].match(/\/editor\/(\d+)\/?$/)?.[1]
 }
 
-function getLatestParams() {
-  const queryParams = new URLSearchParams(window.location.search)
-  const sort = queryParams.getAll('sort')
-  const filter = queryParams.getAll('filter')
-  const tableId = getTableIdFromPath(window.location.pathname)
-  return { tableId, sort, filter }
-}
-
 export function useSyncTableEditorStateFromLocalStorageWithUrl({
   projectRef,
   table,
@@ -253,16 +244,7 @@ export function useSyncTableEditorStateFromLocalStorageWithUrl({
   projectRef: string | undefined
   table: Entity | undefined
 }) {
-  // Warning: nuxt url state often fails to update to changes to URL
-  useQueryStates(
-    {
-      sort: parseAsNativeArrayOf(parseAsString),
-      filter: parseAsNativeArrayOf(parseAsString),
-    },
-    {
-      history: 'replace',
-    }
-  )
+  const router = useRouter()
   // Subscribe to search-string changes so we re-sync whenever URL filters/sorts change.
   const searchStr = useLocation({ select: (location) => location.searchStr })
 
@@ -271,19 +253,19 @@ export function useSyncTableEditorStateFromLocalStorageWithUrl({
       return
     }
 
-    // `useQueryStates` can be stale so always get the latest from the URL
-    const latestUrlParams = getLatestParams()
+    const { pathname, searchStr: latestSearchStr } = router.state.location
     // Under TanStack the URL moves to the next table before `table` does; saving then would
     // store one table's filters and sorts under another's id.
-    if (latestUrlParams.tableId !== String(table.id)) return
+    if (getTableIdFromPath(pathname) !== String(table.id)) return
 
+    const queryParams = new URLSearchParams(latestSearchStr)
     saveTableEditorStateToLocalStorage({
       projectRef,
       tableId: table.id,
-      sorts: latestUrlParams.sort,
-      filters: latestUrlParams.filter,
+      sorts: queryParams.getAll('sort'),
+      filters: queryParams.getAll('filter'),
     })
-  }, [searchStr, table, projectRef])
+  }, [searchStr, table, projectRef, router])
 }
 
 export const handleCellKeyDown = <TRow extends Record<string, unknown> = SupaRow>(
