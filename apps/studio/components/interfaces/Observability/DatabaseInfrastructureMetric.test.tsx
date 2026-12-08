@@ -144,7 +144,8 @@ describe('DatabaseInfrastructureSection batched metrics', () => {
     addAPIMock({
       method: 'post',
       path: '/platform/pg-meta/:ref/query',
-      response: { result: [{ slow_queries_count: 7 }] },
+      response: () =>
+        HttpResponse.json<{ slow_queries_count: number }[]>([{ slow_queries_count: 7 }]),
     })
     const { router } = renderMetrics({ showOverview: true })
 
