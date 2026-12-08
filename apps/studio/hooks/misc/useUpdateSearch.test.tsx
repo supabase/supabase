@@ -42,20 +42,24 @@ describe('useUpdateSearch', () => {
       { initialUrl: '/project/abc/editor/42?next=stay#sec' }
     )
 
-    // Type-level checks: route-scoped and unscoped overloads reject wrongly-typed keys,
-    // and route-scoped functional updaters expose only that route's closed output schema.
-    // TODO(FE-3191): Restore foreign/unregistered key `@ts-expect-error` checks in PR 11
-    // once `routes/__root.tsx` removes the temporary `Record<string, unknown>` input widening.
+    // Type-level checks: route-scoped and unscoped overloads reject foreign/unregistered and
+    // wrongly-typed keys, and functional updaters expose closed output schemas.
     const checkTypes = () => {
       void result.current.orgApps({ access_app: 'app-1' })
       void result.current.orgApps({ access_app: undefined })
       void result.current.orgApps((prev) => ({ ...prev, access_app: prev.access_app }))
+      // @ts-expect-error — `buyer_id` belongs to `/aws-marketplace-onboarding`, not `/_app/org/$slug/apps`
+      void result.current.orgApps({ buyer_id: 'wrong-route' })
       // @ts-expect-error — `buyer_id` belongs to `/aws-marketplace-onboarding`, not `/_app/org/$slug/apps` output
       void result.current.orgApps((prev) => ({ ...prev, access_app: prev.buyer_id }))
       // @ts-expect-error — `access_app` must be `string | undefined`
       void result.current.orgApps({ access_app: 123 })
       // @ts-expect-error — `sidebar` must be a valid sidebar key
       void result.current.root({ sidebar: 'invalid' })
+      // @ts-expect-error — unscoped `useUpdateSearch()` rejects unregistered keys
+      void result.current.unscoped({ unregisteredKey: 'nope' })
+      // @ts-expect-error — unscoped `useUpdateSearch()` rejects wrong value types
+      void result.current.unscoped({ next: 123 })
       // @ts-expect-error — unscoped `useUpdateSearch()` functional updater exposes closed output keys
       void result.current.unscoped((prev) => ({ ...prev, sidebar: prev.unregisteredKey }))
     }

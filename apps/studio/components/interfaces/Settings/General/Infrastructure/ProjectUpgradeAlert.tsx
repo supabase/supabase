@@ -81,7 +81,7 @@ export const ProjectUpgradeAlert = () => {
       navigate({
         to: '/project/$ref',
         params: { ref: variables.ref },
-        search: { upgradeInitiated: 'true', trackingId: res.tracking_id },
+        search: { upgradeInitiated: true, trackingId: res.tracking_id },
       })
     },
   })
