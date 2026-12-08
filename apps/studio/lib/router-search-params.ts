@@ -13,13 +13,24 @@
 export type SearchRecord = Record<string, string | string[]>
 
 // Collapse a URLSearchParams into Next's `query` shape: single occurrence →
-// string, repeated key → string[] (in order of appearance).
+// string, repeated key → string[] (in order of appearance). Keys suffixed with
+// `[]` always decode into a `string[]` under the stripped base key so singleton
+// arrays containing `,`, literal `%2C`, or leading `[` round-trip unambiguously.
 export function searchParamsToRecord(params: URLSearchParams): SearchRecord {
   const result: SearchRecord = {}
-  for (const key of params.keys()) {
-    if (Object.prototype.hasOwnProperty.call(result, key)) continue
-    const all = params.getAll(key)
-    result[key] = all.length === 1 ? all[0] : all
+  for (const [rawKey, value] of params.entries()) {
+    const isArrayKey = rawKey.length > 2 && rawKey.endsWith('[]')
+    const key = isArrayKey ? rawKey.slice(0, -2) : rawKey
+    if (!Object.prototype.hasOwnProperty.call(result, key)) {
+      result[key] = isArrayKey ? [value] : value
+    } else {
+      const existing = result[key]
+      if (Array.isArray(existing)) {
+        existing.push(value)
+      } else {
+        result[key] = [existing, value]
+      }
+    }
   }
   return result
 }
@@ -32,21 +43,42 @@ export function parseSearch(searchStr: string): SearchRecord {
   return searchParamsToRecord(new URLSearchParams(searchStr))
 }
 
+function serializeSearchValue(value: unknown): string | undefined {
+  if (value === undefined || value === null) return undefined
+  if (typeof value === 'object') return JSON.stringify(value)
+  return String(value)
+}
+
 // Values are usually strings/string[] (round-tripped from `parseSearch`),
-// but TanStack-native call sites may pass numbers/booleans — serialize those
-// with String(), never JSON (no added quotes). null/undefined are omitted.
+// but TanStack-native call sites may pass numbers/booleans/objects —
+// serialize primitives with String() (never JSON-quoting strings) and plain
+// objects via JSON.stringify(). null/undefined are omitted.
 // Returns '' or a `?`-prefixed string, matching TanStack's contract.
 export function stringifySearch(search: Record<string, unknown>): string {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(search)) {
     if (value === undefined || value === null) continue
     if (Array.isArray(value)) {
+      const serializedItems: string[] = []
       for (const item of value) {
-        if (item === undefined || item === null) continue
-        params.append(key, String(item))
+        const serialized = serializeSearchValue(item)
+        if (serialized !== undefined) serializedItems.push(serialized)
+      }
+      if (
+        serializedItems.length === 1 &&
+        (serializedItems[0].includes(',') ||
+          serializedItems[0].includes('%2C') ||
+          serializedItems[0].startsWith('['))
+      ) {
+        params.append(`${key}[]`, serializedItems[0])
+      } else {
+        for (const serialized of serializedItems) {
+          params.append(key, serialized)
+        }
       }
     } else {
-      params.append(key, String(value))
+      const serialized = serializeSearchValue(value)
+      if (serialized !== undefined) params.append(key, serialized)
     }
   }
   const str = params.toString()
