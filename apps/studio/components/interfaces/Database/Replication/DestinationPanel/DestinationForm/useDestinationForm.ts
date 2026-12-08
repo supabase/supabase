@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 import * as z from 'zod'
@@ -34,7 +34,7 @@ export const useDestinationForm = ({
   /** The cluster this destination belongs to. `undefined` means the default cluster. */
   clusterId: string | undefined
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { runWithRequestStatus } = usePipelineRequestStatus({ clusterId })
 
   const [hasRunValidation, setHasRunValidation] = useState(false)
@@ -89,7 +89,7 @@ export const useDestinationForm = ({
     data: z.infer<typeof FormSchema>
     onValidationFail: () => void
   }) => {
-    if (!projectRef || !sourceId) return { canContinue: false, warnings: [] }
+    if (!sourceId) return { canContinue: false, warnings: [] }
 
     let tableSyncCopy
     try {
@@ -184,7 +184,6 @@ export const useDestinationForm = ({
     onSuccess: () => void
     onClose: () => void
   }) => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!sourceId) return console.error('Source id is required')
 
     const editMode = !!existingDestination

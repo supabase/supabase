@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useWatch, type Control } from 'react-hook-form'
 
 import type { DestinationPanelSchemaType } from '../DestinationPanel/DestinationForm/DestinationForm.schema'
@@ -44,7 +44,7 @@ export const usePipelineReviewCosts = ({
   publication?: ReplicationPublicationData
   enabled?: boolean
 }): PipelineReviewCostsState => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const sourceId = useReplicationSourceId({ projectRef, clusterId })
   const [publicationName, mode, ids] = useWatch({
     control,

@@ -31,7 +31,6 @@ vi.mock('@/lib/constants', async (importOriginal) => ({
 }))
 vi.mock('common', async (importOriginal) => ({
   ...(await importOriginal<typeof import('common')>()),
-  useParams: () => ({ ref: 'default' }),
   useFeatureFlags: () => ({ hasLoaded: options.flagsLoaded }),
 }))
 vi.mock(

@@ -1,4 +1,5 @@
-import { FeatureFlagContext, useFlag, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { FeatureFlagContext, useFlag } from 'common'
 import isEqual from 'lodash/isEqual'
 import { useContext, useEffect, useState } from 'react'
 
@@ -11,7 +12,7 @@ import { IS_PLATFORM } from '@/lib/constants'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 
 export const useStorageReport = (dateRange: ReportDateRange) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const [filters, setFilters] = useState<ReportFilterItem[]>([])
   const state = useDatabaseSelectorStateSnapshot()
   const desiredUseOtel = useFlag('otelReports')

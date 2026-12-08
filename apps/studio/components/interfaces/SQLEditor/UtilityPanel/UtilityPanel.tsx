@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import {
   Tabs,
@@ -49,7 +49,7 @@ export const UtilityPanel = ({
   activeTab = 'results',
   onActiveTabChange,
 }: UtilityPanelProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const track = useTrack()
   const snapV2 = useSqlEditorV2StateSnapshot()
   const sessionSnap = useSqlEditorSessionSnapshot()
@@ -97,7 +97,7 @@ export const UtilityPanel = ({
   const chartConfig = getChartConfig()
 
   function onConfigChange(config: ChartConfig) {
-    if (!ref || !snippet?.id) return
+    if (!snippet?.id) return
 
     upsertContent({
       projectRef: ref,

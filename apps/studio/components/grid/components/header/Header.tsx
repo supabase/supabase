@@ -1,5 +1,6 @@
 import { keepPreviousData } from '@tanstack/react-query'
-import { useBreakpoint, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useBreakpoint } from 'common'
 import { ChevronDownIcon, TrashIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ReactNode, useEffect, useRef, useState } from 'react'
@@ -144,7 +145,7 @@ type RowHeaderProps = {
 }
 
 const RowHeader = ({ rows: visibleRows, tableQueriesEnabled = true }: RowHeaderProps) => {
-  const { id: _id } = useParams()
+  const _id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const tableId = _id ? Number(_id) : undefined
 
   const { data: project } = useSelectedProjectQuery()

@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import {
@@ -16,7 +15,7 @@ import { DOCS_URL } from '@/lib/constants'
 
 // [Joshen] Only used for non AWS projects
 export function DiskManagementPanelForm() {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   return (
     <PageSection id="disk-management">

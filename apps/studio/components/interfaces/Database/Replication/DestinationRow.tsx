@@ -1,5 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { ChevronRightIcon, MinusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -45,7 +44,7 @@ export const DestinationRow = ({
   pipelineRegion,
 }: DestinationRowProps) => {
   const navigate = useNavigate()
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const [showDeleteDestinationForm, setShowDeleteDestinationForm] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [showUpdateVersionModal, setShowUpdateVersionModal] = useState(false)
@@ -123,9 +122,6 @@ export const DestinationRow = ({
     : undefined
 
   const onDeleteClick = async () => {
-    if (!projectRef) {
-      return console.error('Project ref is required')
-    }
     if (!pipeline) {
       return toast.error('No pipeline found')
     }

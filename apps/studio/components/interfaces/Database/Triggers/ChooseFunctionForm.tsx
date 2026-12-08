@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { map as lodashMap, uniqBy } from 'lodash'
 import { HelpCircleIcon, TerminalIcon } from 'lucide-react'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger, Button, SidePanel } from 'ui'
@@ -87,7 +86,7 @@ export const ChooseFunctionForm = ({ visible, onChange, setVisible }: ChooseFunc
 }
 
 const NoticeBox = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   return (
     <div className="px-6">
@@ -97,7 +96,7 @@ const NoticeBox = () => {
         description={`You can make functions by using the Database Functions`}
         button={
           <Button asChild>
-            <Link to="/project/$ref/database/functions" params={{ ref: ref ?? '_' }}>
+            <Link to="/project/$ref/database/functions" params={{ ref }}>
               Go to Functions
             </Link>
           </Button>

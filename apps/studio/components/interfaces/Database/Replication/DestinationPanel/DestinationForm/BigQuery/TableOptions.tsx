@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Table2Icon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { useFieldArray, useFormState, useWatch, type Control } from 'react-hook-form'
@@ -78,7 +78,7 @@ interface TableOptionsProps {
 }
 
 export const TableOptions = ({ control, clusterId, showLoadError = true }: TableOptionsProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const sourceId = useReplicationSourceId({ projectRef, clusterId })
   const publicationName = useWatch({ control, name: 'publicationName' })
   const tableOptions = useWatch({ control, name: 'tableOptions' }) ?? []

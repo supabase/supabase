@@ -1,6 +1,6 @@
 import { type UniqueIdentifier } from '@dnd-kit/core'
 import { arrayMove } from '@dnd-kit/sortable'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { proxy, snapshot, useSnapshot, type Snapshot } from 'valtio'
 import { proxyMap } from 'valtio/utils'
@@ -349,7 +349,8 @@ export const useNotebooks = (projectRef: string) => {
 }
 
 export const useCurrentNotebook = () => {
-  const { id, ref } = useParams()
+  const id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const snapshot = useNotebooksStateSnapshot()
   const currentNotebook = id ? snapshot.notebooks[id] : undefined
 

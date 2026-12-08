@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useEffect, useMemo } from 'react'
 import {
   Button,
@@ -64,7 +64,7 @@ export const PipelineCostDialog = ({
   onOpenChange,
   onConfirm,
 }: PipelineCostDialogProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const sourceId = useReplicationSourceId({ projectRef, clusterId })
 
   const onConfirmRef = useLatest(onConfirm)

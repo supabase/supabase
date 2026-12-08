@@ -1,5 +1,5 @@
+import { useParams } from '@tanstack/react-router'
 import { Handle, Position } from '@xyflow/react'
-import { useParams } from 'common'
 import { PropsWithChildren } from 'react'
 import { AWS_REGIONS } from 'shared-data'
 import { cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -30,7 +30,7 @@ const NodeContainer = ({ className, children }: PropsWithChildren<{ className?: 
 }
 
 export const PrimaryDatabaseNode = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
 
   const { data: destinationsData } = useReplicationDestinationsQuery({ projectRef })
@@ -56,7 +56,7 @@ export const PrimaryDatabaseNode = () => {
 }
 
 export const ReplicationNode = ({ id }: { id: string }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const { data: destinationsData } = useReplicationDestinationsQuery({ projectRef })
   const destination = (destinationsData?.destinations ?? []).find((x) => x.id.toString() === id)

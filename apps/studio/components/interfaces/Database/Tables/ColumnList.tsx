@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { noop } from 'lodash'
 import {
   BracesIcon,
@@ -107,8 +107,8 @@ export const ColumnList = ({
   onEditColumn = noop,
   onDeleteColumn = noop,
 }: ColumnListProps) => {
-  const { id: _id } = useParams()
-  const id = _id ? Number(_id) : undefined
+  const _id = useParams({ from: '/project/$ref/database/tables/$id', select: (p) => p.id })
+  const id = Number(_id)
 
   const { data: project } = useSelectedProjectQuery()
   const {

@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { CalendarIcon } from 'lucide-react'
 
 import { getPITRRetentionDuration } from './PITR.utils'
@@ -9,7 +8,7 @@ import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 
 export const PITRNotice = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: addonsResponse } = useProjectAddonsQuery({ projectRef })
   const retentionPeriod = getPITRRetentionDuration(addonsResponse?.selected_addons ?? [])
 
@@ -39,7 +38,7 @@ export const PITRNotice = () => {
           >
             <Link
               to="/project/$ref/settings/addons"
-              params={{ ref: projectRef ?? '_' }}
+              params={{ ref: projectRef }}
               search={{ panel: 'pitr' }}
             >
               Increase retention period

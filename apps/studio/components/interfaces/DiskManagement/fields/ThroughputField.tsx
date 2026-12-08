@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect } from 'react'
 import { UseFormReturn, useWatch } from 'react-hook-form'
@@ -27,7 +27,7 @@ type ThroughputFieldProps = {
 }
 
 export function ThroughputField({ form, disableInput }: ThroughputFieldProps) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const { control, formState, setValue, getValues } = form
 

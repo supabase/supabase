@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
@@ -26,7 +26,7 @@ export const UpdateVersionModal = ({
   pipeline,
   onClose,
 }: UpdateVersionModalProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { runWithRequestStatus } = usePipelineRequestStatus({ clusterId })
 
   const { data: pipelineStatusData } = useReplicationPipelineStatusQuery({
@@ -51,7 +51,7 @@ export const UpdateVersionModal = ({
     useUpdatePipelineVersionMutation()
 
   const onConfirmUpdate = async () => {
-    if (!projectRef || !pipeline?.id) return
+    if (!pipeline?.id) return
     const versionId = versionData?.new_version?.id
     if (!versionId) return
 

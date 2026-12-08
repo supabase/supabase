@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { isEmpty } from 'lodash'
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
@@ -44,7 +43,7 @@ export const Policies = ({
   onSelectEditPolicy: onSelectEditPolicyAI,
   onResetSearch,
 }: PoliciesProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const { exposedSchemas } = usePoliciesData()
 
@@ -143,7 +142,7 @@ export const Policies = ({
             before creating a policy.
           </p>
           <Button asChild>
-            <Link to="/project/$ref/editor" params={{ ref: ref ?? '_' }}>
+            <Link to="/project/$ref/editor" params={{ ref }}>
               Create a table
             </Link>
           </Button>

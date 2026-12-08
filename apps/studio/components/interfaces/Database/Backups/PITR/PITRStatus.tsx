@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { AlertCircleIcon } from 'lucide-react'
 
@@ -21,7 +21,7 @@ const PITRStatus = ({
   onUpdateTimezone,
   onSetConfiguration,
 }: PITRStatusProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: backups } = useBackupsQuery({ projectRef: ref })
   const { data: databases } = useReadReplicasQuery({ projectRef: ref })
 

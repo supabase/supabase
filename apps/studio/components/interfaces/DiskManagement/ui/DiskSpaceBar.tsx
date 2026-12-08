@@ -1,5 +1,5 @@
 import MotionNumber from '@number-flow/react'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { InfoIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useTheme } from 'next-themes'
@@ -20,7 +20,7 @@ interface DiskSpaceBarProps {
 }
 
 export const DiskSpaceBar = ({ form }: DiskSpaceBarProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { resolvedTheme } = useTheme()
   const { formState } = form
   const isDarkMode = resolvedTheme?.includes('dark')

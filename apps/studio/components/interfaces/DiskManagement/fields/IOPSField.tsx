@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { UseFormReturn, useWatch } from 'react-hook-form'
 import {
   Button,
@@ -26,7 +26,7 @@ type IOPSFieldProps = {
 }
 
 export function IOPSField({ form, disableInput }: IOPSFieldProps) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { control, formState, setValue, trigger, getValues } = form
 
   const watchedStorageType = useWatch({ control, name: 'storageType' })

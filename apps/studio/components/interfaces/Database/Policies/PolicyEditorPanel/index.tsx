@@ -10,7 +10,7 @@ import {
   type SafeSqlFragment,
 } from '@supabase/pg-meta/src/pg-format'
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -94,7 +94,7 @@ export const PolicyEditorPanel = memo(function ({
   onSelectCancel,
   authContext,
 }: PolicyEditorPanelProps) {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const queryClient = useQueryClient()
   const { data: selectedProject } = useSelectedProjectQuery()
 
