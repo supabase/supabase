@@ -10,6 +10,7 @@ import { WarehouseMetricsReport } from './WarehouseMetricsReport'
 import { organizationKeys } from '@/data/organizations/keys'
 import { projectKeys } from '@/data/projects/keys'
 import type { WarehouseMetricsResponse } from '@/data/warehouse/warehouse-metrics-api-types'
+import { reportDateRangeSearchSchema } from '@/hooks/misc/useReportDateRange'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 
@@ -83,7 +84,11 @@ const renderReport = (enabled = true) => {
       },
     ],
   })
-  return customRender(<WarehouseMetricsReport />, { queryClient, nuqs: { hasMemory: true } })
+  return customRender(<WarehouseMetricsReport />, {
+    queryClient,
+    initialUrl: '/project/default/observability/warehouse',
+    searchValidator: reportDateRangeSearchSchema,
+  })
 }
 beforeEach(() => {
   mockSetup()

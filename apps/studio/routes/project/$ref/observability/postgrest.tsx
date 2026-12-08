@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { ArrowRightIcon, RefreshCwIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from 'ui'
+import { z } from 'zod'
 
 import { OBSERVABILITY_DOCS_HREFS } from '@/components/interfaces/Observability/Observability.constants'
 import ReportFilterBar from '@/components/interfaces/Reports/ReportFilterBar'
@@ -22,11 +22,18 @@ import { ObservabilityLink } from '@/components/ui/ObservabilityLink'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDateRange'
 import { useFormatDateTime } from '@/lib/datetime'
+import { searchString } from '@/lib/search-params'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
+const postgrestReportSearchSchema = z.object({
+  chart: searchString(),
+  db: searchString(),
+})
+
 export const Route = createFileRoute('/project/$ref/observability/postgrest')({
+  validateSearch: postgrestReportSearchSchema,
   component: PostgRESTReport,
   staticData: {
     observabilityLayoutTitle: 'PostgREST',
@@ -44,7 +51,7 @@ function PostgRESTReport() {
 const REPORT_TITLE = 'Data API'
 
 const PostgrestReport = () => {
-  const { db, chart } = useParams()
+  const { db, chart } = Route.useSearch()
   const {
     selectedDateRange,
     datePickerValue,

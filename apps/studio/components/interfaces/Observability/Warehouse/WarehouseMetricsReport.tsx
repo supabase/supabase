@@ -1,5 +1,5 @@
 import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { RefreshCwIcon, WarehouseIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -95,7 +95,7 @@ export const WarehouseMetricsReport = () => {
 }
 
 const WarehouseMetricsReportContent = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const queryClient = useQueryClient()
   const [showDatePicker, setShowDatePicker] = useState(false)
   const {

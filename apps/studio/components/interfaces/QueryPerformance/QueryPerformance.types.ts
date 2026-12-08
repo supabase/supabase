@@ -1,6 +1,11 @@
 import type { SafeSqlFragment } from '@supabase/pg-meta'
 
 import type { NumericFilter } from '../Reports/v2/ReportsNumericFilter'
+import type {
+  QUERY_PERFORMANCE_SORT_COLUMNS,
+  QUERY_PERFORMANCE_SORT_ORDERS,
+  QUERY_SOURCE_VALUES,
+} from './QueryPerformance.constants'
 import { GetIndexAdvisorResultResponse } from '@/data/database/retrieve-index-advisor-result-query'
 
 export interface QueryPerformanceRow {
@@ -32,21 +37,15 @@ export type QueryPerformancePreset =
   | 'slowQueriesCount'
   | 'queryMetrics'
 
+export type QueryPerformanceSortColumn = (typeof QUERY_PERFORMANCE_SORT_COLUMNS)[number]
+export type QueryPerformanceSortOrder = (typeof QUERY_PERFORMANCE_SORT_ORDERS)[number]
+
 export type QueryPerformanceSort = {
-  column:
-    | 'query'
-    | 'rolname'
-    | 'total_time'
-    | 'prop_total_time'
-    | 'calls'
-    | 'avg_rows'
-    | 'max_time'
-    | 'mean_time'
-    | 'min_time'
-  order: 'asc' | 'desc'
+  column: QueryPerformanceSortColumn
+  order: QueryPerformanceSortOrder
 }
 
-export type QuerySource = 'dashboard' | 'non-dashboard'
+export type QuerySource = (typeof QUERY_SOURCE_VALUES)[number]
 
 export interface ClassifiedQuery extends QueryPerformanceRow {
   issueType: 'error' | 'index' | 'slow' | null

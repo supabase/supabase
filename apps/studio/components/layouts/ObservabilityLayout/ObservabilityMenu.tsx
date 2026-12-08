@@ -1,8 +1,6 @@
-import { useLocation, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useLocation, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { PlusIcon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 import { Menu } from 'ui'
 import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
@@ -25,14 +23,21 @@ import {
   FGA_PERMISSIONS,
   useAsyncCheckUserContentPermissions,
 } from '@/hooks/misc/useCheckPermissionsV2'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { IS_PLATFORM } from '@/lib/constants'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
 export const ObservabilityMenu = () => {
   const navigate = useNavigate()
+  const updateSearch = useUpdateSearch()
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { ref, id } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
+  const id = useParams({
+    strict: false,
+    shouldThrow: false,
+    select: (params) => params?.id,
+  })
   const pageKey = id || pathname.split('/')[4] || 'observability'
 
   const menuItems = useGenerateObservabilityMenu()
@@ -50,15 +55,25 @@ export const ObservabilityMenu = () => {
   })
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
-  const [showNewReportModal, setShowNewReportModal] = useQueryState(
-    'newReport',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
+  // `ObservabilityMenu` also mounts via `MobileMenuContent` on non-observability routes where
+  // `observabilitySearchSchema` does not run, so `newReport` can arrive as the raw string `'true'`.
+  const showNewReportModal = useSearch({
+    strict: false,
+    select: (search) => {
+      const value: unknown = search.newReport
+      return value === true || value === 'true'
+    },
+  })
+  const setShowNewReportModal = useCallback(
+    (open: boolean) => {
+      void updateSearch({ newReport: open ? true : undefined }, { replace: false })
+    },
+    [updateSearch]
   )
   const [selectedReportToDelete, setSelectedReportToDelete] = useState<ContentOfType<'report'>>()
   const [selectedReportToUpdate, setSelectedReportToUpdate] = useState<ContentOfType<'report'>>()
 
   const onConfirmDeleteReport = () => {
-    if (ref === undefined) return console.error('Project ref is required')
     if (selectedReportToDelete?.id === undefined) return console.error('Report ID is required')
     const reportId = selectedReportToDelete.id
     const isViewingDeletedReport = id === reportId

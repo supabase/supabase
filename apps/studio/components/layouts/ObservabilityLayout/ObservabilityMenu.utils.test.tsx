@@ -8,6 +8,7 @@ import {
 import { useContentQuery } from '@/data/content/content-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useIsWarehouseEnabled } from '@/hooks/misc/useIsWarehouseEnabled'
+import { reportDateRangeSearchSchema } from '@/hooks/misc/useReportDateRange'
 import { customRenderHook as renderHook } from '@/tests/lib/custom-render'
 
 const { REF, mockIsPlatform } = vi.hoisted(() => ({
@@ -146,6 +147,29 @@ describe('useGenerateObservabilityMenu', () => {
 
     expect(database?.url).toBe(
       `/project/${REF}/observability/database?its=2024-01-01&ite=2024-01-31&isHelper=true&helperText=hello`
+    )
+  })
+
+  it('preserves boolean isHelper after route search validation or navigation', async () => {
+    const { result, router } = renderHook(() => useGenerateObservabilityMenu(), {
+      initialUrl: `/project/${REF}/observability`,
+      searchValidator: reportDateRangeSearchSchema,
+    })
+
+    await router.navigate({
+      search: {
+        its: '2024-01-01',
+        ite: '2024-01-31',
+        isHelper: true,
+        helperText: 'Last 24 hours',
+      } as never,
+    })
+
+    const product = result.current.find((section) => section.title === 'PRODUCT')
+    const database = product?.items.find((item) => item.key === 'database')
+
+    expect(database?.url).toBe(
+      `/project/${REF}/observability/database?its=2024-01-01&ite=2024-01-31&isHelper=true&helperText=Last+24+hours`
     )
   })
 

@@ -1,5 +1,5 @@
-import { parseAsArrayOf, parseAsJson, parseAsString, useQueryStates } from 'nuqs'
-import { ReactNode, useCallback, useEffect, useState } from 'react'
+import { getRouteApi } from '@tanstack/react-router'
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 
 import { FilterInput } from './components/FilterInput'
 import { FilterPill } from './components/FilterPill'
@@ -9,13 +9,13 @@ import { SortIndicator } from './components/SortIndicator'
 import { SourceFilterDropdown } from './components/SourceFilterDropdown'
 import { useIndexAdvisorStatus } from './hooks/useIsIndexAdvisorStatus'
 import { useQueryPerformanceSort } from './hooks/useQueryPerformanceSort'
-import {
-  NumericFilter,
-  ReportsNumericFilter,
-} from '@/components/interfaces/Reports/v2/ReportsNumericFilter'
+import { ReportsNumericFilter } from '@/components/interfaces/Reports/v2/ReportsNumericFilter'
 import { useDebouncedValue } from '@/hooks/misc/useDebouncedValue'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
+
+const queryPerformanceRouteApi = getRouteApi('/project/$ref/observability/query-performance')
 
 export const QueryPerformanceFilterBar = ({
   actions,
@@ -28,32 +28,16 @@ export const QueryPerformanceFilterBar = ({
 }) => {
   const { sort, clearSort } = useQueryPerformanceSort()
   const { isIndexAdvisorEnabled } = useIndexAdvisorStatus()
+  const updateSearch = useUpdateSearch('/project/$ref/observability/query-performance')
 
-  const [
-    {
-      search: searchQuery,
-      roles: defaultFilterRoles,
-      sources: defaultFilterSources,
-      callsFilter: callsFilterRaw,
-      totalTimeFilter: totalTimeFilterRaw,
-      indexAdvisor,
-    },
-    setSearchParams,
-  ] = useQueryStates({
-    search: parseAsString.withDefault(''),
-    roles: parseAsArrayOf(parseAsString).withDefault([]),
-    sources: parseAsArrayOf(parseAsString).withDefault([]),
-    callsFilter: parseAsJson<NumericFilter | null>((value) =>
-      value === null || value === undefined ? null : (value as NumericFilter)
-    ),
-    totalTimeFilter: parseAsJson<NumericFilter | null>((value) =>
-      value === null || value === undefined ? null : (value as NumericFilter)
-    ),
-    indexAdvisor: parseAsString.withDefault('false'),
-  })
-
-  const callsFilter = callsFilterRaw ?? null
-  const totalTimeFilter = totalTimeFilterRaw ?? null
+  const {
+    search: searchQuery,
+    roles: defaultFilterRoles,
+    sources: defaultFilterSources,
+    callsFilter,
+    totalTimeFilter,
+    indexAdvisor,
+  } = queryPerformanceRouteApi.useSearch()
 
   const [filters, setFilters] = useState<{ roles: string[]; sources: string[] }>({
     roles: defaultFilterRoles,
@@ -61,30 +45,28 @@ export const QueryPerformanceFilterBar = ({
   })
   const [inputValue, setInputValue] = useState(searchQuery)
 
-  const onSearchQueryChange = (value: string) => {
-    setSearchParams({ search: value || '' })
-  }
-
   const onFilterRolesChange = (roles: string[]) => {
     setFilters({ ...filters, roles })
-    setSearchParams({ roles })
+    void updateSearch({ roles })
   }
 
   const onFilterSourcesChange = (sources: string[]) => {
     setFilters({ ...filters, sources })
-    setSearchParams({ sources })
+    void updateSearch({ sources })
   }
 
   const debouncedInputValue = useDebouncedValue(inputValue, 300)
+  const prevDebouncedInputValueRef = useRef(debouncedInputValue)
 
   const onIndexAdvisorToggle = () => {
-    setSearchParams({ indexAdvisor: indexAdvisor === 'true' ? 'false' : 'true' })
+    void updateSearch({ indexAdvisor: !indexAdvisor })
   }
 
   useEffect(() => {
-    onSearchQueryChange(debouncedInputValue)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedInputValue])
+    if (debouncedInputValue === prevDebouncedInputValueRef.current) return
+    prevDebouncedInputValueRef.current = debouncedInputValue
+    void updateSearch({ search: debouncedInputValue })
+  }, [debouncedInputValue, updateSearch])
 
   const hasActiveFilters = Boolean(
     inputValue ||
@@ -92,23 +74,24 @@ export const QueryPerformanceFilterBar = ({
     filters.sources.length > 0 ||
     callsFilter ||
     totalTimeFilter ||
-    indexAdvisor === 'true' ||
+    indexAdvisor ||
     sort
   )
 
   const handleResetFilters = useCallback(() => {
     setInputValue('')
     setFilters({ roles: [], sources: [] })
-    setSearchParams({
+    void updateSearch({
       search: '',
       roles: [],
       sources: [],
-      callsFilter: null,
-      totalTimeFilter: null,
-      indexAdvisor: 'false',
+      callsFilter: undefined,
+      totalTimeFilter: undefined,
+      indexAdvisor: false,
+      sort: undefined,
+      order: undefined,
     })
-    clearSort()
-  }, [setSearchParams, clearSort])
+  }, [updateSearch])
 
   useShortcut(
     SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
@@ -147,14 +130,14 @@ export const QueryPerformanceFilterBar = ({
               value={getCallsFilterDisplay() || ''}
               onClear={(e) => {
                 e.stopPropagation()
-                setSearchParams({ callsFilter: null })
+                void updateSearch({ callsFilter: undefined })
               }}
             />
           ) : (
             <ReportsNumericFilter
               label="Calls"
-              value={callsFilter}
-              onChange={(value) => setSearchParams({ callsFilter: value })}
+              value={callsFilter ?? null}
+              onChange={(value) => void updateSearch({ callsFilter: value ?? undefined })}
               operators={['=', '>=', '<=', '>', '<', '!=']}
               defaultOperator=">="
               placeholder="e.g. 100"
@@ -169,14 +152,14 @@ export const QueryPerformanceFilterBar = ({
               value={getTotalTimeFilterDisplay() || ''}
               onClear={(e) => {
                 e.stopPropagation()
-                setSearchParams({ totalTimeFilter: null })
+                void updateSearch({ totalTimeFilter: undefined })
               }}
             />
           ) : (
             <ReportsNumericFilter
               label="Total Time"
-              value={totalTimeFilter}
-              onChange={(value) => setSearchParams({ totalTimeFilter: value })}
+              value={totalTimeFilter ?? null}
+              onChange={(value) => void updateSearch({ totalTimeFilter: value ?? undefined })}
               operators={['=', '>=', '<=', '>', '<', '!=']}
               defaultOperator=">"
               placeholder="e.g. 1000"
@@ -193,7 +176,7 @@ export const QueryPerformanceFilterBar = ({
                 onClear={(e) => {
                   e.stopPropagation()
                   setFilters({ ...filters, roles: [] })
-                  setSearchParams({ ...filters, roles: [] })
+                  void updateSearch({ roles: [] })
                 }}
               />
             ) : (
@@ -211,10 +194,7 @@ export const QueryPerformanceFilterBar = ({
           )}
 
           {isIndexAdvisorEnabled && (
-            <IndexAdvisorFilter
-              isActive={indexAdvisor === 'true'}
-              onToggle={onIndexAdvisorToggle}
-            />
+            <IndexAdvisorFilter isActive={indexAdvisor} onToggle={onIndexAdvisorToggle} />
           )}
 
           {sort && <SortIndicator sort={sort} onClearSort={clearSort} />}

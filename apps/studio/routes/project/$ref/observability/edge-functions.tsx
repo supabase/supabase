@@ -2,9 +2,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useFlag } from 'common'
 import { ArrowRightIcon, RefreshCwIcon } from 'lucide-react'
-import { parseAsJson, useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
 import { Button } from 'ui'
+import { z } from 'zod'
 
 import { OBSERVABILITY_DOCS_HREFS } from '@/components/interfaces/Observability/Observability.constants'
 import { ReportHeader } from '@/components/interfaces/Reports/ReportHeader'
@@ -19,10 +19,7 @@ import {
   numericFilterSchema,
   ReportsNumericFilter,
 } from '@/components/interfaces/Reports/v2/ReportsNumericFilter'
-import {
-  ReportsSelectFilter,
-  selectFilterSchema,
-} from '@/components/interfaces/Reports/v2/ReportsSelectFilter'
+import { ReportsSelectFilter } from '@/components/interfaces/Reports/v2/ReportsSelectFilter'
 import { LogsDatePicker } from '@/components/interfaces/Settings/Logs/Logs.DatePickers'
 import UpgradePrompt from '@/components/interfaces/Settings/Logs/UpgradePrompt'
 import { ReportSettings } from '@/components/ui/Charts/ReportSettings'
@@ -34,11 +31,21 @@ import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useEdgeFunctionsQuery } from '@/data/edge-functions/edge-functions-query'
 import { edgeFunctionReports } from '@/data/reports/v2/edge-functions.config'
 import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDateRange'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { useFormatDateTime } from '@/lib/datetime'
+import { searchJsonObject, searchStringArray } from '@/lib/search-params'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
+const edgeFunctionsReportSearchSchema = z.object({
+  status_code: searchJsonObject(numericFilterSchema),
+  region: searchStringArray(undefined, { acceptLegacyJson: true }),
+  execution_time: searchJsonObject(numericFilterSchema),
+  functions: searchStringArray(undefined, { acceptLegacyJson: true }),
+})
+
 export const Route = createFileRoute('/project/$ref/observability/edge-functions')({
+  validateSearch: edgeFunctionsReportSearchSchema,
   component: EdgeFunctionsReportV2,
   staticData: {
     observabilityLayoutTitle: 'Edge Functions',
@@ -65,25 +72,15 @@ const EdgeFunctionsUsage = () => {
   const chartSyncId = `edge-functions-${ref}`
   useChartHoverState(chartSyncId)
 
+  const updateSearch = useUpdateSearch('/project/$ref/observability/edge-functions')
+
   // Filters
-  const [statusCodeFilter, setStatusCodeFilter] = useQueryState(
-    'status_code',
-    parseAsJson(numericFilterSchema.parse)
-  )
-
-  const [regionFilter, setRegionFilter] = useQueryState(
-    'region',
-    parseAsJson(selectFilterSchema.parse)
-  )
-  const [executionTimeFilter, setExecutionTimeFilter] = useQueryState(
-    'execution_time',
-    parseAsJson(numericFilterSchema.parse)
-  )
-
-  const [functionFilter, setFunctionFilter] = useQueryState(
-    'functions',
-    parseAsJson(selectFilterSchema.parse)
-  )
+  const {
+    status_code: statusCodeFilter,
+    region: regionFilter,
+    execution_time: executionTimeFilter,
+    functions: functionFilter,
+  } = Route.useSearch()
 
   const {
     selectedDateRange,
@@ -109,9 +106,9 @@ const EdgeFunctionsUsage = () => {
       interval: selectedDateRange?.interval ?? 'minute',
       filters: {
         functions: functionFilter ?? [],
-        status_code: statusCodeFilter,
+        status_code: statusCodeFilter ?? null,
         region: regionFilter ?? [],
-        execution_time: executionTimeFilter,
+        execution_time: executionTimeFilter ?? null,
       },
       useOtel,
     })
@@ -213,23 +210,25 @@ const EdgeFunctionsUsage = () => {
                   })) ?? []
                 }
                 value={functionFilter ?? []}
-                onChange={setFunctionFilter}
+                onChange={(value) =>
+                  void updateSearch({ functions: value.length > 0 ? value : undefined })
+                }
                 isLoading={isRefreshing}
                 showSearch
               />
 
               <ReportsNumericFilter
                 label="Status Code"
-                value={statusCodeFilter}
-                onChange={setStatusCodeFilter}
+                value={statusCodeFilter ?? null}
+                onChange={(value) => void updateSearch({ status_code: value ?? undefined })}
                 defaultOperator="="
                 isLoading={isRefreshing}
               />
 
               <ReportsNumericFilter
                 label="Execution Time"
-                value={executionTimeFilter}
-                onChange={setExecutionTimeFilter}
+                value={executionTimeFilter ?? null}
+                onChange={(value) => void updateSearch({ execution_time: value ?? undefined })}
                 placeholder="Enter time in ms"
                 min={0}
                 max={99999}
@@ -252,7 +251,9 @@ const EdgeFunctionsUsage = () => {
                   ),
                 }))}
                 value={regionFilter ?? []}
-                onChange={setRegionFilter}
+                onChange={(value) =>
+                  void updateSearch({ region: value.length > 0 ? value : undefined })
+                }
                 showSearch
               />
             </div>
