@@ -9,7 +9,6 @@ import {
   UploadIcon,
   XIcon,
 } from 'lucide-react'
-import { parseAsStringLiteral, useQueryState } from 'nuqs'
 import { useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import {
@@ -48,6 +47,7 @@ import {
   type ObjectVersion,
 } from '@/data/storage/versioning/object-versions-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { formatBytes } from '@/lib/helpers'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
@@ -269,13 +269,7 @@ export const PreviewPane = () => {
   const { can: canUpdateFiles } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.STORAGE_WRITE)
   const isStorageVersioningEnabled = useIsStorageVersioningEnabled()
 
-  const [, setBucketAction] = useQueryState(
-    'action',
-    parseAsStringLiteral(['edit', 'empty', 'delete', 'purgeCDNCache']).withOptions({
-      history: 'push',
-      clearOnDefault: true,
-    })
-  )
+  const updateSearch = useUpdateSearch('/project/$ref/storage/files/buckets/$bucketId')
 
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const [previewedVersion, setPreviewedVersion] = useState<ObjectVersion>()
@@ -436,7 +430,7 @@ export const PreviewPane = () => {
                 previewedVersionId={previewedVersion?.versionId}
                 onPreview={handlePreviewVersion}
                 clearPreview={() => setPreviewedVersion(undefined)}
-                onEditBucket={() => setBucketAction('edit')}
+                onEditBucket={() => void updateSearch({ action: 'edit' }, { replace: false })}
                 onCopyVersionUrl={(versionId, expiresIn) =>
                   onCopyUrl(filePath ?? file.name, expiresIn, versionId)
                 }

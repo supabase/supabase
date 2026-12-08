@@ -11,6 +11,7 @@ import { UserPanel } from './UserPanel'
 import { FeaturePreviewContextProvider } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import type { User } from '@/data/auth/users-infinite-query'
 import { miscKeys } from '@/data/misc/keys'
+import { Route as AuthUsersRoute } from '@/routes/project/$ref/auth/users'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 import { mockPermissions } from '@/tests/lib/msw-permissions'
@@ -89,8 +90,10 @@ const renderPanel = (
   )
   const rendered = customRender(content(), {
     queryClient,
-    initialUrl: '/project/default/auth/users',
-    nuqs: { searchParams: `?show=${mockUser.id}` },
+    routeId: '/project/$ref/auth/users',
+    initialUrl: `/project/default/auth/users?show=${mockUser.id}`,
+    searchValidator: AuthUsersRoute.options.validateSearch,
+    searchMiddlewares: AuthUsersRoute.options.search?.middlewares,
     profileContext: createMockProfileContext({
       profile: createMockProfile({ disabled_features: disabledFeatures }),
     }),
@@ -215,6 +218,21 @@ describe('UserPanel', () => {
     updateBackend(false)
     expect(await screen.findByTestId('user-logs')).toBeVisible()
     expect(screen.getByRole('tab', { name: 'Logs' })).toHaveAttribute('aria-selected', 'true')
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+  })
+
+  it('clears the show query parameter when closing the panel', async () => {
+    const user = userEvent.setup()
+    const { router, queryClient } = renderPanel()
+    expect(await screen.findByRole('tab', { name: 'Overview' })).toBeInTheDocument()
+    expect(router.state.location.search.show).toBe(mockUser.id)
+
+    await user.click(screen.getByRole('button', { name: 'Close panel' }))
+
+    await waitFor(() => {
+      expect(router.state.location.search.show).toBeUndefined()
+      expect(new URLSearchParams(router.state.location.searchStr).get('show')).toBeNull()
+    })
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
   })
 })

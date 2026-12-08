@@ -3,7 +3,6 @@ import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { SqlEditor } from 'icons'
 import { ChevronDownIcon, ListPlusIcon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import {
   Button,
@@ -31,6 +30,7 @@ import { ApiKeysAccessNote } from '@/components/ui/ApiKeysAccessNote'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { apiKeysQueryOptions, getKeys } from '@/data/api-keys/api-keys-query'
 import { VectorBucketIndex } from '@/data/storage/vector-buckets-indexes-query'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { DOCS_URL } from '@/lib/constants'
 import { useGrant } from '@/lib/grants'
 import { isGreaterThanOrEqual } from '@/lib/semver'
@@ -45,10 +45,7 @@ export const VectorBucketTableExamplesSheet = ({ index }: VectorBucketTableExamp
   const [language, setLanguage] = useState<'javascript' | 'sql'>('sql')
   const [showLanguage, setShowLanguage] = useState(false)
 
-  const [_, setOpenImportForeignSchemaDialog] = useQueryState(
-    'initForeignSchema',
-    parseAsBoolean.withDefault(false)
-  )
+  const updateSearch = useUpdateSearch('/project/$ref/storage/vectors/buckets/$bucketId')
 
   const updateLanguage = (value: 'javascript' | 'sql') => {
     setLanguage(value)
@@ -83,7 +80,7 @@ export const VectorBucketTableExamplesSheet = ({ index }: VectorBucketTableExamp
               onShowLanguageChange={setShowLanguage}
               onSelectQueryFromPostgres={() => {
                 setOpen(false)
-                setOpenImportForeignSchemaDialog(true)
+                void updateSearch({ initForeignSchema: true })
               }}
             />
           </div>

@@ -7,7 +7,6 @@ import {
   ShieldIcon,
   Trash2Icon,
 } from 'lucide-react'
-import { parseAsStringLiteral, useQueryState } from 'nuqs'
 import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import {
@@ -29,6 +28,7 @@ import {
 } from 'ui'
 import { PageBreadcrumbs, PageBreadcrumbsActions } from 'ui-patterns/PageBreadcrumbs'
 import { PageContainer } from 'ui-patterns/PageContainer'
+import { z } from 'zod'
 
 import { BucketVersioningPill } from '@/components/interfaces/Storage/BucketVersioningPill'
 import { DeleteBucketModal } from '@/components/interfaces/Storage/FilesBuckets/DeleteBucketModal'
@@ -41,10 +41,22 @@ import { PUBLIC_BUCKET_TOOLTIP } from '@/components/interfaces/Storage/Storage.c
 import StorageBucketsError from '@/components/interfaces/Storage/StorageBucketsError'
 import { StorageExplorer } from '@/components/interfaces/Storage/StorageExplorer/StorageExplorer'
 import { useBucketPolicyCount } from '@/components/interfaces/Storage/useBucketPolicyCount'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { IS_PLATFORM } from '@/lib/constants'
+import { searchEnum, searchString } from '@/lib/search-params'
 import { StorageExplorerStateContextProvider } from '@/state/storage-explorer'
 
+const STORAGE_BUCKET_ACTIONS = ['edit', 'empty', 'delete', 'purgeCDNCache'] as const
+type StorageBucketAction = (typeof STORAGE_BUCKET_ACTIONS)[number]
+
+const storageBucketSearchSchema = z.object({
+  action: searchEnum(STORAGE_BUCKET_ACTIONS),
+  path: searchString(),
+  preview: searchString(),
+})
+
 export const Route = createFileRoute('/project/$ref/storage/files/buckets/$bucketId')({
+  validateSearch: storageBucketSearchSchema,
   component: BucketPage,
   // Bucket detail pages skip StorageBucketsLayout — they render the
   // bucket UI full-bleed under StorageLayout only.
@@ -59,13 +71,11 @@ function BucketPage() {
   const { bucketId, ref } = Route.useParams()
   const { data: bucket, error, isSuccess, isError } = useSelectedBucket()
 
-  const [modalDisplayed, setModalDisplayed] = useQueryState(
-    'action',
-    parseAsStringLiteral(['edit', 'empty', 'delete', 'purgeCDNCache']).withOptions({
-      history: 'push',
-      clearOnDefault: true,
-    })
-  )
+  const modalDisplayed = Route.useSearch({ select: (s) => s.action })
+  const updateSearch = useUpdateSearch('/project/$ref/storage/files/buckets/$bucketId')
+  const setModalDisplayed = (action?: StorageBucketAction) => {
+    void updateSearch({ action }, { replace: false })
+  }
 
   const menuTriggerRef = useRef<HTMLButtonElement | null>(null)
 
@@ -75,7 +85,7 @@ function BucketPage() {
   }
 
   function closeModal() {
-    setModalDisplayed(null)
+    setModalDisplayed(undefined)
     setTimeout(() => {
       restoreActionsButtonFocus()
     })
@@ -119,7 +129,7 @@ function BucketPage() {
                 <Link
                   to="/project/$ref/storage/files/policies"
                   params={{ ref }}
-                  search={{ search: bucket?.name ?? '' }}
+                  search={{ search: bucket?.name || undefined }}
                 >
                   Policies
                 </Link>

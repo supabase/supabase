@@ -1,9 +1,9 @@
 import type { OptimizedSearchColumns } from '@supabase/pg-meta'
 import { USER_SEARCH_INDEXES } from '@supabase/pg-meta'
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { getRouteApi, Link, useNavigate, useParams } from '@tanstack/react-router'
 import AwesomeDebouncePromise from 'awesome-debounce-promise'
-import { LOCAL_STORAGE_KEYS, useFlag, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS, useFlag } from 'common'
 import {
   ExternalLinkIcon,
   InfoIcon,
@@ -13,7 +13,6 @@ import {
   WandSparklesIcon,
   XIcon,
 } from 'lucide-react'
-import { parseAsArrayOf, parseAsString, parseAsStringEnum, useQueryState } from 'nuqs'
 import { UIEvent, useEffect, useMemo, useRef, useState } from 'react'
 import DataGrid, { Column, DataGridHandle, Row } from 'react-data-grid'
 import { toast } from 'sonner'
@@ -44,13 +43,18 @@ import { DeleteUserModal } from './DeleteUserModal'
 import { SortDropdown } from './SortDropdown'
 import { useAuthUsersShortcuts } from './useAuthUsersShortcuts'
 import { UserPanel } from './UserPanel'
-import type { SpecificFilterColumn } from './Users.constants'
 import {
   ColumnConfiguration,
   Filter,
   MAX_BULK_DELETE,
   PROVIDER_FILTER_OPTIONS,
+  SPECIFIC_FILTER_COLUMNS,
+  USERS_SORT_BY_VALUES,
   USERS_TABLE_COLUMNS,
+  type SpecificFilterColumn,
+  type UsersSortByValue,
+  type UsersSortColumn,
+  type UsersSortOrder,
 } from './Users.constants'
 import { formatUserColumns, formatUsersData } from './Users.utils'
 import { UsersFooter } from './UsersFooter'
@@ -74,11 +78,17 @@ import { safeSql } from '@/data/logs/safe-analytics-sql'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { PROJECT_STATUS } from '@/lib/constants/infrastructure'
 import { cleanPointerEventsNoneOnBody, isAtBottom } from '@/lib/helpers'
 import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
 import { useRoleImpersonationStateSnapshot } from '@/state/role-impersonation-state'
+
+const authUsersRouteApi = getRouteApi('/project/$ref/auth/users')
+
+const isUsersSortByValue = (value: string): value is UsersSortByValue =>
+  (USERS_SORT_BY_VALUES as readonly string[]).includes(value)
 
 const SORT_BY_VALUE_COUNT_THRESHOLD = 10_000
 const IMPROVED_SEARCH_COUNT_THRESHOLD = 10_000
@@ -118,7 +128,8 @@ const INDEX_WORKER_LOGS_QUERY_OTEL = safeSql`
 export const UsersV2 = () => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
+  const updateSearch = useUpdateSearch('/project/$ref/auth/users')
   const {
     data: project,
     isPending: isPendingProject,
@@ -161,37 +172,19 @@ export const UsersV2 = () => {
     }
   }, [showEmailPhoneColumns])
 
-  const [specificFilterColumn, setSpecificFilterColumn] = useQueryState<SpecificFilterColumn>(
-    'filter',
-    parseAsStringEnum<SpecificFilterColumn>([
-      'id',
-      'email',
-      'phone',
-      'name',
-      'freeform',
-    ]).withDefault('email')
-  )
-  const [filterUserType, setFilterUserType] = useQueryState(
-    'userType',
-    parseAsStringEnum(['all', 'verified', 'unverified', 'anonymous']).withDefault('all')
-  )
-  const [filterKeywords] = useQueryState('keywords', { defaultValue: '' })
-  const [sortByValue, setSortByValue] = useQueryState('sortBy', { defaultValue: 'created_at:desc' })
-  const [sortColumn, sortOrder] = sortByValue.split(':')
-  const [selectedColumns, setSelectedColumns] = useQueryState(
-    'columns',
-    parseAsArrayOf(parseAsString, ',').withDefault([])
-  )
-  const [selectedProviders, setSelectedProviders] = useQueryState(
-    'providers',
-    parseAsArrayOf(parseAsString, ',').withDefault([])
-  )
-  const [selectedId, setSelectedId] = useQueryState(
-    'show',
-    parseAsString.withOptions({ history: 'push', clearOnDefault: true })
-  )
+  const {
+    filter: specificFilterColumn,
+    userType: filterUserType,
+    keywords: filterKeywords,
+    sortBy: sortByValue,
+    columns: selectedColumns,
+    providers: selectedProviders,
+    show,
+  } = authUsersRouteApi.useSearch()
+  const [sortColumn, sortOrder] = sortByValue.split(':') as [UsersSortColumn, UsersSortOrder]
+  const selectedId = show || null
   const [improvedSearchDismissed, setImprovedSearchDismissed] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.AUTH_USERS_IMPROVED_SEARCH_DISMISSED(projectRef ?? ''),
+    LOCAL_STORAGE_KEYS.AUTH_USERS_IMPROVED_SEARCH_DISMISSED(projectRef),
     false
   )
 
@@ -199,7 +192,7 @@ export const UsersV2 = () => {
   // the page when landing on auth users page only if no query params for filter column provided
   const [localStorageFilter, setLocalStorageFilter, { isSuccess: isLocalStorageFilterLoaded }] =
     useLocalStorageQuery<SpecificFilterColumn>(
-      LOCAL_STORAGE_KEYS.AUTH_USERS_FILTER(projectRef ?? ''),
+      LOCAL_STORAGE_KEYS.AUTH_USERS_FILTER(projectRef),
       'email'
     )
 
@@ -207,17 +200,14 @@ export const UsersV2 = () => {
     localStorageSortByValue,
     setLocalStorageSortByValue,
     { isSuccess: isLocalStorageSortByValueLoaded },
-  ] = useLocalStorageQuery<string>(
-    LOCAL_STORAGE_KEYS.AUTH_USERS_SORT_BY_VALUE(projectRef ?? ''),
-    'id'
-  )
+  ] = useLocalStorageQuery<string>(LOCAL_STORAGE_KEYS.AUTH_USERS_SORT_BY_VALUE(projectRef), 'id')
 
   const [
     columnConfiguration,
     setColumnConfiguration,
     { isSuccess: isSuccessStorage, isError: isErrorStorage, error: errorStorage },
   ] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.AUTH_USERS_COLUMNS_CONFIGURATION(projectRef ?? ''),
+    LOCAL_STORAGE_KEYS.AUTH_USERS_COLUMNS_CONFIGURATION(projectRef),
     null as ColumnConfiguration[] | null
   )
 
@@ -344,8 +334,8 @@ export const UsersV2 = () => {
           ? undefined
           : filterUserType,
       providers: selectedProviders,
-      sort: sortColumn as 'id' | 'created_at' | 'email' | 'phone',
-      order: sortOrder as 'asc' | 'desc',
+      sort: sortColumn,
+      order: sortOrder,
       // improved search will always have a column specified
       ...(shouldUseColumnSearch
         ? { column: specificFilterColumn as OptimizedSearchColumns }
@@ -381,15 +371,18 @@ export const UsersV2 = () => {
 
   const updateStorageFilter = (value: SpecificFilterColumn) => {
     setLocalStorageFilter(value)
-    setSpecificFilterColumn(value)
     if (value !== 'freeform' && !improvedSearchEnabled) {
-      updateSortByValue('id:asc')
+      if (isCountWithinThresholdForSortBy) setLocalStorageSortByValue('id:asc')
+      void updateSearch({ filter: value, sortBy: 'id:asc' })
+    } else {
+      void updateSearch({ filter: value })
     }
   }
 
   const updateSortByValue = (value: string) => {
+    if (!isUsersSortByValue(value)) return
     if (isCountWithinThresholdForSortBy) setLocalStorageSortByValue(value)
-    setSortByValue(value)
+    void updateSearch({ sortBy: value })
   }
 
   const onSelectImpersonateUser = async (user: User, destination: 'sql' | 'table-editor') => {
@@ -482,7 +475,9 @@ export const UsersV2 = () => {
       setShowDeleteModal(false)
       setSelectedUsers(new Set([]))
 
-      if (userIds.includes(selectedUser)) setSelectedId(null)
+      if (userIds.includes(selectedUser)) {
+        void updateSearch({ show: undefined }, { replace: false })
+      }
     } catch (error: any) {
       toast.error(`Failed to delete selected users: ${error.message}`)
     } finally {
@@ -527,7 +522,9 @@ export const UsersV2 = () => {
       })
       setColumns(columns)
       if (columns.length < userTableColumns.length) {
-        setSelectedColumns(columns.filter((col) => col.key !== 'img').map((col) => col.key))
+        void updateSearch({
+          columns: columns.filter((col) => col.key !== 'img').map((col) => col.key),
+        })
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -550,11 +547,23 @@ export const UsersV2 = () => {
       isCountLoaded &&
       isCountWithinThresholdForSortBy
     ) {
-      if (specificFilterColumn === 'email' && localStorageFilter !== 'email') {
-        setSpecificFilterColumn(localStorageFilter)
+      const updates: { filter?: SpecificFilterColumn; sortBy?: UsersSortByValue } = {}
+      if (
+        specificFilterColumn === 'email' &&
+        localStorageFilter !== 'email' &&
+        (SPECIFIC_FILTER_COLUMNS as readonly string[]).includes(localStorageFilter)
+      ) {
+        updates.filter = localStorageFilter
       }
-      if (sortByValue === 'id:asc' && localStorageSortByValue !== 'id:asc') {
-        setSortByValue(localStorageSortByValue)
+      if (
+        sortByValue === 'id:asc' &&
+        localStorageSortByValue !== 'id:asc' &&
+        isUsersSortByValue(localStorageSortByValue)
+      ) {
+        updates.sortBy = localStorageSortByValue
+      }
+      if (Object.keys(updates).length > 0) {
+        void updateSearch(updates)
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -606,7 +615,7 @@ export const UsersV2 = () => {
               <Button variant="link" iconRight={<ExternalLinkIcon />} asChild>
                 <Link
                   to="/project/$ref/logs/explorer"
-                  params={{ ref: projectRef ?? '_' }}
+                  params={{ ref: projectRef }}
                   search={{ q: indexWorkerLogsQuery }}
                   target="_blank"
                 >
@@ -657,7 +666,7 @@ export const UsersV2 = () => {
                     <Select
                       value={filterUserType}
                       onValueChange={(val) => {
-                        setFilterUserType(val as Filter)
+                        void updateSearch({ userType: val as Filter })
                         track('auth_users_search_submitted', {
                           trigger: 'user_type_filter',
                           ...telemetryProps,
@@ -706,7 +715,7 @@ export const UsersV2 = () => {
                       maxHeightClass="h-[190px]"
                       className="w-52"
                       onSaveFilters={(providers) => {
-                        setSelectedProviders(providers)
+                        void updateSearch({ providers })
                         track('auth_users_search_submitted', {
                           trigger: 'provider_filter',
                           ...telemetryProps,
@@ -761,7 +770,7 @@ export const UsersV2 = () => {
                       onSelectViewLogs,
                     })
 
-                    setSelectedColumns(value)
+                    void updateSearch({ columns: value })
                     setColumns(updatedColumns)
                     saveColumnConfiguration('toggle', { columns: updatedColumns })
                   }}
@@ -856,7 +865,7 @@ export const UsersV2 = () => {
                           if (user) {
                             const idx = users.indexOf(user)
                             if (props.row.id) {
-                              setSelectedId(props.row.id)
+                              void updateSearch({ show: props.row.id }, { replace: false })
                               gridRef.current?.scrollToCell({ idx: 0, rowIdx: idx })
                             }
                           }
@@ -1022,7 +1031,9 @@ export const UsersV2 = () => {
           cleanPointerEventsNoneOnBody()
         }}
         onDeleteSuccess={() => {
-          if (selectedUserToDelete?.id === selectedUser) setSelectedId(null)
+          if (selectedUserToDelete?.id === selectedUser) {
+            void updateSearch({ show: undefined }, { replace: false })
+          }
           setSelectedUserToDelete(undefined)
           cleanPointerEventsNoneOnBody(500)
         }}
