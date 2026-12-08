@@ -3,11 +3,13 @@ import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
 import { useMemo } from 'react'
 
-import type { LogsBarChartDatum } from '../ProjectHome/ProjectUsage.metrics'
+import type { ChartIntervalKey, LogsBarChartDatum } from '../ProjectHome/ProjectUsage.metrics'
 import {
+  aggregateSixHourBuckets,
   calculateAggregatedMetrics,
   calculateDateRange,
   calculateHealthMetrics,
+  getSixHourBucketStart,
   transformToBarChartData,
   type RawChartData,
 } from './useServiceHealthMetrics.utils'
@@ -43,30 +45,16 @@ export type ServiceHealthData = {
   refresh: () => void
 }
 
-const INTERVAL_TO_GRANULARITY: Record<'1hr' | '1day' | '7day', ServiceHealthGranularity> = {
+const INTERVAL_TO_GRANULARITY: Record<ChartIntervalKey, ServiceHealthGranularity> = {
   '1hr': 'minute',
   '1day': 'hour',
+  '7day': 'hour',
+}
+
+const INTERVAL_TO_FILL_INTERVAL: Record<ChartIntervalKey, string> = {
+  '1hr': '1m',
+  '1day': '1h',
   '7day': '6h',
-}
-
-const GRANULARITY_SNAP_UNIT: Record<ServiceHealthGranularity, 'day' | 'hour' | 'minute'> = {
-  day: 'day',
-  '12h': 'hour',
-  '6h': 'hour',
-  hour: 'hour',
-  '30min': 'minute',
-  '15min': 'minute',
-  minute: 'minute',
-}
-
-const GRANULARITY_FILL_INTERVAL: Record<ServiceHealthGranularity, string> = {
-  day: '1d',
-  '12h': '12h',
-  '6h': '6h',
-  hour: '1h',
-  '30min': '30m',
-  '15min': '15m',
-  minute: '1m',
 }
 
 /** Maps our service keys to the field names returned by the service-health endpoint */
@@ -106,6 +94,7 @@ const useServiceHealthQuery = ({
   serviceKey,
   startDate,
   endDate,
+  interval,
   granularity,
   enabled,
 }: {
@@ -113,6 +102,7 @@ const useServiceHealthQuery = ({
   serviceKey: ServiceKey
   startDate: string
   endDate: string
+  interval: ChartIntervalKey
   granularity: ServiceHealthGranularity
   enabled: boolean
 }) => {
@@ -124,16 +114,19 @@ const useServiceHealthQuery = ({
     staleTime: 1000 * 60,
   })
 
-  const rawRows = useMemo(
-    () => extractServiceRows(queryResult.data?.result ?? [], serviceKey),
-    [queryResult.data, serviceKey]
-  )
+  const rawRows = useMemo(() => {
+    const rows = extractServiceRows(queryResult.data?.result ?? [], serviceKey)
+    return interval === '7day' ? aggregateSixHourBuckets(rows) : rows
+  }, [queryResult.data, serviceKey, interval])
 
-  // Snap start/end to the granularity boundary so fillTimeseries iterates
-  // in sync with the API's bucketed timestamps (e.g. midnight for 'day').
-  const snapUnit = GRANULARITY_SNAP_UNIT[granularity]
-  const fillStart = dayjs.utc(startDate).startOf(snapUnit).toISOString()
-  const fillEnd = dayjs.utc(endDate).startOf(snapUnit).toISOString()
+  const fillStart =
+    interval === '7day'
+      ? getSixHourBucketStart(startDate)
+      : dayjs.utc(startDate).startOf(granularity).toISOString()
+  const fillEnd =
+    interval === '7day'
+      ? getSixHourBucketStart(endDate)
+      : dayjs.utc(endDate).startOf(granularity).toISOString()
 
   // Fill gaps in timeseries
   const { data: filledData } = useFillTimeseriesSorted({
@@ -143,7 +136,8 @@ const useServiceHealthQuery = ({
     defaultValue: 0,
     startDate: fillStart,
     endDate: fillEnd,
-    interval: GRANULARITY_FILL_INTERVAL[granularity],
+    interval: INTERVAL_TO_FILL_INTERVAL[interval],
+    minPointsToFill: interval === '7day' ? Infinity : undefined,
   })
 
   const eventChartData: LogsBarChartDatum[] = useMemo(
@@ -177,7 +171,7 @@ export const useServiceHealthMetrics = (
   const granularity = INTERVAL_TO_GRANULARITY[interval]
   const enabled = Boolean(projectRef)
 
-  const sharedParams = { projectRef, startDate, endDate, granularity, enabled }
+  const sharedParams = { projectRef, startDate, endDate, interval, granularity, enabled }
 
   const db = useServiceHealthQuery({ ...sharedParams, serviceKey: 'db' })
   const auth = useServiceHealthQuery({ ...sharedParams, serviceKey: 'auth' })

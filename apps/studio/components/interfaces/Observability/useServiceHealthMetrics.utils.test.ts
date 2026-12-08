@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { LogsBarChartDatum } from '../ProjectHome/ProjectUsage.metrics'
 import {
+  aggregateSixHourBuckets,
   calculateAggregatedMetrics,
   calculateDateRange,
   calculateHealthMetrics,
+  getSixHourBucketStart,
   transformToBarChartData,
 } from './useServiceHealthMetrics.utils'
 
@@ -346,5 +348,38 @@ describe('calculateAggregatedMetrics', () => {
     // Overall: 230 success, 40 warnings, 30 errors out of 300
     expect(result.overallSuccessRate).toBeCloseTo((230 / 300) * 100, 2)
     expect(result.overallErrorRate).toBeCloseTo((70 / 300) * 100, 2)
+  })
+})
+
+describe('six-hour service health buckets', () => {
+  it('sums counts within UTC buckets across midnight without changing input rows', () => {
+    const rows = [
+      { timestamp: '2024-01-15T17:00:00Z', ok_count: 7, warning_count: 2, error_count: 1 },
+      { timestamp: '2024-01-15T13:00:00', ok_count: 3, warning_count: 1, error_count: 4 },
+      { timestamp: '2024-01-16T01:00:00+02:00', ok_count: 2, warning_count: 0, error_count: 1 },
+      { timestamp: '2024-01-16T00:00:00Z', ok_count: 9, warning_count: 1, error_count: 0 },
+    ]
+    const original = structuredClone(rows)
+    const buckets = aggregateSixHourBuckets(rows)
+    expect(buckets).toEqual([
+      { timestamp: '2024-01-15T12:00:00.000Z', ok_count: 10, warning_count: 3, error_count: 5 },
+      { timestamp: '2024-01-15T18:00:00.000Z', ok_count: 2, warning_count: 0, error_count: 1 },
+      { timestamp: '2024-01-16T00:00:00.000Z', ok_count: 9, warning_count: 1, error_count: 0 },
+    ])
+    expect(calculateHealthMetrics(buckets)).toEqual(calculateHealthMetrics(rows))
+    expect(rows).toEqual(original)
+  })
+
+  it.each([
+    ['2024-01-15T01:37:12Z', '2024-01-15T00:00:00.000Z'],
+    ['2024-01-15T06:00:00Z', '2024-01-15T06:00:00.000Z'],
+    ['2024-01-15T13:37:12Z', '2024-01-15T12:00:00.000Z'],
+    ['2024-01-15T23:59:59Z', '2024-01-15T18:00:00.000Z'],
+  ])('aligns %s to its UTC bucket', (timestamp, expected) => {
+    expect(getSixHourBucketStart(timestamp)).toBe(expected)
+  })
+
+  it('preserves empty responses', () => {
+    expect(aggregateSixHourBuckets([])).toEqual([])
   })
 })
