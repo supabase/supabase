@@ -77,7 +77,7 @@ export const ProjectMultiSelect = ({
           <span
             className={cn(
               'mr-1.5 inline-block size-1.5 rounded-full group-data-[state=open]:hidden',
-              Boolean(readinessIssues[ref]?.issues.length) ? 'bg-warning' : 'bg-foreground-muted/75'
+              readinessIssues[ref]?.issues.length ? 'bg-warning' : 'bg-foreground-muted/75'
             )}
             aria-hidden
           />
