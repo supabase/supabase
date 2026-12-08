@@ -959,12 +959,10 @@ export const UnifiedLogs = ({
                     />
                     <DataTableViewOptions />
                     <DownloadLogsButton searchParameters={searchParameters} />
-                    {fetchPreviousPage ? (
-                      <LiveButton
-                        fetchPreviousPage={fetchLiveLogs}
-                        searchParamsParser={SEARCH_PARAMS_PARSER}
-                      />
-                    ) : null}
+                    <LiveButton
+                      fetchPreviousPage={fetchLiveLogs}
+                      searchParamsParser={SEARCH_PARAMS_PARSER}
+                    />
                   </div>
                 </div>
 
