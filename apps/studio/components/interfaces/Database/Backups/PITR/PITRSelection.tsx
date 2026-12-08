@@ -1,7 +1,6 @@
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { useState } from 'react'
 import {
   Alert,
@@ -35,7 +34,7 @@ import { PROJECT_STATUS } from '@/lib/constants'
 import { getTimezoneLabel, type Timezone } from '@/lib/constants/timezones'
 
 export const PITRSelection = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { ref } = useParams()
 
   const { data: backups } = useBackupsQuery({ projectRef: ref })
@@ -59,7 +58,7 @@ export const PITRSelection = () => {
       setTimeout(() => {
         setShowConfirmation(false)
         setProjectStatus({ ref: variables.ref, status: PROJECT_STATUS.RESTORING })
-        router.push(`/project/${variables.ref}`)
+        void navigate({ to: '/project/$ref', params: { ref: variables.ref } })
       }, 3000)
     },
   })
@@ -102,7 +101,9 @@ export const PITRSelection = () => {
               </AlertDescription>
               <div className="flex items-center gap-x-2 mt-2">
                 <Button asChild>
-                  <Link href={`/project/${ref}/settings/infrastructure`}>Manage read replicas</Link>
+                  <Link to="/project/$ref/settings/infrastructure" params={{ ref: ref ?? '_' }}>
+                    Manage read replicas
+                  </Link>
                 </Button>
               </div>
             </Alert>

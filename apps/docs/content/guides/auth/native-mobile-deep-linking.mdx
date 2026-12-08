@@ -109,7 +109,7 @@ With Deep Linking, you can configure this redirect to open a specific page. This
     }
     ```
 
-    For the best user experience it is recommended to use universal links which require a more elaborate setup. You can find the detailed setup instructions in the [Expo docs](https://docs.expo.dev/guides/deep-linking/).
+    For the best user experience it is recommended to use universal links which require a more elaborate setup. You can find the detailed setup instructions in the [Expo docs](https://docs.expo.dev/linking/overview/).
 
   </TabPanel>
   <TabPanel id="flutter" label="Flutter">
@@ -309,7 +309,7 @@ With Deep Linking, you can configure this redirect to open a specific page. This
 <$Show if="sdk:swift">
 
   <TabPanel id="swift" label="Swift">
-  ### Deep link config
+  ### Deep link config [#deep-link-config-swift]
 
     1. Go to your [auth settings](/dashboard/project/_/auth/url-configuration) page.
     2. Enter your app redirect URL in the `Additional Redirect URLs` field. This is the URL that the user gets redirected to after clicking a magic link.
@@ -409,13 +409,13 @@ With Deep Linking, you can configure this redirect to open a specific page. This
 
     `handle(_:)` is a convenience wrapper that calls `session(from:)` and logs any error. See the [Auth API reference](/docs/reference/swift/auth-api) for details, or call `session(from:)` directly if you need the returned `Session` or want control over error handling.
 
-    <$Partial path="universal_links_apple.mdx" />
+    <$Partial path="universal_links_apple.mdx" variables={{ "anchorSuffix": "-swift" }} />
 
   </TabPanel>
   </$Show>
   <$Show if="sdk:kotlin">
   <TabPanel id="kotlin" label="Android Kotlin">
-  ### Deep link config
+  ### Deep link config [#deep-link-config-kotlin]
 
     1. Go to your [auth settings](/dashboard/project/_/auth/url-configuration) page.
     2. Enter your app redirect URL in the `Additional Redirect URLs` field. This is the URL that the user gets redirected to after clicking a magic link.
