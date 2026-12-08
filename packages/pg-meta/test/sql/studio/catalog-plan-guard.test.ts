@@ -186,6 +186,23 @@ test('getEntityTypesSQL: plan stays scoped for a schema listing', async () => {
 // them against the page set (cheaper than N index probes for a batch of OIDs).
 // These are structural for a list-with-enrichment query, not the unscoped
 // O(catalog) pattern (which had no page constraint at all).
+const findPlanNodes = (
+  node: unknown,
+  predicate: (obj: Record<string, unknown>) => boolean,
+  out: Array<Record<string, unknown>> = []
+): Array<Record<string, unknown>> => {
+  if (Array.isArray(node)) {
+    for (const item of node) findPlanNodes(item, predicate, out)
+  } else if (node !== null && typeof node === 'object') {
+    const obj = node as Record<string, unknown>
+    if (predicate(obj)) out.push(obj)
+    for (const key of Object.keys(obj)) {
+      findPlanNodes(obj[key], predicate, out)
+    }
+  }
+  return out
+}
+
 test('getTablesPaginatedSql: plan stays scoped for a schema page', async () => {
   const result = await explainAnalyze(
     db,
@@ -228,6 +245,15 @@ test('getTablesPaginatedSql: plan stays scoped for a schema page', async () => {
     // the time bound is loosened to catch only gross regressions.
     maxExecutionTimeMs: 6000,
   })
+
+  // Ensure the `columns` CTE is materialized once rather than inlined into
+  // coalesceRowsToArray()'s correlated subquery (which would re-run per table).
+  const columnsInitPlans = findPlanNodes(
+    result.plan.Plan,
+    (obj) => obj['Parent Relationship'] === 'InitPlan' && obj['Subplan Name'] === 'CTE columns'
+  )
+  expect(columnsInitPlans).toHaveLength(1)
+  expect(columnsInitPlans[0]['Actual Loops']).toBe(1)
 }, 60_000)
 
 // ── getTableColumnsSql (database/columns.ts) — per-table ─────────────────────
