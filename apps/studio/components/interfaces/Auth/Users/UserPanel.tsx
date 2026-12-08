@@ -1,5 +1,5 @@
+import { getRouteApi } from '@tanstack/react-router'
 import { XIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import {
   Button,
@@ -24,6 +24,9 @@ import { useUserQuery } from '@/data/auth/user-query'
 import { useUnifiedLogsBackend } from '@/data/logs/unified-logs-infinite-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
+
+const authUsersRouteApi = getRouteApi('/project/$ref/auth/users')
 
 type UserPanelView = 'overview' | 'raw' | 'logs'
 
@@ -34,10 +37,9 @@ export const UserPanel = () => {
   const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
   const showRecentLogs = showLogs && isOtelUnifiedLogs && isUnifiedLogsEnabled
 
-  const [selectedId, setSelectedId] = useQueryState(
-    'show',
-    parseAsString.withOptions({ history: 'push', clearOnDefault: true })
-  )
+  const updateSearch = useUpdateSearch('/project/$ref/auth/users')
+  const selectedId = authUsersRouteApi.useSearch({ select: (s) => s.show || null })
+  const handleClose = () => void updateSearch({ show: undefined }, { replace: false })
 
   const [view, setView] = useState<UserPanelView>('overview')
 
@@ -57,7 +59,7 @@ export const UserPanel = () => {
             className="absolute top-3 right-3 z-10 px-1"
             icon={<XIcon />}
             aria-label="Close panel"
-            onClick={() => setSelectedId(null)}
+            onClick={handleClose}
           />
         )}
         <Tabs
@@ -85,7 +87,7 @@ export const UserPanel = () => {
                     className="px-1"
                     icon={<XIcon />}
                     aria-label="Close panel"
-                    onClick={() => setSelectedId(null)}
+                    onClick={handleClose}
                   />
                 }
               />
@@ -98,9 +100,7 @@ export const UserPanel = () => {
               </TabsList>
 
               <TabsContent value="overview" className={cn('mt-0 grow min-h-0 overflow-y-auto')}>
-                {selectedUser && (
-                  <UserOverview user={selectedUser} onDeleteSuccess={() => setSelectedId(null)} />
-                )}
+                {selectedUser && <UserOverview user={selectedUser} onDeleteSuccess={handleClose} />}
               </TabsContent>
               {showLogs && (
                 <TabsContent value="logs" className={cn('mt-0 grow min-h-0 overflow-y-auto')}>

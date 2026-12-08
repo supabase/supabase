@@ -1,19 +1,16 @@
-import {
-  parseAsArrayOf,
-  parseAsBoolean,
-  parseAsString,
-  parseAsStringEnum,
-  useQueryState,
-} from 'nuqs'
+import { getRouteApi } from '@tanstack/react-router'
 import { Dispatch, RefObject, SetStateAction, useEffect, useState } from 'react'
 import type { CellKeyboardEvent, DataGridHandle } from 'react-data-grid'
 
-import { MAX_BULK_DELETE } from './Users.constants'
+import { DEFAULT_USERS_SORT_BY, MAX_BULK_DELETE } from './Users.constants'
 import type { User } from '@/data/auth/users-infinite-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
+
+const authUsersRouteApi = getRouteApi('/project/$ref/auth/users')
 
 interface UseAuthUsersShortcutsParams {
   gridRef: RefObject<DataGridHandle | null>
@@ -49,30 +46,9 @@ export function useAuthUsersShortcuts({
   const [hasCellSelected, setHasCellSelected] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
 
-  const [selectedId, setSelectedId] = useQueryState(
-    'show',
-    parseAsString.withOptions({ history: 'push', clearOnDefault: true })
-  )
-  const [, setFilterKeywords] = useQueryState('keywords', { defaultValue: '' })
-  const [, setFilterUserType] = useQueryState(
-    'userType',
-    parseAsStringEnum(['all', 'verified', 'unverified', 'anonymous']).withDefault('all')
-  )
-  const [, setSelectedProviders] = useQueryState(
-    'providers',
-    parseAsArrayOf(parseAsString, ',').withDefault([])
-  )
-  const [sortByValue, setSortByValue] = useQueryState('sortBy', {
-    defaultValue: 'created_at:desc',
-  })
-  const [, setInviteVisible] = useQueryState(
-    'invite',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
-  )
-  const [, setCreateVisible] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
-  )
+  const updateSearch = useUpdateSearch('/project/$ref/auth/users')
+  const selectedId = authUsersRouteApi.useSearch({ select: (s) => s.show || null })
+  const sortByValue = authUsersRouteApi.useSearch({ select: (s) => s.sortBy })
 
   const { can: canCreateUsers } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.AUTH_USERS_WRITE
@@ -110,15 +86,17 @@ export function useAuthUsersShortcuts({
 
   useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
     setSearch('')
-    setFilterKeywords('')
-    setFilterUserType('all')
-    setSelectedProviders([])
+    void updateSearch({
+      keywords: undefined,
+      userType: undefined,
+      providers: undefined,
+    })
   })
 
   useShortcut(SHORTCUT_IDS.AUTH_USERS_REFRESH, onRefresh)
 
-  useShortcut(SHORTCUT_IDS.AUTH_USERS_CLEAR_SORT, () => setSortByValue('created_at:desc'), {
-    enabled: sortByValue !== 'created_at:desc',
+  useShortcut(SHORTCUT_IDS.AUTH_USERS_CLEAR_SORT, () => void updateSearch({ sortBy: undefined }), {
+    enabled: sortByValue !== DEFAULT_USERS_SORT_BY,
   })
 
   useShortcut(
@@ -147,9 +125,13 @@ export function useAuthUsersShortcuts({
     { enabled: !selectedId && (selectedUsers.size > 0 || hasCellSelected) }
   )
 
-  useShortcut(SHORTCUT_IDS.AUTH_USERS_CLOSE_PANEL, () => setSelectedId(null), {
-    enabled: !!selectedId,
-  })
+  useShortcut(
+    SHORTCUT_IDS.AUTH_USERS_CLOSE_PANEL,
+    () => void updateSearch({ show: undefined }, { replace: false }),
+    {
+      enabled: !!selectedId,
+    }
+  )
 
   const startGridNavigation = () => {
     if (users.length === 0) return
@@ -164,19 +146,27 @@ export function useAuthUsersShortcuts({
     enabled: !hasCellSelected && users.length > 0,
   })
 
-  useShortcut(SHORTCUT_IDS.AUTH_USERS_CREATE_USER, () => setCreateVisible(true), {
-    enabled: canCreateUsers,
-  })
+  useShortcut(
+    SHORTCUT_IDS.AUTH_USERS_CREATE_USER,
+    () => void updateSearch({ new: true }, { replace: false }),
+    {
+      enabled: canCreateUsers,
+    }
+  )
 
-  useShortcut(SHORTCUT_IDS.AUTH_USERS_INVITE_USER, () => setInviteVisible(true), {
-    enabled: canInviteUsers && showSendInvitation,
-  })
+  useShortcut(
+    SHORTCUT_IDS.AUTH_USERS_INVITE_USER,
+    () => void updateSearch({ invite: true }, { replace: false }),
+    {
+      enabled: canInviteUsers && showSendInvitation,
+    }
+  )
 
   const onCellKeyDown = (args: GridCellKeyDownArgs, event: CellKeyboardEvent) => {
     if (args.mode !== 'SELECT' || event.key !== 'Enter') return
     const id = (args.row as { id?: unknown } | null | undefined)?.id
     if (typeof id !== 'string') return
-    setSelectedId(id)
+    void updateSearch({ show: id }, { replace: false })
     gridRef.current?.scrollToCell({ idx: 0, rowIdx: args.rowIdx })
   }
 

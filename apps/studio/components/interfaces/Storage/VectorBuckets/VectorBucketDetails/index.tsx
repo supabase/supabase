@@ -1,8 +1,7 @@
-import { Link, useNavigate } from '@tanstack/react-router'
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { SqlEditor, TableEditor } from 'icons'
 import { MoreVerticalIcon, SearchIcon, Trash2Icon } from 'lucide-react'
-import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import {
   Button,
@@ -48,22 +47,19 @@ import { AlertError } from '@/components/ui/AlertError'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { useVectorBucketQuery } from '@/data/storage/vector-bucket-query'
 import { useVectorBucketsIndexesQuery } from '@/data/storage/vector-buckets-indexes-query'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { navigateToUrl } from '@/lib/navigation'
+
+const vectorBucketRouteApi = getRouteApi('/project/$ref/storage/vectors/buckets/$bucketId')
 
 export const VectorBucketDetails = () => {
   const navigate = useNavigate()
   const { ref: projectRef, bucketId } = useParams()
+  const updateSearch = useUpdateSearch('/project/$ref/storage/vectors/buckets/$bucketId')
   const { data: _bucket, isSuccess } = useSelectedVectorBucket()
 
   const [filterString, setFilterString] = useState('')
-  const [showDeleteModal, setShowDeleteModal] = useQueryState(
-    'delete',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
-  )
-  const [_, setSelectedTableIdToDelete] = useQueryState(
-    'deleteTable',
-    parseAsString.withOptions({ history: 'push', clearOnDefault: true })
-  )
+  const showDeleteModal = vectorBucketRouteApi.useSearch({ select: (s) => s.delete ?? false })
 
   const {
     data: bucket,
@@ -279,7 +275,10 @@ export const VectorBucketDetails = () => {
                                       className="flex items-center space-x-2"
                                       onClick={(e) => {
                                         e.stopPropagation()
-                                        setSelectedTableIdToDelete(index.indexName)
+                                        void updateSearch(
+                                          { deleteTable: index.indexName },
+                                          { replace: false }
+                                        )
                                       }}
                                     >
                                       <Trash2Icon size={12} className="text-foreground-lighter" />
@@ -317,7 +316,7 @@ export const VectorBucketDetails = () => {
                 <Button
                   variant="danger"
                   disabled={!isSuccessBucket}
-                  onClick={() => setShowDeleteModal(true)}
+                  onClick={() => void updateSearch({ delete: true }, { replace: false })}
                 >
                   Delete bucket
                 </Button>
@@ -332,9 +331,8 @@ export const VectorBucketDetails = () => {
       <DeleteVectorBucketModal
         visible={showDeleteModal}
         bucketName={bucket?.vectorBucketName}
-        onCancel={() => setShowDeleteModal(false)}
+        onCancel={() => void updateSearch({ delete: undefined }, { replace: false })}
         onSuccess={() => {
-          setShowDeleteModal(false)
           void navigateToUrl(navigate, `/project/${projectRef}/storage/vectors`)
         }}
       />

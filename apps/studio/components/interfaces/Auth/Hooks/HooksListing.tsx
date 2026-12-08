@@ -1,5 +1,4 @@
-import { useParams } from 'common'
-import { parseAsString, useQueryState } from 'nuqs'
+import { getRouteApi, useParams } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
@@ -21,11 +20,15 @@ import { Hook, HOOKS_DEFINITIONS } from './hooks.constants'
 import { extractMethod, isValidHook } from './hooks.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
+const authHooksRouteApi = getRouteApi('/project/$ref/auth/hooks')
+
 export const HooksListing = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
+  const updateSearch = useUpdateSearch('/project/$ref/auth/hooks')
 
   const {
     data: authConfig,
@@ -34,7 +37,7 @@ export const HooksListing = () => {
     isPending: isLoading,
   } = useAuthConfigQuery({ projectRef })
 
-  const [hook, setHook] = useQueryState('hook', parseAsString)
+  const hook = authHooksRouteApi.useSearch({ select: (s) => s.hook || null })
 
   const [selectedHookForDeletion, setSelectedHookForDeletion] = useState<Hook>()
   const [addHookAsideOpen, setAddHookAsideOpen] = useState(false)
@@ -65,9 +68,9 @@ export const HooksListing = () => {
   useEffect(() => {
     if (!!hook && !selectedHook) {
       toast('Hook not found')
-      setHook(null)
+      void updateSearch({ hook: undefined })
     }
-  }, [hook, selectedHook, setHook])
+  }, [hook, selectedHook, updateSearch])
 
   if (isError) {
     return (
@@ -104,7 +107,7 @@ export const HooksListing = () => {
             onOpenChange={setAddHookAsideOpen}
             onSelectHook={(title) => {
               const hook = hooks.find((h) => h.title === title)
-              if (hook) setHook(hook.id)
+              if (hook) void updateSearch({ hook: hook.id })
             }}
           />
         </PageSectionAside>
@@ -123,7 +126,7 @@ export const HooksListing = () => {
               onOpenChange={setAddHookEmptyOpen}
               onSelectHook={(title) => {
                 const hook = hooks.find((h) => h.title === title)
-                if (hook) setHook(hook.id)
+                if (hook) void updateSearch({ hook: hook.id })
               }}
             />
           </EmptyStatePresentational>
@@ -135,7 +138,7 @@ export const HooksListing = () => {
               <HookCard
                 key={hook.enabledKey}
                 hook={hook}
-                onSelectEdit={() => setHook(hook.id)}
+                onSelectEdit={() => void updateSearch({ hook: hook.id })}
                 onSelectDelete={() => setSelectedHookForDeletion(hook)}
               />
             )
@@ -149,7 +152,7 @@ export const HooksListing = () => {
             const hook = hooks.find((h) => h.title === selectedHook?.title)
             if (hook) setSelectedHookForDeletion(hook)
           }}
-          onClose={() => setHook(null)}
+          onClose={() => void updateSearch({ hook: undefined })}
           authConfig={authConfig!}
         />
 
@@ -160,7 +163,7 @@ export const HooksListing = () => {
           }}
           onDeleteSuccess={() => {
             setSelectedHookForDeletion(undefined)
-            setHook(null)
+            void updateSearch({ hook: undefined })
           }}
         />
       </PageSectionContent>
