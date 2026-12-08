@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { PlusIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -44,6 +43,7 @@ import { OrganizationMember } from '@/data/organizations/organization-members-qu
 import { usePermissionsQueryV2 } from '@/data/permissions/permissions-query-v2'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { useHasAccessToProjectLevelPermissions } from '@/data/subscriptions/org-subscription-query'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { DOCS_URL } from '@/lib/constants'
@@ -61,9 +61,9 @@ interface UpdateRolesPanelProps {
 }
 
 export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelProps) => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const { data: organization } = useSelectedOrganizationQuery()
-  const isOptedIntoProjectLevelPermissions = useHasAccessToProjectLevelPermissions(slug as string)
+  const isOptedIntoProjectLevelPermissions = useHasAccessToProjectLevelPermissions(slug)
 
   const { data: permissionsV2 } = usePermissionsQueryV2()
   const { data: allRoles, isSuccess: isSuccessRoles } = useOrganizationRolesV2Query({ slug })

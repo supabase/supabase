@@ -1,13 +1,13 @@
-import { useParams } from 'common'
 import { Alert, AlertDescription, AlertTitle, WarningIcon } from 'ui'
 
 import { Markdown } from '@/components/interfaces/Markdown'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { BASE_PATH, DOCS_URL } from '@/lib/constants'
 
 export const CLSPreview = () => {
-  const { ref } = useParams()
+  const ref = useOptionalProjectRef() ?? '_'
 
   const { docsRowLevelSecurityGuidePath } = useCustomContent(['docs:row_level_security_guide_path'])
 

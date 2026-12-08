@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { acceptUntrustedSql, joinSqlFragments, untrustedSql } from '@supabase/pg-meta'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { useFeatureFlags, useFlag, useParams } from 'common'
+import { useFeatureFlags, useFlag } from 'common'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, useFormState } from 'react-hook-form'
 import { type CloudProvider } from 'shared-data'
@@ -92,6 +92,7 @@ import { useTrackFunnelError } from '@/lib/telemetry/use-track-funnel-error'
 const sizesWithNoCostConfirmationRequired: DesiredInstanceSize[] = ['micro', 'small']
 
 interface ProjectCreationFormProps {
+  slug: string
   isVercelIntegrationFlow?: boolean
   onCreateSuccess?: (ref: string) => void
 }
@@ -114,13 +115,13 @@ interface ProjectCreationFormProps {
  * for both ways, and showing GitHub repository field for Vercel integration
  */
 export const ProjectCreationForm = ({
+  slug,
   isVercelIntegrationFlow = false,
   onCreateSuccess,
 }: ProjectCreationFormProps) => {
   const track = useTrack()
   const navigate = useNavigate()
   const { profile } = useProfile()
-  const { slug } = useParams()
   const projectName = useSearch({ strict: false, select: (search) => search.projectName })
   const externalId = useSearch({
     strict: false,
@@ -305,7 +306,7 @@ export const ProjectCreationForm = ({
     isFetching: isFetchingAvailableRegions,
   } = useOrganizationAvailableRegionsQuery(
     {
-      slug: slug,
+      slug,
       cloudProvider: PROVIDERS[cloudProvider as CloudProvider].id,
       desiredInstanceSize: instanceSize as DesiredInstanceSize,
       highAvailability,
@@ -667,7 +668,7 @@ export const ProjectCreationForm = ({
 
   const freeTierGeneralRegionExposedSlug = useRef<string | undefined>(undefined)
   useEffect(() => {
-    if (!slug || freeTierGeneralRegionExposedSlug.current === slug) return
+    if (freeTierGeneralRegionExposedSlug.current === slug) return
     if (isResolvingFreeTierGeneralRegionExperiment) return
     if (freeTierGeneralRegionExperimentVariant === undefined) return
     if (!canCreateProject || projectCreationDisabled || isLoadingFreeProjectLimit) return
@@ -706,9 +707,7 @@ export const ProjectCreationForm = ({
   }, [isEmptyOrganizations, isVercelIntegrationFlow, navigate])
 
   useEffect(() => {
-    // [Joshen] Cause slug depends on router which doesnt load immediately on render
-    // While the form data does load immediately
-    if (slug && slug !== '_') setValue('organization', slug)
+    if (slug !== '_') setValue('organization', slug)
     if (projectName) setValue('projectName', projectName || '')
   }, [slug, setValue, projectName])
 
@@ -830,6 +829,7 @@ export const ProjectCreationForm = ({
             ) : (
               <div className="divide-y">
                 <OrganizationSelector
+                  slug={slug}
                   form={form}
                   disableOrganizationSelection={isVercelIntegrationFlow}
                 />
@@ -883,6 +883,7 @@ export const ProjectCreationForm = ({
                     <DatabasePasswordInput form={form} />
 
                     <RegionSelector
+                      slug={slug}
                       form={form}
                       hasSelectedOrganization={hasSelectedOrganization}
                       instanceSize={instanceSize as DesiredInstanceSize}
@@ -893,7 +894,7 @@ export const ProjectCreationForm = ({
 
                     {isVercelIntegrationFlow && !!externalId && <DataSeeding form={form} />}
 
-                    <SecurityOptions form={form} surface={surface} />
+                    <SecurityOptions slug={slug} form={form} surface={surface} />
 
                     {showAdvancedConfig &&
                       !!availableOrioleVersion &&
@@ -901,6 +902,7 @@ export const ProjectCreationForm = ({
 
                     {showInternalOnlyConfiguration && (
                       <InternalOnlyConfiguration
+                        slug={slug}
                         form={form}
                         isV3AdvancedDeploymentEnabled={isV3AdvancedDeploymentEnabled}
                       />
@@ -926,9 +928,11 @@ export const ProjectCreationForm = ({
                 )}
 
                 {freePlanWithExceedingLimits ? (
-                  isAdmin &&
-                  slug && (
-                    <FreeProjectLimitWarning membersExceededLimit={membersExceededLimit || []} />
+                  isAdmin && (
+                    <FreeProjectLimitWarning
+                      slug={slug}
+                      membersExceededLimit={membersExceededLimit || []}
+                    />
                   )
                 ) : hasOutstandingInvoices ? (
                   <Panel.Content>
@@ -944,11 +948,7 @@ export const ProjectCreationForm = ({
 
                           <div>
                             <Button asChild>
-                              <Link
-                                to="/org/$slug/billing"
-                                params={{ slug: slug ?? '_' }}
-                                hash="invoices"
-                              >
+                              <Link to="/org/$slug/billing" params={{ slug }} hash="invoices">
                                 View invoices
                               </Link>
                             </Button>

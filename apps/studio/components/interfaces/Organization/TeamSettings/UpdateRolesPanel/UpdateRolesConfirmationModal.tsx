@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -24,6 +23,7 @@ import {
 } from '@/data/organization-members/organization-roles-query'
 import { organizationKeys as organizationKeysV1 } from '@/data/organizations/keys'
 import { OrganizationMember } from '@/data/organizations/organization-members-query'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { getErrorMessage } from '@/lib/get-error-message'
 
@@ -44,7 +44,7 @@ export const UpdateRolesConfirmationModal = ({
   hasExternalChanges = false,
   onClose,
 }: UpdateRolesConfirmationModal) => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const queryClient = useQueryClient()
   const { data: organization } = useSelectedOrganizationQuery()
 
@@ -92,7 +92,6 @@ export const UpdateRolesConfirmationModal = ({
   }
 
   const onConfirmUpdateMemberRoles = async () => {
-    if (slug === undefined) return console.error('Slug is required')
     if (hasExternalChanges) return
 
     setSaving(true)

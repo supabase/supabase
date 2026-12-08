@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import {
   PageSection,
@@ -14,13 +13,14 @@ import { InlineLink } from '@/components/ui/InlineLink'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { SparkBar } from '@/components/ui/SparkBar'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 
 const BillingBreakdown = () => {
-  const { slug: orgSlug } = useParams()
+  const orgSlug = useOrganizationSlug()
 
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
 

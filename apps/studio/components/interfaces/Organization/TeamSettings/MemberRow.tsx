@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { ArrowRightIcon, CheckIcon, ChevronRightIcon, XIcon } from 'lucide-react'
 import { memo, useMemo } from 'react'
 import {
@@ -26,6 +25,7 @@ import PartnerIcon from '@/components/ui/PartnerIcon'
 import { ProfileImage } from '@/components/ui/ProfileImage'
 import { type OrganizationRole } from '@/data/organization-members/organization-roles-query'
 import { type OrganizationMember } from '@/data/organizations/organization-members-query'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { pluralize } from '@/lib/helpers'
 import { useProfile } from '@/lib/profile'
 
@@ -38,7 +38,7 @@ export const MemberRow = memo(function MemberRow({
   index,
   style,
 }: RowComponentBaseProps<OrganizationMember>) {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const { profile } = useProfile()
   const { roles, isLoadingRoles, totalNumOrgProjects } = useTeamSettingsData()
 

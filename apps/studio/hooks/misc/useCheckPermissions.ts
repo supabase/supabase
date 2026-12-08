@@ -1,10 +1,11 @@
-import { useIsLoggedIn, useParams } from 'common'
+import { useIsLoggedIn } from 'common'
 import jsonLogic from 'json-logic-js'
 import { useMemo } from 'react'
 
 import { useSelectedOrganizationQuery } from './useSelectedOrganization'
 import { useSelectedProjectQuery } from './useSelectedProject'
 import { usePermissionsQuery, type Permission } from '@/data/permissions/permissions-query'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { IS_PLATFORM } from '@/lib/constants'
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -105,7 +106,7 @@ function useGetProjectPermissions(
     organizationSlugOverride === undefined ? organizationData : { slug: organizationSlugOverride }
   const organizationSlug = organization?.slug
 
-  const { ref: urlProjectRef } = useParams()
+  const urlProjectRef = useOptionalProjectRef()
   const getProjectDataFromParamsRef = !!urlProjectRef && projectRefOverride === undefined && enabled
   const {
     data: projectData,

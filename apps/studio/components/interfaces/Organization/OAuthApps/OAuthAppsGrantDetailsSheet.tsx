@@ -1,5 +1,4 @@
 import { useIntersectionObserver } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { BuildingIcon, UserIcon } from 'lucide-react'
 import { ComponentProps, useEffect, useRef } from 'react'
 import { Button, SheetContent, SheetFooter, SheetHeader, SheetSection, SheetTitle } from 'ui'
@@ -11,6 +10,7 @@ import { OAuthGrantAccordion } from './OAuthGrantAccordionItem'
 import { AlertError } from '@/components/ui/AlertError'
 import { OAuthApproval } from '@/data/oauth-apps/oauth-apps-approvals-query'
 import { useOAuthAppMemberGrantsQuery } from '@/data/oauth-apps/oauth-apps-member-grants-query'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 
 interface OAuthAppsGrantDetailsSheetProps extends ComponentProps<typeof SheetContent> {
   approval: OAuthApproval
@@ -23,7 +23,7 @@ export const OAuthAppsGrantDetailsSheet = ({
   ...props
 }: OAuthAppsGrantDetailsSheetProps) => {
   const titleRef = useRef<HTMLHeadingElement>(null)
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const {
     data,
     error,

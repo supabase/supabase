@@ -141,7 +141,13 @@ function VercelIntegration() {
 
   const renderContent = () => {
     if (newProjectRef === undefined) {
-      return <ProjectCreationForm isVercelIntegrationFlow onCreateSuccess={setNewProjectRef} />
+      return (
+        <ProjectCreationForm
+          slug={slug}
+          isVercelIntegrationFlow
+          onCreateSuccess={setNewProjectRef}
+        />
+      )
     }
 
     if (isProjectSettingsError) {

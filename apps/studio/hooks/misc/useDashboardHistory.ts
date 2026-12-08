@@ -1,7 +1,8 @@
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { useCallback } from 'react'
 
 import { useLocalStorageQuery } from './useLocalStorage'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 
 type ExplorerHistoryEntry = { type: 'notebook' | 'query' | 'chat'; id: string }
 type DashboardHistory = { editor?: string; sql?: string; explorer?: ExplorerHistoryEntry }
@@ -9,7 +10,7 @@ const DEFAULT_HISTORY = { editor: undefined, sql: undefined, explorer: undefined
 
 export const useDashboardHistory = () => {
   // [Joshen] History should always refer to the project that the user is currently on
-  const { ref } = useParams()
+  const ref = useOptionalProjectRef()
 
   const [history, setHistory, { isSuccess }] = useLocalStorageQuery<DashboardHistory>(
     LOCAL_STORAGE_KEYS.DASHBOARD_HISTORY(ref ?? ''),

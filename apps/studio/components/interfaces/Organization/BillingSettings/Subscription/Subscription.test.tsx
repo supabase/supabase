@@ -21,7 +21,6 @@ vi.mock('common', async (importOriginal) => {
   const original = (await importOriginal()) as typeof import('common')
   return {
     ...original,
-    useParams: () => ({ slug: 'stripe-org' }),
     useFlag: () => false,
   }
 })

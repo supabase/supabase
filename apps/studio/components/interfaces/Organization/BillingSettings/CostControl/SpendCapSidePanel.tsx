@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { ChevronRightIcon, ExternalLinkIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { Fragment, useEffect, useMemo, useState } from 'react'
@@ -32,6 +31,7 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
 import { useOrgSubscriptionUpdateMutation } from '@/data/subscriptions/org-subscription-update-mutation'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { BASE_PATH, DOCS_URL, PRICING_TIER_PRODUCT_IDS } from '@/lib/constants'
@@ -66,7 +66,7 @@ const SPEND_CAP_OPTIONS: {
 ]
 
 export const SpendCapSidePanel = () => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const { resolvedTheme } = useTheme()
 
   const [showUsageCosts, setShowUsageCosts] = useState(false)
@@ -130,8 +130,6 @@ export const SpendCapSidePanel = () => {
       : undefined
 
   const onConfirm = async () => {
-    if (!slug) return console.error('Org slug is required')
-
     const tier = (
       selectedOption === 'on' ? PRICING_TIER_PRODUCT_IDS.PRO : PRICING_TIER_PRODUCT_IDS.PAYG
     ) as 'tier_pro' | 'tier_payg'

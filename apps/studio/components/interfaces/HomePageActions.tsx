@@ -1,6 +1,6 @@
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { GridIcon, ListIcon, Loader2Icon, PlusIcon, SearchIcon, XIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Button, ToggleGroup, ToggleGroupItem, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -23,6 +23,7 @@ import {
   getOrganizationProjects,
   useOrgProjectsInfiniteQuery,
 } from '@/data/projects/org-projects-infinite-query'
+import { useOptionalOrganizationSlug } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { PROJECT_STATUS } from '@/lib/constants'
@@ -42,7 +43,7 @@ interface HomePageActionsProps {
 }
 
 export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePageActionsProps) => {
-  const { slug: urlSlug } = useParams()
+  const urlSlug = useOptionalOrganizationSlug()
   const navigate = useNavigate()
   const track = useTrack()
   const queryClient = useQueryClient()

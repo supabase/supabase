@@ -17,7 +17,6 @@ vi.mock('common', async (importOriginal) => {
   return {
     ...actual,
     useIsLoggedIn: () => true,
-    useParams: () => ({ ref: BRANCH_TEST_SCOPE.branchRef }),
   }
 })
 
@@ -31,7 +30,10 @@ const UPDATE_BRANCH = 'PATCH /v1/branches/{branch_id_or_ref}'
 const renderBranchGrant = (isDefault: boolean | undefined) =>
   customRenderHook(
     () => useBranchGrant(UPDATE_BRANCH, { projectRef: BRANCH_TEST_SCOPE.parentRef, isDefault }),
-    { profileContext: createMockProfileContext() }
+    {
+      profileContext: createMockProfileContext(),
+      initialUrl: `/project/${BRANCH_TEST_SCOPE.branchRef}`,
+    }
   )
 
 describe('useBranchGrant', () => {

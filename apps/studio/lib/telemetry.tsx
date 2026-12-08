@@ -1,16 +1,11 @@
 import * as Sentry from '@sentry/react'
-import {
-  PageTelemetry,
-  posthogClient,
-  setTelemetryPageTitleResolver,
-  useParams,
-  useUser,
-} from 'common'
+import { PageTelemetry, posthogClient, setTelemetryPageTitleResolver, useUser } from 'common'
 import type { TelemetryEvent } from 'common/telemetry-constants'
 import { useEffect, useRef } from 'react'
 import { useConsentToast } from 'ui-patterns/consent'
 
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { API_URL, IS_PLATFORM } from '@/lib/constants'
 import { toTelemetryPageTitle } from '@/lib/page-title'
@@ -39,7 +34,7 @@ export function Telemetry() {
   const user = useUser()
 
   // Project ref from the URL params, mirroring the backend's `request.params.ref`
-  const { ref: projectRef } = useParams()
+  const projectRef = useOptionalProjectRef()
 
   // Mirror the user's org-list length into a PostHog person property so feature
   // flags and analytics can segment by current org membership. signup_timestamp
