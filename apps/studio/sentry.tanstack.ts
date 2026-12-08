@@ -20,6 +20,7 @@
 import * as Sentry from '@sentry/react'
 import type { AnyRouter } from '@tanstack/react-router'
 
+import { nameRequestSpan, shouldCreateSpanForRequest } from '@/lib/request-spans'
 import { buildSentryClientOptions } from '@/lib/sentry-client-options'
 
 let isInitialized = false
@@ -69,6 +70,10 @@ export function initSentryTanStackClient(router: AnyRouter) {
           // instruments them separately), Web Vitals, navigation and pageload
           // timings. We only lose the per-asset waterfall.
           ignoreResourceSpans: ['resource.other', 'resource.link', 'resource.script'],
+          // Name `http.client` spans by OpenAPI path template and drop Studio's own telemetry and
+          // status calls, so per-route request counts aggregate per endpoint (FE-3826).
+          onRequestSpanStart: nameRequestSpan,
+          shouldCreateSpanForRequest,
         }),
       ],
       // Without a release the SDK silently drops session envelopes
