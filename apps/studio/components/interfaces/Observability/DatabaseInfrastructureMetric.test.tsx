@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { DatabaseInfrastructureSection } from './DatabaseInfrastructureSection'
 import { ObservabilityOverview } from './ObservabilityOverview'
+import type { ServiceHealthTableProps } from './ServiceHealthTable'
 import type { InfraMonitoringMultiResponse } from '@/data/analytics/infra-monitoring-query'
 import { configKeys } from '@/data/config/keys'
 import { databaseKeys } from '@/data/database/keys'
@@ -13,9 +14,34 @@ import { projectKeys } from '@/data/projects/keys'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 
-vi.mock('./ServiceHealthTable', () => ({ ServiceHealthTable: () => null }))
+vi.mock('./ServiceHealthTable', () => ({
+  ServiceHealthTable: ({ services, onBarClick }: ServiceHealthTableProps) => (
+    <div>
+      {services.map((service) => (
+        <button
+          key={service.key}
+          tabIndex={0}
+          onClick={() =>
+            onBarClick(service)({
+              timestamp: service.key === 'db' ? '2026-09-24T12:00:00Z' : '2026-09-24T06:00:00Z',
+              ok_count: 0,
+              warning_count: 0,
+              error_count: 0,
+            })
+          }
+        >
+          {service.name}
+        </button>
+      ))}
+    </div>
+  ),
+}))
 vi.mock('@/components/ui/Logs/ChartIntervalDropdown', () => ({
-  ChartIntervalDropdown: () => null,
+  ChartIntervalDropdown: ({ onChange }: { onChange: (value: string) => void }) => (
+    <button tabIndex={0} onClick={() => onChange('7day')}>
+      Last 7 days
+    </button>
+  ),
 }))
 
 const values: Record<string, number> = {
@@ -87,7 +113,7 @@ function renderMetrics({ hasMaxConnections = true, showOverview = false } = {}) 
   }
   queryClient.setQueryData(configKeys.postgrest('default'), { db_schema: 'public' })
   queryClient.setQueryData(miscKeys.enabledFeaturesOverride(), { disabled_features: [] })
-  customRender(
+  return customRender(
     showOverview ? (
       <ObservabilityOverview />
     ) : (
@@ -108,6 +134,34 @@ function card(label: string) {
 }
 
 describe('DatabaseInfrastructureSection batched metrics', () => {
+  it('opens the full selected bucket range from service health bars', async () => {
+    mockMetrics()
+    addAPIMock({
+      method: 'get',
+      path: '/platform/projects/:ref/analytics/endpoints/service-health',
+      response: { result: [] },
+    })
+    addAPIMock({
+      method: 'post',
+      path: '/platform/pg-meta/:ref/query',
+      response: { result: [{ slow_queries_count: 7 }] },
+    })
+    const { router } = renderMetrics({ showOverview: true })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Last 7 days' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Database' }))
+    await waitFor(() =>
+      expect(router.state.location.searchStr).toContain('its=2026-09-24T12%3A00%3A00Z')
+    )
+    expect(router.state.location.searchStr).toContain('ite=2026-09-24T18%3A00%3A00.000Z')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edge Functions' }))
+    await waitFor(() =>
+      expect(router.state.location.searchStr).toContain('its=2026-09-24T06%3A00%3A00Z')
+    )
+    expect(router.state.location.searchStr).toContain('ite=2026-09-24T12%3A00%3A00.000Z')
+  })
+
   // Responses with an `errors` field are exercised by the isolation cases below
   it('renders all metrics from one request without an errors field', async () => {
     const requests = mockMetrics(undefined, false)

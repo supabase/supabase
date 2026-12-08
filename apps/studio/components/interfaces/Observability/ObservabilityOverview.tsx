@@ -1,12 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
-import dayjs from 'dayjs'
 import { RefreshCwIcon } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Badge, Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import { useUnifiedLogsPreview } from '../App/FeaturePreview/FeaturePreviewContext'
+import { getBucketLogRange, type LogsBarChartDatum } from '../ProjectHome/ProjectUsage.metrics'
 import { DatabaseInfrastructureSection } from './DatabaseInfrastructureSection'
 import { OBSERVABILITY_DOCS_HREFS } from './Observability.constants'
 import { useObservabilityOverviewData } from './ObservabilityOverview.utils'
@@ -160,14 +160,10 @@ export const ObservabilityOverview = () => {
 
   // Navigate to the log view scoped to the clicked bar's bucket window
   const handleBarClick = useCallback(
-    (service: { logType: UnifiedLogType; logsUrl: string }) => (datum: any) => {
+    (service: { logType: UnifiedLogType; logsUrl: string }) => (datum: LogsBarChartDatum) => {
       if (!datum?.timestamp) return
 
-      // datum.timestamp is already the UTC-truncated bucket boundary from timestamp_trunc(),
-      // so use it directly to avoid local-timezone startOf() misalignment (e.g. UTC+5:30).
-      const unit = interval === '1hr' ? 'minute' : 'hour'
-      const start = datum.timestamp
-      const end = dayjs.utc(datum.timestamp).add(1, unit).toISOString()
+      const { start, end } = getBucketLogRange(datum.timestamp, interval)
 
       if (isUnifiedLogsEnabled) {
         navigateToUrl(
