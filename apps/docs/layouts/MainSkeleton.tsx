@@ -20,7 +20,7 @@ import {
 import { DesktopTopNavBar, MobileTopNavBar } from '~/components/Navigation/NavigationMenu/TopNavBar'
 import { LegacyTopNavBar } from '~/components/Navigation/NavigationMenu/TopNavBar.legacy'
 import { useDocsLayoutV2 } from '~/features/DocsLayout/useDocsLayoutV2'
-import { useDocsPathname, useNavItems } from '~/features/IaNav'
+import { useDocsPathname, useIaNavReady, useNavItems } from '~/features/IaNav'
 import { DOCS_CONTENT_CONTAINER_ID } from '~/features/ui/helpers.constants'
 import { menuState, useMenuMobileOpen } from '~/hooks/useMenuState'
 import { HeadingSlotProvider } from '~/layouts/HeadingSlot'
@@ -273,6 +273,7 @@ const SkeletonRightRail = ({ hasRightRail, onTargetChange }: SkeletonRightRailPr
 
 function TopNavSkeleton({ children }: PropsWithChildren) {
   const isLayoutV2 = useDocsLayoutV2()
+  const isNavReady = useIaNavReady()
   const [headingSlot, setHeadingSlot] = useState<HTMLElement | null>(null)
   const [updatedAtSlot, setUpdatedAtSlot] = useState<HTMLElement | null>(null)
 
@@ -281,13 +282,19 @@ function TopNavSkeleton({ children }: PropsWithChildren) {
       <UpdatedAtSlotProvider value={updatedAtSlot}>
         <div className="group/docs flex flex-col h-full w-full">
           <div className="hidden lg:sticky w-full lg:flex top-0 left-0 right-0 z-50">
-            {isLayoutV2 ? (
-              <DesktopTopNavBar
-                headingSlotRef={setHeadingSlot}
-                updatedAtSlotRef={setUpdatedAtSlot}
-              />
-            ) : (
-              <LegacyTopNavBar />
+            {/* the server cannot read the layout choice, so both bars render until hydration and the head script picks one */}
+            {isNavReady && isLayoutV2 ? null : (
+              <div className={cn('contents', !isNavReady && 'layout-v2:hidden')}>
+                <LegacyTopNavBar />
+              </div>
+            )}
+            {isNavReady && !isLayoutV2 ? null : (
+              <div className={cn('contents', !isNavReady && 'hidden layout-v2:contents')}>
+                <DesktopTopNavBar
+                  headingSlotRef={setHeadingSlot}
+                  updatedAtSlotRef={setUpdatedAtSlot}
+                />
+              </div>
             )}
           </div>
           {children}
