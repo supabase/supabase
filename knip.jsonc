@@ -67,7 +67,6 @@
           "files",
         ],
         "components/interfaces/Database/Replication/usePreferredPipelineClusterId.ts": ["files"],
-        "components/interfaces/Database/Replication/PipelineClusterScope.utils.ts": ["exports"],
         // Staging-only pinned Postgres image + FDW request payload for creating
         // Warehouse test projects by hand. Nothing imports it yet — it's kept
         // alongside the rest of the Warehouse work so the values stay in one
