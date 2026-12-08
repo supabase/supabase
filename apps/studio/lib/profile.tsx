@@ -35,6 +35,13 @@ export const ProfileContext = createContext<ProfileContextType>({
   isSuccess: false,
 })
 
+const getSignUpMethod = (provider: string | undefined) => {
+  if (!provider) return 'unknown'
+  // SSO providers are `sso:<provider id>`; the id identifies a customer's identity provider.
+  if (provider.startsWith('sso:')) return 'sso'
+  return provider
+}
+
 export const ProfileProvider = ({ children }: PropsWithChildren<{}>) => {
   const user = useUser()
   const queryClient = useQueryClient()
@@ -45,7 +52,10 @@ export const ProfileProvider = ({ children }: PropsWithChildren<{}>) => {
   const track = useTrack()
   const { mutate: createProfile, isPending: isCreatingProfile } = useProfileCreateMutation({
     onSuccess: () => {
-      track('sign_up', { category: 'conversion' })
+      track('sign_up', {
+        category: 'conversion',
+        method: getSignUpMethod(user?.app_metadata.provider),
+      })
 
       if (user) {
         // Send an event to GTM, will do nothing if GTM is not enabled
