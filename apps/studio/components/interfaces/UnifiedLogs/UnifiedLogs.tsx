@@ -86,7 +86,6 @@ import {
   isOfferedFilter,
   toQuerySearchParams,
 } from './UnifiedLogs.utils'
-
 import { applyView, isViewModified, serializeView, type LogsView } from './UnifiedLogs.views'
 import { useLiveLogBatches } from './useLiveLogBatches'
 import { LOGS_SAVED_VIEWS_FLAG, useLogsViews } from './useLogsViews'
@@ -997,11 +996,7 @@ export const UnifiedLogs = ({
                 className="flex-1 border-t"
                 orientation={dock === 'bottom' ? 'vertical' : 'horizontal'}
               >
-                <ResizablePanel
-                  defaultSize="100"
-                  minSize="10"
-                  className="bg"
-                >
+                <ResizablePanel defaultSize="100" minSize="10" className="bg">
                   <LogsTable
                     columns={UNIFIED_LOGS_COLUMNS}
                     totalRows={totalDBRowCount}
@@ -1035,7 +1030,6 @@ export const UnifiedLogs = ({
                     />
                   </>
                 )}
-
               </ResizablePanelGroup>
             </ResizablePanel>
           </ResizablePanelGroup>
@@ -1058,6 +1052,5 @@ export const UnifiedLogs = ({
         />
       )}
     </>
-
   )
 }
