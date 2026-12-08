@@ -1,10 +1,11 @@
+import { Link } from '@tanstack/react-router'
 import { ChevronRightIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useMemo } from 'react'
 import { cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import { billingMetricUnit, formatUsage } from '../helpers'
 import { Metric, USAGE_APPROACHING_THRESHOLD } from './BillingBreakdown.constants'
+import { UsageProjectName } from '@/components/interfaces/Organization/Usage/UsageProjectName'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { UpgradePlanButton } from '@/components/ui/UpgradePlanButton'
 import { PricingMetric } from '@/data/analytics/org-daily-stats-query'
@@ -19,6 +20,7 @@ export interface BillingMetricProps {
   usage: OrgUsageResponse
   subscription: OrgSubscription
   relativeToSubscription: boolean
+  projectRef?: string | null
 }
 
 export const BillingMetric = ({
@@ -27,6 +29,7 @@ export const BillingMetric = ({
   usage,
   subscription,
   relativeToSubscription,
+  projectRef,
 }: BillingMetricProps) => {
   const usageMeta = usage.usages.find((x) => x.metric === metric.key)
 
@@ -87,7 +90,12 @@ export const BillingMetric = ({
       <TooltipTrigger asChild>
         <div className={cn('flex items-center justify-between')}>
           {metric.anchor ? (
-            <Link href={`/org/${slug}/usage#${metric.anchor}`} className="block w-full group">
+            <Link
+              to="/org/$slug/usage"
+              params={{ slug: slug ?? '_' }}
+              hash={metric.anchor}
+              className="block w-full group"
+            >
               <div className="group flex items-center gap-1">
                 <p className="text-sm text-foreground-light group-hover:text-foreground transition cursor-pointer items-center">
                   <span>{metric.name}</span>
@@ -192,13 +200,7 @@ export const BillingMetric = ({
               <p className="text-foreground-light">
                 {metric.tip}{' '}
                 {metric.docLink && (
-                  <Link
-                    href={metric.docLink.url}
-                    target="_blank"
-                    className="transition text-primary hover:text-primary-hover underline"
-                  >
-                    {metric.docLink.title}
-                  </Link>
+                  <InlineLink href={metric.docLink.url}>{metric.docLink.title}</InlineLink>
                 )}
               </p>
             )}
@@ -241,7 +243,13 @@ export const BillingMetric = ({
                 <tbody className="[&>tr:last-child>td]:pb-1">
                   {sortedProjectAllocations.map((allocation) => (
                     <tr key={`${usageMeta.metric}_${allocation.ref}`}>
-                      <td className="text-foreground-light">{allocation.name}</td>
+                      <td className="text-foreground-light">
+                        <UsageProjectName
+                          name={allocation.name}
+                          projectRef={allocation.ref}
+                          selectedProjectRef={projectRef}
+                        />
+                      </td>
                       <td className="text-foreground-light text-right">
                         {formatUsage(usageMeta.metric as PricingMetric, allocation)}
                       </td>

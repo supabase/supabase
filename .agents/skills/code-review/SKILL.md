@@ -19,6 +19,8 @@ Trace changed inputs through their observable effects. Check async sequencing an
 
 At external boundaries such as HTTP, parsed JSON, route parameters, storage, and callbacks, verify how values become trusted domain data. Keep useful inferred types and validate untrusted inputs where the contract requires it. Flag broad types propagated inward, assertion chains, non-null assertions, or unsafe casts when they hide an unproven invariant. `unknown` and runtime narrowing are appropriate at genuine boundaries; do not ban them mechanically or add a schema library without need.
 
+Audit every added or changed type assertion in the diff. At JSON/API/storage boundaries, validate with a focused schema and preserve its inferred type; do not accept moving a cast into a helper as a fix.
+
 Explain any surviving type assertion's invariant in the review evidence. Do not weaken types, suppress errors, or route values through `any` to make checks pass. Static typechecking and passing runtime tests provide different evidence.
 
 ## Structure and readability
@@ -29,19 +31,21 @@ Flag scattered special cases, duplicate domain contracts, pass-through abstracti
 
 Keep transformations and business rules independently understandable without extracting every expression from a component. Follow domain-specific composition conventions where they apply.
 
-Prefer self-explanatory names and structure. Avoid comments that restate the code or narrate change history; history belongs in commits and PRs. Preserve domain-required annotations and semantic tooling directives.
+Prefer self-explanatory names and structure. Avoid comments that restate the code, narrate change/mock history, contain LLM scratchpad reasoning, or reference private repository paths/symbols or internal teammate names; history belongs in commits and PRs. Preserve domain-required annotations, brief comments explaining non-obvious invariants, and semantic tooling directives.
 
 ## Meaningful coverage
 
-For Studio, follow [studio-testing](../studio-testing/SKILL.md) for test selection and location, [studio-mock-api-tests](../studio-mock-api-tests/SKILL.md) for network-backed component tests, and [studio-e2e-tests](../studio-e2e-tests/SKILL.md) for E2E execution. Use [vitest](../vitest/SKILL.md) for runner details. For docs, follow [review-the-docs](../review-the-docs/SKILL.md) and use [test-the-docs](../test-the-docs/SKILL.md) when runnable snippets need verification.
+For Studio, follow [studio-testing](../studio-testing/SKILL.md) for test selection, quality gates, location, and MSW component tests, and [studio-e2e-tests](../studio-e2e-tests/SKILL.md) for E2E execution. For docs, follow [review-the-docs](../review-the-docs/SKILL.md) and use [test-the-docs](../test-the-docs/SKILL.md) when runnable snippets need verification.
 
 Each new test should protect a meaningful behavior or plausible regression. Prefer observable outcomes and representative failures over private state, DOM structure, class names, or whole-tree snapshots. Reuse real definitions and existing fixtures when suitable, while keeping expected outcomes independent of the implementation's calculation.
+
+Actively recommend deleting low-value filler tests rather than keeping them for coverage. Flag any added test that fails these kill criteria: (1) **Static-Analysis** — `typecheck`, ESLint, Knip, or OpenAPI types already enforce it; (2) **Concrete-Regression** — cannot name a realistic runtime bug that would ship unnoticed; (3) **Mirror/Tautology** — restates literals/schemas, echoes configured mocks, or asserts a test-hardcoded flag like `enabled: false`; (4) **No-Deformation** — adds unused production props, parameters, or exports solely as test seams.
 
 Inspect changed tests and nearby coverage for duplicates, assertions that cannot fail, unawaited async checks, and mocks that replace the integration being verified. Preserve distinct boundary, error, historical-data, and safety cases. Rewrite brittle coverage around the meaningful contract before removing its only assertion. Do not add tests solely for static configuration, type guarantees, framework internals, or coverage percentages.
 
 ## Verification evidence
 
-Choose formatting, lint, typecheck, build, and test commands from the affected package's actual scripts and CI configuration. Check changed files with the repository's Prettier configuration. Do not assume an unscoped root `tsc` validates every package. Record commands, scope, and outcomes; distinguish checks run personally from CI results and author claims.
+Choose formatting, lint, typecheck, build, and test commands from the affected package's actual scripts and CI configuration. Check changed files with the repository's formatter (`pnpm format:check`, powered by oxfmt, which covers `{apps,packages,blocks,i18n}/**/*.{js,jsx,ts,tsx,css,md,mdx,json}`); for changed files outside that glob (such as `.agents/**`, `e2e/**`, `.github/**`, or root files), run `pnpm exec oxfmt --check <paths...>` explicitly. Do not assume an unscoped root `tsc` validates every package. Record commands, scope, and outcomes; distinguish checks run personally from CI results and author claims.
 
 In readiness mode for executable behavior:
 

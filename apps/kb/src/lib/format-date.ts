@@ -15,3 +15,10 @@ export function formatDisplayDate(date: Date): string {
 export function toIsoDay(date: Date): string {
   return date.toISOString().slice(0, 10)
 }
+
+/** Undefined when the value is missing or doesn't parse. */
+export function parseDate(value: unknown): Date | undefined {
+  if (!(value instanceof Date) && typeof value !== 'string') return undefined
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? undefined : date
+}
