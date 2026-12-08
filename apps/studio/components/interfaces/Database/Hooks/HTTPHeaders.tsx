@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { UseFormReturn } from 'react-hook-form'
 import { useWatch } from 'ui'
 import { KeyValueFieldArray } from 'ui-patterns/form/KeyValueFieldArray/KeyValueFieldArray'
@@ -13,6 +12,7 @@ import {
   FormSectionLabel,
 } from '@/components/ui/Forms/FormSection'
 import { getKeys, revealedApiKeysQueryOptions } from '@/data/api-keys/api-keys-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useGrant } from '@/lib/grants'
 import { uuidv4 } from '@/lib/helpers'
 
@@ -21,7 +21,7 @@ interface HTTPHeadersProps {
 }
 
 export const HTTPHeaders = ({ form }: HTTPHeadersProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const apiKeysGrant = useGrant(
     'GET /v1/projects/{ref}/api-keys',
     { projectRef: ref },

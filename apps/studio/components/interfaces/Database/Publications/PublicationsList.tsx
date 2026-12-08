@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { AlertCircleIcon, InfoIcon, SearchIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -26,6 +25,7 @@ import InformationBox from '@/components/ui/InformationBox'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { useDatabasePublicationsQuery } from '@/data/database-publications/database-publications-query'
 import { useDatabasePublicationUpdateMutation } from '@/data/database-publications/database-publications-update-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { onSearchInputEscape } from '@/lib/keyboard'
@@ -38,7 +38,7 @@ interface PublicationEvent {
 }
 
 export const PublicationsList = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const [filterString, setFilterString] = useState<string>('')
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -219,7 +219,7 @@ export const PublicationsList = () => {
                         <Button asChild style={{ paddingTop: 3, paddingBottom: 3 }}>
                           <Link
                             to="/project/$ref/database/publications/$id"
-                            params={{ ref: ref ?? '_', id: String(x.id) }}
+                            params={{ ref, id: String(x.id) }}
                           >
                             {x.tables === null
                               ? 'All tables'

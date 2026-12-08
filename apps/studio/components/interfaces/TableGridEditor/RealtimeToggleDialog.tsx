@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { toast } from 'sonner'
 import {
   Button,
@@ -15,6 +14,7 @@ import { InlineLink } from '@/components/ui/InlineLink'
 import { useDatabasePublicationsQuery } from '@/data/database-publications/database-publications-query'
 import { useDatabasePublicationUpdateMutation } from '@/data/database-publications/database-publications-update-mutation'
 import { Entity } from '@/data/table-editor/table-editor-types'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useTrack } from '@/lib/telemetry/track'
 
@@ -28,7 +28,7 @@ export const RealtimeToggleDialog = ({
   setOpen: (value: boolean) => void
 }) => {
   const track = useTrack()
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
 
   const { data: publications } = useDatabasePublicationsQuery({

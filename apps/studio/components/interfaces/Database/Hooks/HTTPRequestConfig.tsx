@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { UseFormReturn } from 'react-hook-form'
 import {
   Button,
@@ -22,6 +21,7 @@ import {
   FormSectionLabel,
 } from '@/components/ui/Forms/FormSection'
 import { useEdgeFunctionsQuery } from '@/data/edge-functions/edge-functions-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { buildDatabaseEdgeFunctionUrl } from '@/lib/api/edgeFunctions'
 
@@ -30,7 +30,7 @@ interface HTTPRequestConfigProps {
 }
 
 export const HTTPRequestConfig = ({ form }: HTTPRequestConfigProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: selectedProject } = useSelectedProjectQuery()
 
   const { data: functions } = useEdgeFunctionsQuery({ projectRef: ref })
@@ -94,7 +94,7 @@ export const HTTPRequestConfig = ({ form }: HTTPRequestConfigProps) => {
             <div className="px-4 py-4 border rounded-sm bg-surface-300 border-strong flex items-center justify-between space-x-4">
               <p className="text-sm">No edge functions created yet</p>
               <Button variant="primary" asChild>
-                <Link to="/project/$ref/functions" params={{ ref: ref ?? '_' }}>
+                <Link to="/project/$ref/functions" params={{ ref }}>
                   Create an edge function
                 </Link>
               </Button>
@@ -119,7 +119,7 @@ export const HTTPRequestConfig = ({ form }: HTTPRequestConfigProps) => {
                   <SelectContent>
                     {edgeFunctions.map((fn) => {
                       const restUrl = selectedProject?.restUrl
-                      const functionUrl = buildDatabaseEdgeFunctionUrl(fn.slug, ref ?? '', restUrl)
+                      const functionUrl = buildDatabaseEdgeFunctionUrl(fn.slug, ref, restUrl)
 
                       return (
                         <SelectItem key={fn.id} value={functionUrl}>

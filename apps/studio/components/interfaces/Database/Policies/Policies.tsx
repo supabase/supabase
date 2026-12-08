@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { isEmpty } from 'lodash'
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
@@ -19,6 +18,7 @@ import { InlineLink } from '@/components/ui/InlineLink'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { useDatabasePolicyDeleteMutation } from '@/data/database-policies/database-policy-delete-mutation'
 import { useTableUpdateMutation } from '@/data/tables/table-update-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 interface PoliciesProps {
@@ -44,7 +44,7 @@ export const Policies = ({
   onSelectEditPolicy: onSelectEditPolicyAI,
   onResetSearch,
 }: PoliciesProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const { exposedSchemas } = usePoliciesData()
 
@@ -143,7 +143,7 @@ export const Policies = ({
             before creating a policy.
           </p>
           <Button asChild>
-            <Link to="/project/$ref/editor" params={{ ref: ref ?? '_' }}>
+            <Link to="/project/$ref/editor" params={{ ref }}>
               Create a table
             </Link>
           </Button>

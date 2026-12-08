@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useMemo } from 'react'
 
 import { generateSnippetTitle } from './SQLEditor.constants'
@@ -14,7 +14,7 @@ import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state
  * being fetched.
  */
 export function useSnippetIdentity() {
-  const { id: urlId } = useParams()
+  const urlId = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const snapV2 = useSqlEditorV2StateSnapshot()
 
   // generate a new snippet title and an id to be used for new snippets. The dependency on urlId is to avoid a bug which

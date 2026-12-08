@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { DownloadIcon } from 'lucide-react'
 import { Badge, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
@@ -7,6 +6,7 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useBackupDownloadMutation } from '@/data/database/backup-download-mutation'
 import type { DatabaseBackup } from '@/data/database/backups-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 
 interface BackupItemProps {
@@ -24,7 +24,7 @@ export const BackupItem = ({
   backup,
   onSelectBackup,
 }: BackupItemProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { can: canTriggerScheduledBackups } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.BACKUPS_WRITE
   )
@@ -77,7 +77,6 @@ export const BackupItem = ({
               loading={isDownloading}
               disabled={!canTriggerScheduledBackups || isDownloading}
               onClick={() => {
-                if (!projectRef) return console.error('Project ref is required')
                 downloadBackup({ ref: projectRef, backupId: backup.id })
               }}
               tooltip={{
