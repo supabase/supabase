@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { GitBranchIcon } from 'lucide-react'
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from 'ui'
 
@@ -13,7 +12,7 @@ export const BranchingEmptyState = ({
 }: {
   isGithubConnected?: boolean
 }) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   return (
     <Card>
       <CardHeader>
@@ -72,7 +71,7 @@ export const BranchingEmptyState = ({
               <div className="flex items-center gap-x-2">
                 {!isGithubConnected && (
                   <Button asChild>
-                    <Link to="/project/$ref/settings/integrations" params={{ ref: ref ?? '_' }}>
+                    <Link to="/project/$ref/settings/integrations" params={{ ref }}>
                       Connect GitHub
                     </Link>
                   </Button>

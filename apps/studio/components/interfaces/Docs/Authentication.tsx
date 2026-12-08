@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 
 import CodeSnippet from './CodeSnippet'
 import { DocSection } from './DocSection'
@@ -15,7 +15,7 @@ interface AuthenticationProps {
 }
 
 const Authentication = ({ selectedLang, showApiKey }: AuthenticationProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef })
   const { data: apiKeyData } = useQuery(
     apiKeysQueryOptions({ projectRef, grant: apiKeysGrant.grant }, { select: getKeys })

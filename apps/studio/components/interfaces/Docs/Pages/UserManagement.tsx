@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 
 import CodeSnippet from '../CodeSnippet'
 import { DocSection } from '../DocSection'
@@ -17,7 +17,7 @@ interface UserManagementProps {
 }
 
 export const UserManagement = ({ selectedLang, showApiKey }: UserManagementProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const keyToShow = showApiKey ? showApiKey : 'SUPABASE_KEY'
 
   const { authenticationSignInProviders } = useIsFeatureEnabled([

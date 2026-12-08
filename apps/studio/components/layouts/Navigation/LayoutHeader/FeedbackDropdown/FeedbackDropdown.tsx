@@ -1,4 +1,5 @@
-import { IS_PLATFORM, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { IS_PLATFORM } from 'common'
 import { LightbulbIcon, TriangleAlertIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button, Popover, PopoverContent, PopoverSeparator, PopoverTrigger } from 'ui'
@@ -16,7 +17,7 @@ import { helpPanelState } from '@/state/help-panel-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
 export const FeedbackDropdown = ({ className }: { className?: string }) => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { data: project } = useSelectedProjectQuery()
   const { data: org } = useSelectedOrganizationQuery()
   const snap = useAiAssistantStateSnapshot()

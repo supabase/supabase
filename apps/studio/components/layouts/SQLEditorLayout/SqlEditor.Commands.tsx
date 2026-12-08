@@ -1,7 +1,6 @@
 import type { PGColumn } from '@supabase/pg-meta'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { useDebounce, useIntersectionObserver } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { AlertTriangleIcon, CodeIcon, Loader2Icon, Table2Icon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { cn, CommandGroup, CommandItem, CommandList } from 'ui'
@@ -39,8 +38,7 @@ import {
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 export function useSqlEditorGotoCommands(options?: CommandOptions) {
-  let { ref } = useParams()
-  ref ||= '_'
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref }) || '_'
 
   useRegisterCommands(
     COMMAND_MENU_SECTIONS.NAVIGATE,
@@ -90,7 +88,7 @@ export function useSnippetCommands() {
 }
 
 function RunSnippetPage() {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const {
     data: snippetPages,
     isPending: isLoading,

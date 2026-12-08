@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { ReactNode } from 'react'
 
 import { ProjectLayout } from '../ProjectLayout'
@@ -12,7 +12,7 @@ export interface StorageLayoutProps {
 }
 
 const StorageLayout = ({ title, children }: StorageLayoutProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   return (
     <ProjectLayout
@@ -20,7 +20,7 @@ const StorageLayout = ({ title, children }: StorageLayoutProps) => {
       browserTitle={{ section: title }}
       productMenu={<StorageMenuV2 />}
     >
-      <BannerStorageVersioningManager key={ref ?? '_'} />
+      <BannerStorageVersioningManager key={ref} />
       {children}
     </ProjectLayout>
   )

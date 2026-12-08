@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { type ReactNode } from 'react'
 import { cn } from 'ui'
 
@@ -27,7 +26,7 @@ export const NotExposedEntitiesIndicator = ({
   onNavigate,
   className,
 }: NotExposedEntitiesIndicatorProps): ReactNode => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   if (count <= 0) return null
 
@@ -36,7 +35,7 @@ export const NotExposedEntitiesIndicator = ({
   return (
     <Link
       to="/project/$ref/integrations/$id/$pageId"
-      params={{ ref: ref ?? '_', id: 'data_api', pageId: 'settings' }}
+      params={{ ref, id: 'data_api', pageId: 'settings' }}
       onClick={onNavigate}
       className={cn(
         'block text-foreground-lighter transition hover:text-foreground',

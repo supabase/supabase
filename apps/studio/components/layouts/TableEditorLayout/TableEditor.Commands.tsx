@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Table2Icon } from 'lucide-react'
 import type { CommandOptions } from 'ui-patterns/CommandMenu'
 import { useRegisterCommands } from 'ui-patterns/CommandMenu'
@@ -32,8 +32,7 @@ export function useProjectLevelTableEditorCommands(options?: CommandOptions) {
 }
 
 export function useTableEditorGotoCommands(options?: CommandOptions) {
-  let { ref } = useParams()
-  ref ||= '_'
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref }) || '_'
 
   useRegisterCommands(
     COMMAND_MENU_SECTIONS.TABLE,

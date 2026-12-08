@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Table2Icon } from 'lucide-react'
 
 import { DocSection } from './DocSection'
@@ -27,7 +27,7 @@ export const ResourceContent = ({
   showApiKey,
   refreshDocs,
 }: ResourceContentProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { realtimeAll: realtimeEnabled } = useIsFeatureEnabled(['realtime:all'])
 
   const { data: jsonSchema } = useProjectJsonSchemaQuery({ projectRef: ref })

@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { ClockIcon } from 'lucide-react'
 import { Button } from 'ui'
 
@@ -8,7 +7,7 @@ import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useChe
 import { useAppStateSnapshot } from '@/state/app-state'
 
 export const BranchingPITRNotice = () => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const snap = useAppStateSnapshot()
 
   const { can: canUpdateSubscription } = useAsyncCheckPermissionsV2(

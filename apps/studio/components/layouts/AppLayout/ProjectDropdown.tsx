@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { BoxIcon, PlusIcon } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { useState } from 'react'
@@ -124,7 +123,7 @@ export const ProjectDropdown = ({
   onClose,
 }: ProjectDropdownProps = {}) => {
   const routePattern = useRoutePattern()
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { data: project, isPending: isLoadingProject } = useSelectedProjectQuery()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
 

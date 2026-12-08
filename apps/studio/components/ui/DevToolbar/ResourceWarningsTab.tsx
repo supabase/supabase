@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { useEffect, useRef, useState } from 'react'
 import { cn, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Separator } from 'ui'
@@ -36,7 +36,7 @@ const INITIAL_STATE: WarningState = {
 }
 
 export const ResourceWarningsTab = () => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const queryClient = useQueryClient()
   const { data: selectedOrg, isLoading: isOrgLoading } = useSelectedOrganizationQuery()
   const { data: organizations } = useOrganizationsQuery()

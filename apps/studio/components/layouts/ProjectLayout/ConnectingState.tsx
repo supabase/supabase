@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { ExternalLinkIcon, LoaderIcon, MonitorIcon, ServerIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Badge, Button } from 'ui'
@@ -19,7 +18,7 @@ export interface ConnectingStateProps {
 }
 
 const ConnectingState = ({ project }: ConnectingStateProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const checkProjectConnectionIntervalRef = useRef<number>(null)
 
   const { setProjectPostgrestStatus } = useSetProjectPostgrestStatus()

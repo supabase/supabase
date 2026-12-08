@@ -1,4 +1,5 @@
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { PropsWithChildren, useEffect } from 'react'
 
 import { ProjectLayoutWithAuth } from '../ProjectLayout'
@@ -12,12 +13,12 @@ import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useChe
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 
 export const TableEditorLayout = ({ children }: PropsWithChildren<{}>) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { addBanner, dismissBanner } = useBannerStack()
   const isTableQueueOperationsEnabled = useIsQueueOperationsEnabled()
 
   const [isTableEditorQueueOperationsBannerDismissed] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.TABLE_EDITOR_QUEUE_OPERATIONS_BANNER_DISMISSED(ref ?? ''),
+    LOCAL_STORAGE_KEYS.TABLE_EDITOR_QUEUE_OPERATIONS_BANNER_DISMISSED(ref),
     false
   )
 

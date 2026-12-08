@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Badge } from 'ui'
 
 import { DOCS_RESOURCE_CONTENT } from '../ProjectAPIDocs.constants'
@@ -9,7 +9,7 @@ import { formatBytes } from '@/lib/helpers'
 import { useAppStateSnapshot } from '@/state/app-state'
 
 export const Bucket = ({ language, apikey, endpoint }: ContentProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const snap = useAppStateSnapshot()
   const resource = snap.activeDocsSection[1]

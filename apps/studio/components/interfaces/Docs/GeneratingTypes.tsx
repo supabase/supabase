@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { DownloadIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -17,7 +17,7 @@ interface Props {
 }
 
 export function GeneratingTypes({ selectedLang }: Props) {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const [isGeneratingTypes, setIsGeneratingTypes] = useState(false)
 
   const { data: config } = useProjectPostgrestConfigQuery({ projectRef: ref })
@@ -87,10 +87,7 @@ export function GeneratingTypes({ selectedLang }: Props) {
             </p>
           </div>
           <CodeSnippet selectedLang={selectedLang} snippet={localSnippets.cliLogin()} />
-          <CodeSnippet
-            selectedLang={selectedLang}
-            snippet={localSnippets.generateTypes(ref ?? '')}
-          />
+          <CodeSnippet selectedLang={selectedLang} snippet={localSnippets.generateTypes(ref)} />
         </div>
       }
     />

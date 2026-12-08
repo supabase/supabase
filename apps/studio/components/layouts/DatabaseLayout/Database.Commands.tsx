@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { BlocksIcon, CodeIcon, DatabaseIcon, HistoryIcon, SearchIcon } from 'lucide-react'
 import type { CommandOptions } from 'ui-patterns/CommandMenu'
 import { useRegisterCommands } from 'ui-patterns/CommandMenu'
@@ -9,8 +9,7 @@ import { orderCommandSectionsByPriority } from '@/components/interfaces/App/Comm
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 
 export function useDatabaseGotoCommands(options?: CommandOptions) {
-  let { ref } = useParams()
-  ref ||= '_'
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref }) || '_'
 
   const { databaseReplication, databaseRoles, integrationsWrappers } = useIsFeatureEnabled([
     'database:replication',

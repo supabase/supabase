@@ -1,4 +1,3 @@
-import { renderHook } from '@testing-library/react'
 import { useFlag } from 'common'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -6,6 +5,10 @@ import { useGenerateSettingsMenu } from './SettingsMenu.utils'
 import { useIsPlatformWebhooksEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
+import { customRenderHook } from '@/tests/lib/custom-render'
+
+const renderHook = <T,>(hook: () => T) =>
+  customRenderHook(hook, { initialUrl: '/project/project-ref' })
 
 const getShortcutId = (item: unknown) => (item as { shortcutId?: string } | undefined)?.shortcutId
 
@@ -21,9 +24,9 @@ vi.mock('@/lib/constants', async () => {
   }
 })
 
-vi.mock('common', () => ({
+vi.mock('common', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('common')>()),
   useFlag: vi.fn().mockReturnValue(false),
-  useParams: vi.fn().mockReturnValue({ ref: 'project-ref' }),
 }))
 
 vi.mock('@/hooks/misc/useSelectedOrganization', () => ({

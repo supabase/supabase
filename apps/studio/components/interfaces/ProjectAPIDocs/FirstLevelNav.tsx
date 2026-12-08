@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { BookIcon, BookOpenIcon } from 'lucide-react'
 import { Fragment, type ReactNode } from 'react'
 import SVG from 'react-inlinesvg'
@@ -67,7 +66,7 @@ const getSectionSnippets = (category: DocsCategory): DocsSnippet[] =>
   Object.values(DOCS_CONTENT).filter((snippet) => snippet.category === category)
 
 export const FirstLevelNav = (): ReactNode => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const snap = useAppStateSnapshot()
   const currentSection = snap.activeDocsSection[0]
@@ -123,7 +122,7 @@ export const FirstLevelNav = (): ReactNode => {
           <Link
             className="justify-start!"
             to="/project/$ref/integrations/$id"
-            params={{ ref: ref ?? '_', id: 'graphiql' }}
+            params={{ ref, id: 'graphiql' }}
           >
             GraphiQL
           </Link>
@@ -274,7 +273,7 @@ const BucketButton = ({ item: bucket, style }: RowComponentBaseProps<Bucket>) =>
 }
 
 const StorageSubsections = (): ReactNode => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage } =
     usePaginatedBucketsQuery({
@@ -302,7 +301,7 @@ const StorageSubsections = (): ReactNode => {
 }
 
 const EdgeFunctionsSubsections = (): ReactNode => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const snap = useAppStateSnapshot()
 
   const { data: edgeFunctions, isLoading } = useEdgeFunctionsQuery({ projectRef: ref })

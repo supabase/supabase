@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { EyeIcon, UnlockIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
@@ -19,7 +19,7 @@ export const ShareSnippetModal = ({
   onClose: () => void
   onSuccess?: () => void
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const snapV2 = useSqlEditorV2StateSnapshot()
   const track = useTrack()
 
@@ -30,7 +30,6 @@ export const ShareSnippetModal = ({
   })
 
   const onShareSnippet = async () => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!snippet) return console.error('Snippet ID is required')
 
     track('sql_editor_snippet_share_submitted')

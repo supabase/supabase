@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { GlobeIcon, LayersIcon, MoreVerticalIcon } from 'lucide-react'
 import { type CSSProperties } from 'react'
 import {
@@ -338,7 +338,7 @@ const EntityTooltipTrigger = ({
   foreignTableHasLints: boolean
   apiAccessData?: TableApiAccessData
 }) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   let tooltipContent = null
   const accessWarning = 'Data is publicly accessible via API'

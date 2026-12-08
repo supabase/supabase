@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import {
   AlertTriangleIcon,
@@ -109,7 +109,7 @@ const extractDbSchema = (response: ServiceHealthResponse | undefined) => {
  */
 
 export const ServiceStatus = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
 

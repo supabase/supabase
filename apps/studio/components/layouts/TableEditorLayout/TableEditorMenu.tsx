@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { FilterIcon, PlusIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -57,7 +57,8 @@ type Sort = 'alphabetical' | 'grouped-alphabetical'
 export const TABLE_SEARCH_TRACK_DEBOUNCE_MS = 500
 
 export const TableEditorMenu = () => {
-  const { id: _id, ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
+  const _id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const id = _id ? Number(_id) : undefined
   const track = useTrack()
   const snap = useTableEditorStateSnapshot()

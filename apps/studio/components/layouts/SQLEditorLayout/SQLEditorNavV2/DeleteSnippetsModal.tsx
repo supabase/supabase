@@ -1,5 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
@@ -20,7 +19,8 @@ export const DeleteSnippetsModal = ({
   onClose: () => void
 }) => {
   const navigate = useNavigate()
-  const { ref: projectRef, id } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
+  const id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const tabs = useTabsStateSnapshot()
   const snapV2 = useSqlEditorV2StateSnapshot()
   const { clearSnippetsFromHistory } = useDashboardHistory()
@@ -69,7 +69,6 @@ export const DeleteSnippetsModal = ({
   })
 
   const onConfirmDelete = () => {
-    if (!projectRef) return console.error('Project ref is required')
     deleteContent({ projectRef, ids: snippets.map((x) => x.id) })
   }
 

@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { ChevronRightIcon, PlusIcon, SquareCodeIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
@@ -25,7 +25,8 @@ export const ExplorerNavHome = ({
 }: {
   onSelectSection: (section: ExplorerResourceType) => void
 }) => {
-  const { id, ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
+  const id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const tabs = useTabsStateSnapshot()
 
   const { createQuery } = useCreateQuery()

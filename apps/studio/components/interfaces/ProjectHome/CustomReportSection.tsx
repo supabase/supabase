@@ -8,7 +8,7 @@ import {
 } from '@dnd-kit/core'
 import { arrayMove, rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable'
 import { keepPreviousData } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { PlusIcon, RefreshCwIcon } from 'lucide-react'
 import type { CSSProperties, DragEvent, ReactNode } from 'react'
@@ -49,7 +49,7 @@ export function CustomReportSection() {
   const endDate = dayjs().toISOString()
 
   const track = useTrack()
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { profile } = useProfile()
   const state = useDatabaseSelectorStateSnapshot()
 
@@ -94,7 +94,7 @@ export function CustomReportSection() {
 
   const persistReport = useCallback(
     (updated: Dashboards.Content) => {
-      if (!ref || !homeReport) return
+      if (!homeReport) return
       upsertContent({
         projectRef: ref,
         payload: {
@@ -189,7 +189,7 @@ export function CustomReportSection() {
       }
       // If the Home report doesn't exist yet, create it with the new block
       if (!editableReport || !homeReport) {
-        if (!ref || !profile) return
+        if (!profile) return
 
         // Initial placement for first block
         const initialBlock = createSnippetChartBlock(snippet, { x: 0, y: 0 })
@@ -303,7 +303,7 @@ export function CustomReportSection() {
     async (e: DragEvent<HTMLDivElement>) => {
       e.preventDefault()
       setIsDraggingOver(false)
-      if (!ref || !profile || !project) return
+      if (!profile || !project) return
 
       const data = e.dataTransfer.getData('application/json')
       if (!data) return
@@ -342,8 +342,6 @@ export function CustomReportSection() {
   }
 
   const onRefreshReport = () => {
-    if (!ref) return
-
     track('home_custom_report_refresh_clicked')
     setIsRefreshing(true)
     const monitoringCharts = editableReport?.layout.filter(

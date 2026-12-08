@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Loader2Icon, NotebookTextIcon, SquareCodeIcon } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { cn } from 'ui'
@@ -37,12 +37,12 @@ export const ExplorerHomeLoading = () => (
 )
 
 const ExplorerHomeQuery = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { createQuery, projectRef } = useCreateQuery()
   const openedProjectRef = useRef<string | undefined>(undefined)
 
   const openQuery = useEffectEvent(() => {
-    if (!ref || ref !== projectRef || openedProjectRef.current === ref) return
+    if (ref !== projectRef || openedProjectRef.current === ref) return
     openedProjectRef.current = ref
     createQuery({ replace: true })
   })

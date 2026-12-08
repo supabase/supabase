@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { SidePanel } from 'ui'
 
@@ -41,7 +41,7 @@ const getShowKeysTooltip = (status: 'loading' | 'granted' | 'denied' | 'error') 
  */
 
 export const ProjectAPIDocs = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const snap = useAppStateSnapshot()
   const isIntroduction =
     snap.activeDocsSection.length === 1 && snap.activeDocsSection[0] === 'introduction'

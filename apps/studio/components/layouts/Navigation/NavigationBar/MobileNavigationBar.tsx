@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { ChevronLeftIcon, MenuIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button, cn } from 'ui'
@@ -29,7 +29,8 @@ export const MobileNavigationBar = ({
   backToDashboardURL?: string
 }) => {
   const [isSheetOpen, setIsSheetOpen] = useState(false)
-  const { ref: projectRef, slug } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
+  const slug = useParams({ strict: false, shouldThrow: false, select: (p) => p?.slug })
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const { isPending: isLoadingOrganizations } = useOrganizationsQuery()
   const isProjectScope = !!projectRef

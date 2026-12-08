@@ -1,5 +1,5 @@
-import { Link } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import { CheckCircle2Icon } from 'lucide-react'
 import {
   AiIconAnimation,
@@ -39,7 +39,7 @@ import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 const MAX_HOMEPAGE_ISSUES = 4
 
 export const IssuesSection = ({ showEmptyState = false }: { showEmptyState?: boolean }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const isHealthAdvisorInHomepageEnabled = useFlag('healthAdvisorInHomepage')
   const { issues, error, isError, isSuccess, refetch } = useProjectIssues({
     projectRef,
@@ -56,7 +56,7 @@ export const IssuesSection = ({ showEmptyState = false }: { showEmptyState?: boo
         </div>
         {!showEmptyState && (
           <Button asChild variant="default">
-            <Link to="/project/$ref/issues" params={{ ref: projectRef ?? '_' }}>
+            <Link to="/project/$ref/issues" params={{ ref: projectRef }}>
               View all issues
             </Link>
           </Button>
@@ -87,7 +87,7 @@ export const IssuesSection = ({ showEmptyState = false }: { showEmptyState?: boo
                   key={issue.id}
                   issue={issue}
                   issuesCount={issues.length}
-                  projectRef={projectRef ?? ''}
+                  projectRef={projectRef}
                 />
               ))}
             </Row>

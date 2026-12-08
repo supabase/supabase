@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 
@@ -31,7 +31,7 @@ function getColumnType(type: string, format: string) {
 }
 
 export const Entity = ({ language, apikey = '', endpoint = '' }: ContentProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const snap = useAppStateSnapshot()
   const resource = snap.activeDocsSection[1]
 

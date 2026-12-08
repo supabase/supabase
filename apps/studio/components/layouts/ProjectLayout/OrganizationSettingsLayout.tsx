@@ -1,5 +1,5 @@
-import { useLocation } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { useLocation, useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import { PropsWithChildren, useMemo } from 'react'
 
 import { useIsPlatformWebhooksEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
@@ -229,7 +229,7 @@ export const generateOrganizationSettingsSections = ({
 }
 
 export function OrganizationSettingsLayout({ children }: PropsWithChildren) {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const showPlatformWebhooks = useIsPlatformWebhooksEnabled()
   const showPrivateApps = useFlag('privateApps')
   const showAuditLogDrains = useFlag('auditLogsLogDrain')

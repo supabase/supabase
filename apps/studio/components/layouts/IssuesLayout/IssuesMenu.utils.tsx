@@ -1,4 +1,5 @@
-import { useFlag, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 
 import { useIsAdvisorRulesEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import type { ProductMenuGroup } from '@/components/ui/ProductMenu/ProductMenu.types'
@@ -65,7 +66,7 @@ export const generateIssuesMenu = ({
 ]
 
 export const useGenerateIssuesMenu = (): ProductMenuGroup[] => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const isAdvisorRulesEnabled = useIsAdvisorRulesEnabled()
   const isHealthAdvisorEnabled = useFlag('healthAdvisor')
 

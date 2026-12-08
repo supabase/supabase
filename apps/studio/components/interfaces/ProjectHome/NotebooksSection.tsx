@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { NotebookTextIcon, PlusIcon } from 'lucide-react'
 import { AiIconAnimation, Badge, Button } from 'ui'
@@ -18,7 +18,7 @@ import { useTrack } from '@/lib/telemetry/track'
 const MAX_HOMEPAGE_NOTEBOOKS = 4
 
 export const NotebooksSection = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { createNotebook } = useCreateNotebook()
   const track = useTrack()
 
@@ -83,13 +83,7 @@ export const NotebooksSection = () => {
   )
 }
 
-function NotebookCard({
-  notebook,
-  projectRef,
-}: {
-  notebook: NotebookRow
-  projectRef: string | undefined
-}) {
+function NotebookCard({ notebook, projectRef }: { notebook: NotebookRow; projectRef: string }) {
   const { analyzeNotebook, isCreating } = useAnalyzeNotebook()
   const track = useTrack()
 

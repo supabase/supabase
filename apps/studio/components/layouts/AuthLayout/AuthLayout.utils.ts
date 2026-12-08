@@ -1,4 +1,5 @@
-import { useFlag, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import { ArrowUpRightIcon } from 'lucide-react'
 import { createElement } from 'react'
 
@@ -209,7 +210,7 @@ export function generateAuthMenu(options: GenerateAuthMenuOptions): ProductMenuG
 }
 
 export const useGenerateAuthMenu = (): ProductMenuGroup[] => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const showOverview = useFlag('authOverviewPage')
   const enablePasskeyAuth = useFlag('enablePasskeyAuth')
 

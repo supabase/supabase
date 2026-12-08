@@ -1,5 +1,5 @@
-import { useNavigate } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle, cn, Loading } from 'ui'
 import { LogsBarChart } from 'ui-patterns/LogsBarChart'
@@ -45,7 +45,7 @@ type ServiceEntry = {
 
 export const ProjectUsageSectionDeltas = () => {
   const navigate = useNavigate()
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: organization } = useSelectedOrganizationQuery()
   const track = useTrack()
   const { projectAuthAll: authEnabled, projectStorageAll: storageEnabled } = useIsFeatureEnabled([
@@ -58,7 +58,7 @@ export const ProjectUsageSectionDeltas = () => {
   const retentionDays = getEntitlementMax()
 
   const [storedInterval, setStoredInterval] = useLocalStorageQuery<string | undefined>(
-    LOCAL_STORAGE_KEYS.HOME_CHART_INTERVAL(projectRef ?? ''),
+    LOCAL_STORAGE_KEYS.HOME_CHART_INTERVAL(projectRef),
     undefined
   )
   const interval = resolveChartInterval(storedInterval, retentionDays)
@@ -66,11 +66,7 @@ export const ProjectUsageSectionDeltas = () => {
   const selectedInterval = CHART_INTERVALS.find((i) => i.key === interval) || CHART_INTERVALS[1]
   const datetimeFormat = selectedInterval.format || 'MMM D, ha'
 
-  const { services: serviceData, isLoading } = useServiceHealthMetrics(
-    projectRef ?? '',
-    interval,
-    0
-  )
+  const { services: serviceData, isLoading } = useServiceHealthMetrics(projectRef, interval, 0)
 
   const serviceBase: ServiceEntry[] = useMemo(
     () => [
@@ -149,7 +145,7 @@ export const ProjectUsageSectionDeltas = () => {
     if (isUnifiedLogsEnabled) {
       navigateToUrl(
         navigate,
-        buildUnifiedLogsUrl({ projectRef: projectRef!, logType: service.logType, start, end })
+        buildUnifiedLogsUrl({ projectRef, logType: service.logType, start, end })
       )
     } else {
       // Logs explorer reads the range from `its`/`ite` (iso_timestamp_start/end

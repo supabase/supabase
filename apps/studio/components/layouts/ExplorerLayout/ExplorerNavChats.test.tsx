@@ -5,11 +5,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { ExplorerNavChats } from './ExplorerNavChats'
 import { customRender } from '@/tests/lib/custom-render'
 
-vi.mock('common', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('common')>()
-  return { ...actual, useParams: () => ({ id: 'recent-chat' }) }
-})
-
 vi.mock('./ExplorerLayout.constants', () => ({
   ExplorerNavResourceWrapper: ({
     children,
@@ -54,6 +49,7 @@ describe('ExplorerNavChats', () => {
   it('filters support chats, safely sorts rehydrated chats, and marks the route active', () => {
     customRender(<ExplorerNavChats />, {
       initialUrl: '/project/default/explorer/chat/recent-chat',
+      routeId: '/project/$ref/explorer/chat/$id',
     })
 
     const chatLinks = screen.getAllByRole('link')

@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { PropsWithChildren } from 'react'
 import { SimpleCodeBlock } from 'ui-patterns/SimpleCodeBlock'
 
@@ -26,13 +26,10 @@ const ContentSnippet = ({
   snippet,
   children,
 }: PropsWithChildren<ContentSnippetProps>) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const track = useTrack()
 
-  const codeSnippet = snippet[selectedLanguage]?.(apikey, endpoint).replaceAll(
-    '[ref]',
-    projectRef ?? ''
-  )
+  const codeSnippet = snippet[selectedLanguage]?.(apikey, endpoint).replaceAll('[ref]', projectRef)
 
   const handleCopy = () => {
     track('api_docs_code_copy_button_clicked', { title: snippet.title, selectedLanguage })
@@ -49,7 +46,7 @@ const ContentSnippet = ({
             <article className="text text-sm text-foreground-light">
               <Markdown
                 className="max-w-none"
-                content={snippet.description.replaceAll('[ref]', projectRef ?? '_')}
+                content={snippet.description.replaceAll('[ref]', projectRef)}
               />
             </article>
           </div>

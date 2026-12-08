@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { type ReactNode } from 'react'
 
 import { API_DOCS_CATEGORIES } from './ProjectAPIDocs.constants'
@@ -46,7 +46,7 @@ const StoredProceduresSecondLevelNav = () => {
 }
 
 const EdgeFunctionsSecondLevelNav = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const { data: edgeFunctions } = useEdgeFunctionsQuery({ projectRef: ref })
 
@@ -67,7 +67,7 @@ const EdgeFunctionsSecondLevelNav = () => {
 }
 
 const StorageSecondLevelNav = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const snap = useAppStateSnapshot()
   const [, resource] = snap.activeDocsSection

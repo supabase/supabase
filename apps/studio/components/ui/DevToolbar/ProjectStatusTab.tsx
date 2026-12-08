@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { cn, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from 'ui'
 
@@ -56,7 +56,7 @@ const PAUSE_STATE_OPTIONS: {
 ]
 
 export const ProjectStatusTab = () => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const queryClient = useQueryClient()
   const { setProjectStatus } = useSetProjectStatus()
   const { data: project } = useSelectedProjectQuery()
