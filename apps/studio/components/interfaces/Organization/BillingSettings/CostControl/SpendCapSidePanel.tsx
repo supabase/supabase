@@ -112,7 +112,7 @@ export const SpendCapSidePanel = () => {
   const hasChanges = selectedOption !== (isSpendCapOn ? 'on' : 'off')
 
   const { data: org } = useSelectedOrganizationQuery()
-  const losesGracePeriod = isSpendCapOn && selectedOption === 'on' && !!org?.restriction_status
+  const losesGracePeriod = isSpendCapOn && selectedOption === 'off' && !!org?.restriction_status
   const isBlockedByReplicas = isTurningOnCap && hasReplicas
 
   const disabled =
