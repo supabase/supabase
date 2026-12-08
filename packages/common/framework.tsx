@@ -77,8 +77,6 @@ export interface FrameworkContextValue {
   asPath?: string
   /** Whether dynamic route params are hydrated (Next Pages Router `router.isReady`). Defaults to `true`. */
   isReady?: boolean
-  /** Current route and search params consumed by `useParams()`. */
-  params?: Record<string, string | string[] | undefined>
   /** Programmatic client-side navigation. Falls back to `window.location.assign`. */
   push?: (path: string) => void | Promise<unknown>
 }

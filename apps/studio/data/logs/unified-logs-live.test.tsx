@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query'
 import { act, waitFor } from '@testing-library/react'
-import * as common from 'common'
+import { useFeatureFlags } from 'common'
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getUnifiedLogs, useUnifiedLogsInfiniteQuery } from './unified-logs-infinite-query'
@@ -14,15 +14,22 @@ import {
 import { deduplicateUnifiedLogs } from './unified-logs.utils'
 import { customRenderHook } from '@/tests/lib/custom-render'
 
-const mockLogs = (rows: ReturnType<typeof createRow>[]) => mockBackendLogs(rows, true)
+vi.mock('common', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('common')>()),
+  useFeatureFlags: vi.fn(),
+}))
 
-beforeEach(() => {
-  vi.spyOn(common, 'useFeatureFlags').mockReturnValue({
-    configcat: { otelUnifiedLogs: true },
+function setLogsBackend(useOtel: boolean) {
+  vi.mocked(useFeatureFlags).mockReturnValue({
+    configcat: { otelUnifiedLogs: useOtel },
     posthog: {},
     hasLoaded: true,
   })
-})
+}
+
+beforeEach(() => setLogsBackend(true))
+
+const mockLogs = (rows: ReturnType<typeof createRow>[]) => mockBackendLogs(rows, true)
 
 const getLiveLogs = (cursor: number) =>
   getUnifiedLogs({
@@ -34,7 +41,6 @@ const getLiveLogs = (cursor: number) =>
 
 afterEach(() => {
   vi.useRealTimers()
-  vi.restoreAllMocks()
 })
 
 describe('getUnifiedLogs live polling', () => {
@@ -165,11 +171,7 @@ describe('getUnifiedLogs live polling', () => {
   it.each([false, true])(
     'refreshes during a partial scan without losing its remainder with otel=%s',
     async (useOtel) => {
-      vi.spyOn(common, 'useFeatureFlags').mockReturnValue({
-        configcat: { otelUnifiedLogs: useOtel },
-        posthog: {},
-        hasLoaded: true,
-      })
+      setLogsBackend(useOtel)
       const timestamp = Date.now() - 10 * 60 * 1000
       const rows = Array.from({ length: 16 }, (_, index) =>
         createRow(`old-${String(index).padStart(3, '0')}`, (timestamp - index * 1000) * 1000)
@@ -242,11 +244,7 @@ describe('getUnifiedLogs live polling', () => {
     async (useOtel) => {
       vi.useFakeTimers({ shouldAdvanceTime: true })
       vi.setSystemTime(now)
-      vi.spyOn(common, 'useFeatureFlags').mockReturnValue({
-        configcat: { otelUnifiedLogs: useOtel },
-        posthog: {},
-        hasLoaded: true,
-      })
+      setLogsBackend(useOtel)
       const timestamp = (now.getTime() - 1000) * 1000 + 123
       const rows = Array.from({ length: 71 }, (_, index) =>
         createRow(`log-${String(index).padStart(3, '0')}`, timestamp)

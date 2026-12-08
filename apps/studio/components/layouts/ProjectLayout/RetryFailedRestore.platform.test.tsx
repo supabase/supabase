@@ -20,13 +20,10 @@ type DownloadableBackupsResponse = components['schemas']['DownloadableBackupsRes
 
 const { mockUseFlag } = vi.hoisted(() => ({ mockUseFlag: vi.fn((_name: string) => true) }))
 
-// Re-declares the setup file's `useParams` stub, since a file-level mock replaces the global one
 vi.mock('common', async (importOriginal) => {
   const actual = await importOriginal<typeof import('common')>()
-  const { routeAwareHook } = await import('@/tests/lib/route-aware-hooks')
   return {
     ...actual,
-    useParams: routeAwareHook(actual.useParams, () => ({ ref: 'default' })),
     useFlag: mockUseFlag,
   }
 })
