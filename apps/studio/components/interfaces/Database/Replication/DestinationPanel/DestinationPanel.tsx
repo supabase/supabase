@@ -100,18 +100,25 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
     retry: retrySourceAvailability,
   } = usePipelineCreationSourceAvailability({ projectRef, enabled: canCheckCreation })
   const preferredCluster = usePreferredPipelineClusterId({ enabled: canCheckCreation && hasSource })
-  const isCreationLoading = isSourceAvailabilityPending || !preferredCluster.isReady
+  const [hasFinishedInitialPreparation, setHasFinishedInitialPreparation] = useState(false)
+  const isDatabaseRegionBlocked = !editMode && !preferredCluster.isReady
+  const isCreationLoading =
+    isSourceAvailabilityPending ||
+    (isDatabaseRegionBlocked &&
+      !preferredCluster.hasDatabaseRegionLookupFailed &&
+      !hasFinishedInitialPreparation)
   const replicationNotEnabled = editMode ? isEditSourceMissing : !hasSource
   const canRenderForm =
     visible &&
     !isAccessLoading &&
-    !isCreationLoading &&
+    !isSourceAvailabilityPending &&
     !sourceAvailabilityError &&
     hasPipelinesDestinationAccess
   const showEnablement = canRenderForm && replicationNotEnabled
   const showDestinationForm =
     canRenderForm &&
     !replicationNotEnabled &&
+    (!isDatabaseRegionBlocked || hasFinishedInitialPreparation) &&
     (!editMode || canModifyDestination(existingDestinationType))
 
   const existingDestination = editMode
@@ -145,11 +152,11 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
     reset: resetRegionSource,
   } = useEnsurePipelineRegionSource(projectRef)
 
-  const canPrepareRegion = showDestinationForm && !editMode
+  const canPrepareRegion = showDestinationForm && !editMode && !isDatabaseRegionBlocked
   const hasAttemptedCurrentRegion = hasAttemptedRegion && attemptedClusterId === creationClusterId
   const isPreparingRegion = canPrepareRegion && (!hasAttemptedCurrentRegion || isCreatingSource)
-  const regionSourceError = hasAttemptedCurrentRegion ? sourcePreparationError : null
-  const [hasFinishedInitialPreparation, setHasFinishedInitialPreparation] = useState(false)
+  const regionSourceError =
+    canPrepareRegion && hasAttemptedCurrentRegion ? sourcePreparationError : null
   if (canPrepareRegion && !isPreparingRegion && !hasFinishedInitialPreparation) {
     setHasFinishedInitialPreparation(true)
   }
@@ -158,6 +165,7 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
   const latestPlacement = useLatest({
     creationClusterId,
     databaseRegion,
+    isDatabaseRegionBlocked,
     isPreparingRegion,
     regionSourceError,
   })
@@ -165,6 +173,7 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
     const current = latestPlacement.current
     if (
       current.creationClusterId !== validatedClusterId ||
+      current.isDatabaseRegionBlocked ||
       current.isPreparingRegion ||
       current.regionSourceError
     ) {
@@ -189,6 +198,9 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
 
   let sourceStatus = ''
   if (isSourceAvailabilityPending) sourceStatus = 'Checking pipeline sources'
+  else if (preferredCluster.hasDatabaseRegionLookupFailed)
+    sourceStatus = 'Couldn’t load your database region.'
+  else if (isDatabaseRegionBlocked) sourceStatus = 'Loading the database region'
   else if (isPreparingRegion) sourceStatus = 'Preparing pipeline region'
   else if (regionSourceError) sourceStatus = 'Failed to prepare pipeline region.'
   else if (canPrepareRegion) sourceStatus = 'Pipeline region is ready'
@@ -290,6 +302,23 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
                 />
               </SheetSection>
             )}
+            {preferredCluster.hasDatabaseRegionLookupFailed && (
+              <SheetSection>
+                <AlertError
+                  error={preferredCluster.databaseRegionError}
+                  subject="Couldn’t load your database region"
+                  projectRef={projectRef}
+                  additionalActions={
+                    <Button
+                      loading={preferredCluster.isFetchingDatabaseRegion}
+                      onClick={() => void preferredCluster.retryDatabaseRegion()}
+                    >
+                      Retry
+                    </Button>
+                  }
+                />
+              </SheetSection>
+            )}
             {hasDestinationError && (
               <SheetSection>
                 <AlertError
@@ -324,6 +353,7 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
                 onCancel={confirmOnClose}
                 databaseRegion={editMode ? undefined : databaseRegion}
                 isPreparingRegion={isPreparingRegion}
+                isDatabaseRegionBlocked={isDatabaseRegionBlocked}
                 isRetryingRegion={hasAttemptedCurrentRegion && isRetryingRegion}
                 regionPreparationFailure={
                   regionSourceError
