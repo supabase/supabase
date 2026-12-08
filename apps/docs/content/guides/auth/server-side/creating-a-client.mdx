@@ -272,6 +272,8 @@ Create a `lib/supabase` folder at the root of your project, or inside the `./src
 
 ### Hook up proxy
 
+Create the `proxy.ts` file at the same level as your `app` or `pages` folder. That's the root of your project, or the `./src` folder if you use one. On Next.js 15 and earlier, put `middleware.ts` in the same place. Next.js doesn't run the file from any other location, and shows no error.
+
 The code adds a [matcher](https://nextjs.org/docs/app/api-reference/file-conventions/proxy#matcher) so the Proxy doesn't run on routes that don't access Supabase.
 
 Return the `supabaseResponse` object that `setAll` last built. An earlier response doesn't carry the refreshed cookies, so the user is signed out on the next request.
@@ -896,7 +898,7 @@ language="typescript"
 </TabPanel>
 <TabPanel id="hono-route" label="Route">
 
-You can now use this middleware in your Hono application to create a server Supabase client that can be used to make authenticated requests.
+You can now use this middleware in your Hono application to create a server [Supabase client](/docs/reference/javascript/introduction) that can be used to make authenticated requests.
 
 <$CodeSample
 path="/auth/hono/src/index.tsx"

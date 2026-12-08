@@ -43,7 +43,6 @@ import { DUCKLAKE_MODE_SUPABASE } from './DuckLake/DuckLake.constants'
 import { getDucklakeValidationIssues } from './DuckLake/DuckLake.utils'
 import { DuckLakeFields } from './DuckLake/Fields'
 import { NewPublicationPanel } from './NewPublicationPanel'
-import { NoDestinationsAvailable } from './NoDestinationsAvailable'
 import { PipelineCostDialog } from './PipelineCostDialog'
 import { PipelineRegionField } from './PipelineRegionField'
 import { PublicationSelection } from './PublicationSelection'
@@ -69,6 +68,8 @@ const formId = 'destination-editor'
 
 interface DestinationFormProps {
   selectedType: DestinationType
+  /** The cluster this destination belongs to. `undefined` means the default cluster. */
+  clusterId: string | undefined
   visible: boolean
   existingDestination?: ExistingDestination
   typeSelection?: ReactNode
@@ -79,6 +80,7 @@ interface DestinationFormProps {
 
 export const DestinationForm = ({
   selectedType,
+  clusterId,
   visible,
   existingDestination,
   typeSelection,
@@ -116,21 +118,10 @@ export const DestinationForm = ({
   const { isEnabled: isCreationPreviewEnabled } = usePipelineCreationPreview()
   const shouldShowConnectionSection = isCreationPreviewEnabled && !editMode
 
-  // Compute available destinations based on feature flags
-  const availableDestinations = useMemo(() => {
-    const destinations = []
-    if (isBigQueryEnabled) destinations.push({ value: 'BigQuery', label: 'BigQuery' })
-    if (isDuckLakeEnabled) destinations.push({ value: 'DuckLake', label: 'DuckLake' })
-    if (isSnowflakeEnabled) destinations.push({ value: 'Snowflake', label: 'Snowflake' })
-    if (isClickHouseEnabled) destinations.push({ value: 'ClickHouse', label: 'ClickHouse' })
-    return destinations
-  }, [isBigQueryEnabled, isDuckLakeEnabled, isSnowflakeEnabled, isClickHouseEnabled])
-  const hasNoAvailableDestinations = availableDestinations.length === 0
-
-  const sourceId = useReplicationSourceId({ projectRef })
+  const sourceId = useReplicationSourceId({ projectRef, clusterId })
 
   const { data: publicationNames = [], isSuccess: isSuccessPublicationNames } =
-    useReplicationPublicationNamesQuery({ projectRef, sourceId })
+    useReplicationPublicationNamesQuery({ projectRef, clusterId, sourceId })
 
   const {
     data: destinationData,
@@ -138,6 +129,7 @@ export const DestinationForm = ({
     isSuccess: isSuccessDestination,
   } = useReplicationDestinationByIdQuery({
     projectRef,
+    clusterId,
     destinationId: existingDestination?.destinationId,
   })
 
@@ -147,6 +139,7 @@ export const DestinationForm = ({
     isSuccess: isSuccessPipeline,
   } = useReplicationPipelineByIdQuery({
     projectRef,
+    clusterId,
     pipelineId: existingDestination?.pipelineId,
   })
   const isErrorExistingConfig = editMode && (isErrorDestination || isErrorPipeline)
@@ -161,7 +154,7 @@ export const DestinationForm = ({
     destinationValidationFailures,
     pipelineValidationFailures,
     resetValidation,
-  } = useDestinationForm({ selectedType })
+  } = useDestinationForm({ selectedType, clusterId })
 
   const defaultValues = useMemo(
     () =>
@@ -231,7 +224,7 @@ export const DestinationForm = ({
   const isManagedDuckLake = selectedType === 'DuckLake' && ducklakeMode === DUCKLAKE_MODE_SUPABASE
   const publicationName = useWatch({ control: form.control, name: 'publicationName' })
   const { data: selectedPublication, isSuccess: isSuccessPublication } =
-    useReplicationPublicationQuery({ projectRef, sourceId, publicationName })
+    useReplicationPublicationQuery({ projectRef, clusterId, sourceId, publicationName })
 
   const isSelectedPublicationMissing =
     isSuccessPublicationNames &&
@@ -263,8 +256,7 @@ export const DestinationForm = ({
     !isExistingConfigReady ||
     !isSuccessPublicationNames ||
     (!!publicationName && !isSuccessPublication) ||
-    isSelectedPublicationMissing ||
-    (!editMode && hasNoAvailableDestinations)
+    isSelectedPublicationMissing
 
   const getSubmitButtonText = () => {
     if (editMode) {
@@ -489,97 +481,108 @@ export const DestinationForm = ({
     <>
       <SheetSection className="grow overflow-auto px-0 py-0">
         {typeSelection}
-        {hasNoAvailableDestinations && !editMode ? (
-          <NoDestinationsAvailable />
-        ) : (
-          <Form {...form}>
-            <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
-              <fieldset disabled={!isExistingConfigReady} className="contents">
-                {shouldShowConnectionSection && (
-                  <>
-                    <PipelineConnectionSection type={selectedType} form={form}>
-                      {destinationFields}
-                    </PipelineConnectionSection>
-                    <DialogSectionSeparator />
-                  </>
-                )}
-                {shouldShowConnectionSection ? (
-                  <PipelineDataSection
+        <Form {...form}>
+          <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
+            <fieldset disabled={!isExistingConfigReady} className="contents">
+              {shouldShowConnectionSection && (
+                <>
+                  <PipelineConnectionSection type={selectedType} form={form} clusterId={clusterId}>
+                    {destinationFields}
+                  </PipelineConnectionSection>
+                  <DialogSectionSeparator />
+                </>
+              )}
+              {shouldShowConnectionSection ? (
+                <PipelineDataSection
+                  clusterId={clusterId}
+                  type={selectedType}
+                  form={form}
+                  onSelectNewPublication={() => setPublicationPanelVisible(true)}
+                />
+              ) : (
+                <>
+                  <div className="p-5 flex flex-col gap-y-6">
+                    {isErrorExistingConfig && (
+                      <Admonition type="warning">
+                        <p className="leading-normal!">
+                          The existing destination or pipeline settings could not be loaded. Refresh
+                          before applying changes.
+                        </p>
+                      </Admonition>
+                    )}
+                    <p className="text-sm font-medium text-foreground">Destination details</p>
+
+                    <div className="flex flex-col gap-y-4">
+                      <DestinationNameInput form={form} destinationType={selectedType} />
+                      <PublicationSelection
+                        form={form}
+                        clusterId={clusterId}
+                        onSelectNewPublication={() => setPublicationPanelVisible(true)}
+                      />
+                      <TableCopySelection form={form} editMode={editMode} clusterId={clusterId} />
+                      <PipelineRegionField destinationType={selectedType} clusterId={clusterId} />
+                    </div>
+                  </div>
+
+                  <DialogSectionSeparator />
+                  {destinationFields}
+
+                  <DialogSectionSeparator />
+
+                  <AdvancedSettings
                     type={selectedType}
                     form={form}
-                    onSelectNewPublication={() => setPublicationPanelVisible(true)}
+                    group="all"
+                    clusterId={clusterId}
                   />
-                ) : (
-                  <>
-                    <div className="p-5 flex flex-col gap-y-6">
-                      {isErrorExistingConfig && (
-                        <Admonition type="warning">
-                          <p className="leading-normal!">
-                            The existing destination or pipeline settings could not be loaded.
-                            Refresh before applying changes.
-                          </p>
-                        </Admonition>
-                      )}
-                      <p className="text-sm font-medium text-foreground">Destination details</p>
+                </>
+              )}
 
-                      <div className="flex flex-col gap-y-4">
-                        <DestinationNameInput form={form} destinationType={selectedType} />
-                        <PublicationSelection
-                          form={form}
-                          onSelectNewPublication={() => setPublicationPanelVisible(true)}
-                        />
-                        <TableCopySelection form={form} editMode={editMode} />
-                        <PipelineRegionField destinationType={selectedType} />
-                      </div>
-                    </div>
+              {shouldShowConnectionSection && (
+                <>
+                  <DialogSectionSeparator />
+                  <PipelineDestinationReview
+                    type={selectedType}
+                    control={form.control}
+                    clusterId={clusterId}
+                  />
+                  <DialogSectionSeparator />
+                  <PipelineDataReview
+                    type={selectedType}
+                    control={form.control}
+                    publication={selectedPublication}
+                  />
+                  <DialogSectionSeparator />
+                  <PipelineReviewCosts
+                    control={form.control}
+                    publication={selectedPublication}
+                    clusterId={clusterId}
+                  />
+                </>
+              )}
 
-                    <DialogSectionSeparator />
-                    {destinationFields}
+              {!editMode && hasRunValidation && !isValidating && (
+                <>
+                  <DialogSectionSeparator />
 
-                    <DialogSectionSeparator />
-
-                    <AdvancedSettings type={selectedType} form={form} group="all" />
-                  </>
-                )}
-
-                {shouldShowConnectionSection && (
-                  <>
-                    <DialogSectionSeparator />
-                    <PipelineDestinationReview type={selectedType} control={form.control} />
-                    <DialogSectionSeparator />
-                    <PipelineDataReview
-                      type={selectedType}
-                      control={form.control}
-                      publication={selectedPublication}
-                    />
-                    <DialogSectionSeparator />
-                    <PipelineReviewCosts control={form.control} publication={selectedPublication} />
-                  </>
-                )}
-
-                {!editMode && hasRunValidation && !isValidating && (
-                  <>
-                    <DialogSectionSeparator />
-
-                    <div ref={validationSectionRef}>
-                      {shouldShowConnectionSection ? (
-                        <PipelineValidationAdmonition
-                          failures={allValidationFailures}
-                          hint="Check credentials and Advanced settings above. Some issues may require changes to the project’s database settings."
-                        />
-                      ) : (
-                        <ValidationFailuresSection
-                          destinationFailures={destinationValidationFailures}
-                          pipelineFailures={pipelineValidationFailures}
-                        />
-                      )}
-                    </div>
-                  </>
-                )}
-              </fieldset>
-            </form>
-          </Form>
-        )}
+                  <div ref={validationSectionRef}>
+                    {shouldShowConnectionSection ? (
+                      <PipelineValidationAdmonition
+                        failures={allValidationFailures}
+                        hint="Check credentials and Advanced settings above. Some issues may require changes to the project’s database settings."
+                      />
+                    ) : (
+                      <ValidationFailuresSection
+                        destinationFailures={destinationValidationFailures}
+                        pipelineFailures={pipelineValidationFailures}
+                      />
+                    )}
+                  </div>
+                </>
+              )}
+            </fieldset>
+          </form>
+        </Form>
       </SheetSection>
 
       <SheetFooter className="justify-between!">
@@ -617,6 +620,7 @@ export const DestinationForm = ({
 
       <NewPublicationPanel
         visible={publicationPanelVisible}
+        clusterId={clusterId}
         onClose={(newPublication?: string) => {
           if (newPublication) {
             form.setValue('tableSyncCopyMode', 'include_all_tables', {
@@ -650,6 +654,7 @@ export const DestinationForm = ({
 
       <PipelineCostDialog
         open={showCostDialog}
+        clusterId={clusterId}
         isConfirming={isSaving}
         publicationName={pendingFormValues?.publicationName}
         publicationTables={pendingPublicationTables}

@@ -1,4 +1,4 @@
-import { FlutterIcon, JsIcon, PythonIcon, SwiftIcon } from '~/components/svg-icons'
+import { CsharpIcon, FlutterIcon, JsIcon, PythonIcon, SwiftIcon } from '~/components/svg-icons'
 import {
   Activity,
   BarChart,
@@ -13,6 +13,7 @@ import {
   DatabaseZap,
   Eye,
   FileCode2,
+  FileStack,
   Folders,
   GitBranch,
   Globe,
@@ -441,6 +442,61 @@ By enabling SSL Enforcement, you implement a fundamental best practice in data p
     },
   },
   {
+    title: 'Database token access',
+    subtitle: 'Connect to Postgres with a Supabase access token instead of the database password.',
+    description: `
+Database token access replaces the database password with a Supabase access token. Team members, approved OAuth apps, and automated jobs each connect with their own token. You decide which Postgres roles each person can assume, for how long, and from which networks.
+
+Database token access is in public alpha on the Supabase platform. In the Supabase Dashboard, turn on the [Database token access feature preview](/dashboard/project/_/database/settings?featurePreviewModal=supabase-ui-jit-db-access) to manage it.
+
+## Key features
+1. Personal credentials: Each team member connects with their own token. Nobody needs the \`postgres\` password.
+2. Supabase access tokens: Connect with a personal access token or an approved OAuth app's token. A scoped personal access token needs the Database token access permission. Vercel Marketplace projects can also connect with Vercel resource tokens.
+3. Member access rules: Map each team member to the Postgres roles they can assume. The role's own permissions apply.
+4. Expiry and network limits: End a rule on a date you set. Limit it to the IP ranges a team member connects from.
+5. Preview branches: Rules on your main project apply to all of its preview branches. You can also limit a role to preview branches only.
+6. Existing connection strings: Replace the password in a direct or shared pooler connection string with your token and connect as a role your member access rule allows. Direct connections work as they are. Shared pooler connections also need SSL and the \`jit=true\` option.
+
+## Database token access is particularly valuable for:
+- Teams where everyone connects to the database directly or through the shared pooler
+- Contractors and support engineers who need database access for a limited time
+- CI jobs such as GitHub Actions that should use their own scoped token instead of the role's password
+- Removing one person's access without rotating the database password
+
+## Frequently asked questions
+
+### Which permission does a scoped personal access token need?
+
+When you create the token, set **Database token access** to at least **Read only** for the project.
+
+### Does the role's password stop working?
+
+No. The role's own password keeps working. Long-lived service connections that use it don't change.
+
+### Does removing access close open connections?
+
+No. Removing access, an expiry passing, or a revoked token blocks new connections only. Connections that are already open remain open until you terminate them.
+
+The shared pooler in transaction mode is the exception. After one of these changes it can disconnect clients, including team members whose access hasn't changed. Reconnect with a valid token to continue.
+
+Revoking a Trusted Partner app also closes the app's open connections. See [OAuth apps with database token access](/docs/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access#oauth-apps-with-database-token-access).
+
+### What does a project need?
+
+The project needs SSL enforcement turned on and Postgres 17.6.1.081 or later.
+`,
+    icon: KeyRound,
+    products: [PRODUCT_SHORTNAMES.DATABASE],
+    heroImage: '',
+    hideHero: true,
+    docsUrl: 'https://supabase.com/docs/guides/platform/database-token-access',
+    slug: 'database-token-access',
+    status: {
+      stage: PRODUCT_STAGES.PUBLIC_ALPHA,
+      availableOnSelfHosted: false,
+    },
+  },
+  {
     title: 'Branching',
     subtitle: 'Test schema changes without touching production.',
     description: `
@@ -671,33 +727,24 @@ Foreign Data Wrappers simplify data integration by bringing external data into y
   },
   {
     title: 'Supabase Pipelines',
-    subtitle: 'Replicate Postgres data to analytical destinations.',
-    description: `Supabase Pipelines is a managed change data capture (CDC) product that uses Postgres logical replication to deliver published data to analytical destinations in near real time.
+    subtitle: 'Bring your Postgres data into your analytics stack.',
+    description: `Supabase Pipelines sends data from Supabase Postgres to BigQuery, ClickHouse, DuckLake, or Snowflake in near real time. Build reports on recent application data in the tools your team already uses.
 
 ## Key benefits
-1. Initial sync: Copy existing rows from published tables.
-2. Ongoing replication: Capture and deliver subsequent INSERT, UPDATE, DELETE, and TRUNCATE operations selected by the publication.
-3. Managed operation: Monitor pipeline status, lag, table state, and errors in the Dashboard.
-4. Workload isolation: Keep analytical queries away from the primary database.
 
-## Destinations
-BigQuery, ClickHouse, DuckLake, and Snowflake are available in public alpha. See the [destination guides](/docs/guides/database/replication#supported-destinations) to get started.
+- **Start with the data you already have.** Choose which tables to replicate and which ones to include in the first copy.
+- **Keep reporting queries off your production database.** Run large reports and dashboards at your destination, leaving Postgres to serve your app.
+- **See how current your data is.** Supabase runs the pipeline. In the Dashboard, see which tables are live, check how far behind replication is, and review errors.
 
-## Setup
-Create a Postgres publication for the tables to replicate. In Database > Pipelines, add a Pipelines destination, configure its settings, and monitor the pipeline from the Dashboard.
+## When to use Pipelines
 
-## Requirements
-Requirements depend on the destination. BigQuery and ClickHouse ReplacingMergeTree require source tables to have primary keys and require the publication to include those columns. ClickHouse updates require REPLICA IDENTITY FULL. ClickHouse deletes require primary-key or full identity. DuckLake updates and deletes require a primary-key identity, replica-identity index, or full identity. With a primary-key identity or replica-identity index, include every identity column in the publication. Snowflake updates require REPLICA IDENTITY FULL. Snowflake deletes require a published row identity.
+- **Business reporting.** Bring orders, customer accounts, and billing records together to track revenue and retention.
+- **Product analytics.** Combine signup and activity data to find where users get stuck during onboarding.
+- **Customer dashboards.** Give customers a view of how they use your product over time.
 
-## Pipelines is valuable for:
-- Near real-time analytics data movement
-- Analytics separation from production
-- Managed replication to supported destination systems
+## Get started
 
-## Limitations
-Schema change support is destination-specific and limited. Destination-specific constraints apply.
-
-BigQuery and DuckLake keep current-state tables synchronized. ClickHouse supports current-state ReplacingMergeTree tables or append-only MergeTree CDC history. Snowflake stores append-only CDC history. Source \`TRUNCATE\` operations and table resets erase accumulated destination data. Schema changes can alter retained history in append-only ClickHouse and Snowflake tables.`,
+Pipelines is available on Pro, Team, and Enterprise plans. In the Supabase Dashboard, go to **Database > Pipelines** and click **Add pipeline**. The [destination guides](/docs/guides/database/replication#supported-destinations) cover the requirements and walk you through setup.`,
     icon: CloudCog,
     products: [PRODUCT_SHORTNAMES.DATABASE],
     heroImage: 'https://www.youtube-nocookie.com/embed/8o3duiYqppA',
@@ -1209,7 +1256,7 @@ SSO with SAML provides the enterprise-grade authentication capabilities required
     icon: Lock,
     products: [PRODUCT_SHORTNAMES.AUTHENTICATION],
     heroImage: '',
-    docsUrl: 'https://supabase.com/docs/guides/auth/sso/auth-sso-saml',
+    docsUrl: 'https://supabase.com/docs/guides/auth/enterprise-sso/auth-sso-saml',
     slug: 'sso-with-saml',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -1514,7 +1561,7 @@ Supabase's RLS feature provides a powerful tool for implementing sophisticated a
     icon: Lock,
     products: [PRODUCT_SHORTNAMES.DATABASE, PRODUCT_SHORTNAMES.AUTHENTICATION],
     heroImage: `https://xguihxuzqibwxjnimxev.supabase.co/storage/v1/object/public/videos/marketing/website/supabase-rls.mp4`,
-    docsUrl: 'https://supabase.com/docs/guides/auth/row-level-security',
+    docsUrl: 'https://supabase.com/docs/guides/database/postgres/row-level-security',
     slug: 'row-level-security',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -1755,7 +1802,7 @@ Supabase's CDN significantly improves the performance and user experience of you
     icon: Cloud,
     products: [PRODUCT_SHORTNAMES.STORAGE],
     heroImage: '',
-    docsUrl: 'https://supabase.com/docs/guides/storage/cdn',
+    docsUrl: 'https://supabase.com/docs/guides/storage/cdn/fundamentals',
     slug: 'cdn',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -1879,7 +1926,7 @@ Automatic format optimization detects the capabilities of the user’s browser a
     icon: Image,
     products: [PRODUCT_SHORTNAMES.STORAGE],
     heroImage: 'https://www.youtube-nocookie.com/embed/dLqSmxX3r7I',
-    docsUrl: 'https://supabase.com/docs/guides/storage/image-transformations',
+    docsUrl: 'https://supabase.com/docs/guides/storage/serving/image-transformations',
     slug: 'image-transformations',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -1966,6 +2013,43 @@ Supabase's S3 compatibility allows seamless integration with existing workflows 
     slug: 's3-compatibility',
     status: {
       stage: PRODUCT_STAGES.GA,
+      availableOnSelfHosted: true,
+    },
+  },
+  {
+    title: 'Object versioning',
+    subtitle: 'Restore a Storage file after a delete or an overwrite.',
+    description: `
+Use object versioning to restore a file in Supabase Storage after a script, a coding agent, or a wrong click deletes or overwrites the file. Object versioning is a bucket setting that keeps the earlier version of a file after an overwrite or a delete. Your upload, download, and delete calls stay the same, so you protect a bucket without changing how your app reads and writes files.
+
+## Key benefits
+1. Overwrites keep the earlier version: When an upload replaces a file, Storage keeps the earlier version under its own version ID, and you can restore the file from before the upload.
+2. Deletes hide the file: After a delete, your app gets "not found" and Storage keeps the file, so you can bring the file back. Turn on Show archived in the dashboard to see deleted files.
+3. Restore in the dashboard: The file preview panel shows the version history of a file, and you restore the version you pick without a support ticket.
+4. Restore from code: supabase-js lists, downloads, and restores versions by version ID, so you can restore a file from your own code.
+5. Access rules cover every version: Row Level Security policies on \`storage.objects\` apply to every version of a file, so earlier versions follow the access rules you already wrote.
+6. Set how long earlier versions stay: A lifecycle policy on the bucket deletes earlier versions after the number of days you set, so those versions stop counting toward your storage size.
+
+## When to use object versioning
+- A migration script overwrites files it should have left alone. List the versions with supabase-js and restore the earlier version of each file.
+- A coding agent or an automation has write access to a bucket. With versioning on, Storage keeps the earlier version of each file the agent overwrites or deletes, so you can restore the file.
+- A user deletes their own upload, then asks you to bring the upload back. Turn on Show archived in the dashboard, open the file, and restore the file.
+
+## How it works
+A bucket keeps earlier versions from the day you turn versioning on, so a file deleted or overwritten before that day stays gone. When you delete by version ID, Storage removes that version for good, and when you empty a bucket, Storage removes every version. Kept versions count toward your storage size. Versioning works on file buckets only, and you list, read, and restore versions in the dashboard or with supabase-js. In a public bucket, anyone with a version ID can fetch an earlier version of a file.
+
+## Get started
+- In the dashboard, open Storage, edit a file bucket, and turn on Object versioning. With supabase-js, call \`updateBucket\` with \`versioningStatus: 'ENABLED'\` and the bucket's current \`public\` value.
+- Read [Object versioning](https://supabase.com/docs/guides/storage/buckets/object-versioning) to list, read, and restore versions with supabase-js.
+`,
+    icon: FileStack,
+    products: [PRODUCT_SHORTNAMES.STORAGE],
+    heroImage: '',
+    docsUrl: 'https://supabase.com/docs/guides/storage/buckets/object-versioning',
+    blogUrl: 'https://supabase.com/blog/storage-versioning',
+    slug: 'object-versioning',
+    status: {
+      stage: PRODUCT_STAGES.PUBLIC_ALPHA,
       availableOnSelfHosted: true,
     },
   },
@@ -2490,7 +2574,7 @@ By leveraging Role-Based Access Control, you can create a secure, scalable, and 
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: 'https://www.youtube-nocookie.com/embed/168PHFnxkok',
     docsUrl:
-      'https://supabase.com/docs/guides/database/postgres/custom-claims-and-role-based-access-control-rbac',
+      'https://supabase.com/docs/guides/api/custom-claims-and-role-based-access-control-rbac',
     slug: 'role-based-access-control',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -2676,7 +2760,7 @@ This feature is particularly valuable for teams looking to enhance their applica
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: '/images/features/logs-analytics.png',
     heroImageLight: '/images/features/logs-analytics-light.png',
-    docsUrl: 'https://supabase.com/docs/guides/monitoring-troubleshooting/logs',
+    docsUrl: 'https://supabase.com/docs/guides/observability/logs',
     blogUrl: 'https://supabase.com/blog/new-observability-features-in-supabase',
     slug: 'logs-analytics',
     status: {
@@ -3145,6 +3229,38 @@ This feature is especially beneficial for Python developers looking to build rob
     },
   },
   {
+    title: 'Client Library - .NET',
+    subtitle: 'Add Auth, Database, Storage, and Realtime to your .NET app.',
+    description: `
+Use the Supabase .NET SDK from C#, F#, or any other .NET language to sign in users, query Postgres, store files, and listen for database changes.
+
+## Key benefits
+1. Official support: Supabase maintains the SDK in \`supabase/supabase-csharp\`, so Supabase triages its issues and ships its fixes.
+2. One version for every package: All Supabase .NET packages ship under one version number, so you always know which ones go together.
+3. ASP.NET Core ready: \`Supabase.Extensions.DependencyInjection\` runs every client on pooled \`HttpClient\`s, so heavy traffic doesn't use up your connections.
+4. Retries with backoff: Set \`RetryOptions\` on a client so the request retries after a brief network error instead of failing.
+5. Publishable and secret keys: Ship the publishable key in client apps and keep the secret key on your server, so a leaked app key can't bypass RLS.
+6. Web, desktop, mobile, and game apps: Every package targets \`netstandard2.1\`, so the same packages run in ASP.NET Core, MAUI, and Unity.
+
+## When to use the .NET SDK
+- You build a .NET app and want Supabase Auth, Database, Storage, Realtime, or Edge Functions in it
+- You build web apps with ASP.NET Core, desktop and mobile apps with MAUI, or games with Unity
+- Your team only uses SDKs the vendor maintains
+
+## Get started
+In the dashboard, click **Connect**, pick **.NET**, and choose ASP.NET Core & Blazor, Console / desktop, or Unity to get setup code. Or run \`dotnet add package Supabase\`. Read the [C# reference](https://supabase.com/docs/reference/csharp/introduction).
+`,
+    icon: CsharpIcon,
+    products: [ADDITIONAL_PRODUCTS.PLATFORM],
+    heroImage: '',
+    docsUrl: 'https://supabase.com/docs/reference/csharp/introduction',
+    slug: 'client-library-dotnet',
+    status: {
+      stage: PRODUCT_STAGES.GA,
+      availableOnSelfHosted: true,
+    },
+  },
+  {
     title: 'Cron',
     subtitle: 'Schedule recurring Jobs in Postgres.',
     description: `
@@ -3337,7 +3453,7 @@ Yes, the MCP Server can perform actions like creating tables, running queries, a
     icon: CloudCog,
     products: [PRODUCT_SHORTNAMES.DATABASE, ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: 'https://www.youtube-nocookie.com/embed/1SMldLoOhbg',
-    docsUrl: 'https://supabase.com/docs/guides/getting-started/mcp',
+    docsUrl: 'https://supabase.com/docs/guides/ai-tools/mcp',
     blogUrl: 'https://supabase.com/blog/mcp-server',
     slug: 'mcp-server',
     status: {

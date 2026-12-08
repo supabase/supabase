@@ -1,30 +1,21 @@
-// Shared Sentry client-side configuration for BOTH Studio builds:
-//
-//   - Next (pages router): `instrumentation-client.ts` — a Next convention
-//     file, auto-loaded by Next only — calls `Sentry.init` with these options.
-//   - TanStack Start (Vite): `sentry.tanstack.ts` calls `Sentry.init`
-//     with these options from `getRouter()` (router.tsx). TanStack Start does
-//     not load Next's convention files, so without its own init every
-//     `Sentry.captureException` there would be a silent no-op.
-//
-// Keep every shared option in this builder so the two runtimes cannot drift.
-//
-// `@sentry/react` is what `@sentry/nextjs` wraps on the client (same 10.x
-// version, same module instance under pnpm), so building the options against
-// it works for both `Sentry.init`s.
+// Sentry client-side configuration. `sentry.tanstack.ts` calls `Sentry.init`
+// with these options from `getRouter()` (router.tsx).
 import * as Sentry from '@sentry/react'
-import { thirdPartyErrorFilterIntegration } from '@sentry/react'
 import { hasConsented } from 'common'
 import { IS_PLATFORM } from 'common/constants/environment'
 import {
   BROWSER_NOISE_IGNORE_ERRORS,
+  BROWSER_TRANSLATION_SAMPLE_RATE,
   filterSentryEvent,
+  isBrowserTranslationDomError,
+  isPageTranslated,
   isSentryErrorBoundaryCrash,
 } from 'common/sentry'
 
 import { MIRRORED_BREADCRUMBS } from '@/lib/breadcrumbs'
 import { applyStudioErrorPolicy } from '@/lib/errors/sentry-event-policy'
 import { sanitizeArrayOfObjects, sanitizeUrlHashParams } from '@/lib/sanitize'
+import { studioTracesSampler } from '@/lib/sentry-traces-sampler'
 
 type Integration = Parameters<typeof Sentry.addIntegration>[0]
 
@@ -88,30 +79,7 @@ export function isChallengeExpiredError(error: unknown, event: Sentry.Event): bo
   return message.includes('challenge-expired')
 }
 
-// Tag errors whose stack trace only contains third-party frames (browser extensions,
-// injected scripts, etc.). This uses build-time code annotation via the applicationKey
-// in next.config.ts to reliably distinguish our code from third-party code.
-// We use 'apply-tag' instead of 'drop' so that beforeSend can exempt error boundary
-// crashes — these may originate in third-party code but are caused by first-party bugs.
-function buildThirdPartyErrorFilterIntegration(): Integration {
-  return thirdPartyErrorFilterIntegration({
-    filterKeys: ['supabase-studio'],
-    behaviour: 'apply-tag-if-exclusively-contains-third-party-frames',
-  })
-}
-
 export interface SentryClientOptionsParams {
-  /**
-   * Whether to include `thirdPartyErrorFilterIntegration`.
-   *
-   * Only enable this on builds whose bundler annotates stack frames with the
-   * `supabase-studio` applicationKey (the Next build does, via
-   * `withSentryConfig` in next.config.ts). On a build WITHOUT the annotation
-   * no frame carries first-party metadata, so the integration tags EVERY
-   * event `third_party_code: true` and `beforeSend` would then drop all
-   * non-error-boundary events.
-   */
-  includeThirdPartyErrorFilter: boolean
   /** Build-specific integrations (e.g. TanStack Router browser tracing). */
   extraIntegrations?: Integration[]
   /**
@@ -121,11 +89,8 @@ export interface SentryClientOptionsParams {
    * (`Client.sendSession` early-returns), so a build without a release sends
    * no Release Health traffic at all — errors and traces still flow.
    *
-   * The Next build must NOT pass this: `withSentryConfig` injects the release
-   * (`SENTRY_RELEASE` ?? the Vercel commit SHA) into the bundle at build time,
-   * and an explicit `release` key — even `undefined` — would override it.
-   * The TanStack/Vite build runs no Sentry bundler plugin, so it passes the
-   * commit SHA here instead (see sentry.tanstack.ts).
+   * The build runs no Sentry bundler plugin to inject one, so
+   * sentry.tanstack.ts passes the commit SHA.
    */
   release?: string
 }
@@ -143,24 +108,67 @@ export function shouldDropForSampleRate(
   return random() >= rate
 }
 
+/**
+ * Tags browser-translation DOM errors (insert/remove node crashes) so they are sampled at
+ * `BROWSER_TRANSLATION_SAMPLE_RATE` by `shouldDropForSampleRate` and easy to filter in Sentry.
+ * `page_translated` is best-effort and only looked up for matching events. Keeps a `sample_rate`
+ * that is already set, such as an explicit `1`.
+ */
+export function tagBrowserTranslationError(event: Sentry.Event, pageTranslated?: boolean): void {
+  if (!isBrowserTranslationDomError(event)) return
+  event.tags = {
+    ...event.tags,
+    // After the spread: an explicit `sample_rate: undefined` must not replace the default
+    sample_rate: event.tags?.sample_rate ?? BROWSER_TRANSLATION_SAMPLE_RATE,
+    browser_translation: true,
+    page_translated: pageTranslated ?? isPageTranslated(),
+  }
+}
+
+/**
+ * Request targets that get `sentry-trace` / `baggage` headers, so a slow dashboard request can be
+ * tied to its backend trace.
+ *
+ * Setting this option replaces the SDK default, so same-origin relative requests are kept
+ * explicitly. The platform API is added as an anchored origin match, and only when it is a
+ * cross-origin absolute URL (on self-hosted it is the relative `/api`, already covered). Never add
+ * third-party hosts here: the headers would leak to them.
+ */
+export function getTracePropagationTargets(
+  apiUrl = process.env.NEXT_PUBLIC_API_URL,
+  isPlatform = IS_PLATFORM
+): RegExp[] {
+  const targets = [/^\/(?!\/)/]
+  if (!isPlatform || !apiUrl) return targets
+
+  try {
+    const { origin } = new URL(apiUrl)
+    targets.push(new RegExp(`^${origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:[/?#]|$)`))
+  } catch {
+    // Malformed env var: fall back to same-origin only rather than failing Sentry init
+  }
+  return targets
+}
+
 export function buildSentryClientOptions({
-  includeThirdPartyErrorFilter,
   extraIntegrations = [],
   release,
-}: SentryClientOptionsParams): Sentry.BrowserOptions {
+}: SentryClientOptionsParams = {}): Sentry.BrowserOptions {
   return {
     dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
     ...(process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT && {
       environment: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT,
     }),
-    // Conditional spread: see the `release` doc comment above — the key must
-    // be ABSENT (not `undefined`) so the Next build's injected release wins.
     ...(release && { release }),
     // Setting this option to true will print useful information to the console while you're setting up Sentry.
     debug: false,
 
-    // Enable performance monitoring
-    tracesSampleRate: 0.02,
+    // Enable performance monitoring. Temporarily samples perf-relevant routes higher (FE-3828);
+    // see lib/sentry-traces-sampler.ts for the rates and how to revert to the flat 0.02.
+    tracesSampler: studioTracesSampler,
+
+    // Attach `sentry-trace` / `baggage` to platform API requests (FE-3827)
+    tracePropagationTargets: getTracePropagationTargets(),
 
     // Leave the error `sampleRate` unset (1.0). Error sampling is per tag and fault in `ERROR_ROUTING` and
     // applied in `beforeSend`; a global rate would multiply with it and also drop `alwaysCapture`.
@@ -169,19 +177,12 @@ export function buildSentryClientOptions({
     // globalHandlers, breadcrumbs, dedupe, …) are explicitly preserved — this
     // is the documented way to extend the defaults, and it can never be
     // misread as replacing them.
-    integrations: (defaultIntegrations) => [
-      ...defaultIntegrations,
-      ...(includeThirdPartyErrorFilter ? [buildThirdPartyErrorFilterIntegration()] : []),
-      ...extraIntegrations,
-    ],
+    integrations: (defaultIntegrations) => [...defaultIntegrations, ...extraIntegrations],
 
     // Only capture errors originating from our own code.
     // This is a whitelist on the source URL in stack frames — it drops errors from
     // browser extensions, injected scripts, third-party widgets, etc. (FE-2094)
-    allowUrls: [
-      /https?:\/\/(.*\.)?supabase\.(com|co|green|io)/,
-      /app:\/\//, // Next.js rewrites source URLs to app:// with source maps
-    ],
+    allowUrls: [/https?:\/\/(.*\.)?supabase\.(com|co|green|io)/],
     beforeBreadcrumb(breadcrumb, _hint) {
       const cleanedBreadcrumb = { ...breadcrumb }
 
@@ -201,6 +202,9 @@ export function buildSentryClientOptions({
       const event = applyStudioErrorPolicy(rawEvent, hint.originalException)
       if (!event) return null
 
+      // Must run before `filterSentryEvent`, which skips its 1% sampling for tagged events.
+      tagBrowserTranslationError(event)
+
       if (!filterSentryEvent(event, { isPlatform: IS_PLATFORM, hasConsent: hasConsented() })) {
         return null
       }
@@ -213,9 +217,12 @@ export function buildSentryClientOptions({
 
       // Drop events where every exception has no stack trace — these are not debuggable.
       // Exempt error boundary crashes: even without stack frames, a page crash is always worth reporting.
+      // Also exempt browser-translation errors: they only need counting, and dropping them here
+      // would skip the sample.
       const exceptions = event.exception?.values ?? []
       if (
         !isErrorBoundaryCrash &&
+        event.tags?.browser_translation !== true &&
         exceptions.length > 0 &&
         exceptions.every((ex) => !ex.stacktrace?.frames?.length)
       ) {
@@ -272,13 +279,6 @@ export function buildSentryClientOptions({
       // hCaptcha
       "undefined is not an object (evaluating 'n.chat.setReady')",
       "undefined is not an object (evaluating 'i.chat.setReady')",
-
-      // === Next.js internals ===
-      // Ref: https://github.com/supabase/supabase/pull/9729
-      /The provided `href` \(\/org\/\[slug\]\/.*\) value is missing query values/,
-      // Next.js throws these during navigation, not actual errors
-      'NEXT_NOT_FOUND',
-      'NEXT_REDIRECT',
 
       // === User input errors (not bugs) ===
       // sql-formatter lexer on invalid SQL input

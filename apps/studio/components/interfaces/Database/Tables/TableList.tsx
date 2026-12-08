@@ -1,21 +1,23 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useDebounce, useIntersectionObserver } from '@uidotdev/usehooks'
 import { useParams } from 'common'
+import { TableEditor } from 'icons'
 import { noop } from 'lodash'
 import {
   CheckIcon,
   ChevronDownIcon,
+  Columns3Icon,
+  ChevronLeftIcon,
   CopyIcon,
   EditIcon,
-  EyeIcon,
   MoreVerticalIcon,
   PlusIcon,
   SearchIcon,
   TrashIcon,
   XIcon,
 } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
-import { parseAsString, useQueryState } from 'nuqs'
+import { parseAsInteger, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useRef, useState } from 'react'
 import {
   Button,
@@ -45,7 +47,7 @@ import { Input } from 'ui-patterns/DataInputs/Input'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { ProtectedSchemaWarning } from '../ProtectedSchemaWarning'
-import { formatAllEntities } from './Tables.utils'
+import { ViewPartitionsButton, ViewPartitionsMenuItem } from './ViewPartitions'
 import { buildTableEditorUrl } from '@/components/grid/SupabaseGrid.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -56,25 +58,33 @@ import { Shortcut } from '@/components/ui/Shortcut'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { useDatabasePublicationsQuery } from '@/data/database-publications/database-publications-query'
 import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
-import { useForeignTablesQuery } from '@/data/foreign-tables/foreign-tables-query'
-import { useMaterializedViewsQuery } from '@/data/materialized-views/materialized-views-query'
+import { useEntityTypesQuery } from '@/data/entity-types/entity-types-infinite-query'
+import { partitionInfoQueryOptions } from '@/data/entity-types/partition-info-query'
 import { usePrefetchEditorTablePage } from '@/data/prefetchers/project.$ref.editor.$id'
-import { useInfiniteTablesQuery } from '@/data/tables/tables-query'
-import { useViewsQuery } from '@/data/views/views-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { onSearchInputEscape } from '@/lib/keyboard'
-import type { SafePostgresTable } from '@/lib/postgres-types'
+import { navigateToUrl } from '@/lib/navigation'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
+// Child partitions can only be these types (foreign tables serve e.g. archival partitions)
+const PARTITION_ENTITY_TYPES = [
+  ENTITY_TYPE.TABLE,
+  ENTITY_TYPE.PARTITIONED_TABLE,
+  ENTITY_TYPE.FOREIGN_TABLE,
+]
+
+const isTableType = (type: ENTITY_TYPE) =>
+  type === ENTITY_TYPE.TABLE || type === ENTITY_TYPE.PARTITIONED_TABLE
+
 interface TableListProps {
   onAddTable: () => void
-  onEditTable: (table: SafePostgresTable) => void
-  onDeleteTable: (table: SafePostgresTable) => void
-  onDuplicateTable: (table: SafePostgresTable) => void
+  onEditTable: (table: { id: number }) => void
+  onDeleteTable: (table: { id: number }) => void
+  onDuplicateTable: (table: { id: number }) => void
 }
 
 export const TableList = ({
@@ -83,7 +93,7 @@ export const TableList = ({
   onEditTable = noop,
   onDeleteTable = noop,
 }: TableListProps) => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
 
@@ -92,6 +102,8 @@ export const TableList = ({
   const { selectedSchema, setSelectedSchema } = useQuerySchemaState()
 
   const [filterString, setFilterString] = useQueryState('search', parseAsString.withDefault(''))
+  const [partitionsOf, setPartitionsOf] = useQueryState('partitionsOf', parseAsInteger)
+
   const debouncedFilterString = useDebounce(filterString, 300)
   const [visibleTypes, setVisibleTypes] = useState<string[]>(Object.values(ENTITY_TYPE))
   const [schemaSelectorOpen, setSchemaSelectorOpen] = useState(false)
@@ -101,25 +113,53 @@ export const TableList = ({
     FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
   )
 
-  const {
-    data: tablesData,
-    error: tablesError,
-    isError: isErrorTables,
-    isPending: isLoadingTables,
-    isSuccess: isSuccessTables,
-    hasNextPage: hasNextTablesPage,
-    isFetchingNextPage: isFetchingNextTablesPage,
-    fetchNextPage: fetchNextTablesPage,
-  } = useInfiniteTablesQuery({
-    projectRef: project?.ref,
-    connectionString: project?.connectionString,
-    schema: selectedSchema,
-    includeColumns: true,
-    pageSize: 50,
-    nameFilter: debouncedFilterString,
-  })
+  const isViewingPartitions = partitionsOf !== null
 
-  const tables = tablesData?.pages.flat() ?? []
+  const handleViewPartitions = (id: number) => {
+    setFilterString('')
+    setPartitionsOf(id)
+  }
+
+  const { data: parentInfo } = useQuery(
+    partitionInfoQueryOptions({
+      projectRef: project?.ref,
+      connectionString: project?.connectionString,
+      id: partitionsOf ?? undefined,
+    })
+  )
+
+  // Nothing to list when every type is unticked (and `filterTypes` can't be empty in the SQL)
+  const hasNoTypesSelected = !isViewingPartitions && visibleTypes.length === 0
+
+  const {
+    data: entitiesData,
+    error,
+    isError: isErrorEntities,
+    isPending: isPendingEntities,
+    isSuccess: isSuccessEntities,
+    hasNextPage: hasNextEntitiesPage,
+    isFetchingNextPage: isFetchingNextEntitiesPage,
+    fetchNextPage: fetchNextEntitiesPage,
+  } = useEntityTypesQuery(
+    {
+      projectRef: project?.ref,
+      connectionString: project?.connectionString,
+      // Child partitions can live in a different schema from their parent, so only scope the
+      // top-level list by schema
+      schemas: isViewingPartitions ? undefined : [selectedSchema],
+      excludePartitions: !isViewingPartitions,
+      parentId: partitionsOf ?? undefined,
+      search: debouncedFilterString,
+      sort: 'alphabetical',
+      // The entity type filter is hidden in the partition view, so don't let it apply there
+      filterTypes: isViewingPartitions ? PARTITION_ENTITY_TYPES : visibleTypes,
+      limit: 50,
+      enrich: true,
+    },
+    { enabled: !hasNoTypesSelected }
+  )
+
+  const entities = entitiesData?.pages.flatMap((page) => page.data.entities) ?? []
 
   const [sentinelRef, sentinelEntry] = useIntersectionObserver({
     threshold: 0,
@@ -127,82 +167,15 @@ export const TableList = ({
   })
 
   useEffect(() => {
-    if (sentinelEntry?.isIntersecting && hasNextTablesPage && !isFetchingNextTablesPage) {
-      fetchNextTablesPage()
+    if (sentinelEntry?.isIntersecting && hasNextEntitiesPage && !isFetchingNextEntitiesPage) {
+      fetchNextEntitiesPage()
     }
   }, [
     sentinelEntry?.isIntersecting,
-    hasNextTablesPage,
-    isFetchingNextTablesPage,
-    fetchNextTablesPage,
+    hasNextEntitiesPage,
+    isFetchingNextEntitiesPage,
+    fetchNextEntitiesPage,
   ])
-
-  const {
-    data: views,
-    error: viewsError,
-    isError: isErrorViews,
-    isPending: isLoadingViews,
-    isSuccess: isSuccessViews,
-  } = useViewsQuery(
-    {
-      projectRef: project?.ref,
-      connectionString: project?.connectionString,
-      schemas: [selectedSchema],
-    },
-    {
-      select(views) {
-        return filterString.length === 0
-          ? views
-          : views.filter((view) => view.name.toLowerCase().includes(filterString.toLowerCase()))
-      },
-    }
-  )
-
-  const {
-    data: materializedViews,
-    error: materializedViewsError,
-    isError: isErrorMaterializedViews,
-    isPending: isLoadingMaterializedViews,
-    isSuccess: isSuccessMaterializedViews,
-  } = useMaterializedViewsQuery(
-    {
-      projectRef: project?.ref,
-      connectionString: project?.connectionString,
-      schemas: [selectedSchema],
-    },
-    {
-      select(materializedViews) {
-        return filterString.length === 0
-          ? materializedViews
-          : materializedViews.filter((view) =>
-              view.name.toLowerCase().includes(filterString.toLowerCase())
-            )
-      },
-    }
-  )
-
-  const {
-    data: foreignTables,
-    error: foreignTablesError,
-    isError: isErrorForeignTables,
-    isPending: isLoadingForeignTables,
-    isSuccess: isSuccessForeignTables,
-  } = useForeignTablesQuery(
-    {
-      projectRef: project?.ref,
-      connectionString: project?.connectionString,
-      schemas: [selectedSchema],
-    },
-    {
-      select(foreignTables) {
-        return filterString.length === 0
-          ? foreignTables
-          : foreignTables.filter((table) =>
-              table.name.toLowerCase().includes(filterString.toLowerCase())
-            )
-      },
-    }
-  )
 
   const { data: publications } = useDatabasePublicationsQuery({
     projectRef: project?.ref,
@@ -211,11 +184,6 @@ export const TableList = ({
   const realtimePublication = (publications ?? []).find(
     (publication) => publication.name === 'supabase_realtime'
   )
-
-  const entities = formatAllEntities({ tables, views, materializedViews, foreignTables }).filter(
-    (x) => visibleTypes.includes(x.type)
-  )
-  const footerCount = hasNextTablesPage ? tables.length : entities.length
 
   const { isSchemaLocked } = useIsProtectedSchema({ schema: selectedSchema })
 
@@ -235,12 +203,9 @@ export const TableList = ({
     setFilterString('')
   })
 
-  const error = tablesError || viewsError || materializedViewsError || foreignTablesError
-  const isError = isErrorTables || isErrorViews || isErrorMaterializedViews || isErrorForeignTables
-  const isLoading =
-    isLoadingTables || isLoadingViews || isLoadingMaterializedViews || isLoadingForeignTables
-  const isSuccess =
-    isSuccessTables && isSuccessViews && isSuccessMaterializedViews && isSuccessForeignTables
+  const isError = isErrorEntities && !hasNoTypesSelected
+  const isLoading = isPendingEntities && !hasNoTypesSelected
+  const isSuccess = isSuccessEntities || hasNoTypesSelected
 
   const hasFiltersApplied = visibleTypes.length !== 5
 
@@ -258,22 +223,36 @@ export const TableList = ({
   return (
     <div className="flex flex-col gap-y-4">
       <div className="flex flex-col lg:flex-row lg:items-center gap-2 flex-wrap">
-        <Shortcut
-          id={SHORTCUT_IDS.LIST_PAGE_FOCUS_SCHEMA}
-          onTrigger={() => setSchemaSelectorOpen(true)}
-          side="bottom"
-          tooltipOpen={schemaSelectorOpen ? false : undefined}
-        >
-          <SchemaSelector
-            className="grow lg:grow-0 w-[180px]"
+        {!isViewingPartitions && (
+          <Shortcut
+            id={SHORTCUT_IDS.LIST_PAGE_FOCUS_SCHEMA}
+            onTrigger={() => setSchemaSelectorOpen(true)}
+            side="bottom"
+            tooltipOpen={schemaSelectorOpen ? false : undefined}
+          >
+            <SchemaSelector
+              className="grow lg:grow-0 w-[180px]"
+              size="tiny"
+              showError={false}
+              selectedSchemaName={selectedSchema}
+              onSelectSchema={setSelectedSchema}
+              open={schemaSelectorOpen}
+              onOpenChange={setSchemaSelectorOpen}
+            />
+          </Shortcut>
+        )}
+        {isViewingPartitions && (
+          <Button
             size="tiny"
-            showError={false}
-            selectedSchemaName={selectedSchema}
-            onSelectSchema={setSelectedSchema}
-            open={schemaSelectorOpen}
-            onOpenChange={setSchemaSelectorOpen}
+            variant="default"
+            icon={<ChevronLeftIcon />}
+            aria-label="Back"
+            onClick={() => {
+              setFilterString('')
+              setPartitionsOf(parentInfo?.parent_id ?? null)
+            }}
           />
-        </Shortcut>
+        )}
         <Input
           ref={searchInputRef}
           size="tiny"
@@ -285,54 +264,57 @@ export const TableList = ({
           icon={<SearchIcon />}
         />
 
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              size="tiny"
-              variant={hasFiltersApplied ? 'default' : 'dashed'}
-              iconRight={<ChevronDownIcon />}
-            >
-              Entity Type
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="p-0 w-60" side="bottom" align="center">
-            <div className="px-3 pt-3 pb-2 flex flex-col gap-y-2">
-              <p className="text-xs">Show entity types</p>
-              <div className="flex flex-col">
-                {Object.entries(ENTITY_TYPE).map(([key, value]) => (
-                  <div key={key} className="group flex items-center justify-between py-0.5">
-                    <div className="flex items-center gap-x-2">
-                      <Checkbox
-                        id={key}
-                        name={key}
-                        checked={visibleTypes.includes(value)}
-                        onCheckedChange={() => {
-                          if (visibleTypes.includes(value)) {
-                            setVisibleTypes(visibleTypes.filter((y) => y !== value))
-                          } else {
-                            setVisibleTypes(visibleTypes.concat([value]))
-                          }
-                        }}
-                      />
-                      <Label htmlFor={key} className="capitalize text-xs">
-                        {key.toLowerCase().replace('_', ' ')}
-                      </Label>
+        {!isViewingPartitions && (
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                size="tiny"
+                variant={hasFiltersApplied ? 'default' : 'dashed'}
+                iconRight={<ChevronDownIcon />}
+              >
+                Entity Type
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="p-0 w-60" side="bottom" align="center">
+              <div className="px-3 pt-3 pb-2 flex flex-col gap-y-2">
+                <p className="text-xs">Show entity types</p>
+                <div className="flex flex-col">
+                  {Object.entries(ENTITY_TYPE).map(([key, value]) => (
+                    <div key={key} className="group flex items-center justify-between py-0.5">
+                      <div className="flex items-center gap-x-2">
+                        <Checkbox
+                          id={key}
+                          name={key}
+                          checked={visibleTypes.includes(value)}
+                          onCheckedChange={() => {
+                            if (visibleTypes.includes(value)) {
+                              setVisibleTypes(visibleTypes.filter((y) => y !== value))
+                            } else {
+                              setVisibleTypes(visibleTypes.concat([value]))
+                            }
+                          }}
+                        />
+                        <Label htmlFor={key} className="capitalize text-xs">
+                          {key.toLowerCase().replace('_', ' ')}
+                        </Label>
+                      </div>
+                      <Button
+                        size="tiny"
+                        onClick={() => setVisibleTypes([value])}
+                        className="transition opacity-0 group-hover:opacity-100 h-auto px-1 py-0.5"
+                      >
+                        Select only
+                      </Button>
                     </div>
-                    <Button
-                      size="tiny"
-                      onClick={() => setVisibleTypes([value])}
-                      className="transition opacity-0 group-hover:opacity-100 h-auto px-1 py-0.5"
-                    >
-                      Select only
-                    </Button>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
-          </PopoverContent>
-        </Popover>
+            </PopoverContent>
+          </Popover>
+        )}
 
         {!isSchemaLocked &&
+          !isViewingPartitions &&
           (canAddTables ? (
             <Shortcut
               id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
@@ -367,6 +349,13 @@ export const TableList = ({
           ))}
       </div>
 
+      {isViewingPartitions && (
+        <p className="text-sm text-foreground-light">
+          Partitions of{' '}
+          <span className="text-foreground">{parentInfo?.name ?? 'partitioned table'}</span>
+        </p>
+      )}
+
       {isSchemaLocked && <ProtectedSchemaWarning schema={selectedSchema} entity="tables" />}
 
       {isLoading && <GenericSkeletonLoader />}
@@ -395,7 +384,14 @@ export const TableList = ({
                   {entities.length === 0 && filterString.length === 0 && (
                     <TableRow key={selectedSchema}>
                       <TableCell colSpan={7}>
-                        {visibleTypes.length === 0 ? (
+                        {isViewingPartitions ? (
+                          <>
+                            <p className="text-sm text-foreground">No partitions found</p>
+                            <p className="text-sm text-foreground-light">
+                              This table doesn't have any child partitions
+                            </p>
+                          </>
+                        ) : visibleTypes.length === 0 ? (
                           <>
                             <p className="text-sm text-foreground">
                               Please select at least one entity type to filter with
@@ -450,46 +446,56 @@ export const TableList = ({
                           </Tooltip>
                         </TableCell>
                         <TableCell className="max-w-[160px] sm:max-w-[280px]">
-                          <div className="flex min-w-0 flex-col">
-                            {/* only show tooltips if required, to reduce noise */}
-                            {x.name.length > 20 ? (
-                              <Tooltip disableHoverableContent={true}>
-                                <TooltipTrigger
-                                  asChild
-                                  className="max-w-[95%] overflow-hidden text-ellipsis whitespace-nowrap"
-                                >
-                                  <p>{x.name}</p>
-                                </TooltipTrigger>
+                          <div className="flex min-w-0 items-center gap-x-2">
+                            <div className="flex min-w-0 flex-col">
+                              {/* only show tooltips if required, to reduce noise */}
+                              {x.name.length > 20 ? (
+                                <Tooltip disableHoverableContent={true}>
+                                  <TooltipTrigger
+                                    asChild
+                                    className="max-w-[95%] overflow-hidden text-ellipsis whitespace-nowrap"
+                                  >
+                                    <p>{x.name}</p>
+                                  </TooltipTrigger>
 
-                                <TooltipContent side="bottom">{x.name}</TooltipContent>
-                              </Tooltip>
-                            ) : (
-                              <p>{x.name}</p>
+                                  <TooltipContent side="bottom">{x.name}</TooltipContent>
+                                </Tooltip>
+                              ) : (
+                                <p>{x.name}</p>
+                              )}
+                              {x.comment !== null ? (
+                                <span
+                                  className="max-w-md truncate text-foreground-lighter"
+                                  title={x.comment}
+                                >
+                                  {x.comment}
+                                </span>
+                              ) : null}
+                            </div>
+                            {x.type === ENTITY_TYPE.PARTITIONED_TABLE && (
+                              <ViewPartitionsButton
+                                id={x.id}
+                                onViewPartitions={handleViewPartitions}
+                              />
                             )}
-                            {x.comment !== null ? (
-                              <span
-                                className="max-w-md truncate text-foreground-lighter"
-                                title={x.comment}
-                              >
-                                {x.comment}
-                              </span>
-                            ) : null}
                           </div>
                         </TableCell>
                         <TableCell>
                           <p className="text-foreground-light">
-                            {x.columns.length.toLocaleString()}
+                            {(x.columns_count ?? 0).toLocaleString()}
                           </p>
                         </TableCell>
                         <TableCell>
-                          {x.rows !== undefined ? (
-                            <p className="text-foreground-light">{x.rows.toLocaleString()}</p>
+                          {x.live_rows_estimate != null ? (
+                            <p className="text-foreground-light">
+                              {x.live_rows_estimate.toLocaleString()}
+                            </p>
                           ) : (
                             <p className="text-foreground-muted">–</p>
                           )}
                         </TableCell>
                         <TableCell>
-                          {x.size !== undefined ? (
+                          {x.size != null ? (
                             <p className="text-foreground-light">{x.size}</p>
                           ) : (
                             <p className="text-foreground-muted">–</p>
@@ -512,11 +518,19 @@ export const TableList = ({
                         </TableCell>
                         <TableCell>
                           <div className="flex justify-end gap-2">
-                            <Button asChild>
-                              <Link href={`/project/${ref}/database/tables/${x.id}`}>
-                                View columns
-                              </Link>
-                            </Button>
+                            <ButtonTooltip
+                              asChild
+                              variant="default"
+                              className="px-1"
+                              icon={<Columns3Icon />}
+                              tooltip={{ content: { side: 'bottom', text: 'View columns' } }}
+                            >
+                              <Link
+                                to="/project/$ref/database/tables/$id"
+                                params={{ ref: ref ?? '_', id: String(x.id) }}
+                                aria-label={`View columns of ${x.name}`}
+                              />
+                            </ButtonTooltip>
 
                             {!isSchemaLocked && (
                               <DropdownMenu>
@@ -536,7 +550,8 @@ export const TableList = ({
                                   <DropdownMenuItem
                                     className="flex items-center space-x-2"
                                     onClick={() =>
-                                      router.push(
+                                      void navigateToUrl(
+                                        navigate,
                                         buildTableEditorUrl({
                                           projectRef: project?.ref,
                                           tableId: x.id,
@@ -550,11 +565,18 @@ export const TableList = ({
                                       })
                                     }
                                   >
-                                    <EyeIcon size={12} />
+                                    <TableEditor size={12} />
                                     <p>View in Table Editor</p>
                                   </DropdownMenuItem>
 
-                                  {x.type === ENTITY_TYPE.TABLE && (
+                                  {x.type === ENTITY_TYPE.PARTITIONED_TABLE && (
+                                    <ViewPartitionsMenuItem
+                                      id={x.id}
+                                      onViewPartitions={handleViewPartitions}
+                                    />
+                                  )}
+
+                                  {isTableType(x.type) && (
                                     <>
                                       <DropdownMenuSeparator />
                                       <DropdownMenuItemTooltip
@@ -596,7 +618,7 @@ export const TableList = ({
                                         className="gap-x-2"
                                         onClick={() => {
                                           if (canUpdateTables && !isSchemaLocked) {
-                                            onDeleteTable({ ...x, schema: selectedSchema })
+                                            onDeleteTable(x)
                                           }
                                         }}
                                         tooltip={{
@@ -623,10 +645,10 @@ export const TableList = ({
               <TableFooter className="font-normal">
                 <TableRow ref={sentinelRef} className="border-b-0">
                   <TableCell colSpan={7} className="text-foreground-muted hover:bg-inherit">
-                    {isFetchingNextTablesPage
+                    {isFetchingNextEntitiesPage
                       ? 'Loading more tables…'
-                      : `${footerCount} ${footerCount === 1 ? 'table' : 'tables'}${
-                          hasNextTablesPage ? ' loaded' : ''
+                      : `${entities.length} ${entities.length === 1 ? 'table' : 'tables'}${
+                          hasNextEntitiesPage ? ' loaded' : ''
                         }`}
                   </TableCell>
                 </TableRow>

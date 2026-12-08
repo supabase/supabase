@@ -1105,6 +1105,11 @@
     "permanent": true
   },
   {
+    "source": "/docs/guides/database/replication/pipelines-guarantees",
+    "destination": "/docs/guides/database/replication/pipelines-faq#can-data-be-processed-more-than-once",
+    "permanent": true
+  },
+  {
     "source": "/docs/guides/database/replication/replication-faq",
     "destination": "/docs/guides/database/replication/pipelines-faq",
     "permanent": true
@@ -1382,11 +1387,6 @@
   {
     "source": "/docs/guides/integrations/bracket",
     "destination": "/partners",
-    "permanent": true
-  },
-  {
-    "source": "/docs/guides/integrations/build-a-supabase-integration",
-    "destination": "/docs/guides/integrations/build-a-supabase-oauth-integration",
     "permanent": true
   },
   {
@@ -1943,6 +1943,16 @@
     "source": "/docs/guides/platform/spend-cap",
     "destination": "/docs/guides/platform/cost-control#spend-cap",
     "permanent": false
+  },
+  {
+    "source": "/docs/guides/platform/team-database-access",
+    "destination": "/docs/guides/platform/database-token-access/member-access-rules",
+    "permanent": true
+  },
+  {
+    "source": "/docs/guides/platform/temporary-access",
+    "destination": "/docs/guides/platform/database-token-access",
+    "permanent": true
   },
   {
     "source": "/docs/guides/platform/terraform",
@@ -2510,6 +2520,11 @@
     "permanent": true
   },
   {
+    "source": "/docs/reference/cli/supabase-inspect-db-role-connections",
+    "destination": "/docs/reference/cli/supabase-inspect-db-role-stats",
+    "permanent": true
+  },
+  {
     "source": "/docs/reference/csharp",
     "destination": "/docs/reference/csharp/introduction",
     "permanent": true
@@ -2832,6 +2847,11 @@
   {
     "source": "/docs/guides/platform/sso/enterprise-mcp-authentication",
     "destination": "/docs/guides/platform/sso/enterprise-mcp-authorization",
+    "permanent": true
+  },
+  {
+    "source": "/docs/guides/platform/token-access",
+    "destination": "/docs/guides/platform/database-token-access",
     "permanent": true
   }
 ]

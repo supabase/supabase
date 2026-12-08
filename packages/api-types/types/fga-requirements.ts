@@ -29,6 +29,7 @@ export const fgaRequirements = {
   'DELETE /v1/projects/{ref}/database/jit/invite/{invite_id}': [['database_jit_write']],
   'DELETE /v1/projects/{ref}/database/jit/{user_id}': [['database_jit_write']],
   'DELETE /v1/projects/{ref}/database/migrations': [['database_migrations_write']],
+  'DELETE /v1/projects/{ref}/functions': [['edge_functions_write']],
   'DELETE /v1/projects/{ref}/functions/{function_slug}': [['edge_functions_write']],
   'DELETE /v1/projects/{ref}/network-bans': [['database_network_bans_write']],
   'DELETE /v1/projects/{ref}/secrets': [['edge_functions_secrets_write']],
@@ -37,12 +38,20 @@ export const fgaRequirements = {
   'DELETE /v2/organizations/{slug}/members/{user_id}': [['organization_admin_write']],
   'DELETE /v2/projects/{ref}/analytics/log-drains/{id}': [['analytics_config_write']],
   'DELETE /v2/projects/{ref}/compute/{name}': [['workers_write']],
+  'DELETE /v2/projects/{ref}/environments/{environment}/secrets/{name}': [
+    ['environment_secrets_write'],
+  ],
+  'DELETE /v2/projects/{ref}/environments/{environment}/variables/{name}': [
+    ['environment_variables_write'],
+  ],
+  'DELETE /v2/projects/{ref}/functions': [['edge_functions_write']],
   'DELETE /v2/projects/{ref}/notebooks/{id}': [['project_notebooks_write']],
   'DELETE /v2/projects/{ref}/private-link/associations/aws-account/{aws_account_id}': [
     ['project_admin_write'],
   ],
   'DELETE /v2/projects/{ref}/private-link/associations/aws-account/{aws_account_id}/database/{database_identifier}':
     [['project_admin_write']],
+  'DELETE /v2/projects/{ref}/warehouse': [['project_admin_write', 'database_write']],
   'GET /platform/database/{ref}/backups': [['backups_read']],
   'GET /platform/database/{ref}/backups/downloadable-backups': [['backups_read']],
   'GET /platform/oauth/authorizations/{id}': [['organization_admin_read']],
@@ -154,9 +163,12 @@ export const fgaRequirements = {
   'GET /v2/organizations/{slug}/integrations/github/connections': [['organization_projects_read']],
   'GET /v2/organizations/{slug}/maintenance/windows': [['organization_admin_read']],
   'GET /v2/organizations/{slug}/members': [['members_read']],
+  'GET /v2/organizations/{slug}/members/invitations': [['members_read']],
   'GET /v2/organizations/{slug}/projects': [['organization_projects_read']],
   'GET /v2/organizations/{slug}/roles': [['members_read']],
   'GET /v2/projects/{ref}/analytics/log-drains': [['analytics_config_read']],
+  'GET /v2/projects/{ref}/analytics/traces/{trace_id}': [['analytics_logs_read']],
+  'GET /v2/projects/{ref}/backups/downloadable-backups': [['backups_read']],
   'GET /v2/projects/{ref}/compute': [['workers_read']],
   'GET /v2/projects/{ref}/compute/{name}': [['workers_read']],
   'GET /v2/projects/{ref}/config': [
@@ -171,9 +183,24 @@ export const fgaRequirements = {
       'storage_config_read',
     ],
   ],
+  'GET /v2/projects/{ref}/database/clone/cloneable-backups': [['backups_read']],
+  'GET /v2/projects/{ref}/database/clone/status': [['backups_read']],
+  'GET /v2/projects/{ref}/environments/{environment}/secrets': [['environment_secrets_read']],
+  'GET /v2/projects/{ref}/environments/{environment}/variables': [['environment_variables_read']],
   'GET /v2/projects/{ref}/notebooks': [['project_notebooks_read']],
   'GET /v2/projects/{ref}/notebooks/{id}': [['project_notebooks_read']],
   'GET /v2/projects/{ref}/private-link/associations': [['project_admin_read']],
+  'GET /v2/projects/{ref}/warehouse/capacity': [['database_read']],
+  'GET /v2/projects/{ref}/warehouse/connection': [['database_read']],
+  'GET /v2/projects/{ref}/warehouse/ingestion-stats': [['database_read']],
+  'GET /v2/projects/{ref}/warehouse/query-stats': [['database_read']],
+  'GET /v2/projects/{ref}/warehouse/setups/current': [['database_read']],
+  'GET /v2/projects/{ref}/warehouse/status': [['database_read']],
+  'GET /v2/projects/{ref}/warehouse/storage-stats': [['database_read']],
+  'GET /v2/projects/{ref}/warehouse/tables': [['database_read']],
+  'GET /v2/projects/{ref}/warehouse/tables/{table_id}': [['database_read']],
+  'GET /v2/projects/{ref}/warehouse/tables/{table_id}/layout': [['database_read']],
+  'GET /v2/projects/{ref}/warehouse/teardowns/current': [['database_read']],
   'HEAD /v1/projects/{ref}/actions': [['action_runs_read']],
   'PATCH /platform/feedback/conversations/{conversation_id}/custom-fields': [['database_read']],
   'PATCH /platform/organizations/{slug}/apps/installations/{installation_id}': [
@@ -202,6 +229,9 @@ export const fgaRequirements = {
   'PATCH /v1/projects/{ref}/postgrest': [['data_api_config_write']],
   'PATCH /v2/organizations/{slug}/members/{user_id}/roles': [['organization_admin_write']],
   'PATCH /v2/projects/{ref}/notebooks/{id}': [['project_notebooks_write']],
+  'PATCH /v2/projects/{ref}/warehouse/tables/{table_id}/layout': [
+    ['project_admin_write', 'database_write'],
+  ],
   'POST /platform/database/{ref}/backups/download': [['backups_write']],
   'POST /platform/database/{ref}/backups/pitr': [['backups_write']],
   'POST /platform/database/{ref}/backups/restore': [['backups_write']],
@@ -234,6 +264,7 @@ export const fgaRequirements = {
   'POST /v1/organizations': [['organizations_create']],
   'POST /v1/organizations/{slug}/project-claim/{token}': [['organization_admin_write']],
   'POST /v1/projects': [['organization_projects_create']],
+  'POST /v1/projects/{ref}/analytics/endpoints/logs': [['analytics_logs_read']],
   'POST /v1/projects/{ref}/api-keys': [['api_gateway_keys_write']],
   'POST /v1/projects/{ref}/branches': [
     ['branching_development_create'],
@@ -287,10 +318,26 @@ export const fgaRequirements = {
   ],
   'POST /v2/projects/{ref}/compute/{name}/deploy': [['workers_write']],
   'POST /v2/projects/{ref}/compute/{name}/uploads': [['workers_write']],
+  'POST /v2/projects/{ref}/environments/{environment}/deploy': [
+    ['branching_development_write'],
+    ['branching_production_write'],
+  ],
   'POST /v2/projects/{ref}/notebooks': [['project_notebooks_write']],
   'POST /v2/projects/{ref}/private-link/associations': [['project_admin_write']],
   'POST /v2/projects/{ref}/transfers': [['organization_admin_write']],
   'POST /v2/projects/{ref}/transfers/previews': [['project_admin_read']],
+  'POST /v2/projects/{ref}/warehouse/enable': [['project_admin_write', 'database_write']],
+  'POST /v2/projects/{ref}/warehouse/replication/add': [['project_admin_write', 'database_write']],
+  'POST /v2/projects/{ref}/warehouse/replication/remove': [
+    ['project_admin_write', 'database_write'],
+  ],
+  'POST /v2/projects/{ref}/warehouse/replication/restart': [
+    ['project_admin_write', 'database_write'],
+  ],
+  'POST /v2/projects/{ref}/warehouse/replication/resync': [
+    ['project_admin_write', 'database_write'],
+  ],
+  'POST /v2/projects/{ref}/warehouse/setups': [['project_admin_write', 'database_write']],
   'PUT /v1/projects/{ref}/api-keys/legacy': [['api_gateway_keys_write']],
   'PUT /v1/projects/{ref}/config/auth/sso/providers/{provider_id}': [['auth_config_write']],
   'PUT /v1/projects/{ref}/config/database/postgres': [['database_config_write']],
@@ -301,6 +348,12 @@ export const fgaRequirements = {
   'PUT /v1/projects/{ref}/pgsodium': [['project_admin_write']],
   'PUT /v1/projects/{ref}/ssl-enforcement': [['database_ssl_config_write']],
   'PUT /v2/projects/{ref}/analytics/log-drains/{id}': [['analytics_config_write']],
+  'PUT /v2/projects/{ref}/environments/{environment}/secrets/{name}': [
+    ['environment_secrets_write'],
+  ],
+  'PUT /v2/projects/{ref}/environments/{environment}/variables/{name}': [
+    ['environment_variables_write'],
+  ],
 } as const
 
 export type FgaRequirements = typeof fgaRequirements
