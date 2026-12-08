@@ -160,14 +160,17 @@ function JitDbAccessReadOnlySheet({ onClose }: { onClose: () => void }) {
           <SheetDescription>Your database roles and access expiry</SheetDescription>
         </SheetHeader>
         <ScrollArea className="flex-1">
-          <div className="flex flex-col gap-y-8 px-5 py-6 sm:px-6">
-            <div>
+          <div className="flex flex-col gap-y-8 py-6">
+            <div className="px-5 sm:px-6">
               <p className="mb-2 text-sm text-foreground-light">Member</p>
               <p className="text-sm">{profile?.primary_email}</p>
             </div>
-            {isPending && <p className="text-sm text-foreground-lighter">Loading access rule...</p>}
+            {isPending && (
+              <p className="px-5 text-sm text-foreground-lighter sm:px-6">Loading access rule...</p>
+            )}
             {error && (
               <AlertError
+                className="mx-5 sm:mx-6"
                 projectRef={projectRef}
                 subject="Failed to retrieve member access status"
                 error={error}
@@ -178,7 +181,7 @@ function JitDbAccessReadOnlySheet({ onClose }: { onClose: () => void }) {
                 {data.user_roles.length > 0 ? (
                   <JitDbAccessInfo roles={data.user_roles} />
                 ) : (
-                  <p className="text-sm text-foreground-lighter">
+                  <p className="px-5 text-sm text-foreground-lighter sm:px-6">
                     You don’t have database token access. Contact your project’s owner or
                     administrator to request access.
                   </p>
