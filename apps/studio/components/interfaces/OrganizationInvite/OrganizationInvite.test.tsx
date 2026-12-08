@@ -33,6 +33,7 @@ vi.mock('common', async (importOriginal) => {
     ...actual,
     useIsLoggedIn: mocks.isLoggedIn,
     useParams: mocks.useParams,
+    useConsentState: () => ({ hasAccepted: true }),
   }
 })
 
@@ -240,9 +241,9 @@ describe('OrganizationInvite', () => {
     expect(mocks.track).toHaveBeenCalledWith('organization_invite_decline_button_clicked')
   })
 
-  test('tracks an expired invite once as a failure', () => {
+  test('tracks an expired invite once and shows the expiry copy even for another account', () => {
     mocks.useInvitationQuery.mockReturnValue({
-      data: { ...READY_INVITE, expired_token: true },
+      data: { ...READY_INVITE, expired_token: true, email_match: false },
       error: null,
       isSuccess: true,
       isError: false,
@@ -256,6 +257,7 @@ describe('OrganizationInvite', () => {
     expect(mocks.track).toHaveBeenCalledWith('organization_invite_failed', {
       failureReason: 'expired',
     })
+    expect(screen.getByText(/Invites expire after 24 hours/)).toBeInTheDocument()
   })
 
   test('links MFA-required invitees to account security with a way back to the invite', () => {

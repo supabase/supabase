@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useIsLoggedIn, useParams } from 'common'
+import { useConsentState, useIsLoggedIn, useParams } from 'common'
 import { useEffect, type ReactNode } from 'react'
 import { Button, Card, CardContent } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -33,6 +33,7 @@ export const OrganizationInvite = () => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const track = useTrack()
+  const { hasAccepted } = useConsentState()
   const isLoggedIn = useIsLoggedIn()
   const { slug, token } = useParams()
   const { profile, isLoading: isLoadingProfile } = useProfile()
@@ -84,9 +85,12 @@ export const OrganizationInvite = () => {
     error: joinError,
   } = useOrganizationAcceptInvitationMutation({
     onSuccess: () => {
-      const organizations = queryClient.getQueryData<OrganizationsData>(organizationKeys.list())
+      const organizations = queryClient.getQueryState<OrganizationsData>(organizationKeys.list())
       track('organization_invite_completed', {
-        orgInListAfterAccept: organizations?.some((org) => org.slug === slug),
+        orgInListAfterAccept:
+          organizations?.status === 'success'
+            ? organizations.data?.some((org) => org.slug === slug)
+            : undefined,
       })
       navigate({ to: '/organizations' })
     },
@@ -122,8 +126,8 @@ export const OrganizationInvite = () => {
   )
 
   useEffect(() => {
-    if (failureReason) track('organization_invite_failed', { failureReason })
-  }, [failureReason, track])
+    if (failureReason && hasAccepted) track('organization_invite_failed', { failureReason })
+  }, [failureReason, hasAccepted, track])
 
   if (isSignedOut) {
     return withLayout(
