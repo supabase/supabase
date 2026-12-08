@@ -891,7 +891,7 @@ describe('regions', () => {
     renderRegions()
 
     expect(await screen.findByText('Could not load pipeline information')).toBeInTheDocument()
-    await screen.findByRole('heading', { name: 'Add a pipeline' })
+    expect(screen.queryByRole('heading', { name: 'Add a pipeline' })).not.toBeInTheDocument()
     fireEvent.pointerDown(screen.getByRole('button', { name: 'More actions' }), {
       button: 0,
       ctrlKey: false,
@@ -922,7 +922,9 @@ describe('regions', () => {
     })
     renderRegions()
 
-    expect(await screen.findByText('Could not load results from Frankfurt')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Setup details for Frankfurt are unavailable.')
+    ).toBeInTheDocument()
 
     canReadSource = true
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
