@@ -108,6 +108,25 @@ describe('next.config.mjs', () => {
     )
   })
 
+  it('proxies Builder Day with its basePath prefix intact', async () => {
+    const { default: config } = (await import('./next.config.mjs')) as { default: NextConfig }
+    const rewrites = await config.rewrites?.()
+    const afterFiles = (rewrites && 'afterFiles' in rewrites && rewrites.afterFiles) || []
+
+    expect(afterFiles).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          source: '/builderday',
+          destination: 'https://builderday.vercel.app/builderday',
+        }),
+        expect.objectContaining({
+          source: '/builderday/:path*',
+          destination: 'https://builderday.vercel.app/builderday/:path*',
+        }),
+      ])
+    )
+  })
+
   it('forwards zone prefetches as the page path, so each zone adds the rsc suffix once', async () => {
     // later tests must not get the production rewrites from the module cache
     onTestFinished(() => {
@@ -135,15 +154,24 @@ describe('next.config.mjs', () => {
     }
 
     // the first rule rewrites every path to itself, so routing goes on to the next match
-    const forward = (path: string) =>
-      rewrites
+    // vercel removes the trailing slash of each source. it copies an optional rsc suffix from the path to the destination
+    const forward = (path: string) => {
+      const rscSuffix = path.match(/(\.rsc|\.segments\/.+\.segment\.rsc)$/)?.[0] ?? ''
+      return rewrites
         .filter((rule) => rule.source !== '/:path*')
-        .map((rule) => ({
-          destination: rule.destination,
+        .map((rule) => {
           // next matches custom routes with these options
-          params: getPathMatch(rule.source, { strict: true, removeUnnamedParams: true })(path),
-        }))
+          const match = getPathMatch(rule.source.replace(/(.)\/$/, '$1'), {
+            strict: true,
+            removeUnnamedParams: true,
+          })
+          const suffixParams = rscSuffix ? match(path.slice(0, -rscSuffix.length)) : false
+          return suffixParams
+            ? { destination: `${rule.destination}${rscSuffix}`, params: suffixParams }
+            : { destination: rule.destination, params: match(path) }
+        })
         .find((match) => match.params)
+    }
 
     for (const { zone, url } of zones) {
       expect(
@@ -211,6 +239,21 @@ describe('next.config.mjs', () => {
       ])
     )
     expect(getPathMatch('/index')('/index.md')).toBe(false)
+  })
+
+  it('permanently redirects /docs.md to the docs markdown sitemap', async () => {
+    const { default: config } = (await import('./next.config.mjs')) as { default: NextConfig }
+    const redirects = (await config.redirects?.()) || []
+
+    expect(redirects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          source: '/docs.md',
+          destination: '/docs/markdown/sitemap.md',
+          permanent: true,
+        }),
+      ])
+    )
   })
 
   it('preserves the filename when redirecting legacy customer logos', async () => {

@@ -7,6 +7,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 
 import { replicationKeys } from '@/data/replication/keys'
 import { Route } from '@/routes/project/$ref/database/pipelines/new'
+import { CustomWrapper } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 import { renderRoute } from '@/tests/lib/route-render'
 
@@ -100,12 +101,27 @@ vi.mock('./PipelineCreationFlow', () => ({
   ),
 }))
 
-const pipelinesList = { to: '/project/$ref/database/pipelines', params: { ref: 'default' } }
-const renderPage = (options?: { queryClient?: QueryClient }) =>
+const pipelinesList = {
+  to: '/project/$ref/database/pipelines',
+  params: { ref: 'default' },
+}
+const renderPage = ({
+  queryClient,
+  clusterId,
+}: { queryClient?: QueryClient; clusterId?: string } = {}) =>
   renderRoute(Route, {
     routeId: '/project/$ref/database/pipelines/new',
-    url: '/project/default/database/pipelines/new',
-    ...options,
+    url: `/project/default/database/pipelines/new${clusterId ? `?cluster_id=${clusterId}` : ''}`,
+    renderOptions: {
+      wrapper: ({ children }) => (
+        <CustomWrapper
+          queryClient={queryClient}
+          nuqs={{ searchParams: clusterId ? { cluster_id: clusterId } : undefined }}
+        >
+          {children}
+        </CustomWrapper>
+      ),
+    },
   })
 
 const mockSources = (sources: components['schemas']['SourcesResponse_Output']['sources']) =>
@@ -116,6 +132,15 @@ const mockSources = (sources: components['schemas']['SourcesResponse_Output']['s
   })
 beforeEach(() => {
   state.navigate.mockClear()
+  addAPIMock({
+    method: 'get',
+    path: '/platform/replication/regions',
+    response: () =>
+      HttpResponse.json<components['schemas']['PipelineRegionsResponse_Output']>({
+        default_cluster_id: '1',
+        regions: [],
+      }),
+  })
   mockSources([
     {
       id: 42,
@@ -175,6 +200,43 @@ it('returns through the shared router without reloading the toast host', async (
   await renderPage()
   fireEvent.click(await screen.findByRole('button', { name: 'Wizard form' }))
   expect(state.navigate).toHaveBeenCalledWith(pipelinesList)
+})
+
+it('returns to the combined list when closing a regional wizard', async () => {
+  const requestedClusters: Array<string | null> = []
+  addAPIMock({
+    method: 'get',
+    path: '/platform/replication/:ref/sources',
+    response: ({ request }) => {
+      requestedClusters.push(new URL(request.url).searchParams.get('cluster_id'))
+      return HttpResponse.json<components['schemas']['SourcesResponse_Output']>({
+        sources: [
+          {
+            id: 42,
+            name: 'default',
+            tenant_id: 'tenant',
+            config: { host: 'localhost', port: 5432, name: 'postgres', username: 'postgres' },
+          },
+        ],
+      })
+    },
+  })
+  await renderPage({ clusterId: 'eu-west-1' })
+  fireEvent.click(await screen.findByRole('button', { name: 'Wizard form' }))
+  expect(requestedClusters).toContain('eu-west-1')
+  expect(state.navigate).toHaveBeenCalledWith({
+    ...pipelinesList,
+  })
+})
+
+it('returns to the combined list when regional direct entry is unavailable', async () => {
+  mockSources([])
+  await renderPage({ clusterId: 'eu-west-1' })
+  expect(await screen.findByText('Returning to Pipelines…')).toBeInTheDocument()
+  expect(state.navigate).toHaveBeenCalledWith({
+    ...pipelinesList,
+    replace: true,
+  })
 })
 
 it.each(['disabled', 'error'])(

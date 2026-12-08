@@ -1,6 +1,5 @@
 import { useFlag } from 'common'
 import { AlertTriangleIcon, BarChart2Icon } from 'lucide-react'
-import Link from 'next/link'
 import { useMemo } from 'react'
 import { Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
@@ -16,6 +15,7 @@ import {
 import UsageBarChart from '../UsageBarChart'
 import { ChartMeta } from './UsageSection'
 import { AlertError } from '@/components/ui/AlertError'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import Panel from '@/components/ui/Panel'
 import { SparkBar } from '@/components/ui/SparkBar'
 import { PricingMetric } from '@/data/analytics/org-daily-stats-query'
@@ -275,7 +275,7 @@ const AttributeUsage = ({
                     </div>
 
                     <Button variant="primary" asChild>
-                      <Link href={upgradeUrl}>Upgrade plan</Link>
+                      <DynamicLink href={upgradeUrl}>Upgrade plan</DynamicLink>
                     </Button>
                   </div>
                 </Panel.Content>

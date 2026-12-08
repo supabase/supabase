@@ -1,6 +1,6 @@
 import SectionContainerWithCn from '~/components/Layouts/SectionContainerWithCn'
-import { Button } from 'ui'
 
+import { DocumentationButton } from '@/components/DocumentationButton'
 import { StartYourProjectButton } from '@/components/StartYourProjectButton'
 
 export function Hero() {
@@ -23,9 +23,10 @@ export function Hero() {
         </div>
         <div className="flex items-center gap-2">
           <StartYourProjectButton variant="primary" buttonLocation="Product Page Hero - Storage" />
-          <Button asChild size="medium">
-            <a href="/docs/guides/storage">Documentation</a>
-          </Button>
+          <DocumentationButton
+            href="/docs/guides/storage"
+            buttonLocation="Product Page Hero - Storage"
+          />
         </div>
       </div>
     </SectionContainerWithCn>

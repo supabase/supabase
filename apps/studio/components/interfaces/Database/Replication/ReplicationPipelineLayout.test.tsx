@@ -4,9 +4,10 @@ import userEvent from '@testing-library/user-event'
 import type { components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
-import { ReactNode, useRef, type AnchorHTMLAttributes } from 'react'
+import { ReactNode, useRef } from 'react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
+import { PipelineClusterScope } from './PipelineClusterScope'
 import { ReplicationPipelineLayout } from './ReplicationPipelineLayout'
 import { ReplicationPipelineStatus } from './ReplicationPipelineStatus/ReplicationPipelineStatus'
 import type { DestinationWireResponse, PipelineWireResponse } from '@/data/replication/api-types'
@@ -29,28 +30,16 @@ vi.mock('common', async (importOriginal) => ({
   useParams: () => routeParams,
 }))
 
-vi.mock('next/router', () => ({
-  useRouter: () => ({ push: vi.fn() }),
-}))
-
-vi.mock('next/link', () => ({
-  default: ({
-    href,
-    children,
-    ...props
-  }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
-  ),
-}))
-
-const renderLayout = (children?: ReactNode, queryClient?: QueryClient) =>
+const renderLayout = (children?: ReactNode, queryClient?: QueryClient, clusterId?: string) =>
   customRender(
-    <PipelineRequestStatusProvider>
+    <PipelineClusterScope>
       <ReplicationPipelineLayout>{children}</ReplicationPipelineLayout>
-    </PipelineRequestStatusProvider>,
-    { queryClient }
+    </PipelineClusterScope>,
+    {
+      queryClient,
+      initialUrl: '/project/default/database/pipelines/42',
+      nuqs: { searchParams: clusterId ? { cluster_id: clusterId } : undefined },
+    }
   )
 
 const TableResetFixture = () => {
@@ -135,10 +124,14 @@ const DESTINATION: DestinationResponse = {
 }
 
 const mockPipeline = (id: string | number = 42, destination = DESTINATION) => {
+  const requestedClusters: (string | null)[] = []
   addAPIMock({
     method: 'get',
     path: '/platform/replication/:ref/pipelines/:pipeline_id',
-    response: () => HttpResponse.json<PipelineResponse>({ ...PIPELINE, id }),
+    response: ({ request }) => {
+      requestedClusters.push(new URL(request.url).searchParams.get('cluster_id'))
+      return HttpResponse.json<PipelineResponse>({ ...PIPELINE, id })
+    },
   })
   addAPIMock({
     method: 'get',
@@ -172,6 +165,7 @@ const mockPipeline = (id: string | number = 42, destination = DESTINATION) => {
         ],
       }),
   })
+  return requestedClusters
 }
 
 const mockStatus = (name: PipelineStatusResponse['status']['name'], id: string | number = 42) =>
@@ -314,8 +308,8 @@ describe('ReplicationPipelineLayout', () => {
     expect(await screen.findByText('Stopped')).toBeVisible()
   })
 
-  test('deletes an unknown pipeline through the existing shutdown and cleanup flow', async () => {
-    mockPipeline('42', { ...DESTINATION, config: { unknown: {} } })
+  test('deletes an unknown pipeline and returns to its cluster', async () => {
+    const requestedClusters = mockPipeline('42', { ...DESTINATION, config: { unknown: {} } })
     mockStatus('started', '42')
     mockVersion(false, '42')
     addAPIMock({
@@ -339,8 +333,12 @@ describe('ReplicationPipelineLayout', () => {
         }),
     })
     const queryClient = new QueryClient()
-    renderLayout(undefined, queryClient)
+    const clusterId = 'eu-west-1'
+    const { router } = renderLayout(undefined, queryClient, clusterId)
+    const listHref = '/project/default/database/pipelines'
     await screen.findByRole('img', { name: 'Unknown destination' })
+    expect(requestedClusters).toEqual([clusterId])
+    expect(screen.getByRole('link', { name: 'Pipelines' })).toHaveAttribute('href', listHref)
     await userEvent.click(screen.getByRole('button', { name: 'Pipeline options' }))
     await userEvent.click(screen.getByRole('menuitem', { name: 'Delete pipeline' }))
     const dialog = await screen.findByRole('dialog')
@@ -352,22 +350,27 @@ describe('ReplicationPipelineLayout', () => {
     fireEvent.submit(dialog.querySelector('form')!)
     await screen.findByText('Stopping')
     await act(() =>
-      queryClient.invalidateQueries({ queryKey: replicationKeys.pipelinesStatus('default', '42') })
+      queryClient.invalidateQueries({
+        queryKey: replicationKeys.pipelinesStatus('default', '42', clusterId),
+      })
     )
     expect(within(dialog).getByRole('button', { name: 'Deleting…' })).toBeDisabled()
 
     mockStatus('stopped', '42')
     await act(() =>
-      queryClient.invalidateQueries({ queryKey: replicationKeys.pipelinesStatus('default', '42') })
+      queryClient.invalidateQueries({
+        queryKey: replicationKeys.pipelinesStatus('default', '42', clusterId),
+      })
     )
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(router.history.location.href).toBe(listHref)
   })
 
   test.each([42, '42', '003l8j9rxqi6c8rd5mcx1w2ya'])(
     'renders pipeline %s and stops it using its original ID',
     async (pipelineId) => {
       routeParams.pipelineId = String(pipelineId)
-      mockPipeline(pipelineId)
+      const requestedClusters = mockPipeline(pipelineId)
       mockVersion(false, pipelineId)
       mockStatus('started', pipelineId)
       addAPIMock({
@@ -382,9 +385,12 @@ describe('ReplicationPipelineLayout', () => {
         },
       })
 
-      renderLayout()
+      const queryClient = new QueryClient()
+      queryClient.setQueryData(replicationKeys.clusters(), { default_cluster_id: '1', regions: [] })
+      renderLayout(undefined, queryClient, '1')
 
       expect(await screen.findByRole('heading', { name: 'Analytics warehouse' })).toBeVisible()
+      expect(requestedClusters).toEqual([null])
       expect(await screen.findByText('Running')).toBeVisible()
 
       await userEvent.click(screen.getByRole('button', { name: 'Stop' }))
