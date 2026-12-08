@@ -988,35 +988,30 @@ Broadcast from Database provides a powerful way to trigger real-time events dire
   },
   {
     title: 'Realtime - Replay',
-    subtitle: 'Store Broadcast messages and replay them to clients that join later.',
-    description: `Realtime Replay lets a client that joins a private channel get the Broadcast messages sent before it joined. Realtime stores each message as a row in \`realtime.messages\`, a table in your own Postgres database, and sends the most recent ones to the client when it joins.
+    subtitle: 'Send users the recent Broadcast messages they missed.',
+    description: `Use Realtime Replay to send a user the recent Broadcast messages they missed when they join a private channel late or lose the connection. Realtime stores the messages you choose as rows in \`realtime.messages\`, a table in your own database, and sends the most recent ones to a client that joins. Realtime keeps the messages for 72 hours, so you don't need to build a messages table and a trigger to keep recent messages.
 
 ${FEATURE_CTA_MARKER}
 
 ## Key benefits
+1. Users get the recent messages they missed: A client that joins a private channel with \`replay\` gets the most recent stored messages, so a user who joins late or reconnects sees what was sent while they were away.
+2. Replay covers messages from every source: A user who joins late gets messages sent from a client, the REST API, and Broadcast from Database. Realtime stores client and REST API messages when you set \`persist\`, and always stores messages from Broadcast from Database.
+3. You choose which messages to store: Your app sets \`persist\` on each message in \`send()\`, so messages you don't mark, like a typing indicator, stay out of your database.
+4. Your policies decide who can store: A Row Level Security policy on \`realtime.messages\` decides which users can store messages, so you control who adds rows to your database.
+5. Know when a message is stored: Set \`ack: true\` on the channel, and \`send()\` with \`persist\` returns \`'ok'\` only after Realtime stores the message, so your app knows the message is there for a user who joins later.
+6. Stored messages are rows you can query: Each stored message is a row in \`realtime.messages\`, so a SQL query shows you the recent messages sent in a room.
 
-- **Replay messages from every source.** Set \`persist\` on a message you send over WebSocket or the REST API. Realtime always stores messages from Broadcast from Database.
-- **Choose what to store, message by message.** \`persist: true\` keeps a message replayable for 72 hours. \`persist: { ttl }\` sets a shorter time, in seconds. Realtime delivers messages without \`persist\` and doesn't store them.
-- **Control access with RLS.** Policies on \`realtime.messages\` decide who can join, send, and store messages. Private channels also work for anonymous users through [anonymous sign-ins](/docs/guides/auth/auth-anonymous).
-- **Know when a message is stored.** With \`ack: true\`, \`send()\` resolves after Realtime stores the message, or to an error code when it can't.
-- **Query messages with SQL.** Each stored message is a row in your database. Count, join, or delete rows like in any other table.
+## When to use Realtime Replay
+- A user's browser tab goes into the background, and the user misses messages while the connection is gone. The client joins the channel again with \`replay\` and gets the most recent stored messages.
+- A user joins a chat room or a live event feed late. Send each message with \`persist\`, and a client that joins with \`replay\` loads the most recent messages.
+- A score or a status update matters for a short time. Send the message with \`persist: { ttl }\`, and Replay stops returning the message after the \`ttl\` passes.
 
-## When to use Replay
-
-- **Catch up after a disconnect.** A phone goes offline, a browser tab sleeps, or a network drops. When the client joins again, it replays the most recent stored messages it missed, 25 by default and up to 100 with \`limit\`. To skip the ones it already has, put your own ID in each message payload.
-- **Give late joiners context.** A user who joins a chat room, a live event feed, or a dashboard gets the most recent messages.
-- **Show what is new right now.** Store news items, scores, or status updates with a short \`ttl\`. Replay stops returning each one after its \`ttl\` passes.
-- **Replay a session.** Store each step of a chat, a game, or an AI agent run. A new viewer replays the most recent steps, in the order each sender sent them.
-- **Moderate messages after you send them.** Delete a row to remove a message, or update the \`payload\` of a JSON message to edit it. Clients that join later replay the corrected history.
-- **Analyze recent traffic with SQL.** Join \`realtime.messages\` on \`topic\` against your own tables, for example to count messages per room in the last hour.
-
-## Limits
-
-Replay works on private channels only. Realtime keeps messages for 72 hours, and a client replays up to 25 messages by default when \`limit\` is not specified, and can set \`limit\` up to 100. Replay needs the Supabase JavaScript client 2.74.0 or later, and \`persist\` needs 2.119.0 or later. For other client libraries, see the [SDK Capability Matrix](https://supabase.github.io/sdk/#area-realtime).
+## How it works
+Replay works only on private channels. \`persist: true\` keeps a message available for replay for 72 hours, and \`persist: { ttl }\` sets a shorter time in seconds. A client that joins with \`replay\` sets a \`since\` time and gets the most recent stored messages sent after that time, 25 by default and up to 100 with \`limit\`. Realtime delivers a message you send with \`persist\` before storing it, so a failed write doesn't undo the delivery. Realtime keeps every row in \`realtime.messages\` for 72 hours, even when the \`ttl\` is shorter. For history older than 72 hours, use your own table.
 
 ## Get started
-
-Add RLS policies on \`realtime.messages\` that let users join the channel and store messages, then join with \`replay\` and send with \`persist\`. The [Replay guide](/docs/guides/realtime/broadcast#replay) walks you through each step.`,
+- In the SQL Editor, add two policies on \`realtime.messages\`: a \`select\` policy so users can join the private channel, and an \`insert\` policy that allows \`broadcast\` and \`persistence\` in the \`extension\` column, so a sender can send and store a message. Then, with supabase-js 2.119.0 or later, join the channel with \`replay\` and pass \`persist: true\` to \`send()\`.
+- Read the [Replay guide](/docs/guides/realtime/broadcast#replay) for the policies, the \`ttl\` option, and the REST API.`,
     icon: MessageCircle,
     products: [PRODUCT_SHORTNAMES.REALTIME],
     heroImage: '',
