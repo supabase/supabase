@@ -3152,27 +3152,37 @@ This feature is particularly valuable for developers looking to build dynamic we
   },
   {
     title: 'Client Library - Flutter',
-    subtitle: 'Integrate Supabase into your Flutter applications effortlessly.',
+    subtitle: 'Build Flutter apps with typed Supabase queries and Dart types.',
     description: `
-The Supabase Flutter Client Library allows developers to easily integrate Supabase into their Flutter applications. This library provides a comprehensive set of tools for managing database interactions, user authentication, and real-time data updates, all tailored for the Flutter framework.
+Use \`supabase_flutter\` to query Postgres, sign in users, and listen for database changes from your Flutter app. With \`table()\`, rows come back as generated Dart types, and the compiler rejects a misspelled column before you ship.
 
-Key benefits:
-1. Seamless integration: Connect your Flutter app to Supabase with minimal configuration.
-2. User Authentication: Manage user sign-ups, logins, and sessions directly within your Flutter application.
-3. Real-time updates: Receive live updates from your database, enhancing user experience.
-4. Detailed documentation: Access extensive resources and examples to facilitate development.
-5. Active community: Engage with other Flutter developers leveraging Supabase for their projects.
+## Key benefits
+1. Typed queries: \`table()\` returns rows as generated types such as \`BooksRow\`, so \`books.first.title\` is already a \`String\`.
+2. Compiler-checked columns: Columns are generated constants such as \`Books.title\`, so a misspelled column or a wrong value type fails at build time.
+3. Dart types: Rows from \`table()\` carry timestamps as \`DateTime\`, and \`OAuthResponse.url\` from \`getOAuthSignInUrl()\` is a \`Uri\`, so you skip \`DateTime.parse\` and \`Uri.parse\`.
+4. Streams: Realtime listeners such as \`onPostgresChanges\` and \`onBroadcast\` return Dart \`Stream\`s, so you handle changes with \`listen()\` like any other stream.
+5. Agent skills: \`dart run skills@ get --all\` installs package skills, so a coding agent writes v3 code from the start.
+6. One table at a time: \`from()\` keeps working next to \`table()\`, so you move to typed queries one table at a time.
 
-This feature is particularly useful for Flutter developers aiming to create responsive mobile applications backed by a powerful database solution.
+## When to use the Flutter SDK
+- You parse \`Map<String, dynamic>\` rows by hand (\`table()\` returns \`BooksRow\` getters)
+- You want the compiler to catch a misspelled column (\`table()\` with \`supabase gen types --lang dart\`)
+- You use a coding agent to build or migrate your app (package skills)
+
+## How it works
+Run \`flutter pub add dev:supabase_typegen\`, then run \`supabase gen types --lang dart > lib/supabase_schema.g.dart\` with your local stack running (add \`--remote\` for your linked project). It needs Supabase CLI 3.0.0 or newer.
+
+## Get started
+Run \`flutter pub add supabase_flutter:^3.0.0-beta.1\`, then generate your table definitions (see How it works). Upgrading from v2? The [Flutter v3 migration guide](https://github.com/supabase/supabase-flutter/blob/main/MIGRATION.md) lists the v3 breaking changes.
 `,
     icon: FlutterIcon,
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: '',
     docsUrl: 'https://supabase.com/docs/reference/dart/introduction',
-    blogUrl: 'https://supabase.com/blog/supabase-flutter-sdk-v1-released',
+    blogUrl: 'https://supabase.com/blog/official-supabase-sdks',
     slug: 'client-library-flutter',
     status: {
-      stage: PRODUCT_STAGES.GA,
+      stage: PRODUCT_STAGES.BETA,
       availableOnSelfHosted: true,
     },
   },
