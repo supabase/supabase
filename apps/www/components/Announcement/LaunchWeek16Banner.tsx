@@ -1,11 +1,11 @@
 'use client'
 
 import { safeLocalStorage } from 'common'
-import { ArrowUpRight, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from 'ui'
 
-import { LaunchWeek16DotField } from 'ui-patterns/Banners/LaunchWeek16DotField'
+import { LaunchWeek16Stickers } from 'ui-patterns/Banners/LaunchWeek16Stickers'
 
 const DISMISSAL_KEY = 'announcement_lw16'
 
@@ -25,27 +25,45 @@ export const LaunchWeek16Banner = () => {
 
   return (
     <div className="relative isolate grid min-h-14 grid-cols-[minmax(0,1fr)_2rem] items-center gap-x-2 overflow-hidden border-b border-muted bg-alternative px-4 py-3 text-sm text-foreground sm:grid-cols-[2rem_minmax(0,1fr)_2rem]">
-      <LaunchWeek16DotField className="-z-10 [mask-image:linear-gradient(to_right,transparent_40%,black)] sm:[mask-image:linear-gradient(to_right,black,transparent_30%,transparent_70%,black)] 2xl:[mask-image:linear-gradient(to_right,black,transparent_calc(50%_-_22rem),transparent_calc(50%_+_22rem),black)]" />
+      <LaunchWeek16Stickers
+        className="-z-10"
+        day={2}
+        spots={[
+          '-top-1 left-3 -rotate-12 max-sm:hidden',
+          '-top-3 right-14 rotate-12 sm:top-1',
+          'top-6 left-16 rotate-6 max-lg:hidden',
+          'top-7 right-28 -rotate-12 max-lg:hidden',
+          '-top-1 right-32 rotate-8 max-lg:hidden',
+        ]}
+      />
       <div className="col-start-1 row-start-1 flex flex-col items-start justify-center gap-1.5 text-left sm:col-start-2 sm:flex-row sm:items-center sm:gap-3 sm:text-center">
         <p className="flex flex-wrap justify-start gap-x-1.5 leading-5 sm:justify-center">
           <span className="font-medium">Launch Week 16</span>
-          <span className="text-foreground-light">/ December 7–11</span>
+          <span className="text-foreground-light">/ Day 2</span>
         </p>
         <span
           aria-hidden="true"
-          className="hidden size-1 rounded-full bg-foreground-lighter sm:block"
+          className="hidden size-0.75 shrink-0 bg-foreground-muted/50 sm:block"
         />
         <a
-          href="/launch-week"
+          href="/blog/scoped-access-for-supabase-mcp"
           className="group inline-flex shrink-0 items-center gap-1 underline decoration-foreground/20 underline-offset-4 hover:decoration-foreground/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
         >
-          Claim your ticket
-          <ArrowUpRight
+          Scoped access for Supabase MCP
+          <svg
+            viewBox="0 0 10 10"
+            fill="none"
             aria-hidden="true"
-            size={16}
-            strokeWidth={1.5}
-            className="motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:-translate-y-px motion-safe:group-hover:translate-x-px"
-          />
+            className="relative -top-0.5 size-2 shrink-0 transition-transform duration-160 ease-out group-hover:translate-x-px group-hover:-translate-y-px group-focus-visible:translate-x-px group-focus-visible:-translate-y-px motion-reduce:transition-none"
+          >
+            <path
+              d="M2 8 8 2M3.5 2H8v4.5"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </a>
       </div>
       <Button

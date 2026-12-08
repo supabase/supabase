@@ -67,6 +67,7 @@ For `/kb`, this gate applies to guides (`apps/kb/src/content/guides/`). Skip it 
 - **Write timeless documentation, cut redundancy, and prefer a paragraph to a single-item list.** See [timeless documentation](../../../apps/docs/style-guide/03-page-structure.md#write-timeless-documentation), [brevity](../../../apps/docs/style-guide/01-voice-and-tone.md#brevity), and [lists](../../../apps/docs/style-guide/02-elements.md#lists).
 - **Strip internal business context before the final draft.** HTML comments flagging PRD intent, roadmap speculation, internal ticket discussions, or "gap-fill" notes must be removed from MDX before handoff. Open-source docs shouldn't expose internal planning. Flag assumptions and open questions for reviewers in the PR description instead, not in the shipped content.
 - Search [`WORD_LIST.md`](../../../apps/docs/style-guide/WORD_LIST.md) when introducing or reviewing technical terms, UI actions, abbreviations, and potentially ambiguous language during drafting. Use the two-pass protocol in [Use with an AI agent](../../../apps/docs/style-guide/WORD_LIST.md#use-with-an-ai-agent) rather than reading the file end to end.
+- **Propose a diagram where the text explains how parts connect.** In `apps/docs` pages, when a passage walks through three or more components or a flow across systems, add a Mermaid diagram next to it, per [diagrams](../../../apps/docs/style-guide/02-elements.md#diagrams). Keep the prose: the diagram supports the text, it doesn't replace it.
 - Reuse repeated content through `apps/docs/content/_partials/` instead of copying it. For nav wiring, partials, and file placement, see [`ask-the-docs`](../ask-the-docs/SKILL.md)'s `app-map.md` and `federated-docs.md`.
 
 ## Phase 2.5 — Review checklist
@@ -84,6 +85,7 @@ Before handing off, confirm:
 - [ ] Future promises minimized where possible (timeless documentation principle)
 - [ ] No unnecessary redundancy (same point restated multiple ways)
 - [ ] Single-item lists avoided unless there's a specific reason
+- [ ] In `apps/docs` pages, a diagram added where the text explains how three or more parts connect, with `accTitle` and `accDescr`
 - [ ] Internal gap-fill and business context comments removed from MDX (keep only in PR description if needed for review)
 
 ### Compliance checklist

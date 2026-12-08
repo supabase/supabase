@@ -32,14 +32,13 @@ const ReplicationDiagramContent = () => {
   const { resolvedTheme } = useTheme()
   const { ref: projectRef = 'default' } = useParams()
 
+  // The diagram only ever shows the default cluster (no clusterId).
   const {
     data,
     error: destinationsError,
     isSuccess: isSuccessDestinations,
     isError: isErrorDestinations,
-  } = useReplicationDestinationsQuery({
-    projectRef,
-  })
+  } = useReplicationDestinationsQuery({ projectRef })
   const destinations = useMemo(() => data?.destinations ?? [], [data])
   const isLocalPipelinesNotSetUp = checkLocalPipelinesNotSetUp(destinationsError)
   const skipRenderingDestinations = isErrorDestinations && isLocalPipelinesNotSetUp

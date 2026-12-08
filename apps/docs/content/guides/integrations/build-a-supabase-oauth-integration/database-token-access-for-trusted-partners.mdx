@@ -56,7 +56,7 @@ Customers who authorized your app before you added database token access must au
 
 Authorization uses the standard [Supabase OAuth flow](/docs/guides/integrations/build-a-supabase-oauth-integration#show-a-connect-supabase-button). On the consent screen the customer sees **Database token access** with your access level, a warning that your app bypasses their access rules, and the list of projects where setup will turn on SSL enforcement.
 
-Without project selection, the authorization covers every project in the customer's organization, including projects created later. With project selection turned on, the customer chooses all current and future projects or up to 10 specific projects.
+Without project selection, the authorization covers every project in the customer's organization, including projects created later. With project selection turned on, the customer selects up to 10 specific projects. The consent screen doesn't offer **All current and future projects** for an app with database token access.
 
 The customer can't authorize your app until they fix every project listed under **These projects require changes**. A project lands on that list when it doesn't meet the [project requirements](#requirements). A customer who selected specific projects can remove a listed project from the selection instead. Tell customers about these checks before you send them to the consent screen.
 
@@ -181,24 +181,24 @@ When a connection fails:
 
 Error responses have a `message` field and no error code. Several cases share a status. Read the message to tell them apart.
 
-| Status | Message                                                         | What to do                                                                                                                          |
-| ------ | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `400`  | `Invalid project ref: <ref>`                                    | Check the project ref.                                                                                                              |
-| `401`  | `Invalid access token`                                          | Refresh the access token.                                                                                                           |
-| `401`  | `JWT could not be decoded`                                      | The `Authorization` header doesn't hold a valid token. Send `Bearer` followed by the OAuth access token.                            |
-| `403`  | `OAuth app is not a Trusted Partner app`                        | Contact Supabase.                                                                                                                   |
-| `403`  | `Authorization is not organization-bound`                       | Your app uses scoped access with member permissions. Set **Who approves access?** to **An owner, once for the whole organization**. |
-| `403`  | `Authorization has no database access`                          | The customer's authorization lacks database token access or `database:read`. Ask the customer to authorize your integration again.  |
-| `403`  | `Database role setup requires an OAuth access token`            | You called setup with a personal access token. Use the OAuth access token from the customer's authorization.                        |
-| `403`  | `Authorization does not cover this project`                     | The customer selected specific projects and left this one out. Ask the customer to authorize your integration again and select it.  |
-| `403`  | `Forbidden`                                                     | The project isn't in the organization the customer authorized.                                                                      |
-| `404`  | `Not Found`                                                     | Check the project ref.                                                                                                              |
-| `409`  | `Database role setup is not supported for branch projects`      | Use the main project's ref.                                                                                                         |
-| `409`  | `Project is unavailable for database role setup`                | The project is paused, restoring, unhealthy, or idle. Retry later.                                                                  |
-| `409`  | `Database role setup is not supported on this project platform` | Contact Supabase.                                                                                                                   |
-| `409`  | `Postgres 17 or later is required for database role setup`      | Ask the customer to [upgrade the project](/docs/guides/platform/upgrading).                                                         |
-| `409`  | `Database role conflicts with an existing role: ...`            | A role with your role name exists that Supabase didn't create for your app. Ask the customer to rename or drop it.                  |
-| `503`  | `Database role setup is temporarily unavailable; retry later`   | Another setup call for this app and project is running or the database is briefly unavailable. Retry with backoff.                  |
+| Status | Message                                                         | What to do                                                                                                                                                                                                              |
+| ------ | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | `Invalid project ref: <ref>`                                    | Check the project ref.                                                                                                                                                                                                  |
+| `401`  | `Invalid access token`                                          | Refresh the access token.                                                                                                                                                                                               |
+| `401`  | `JWT could not be decoded`                                      | The `Authorization` header doesn't hold a valid token. Send `Bearer` followed by the OAuth access token.                                                                                                                |
+| `403`  | `OAuth app is not a Trusted Partner app`                        | Contact Supabase.                                                                                                                                                                                                       |
+| `403`  | `Authorization is not organization-bound`                       | Your app uses scoped access with member permissions. You can't change that setting back after you save it. Use a separate OAuth app with **Who approves access?** set to **An owner, once for the whole organization**. |
+| `403`  | `Authorization has no database access`                          | The customer's authorization lacks database token access or `database:read`. Ask the customer to authorize your integration again.                                                                                      |
+| `403`  | `Database role setup requires an OAuth access token`            | You called setup with a personal access token. Use the OAuth access token from the customer's authorization.                                                                                                            |
+| `403`  | `Authorization does not cover this project`                     | The customer selected specific projects and left this one out. Ask the customer to authorize your integration again and select it.                                                                                      |
+| `403`  | `Forbidden`                                                     | The project isn't in the organization the customer authorized.                                                                                                                                                          |
+| `404`  | `Not Found`                                                     | Check the project ref.                                                                                                                                                                                                  |
+| `409`  | `Database role setup is not supported for branch projects`      | Use the main project's ref.                                                                                                                                                                                             |
+| `409`  | `Project is unavailable for database role setup`                | The project is paused, restoring, unhealthy, or idle. Retry later.                                                                                                                                                      |
+| `409`  | `Database role setup is not supported on this project platform` | Contact Supabase.                                                                                                                                                                                                       |
+| `409`  | `Postgres 17 or later is required for database role setup`      | Ask the customer to [upgrade the project](/docs/guides/platform/upgrading).                                                                                                                                             |
+| `409`  | `Database role conflicts with an existing role: ...`            | A role with your role name exists that Supabase didn't create for your app. Ask the customer to rename or drop it.                                                                                                      |
+| `503`  | `Database role setup is temporarily unavailable; retry later`   | Another setup call for this app and project is running or the database is briefly unavailable. Retry with backoff.                                                                                                      |
 
 ### Connection errors
 
@@ -248,7 +248,7 @@ Your role can't open a replication connection. With read and write access you ca
 
 ## When access ends
 
-Your access to a customer's projects ends when the customer revokes your integration, when you revoke the customer's authorization, or when Supabase withdraws your Trusted Partner status. Supabase refuses your new connections right away. It then turns off login for your role and closes your open connections on the project and its read replicas. Supabase doesn't notify you. You find out when a refresh fails with `No such refresh token found`.
+Your access to a customer's projects ends when the customer revokes your integration, when you revoke the customer's authorization, or when you delete your OAuth app. As soon as that happens, Supabase refuses your new connections, turns off login for your role, and closes any connections you still have open on the project and its read replicas. Because Supabase doesn't send a notification, you find out when your next token refresh fails with `No such refresh token found`.
 
 The role stays in the database with login turned off. If the customer authorizes your integration again, your next setup call turns login back on. If they authorize read-only access after you had read and write access, the next setup call downgrades the role and closes your open connections.
 
