@@ -2,9 +2,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useFlag } from 'common'
 import { ArrowRightIcon, LogsIcon, RefreshCwIcon } from 'lucide-react'
-import { parseAsJson, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import { Button } from 'ui'
+import { z } from 'zod'
 
 import { OBSERVABILITY_DOCS_HREFS } from '@/components/interfaces/Observability/Observability.constants'
 import ReportFilterBar from '@/components/interfaces/Reports/ReportFilterBar'
@@ -20,10 +20,7 @@ import {
   numericFilterSchema,
   ReportsNumericFilter,
 } from '@/components/interfaces/Reports/v2/ReportsNumericFilter'
-import {
-  ReportsSelectFilter,
-  selectFilterSchema,
-} from '@/components/interfaces/Reports/v2/ReportsSelectFilter'
+import { ReportsSelectFilter } from '@/components/interfaces/Reports/v2/ReportsSelectFilter'
 import { LogsDatePicker } from '@/components/interfaces/Settings/Logs/Logs.DatePickers'
 import UpgradePrompt from '@/components/interfaces/Settings/Logs/UpgradePrompt'
 import type { ChartHighlightAction } from '@/components/ui/Charts/ChartHighlightActions'
@@ -38,11 +35,19 @@ import {
   createUsageReportConfig,
 } from '@/data/reports/v2/auth.config'
 import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDateRange'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { useFormatDateTime } from '@/lib/datetime'
+import { searchJsonObject, searchStringArray } from '@/lib/search-params'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
+const authReportSearchSchema = z.object({
+  monitoring_status_code: searchJsonObject(numericFilterSchema),
+  usage_provider: searchStringArray(undefined, { acceptLegacyJson: true }),
+})
+
 export const Route = createFileRoute('/project/$ref/observability/auth')({
+  validateSearch: authReportSearchSchema,
   component: AuthReport,
   staticData: {
     observabilityLayoutTitle: 'Auth',
@@ -96,16 +101,12 @@ const AuthUsage = () => {
 
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [showDatePicker, setShowDatePicker] = useState(false)
+  const updateSearch = useUpdateSearch('/project/$ref/observability/auth')
 
-  const [monitoringStatusCodeFilter, setMonitoringStatusCodeFilter] = useQueryState(
-    'monitoring_status_code',
-    parseAsJson(numericFilterSchema.parse)
-  )
-
-  const [usageProviderFilter, setUsageProviderFilter] = useQueryState(
-    'usage_provider',
-    parseAsJson(selectFilterSchema.parse)
-  )
+  const {
+    monitoring_status_code: monitoringStatusCodeFilter,
+    usage_provider: usageProviderFilter,
+  } = Route.useSearch()
 
   const providerOptions = [
     { label: 'Email', value: 'email' },
@@ -139,7 +140,7 @@ const AuthUsage = () => {
   ]
 
   const usageReportConfig = createUsageReportConfig({
-    projectRef: ref || '',
+    projectRef: ref,
     startDate: selectedDateRange?.period_start?.date,
     endDate: selectedDateRange?.period_end?.date,
     interval: selectedDateRange?.interval,
@@ -148,7 +149,7 @@ const AuthUsage = () => {
   })
 
   const errorsReportConfig = createErrorsReportConfig({
-    projectRef: ref || '',
+    projectRef: ref,
     startDate: selectedDateRange?.period_start?.date,
     endDate: selectedDateRange?.period_end?.date,
     interval: selectedDateRange?.interval,
@@ -157,7 +158,7 @@ const AuthUsage = () => {
   })
 
   const latencyReportConfig = createLatencyReportConfig({
-    projectRef: ref || '',
+    projectRef: ref,
     startDate: selectedDateRange?.period_start?.date,
     endDate: selectedDateRange?.period_end?.date,
     interval: selectedDateRange?.interval,
@@ -293,7 +294,9 @@ const AuthUsage = () => {
                 label="Provider"
                 options={providerOptions}
                 value={usageProviderFilter || []}
-                onChange={setUsageProviderFilter}
+                onChange={(value) =>
+                  void updateSearch({ usage_provider: value.length > 0 ? value : undefined })
+                }
                 isLoading={isRefreshing}
                 showSearch={true}
               />
@@ -303,7 +306,7 @@ const AuthUsage = () => {
                 <ReportChartV2
                   key={`${metric.id}`}
                   report={metric}
-                  projectRef={ref!}
+                  projectRef={ref}
                   interval={selectedDateRange.interval}
                   startDate={selectedDateRange?.period_start?.date}
                   endDate={selectedDateRange?.period_end?.date}
@@ -327,8 +330,10 @@ const AuthUsage = () => {
 
               <ReportsNumericFilter
                 label="Status Code"
-                value={monitoringStatusCodeFilter}
-                onChange={setMonitoringStatusCodeFilter}
+                value={monitoringStatusCodeFilter ?? null}
+                onChange={(value) =>
+                  void updateSearch({ monitoring_status_code: value ?? undefined })
+                }
                 defaultOperator="="
                 isLoading={isRefreshing}
               />
@@ -338,7 +343,7 @@ const AuthUsage = () => {
                 <ReportChartV2
                   key={`${metric.id}`}
                   report={metric}
-                  projectRef={ref!}
+                  projectRef={ref}
                   interval={selectedDateRange.interval}
                   startDate={selectedDateRange?.period_start?.date}
                   endDate={selectedDateRange?.period_end?.date}
@@ -363,7 +368,7 @@ const AuthUsage = () => {
                 <ReportChartV2
                   key={`${metric.id}`}
                   report={metric}
-                  projectRef={ref!}
+                  projectRef={ref}
                   interval={selectedDateRange.interval}
                   startDate={selectedDateRange?.period_start?.date}
                   endDate={selectedDateRange?.period_end?.date}

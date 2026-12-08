@@ -1,29 +1,45 @@
-import { parseAsString, useQueryStates } from 'nuqs'
+import { getRouteApi } from '@tanstack/react-router'
+import { useCallback, useMemo } from 'react'
 
-import { type QueryPerformanceSort } from '../QueryPerformance.types'
+import {
+  type QueryPerformanceSort,
+  type QueryPerformanceSortColumn,
+  type QueryPerformanceSortOrder,
+} from '../QueryPerformance.types'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
+
+const queryPerformanceRouteApi = getRouteApi('/project/$ref/observability/query-performance')
 
 export const useQueryPerformanceSort = () => {
-  const [{ sort, order }, setQueryStates] = useQueryStates({
-    sort: parseAsString,
-    order: parseAsString,
-  })
+  const updateSearch = useUpdateSearch('/project/$ref/observability/query-performance')
 
-  const setSortConfig = (column: string, order: 'asc' | 'desc') => {
-    setQueryStates({ sort: column, order })
-  }
+  // `shouldThrow: false` because `useIndexInvalidation` calls this hook from `QueryIndexes`,
+  // which also mounts inside `TableIndexAdvisorProvider` on `/project/$ref/editor/$id`.
+  const sortConfig =
+    queryPerformanceRouteApi.useSearch({
+      shouldThrow: false,
+      structuralSharing: true,
+      select: (search): QueryPerformanceSort | null =>
+        search.sort && search.order ? { column: search.sort, order: search.order } : null,
+    }) ?? null
 
-  const clearSort = () => {
-    setQueryStates({ sort: null, order: null })
-  }
+  const setSortConfig = useCallback(
+    (column: QueryPerformanceSortColumn, nextOrder: QueryPerformanceSortOrder) => {
+      void updateSearch({ sort: column, order: nextOrder })
+    },
+    [updateSearch]
+  )
 
-  const sortConfig: QueryPerformanceSort | null =
-    sort && order && ['asc', 'desc'].includes(order)
-      ? { column: sort as QueryPerformanceSort['column'], order: order as 'asc' | 'desc' }
-      : null
+  const clearSort = useCallback(() => {
+    void updateSearch({ sort: undefined, order: undefined })
+  }, [updateSearch])
 
-  return {
-    sort: sortConfig,
-    setSortConfig,
-    clearSort,
-  }
+  return useMemo(
+    () => ({
+      sort: sortConfig,
+      setSortConfig,
+      clearSort,
+    }),
+    [sortConfig, setSortConfig, clearSort]
+  )
 }

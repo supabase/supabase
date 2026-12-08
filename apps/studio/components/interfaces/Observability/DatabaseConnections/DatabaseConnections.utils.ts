@@ -160,12 +160,15 @@ export const getConnectionMetrics = (activities: DatabaseActivity[]): Connection
   }
 }
 
+export const ACTIVITY_VIEW_VALUES = ['blockers'] as const
+export type ActivityView = (typeof ACTIVITY_VIEW_VALUES)[number] | ''
+
 export type ActivityFilters = {
   search: string
   states: string[]
   applications: string[]
   roles: string[]
-  view: string
+  view: ActivityView
 }
 
 // Applies the Sessions table's filters to the raw pg_stat_activity rows. Shared so that anything

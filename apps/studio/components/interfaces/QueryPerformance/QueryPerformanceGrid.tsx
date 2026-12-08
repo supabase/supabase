@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { getRouteApi } from '@tanstack/react-router'
 import {
   ArrowDownIcon,
   ArrowRightIcon,
@@ -6,7 +6,6 @@ import {
   ChevronDownIcon,
   TextSearchIcon,
 } from 'lucide-react'
-import { parseAsArrayOf, parseAsJson, parseAsString, useQueryStates } from 'nuqs'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DataGrid, { Column, DataGridHandle, Row } from 'react-data-grid'
 import {
@@ -44,7 +43,6 @@ import {
 } from './QueryPerformance.constants'
 import { QueryPerformanceRow } from './QueryPerformance.types'
 import { formatDuration } from './QueryPerformance.utils'
-import { NumericFilter } from '@/components/interfaces/Reports/v2/ReportsNumericFilter'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useInfiniteScroll } from '@/hooks/misc/useInfiniteScroll'
 
@@ -83,6 +81,8 @@ const calculateTimeConsumedWidth = (data: QueryPerformanceRow[]) => {
   return Math.min(maxWidth, 300)
 }
 
+const queryPerformanceRouteApi = getRouteApi('/project/$ref/observability/query-performance')
+
 export const QueryPerformanceGrid = ({
   aggregatedData,
   isLoading,
@@ -97,14 +97,18 @@ export const QueryPerformanceGrid = ({
 }: QueryPerformanceGridProps) => {
   const { sort, setSortConfig } = useQueryPerformanceSort()
   const gridRef = useRef<DataGridHandle>(null)
-  const { sort: urlSort, order } = useParams()
-  // Filtering happens in SQL. These are read only to reset the selected row when they change.
-  const [{ search, roles, sources, callsFilter, totalTimeFilter }] = useQueryStates({
-    search: parseAsString.withDefault(''),
-    roles: parseAsArrayOf(parseAsString).withDefault([]),
-    sources: parseAsArrayOf(parseAsString).withDefault([]),
-    callsFilter: parseAsJson<NumericFilter | null>((value) => value as NumericFilter | null),
-    totalTimeFilter: parseAsJson<NumericFilter | null>((value) => value as NumericFilter | null),
+  // Filtering happens in SQL. This serialized key resets the selected row when any filter or sort changes.
+  const filterResetKey = queryPerformanceRouteApi.useSearch({
+    select: (search) =>
+      JSON.stringify([
+        search.search,
+        search.roles,
+        search.sources,
+        search.sort ?? null,
+        search.order ?? null,
+        search.callsFilter ?? null,
+        search.totalTimeFilter ?? null,
+      ]),
   })
   const dataGridContainerRef = useRef<HTMLDivElement>(null)
 
@@ -410,7 +414,7 @@ export const QueryPerformanceGrid = ({
 
   useEffect(() => {
     setSelectedRow(undefined)
-  }, [search, roles, urlSort, order, callsFilter, totalTimeFilter, sources])
+  }, [filterResetKey])
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
