@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -32,6 +31,7 @@ import { useBucketFilePickerStateSnapshot } from './BucketFilePickerState'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
 import { storageKeys } from '@/data/storage/keys'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 
 const VIEW_OPTIONS = [
@@ -111,7 +111,7 @@ const HeaderBreadcrumbs = ({
 }
 
 export const BucketFilePickerHeader = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const queryClient = useQueryClient()
 
   const [isSearching, setIsSearching] = useState(false)
@@ -120,11 +120,10 @@ export const BucketFilePickerHeader = () => {
 
   const uploadButtonRef = useRef<HTMLInputElement | null>(null)
 
-  const { hostEndpoint } = useProjectApiUrl({ projectRef: projectRef! })
+  const { hostEndpoint } = useProjectApiUrl({ projectRef })
 
-  const { view, sortBy, sortByOrder, setSortBy, setSortByOrder, setView } = useStoragePreference(
-    projectRef!
-  )
+  const { view, sortBy, sortByOrder, setSortBy, setSortByOrder, setView } =
+    useStoragePreference(projectRef)
 
   const {
     bucket,
@@ -164,7 +163,7 @@ export const BucketFilePickerHeader = () => {
       setIsUploading(true)
       await uploadFilesToBucket({
         files,
-        projectRef: projectRef!,
+        projectRef,
         hostEndpoint,
         bucketName: bucket.name,
         bucketId: bucket.id,
@@ -172,7 +171,7 @@ export const BucketFilePickerHeader = () => {
         queryClient,
       })
       queryClient.invalidateQueries({
-        queryKey: storageKeys.objects(projectRef!, bucket.id, columns.join('/')),
+        queryKey: storageKeys.objects(projectRef, bucket.id, columns.join('/')),
       })
     } catch (error) {
       console.error('Failed to upload files:', error)
@@ -201,7 +200,7 @@ export const BucketFilePickerHeader = () => {
 
   const refreshData = async () => {
     setIsRefreshing(true)
-    const queryKey = storageKeys.objects(projectRef!, bucket.id, '').filter(Boolean)
+    const queryKey = storageKeys.objects(projectRef, bucket.id, '').filter(Boolean)
     try {
       await queryClient.refetchQueries({ queryKey: queryKey, type: 'active' })
     } finally {

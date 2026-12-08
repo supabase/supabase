@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Button, Card, CardContent, CardFooter, Form, FormControl, FormField, Switch } from 'ui'
@@ -16,6 +15,7 @@ import * as z from 'zod'
 import { UpgradeToPro } from '@/components/ui/UpgradeToPro'
 import { ProjectAuthConfigData } from '@/data/auth/auth-config-query'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 const securitySchema = z.object({
   MFA_ALLOW_LOW_AAL: z.boolean({ required_error: 'Required' }),
@@ -36,7 +36,7 @@ export const EnhancedMfaSecurityForm = ({
   hasAccessToEnhanceSecurity,
   promptEnhancedSecurityUpgrade,
 }: EnhancedMfaSecurityFormProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { mutate: updateAuthConfig, isPending: isUpdatingSecurityForm } =
     useAuthConfigUpdateMutation()
 
@@ -49,7 +49,7 @@ export const EnhancedMfaSecurityForm = ({
 
   const onSubmitSecurityForm: SubmitHandler<SecurityFormValues> = (values) => {
     updateAuthConfig(
-      { projectRef: projectRef!, config: values },
+      { projectRef, config: values },
       {
         onError: (error) => {
           toast.error(`Failed to update enhanced MFA security settings: ${error?.message}`)
