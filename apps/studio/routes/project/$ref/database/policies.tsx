@@ -3,7 +3,6 @@ import { ident, safeSql } from '@supabase/pg-meta'
 import { createFileRoute } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS } from 'common'
 import { SearchIcon, XIcon } from 'lucide-react'
-import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from 'ui'
@@ -19,6 +18,7 @@ import {
 } from 'ui-patterns/PageHeader'
 import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
+import { z } from 'zod'
 
 import { useIsInlineEditorEnabled } from '@/components/interfaces/Account/Preferences/useDashboardSettings'
 import { Policies } from '@/components/interfaces/Database/Policies/Policies'
@@ -43,15 +43,24 @@ import { useTablesQuery } from '@/data/tables/tables-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { DOCS_URL } from '@/lib/constants'
 import { onSearchInputEscape } from '@/lib/keyboard'
+import { searchBoolean, searchString } from '@/lib/search-params'
 import { useEditorPanelStateSnapshot } from '@/state/editor-panel-state'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
+const policiesSearchSchema = z.object({
+  search: searchString(),
+  edit: searchString(),
+  new: searchBoolean(),
+})
+
 export const Route = createFileRoute('/project/$ref/database/policies')({
+  validateSearch: policiesSearchSchema,
   component: DatabasePoliciesPage,
   staticData: {
     databaseLayoutTitle: 'Policies',
@@ -98,19 +107,21 @@ const getTableFilterState = (tables: PGTable[], policies: Array<Policy>, searchS
 }
 
 function DatabasePoliciesPage() {
-  const [schema, setSchema] = useQueryState(
-    'schema',
-    parseAsString.withDefault('public').withOptions({ history: 'replace' })
-  )
-  const [searchString, setSearchString] = useQueryState(
-    'search',
-    parseAsString.withDefault('').withOptions({ history: 'replace', clearOnDefault: true })
-  )
+  const {
+    schema = 'public',
+    search: searchString = '',
+    edit: selectedIdToEdit = null,
+    new: isNewPolicy,
+  } = Route.useSearch()
+  const showCreatePolicy = isNewPolicy === true
+  const updateSearch = useUpdateSearch('/project/$ref/database/policies')
   const deferredSearchString = useDeferredValue(searchString)
 
-  const [selectedIdToEdit, setSelectedIdToEdit] = useQueryState(
-    'edit',
-    parseAsString.withOptions({ history: 'push', clearOnDefault: true })
+  const setSearchString = useCallback(
+    (value: string) => {
+      void updateSearch({ search: value || undefined })
+    },
+    [updateSearch]
   )
 
   const { ref: projectRef } = Route.useParams()
@@ -130,10 +141,6 @@ function DatabasePoliciesPage() {
   } = useEditorPanelStateSnapshot()
 
   const [selectedTable, setSelectedTable] = useState<string>()
-  const [showCreatePolicy, setShowCreatePolicy] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
-  )
   const [schemaSelectorOpen, setSchemaSelectorOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
 
@@ -193,8 +200,7 @@ function DatabasePoliciesPage() {
   const handleSelectCreatePolicy = useCallback(
     (table: string) => {
       setSelectedTable(table)
-      setSelectedIdToEdit(null)
-      setShowCreatePolicy(true)
+      void updateSearch({ edit: undefined, new: true }, { replace: false })
 
       if (isInlineEditorEnabled) {
         const defaultSql = safeSql`create policy "replace_with_policy_name"
@@ -209,11 +215,17 @@ function DatabasePoliciesPage() {
         setEditorPanelValue(defaultSql)
         setEditorPanelTemplates([])
         openSidebar(SIDEBAR_KEYS.EDITOR_PANEL)
-      } else {
-        setShowCreatePolicy(true)
       }
     },
-    [isInlineEditorEnabled, openSidebar, schema]
+    [
+      isInlineEditorEnabled,
+      openSidebar,
+      schema,
+      setEditorPanelInitialPrompt,
+      setEditorPanelTemplates,
+      setEditorPanelValue,
+      updateSearch,
+    ]
   )
 
   const handleSelectEditPolicy = useCallback(
@@ -233,10 +245,17 @@ function DatabasePoliciesPage() {
         setEditorPanelTemplates(templates)
         openSidebar(SIDEBAR_KEYS.EDITOR_PANEL)
       } else {
-        setSelectedIdToEdit(policy.id.toString())
+        void updateSearch({ edit: policy.id.toString() }, { replace: false })
       }
     },
-    [isInlineEditorEnabled, openSidebar]
+    [
+      isInlineEditorEnabled,
+      openSidebar,
+      setEditorPanelInitialPrompt,
+      setEditorPanelTemplates,
+      setEditorPanelValue,
+      updateSearch,
+    ]
   )
 
   const handleResetSearch = useCallback(() => setSearchString(''), [setSearchString])
@@ -244,9 +263,9 @@ function DatabasePoliciesPage() {
   useEffect(() => {
     if (selectedIdToEdit && isPoliciesSuccess && !selectedPolicyToEdit) {
       toast(`Policy ID ${selectedIdToEdit} cannot be found`)
-      setSelectedIdToEdit(null)
+      void updateSearch({ edit: undefined })
     }
-  }, [selectedIdToEdit, selectedPolicyToEdit, isPoliciesSuccess, setSelectedIdToEdit])
+  }, [selectedIdToEdit, selectedPolicyToEdit, isPoliciesSuccess, updateSearch])
 
   const isUpdatingPolicy = !!selectedIdToEdit
 
@@ -292,8 +311,10 @@ function DatabasePoliciesPage() {
                   open={schemaSelectorOpen}
                   onOpenChange={setSchemaSelectorOpen}
                   onSelectSchema={(schemaName) => {
-                    setSchema(schemaName)
-                    setSearchString('')
+                    void updateSearch({
+                      schema: schemaName === 'public' ? undefined : schemaName,
+                      search: undefined,
+                    })
                   }}
                 />
               </Shortcut>
@@ -360,9 +381,9 @@ function DatabasePoliciesPage() {
               onSelectCancel={() => {
                 setSelectedTable(undefined)
                 if (isUpdatingPolicy) {
-                  setSelectedIdToEdit(null)
+                  void updateSearch({ edit: undefined }, { replace: false })
                 } else {
-                  setShowCreatePolicy(false)
+                  void updateSearch({ new: undefined }, { replace: false })
                 }
               }}
               authContext="database"

@@ -1,7 +1,7 @@
 import { safeSql } from '@supabase/pg-meta'
 import { useQuery } from '@tanstack/react-query'
+import { getRouteApi } from '@tanstack/react-router'
 import { DatabaseZapIcon, SearchIcon } from 'lucide-react'
-import { parseAsBoolean, parseAsJson, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -24,10 +24,7 @@ import { generateTriggerCreateSQL, type PostgresTrigger } from './TriggerList.ut
 import { useIsInlineEditorEnabled } from '@/components/interfaces/Account/Preferences/useDashboardSettings'
 import { ProtectedSchemaWarning } from '@/components/interfaces/Database/ProtectedSchemaWarning'
 import { TriggerSheet } from '@/components/interfaces/Database/Triggers/TriggerSheet'
-import {
-  ReportsSelectFilter,
-  selectFilterSchema,
-} from '@/components/interfaces/Reports/v2/ReportsSelectFilter'
+import { ReportsSelectFilter } from '@/components/interfaces/Reports/v2/ReportsSelectFilter'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
@@ -40,25 +37,37 @@ import { databaseTriggersQueryOptions } from '@/data/database-triggers/database-
 import { useTablesQuery } from '@/data/tables/tables-query'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { useIsProtectedSchema, useProtectedSchemas } from '@/hooks/useProtectedSchemas'
 import { DOCS_URL } from '@/lib/constants'
 import { getWriteGrantToastMessage, useGrant } from '@/lib/grants'
 import { onSearchInputEscape } from '@/lib/keyboard'
+import { EMPTY_ARR } from '@/lib/void'
 import { useEditorPanelStateSnapshot } from '@/state/editor-panel-state'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
+const triggersRoute = getRouteApi('/project/$ref/database/triggers/data')
+
 export const TriggersList = () => {
   const { data: project } = useSelectedProjectQuery()
   const { openSidebar } = useSidebarManagerSnapshot()
   const { selectedSchema, setSelectedSchema } = useQuerySchemaState()
+  const updateSearch = useUpdateSearch('/project/$ref/database/triggers/data')
 
-  const [filterString, setFilterString] = useQueryState('search', parseAsString.withDefault(''))
-  const [tablesFilter, setTablesFilter] = useQueryState(
-    'tables',
-    parseAsJson(selectFilterSchema.parse).withDefault([])
-  )
+  const {
+    search: filterString = '',
+    tables: tablesFilter = EMPTY_ARR,
+    new: isCreatingTrigger,
+    edit: triggerIdToEdit,
+    duplicate: triggerIdToDuplicate,
+    delete: triggerIdToDelete,
+  } = triggersRoute.useSearch()
+  const showCreateTriggerForm = isCreatingTrigger === true
+  const setFilterString = (value: string) => {
+    void updateSearch({ search: value || undefined })
+  }
 
   const [schemaSelectorOpen, setSchemaSelectorOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -111,18 +120,8 @@ export const TriggersList = () => {
 
   const canCreateTriggers = writeGrant.status === 'granted'
 
-  const [showCreateTriggerForm, setShowCreateTriggerForm] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
-  )
-
-  const [triggerIdToEdit, setTriggerToEdit] = useQueryState('edit', parseAsString)
   const triggerToEdit = triggers?.find((fn) => fn.id.toString() === triggerIdToEdit)
-
-  const [triggerIdToDuplicate, setTriggerToDuplicate] = useQueryState('duplicate', parseAsString)
   const triggerToDuplicate = triggers?.find((fn) => fn.id.toString() === triggerIdToDuplicate)
-
-  const [triggerIdToDelete, setTriggerToDelete] = useQueryState('delete', parseAsString)
   const triggerToDelete = triggers?.find((fn) => fn.id.toString() === triggerIdToDelete)
 
   const {
@@ -132,13 +131,13 @@ export const TriggersList = () => {
   } = useDatabaseTriggerDeleteMutation({
     onSuccess: (_, variables) => {
       toast.success(`Successfully removed ${variables.trigger.name}`)
-      setTriggerToDelete(null)
+      void updateSearch({ delete: undefined })
     },
   })
 
   const createTrigger = () => {
-    setTriggerToDuplicate(null)
     if (isInlineEditorEnabled) {
+      void updateSearch({ duplicate: undefined })
       setEditorPanelInitialPrompt('Create a new database trigger that...')
       setEditorPanelValue(
         safeSql`create trigger trigger_name
@@ -151,18 +150,18 @@ execute function function_name();`
       }
       openSidebar(SIDEBAR_KEYS.EDITOR_PANEL)
     } else {
-      setShowCreateTriggerForm(true)
+      void updateSearch({ duplicate: undefined, new: true }, { replace: false })
     }
   }
 
   const editTrigger = (trigger: PostgresTrigger) => {
-    setTriggerToDuplicate(null)
     if (isInlineEditorEnabled) {
+      void updateSearch({ duplicate: undefined })
       setEditorPanelValue(generateTriggerCreateSQL(trigger))
       setEditorPanelTemplates([])
       openSidebar(SIDEBAR_KEYS.EDITOR_PANEL)
     } else {
-      setTriggerToEdit(trigger.id.toString())
+      void updateSearch({ duplicate: undefined, edit: trigger.id.toString() })
     }
   }
 
@@ -176,7 +175,7 @@ execute function function_name();`
       setEditorPanelTemplates([])
       openSidebar(SIDEBAR_KEYS.EDITOR_PANEL)
     } else {
-      setTriggerToDuplicate(trigger.id.toString())
+      void updateSearch({ duplicate: trigger.id.toString() })
     }
   }
 
@@ -218,30 +217,29 @@ execute function function_name();`
   )
 
   useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
-    setFilterString('')
-    setTablesFilter([])
+    void updateSearch({ search: undefined, tables: undefined })
   })
 
   useEffect(() => {
     if (isSuccess && !!triggerIdToEdit && !triggerToEdit) {
       toast('Trigger not found')
-      setTriggerToEdit(null)
+      void updateSearch({ edit: undefined })
     }
-  }, [isSuccess, setTriggerToEdit, triggerIdToEdit, triggerToEdit])
+  }, [isSuccess, triggerIdToEdit, triggerToEdit, updateSearch])
 
   useEffect(() => {
     if (isSuccess && !!triggerIdToDuplicate && !triggerToDuplicate) {
       toast('Trigger not found')
-      setTriggerToDuplicate(null)
+      void updateSearch({ duplicate: undefined })
     }
-  }, [isSuccess, triggerIdToDuplicate, triggerToDuplicate, setTriggerToDuplicate])
+  }, [isSuccess, triggerIdToDuplicate, triggerToDuplicate, updateSearch])
 
   useEffect(() => {
     if (isSuccess && !!triggerIdToDelete && !triggerToDelete && !isSuccessDelete) {
       toast('Trigger not found')
-      setTriggerToDelete(null)
+      void updateSearch({ delete: undefined })
     }
-  }, [isSuccess, triggerIdToDelete, triggerToDelete, isSuccessDelete, setTriggerToDelete])
+  }, [isSuccess, triggerIdToDelete, triggerToDelete, isSuccessDelete, updateSearch])
 
   if (readGrant.status === 'denied') {
     return <NoPermission resourceText="view database triggers" />
@@ -298,8 +296,10 @@ execute function function_name();`
             <ReportsSelectFilter
               label="Table"
               options={tables.map((type) => ({ label: type, value: type }))}
-              value={tablesFilter ?? []}
-              onChange={setTablesFilter}
+              value={tablesFilter}
+              onChange={(values) =>
+                void updateSearch({ tables: values.length > 0 ? values : undefined })
+              }
               showSearch
             />
           </div>
@@ -355,7 +355,9 @@ execute function function_name();`
                   <TriggerList
                     editTrigger={editTrigger}
                     duplicateTrigger={duplicateTrigger}
-                    deleteTrigger={(trigger) => setTriggerToDelete(trigger.id.toString())}
+                    deleteTrigger={(trigger) =>
+                      void updateSearch({ delete: trigger.id.toString() })
+                    }
                   />
                 </TableBody>
               </Table>
@@ -368,9 +370,7 @@ execute function function_name();`
         selectedTrigger={triggerToEdit || triggerToDuplicate}
         open={showCreateTriggerForm || !!triggerToEdit || !!triggerToDuplicate}
         onClose={() => {
-          setShowCreateTriggerForm(false)
-          setTriggerToEdit(null)
-          setTriggerToDuplicate(null)
+          void updateSearch({ new: undefined, edit: undefined, duplicate: undefined })
         }}
         isDuplicatingTrigger={!!triggerToDuplicate}
       />
@@ -378,7 +378,7 @@ execute function function_name();`
       <TextConfirmModal
         variant="warning"
         visible={!!triggerToDelete}
-        onCancel={() => setTriggerToDelete(null)}
+        onCancel={() => void updateSearch({ delete: undefined })}
         onConfirm={() => onDeleteTrigger()}
         title="Delete this trigger"
         loading={isDeletingTrigger}

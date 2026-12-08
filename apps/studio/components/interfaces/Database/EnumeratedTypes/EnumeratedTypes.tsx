@@ -1,5 +1,5 @@
+import { getRouteApi } from '@tanstack/react-router'
 import { EditIcon, MoreVerticalIcon, SearchIcon, TrashIcon } from 'lucide-react'
-import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -35,10 +35,13 @@ import { useEnumeratedTypeDeleteMutation } from '@/data/enumerated-types/enumera
 import { useEnumeratedTypesQuery } from '@/data/enumerated-types/enumerated-types-query'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
+
+const typesRoute = getRouteApi('/project/$ref/database/types')
 
 export const EnumeratedTypes = () => {
   const { data: project } = useSelectedProjectQuery()
@@ -58,6 +61,8 @@ export const EnumeratedTypes = () => {
     connectionString: project?.connectionString,
   })
 
+  const updateSearch = useUpdateSearch('/project/$ref/database/types')
+
   const {
     mutate: deleteEnumeratedType,
     isPending: isDeleting,
@@ -65,19 +70,17 @@ export const EnumeratedTypes = () => {
   } = useEnumeratedTypeDeleteMutation({
     onSuccess: (_, vars) => {
       toast.success(`Successfully deleted type "${vars.name}"`)
-      setSelectedTypeIdToDelete(null)
+      void updateSearch({ delete: undefined })
     },
   })
 
-  const [showCreateTypePanel, setShowCreateTypePanel] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false)
-  )
-
-  const [selectedTypeIdToEdit, setSelectedTypeIdToEdit] = useQueryState('edit', parseAsString)
+  const {
+    new: isCreatingType,
+    edit: selectedTypeIdToEdit,
+    delete: selectedTypeIdToDelete,
+  } = typesRoute.useSearch()
+  const showCreateTypePanel = isCreatingType === true
   const typeToEdit = data?.find((type) => type.id.toString() === selectedTypeIdToEdit)
-
-  const [selectedTypeIdToDelete, setSelectedTypeIdToDelete] = useQueryState('delete', parseAsString)
   const typeToDelete = data?.find((type) => type.id.toString() === selectedTypeIdToDelete)
 
   const enumeratedTypes = (data ?? []).filter((type) => type.enums.length > 0)
@@ -120,16 +123,16 @@ export const EnumeratedTypes = () => {
   useEffect(() => {
     if (isSuccess && !!selectedTypeIdToEdit && !typeToEdit) {
       toast('Type cannot be found')
-      setSelectedTypeIdToEdit(null)
+      void updateSearch({ edit: undefined })
     }
-  }, [isSuccess, selectedTypeIdToEdit, setSelectedTypeIdToEdit, typeToEdit])
+  }, [isSuccess, selectedTypeIdToEdit, typeToEdit, updateSearch])
 
   useEffect(() => {
     if (isSuccess && !!selectedTypeIdToDelete && !typeToDelete && !isSuccessDelete) {
       toast('Type cannot be found')
-      setSelectedTypeIdToDelete(null)
+      void updateSearch({ delete: undefined })
     }
-  }, [isSuccess, selectedTypeIdToDelete, setSelectedTypeIdToDelete, typeToDelete, isSuccessDelete])
+  }, [isSuccess, selectedTypeIdToDelete, typeToDelete, isSuccessDelete, updateSearch])
 
   return (
     <div className="space-y-4">
@@ -169,13 +172,13 @@ export const EnumeratedTypes = () => {
             <Shortcut
               id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
               label="Create new enumerated type"
-              onTrigger={() => setShowCreateTypePanel(true)}
+              onTrigger={() => void updateSearch({ new: true })}
               side="bottom"
             >
               <Button
                 className="ml-auto flex-1"
                 variant="primary"
-                onClick={() => setShowCreateTypePanel(true)}
+                onClick={() => void updateSearch({ new: true })}
               >
                 Create type
               </Button>
@@ -247,14 +250,14 @@ export const EnumeratedTypes = () => {
                               <DropdownMenuContent side="bottom" align="end" className="w-32">
                                 <DropdownMenuItem
                                   className="space-x-2"
-                                  onClick={() => setSelectedTypeIdToEdit(type.id.toString())}
+                                  onClick={() => void updateSearch({ edit: type.id.toString() })}
                                 >
                                   <EditIcon size={14} />
                                   <p>Update type</p>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                   className="space-x-2"
-                                  onClick={() => setSelectedTypeIdToDelete(type.id.toString())}
+                                  onClick={() => void updateSearch({ delete: type.id.toString() })}
                                 >
                                   <TrashIcon size={14} />
                                   <p>Delete type</p>
@@ -274,14 +277,14 @@ export const EnumeratedTypes = () => {
 
       <CreateEnumeratedTypeSidePanel
         visible={showCreateTypePanel}
-        onClose={() => setShowCreateTypePanel(false)}
+        onClose={() => void updateSearch({ new: undefined })}
         schema={selectedSchema}
       />
 
       <EditEnumeratedTypeSidePanel
         visible={!!typeToEdit}
         selectedEnumeratedType={typeToEdit}
-        onClose={() => setSelectedTypeIdToEdit(null)}
+        onClose={() => void updateSearch({ edit: undefined })}
       />
 
       <ConfirmationModal
@@ -296,7 +299,7 @@ export const EnumeratedTypes = () => {
         }
         confirmLabel="Confirm delete"
         confirmLabelLoading="Deleting..."
-        onCancel={() => setSelectedTypeIdToDelete(null)}
+        onCancel={() => void updateSearch({ delete: undefined })}
         onConfirm={() => onConfirmDeleteType()}
         alert={{
           title: 'This action cannot be undone',

@@ -1,7 +1,5 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
-import { parseAsStringEnum, useQueryState } from 'nuqs'
-import { useEffect, useRef, useState } from 'react'
+import { getRouteApi, useNavigate, useParams, useRouter } from '@tanstack/react-router'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Form, Separator } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -17,7 +15,11 @@ import { SnowflakeFields } from '../DestinationPanel/DestinationForm/Snowflake/F
 import { DESTINATION_DOCS_PATHS } from '../DestinationPanel/DestinationPanel.constants'
 import type { DestinationType } from '../DestinationPanel/DestinationPanel.types'
 import { PipelineConnectionSection } from './PipelineConnectionSection'
-import { PIPELINE_CREATION_STEPS as steps } from './PipelineCreationFlow.constants'
+import {
+  PIPELINE_CREATION_STEP_IDS,
+  PIPELINE_CREATION_STEPS as steps,
+  type PipelineCreationStep,
+} from './PipelineCreationFlow.constants'
 import { PipelineCreationHeader } from './PipelineCreationHeader'
 import { PipelineDataReview } from './PipelineDataReview'
 import { PipelineDataSection } from './PipelineDataSection'
@@ -37,8 +39,14 @@ import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialo
 import { DocsButton } from '@/components/ui/DocsButton'
 import { SteppedFlow, SteppedFlowHeader } from '@/components/ui/SteppedFlow/SteppedFlow'
 import { useReplicationSourceId } from '@/data/replication/sources-query'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { DOCS_URL } from '@/lib/constants'
 import { navigateToUrl } from '@/lib/navigation'
+
+const pipelineCreationRoute = getRouteApi('/project/$ref/database/pipelines/new')
+
+const isStepId = (value: string): value is PipelineCreationStep =>
+  (PIPELINE_CREATION_STEP_IDS as readonly string[]).includes(value)
 
 const getDocsUrl = (step: string, destination: DestinationType) => {
   if (step === 'connection') return `${DOCS_URL}${DESTINATION_DOCS_PATHS[destination]}`
@@ -46,10 +54,6 @@ const getDocsUrl = (step: string, destination: DestinationType) => {
     return `${DOCS_URL}/guides/database/replication/pipelines#choosing-which-tables-to-copy`
   return undefined
 }
-
-const stepParser = parseAsStringEnum(steps.map(({ id }) => id))
-  .withDefault('destination')
-  .withOptions({ history: 'push', shallow: true, clearOnDefault: true })
 
 export const PipelineCreationFlow = ({
   availableDestinations,
@@ -61,7 +65,20 @@ export const PipelineCreationFlow = ({
   onClose: () => void
 }) => {
   const navigate = useNavigate()
-  const [step, setStep] = useQueryState('step', stepParser)
+  const router = useRouter()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
+  const updateSearch = useUpdateSearch('/project/$ref/database/pipelines/new')
+  const step = pipelineCreationRoute.useSearch({
+    select: (search) => search.step ?? 'destination',
+  })
+  const setStep = useCallback(
+    (nextStep: PipelineCreationStep, options?: { replace?: boolean }) =>
+      updateSearch(
+        { step: nextStep === 'destination' ? undefined : nextStep },
+        { replace: options?.replace ?? false }
+      ),
+    [updateSearch]
+  )
   const hasInitializedStepRef = useRef(false)
 
   const [type, setType] = useState<DestinationType>(availableDestinations[0] ?? 'BigQuery')
@@ -79,7 +96,6 @@ export const PipelineCreationFlow = ({
   const handleClose = () => {
     if (!isSubmitting) requestNavigation(onClose)
   }
-  const { ref: projectRef } = useParams()
   const { validateConnection, resetValidation, isValidating, isConnectionVerified, failures } =
     usePipelineConnectionValidation({ projectRef, clusterId, type, form })
   const sourceId = useReplicationSourceId({ projectRef, clusterId })
@@ -142,11 +158,13 @@ export const PipelineCreationFlow = ({
   useEffect(() => {
     if (!hasInitializedStepRef.current) {
       hasInitializedStepRef.current = true
-      void setStep('destination', { history: 'replace' })
+      if (new URLSearchParams(router.state.location.searchStr).has('step')) {
+        void setStep('destination', { replace: true })
+      }
       return
     }
-    if (step !== accessibleStep) void setStep(accessibleStep, { history: 'replace' })
-  }, [step, accessibleStep, setStep])
+    if (step !== accessibleStep) void setStep(accessibleStep, { replace: true })
+  }, [step, accessibleStep, router, setStep])
 
   return (
     <div className="flex min-h-screen flex-col bg-dash-sidebar">
@@ -162,7 +180,9 @@ export const PipelineCreationFlow = ({
             <SteppedFlow
               steps={steps}
               currentStep={accessibleStep}
-              onStepChange={setStep}
+              onStepChange={(stepId) => {
+                if (isStepId(stepId)) void setStep(stepId)
+              }}
               onNext={handleNext}
               nextLoading={isBusy}
               navigationDisabled={isBusy}

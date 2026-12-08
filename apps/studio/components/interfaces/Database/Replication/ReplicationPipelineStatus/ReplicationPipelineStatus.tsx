@@ -1,6 +1,5 @@
-import { useParams } from 'common'
+import { getRouteApi } from '@tanstack/react-router'
 import { ActivityIcon, ChevronDownIcon, RotateCcwIcon, SearchIcon, XIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
 import {
   Button,
@@ -55,6 +54,7 @@ import {
   type ReplicationPipelineTableStatus,
 } from '@/data/replication/pipeline-replication-status-query'
 import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-status-query'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import {
   PipelineStatusRequestStatus,
@@ -114,15 +114,23 @@ const PipelineOverviewSkeleton = () => (
   </>
 )
 
+const pipelineDetailRoute = getRouteApi('/project/$ref/database/pipelines/$pipelineId')
+
 /**
  * Component for displaying replication pipeline status and table replication details.
  * Supports both legacy 'error' state and new 'errored' state with retry policies.
  */
 export const ReplicationPipelineStatus = () => {
-  const { ref: projectRef, pipelineId } = useParams()
+  const { ref: projectRef, pipelineId } = pipelineDetailRoute.useParams()
+  const updateSearch = useUpdateSearch('/project/$ref/database/pipelines/$pipelineId')
   const clusterId = useUrlReplicationClusterId()
   const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
-  const [searchString, setSearchString] = useQueryState('search', parseAsString.withDefault(''))
+  const searchString = pipelineDetailRoute.useSearch({
+    select: (search) => search.search ?? '',
+  })
+  const setSearchString = (value: string) => {
+    void updateSearch({ search: value || undefined })
+  }
 
   const [showErrorDialog, setShowErrorDialog] = useState(false)
   const [selectedTableError, setSelectedTableError] = useState<{

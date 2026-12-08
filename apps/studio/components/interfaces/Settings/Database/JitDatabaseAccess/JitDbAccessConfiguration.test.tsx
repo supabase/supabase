@@ -4,6 +4,7 @@ import { expect, test } from 'vitest'
 
 import { JitDbAccessConfiguration } from './JitDbAccessConfiguration'
 import { mockAccess } from './JitDbAccessConfiguration.test-fixtures'
+import { Route as DatabaseSettingsRoute } from '@/routes/project/$ref/database/settings'
 import { createMockAuthContext } from '@/tests/lib/auth-helpers'
 import { customRender } from '@/tests/lib/custom-render'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
@@ -13,6 +14,9 @@ mockAnimationsApi()
 test('keeps member token access usable without checking platform apps when self-hosted', async () => {
   mockAccess()
   customRender(<JitDbAccessConfiguration />, {
+    initialUrl: '/project/default/database/settings',
+    routeId: '/project/$ref/database/settings',
+    searchValidator: DatabaseSettingsRoute.options.validateSearch,
     profileContext: createMockProfileContext(),
     authContext: createMockAuthContext(),
   })

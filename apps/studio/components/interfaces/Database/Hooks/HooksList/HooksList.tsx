@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { includes, map as lodashMap, uniqBy } from 'lodash'
 import { SearchIcon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useRef, useState } from 'react'
 import { InputGroup, InputGroupAddon, InputGroupInput } from 'ui'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
@@ -15,6 +14,7 @@ import { NoPermission } from '@/components/ui/NoPermission'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { databaseHooksQueryOptions } from '@/data/database-triggers/database-triggers-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { DOCS_URL } from '@/lib/constants'
 import { getWriteGrantTooltip, useGrant } from '@/lib/grants'
 import { onSearchInputEscape } from '@/lib/keyboard'
@@ -23,8 +23,7 @@ import { useShortcut } from '@/state/shortcuts/useShortcut'
 
 export const HooksList = () => {
   const { data: project } = useSelectedProjectQuery()
-
-  const [, setShowCreateHookForm] = useQueryState('new', parseAsBoolean.withDefault(false))
+  const updateSearch = useUpdateSearch()
 
   const readGrant = useGrant(
     'POST /platform/pg-meta/{ref}/query',
@@ -71,7 +70,7 @@ export const HooksList = () => {
     { label: 'Search webhooks' }
   )
   useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => setFilterString(''))
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_NEW_ITEM, () => setShowCreateHookForm(true), {
+  useShortcut(SHORTCUT_IDS.LIST_PAGE_NEW_ITEM, () => void updateSearch({ new: true }), {
     label: 'Create webhook',
     enabled: canCreateWebhooks,
   })
@@ -96,7 +95,7 @@ export const HooksList = () => {
           <DocsButton href={`${DOCS_URL}/guides/database/webhooks`} />
           <ButtonTooltip
             variant="primary"
-            onClick={() => setShowCreateHookForm(true)}
+            onClick={() => void updateSearch({ new: true })}
             disabled={!canCreateWebhooks}
             tooltip={{
               content: {

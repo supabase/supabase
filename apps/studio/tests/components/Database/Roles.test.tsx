@@ -140,7 +140,10 @@ describe('RoleRow', () => {
 
 describe('RolesList', () => {
   test('separates protected service roles from the project administrator and custom roles', async () => {
-    customRender(<RolesList />)
+    customRender(<RolesList />, {
+      initialUrl: '/project/default/database/roles',
+      routeId: '/project/$ref/database/roles',
+    })
 
     const serviceRoles = within(screen.getByRole('region', { name: 'Roles managed by Supabase' }))
     const projectRoles = within(screen.getByRole('region', { name: 'Project database roles' }))
@@ -156,7 +159,10 @@ describe('RolesList', () => {
   })
 
   test('opens the deletion confirmation for a custom role', async () => {
-    customRender(<RolesList />)
+    customRender(<RolesList />, {
+      initialUrl: '/project/default/database/roles',
+      routeId: '/project/$ref/database/roles',
+    })
 
     await userEvent.click(await screen.findByRole('button', { name: 'custom_role actions' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
