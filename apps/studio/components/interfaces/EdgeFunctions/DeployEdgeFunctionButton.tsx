@@ -1,7 +1,5 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { ChevronDownIcon, CodeIcon, TerminalIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import {
   AiIconAnimation,
   DropdownMenu,
@@ -13,17 +11,18 @@ import {
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useIsProjectActive } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
 export const DeployEdgeFunctionButton = () => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const snap = useAiAssistantStateSnapshot()
   const { openSidebar } = useSidebarManagerSnapshot()
   const track = useTrack()
-  const [, setCreateMethod] = useQueryState('create', parseAsString)
+  const updateSearch = useUpdateSearch('/project/$ref/functions/')
 
   const isProjectActive = useIsProjectActive()
 
@@ -49,7 +48,7 @@ export const DeployEdgeFunctionButton = () => {
       <DropdownMenuContent align="end" className="w-80">
         <DropdownMenuItem
           onSelect={() => {
-            if (ref) void navigate({ to: '/project/$ref/functions/new', params: { ref } })
+            void navigate({ to: '/project/$ref/functions/new', params: { ref } })
             track('edge_function_via_editor_button_clicked', { origin: 'secondary_action' })
           }}
           className="gap-4"
@@ -63,7 +62,7 @@ export const DeployEdgeFunctionButton = () => {
         <DropdownMenuItem
           className="gap-4"
           onSelect={() => {
-            setCreateMethod('cli')
+            void updateSearch({ create: 'cli' })
             track('edge_function_via_cli_button_clicked', { origin: 'secondary_action' })
           }}
         >

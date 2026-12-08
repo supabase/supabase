@@ -1,5 +1,4 @@
-import { useParams } from 'common'
-import { parseAsString, useQueryState } from 'nuqs'
+import { getRouteApi } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -23,13 +22,16 @@ import { WrapperRow } from './WrapperRow'
 import { wrapperMetaComparator } from './Wrappers.utils'
 import { useFDWsQuery } from '@/data/fdw/fdws-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 
 interface WrapperTableProps {
   isLatest?: boolean
 }
 
+const integrationDetailRouteApi = getRouteApi('/project/$ref/integrations/$id/$pageId/')
+
 export const WrapperTable = ({ isLatest = false }: WrapperTableProps) => {
-  const { id, ref } = useParams()
+  const { id, ref } = integrationDetailRouteApi.useParams()
   const { data: project } = useSelectedProjectQuery()
   const integration = INTEGRATIONS.find((i) => i.id === id)
 
@@ -48,7 +50,10 @@ export const WrapperTable = ({ isLatest = false }: WrapperTableProps) => {
     [data, integration]
   )
 
-  const [selectedWrapperIdToEdit, setSelectedWrapperToEdit] = useQueryState('edit', parseAsString)
+  const updateSearch = useUpdateSearch('/project/$ref/integrations/$id/$pageId/')
+  const selectedWrapperIdToEdit = integrationDetailRouteApi.useSearch({
+    select: (s) => s.edit ?? null,
+  })
   const selectedWrapperToEdit = wrappers.find((w) => w.id.toString() === selectedWrapperIdToEdit)
   const openedWrapperId = useRef<string | null>(null)
 
@@ -61,9 +66,9 @@ export const WrapperTable = ({ isLatest = false }: WrapperTableProps) => {
       if (openedWrapperId.current !== selectedWrapperIdToEdit) {
         toast('Wrapper not found')
       }
-      setSelectedWrapperToEdit(null)
+      void updateSearch({ edit: undefined })
     }
-  }, [isError, isSuccess, selectedWrapperIdToEdit, selectedWrapperToEdit, setSelectedWrapperToEdit])
+  }, [isError, isSuccess, selectedWrapperIdToEdit, selectedWrapperToEdit, updateSearch])
 
   if (!integration || integration.type !== 'wrapper') {
     return (
@@ -124,7 +129,7 @@ export const WrapperTable = ({ isLatest = false }: WrapperTableProps) => {
               wrapper={selectedWrapperToEdit}
               wrapperMeta={integration.meta}
               onClose={() => {
-                setSelectedWrapperToEdit(null)
+                void updateSearch({ edit: undefined })
                 setIsClosingEditWrapper(false)
               }}
               isClosing={isClosingEditWrapper}

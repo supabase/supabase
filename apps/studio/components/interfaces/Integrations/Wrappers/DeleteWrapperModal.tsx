@@ -1,5 +1,4 @@
-import { useParams } from 'common'
-import { parseAsString, useQueryState } from 'nuqs'
+import { getRouteApi } from '@tanstack/react-router'
 import { useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
 import {
@@ -18,9 +17,12 @@ import { getWrapperMetaForWrapper, wrapperMetaComparator } from './Wrappers.util
 import { useFDWDeleteMutation } from '@/data/fdw/fdw-delete-mutation'
 import { useFDWsQuery } from '@/data/fdw/fdws-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
+
+const integrationDetailRouteApi = getRouteApi('/project/$ref/integrations/$id/$pageId/')
 
 export const DeleteWrapperModal = () => {
-  const { id, ref } = useParams()
+  const { id, ref } = integrationDetailRouteApi.useParams()
   const { data: project } = useSelectedProjectQuery()
   const integration = INTEGRATIONS.find((i) => i.id === id)
 
@@ -37,16 +39,16 @@ export const DeleteWrapperModal = () => {
     [data, integration]
   )
 
-  const [selectedWrapperIdToDelete, setSelectedWrapperToDelete] = useQueryState(
-    'delete',
-    parseAsString
-  )
+  const updateSearch = useUpdateSearch('/project/$ref/integrations/$id/$pageId/')
+  const selectedWrapperIdToDelete = integrationDetailRouteApi.useSearch({
+    select: (s) => s.delete ?? null,
+  })
   const selectedWrapper = wrappers.find((x) => x.id.toString() === selectedWrapperIdToDelete)
 
   const { mutateAsync: deleteFDW, isSuccess: isSuccessDelete } = useFDWDeleteMutation({
     onSuccess: () => {
       toast.success('Connection deleted')
-      setSelectedWrapperToDelete(null)
+      void updateSearch({ delete: undefined })
     },
   })
   const wrapperMeta = getWrapperMetaForWrapper(selectedWrapper)
@@ -67,20 +69,14 @@ export const DeleteWrapperModal = () => {
   useEffect(() => {
     if (isSuccess && !!selectedWrapperIdToDelete && !selectedWrapper && !isSuccessDelete) {
       toast('Wrapper not found')
-      setSelectedWrapperToDelete(null)
+      void updateSearch({ delete: undefined })
     }
-  }, [
-    isSuccess,
-    isSuccessDelete,
-    selectedWrapper,
-    selectedWrapperIdToDelete,
-    setSelectedWrapperToDelete,
-  ])
+  }, [isSuccess, isSuccessDelete, selectedWrapper, selectedWrapperIdToDelete, updateSearch])
 
   return (
     <AlertDialog
       open={selectedWrapper !== undefined}
-      onOpenChange={() => setSelectedWrapperToDelete(null)}
+      onOpenChange={() => void updateSearch({ delete: undefined })}
     >
       <AlertDialogContent size="small">
         <AlertDialogHeader>

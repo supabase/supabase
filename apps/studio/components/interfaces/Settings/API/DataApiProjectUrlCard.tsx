@@ -1,6 +1,5 @@
-import { useParams } from 'common'
+import { getRouteApi } from '@tanstack/react-router'
 import { AlertCircleIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useEffectEvent } from 'react'
 import { Alert, AlertTitle } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
@@ -21,14 +20,17 @@ import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
 import { useLoadBalancersQuery } from '@/data/read-replicas/load-balancers-query'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
+
+const projectRouteApi = getRouteApi('/project/$ref')
 
 export const DataApiProjectUrlCard = () => {
   const { isPending: isLoading } = useSelectedProjectQuery()
-  const { ref: projectRef } = useParams()
+  const projectRef = projectRouteApi.useParams({ select: (p) => p.ref })
   const state = useDatabaseSelectorStateSnapshot()
-
-  const [querySource, setQuerySource] = useQueryState('source', parseAsString)
+  const updateSearch = useUpdateSearch('/project/$ref')
+  const querySource = projectRouteApi.useSearch({ select: (search) => search.source ?? null })
 
   const { data: resolvedEndpoint } = useProjectApiUrl({ projectRef })
   const {
@@ -80,7 +82,7 @@ export const DataApiProjectUrlCard = () => {
                 : []
             }
             onSelectId={() => {
-              setQuerySource(null)
+              void updateSearch({ source: undefined })
             }}
           />
         </PageSectionAside>

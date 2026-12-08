@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import { useMemo } from 'react'
 
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -8,13 +7,14 @@ import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useChe
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 const WRAPPER_REQUIRED_EXTENSION_NAMES = ['wrappers', 'supabase_vault']
+const integrationDetailRouteApi = getRouteApi('/project/$ref/integrations/$id/$pageId/')
 
 interface AddWrapperButtonProps {
   variant?: 'default' | 'primary' | 'outline'
 }
 
 export const AddWrapperButton = ({ variant = 'default' }: AddWrapperButtonProps) => {
-  const { ref, id } = useParams()
+  const { ref, id } = integrationDetailRouteApi.useParams()
   const { can: canCreateWrapper } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
   )
@@ -52,8 +52,8 @@ export const AddWrapperButton = ({ variant = 'default' }: AddWrapperButtonProps)
       {canCreateWrapper ? (
         <Link
           to="/project/$ref/integrations/$id/$pageId"
-          params={{ ref: ref ?? '_', id: id ?? '', pageId: 'wrappers' }}
-          search={{ new: 'true' }}
+          params={{ ref, id, pageId: 'wrappers' }}
+          search={{ new: true }}
         >
           {label}
         </Link>

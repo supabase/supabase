@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { getRouteApi } from '@tanstack/react-router'
 import { EyeIcon, EyeOffIcon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -27,6 +27,7 @@ import * as z from 'zod'
 
 import { useVaultSecretCreateMutation } from '@/data/vault/vault-secret-create-mutation'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 
 const formSchema = z.object({
   name: z.string().min(1, 'Please provide a name for your secret'),
@@ -37,20 +38,22 @@ const formSchema = z.object({
 type FormSchema = z.infer<typeof formSchema>
 
 const formId = 'add-new-secret-form'
+const integrationDetailRouteApi = getRouteApi('/project/$ref/integrations/$id/$pageId/')
+
 export const AddNewSecretModal = () => {
   const { data: project } = useSelectedProjectQuery()
 
   const { mutateAsync: addSecret } = useVaultSecretCreateMutation()
 
+  const updateSearch = useUpdateSearch('/project/$ref/integrations/$id/$pageId/')
   const [isSecretVisible, setIsSecretVisible] = useState(false)
 
-  const [showAddSecretModal, setShowAddSecretModal] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false)
-  )
+  const showAddSecretModal = integrationDetailRouteApi.useSearch({
+    select: (s) => s.new ?? false,
+  })
 
   const handleClose = () => {
-    setShowAddSecretModal(null)
+    void updateSearch({ new: undefined })
     setIsSecretVisible(false)
     form.reset()
   }

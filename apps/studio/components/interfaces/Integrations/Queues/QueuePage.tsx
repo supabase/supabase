@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import {
   BreadcrumbItem,
@@ -22,8 +21,11 @@ import { useQueuesQuery } from '@/data/database-queues/database-queues-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DATETIME_FORMAT } from '@/lib/constants'
 
+const integrationChildRouteApi = getRouteApi('/project/$ref/integrations/$id/$pageId/$childId/')
+
 export const QueuePage = () => {
-  const { ref, id, pageId, childId, childLabel } = useParams()
+  const { ref, id, pageId, childId } = integrationChildRouteApi.useParams()
+  const childLabel = integrationChildRouteApi.useSearch({ select: (s) => s['child-label'] })
   const { data: project } = useSelectedProjectQuery()
 
   const { data: queues } = useQueuesQuery({
@@ -54,7 +56,7 @@ export const QueuePage = () => {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link to="/project/$ref/integrations" params={{ ref: ref ?? '_' }}>
+                <Link to="/project/$ref/integrations" params={{ ref }}>
                   Integrations
                 </Link>
               </BreadcrumbLink>
@@ -62,21 +64,9 @@ export const QueuePage = () => {
             <BreadcrumbSeparator />
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                {pageId ? (
-                  <Link
-                    to="/project/$ref/integrations/$id/$pageId"
-                    params={{ ref: ref ?? '_', id: id ?? '', pageId }}
-                  >
-                    Queues
-                  </Link>
-                ) : (
-                  <Link
-                    to="/project/$ref/integrations/$id"
-                    params={{ ref: ref ?? '_', id: id ?? '' }}
-                  >
-                    Queues
-                  </Link>
-                )}
+                <Link to="/project/$ref/integrations/$id/$pageId" params={{ ref, id, pageId }}>
+                  Queues
+                </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />

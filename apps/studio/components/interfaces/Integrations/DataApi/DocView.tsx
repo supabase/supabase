@@ -1,5 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 
@@ -19,9 +18,15 @@ interface DocViewProps {
   selectedApiKey: ShowApiKey
 }
 
+const integrationDetailRouteApi = getRouteApi('/project/$ref/integrations/$id/$pageId/')
+
 export const DocView = ({ selectedLang, selectedApiKey }: DocViewProps) => {
   const navigate = useNavigate()
-  const { ref: projectRef, page, resource, rpc } = useParams()
+  const projectRef = integrationDetailRouteApi.useParams({ select: (p) => p.ref })
+  const { page, resource, rpc } = integrationDetailRouteApi.useSearch({
+    select: (s) => ({ page: s.page, resource: s.resource, rpc: s.rpc }),
+    structuralSharing: true,
+  })
 
   const { data: settings, error: settingsError } = useProjectSettingsV2Query({ projectRef })
   const {

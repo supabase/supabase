@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { isEqual } from 'lodash'
 import { AlertCircleIcon, BookIcon, CheckIcon } from 'lucide-react'
 import { useEffect, useId, useMemo, useState } from 'react'
@@ -48,11 +47,17 @@ import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganizati
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { usePreventNavigationOnUnsavedChanges } from '@/hooks/ui/usePreventNavigationOnUnsavedChanges'
 import { BASE_PATH } from '@/lib/constants'
+import { searchString } from '@/lib/search-params'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
+const newFunctionSearchSchema = z.object({
+  template: searchString(),
+})
+
 export const Route = createFileRoute('/project/$ref/functions/new')({
+  validateSearch: newFunctionSearchSchema,
   component: NewFunctionPage,
   staticData: {
     functionsLayoutTitle: 'New',
@@ -124,7 +129,7 @@ const INITIAL_FILES: FileData[] = [
 function NewFunctionPage() {
   const navigate = useNavigate()
   const { ref } = Route.useParams()
-  const { template } = useParams()
+  const template = Route.useSearch({ select: (s) => s.template })
   const { data: project } = useSelectedProjectQuery()
   const { data: org } = useSelectedOrganizationQuery()
   const snap = useAiAssistantStateSnapshot()

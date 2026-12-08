@@ -1,5 +1,4 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useEffect, useMemo, useState } from 'react'
 import {
   Badge,
@@ -14,6 +13,7 @@ import {
 } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
+import { z } from 'zod'
 
 import {
   VercelIntegrationFooter,
@@ -37,11 +37,24 @@ import {
 } from '@/lib/integrations/vercel-install.utils'
 import { buildStudioPageTitle } from '@/lib/page-title'
 import { useProfileNameAndPicture } from '@/lib/profile'
+import { searchString } from '@/lib/search-params'
 import { useTrack } from '@/lib/telemetry/track'
 import { useIntegrationInstallationSnapshot } from '@/state/integration-installation'
 import type { Organization } from '@/types'
 
+const vercelInstallSearchSchema = z.object({
+  code: searchString(),
+  configurationId: searchString(),
+  currentProjectId: searchString(),
+  externalId: searchString(),
+  'external-id': searchString(),
+  next: searchString(),
+  source: searchString(),
+  teamId: searchString(),
+})
+
 export const Route = createFileRoute('/integrations/vercel/install')({
+  validateSearch: vercelInstallSearchSchema,
   component: VercelInstallRoute,
 })
 
@@ -58,7 +71,17 @@ function VercelIntegration() {
   const track = useTrack()
   const navigate = useNavigate()
   const snapshot = useIntegrationInstallationSnapshot()
-  const { code, configurationId, currentProjectId, externalId, next, teamId, source } = useParams()
+  const {
+    code,
+    configurationId,
+    currentProjectId,
+    externalId: camelExternalId,
+    'external-id': kebabExternalId,
+    next,
+    teamId,
+    source,
+  } = Route.useSearch()
+  const externalId = camelExternalId ?? kebabExternalId
 
   const [selectedOrg, setSelectedOrg] = useState<Organization | null>(null)
   const [validationError, setValidationError] = useState<string>()

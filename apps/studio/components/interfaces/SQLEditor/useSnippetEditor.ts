@@ -1,5 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useEffect, useEffectEvent } from 'react'
 
 import { parseSqlSnippetSource } from './querySource'
@@ -27,7 +26,15 @@ import { useTabsStateSnapshot } from '@/state/tabs'
 export function useSnippetEditor({ id, snippetName }: { id: string; snippetName: string }) {
   const navigate = useNavigate()
   const { profile } = useProfile()
-  const { ref, content, source } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
+  const { content, source } = useSearch({
+    strict: false,
+    select: (s) => ({
+      content: typeof s.content === 'string' ? s.content : undefined,
+      source: typeof s.source === 'string' ? s.source : undefined,
+    }),
+    structuralSharing: true,
+  })
   const { data: project } = useSelectedProjectQuery()
 
   const snapV2 = useSqlEditorV2StateSnapshot()

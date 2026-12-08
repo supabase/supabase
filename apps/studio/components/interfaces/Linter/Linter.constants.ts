@@ -1,6 +1,8 @@
 import { ReactNode } from 'react'
+import { z } from 'zod'
 
 import { Lint } from '@/data/lint/lint-query'
+import { searchEnum, searchString } from '@/lib/search-params'
 import { SHORTCUT_IDS, type ShortcutId } from '@/state/shortcuts/registry'
 
 export enum LINTER_LEVELS {
@@ -8,6 +10,17 @@ export enum LINTER_LEVELS {
   WARN = 'WARN',
   INFO = 'INFO',
 }
+
+export const LINTER_LEVEL_VALUES = [
+  LINTER_LEVELS.ERROR,
+  LINTER_LEVELS.WARN,
+  LINTER_LEVELS.INFO,
+] as const
+
+export const advisorSearchSchema = z.object({
+  id: searchString(),
+  preset: searchEnum(LINTER_LEVEL_VALUES),
+})
 
 export type LintInfo = {
   name: string

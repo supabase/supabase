@@ -1,7 +1,5 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { Loader2Icon } from 'lucide-react'
-import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { DataGridHandle } from 'react-data-grid'
 import { toast } from 'sonner'
@@ -21,6 +19,7 @@ import { CreateCronJobSheet } from '@/components/interfaces/Integrations/CronJob
 import { CronJob } from '@/data/database-cron-jobs/database-cron-jobs-infinite-query'
 import { useInfiniteScroll } from '@/hooks/misc/useInfiniteScroll'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { cleanPointerEventsNoneOnBody } from '@/lib/helpers'
 import { createNavigationHandler } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
@@ -28,26 +27,36 @@ import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
 const EMPTY_CRON_JOB = { jobname: '', schedule: '', active: true, command: '' }
+const integrationDetailRouteApi = getRouteApi('/project/$ref/integrations/$id/$pageId/')
 
 export const CronjobsTab = () => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = integrationDetailRouteApi.useParams({ select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const track = useTrack()
 
   const { isInstalled } = useIntegrationDetail()
+  const updateSearch = useUpdateSearch('/project/$ref/integrations/$id/$pageId/')
 
-  const [searchQuery, setSearchQuery] = useQueryState('search', parseAsString.withDefault(''))
+  const { searchQuery, createCronJobSheetShown, cronJobIdForEditing } =
+    integrationDetailRouteApi.useSearch({
+      select: (s) => ({
+        searchQuery: s.search ?? '',
+        createCronJobSheetShown: s.new ?? false,
+        cronJobIdForEditing: s.edit ?? null,
+      }),
+      structuralSharing: true,
+    })
 
   const [search, setSearch] = useState(searchQuery)
 
   const handleSearchSubmit = () => {
     const trimmed = search.trim()
-    setSearchQuery(trimmed.length > 0 ? trimmed : null)
+    void updateSearch({ search: trimmed.length > 0 ? trimmed : undefined })
   }
   const handleClearSearch = () => {
     setSearch('')
-    setSearchQuery(null)
+    void updateSearch({ search: undefined })
   }
 
   const { grid, count } = useCronJobsData({
@@ -57,29 +66,21 @@ export const CronjobsTab = () => {
     enabled: isInstalled,
   })
 
-  const [createCronJobSheetShown, setCreateCronJobSheetShown] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false).withOptions({ clearOnDefault: true })
-  )
-
-  const [cronJobIdForEditing, setCronJobForEditing] = useQueryState('edit', parseAsString)
   const cronJobForEditing = grid.rows.find((j) => j.jobid.toString() === cronJobIdForEditing)
-
-  const [, setCronJobForDeletion] = useQueryState('delete', parseAsString)
 
   const columns = useMemo(
     () =>
       formatCronJobColumns({
         onSelectEdit: (job: CronJob) => {
           track('cron_job_update_clicked')
-          setCronJobForEditing(job.jobid.toString())
+          void updateSearch({ edit: job.jobid.toString() })
         },
         onSelectDelete: (job: CronJob) => {
           track('cron_job_delete_clicked')
-          setCronJobForDeletion(job.jobid.toString())
+          void updateSearch({ delete: job.jobid.toString() })
         },
       }),
-    [track, setCronJobForEditing, setCronJobForDeletion]
+    [track, updateSearch]
   )
 
   const gridRef = useRef<DataGridHandle>(null)
@@ -96,7 +97,7 @@ export const CronjobsTab = () => {
 
   const onOpenCreateJobSheet = () => {
     track('cron_job_create_clicked')
-    setCreateCronJobSheetShown(true)
+    void updateSearch({ new: true })
   }
 
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -125,17 +126,16 @@ export const CronjobsTab = () => {
   }
 
   const onClose = () => {
-    setCronJobForEditing(null)
-    setCreateCronJobSheetShown(false)
+    void updateSearch({ edit: undefined, new: undefined })
     cleanPointerEventsNoneOnBody(500)
   }
 
   useEffect(() => {
     if (grid.isSuccess && !!cronJobIdForEditing && !cronJobForEditing) {
       toast('Cron job not found')
-      setCronJobForEditing(null)
+      void updateSearch({ edit: undefined })
     }
-  }, [cronJobForEditing, cronJobIdForEditing, grid.isSuccess, setCronJobForEditing])
+  }, [cronJobForEditing, cronJobIdForEditing, grid.isSuccess, updateSearch])
 
   if (!isInstalled) {
     return (

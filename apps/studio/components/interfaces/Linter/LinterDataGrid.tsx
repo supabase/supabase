@@ -1,5 +1,4 @@
-import { type AnyRouter, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { XIcon } from 'lucide-react'
 import { useRef } from 'react'
 import DataGrid, { Column, DataGridHandle, Row } from 'react-data-grid'
@@ -18,6 +17,7 @@ import {
 } from '@/components/interfaces/Linter/Linter.utils'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { Lint } from '@/data/lint/lint-query'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
@@ -75,8 +75,8 @@ export const LinterDataGrid = ({
   currentTab,
 }: LinterDataGridProps) => {
   const gridRef = useRef<DataGridHandle>(null)
-  const { ref } = useParams()
-  const navigate = useNavigate()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
+  const updateSearch = useUpdateSearch()
   const track = useTrack()
 
   const columns = lintCols.map((col) => {
@@ -115,13 +115,7 @@ export const LinterDataGrid = ({
   })
 
   function handleSidepanelClose() {
-    navigate<AnyRouter, string>({
-      to: '.',
-      search: (prev: Record<string, unknown>) => {
-        const { id: _id, ...otherParams } = prev
-        return otherParams
-      },
-    })
+    void updateSearch({ id: undefined }, { replace: false })
   }
 
   return (
@@ -157,13 +151,7 @@ export const LinterDataGrid = ({
                   onClick={() => {
                     if (typeof idx === 'number' && idx >= 0) {
                       gridRef.current?.scrollToCell({ idx: 0, rowIdx: idx })
-                      navigate<AnyRouter, string>({
-                        to: '.',
-                        search: (prev: Record<string, unknown>) => ({
-                          ...prev,
-                          id: props.row.cache_key,
-                        }),
-                      })
+                      void updateSearch({ id: props.row.cache_key }, { replace: false })
 
                       track('advisor_detail_opened', {
                         origin: 'advisors_page',
@@ -187,7 +175,7 @@ export const LinterDataGrid = ({
           }}
         />
       </ResizablePanel>
-      {selectedLint !== null && ref !== undefined && (
+      {selectedLint !== null && (
         <>
           <ResizableHandle withHandle />
           <ResizablePanel

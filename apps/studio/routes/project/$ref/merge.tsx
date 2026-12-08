@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { AlertTriangleIcon, GitBranchIcon, GitMergeIcon, XIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -28,6 +27,7 @@ import {
 } from 'ui-patterns/PageHeader'
 import { PageNav } from 'ui-patterns/PageNav'
 import { PageSection } from 'ui-patterns/PageSection'
+import { z } from 'zod'
 
 import { useIsPgDeltaDiffEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import {
@@ -55,11 +55,20 @@ import { useBranchMergeDiff } from '@/hooks/branches/useBranchMergeDiff'
 import { useWorkflowManagement } from '@/hooks/branches/useWorkflowManagement'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useGrant } from '@/lib/grants'
+import { searchEnum, searchString } from '@/lib/search-params'
 import { useTrack } from '@/lib/telemetry/track'
 
 const LAYOUT_SIZE = 'default'
+const MERGE_TABS = ['database', 'edge-functions'] as const
+type MergeTab = (typeof MERGE_TABS)[number]
+
+const mergeSearchSchema = z.object({
+  tab: searchEnum(MERGE_TABS),
+  workflow_run_id: searchString(),
+})
 
 export const Route = createFileRoute('/project/$ref/merge')({
+  validateSearch: mergeSearchSchema,
   component: ProjectMergeRoute,
 })
 
@@ -72,9 +81,9 @@ function ProjectMergeRoute() {
 }
 
 function MergePage() {
-  const navigate = useNavigate()
+  const navigate = Route.useNavigate()
   const { ref } = Route.useParams()
-  const { workflow_run_id: currentWorkflowRunId, tab: tabParam } = useParams()
+  const { workflow_run_id: currentWorkflowRunId, tab: tabParam } = Route.useSearch()
   const { data: project } = useSelectedProjectQuery()
   const pgDeltaDiffEnabled = useIsPgDeltaDiffEnabled()
 
@@ -344,11 +353,10 @@ function MergePage() {
   const currentTab = tabParam || 'database'
 
   const navigationItems = useMemo(() => {
-    const buildSearch = (tab: string) => {
-      const query: Record<string, string> = { tab }
-      if (currentWorkflowRunId) query.workflow_run_id = currentWorkflowRunId
-      return query
-    }
+    const buildSearch = (tab: MergeTab) => ({
+      tab,
+      ...(currentWorkflowRunId ? { workflow_run_id: currentWorkflowRunId } : {}),
+    })
 
     return [
       {
