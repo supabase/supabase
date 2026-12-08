@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Button, DialogFooter, DialogSection, Form, FormControl, FormField, Input } from 'ui'
@@ -20,6 +19,7 @@ import { useDatabaseExtensionEnableMutation } from '@/data/database-extensions/d
 import { useAnalyticsBucketCreateMutation } from '@/data/storage/analytics-bucket-create-mutation'
 import { useAnalyticsBucketsQuery } from '@/data/storage/analytics-buckets-query'
 import { useIcebergWrapperCreateMutation } from '@/data/storage/iceberg-wrapper-create-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
@@ -104,7 +104,7 @@ interface CreateAnalyticsBucketFormProps {
 }
 
 export const CreateAnalyticsBucketForm = ({ onOpenChange }: CreateAnalyticsBucketFormProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const { extension: wrappersExtension, state: wrappersExtensionState } =
     useIcebergWrapperExtension()
@@ -139,7 +139,6 @@ export const CreateAnalyticsBucketForm = ({ onOpenChange }: CreateAnalyticsBucke
   })
 
   const onSubmit: SubmitHandler<CreateAnalyticsBucketForm> = async (values) => {
-    if (!ref) return console.error('Project ref is required')
     if (!project) return console.error('Project details is required')
     if (!wrappersExtension) return console.error('Unable to find wrappers extension')
     if (!isApiKeyReady) return

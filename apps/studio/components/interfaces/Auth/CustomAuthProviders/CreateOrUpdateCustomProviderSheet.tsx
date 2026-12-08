@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { CustomOAuthProvider } from '@supabase/auth-js'
-import { useParams } from 'common'
 import { XIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
@@ -41,6 +40,7 @@ import {
   useOAuthCustomProviderUpdateMutation,
   type OAuthCustomProviderUpdateVariables,
 } from '@/data/oauth-custom-providers/oauth-custom-provider-update-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 
 interface CreateOrUpdateCustomProviderSheetProps {
@@ -113,7 +113,7 @@ export const CreateOrUpdateCustomProviderSheet = ({
   onClose,
 }: CreateOrUpdateCustomProviderSheetProps) => {
   const isEditMode = !!providerToEdit
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { hostEndpoint: endpointData } = useProjectApiUrl({ projectRef })
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),

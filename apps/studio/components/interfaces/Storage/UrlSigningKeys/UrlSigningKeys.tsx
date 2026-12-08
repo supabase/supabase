@@ -1,6 +1,5 @@
 import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 import {
   CircleArrowUpIcon,
   MoreVerticalIcon,
@@ -35,6 +34,7 @@ import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip
 import { NoPermission } from '@/components/ui/NoPermission'
 import { useUrlSigningKeyUpdateMutation } from '@/data/storage/url-signing-key-update-mutation'
 import { UrlSigningKey, urlSigningKeysQueryOptions } from '@/data/storage/url-signing-keys-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
 import { useIsProjectActive } from '@/hooks/misc/useSelectedProject'
 import { useTrack } from '@/lib/telemetry/track'
@@ -45,7 +45,7 @@ type DialogState =
   | { type: 'revoke'; key: UrlSigningKey }
 
 export const UrlSigningKeys = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const isProjectActive = useIsProjectActive()
   const track = useTrack()
   const [dialog, setDialog] = useState<DialogState>()

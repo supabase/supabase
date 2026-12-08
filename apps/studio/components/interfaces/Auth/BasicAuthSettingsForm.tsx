@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { ExternalLinkIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -36,6 +35,7 @@ import { InlineLink } from '@/components/ui/InlineLink'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { DOCS_URL } from '@/lib/constants'
@@ -49,7 +49,7 @@ const schema = z.object({
 })
 
 export const BasicAuthSettingsForm = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const showManualLinking = useIsFeatureEnabled('authentication:show_manual_linking')
 
   const {
@@ -109,7 +109,7 @@ export const BasicAuthSettingsForm = () => {
     payload.MAILER_AUTOCONFIRM = !values.MAILER_AUTOCONFIRM
 
     updateAuthConfig(
-      { projectRef: projectRef!, config: payload },
+      { projectRef, config: payload },
       {
         onError: (error) => {
           toast.error(`Failed to update settings: ${error?.message}`)
@@ -269,7 +269,7 @@ export const BasicAuthSettingsForm = () => {
                             We strongly advise{' '}
                             <Link
                               to="/project/$ref/database/policies"
-                              params={{ ref: projectRef ?? '_' }}
+                              params={{ ref: projectRef }}
                               className="text-foreground underline"
                             >
                               reviewing your RLS policies

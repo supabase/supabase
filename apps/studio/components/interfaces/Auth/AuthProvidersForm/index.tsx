@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { ExternalLinkIcon } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle, Button, WarningIcon } from 'ui'
 import {
@@ -17,10 +16,11 @@ import { AlertError } from '@/components/ui/AlertError'
 import { ResourceList } from '@/components/ui/Resource/ResourceList'
 import { HorizontalShimmerWithIcon } from '@/components/ui/Shimmers'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { DOCS_URL } from '@/lib/constants'
 
 export const AuthProvidersForm = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const {
     data: authConfig,
     error: authConfigError,
