@@ -3,6 +3,7 @@ import {
   MEMBER_ROW_MIN_HEIGHT,
   type MfaFilter,
 } from './MembersList.constants'
+import type { OrganizationRolesResponse } from '@/data/organization-members/organization-roles-query'
 import type { OrganizationMember } from '@/data/organizations/organization-members-query'
 import { PermissionsV2Data } from '@/data/permissions/permissions-query-v2'
 import type { Role } from '@/types'
@@ -14,6 +15,20 @@ export const hasMultipleOwners = (members: OrganizationMember[] = [], roles: Rol
     return role?.name === 'Owner' && !member.invited_at
   })
   return membersWhoAreOwners.length > 1
+}
+
+/**
+ * The API omits the None role from every member's `role_ids`, so an accepted member
+ * with no role ids holds only the org-wide No-access role. Returns no ids while roles
+ * load, or when the org's plan has no No-access role (Free and Pro).
+ */
+export const getMemberRoleIds = (
+  member: Pick<OrganizationMember, 'role_ids' | 'invited_id'>,
+  roles?: OrganizationRolesResponse
+) => {
+  if (member.role_ids.length > 0 || member.invited_id) return member.role_ids
+  const noAccessRole = roles?.org_scoped_roles.find((role) => role.name === 'No-access')
+  return noAccessRole ? [noAccessRole.id] : []
 }
 
 export function getOrgRole(
@@ -67,7 +82,11 @@ export const matchesMfaFilter = (
   return filter === 'enabled' ? member.mfa_enabled : !member.mfa_enabled
 }
 
-export const matchesOrgRole = (member: Pick<OrganizationMember, 'role_ids'>, roles: number[]) => {
-  if (roles.length === 0) return true
-  return member.role_ids.some((r) => roles.includes(r))
+export const matchesOrgRole = (
+  member: Pick<OrganizationMember, 'role_ids' | 'invited_id'>,
+  roleIds: number[],
+  roles?: OrganizationRolesResponse
+) => {
+  if (roleIds.length === 0) return true
+  return getMemberRoleIds(member, roles).some((r) => roleIds.includes(r))
 }
