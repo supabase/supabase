@@ -3783,7 +3783,7 @@ functions:
           ```json
           {
             "data": [
-                          {
+              {
                 "id": 1,
                 "name": "Frodo"
               },
