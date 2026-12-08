@@ -13,6 +13,7 @@ import {
 } from './data'
 import { LW16Countdown } from './LW16Countdown'
 import { LW16Logo } from './LW16Logo'
+import styles from './LW16Summary.module.css'
 
 type StickerSpot = { right: number; top: number; rotate: number }
 
@@ -209,9 +210,13 @@ const StickerImage = ({
   />
 )
 
-// `rotate` is set inline as its own property so the hover's scale and translate classes don't replace it.
-const HOVER_STICKER =
-  'opacity-0 scale-50 translate-y-4 transition-[opacity,scale,translate] duration-300 ease-out group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:scale-100 group-focus-within:translate-y-0 motion-reduce:transition-none'
+// Where each hover sticker starts its toss: off to the right, alternating above and below, spun the other way.
+const tossFrom = (i: number) =>
+  ({
+    '--dx': `${48 + i * 14}px`,
+    '--dy': `${i % 2 ? 28 : -28}px`,
+    '--spin': `${i % 2 ? 45 : -45}deg`,
+  }) as CSSProperties
 
 const Stickers = ({
   row,
@@ -253,17 +258,27 @@ const Stickers = ({
       >
         {stickers.map((sticker, i) => {
           const { right, top, rotate } = spots[i % spots.length]
+          if (mode === 'hover') {
+            return (
+              <StickerImage
+                key={sticker.file}
+                sticker={sticker}
+                className={styles.hoverSticker}
+                style={{
+                  right,
+                  top,
+                  ['--rotate' as string]: `${rotate}deg`,
+                  ...tossFrom(i),
+                  transitionDelay: `${i * 40}ms`,
+                }}
+              />
+            )
+          }
           return (
             <StickerImage
               key={sticker.file}
               sticker={sticker}
-              className={mode === 'hover' ? HOVER_STICKER : undefined}
-              style={{
-                right,
-                top,
-                rotate: `${rotate}deg`,
-                transitionDelay: mode === 'hover' ? `${i * 40}ms` : undefined,
-              }}
+              style={{ right, top, rotate: `${rotate}deg` }}
             />
           )
         })}
