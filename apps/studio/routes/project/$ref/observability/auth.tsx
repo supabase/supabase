@@ -200,8 +200,8 @@ const AuthUsage = () => {
       icon: <LogsIcon size={12} />,
       onSelect: ({ start, end, chartId }) => {
         const filter = chartId?.includes('errors')
-          ? `{"product":{"auth":true},"status_code":{"error":true,"warning":true}}`
-          : `{"product":{"auth":true}}`
+          ? { product: { auth: true }, status_code: { error: true, warning: true } }
+          : { product: { auth: true } }
 
         void navigate({
           to: '/project/$ref/logs/edge-logs',

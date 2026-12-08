@@ -1,12 +1,13 @@
 import { useMonaco } from '@monaco-editor/react'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { useDebounce, useLocalStorage } from '@uidotdev/usehooks'
-import { IS_PLATFORM, LOCAL_STORAGE_KEYS, useFlag, useParams } from 'common'
+import { IS_PLATFORM, LOCAL_STORAGE_KEYS, useFlag } from 'common'
 import dayjs from 'dayjs'
 import type { editor } from 'monaco-editor'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, ResizableHandle, ResizablePanel, ResizablePanelGroup } from 'ui'
+import { z } from 'zod'
 
 import { LegacyLogsRewriteAdmonition } from '@/components/interfaces/Settings/Logs/LegacyLogsRewriteAdmonition'
 import {
@@ -55,18 +56,26 @@ import {
   type LegacyLogsRewriteProposal,
 } from '@/hooks/analytics/useLegacyLogsRewrite'
 import { useLogsQuery } from '@/hooks/analytics/useLogsQuery'
-import { useLogsUrlState } from '@/hooks/analytics/useLogsUrlState'
+import { legacyLogsSearchShape, useLogsUrlState } from '@/hooks/analytics/useLogsUrlState'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useUpgradePrompt } from '@/hooks/misc/useUpgradePrompt'
 import { uuidv4 } from '@/lib/helpers'
 import { useProfile } from '@/lib/profile'
+import { searchString } from '@/lib/search-params'
 import { useTrack } from '@/lib/telemetry/track'
 import type { LogSqlSnippets } from '@/types'
 
+const logsExplorerSearchSchema = z.object({
+  ...legacyLogsSearchShape,
+  q: searchString(),
+  queryId: searchString(),
+})
+
 export const Route = createFileRoute('/project/$ref/logs/explorer/')({
   component: LogsExplorerPage,
+  validateSearch: logsExplorerSearchSchema,
   staticData: { logsLayoutTitle: 'Explorer' },
 })
 
@@ -97,9 +106,10 @@ function LogsExplorerPage() {
   useEditorHints()
   const track = useTrack()
   const monaco = useMonaco()
-  const navigate = useNavigate()
+  const navigate = Route.useNavigate()
   const { profile } = useProfile()
-  const { ref: projectRef, q, queryId } = useParams()
+  const { ref: projectRef } = Route.useParams()
+  const { q, queryId } = Route.useSearch()
   const useOtelEndpoint = useFlag('otelLegacyLogs')
   const { logsShowMetadataIpTemplate } = useIsFeatureEnabled(['logs:show_metadata_ip_template'])
 
@@ -557,7 +567,7 @@ function LogsExplorerPage() {
               hasEditorValue={Boolean(editorValue)}
               data={showMissingLimitError ? [] : results}
               error={showMissingLimitError ? MISSING_LIMIT_ERROR : error}
-              projectRef={projectRef!}
+              projectRef={projectRef}
               onSelectedLogChange={setSelectedLog}
               selectedLog={selectedLog || undefined}
               sqlQuery={editorValue}

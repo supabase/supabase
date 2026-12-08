@@ -1,12 +1,12 @@
 import { keepPreviousData } from '@tanstack/react-query'
+import { useParams } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { Loader2Icon, SearchIcon, XIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
 import { AccordionContent, AccordionItem, AccordionTrigger, Button, Checkbox, cn, Label } from 'ui'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { useUnifiedLogsUserFilter } from '../UnifiedLogs.hooks'
 import { InputWithAddons } from '@/components/ui/DataTable/primitives/InputWithAddons'
 import { useUsersInfiniteQuery } from '@/data/auth/users-infinite-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -14,10 +14,10 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 type UserOption = { id: string; email: string | null }
 
 export const UserLogFilterControl = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
 
-  const [user, setUser] = useQueryState('user', parseAsString)
+  const { user, setUser } = useUnifiedLogsUserFilter()
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebounce(search, 700)
 

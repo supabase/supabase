@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useParams } from '@tanstack/react-router'
 import {
   ColumnFiltersState,
   getCoreRowModel,
@@ -12,7 +13,7 @@ import {
   Table,
   useReactTable,
 } from '@tanstack/react-table'
-import { IS_PLATFORM, LOCAL_STORAGE_KEYS, useFeatureFlags, useFlag, useParams } from 'common'
+import { IS_PLATFORM, LOCAL_STORAGE_KEYS, useFeatureFlags, useFlag } from 'common'
 import {
   Layers2Icon,
   Loader2Icon,
@@ -20,7 +21,6 @@ import {
   PanelLeftOpenIcon,
   PlusIcon,
 } from 'lucide-react'
-import { useQueryStates } from 'nuqs'
 import { VisuallyHidden } from 'radix-ui'
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -57,7 +57,7 @@ import { SavedViewsEntry } from './components/SavedViewsEntry'
 import { TooltipLabel } from './components/TooltipLabel'
 import { ViewModifiedPopover } from './components/ViewModifiedPopover'
 import { ServiceFlowPanel } from './ServiceFlowPanel'
-import { LOG_TYPES, PIPELINE_LOG_LEVEL_LABELS, SEARCH_PARAMS_PARSER } from './UnifiedLogs.constants'
+import { LOG_TYPES, PIPELINE_LOG_LEVEL_LABELS } from './UnifiedLogs.constants'
 import { filterFields as defaultFilterFields } from './UnifiedLogs.fields'
 import {
   buildDefaultColumnFilters,
@@ -70,6 +70,7 @@ import {
   useLiveMode,
   useLogsTableColumns,
   useResetFocus,
+  useUnifiedLogsSearchParams,
 } from './UnifiedLogs.hooks'
 import { isUserFilterUnreachable } from './UnifiedLogs.queries'
 import { ColumnSchema } from './UnifiedLogs.schema'
@@ -147,11 +148,11 @@ export const UnifiedLogs = ({
 }: UnifiedLogsProps) => {
   useResetFocus()
 
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const orgSlug = selectedOrganization?.slug
   const track = useTrack()
-  const [search, setSearch] = useQueryStates(SEARCH_PARAMS_PARSER)
+  const { search, setSearch } = useUnifiedLogsSearchParams()
   const showMultigresLogs = useShowMultigresLogs()
   const { showPipelinesLogs, isLoading: isLoadingPipelinesLogs } = useShowPipelinesLogs()
   const canShowPipelinesLogs = showPipelinesLogs || isLoadingPipelinesLogs
@@ -647,10 +648,13 @@ export const UnifiedLogs = ({
       isOfferedColumnFilter(columnFilter, builtInFilterNames, offeredFilters)
     )
     const update = buildFilterSearchUpdate(offeredColumnFilters, filterFields)
-    if (Array.isArray(update.filter)) {
-      update.filter = gateLogTypeFilters(update.filter.map(String), preservedLogTypeVisibility)
-    }
-    setSearch(update)
+    const nextFilter = Array.isArray(update.filter)
+      ? gateLogTypeFilters(update.filter.map(String), preservedLogTypeVisibility)
+      : update.filter
+    void setSearch({
+      filter: nextFilter,
+      ...('date' in update ? { date: update.date } : {}),
+    })
   }
 
   useFilterSearchSync({
@@ -948,10 +952,7 @@ export const UnifiedLogs = ({
                     <DataTableViewOptions />
                     <DownloadLogsButton searchParameters={searchParameters} />
                     {fetchPreviousPage ? (
-                      <LiveButton
-                        fetchPreviousPage={fetchPreviousPage}
-                        searchParamsParser={SEARCH_PARAMS_PARSER}
-                      />
+                      <LiveButton fetchPreviousPage={fetchPreviousPage} />
                     ) : null}
                   </div>
                 </div>
