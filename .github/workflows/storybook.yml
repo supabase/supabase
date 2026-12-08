@@ -42,12 +42,27 @@ jobs:
         with:
           filters: |
             relevant:
+              - 'pnpm-lock.yaml'
+              - 'apps/storybook/**'
+              - 'packages/config/**'
               - 'packages/ui/**'
               - 'packages/ui-patterns/**'
               - 'apps/studio/**'
-            ui: 'packages/ui/**'
-            ui-patterns: 'packages/ui-patterns/**'
-            studio: 'apps/studio/**'
+            ui:
+              - 'pnpm-lock.yaml'
+              - 'apps/storybook/**'
+              - 'packages/config/**'
+              - 'packages/ui/**'
+            ui-patterns:
+              - 'pnpm-lock.yaml'
+              - 'apps/storybook/**'
+              - 'packages/config/**'
+              - 'packages/ui-patterns/**'
+            studio:
+              - 'pnpm-lock.yaml'
+              - 'apps/storybook/**'
+              - 'packages/config/**'
+              - 'apps/studio/**'
 
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
         if: steps.filter.outputs.relevant == 'true'
@@ -71,6 +86,7 @@ jobs:
       # installs the Media Foundation feature (~3min, only needed for media
       # playback), and on macOS it is a no-op.
       - name: Install Playwright Dependencies
+        if: steps.filter.outputs.relevant == 'true'
         run: pnpm exec playwright install chromium ${{ runner.os == 'Linux' && '--with-deps' || '' }}
         working-directory: ./apps/storybook
 
