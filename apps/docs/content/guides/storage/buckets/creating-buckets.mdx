@@ -7,7 +7,7 @@ tocVideo: ch2UGHMreB0
 ---
 
 You can create a bucket using the Supabase Dashboard. Since storage is interoperable with your Postgres database, you can also use SQL or our client libraries.
-The following code examples create a bucket called `avatars`:
+The following code examples create a private bucket called `avatars`. A bucket is private unless you set `public` to `true`. Keep files that belong to one user in a private bucket, and control who can reach them with [access policies](/docs/guides/storage/security/access-control). For when a public bucket fits, see [Storage buckets](/docs/guides/storage/buckets/fundamentals#access-model).
 
 <Tabs
   scrollable
@@ -26,7 +26,7 @@ const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_KE
 // Use the JS library to create a bucket.
 
 const { data, error } = await supabase.storage.createBucket('avatars', {
-  public: true, // default: false
+  public: false,
 })
 ```
 
@@ -49,7 +49,7 @@ const { data, error } = await supabase.storage.createBucket('avatars', {
 insert into storage.buckets
   (id, name, public)
 values
-  ('avatars', 'avatars', true);
+  ('avatars', 'avatars', false);
 ```
 
 </TabPanel>
@@ -76,7 +76,7 @@ void main() async {
 ```swift
 try await supabase.storage.createBucket(
   "avatars",
-  options: BucketOptions(public: true)
+  options: BucketOptions(public: false)
 )
 ```
 
@@ -90,7 +90,7 @@ try await supabase.storage.createBucket(
 ```python
 supabase.storage.create_bucket(
   'avatars',
-  options={"public": True}
+  options={"public": False}
 )
 ```
 
@@ -102,7 +102,7 @@ supabase.storage.create_bucket(
 <TabPanel id="csharp" label="C#">
 
 ```c#
-var bucket = await supabase.Storage.CreateBucket("avatars", new BucketUpsertOptions { Public = true });
+var bucket = await supabase.Storage.CreateBucket("avatars", new BucketUpsertOptions { Public = false });
 ```
 
 [Reference.](/docs/reference/csharp/storage-createbucket)
@@ -125,7 +125,7 @@ const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_KE
 // Use the JS library to create a bucket.
 
 const { data, error } = await supabase.storage.createBucket('avatars', {
-  public: true,
+  public: false,
   allowedMimeTypes: ['image/*'],
   fileSizeLimit: '1MB',
 })
@@ -142,7 +142,7 @@ const supabase = createClient('your_project_url', 'your_supabase_api_key')
 
 // ---cut---
 await supabase.storage.updateBucket('avatars', {
-  public: true,
+  public: false,
   allowedMimeTypes: ['image/*'],
   fileSizeLimit: '1MB',
 })
