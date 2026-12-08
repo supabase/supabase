@@ -9,6 +9,7 @@ const successfulPoll = { isError: false, data: { pages: [arrivalPage, initialPag
 
 function setup(firstPage: typeof initialPage | undefined = initialPage) {
   const fetchPreviousPage = vi.fn(async () => successfulPoll)
+  const refetchLogs = vi.fn(async () => successfulPoll)
   const refetchCounts = vi.fn(async () => ({ isError: false }))
   const props: Pick<
     Parameters<typeof useLiveLogBatches>[0],
@@ -20,10 +21,10 @@ function setup(firstPage: typeof initialPage | undefined = initialPage) {
     isPlaceholderData: false,
   }
   const hook = renderHook(
-    (current) => useLiveLogBatches({ ...current, fetchPreviousPage, refetchCounts }),
+    (current) => useLiveLogBatches({ ...current, fetchPreviousPage, refetchLogs, refetchCounts }),
     { initialProps: props }
   )
-  return { ...hook, props, fetchPreviousPage, refetchCounts }
+  return { ...hook, props, fetchPreviousPage, refetchLogs, refetchCounts }
 }
 
 describe('useLiveLogBatches', () => {
@@ -61,34 +62,40 @@ describe('useLiveLogBatches', () => {
     expect(refetchCounts).toHaveBeenCalledOnce()
   })
 
-  it('rejects an inflight completion after leaving and returning to a scope', async () => {
-    const { result, rerender, props, fetchPreviousPage, refetchCounts } = setup()
-    let resolvePoll = (_response: typeof successfulPoll) => {}
-    fetchPreviousPage.mockImplementationOnce(
-      () => new Promise((resolve) => (resolvePoll = resolve))
-    )
-    const pending = result.current.fetchLiveLogs()
-    rerender({ ...props, scope: 'different' })
-    rerender(props)
-    await act(async () => {
-      resolvePoll(successfulPoll)
-      await pending
-    })
-    expect(result.current.batches).toEqual([])
-    expect(refetchCounts).not.toHaveBeenCalled()
-  })
+  it.each(['fetchLiveLogs', 'refreshLogs'] as const)(
+    'rejects a stale %s completion after leaving and returning to a scope',
+    async (fetchMethod) => {
+      const { result, rerender, props, fetchPreviousPage, refetchLogs, refetchCounts } = setup()
+      let resolvePoll = (_response: typeof successfulPoll) => {}
+      const fetch = fetchMethod === 'fetchLiveLogs' ? fetchPreviousPage : refetchLogs
+      fetch.mockImplementationOnce(() => new Promise((resolve) => (resolvePoll = resolve)))
+      const pending = result.current[fetchMethod]()
+      rerender({ ...props, scope: 'different' })
+      rerender(props)
+      await act(async () => {
+        resolvePoll(successfulPoll)
+        await pending
+      })
+      expect(result.current.batches).toEqual([])
+      expect(refetchCounts).not.toHaveBeenCalled()
+    }
+  )
 
-  it('ignores placeholder data and failed polls', async () => {
-    const { result, rerender, props, fetchPreviousPage, refetchCounts } = setup()
-    rerender({ ...props, isPlaceholderData: true })
-    await act(async () => result.current.fetchLiveLogs())
-    expect(fetchPreviousPage).not.toHaveBeenCalled()
-    rerender(props)
-    fetchPreviousPage.mockResolvedValueOnce({ ...successfulPoll, isError: true })
-    await act(async () => result.current.fetchLiveLogs())
-    expect(result.current.batches).toEqual([])
-    expect(refetchCounts).not.toHaveBeenCalled()
-  })
+  it.each(['fetchLiveLogs', 'refreshLogs'] as const)(
+    'ignores placeholder data and failed %s requests',
+    async (fetchMethod) => {
+      const { result, rerender, props, fetchPreviousPage, refetchLogs, refetchCounts } = setup()
+      const fetch = fetchMethod === 'fetchLiveLogs' ? fetchPreviousPage : refetchLogs
+      rerender({ ...props, isPlaceholderData: true })
+      await act(async () => result.current[fetchMethod]())
+      expect(fetch).not.toHaveBeenCalled()
+      rerender(props)
+      fetch.mockResolvedValueOnce({ ...successfulPoll, isError: true })
+      await act(async () => result.current[fetchMethod]())
+      expect(result.current.batches).toEqual([])
+      expect(refetchCounts).not.toHaveBeenCalled()
+    }
+  )
 
   it('does not count zero-result polls or older pagination', async () => {
     const { result, rerender, props, fetchPreviousPage } = setup()
@@ -99,6 +106,43 @@ describe('useLiveLogBatches', () => {
     await act(async () => result.current.fetchLiveLogs())
     rerender({ ...props, rows: [...initialPage.data, { id: 'older' }] })
     expect(result.current.batches).toEqual([])
+  })
+
+  it('keeps manual arrivals ahead of live history through later polls and older pagination', async () => {
+    const { result, rerender, props, refetchLogs, fetchPreviousPage } = setup()
+    await act(async () => result.current.fetchLiveLogs())
+    rerender({ ...props, rows: arrivalPage.data, firstPage: arrivalPage })
+
+    const historicalRows = [...arrivalPage.data, { id: 'already-older' }]
+    rerender({ ...props, rows: historicalRows, firstPage: arrivalPage })
+
+    const manualPage = { data: [{ id: 'manual-first' }, ...arrivalPage.data] }
+    const retainedPage = {
+      data: [{ id: 'manual-second' }, ...initialPage.data, { id: 'already-older' }],
+    }
+    refetchLogs.mockResolvedValueOnce({
+      isError: false,
+      data: { pages: [manualPage, retainedPage] },
+    })
+    await act(async () => result.current.refreshLogs())
+    const refreshedRows = [...manualPage.data, { id: 'manual-second' }, { id: 'already-older' }]
+    rerender({ ...props, rows: refreshedRows, firstPage: manualPage })
+    const expectedOrder = ['manual-first', 'manual-second', 'arrival', 'initial', 'already-older']
+    expect(result.current.rows.map((row) => row.id)).toEqual(expectedOrder)
+
+    const olderRows = [...refreshedRows, { id: 'older' }]
+    rerender({ ...props, rows: olderRows, firstPage: manualPage })
+    expect(result.current.rows.map((row) => row.id)).toEqual([...expectedOrder, 'older'])
+    fetchPreviousPage.mockResolvedValueOnce({
+      isError: false,
+      data: { pages: [manualPage, retainedPage] },
+    })
+    await act(async () => result.current.fetchLiveLogs())
+    expect(result.current.rows.map((row) => row.id)).toEqual([...expectedOrder, 'older'])
+    expect(result.current.batches.map((batch) => batch.ids)).toEqual([
+      ['manual-first', 'manual-second'],
+      ['arrival'],
+    ])
   })
 
   it('counts overlapping polling completions once', async () => {
