@@ -21,12 +21,15 @@ import {
 import { organizationKeys as organizationKeysV1 } from '@/data/organizations/keys'
 import { OrganizationMember } from '@/data/organizations/organization-members-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { getErrorMessage } from '@/lib/get-error-message'
+
+type UpdateRolesModalCloseResult = 'success' | 'error'
 
 interface UpdateRolesConfirmationModal {
   visible: boolean
   member: OrganizationMember
   projectsRoleConfiguration: ProjectRoleConfiguration[]
-  onClose: (success?: boolean) => void
+  onClose: (result?: UpdateRolesModalCloseResult) => void
 }
 
 export const UpdateRolesConfirmationModal = ({
@@ -43,11 +46,15 @@ export const UpdateRolesConfirmationModal = ({
 
   // [Joshen] Separate saving state instead of using RQ due to several successive steps
   const [saving, setSaving] = useState(false)
-  const { mutateAsync: assignRole } = useOrganizationMemberAssignRoleMutation()
+  const { mutateAsync: assignRole } = useOrganizationMemberAssignRoleMutation({
+    onError: () => {},
+  })
   const { mutateAsync: removeRole } = useOrganizationMemberUnassignRoleMutation({
     onError: () => {},
   })
-  const { mutateAsync: updateRole } = useOrganizationMemberUpdateRoleMutation()
+  const { mutateAsync: updateRole } = useOrganizationMemberUpdateRoleMutation({
+    onError: () => {},
+  })
 
   const availableRoles = allRoles?.org_scoped_roles ?? []
   const { org_scoped_roles, project_scoped_roles } = allRoles ?? {
@@ -57,6 +64,12 @@ export const UpdateRolesConfirmationModal = ({
   const originalConfiguration =
     allRoles !== undefined ? formatMemberRoleToProjectRoleConfiguration(member, allRoles) : []
   const changesToRoles = deriveChanges(originalConfiguration, projectsRoleConfiguration)
+
+  const invalidateMemberRoles = (orgSlug: string) =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: organizationKeys.rolesV2(orgSlug) }),
+      queryClient.invalidateQueries({ queryKey: organizationKeysV1.members(orgSlug) }),
+    ])
 
   const onConfirmUpdateMemberRoles = async () => {
     if (slug === undefined) return console.error('Slug is required')
@@ -75,24 +88,32 @@ export const UpdateRolesConfirmationModal = ({
     // Early return if we're just updating org level roles
     // Everything else below is just project level role changes then
     if (isChangeWithinOrgScope) {
+      let isSuccess = false
       try {
         await assignRole({
           slug,
           gotrueId,
           roleId: projectsRoleConfiguration[0].roleId,
+          skipInvalidation: true,
         })
-        toast.success(`Successfully updated role for ${member.username}`)
-        onClose(true)
-      } catch (error: any) {
-        toast.error(`Failed to update role: ${error.message}`)
+        isSuccess = true
+      } catch (error) {
+        const message = getErrorMessage(error)
+        toast.error(message ? `Failed to update role: ${message}` : 'Failed to update role')
       } finally {
+        await invalidateMemberRoles(slug)
+        if (isSuccess) {
+          toast.success(`Successfully updated role for ${member.username}`)
+        }
         setSaving(false)
-        return
+        onClose(isSuccess ? 'success' : 'error')
       }
+      return
     }
 
     const { toRemove, toAssign, toUpdate } = deriveRoleChangeActions(existingRoles, changesToRoles)
 
+    let isSuccess = false
     try {
       for (const { roleId, refs } of toAssign) {
         await assignRole({
@@ -116,18 +137,17 @@ export const UpdateRolesConfirmationModal = ({
           skipInvalidation: true,
         })
       }
-
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: organizationKeys.rolesV2(slug) }),
-        queryClient.invalidateQueries({ queryKey: organizationKeysV1.members(slug) }),
-      ])
-      toast.success(`Successfully updated role for ${member.username}`)
-      onClose(true)
-    } catch (error: any) {
-      toast.error(`Failed to update role: ${error.message}`)
+      isSuccess = true
+    } catch (error) {
+      const message = getErrorMessage(error)
+      toast.error(message ? `Failed to update role: ${message}` : 'Failed to update role')
     } finally {
+      await invalidateMemberRoles(slug)
+      if (isSuccess) {
+        toast.success(`Successfully updated role for ${member.username}`)
+      }
       setSaving(false)
-      return
+      onClose(isSuccess ? 'success' : 'error')
     }
   }
 

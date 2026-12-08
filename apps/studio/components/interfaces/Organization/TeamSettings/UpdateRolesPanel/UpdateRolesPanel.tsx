@@ -1,6 +1,6 @@
 import { useParams } from 'common'
 import { PlusIcon, XIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   Alert,
   AlertDescription,
@@ -74,12 +74,13 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
   const isStripeProjectsOrg = organization?.managed_by === MANAGED_BY.STRIPE_PROJECTS
 
   const [showConfirmation, setShowConfirmation] = useState(false)
-  const [projectsRoleConfiguration, setProjectsRoleConfiguration] = useState<
-    ProjectRoleConfiguration[]
-  >([])
+  const [draftConfiguration, setDraftConfiguration] = useState<ProjectRoleConfiguration[] | null>(
+    null
+  )
 
   const originalConfiguration =
     allRoles !== undefined ? formatMemberRoleToProjectRoleConfiguration(member, allRoles) : []
+  const projectsRoleConfiguration = draftConfiguration ?? originalConfiguration
   const originalConfigurationType =
     originalConfiguration.length === 1 &&
     !!orgScopedRoles.find((r) => r.id === originalConfiguration[0].roleId)
@@ -112,9 +113,14 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
     .filter((p) => !canManageRole(orgRole, getRoleForProject(p)?.name))
     .map((p) => p.ref)
 
+  const handleClose = () => {
+    setDraftConfiguration(null)
+    onClose()
+  }
+
   const onRemoveProject = (ref?: string) => {
     if (ref === undefined) return
-    setProjectsRoleConfiguration(projectsRoleConfiguration.filter((p) => p.ref !== ref))
+    setDraftConfiguration(projectsRoleConfiguration.filter((p) => p.ref !== ref))
   }
 
   const onProjectSelectionChange = (refs: string[], selected: { ref: string; name: string }[]) => {
@@ -122,7 +128,7 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
     const addedProjects = selected.filter((p) => !selectedRefs.includes(p.ref))
     const roleIdToApply = lowerPermissionsRole ?? orgScopedRoles[0].id
 
-    setProjectsRoleConfiguration(
+    setDraftConfiguration(
       projectsRoleConfiguration
         .filter((p) => p.ref === undefined || !removedRefs.includes(p.ref))
         .concat(addedProjects.map((p) => ({ ref: p.ref, name: p.name, roleId: roleIdToApply })))
@@ -131,7 +137,7 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
 
   const onSelectRole = (value: string, project: ProjectRoleConfiguration) => {
     if (project.ref !== undefined) {
-      setProjectsRoleConfiguration(
+      setDraftConfiguration(
         projectsRoleConfiguration.map((p) => {
           if (p.ref === project.ref) {
             return { ref: p.ref, name: p.name, roleId: Number(value) }
@@ -141,7 +147,7 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
         })
       )
     } else {
-      setProjectsRoleConfiguration([{ ref: undefined, roleId: Number(value) }])
+      setDraftConfiguration([{ ref: undefined, roleId: Number(value) }])
     }
   }
 
@@ -150,30 +156,22 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
 
     if (isApplyAllProjects) {
       if (originalConfigurationType === 'org-scope') {
-        setProjectsRoleConfiguration(originalConfiguration)
+        setDraftConfiguration(originalConfiguration)
       } else {
-        setProjectsRoleConfiguration([{ ref: undefined, name: undefined, roleId: roleIdToApply }])
+        setDraftConfiguration([{ ref: undefined, name: undefined, roleId: roleIdToApply }])
       }
     } else {
       if (originalConfigurationType === 'project-scope') {
-        setProjectsRoleConfiguration(originalConfiguration)
+        setDraftConfiguration(originalConfiguration)
       } else {
-        setProjectsRoleConfiguration([])
+        setDraftConfiguration([])
       }
     }
   }
 
-  useEffect(() => {
-    if (visible && isSuccessRoles) {
-      const roleConfiguration = formatMemberRoleToProjectRoleConfiguration(member, allRoles)
-      setProjectsRoleConfiguration(roleConfiguration)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, isSuccessRoles])
-
   return (
     <>
-      <Sheet open={visible} onOpenChange={() => onClose()}>
+      <Sheet open={visible} onOpenChange={(open) => !open && handleClose()}>
         <SheetContent
           showClose={false}
           size="default"
@@ -355,7 +353,7 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
             </SheetSection>
 
             <SheetFooter className="flex items-center justify-end! px-5 py-4 w-full border-t">
-              <Button disabled={false} onClick={() => onClose()}>
+              <Button disabled={false} onClick={handleClose}>
                 Cancel
               </Button>
               <Button
@@ -377,9 +375,13 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
         visible={showConfirmation}
         member={member}
         projectsRoleConfiguration={projectsRoleConfiguration}
-        onClose={(success) => {
+        onClose={(result) => {
           setShowConfirmation(false)
-          if (success) onClose()
+          if (result === 'success') {
+            handleClose()
+          } else if (result === 'error') {
+            setDraftConfiguration(null)
+          }
         }}
       />
     </>
