@@ -150,10 +150,15 @@ export const CanAddValue = meta.story({
     <TextArrayField {...props}>
       <TextArrayFieldValues />
       <TextArrayFieldInput
-        name="email"
+        name="emails"
         aria-label="Emails"
         placeholder="Enter emails"
         canAddValue={(value) => z.string().email().safeParse(value).success}
+        autoComplete="off"
+        data-1p-ignore // 1Password
+        data-lpignore="true" // LastPass
+        data-form-type="other" // Dashlane
+        data-bwignore // Bitwarden
       />
     </TextArrayField>
   ),

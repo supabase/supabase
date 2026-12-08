@@ -16,8 +16,6 @@ export interface TextArrayFieldProps
   wrapBadges?: boolean
 }
 
-export const DefaultValueSeparators = [',', ' ']
-
 const TextArrayFieldVariants = cva(
   cn(
     'flex items-center gap-0.5 w-full rounded-md border border-control hover:border-control-hover read-only:border-button bg-field text-sm',
@@ -72,6 +70,7 @@ const TextArrayFieldVariants = cva(
 )
 
 const DefaultCanAddValue = () => true
+export const DefaultValueSeparators = [',', ' ']
 
 type TextArrayFieldContextValue = {
   disabled: boolean
@@ -235,9 +234,10 @@ export const TextArrayFieldInput = ({
 
   const handleInputKeyUp = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (inputRef.current != null) {
-      const inputValue = inputRef.current.value
+      // Remove the last character as we want to check if it was one of the separator and not include it in the added value
+      const inputValue = inputRef.current.value.substring(0, inputRef.current.value.length - 1)
       if (valueSeparator.includes(event.key) && canAddValue(inputValue)) {
-        handleAddValue(inputValue.replace(event.key, ''))
+        handleAddValue(inputValue)
         return
       }
 
