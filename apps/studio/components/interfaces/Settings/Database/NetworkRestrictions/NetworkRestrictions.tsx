@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { AlertCircleIcon, ChevronDownIcon, LockIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -85,7 +85,7 @@ const DisallowAllAccessButton = ({ disabled, disabledTooltip, onClick }: AccessB
 )
 
 export const NetworkRestrictions = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const { isHighAvailability } = useHighAvailability()
   const isAwsK8s = useIsAwsK8sCloudProvider()
@@ -222,8 +222,7 @@ export const NetworkRestrictions = () => {
           )}
           {canShowRestrictions &&
             pendingConfig !== undefined &&
-            pendingRequestedAt !== undefined &&
-            ref !== undefined && (
+            pendingRequestedAt !== undefined && (
               <NetworkRestrictionsReview
                 projectRef={ref}
                 enforced={{ ipv4: ipv4Restrictions, ipv6: ipv6Restrictions }}
@@ -281,7 +280,7 @@ export const NetworkRestrictions = () => {
                   />
                 </div>
               )}
-              {hasInvalidRestrictions && ref !== undefined && (
+              {hasInvalidRestrictions && (
                 <div className="mb-4">
                   <InvalidRestrictionsNotice
                     projectRef={ref}

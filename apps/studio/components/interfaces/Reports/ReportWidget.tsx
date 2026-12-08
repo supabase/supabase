@@ -1,5 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { ExternalLinkIcon, HelpCircleIcon } from 'lucide-react'
 import { ReactNode } from 'react'
 import { Button, cn, Loading, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -34,8 +33,7 @@ export interface ReportWidgetRendererProps<T = any> extends ReportWidgetProps<T>
 
 const ReportWidget = (props: ReportWidgetProps) => {
   const navigate = useNavigate()
-  const { ref } = useParams()
-  const projectRef = ref as string
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   return (
     <Panel noMargin noHideOverflow className={cn('pb-0', props.className)} wrapWithLoading={false}>

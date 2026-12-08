@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { PlusCircleIcon } from 'lucide-react'
 import { Dispatch, SetStateAction, useEffect, useState } from 'react'
 import {
@@ -56,7 +56,7 @@ export const RealtimeFilterPopover = ({
   const [applyConfigOpen, setApplyConfigOpen] = useState(false)
   const [tempConfig, setTempConfig] = useState(config)
 
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const track = useTrack()
 

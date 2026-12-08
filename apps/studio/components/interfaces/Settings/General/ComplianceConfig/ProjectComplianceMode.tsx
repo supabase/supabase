@@ -1,4 +1,5 @@
-import { useFlag, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import { Loader2Icon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -22,7 +23,7 @@ import { DOCS_URL } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
 
 export const ComplianceConfig = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const track = useTrack()
   const isIssuesInboxEnabled = useFlag('issuesInbox')
   const [isSensitive, setIsSensitive] = useState(false)
@@ -53,7 +54,6 @@ export const ComplianceConfig = () => {
     })
 
   const toggleIsSensitive = async () => {
-    if (!ref) return console.error('Project ref is required')
     setIsSensitive(!isSensitive)
     updateComplianceConfig({ projectRef: ref, isSensitive: !isSensitive })
   }

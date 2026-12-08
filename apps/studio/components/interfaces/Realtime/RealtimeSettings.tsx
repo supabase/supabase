@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -53,7 +52,7 @@ const REALTIME_SOFT_LIMITS = {
 const MAX_POSTGRES_CHANGES_POOL = 20
 
 export const RealtimeSettings = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const { data: organization, isSuccess: isSuccessOrganization } = useSelectedOrganizationQuery()
   const { can: canUpdateConfig, isSuccess: isPermissionsLoaded } = useAsyncCheckPermissionsV2(
@@ -264,13 +263,11 @@ export const RealtimeSettings = () => {
   const isEnablingRealtime = isRealtimeDisabled && !suspend
 
   const onSubmit: SubmitHandler<z.infer<typeof FormSchema>> = (_data) => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!isRealtimeEntitlementsLoaded) return
     setIsConfirmNextModalOpen(true)
   }
 
   const onConfirmSave = () => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!isRealtimeEntitlementsLoaded) return
     const values = form.getValues()
 
@@ -430,7 +427,7 @@ export const RealtimeSettings = () => {
                                   <Button asChild>
                                     <Link
                                       to="/project/$ref/realtime/policies"
-                                      params={{ ref: projectRef ?? '_' }}
+                                      params={{ ref: projectRef }}
                                     >
                                       Create policy
                                     </Link>

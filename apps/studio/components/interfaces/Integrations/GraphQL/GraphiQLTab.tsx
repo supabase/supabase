@@ -3,7 +3,7 @@ import './graphiql-styles.css'
 
 import { useMonaco, type GraphiQLPlugin } from '@graphiql/react'
 import { createGraphiQLFetcher, Fetcher } from '@graphiql/toolkit'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { GraphiQL, HISTORY_PLUGIN } from 'graphiql'
 import { UserIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
@@ -68,7 +68,7 @@ const GraphiQLEditorSettings = ({ theme }: { theme: 'dark' | 'light' }) => {
 }
 
 export const GraphiQLTab = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const { resolvedTheme } = useTheme()
   const currentTheme = resolvedTheme?.includes('dark') ? 'dark' : 'light'
@@ -111,12 +111,7 @@ export const GraphiQLTab = () => {
       let userAuthorization: string | undefined
 
       const role = getImpersonatedRoleState().role
-      if (
-        projectRef !== undefined &&
-        jwtSecret !== undefined &&
-        role !== undefined &&
-        role.type === 'postgrest'
-      ) {
+      if (jwtSecret !== undefined && role !== undefined && role.type === 'postgrest') {
         try {
           const token = await getRoleImpersonationJWT(projectRef, jwtSecret, role)
           userAuthorization = 'Bearer ' + token

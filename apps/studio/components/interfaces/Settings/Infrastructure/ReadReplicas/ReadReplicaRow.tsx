@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { Database as DatabaseIcon } from 'icons'
 import {
   CopyIcon,
@@ -44,7 +43,7 @@ interface ReadReplicaRow {
 }
 
 export const ReadReplicaRow = ({ replica, onUpdateReplica }: ReadReplicaRow) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { identifier, region, status } = replica
   const formattedId = formatDatabaseID(identifier ?? '')
 

@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { ExternalLinkIcon, InfoIcon } from 'lucide-react'
 import { SetStateAction, useEffect, useMemo } from 'react'
@@ -56,7 +55,7 @@ const DiskSizeConfigurationModal = ({
   loading,
   hideModal,
 }: DiskSizeConfigurationProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: organization } = useSelectedOrganizationQuery()
   const { data: project, isPending: isLoadingProject } = useSelectedProjectQuery()
   const { lastDatabaseResizeAt } = project ?? {}
@@ -121,7 +120,6 @@ const DiskSizeConfigurationModal = ({
   )
 
   const handleSubmit: SubmitHandler<z.infer<typeof diskSizeValidationSchema>> = async (values) => {
-    if (!projectRef) return console.error('Project ref is required')
     const volumeSize = values['new-disk-size']
     updateProjectUsage({ projectRef, volumeSize })
   }

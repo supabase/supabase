@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
 import { LogOverview } from '../ServiceFlow/LogOverview'
@@ -25,7 +25,7 @@ export function LogDetail({
   searchParameters: QuerySearchParamsType
   overviewHeader?: ReactNode
 }) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { table, filterFields } = useDataTable<ColumnSchema, unknown>()
   const { logsMetadata } = useIsFeatureEnabled(['logs:metadata'])
   const isOtel = useUnifiedLogsBackend(searchParameters)

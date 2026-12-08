@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { toast } from 'sonner'
 import { Button } from 'ui'
@@ -18,7 +18,7 @@ export function InstallOAuthIntegrationButton({
   data,
   isLoading,
 }: InstallOAuthIntegrationButtonProps) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const { mutate: installOAuthIntegration, isPending: isInstalling } =
     useInstallOAuthIntegrationMutation({
@@ -42,7 +42,7 @@ export function InstallOAuthIntegrationButton({
   }, [data, integration])
 
   const handleInstallClick = async () => {
-    if (!integration || !projectRef) return
+    if (!integration) return
     if (!integration.id) return toast.error('Listing ID is required')
 
     installOAuthIntegration({ projectRef, listingSlug: integration.id })

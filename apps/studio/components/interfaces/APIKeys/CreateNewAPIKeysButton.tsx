@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -20,7 +20,7 @@ import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib
 import { useTrack } from '@/lib/telemetry/track'
 
 export const CreateNewAPIKeysButton = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const track = useTrack()
 
   const [createKeysDialogOpen, setCreateKeysDialogOpen] = useState(false)
@@ -31,7 +31,6 @@ export const CreateNewAPIKeysButton = () => {
   const { mutateAsync: createAPIKey } = useAPIKeyCreateMutation({ onError: () => {} })
 
   const handleCreateNewApiKeys = async () => {
-    if (!projectRef) return
     if (!createGrant.grant) {
       toast.error(getWriteGrantToastMessage(createGrant.status, 'create', 'API keys'))
       return

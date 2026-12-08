@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { ArrowUpRightIcon, RefreshCwIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -31,7 +31,7 @@ const getRange = () => {
 }
 
 export const WarehouseWorkloadSection = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const [range, setRange] = useState(getRange)
 
   const query = useQuery(

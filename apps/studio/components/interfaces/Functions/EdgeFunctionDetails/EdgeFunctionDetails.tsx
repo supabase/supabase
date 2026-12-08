@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
-import { IS_PLATFORM, useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
+import { IS_PLATFORM } from 'common'
 import { useEffect, useMemo, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -61,7 +61,9 @@ const FormSchema = z.object({
 
 export const EdgeFunctionDetails = () => {
   const navigate = useNavigate()
-  const { ref: projectRef, functionSlug } = useParams()
+  const { ref: projectRef, functionSlug } = useParams({
+    from: '/project/$ref/functions/$functionSlug',
+  })
 
   const showAllEdgeFunctionInvocationExamples = useIsFeatureEnabled(
     'edge_functions:show_all_edge_function_invocation_examples'
@@ -132,7 +134,6 @@ export const EdgeFunctionDetails = () => {
   })
 
   const onUpdateFunction: SubmitHandler<z.infer<typeof FormSchema>> = async (values: any) => {
-    if (!projectRef) return console.error('Project ref is required')
     if (selectedFunction === undefined) return console.error('No edge function selected')
 
     updateEdgeFunction(
@@ -150,7 +151,6 @@ export const EdgeFunctionDetails = () => {
   }
 
   const onConfirmDelete = async () => {
-    if (!projectRef) return console.error('Project ref is required')
     if (selectedFunction === undefined) return console.error('No edge function selected')
     deleteEdgeFunction({ projectRef, slug: selectedFunction.slug })
   }

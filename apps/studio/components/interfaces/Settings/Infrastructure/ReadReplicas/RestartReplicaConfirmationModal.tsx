@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
@@ -20,7 +20,7 @@ export const RestartReplicaConfirmationModal = ({
   onSuccess,
   onCancel,
 }: RestartReplicaConfirmationModalProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const queryClient = useQueryClient()
   const formattedId = formatDatabaseID(selectedReplica?.identifier ?? '')
 
@@ -60,7 +60,6 @@ export const RestartReplicaConfirmationModal = ({
   })
 
   const onConfirmRestartReplica = () => {
-    if (!ref) return console.error('Project is required')
     if (selectedReplica === undefined) return toast.error('No replica selected')
     restartProject({ ref, identifier: selectedReplica.identifier })
   }

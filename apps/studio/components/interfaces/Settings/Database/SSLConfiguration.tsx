@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { template } from 'lodash'
 import { DownloadIcon, Loader2Icon } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -29,7 +29,7 @@ import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { DOCS_URL } from '@/lib/constants'
 
 export const SSLConfiguration = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false)
 
   const { data: settings } = useProjectSettingsV2Query({ projectRef: ref })
@@ -120,7 +120,6 @@ export const SSLConfiguration = () => {
   )
 
   const setSSLEnforcement = (isTargetEnforced: boolean) => {
-    if (!ref) return console.error('Project ref is required')
     updateSSLEnforcement({ projectRef: ref, requestedConfig: { database: isTargetEnforced } })
   }
 

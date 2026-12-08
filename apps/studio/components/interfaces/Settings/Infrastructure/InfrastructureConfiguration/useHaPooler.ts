@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 
 import { formatCellAsAvailabilityZone, getPoolerStatus } from './HaTopology.utils'
 import { AVAILABLE_REPLICA_REGIONS } from './InstanceConfiguration.constants'
@@ -14,7 +14,7 @@ import { getComputeSizeLabel } from '@/lib/compute-labels'
  * each node/edge updates on its own without re-laying-out the whole diagram.
  */
 export const useHaPooler = ({ cell, name }: { cell?: string; name?: string }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   return useQuery({
     ...haClusterPoolersQueryOptions({ projectRef }),
@@ -30,7 +30,7 @@ export const useHaPooler = ({ cell, name }: { cell?: string; name?: string }) =>
  * project's size is correct for every node in the cluster.
  */
 export const useHaPoolerCard = ({ cell, name }: { cell?: string; name?: string }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { projectHomepageShowInstanceSize } = useIsFeatureEnabled([
     'project_homepage:show_instance_size',
   ])

@@ -1,5 +1,4 @@
-import { useLocation } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useLocation, useParams } from '@tanstack/react-router'
 import { EyeIcon, EyeOffIcon, RefreshCwIcon, SearchIcon, TerminalIcon, XIcon } from 'lucide-react'
 import { useEffect, useState, type RefObject } from 'react'
 import {
@@ -86,7 +85,7 @@ export const PreviewFilterPanel = ({
 }: PreviewFilterPanelProps) => {
   const routePattern = useRoutePattern()
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const [search, setSearch] = useState('')
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false)
 

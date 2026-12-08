@@ -1,5 +1,5 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
@@ -7,7 +7,7 @@ import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 import { SupportLink } from '../Support/SupportLink'
 
 export const SuspensionNotice = ({ suspendedAt }: { suspendedAt?: string | null }) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   return (
     <Admonition

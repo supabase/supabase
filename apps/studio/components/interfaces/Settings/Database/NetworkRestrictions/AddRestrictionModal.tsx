@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { HelpCircleIcon, PlusIcon, TrashIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -88,7 +88,7 @@ export const AddRestrictionModal = ({
   hasOverachingRestriction,
   onClose,
 }: AddRestrictionModalProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   // Normalized addresses that have been added to the list, pending save
   const [stagedAddresses, setStagedAddresses] = useState<string[]>([])
@@ -164,8 +164,6 @@ export const AddRestrictionModal = ({
   }
 
   const handleSave = async () => {
-    if (!ref) return console.error('Project ref is required')
-
     // A valid entry that was typed but not yet added to the list is saved too
     const addresses = hasDraft ? await addDraftToList() : stagedAddresses
     if (addresses === undefined || addresses.length === 0) return

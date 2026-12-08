@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useCallback, useEffect, useState } from 'react'
 
 import { EmptyRealtime } from './EmptyRealtime'
@@ -15,7 +15,7 @@ import { useTrack } from '@/lib/telemetry/track'
  * Acts as a container component for the entire log display
  */
 export const RealtimeInspector = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
 
   // Check if realtime publications are available
@@ -35,7 +35,7 @@ export const RealtimeInspector = () => {
   const [filterPopoverOpen, setFilterPopoverOpen] = useState(false)
   const [realtimeConfig, setRealtimeConfig] = useState<RealtimeConfig>({
     enabled: false,
-    projectRef: ref!,
+    projectRef: ref,
     channelName: '',
     logLevel: 'info',
     token: '', // will be filled out by RealtimeTokensPopover
@@ -111,7 +111,7 @@ export const RealtimeInspector = () => {
               showSendMessage={() => setSendMessageShown(true)}
             />
           ) : (
-            <EmptyRealtime projectRef={ref!} />
+            <EmptyRealtime projectRef={ref} />
           )}
         </div>
       </div>

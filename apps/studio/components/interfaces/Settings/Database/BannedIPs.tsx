@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { GlobeIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -32,7 +32,7 @@ const HA_DISABLED_DESCRIPTION =
 const V3_DISABLED_TITLE = 'Network bans unavailable on v3 projects'
 
 export const BannedIPs = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project, error: projectError } = useSelectedProjectQuery()
   const { isHighAvailability } = useHighAvailability()
   const isAwsK8s = useIsAwsK8sCloudProvider()
@@ -78,7 +78,7 @@ export const BannedIPs = () => {
   })
 
   const onConfirmUnbanIP = () => {
-    if (selectedIPToUnban === null || !ref || isSectionDisabled) return
+    if (selectedIPToUnban === null || isSectionDisabled) return
     unbanIPs({
       projectRef: ref,
       ips: [selectedIPToUnban], // Pass the IP as an array

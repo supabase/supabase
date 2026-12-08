@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -23,7 +23,7 @@ interface EnableRuleModalProps {
 }
 
 export const EnableRuleModal = ({ lint, rule }: EnableRuleModalProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const [open, setOpen] = useState(false)
 
@@ -35,7 +35,6 @@ export const EnableRuleModal = ({ lint, rule }: EnableRuleModalProps) => {
   })
 
   const onDeleteRule = () => {
-    if (!ref) return console.error('Project ref is required')
     deleteRule({ projectRef: ref, ids: [rule.id] })
   }
 

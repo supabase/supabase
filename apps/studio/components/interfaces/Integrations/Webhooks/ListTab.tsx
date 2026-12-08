@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 
 import { DeleteHookModal } from '@/components/interfaces/Database/Hooks/DeleteHookModal'
 import { EditHookPanel } from '@/components/interfaces/Database/Hooks/EditHookPanel'
@@ -9,7 +9,7 @@ import { NoPermission } from '@/components/ui/NoPermission'
 import { useGrant } from '@/lib/grants'
 
 export const WebhooksListTab = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const readGrant = useGrant(
     'POST /platform/pg-meta/{ref}/query',
     { projectRef: ref },

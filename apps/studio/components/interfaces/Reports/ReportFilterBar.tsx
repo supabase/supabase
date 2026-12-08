@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Auth, Realtime, Storage } from 'icons'
 import {
   ChevronDownIcon,
@@ -110,7 +110,7 @@ const ReportFilterBar = ({
   selectedProduct,
   showDatabaseSelector = true,
 }: ReportFilterBarProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: loadBalancers } = useLoadBalancersQuery({ projectRef: ref })
 
   const filterKeys = [

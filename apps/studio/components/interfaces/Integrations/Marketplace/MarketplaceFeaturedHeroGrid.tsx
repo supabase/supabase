@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { Badge, Card, cn } from 'ui'
 
 import { IntegrationLogo } from '../Integration/IntegrationLogo'
@@ -92,7 +91,7 @@ export const MarketplaceFeaturedHeroGrid = ({
   primaryIntegrationId,
   secondaryIntegrationIds,
 }: MarketplaceFeaturedHeroGridProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const primaryIntegration = integrations.find((i) => i.id === primaryIntegrationId)
   const secondaryIntegrations = secondaryIntegrationIds
     .slice(0, 2)
@@ -114,7 +113,7 @@ export const MarketplaceFeaturedHeroGrid = ({
         <div className="col-span-1 @xl:col-span-2">
           <Link
             to="/project/$ref/integrations/$id/$pageId"
-            params={{ ref: ref ?? '_', id: primaryIntegration.id, pageId: 'overview' }}
+            params={{ ref, id: primaryIntegration.id, pageId: 'overview' }}
             className="block h-full rounded-md focus-ring"
           >
             <Card className="relative flex flex-row overflow-hidden h-full min-h-[168px] hover:border-stronger">
@@ -172,7 +171,7 @@ export const MarketplaceFeaturedHeroGrid = ({
             <div key={integration.id} className="col-span-1">
               <Link
                 to="/project/$ref/integrations/$id/$pageId"
-                params={{ ref: ref ?? '_', id: integration.id, pageId: 'overview' }}
+                params={{ ref, id: integration.id, pageId: 'overview' }}
                 className="block h-full rounded-md focus-ring"
               >
                 <Card className="flex flex-col overflow-hidden h-full hover:border-stronger">

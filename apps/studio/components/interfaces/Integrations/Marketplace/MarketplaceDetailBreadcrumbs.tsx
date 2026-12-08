@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import {
   BreadcrumbItem,
@@ -22,7 +21,7 @@ export const MarketplaceDetailBreadrumbs = ({
   title,
   actions,
 }: MarketplaceDetailBreadrumbsProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   return (
     <PageBreadcrumbs
@@ -37,7 +36,7 @@ export const MarketplaceDetailBreadrumbs = ({
       <BreadcrumbList className="flex-1 min-w-0 flex-nowrap [&_li]:text-xs">
         <BreadcrumbItem>
           <BreadcrumbLink asChild>
-            <Link to="/project/$ref/integrations" params={{ ref: ref ?? '_' }}>
+            <Link to="/project/$ref/integrations" params={{ ref }}>
               Integrations
             </Link>
           </BreadcrumbLink>

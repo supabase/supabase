@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useNavigate } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import { AlertCircleIcon, AlertTriangleIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -53,7 +53,7 @@ const formatValue = ({ postgres_version, release_channel }: ProjectUpgradeTarget
 
 export const ProjectUpgradeAlert = () => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: org } = useSelectedOrganizationQuery()
   const { setProjectStatus } = useSetProjectStatus()
 
@@ -87,8 +87,6 @@ export const ProjectUpgradeAlert = () => {
   })
 
   const onConfirmUpgrade = async (values: z.infer<typeof FormSchema>) => {
-    if (!ref) return toast.error('Project ref not found')
-
     const { postgresVersionSelection } = values
 
     const versionDetails = extractPostgresVersionDetails(postgresVersionSelection)

@@ -34,14 +34,18 @@ it('announces when function details load and copies the invoke URL', async () =>
   })
   queryClient.setQueryData(subscriptionKeys.addons('default'), { selected_addons: [] })
   queryClient.setQueryData(customDomainKeys.list('default'), {})
-  customRender(<EdgeFunctionOverviewHeader />, { queryClient })
+  customRender(<EdgeFunctionOverviewHeader />, {
+    queryClient,
+    initialUrl: '/project/default/functions/send-email',
+    routeId: '/project/$ref/functions/$functionSlug/',
+  })
 
   const status = screen.getByRole('status')
   expect(status).toHaveTextContent('Loading function details')
   expect(screen.queryByRole('button', { name: 'Copy function URL' })).not.toBeInTheDocument()
 
   act(() => {
-    queryClient.setQueryData(edgeFunctionsKeys.detail('default', undefined), functionDetails)
+    queryClient.setQueryData(edgeFunctionsKeys.detail('default', 'send-email'), functionDetails)
   })
 
   expect(await screen.findByRole('heading', { name: 'Send email' })).toBeVisible()

@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Button, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 
@@ -11,7 +11,7 @@ import type { Issue, IssueAffectedResource } from '@/data/issues/issue.types'
 const COLLAPSED_ROW_COUNT = 5
 
 const AffectedResourceFix = ({ affected }: { affected: IssueAffectedResource }) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   if (ref && affected.lint) {
     return <LintCTA title={affected.lint.name} projectRef={ref} metadata={affected.lint.metadata} />

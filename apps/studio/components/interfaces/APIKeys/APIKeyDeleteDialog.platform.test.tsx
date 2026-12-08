@@ -13,7 +13,7 @@ import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
 vi.mock('common', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('common')
-  return { ...actual, useIsLoggedIn: () => true, useParams: () => ({ ref: 'default' }) }
+  return { ...actual, useIsLoggedIn: () => true }
 })
 
 const apiKey = { id: 'key-1', name: 'default', type: 'secret', api_key: 'sb_secret_x' } as Extract<
@@ -29,7 +29,11 @@ function renderDialog(setKeyToDelete = vi.fn()) {
         <APIKeyDeleteDialog apiKey={apiKey} setKeyToDelete={setKeyToDelete} />
       </DropdownMenuContent>
     </DropdownMenu>,
-    { profileContext: createMockProfileContext() }
+    {
+      profileContext: createMockProfileContext(),
+      initialUrl: '/project/default/settings/api-keys',
+      routeId: '/project/$ref/settings/api-keys/',
+    }
   )
   return setKeyToDelete
 }

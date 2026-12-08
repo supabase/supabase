@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { PageContainer } from 'ui-patterns/PageContainer'
@@ -27,7 +27,10 @@ const WrapperOverviewContent = () => {
 }
 
 const AddNewWrapperCTA = () => {
-  const { id } = useParams()
+  const id = useParams({
+    from: '/project/$ref/integrations/$id/$pageId/',
+    select: (p) => p.id,
+  })
   const { data: project } = useSelectedProjectQuery()
 
   const { data } = useDatabaseExtensionsQuery({
@@ -81,7 +84,10 @@ const AddNewWrapperCTA = () => {
 }
 
 export const WrapperContent = () => {
-  const { id } = useParams()
+  const id = useParams({
+    from: '/project/$ref/integrations/$id/$pageId/',
+    select: (p) => p.id,
+  })
   const { data: project } = useSelectedProjectQuery()
 
   const { data: integrations = [] } = useAvailableIntegrations()

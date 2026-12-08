@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { ArrowRightIcon, CheckCircle2Icon, FileWarningIcon, PlusIcon } from 'lucide-react'
 import { Button, Card, GithubIcon, Skeleton } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -234,7 +233,7 @@ function ConfigFieldSection({
 }
 
 export function ConfigurationDriftPage() {
-  const { ref: projectRef = '' } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const {
     summary,
     isReady,
@@ -298,7 +297,7 @@ export function ConfigurationDriftPage() {
           </p>
         }
       >
-        <Link to="/project/$ref/settings/integrations" params={{ ref: projectRef ?? '_' }}>
+        <Link to="/project/$ref/settings/integrations" params={{ ref: projectRef }}>
           <Button size="tiny" variant="primary" icon={<PlusIcon size={14} />}>
             Connect a GitHub repo
           </Button>

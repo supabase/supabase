@@ -17,7 +17,7 @@ vi.mock('@/lib/telemetry/track', () => ({ useTrack: () => mockTrack }))
 
 vi.mock('common', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('common')
-  return { ...actual, useIsLoggedIn: () => true, useParams: () => ({ ref: 'default' }) }
+  return { ...actual, useIsLoggedIn: () => true }
 })
 
 // Responds to each create request in order: `true` succeeds, `false` fails
@@ -42,7 +42,11 @@ function mockCreateResponses(results: boolean[]) {
 }
 
 async function createKeys() {
-  customRender(<CreateNewAPIKeysButton />, { profileContext: createMockProfileContext() })
+  customRender(<CreateNewAPIKeysButton />, {
+    profileContext: createMockProfileContext(),
+    initialUrl: '/project/default/settings/api-keys',
+    routeId: '/project/$ref/settings/api-keys/',
+  })
   const trigger = await screen.findByRole('button', { name: 'Create new API keys' })
   await waitFor(() => expect(trigger).toBeEnabled())
   await userEvent.click(trigger)

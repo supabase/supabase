@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common/hooks'
+import { Link, useParams } from '@tanstack/react-router'
 import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react'
 import { useEffect, useId, useMemo, useState } from 'react'
 import { UseFormReturn } from 'react-hook-form'
@@ -44,7 +43,7 @@ interface HTTPRequestFieldsProps {
 }
 
 export const EdgeFunctionSection = ({ form }: HTTPRequestFieldsProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: selectedProject } = useSelectedProjectQuery()
   const {
     data: functions,
@@ -109,7 +108,7 @@ export const EdgeFunctionSection = ({ form }: HTTPRequestFieldsProps) => {
             <div className="px-4 py-4 border rounded-sm bg-surface-300 border-strong flex items-center justify-between space-x-4">
               <p className="text-sm">No edge functions created yet</p>
               <Button variant="primary" asChild>
-                <Link to="/project/$ref/functions" params={{ ref: ref ?? '_' }}>
+                <Link to="/project/$ref/functions" params={{ ref }}>
                   Create an edge function
                 </Link>
               </Button>

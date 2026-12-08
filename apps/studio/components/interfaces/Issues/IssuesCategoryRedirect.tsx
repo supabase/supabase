@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
 import { replaceIssuesLocation } from './IssuesLegacyRedirect'
@@ -13,10 +13,9 @@ export const IssuesCategoryRedirect = ({
   category: IssueCategory
   onRedirect?: (destination: string) => void
 }) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   useEffect(() => {
-    if (!ref) return
     onRedirect(
       getIssuesCategoryDestination(
         new URL(window.location.href),

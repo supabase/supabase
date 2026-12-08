@@ -1,5 +1,4 @@
-import { useLocation, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useLocation, useNavigate, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -24,7 +23,7 @@ interface DisableRuleModalProps {
 }
 
 export const DisableRuleModal = ({ lint }: DisableRuleModalProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const navigate = useNavigate()
   const pathname = useLocation({ select: (location) => location.pathname })
   const routeCategory = pathname.split('/').pop()
@@ -50,8 +49,6 @@ export const DisableRuleModal = ({ lint }: DisableRuleModalProps) => {
   })
 
   const onCreateRule = () => {
-    if (!ref) return console.error('Project ref is required')
-
     createRule({
       projectRef: ref,
       exception: {
