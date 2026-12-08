@@ -133,11 +133,13 @@ describe('useLiveLogBatches', () => {
     const olderRows = [...refreshedRows, { id: 'older' }]
     rerender({ ...props, rows: olderRows, firstPage: manualPage })
     expect(result.current.rows.map((row) => row.id)).toEqual([...expectedOrder, 'older'])
+    const nextPollPage = { data: [...manualPage.data] }
     fetchPreviousPage.mockResolvedValueOnce({
       isError: false,
-      data: { pages: [manualPage, retainedPage] },
+      data: { pages: [nextPollPage, retainedPage] },
     })
     await act(async () => result.current.fetchLiveLogs())
+    rerender({ ...props, rows: olderRows, firstPage: nextPollPage })
     expect(result.current.rows.map((row) => row.id)).toEqual([...expectedOrder, 'older'])
     expect(result.current.batches.map((batch) => batch.ids)).toEqual([
       ['manual-first', 'manual-second'],
