@@ -50,24 +50,22 @@ export function useLocalStorageQuery<T>(key: string, initialValue: T) {
   const queryClient = useQueryClient()
   const queryKey = useMemo(() => getLocalStorageQueryKey(key), [key])
 
-  const {
-    error,
-    data: storedValue = initialValue,
-    isSuccess,
-    isLoading,
-    isError,
-  } = useQuery({
+  const { error, data, isSuccess, isLoading, isError } = useQuery<T | null>({
     queryKey,
     queryFn: () => {
       const item = safeLocalStorage.getItem(key)
+      const value = item ? (JSON.parse(item) as T) : initialValue
 
-      if (!item) {
-        return initialValue
-      }
-
-      return JSON.parse(item) as T
+      // React Query rejects a queryFn that resolves to `undefined`, so callers
+      // whose initialValue is `undefined` would fail the query on every read
+      // with no stored entry. Cache `null` instead and map it back below.
+      return value === undefined ? null : value
     },
   })
+
+  const storedValue = (
+    data === undefined || (data === null && initialValue === undefined) ? initialValue : data
+  ) as T
 
   const setValue: Dispatch<SetStateAction<T>> = useCallback(
     (value) => {
@@ -84,7 +82,7 @@ export function useLocalStorageQuery<T>(key: string, initialValue: T) {
 
       safeLocalStorage.setItem(key, JSON.stringify(valueToStore))
 
-      queryClient.setQueryData(queryKey, valueToStore)
+      queryClient.setQueryData(queryKey, valueToStore === undefined ? null : valueToStore)
       queryClient.invalidateQueries({ queryKey })
     },
     // initialValue is intentionally excluded: the function body reads the
