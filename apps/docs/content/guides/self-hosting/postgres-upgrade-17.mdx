@@ -252,17 +252,20 @@ If you run out of space mid-upgrade, the safest path is to roll back and free up
 
 If you are starting a **fresh** Postgres 17 deployment (not using the upgrade script) and the container fails to start, the most likely cause is a leftover `db-config` volume from a previous Postgres 15 installation. Start the containers without the `-d` option or check the logs for errors about `postgresql.conf` or other configuration mismatch.
 
-To fix, remove the old volume and let Postgres 17 initialize a clean configuration:
+To fix, remove the old volume and the data directory that the failed start left behind, and let Postgres 17 initialize a clean configuration:
 
 ```sh
 sh run.sh stop && \
-docker volume rm $(docker volume ls --filter "name=db-config" --format '{{.Name}}') && \
+docker volume rm supabase_db-config && \
+rm -rf ./volumes/db/data && \
 sh run.sh start
 ```
 
+`supabase_db-config` is the name of the volume with the default Compose project name. If you changed the project name, find the volume with `docker volume ls`. The failed start leaves `./volumes/db/data` partly initialized. If you keep it, Postgres 17 starts without the Supabase roles.
+
 <Admonition type="caution">
 
-Removing the `db-config` volume destroys any custom Postgres configuration and the pgsodium root key. Only do this for fresh installations with no existing data or vault secrets.
+This removes the database files, any custom Postgres configuration, and the pgsodium root key. Only do this for fresh installations with no existing data or vault secrets.
 
 </Admonition>
 
