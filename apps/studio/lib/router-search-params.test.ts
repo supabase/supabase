@@ -81,6 +81,15 @@ describe('stringifySearch', () => {
   it('keeps empty-string values', () => {
     expect(stringifySearch({ a: '' })).toBe('?a=')
   })
+
+  it('serializes plain objects as JSON instead of "[object Object]"', () => {
+    expect(stringifySearch({ callsFilter: { operator: '>=', value: 100 } })).toBe(
+      `?callsFilter=${encodeURIComponent('{"operator":">=","value":100}')}`
+    )
+    expect(stringifySearch({ items: [{ a: 1 }, { b: 2 }] })).toBe(
+      `?items=${encodeURIComponent('{"a":1}')}&items=${encodeURIComponent('{"b":2}')}`
+    )
+  })
 })
 
 describe('round-trip stability', () => {

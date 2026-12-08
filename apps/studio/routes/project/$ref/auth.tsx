@@ -11,14 +11,10 @@ function AuthShell() {
   // when the actual selected values change. See routes/_app.tsx for why the
   // bare `useMatches()` form is unsafe here.
   const skipAuthLayout = useMatches({
-    select: (matches) =>
-      (matches[matches.length - 1]?.staticData as { skipAuthLayout?: boolean } | undefined)
-        ?.skipAuthLayout ?? false,
+    select: (matches) => matches[matches.length - 1]?.staticData.skipAuthLayout ?? false,
   })
   const title = useMatches({
-    select: (matches) =>
-      (matches[matches.length - 1]?.staticData as { authLayoutTitle?: string } | undefined)
-        ?.authLayoutTitle ?? '',
+    select: (matches) => matches[matches.length - 1]?.staticData.authLayoutTitle ?? '',
   })
 
   // Some auth leaves wrap themselves in a sub-layout that internally already
