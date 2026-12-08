@@ -80,7 +80,7 @@ Supabase databases are backed by high performance SSD disks. The _effective perf
 
 <Admonition type="note">
 
-The disk size and the disk type dictate the maximum IOPS and throughput that can be provisioned. The effective IOPS is the lower of the IOPS supported by the compute size or the provisioned IOPS of the disk. Similarly, the effective throughout is the lower of the throughput supported by the compute size and the provisioned throughput of the disk.
+Disk size and disk type determine the IOPS and throughput you can provision. Effective IOPS is the lower of your compute instance's IOPS limit and your disk's provisioned IOPS. Effective throughput is the lower of your compute instance's throughput limit and your disk's provisioned throughput.
 
 </Admonition>
 
@@ -88,25 +88,27 @@ The following sections explain how these attributes affect disk performance.
 
 ### Compute size
 
-The compute size of your project affects the effective disk throughput and IOPS. The table below shows the baseline (sustained) limits and the burst (maximum) limits for each compute size. These values describe what the compute instance can deliver, which may be higher depending on how your project is configured. They do not set your disk's IOPS or throughput. See [Provisioned disk throughput and IOPS](#provisioned-disk-throughput-and-iops). For instance, an 8XL compute instance supports a throughput of at least 1,188 MB/s and IOPS of at least 40,000.
+The table shows per-size minimums for baseline (sustained) and maximum IOPS and throughput. Your instance may support higher limits. For example, an 8XL instance supports at least 40,000 IOPS and 1,188 MB/s of throughput. These limits don't set the values you provision for your disk. See [Provisioned disk throughput and IOPS](#provisioned-disk-throughput-and-iops).
 
 <ComputeDiskLimitsTable />
 
-Effective IOPS and throughput are the lower of the instance limits in this table and your disk's provisioned values. On gp3 the disk defaults to 3,000 IOPS and 125 MB/s, so a 4XL on a default disk gets 3,000 IOPS until more is provisioned. Additional IOPS and throughput are billed, see [Disk types](#disk-types) for pricing.
+For example, with the default gp3 settings, a 4XL project is limited to 3,000 IOPS and 125 MB/s even if its compute instance supports more. See [Disk types](#disk-types) for the cost of provisioning additional IOPS and throughput.
 
-Compute sizes up to 2XL can burst above their baseline for short periods of time, drawing on a disk IO budget. Once the budget is exhausted, performance returns to baseline. If you need consistent disk performance, consider upgrading your compute size.
+Compute sizes up to 2XL can burst above their baseline for short periods. Whether a 4XL instance can burst depends on its configuration. Bursting draws on a disk I/O budget. When the budget runs out, performance returns to baseline.
 
-Larger compute instances (4XL and above) are designed for sustained, high performance with specific IOPS and throughput limits. Your disk's IOPS and throughput are configured separately in your project's [Infrastructure settings](/dashboard/project/_/settings/infrastructure). See [Manage Disk IOPS usage](/docs/guides/platform/manage-your-usage/disk-iops) and [Manage Disk Throughput usage](/docs/guides/platform/manage-your-usage/disk-throughput) for pricing. On larger sizes like 4XL and above, baseline and maximum are the same, so performance does not depend on burst capacity. If you hit your IOPS or throughput limit, throttling will occur.
+For 8XL and larger sizes, the baseline and maximum are the same, so performance doesn't depend on a burst budget. If you reach your effective IOPS or throughput limit, disk I/O is throttled.
+
+You can configure your disk's IOPS and throughput separately in your project's [Infrastructure settings](/dashboard/project/_/settings/infrastructure). See [Manage Disk IOPS usage](/docs/guides/platform/manage-your-usage/disk-iops) and [Manage Disk Throughput usage](/docs/guides/platform/manage-your-usage/disk-throughput) for pricing.
 
 ### Choosing the right compute instance for consistent disk performance
 
-If you need consistent disk performance, choose the 4XL or larger compute instance. If you're unsure how much throughput or IOPS your application requires, load test your project and inspect **Disk IO balance** in [Observability](/dashboard/project/_/observability). The metric uses the lower remaining balance of throughput and IOPS. A value of 100% means the balance is full, and 0% means it is exhausted.
+For sustained disk performance, choose a compute instance whose baseline IOPS and throughput meet your workload's needs. Provision enough disk IOPS and throughput to match those needs. If you're unsure how much throughput or IOPS your application requires, load test your project and inspect **Disk IO balance** in [Observability](/dashboard/project/_/observability). The metric uses the lower remaining balance of throughput and IOPS. A value of 100% means the balance is full, and 0% means it is exhausted.
 
 Observability shows the average balance for the selected time window, so it can hide periods when the balance was exhausted. To see the lowest sampled balance over the last seven days and its chart, open [Infrastructure settings](/dashboard/project/_/settings/infrastructure). Projects that use disk IO budget are good candidates for upgrading to a larger compute instance with higher throughput.
 
 ### Provisioned disk throughput and IOPS
 
-The default disk type is gp3, which comes with a baseline throughput of 125 MB/s and a default IOPS of 3,000. You can provision additional IOPS and throughput from the [Infrastructure settings](/dashboard/project/_/settings/infrastructure) page, but keep in mind that the effective IOPS and throughput will be limited by the compute instance size. This requires Large compute size or above.
+The default disk type is gp3, which comes with a baseline throughput of 125 MB/s and a default IOPS of 3,000. You can provision additional IOPS and throughput from the [Infrastructure settings](/dashboard/project/_/settings/infrastructure) page, but keep in mind that your compute instance's actual limits can cap effective IOPS and throughput. This requires Large compute size or above.
 
 <Admonition type="caution">
 
