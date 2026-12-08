@@ -30,6 +30,7 @@ export interface DataTableInfiniteProps<TData, TValue, _TMeta> {
   emptyStateMessage?: string | ReactNode
   /** Overrides the subject shown in the error state, e.g. "Failed to retrieve X" */
   errorSubject?: string
+  rowDecorations?: ReadonlyMap<string, ReactNode>
   footer?: ReactNode
   skeletonRowCount?: number
 }
@@ -47,6 +48,7 @@ export function DataTableInfinite<TData, TValue, TMeta>({
   setColumnVisibility,
   emptyStateMessage = 'No results found',
   errorSubject = 'Failed to retrieve data',
+  rowDecorations,
   footer,
   skeletonRowCount = 15,
 }: DataTableInfiniteProps<TData, TValue, TMeta>) {
@@ -149,16 +151,18 @@ export function DataTableInfinite<TData, TValue, TMeta>({
         >
           {rows.length ? (
             rows.map((row) => (
-              <DataTableRow
-                key={row.id}
-                row={row}
-                table={table}
-                selected={onSelectRow ? row.getIsSelected() : row.id === openRowId}
-                onSelect={(event) => {
-                  if (onSelectRow) onSelectRow(row.id, event)
-                  else setOpenRowId(row.id === openRowId ? undefined : row.id)
-                }}
-              />
+              <Fragment key={row.id}>
+                <DataTableRow
+                  row={row}
+                  table={table}
+                  selected={onSelectRow ? row.getIsSelected() : row.id === openRowId}
+                  onSelect={(event) => {
+                    if (onSelectRow) onSelectRow(row.id, event)
+                    else setOpenRowId(row.id === openRowId ? undefined : row.id)
+                  }}
+                />
+                {rowDecorations?.get(row.id)}
+              </Fragment>
             ))
           ) : isLoading ? (
             <Fragment>
