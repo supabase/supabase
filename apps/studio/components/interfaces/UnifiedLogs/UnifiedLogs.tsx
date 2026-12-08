@@ -357,7 +357,7 @@ export const UnifiedLogs = ({
 
   const isRefetchingData = isFetching || isFetchingCounts || isFetchingCharts
 
-  const uniqueRows: ColumnSchema[] = useMemo(
+  const uniqueRows = useMemo(
     () => getUniqueLogRows(unifiedLogsData?.pages),
     [unifiedLogsData?.pages]
   )
@@ -986,12 +986,10 @@ export const UnifiedLogs = ({
                     />
                     <DataTableViewOptions />
                     <DownloadLogsButton searchParameters={searchParameters} />
-                    {fetchPreviousPage ? (
-                      <LiveButton
-                        fetchPreviousPage={fetchLiveLogs}
-                        searchParamsParser={SEARCH_PARAMS_PARSER}
-                      />
-                    ) : null}
+                    <LiveButton
+                      fetchPreviousPage={fetchLiveLogs}
+                      searchParamsParser={SEARCH_PARAMS_PARSER}
+                    />
                   </div>
                 </div>
 
