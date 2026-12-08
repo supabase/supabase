@@ -21,7 +21,6 @@ import {
   TableHeadSort,
   TableRow,
 } from 'ui'
-import { Admonition } from 'ui-patterns/Admonition'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
 import { GenericTableLoader, ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
@@ -43,6 +42,7 @@ import { usePipelineList } from './usePipelineList'
 import { useRedirectLegacyReadReplicaDestination } from './useRedirectLegacyReadReplicaDestination'
 import { useReplicationClusters } from './useReplicationClusters'
 import { usePipelineCreationPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
@@ -51,6 +51,7 @@ import { replicationKeys } from '@/data/replication/keys'
 import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { IS_PLATFORM } from '@/lib/constants'
+import { getErrorMessage } from '@/lib/get-error-message'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -112,6 +113,7 @@ export const Destinations = () => {
     isLoading: isDiscoveringRegions,
     isSuccess: isRegionsSuccess,
     isError: isRegionsError,
+    error: regionsError,
     isFetching: isRetryingDiscovery,
     refetch: refetchRegions,
   } = useQuery(replicationClustersQueryOptions())
@@ -226,7 +228,14 @@ export const Destinations = () => {
     failedRegions: failedRegions.map(({ cluster }) => cluster),
     hasVisibleOtherRegions,
   })
-  const pipelineListStatus = hasListErrors ? `Warning: ${warningTitle}` : ''
+  const getClusterError = ({ destinationsResult, pipelinesResult }: (typeof failedRegions)[number]) =>
+    destinationsResult.error ?? pipelinesResult.error
+  // Carries the request ID and "Copy details" for the first failure; other regions list their own message
+  const primaryError =
+    (isRegionsError ? regionsError : undefined) ??
+    failedSourceRegions[0]?.sourcesResult.error ??
+    (failedRegions[0] ? getClusterError(failedRegions[0]) : undefined)
+  const pipelineListStatus =hasListErrors ? `Warning: ${warningTitle}` : ''
 
   const canLinkToWizard =
     isWizardEnabled && hasWizardDestination && !!projectRef && isDefaultRegionEnabled && canCreate
@@ -383,12 +392,14 @@ export const Destinations = () => {
         </p>
 
         {hasListErrors && (
-          <Admonition
-            type="warning"
+          <AlertError
             layout="responsive"
-            title={warningTitle}
+            projectRef={projectRef}
+            subject={warningTitle}
             description={warningDescription}
-            actions={
+            error={primaryError}
+            hideContactSupport
+            additionalActions={
               <Button loading={isRetryingList} onClick={retryList}>
                 Retry
               </Button>
@@ -396,11 +407,16 @@ export const Destinations = () => {
           >
             {failedRegions.length > 1 && (
               <ul className="list-disc pl-5 space-y-1">
-                {failedRegions.map(({ cluster }) => (
-                  <li key={cluster.clusterId ?? 'default'}>
-                    {cluster.regionName ?? 'Default region'}
-                  </li>
-                ))}
+                {failedRegions.map((region) => {
+                  const { cluster } = region
+                  const message = getErrorMessage(getClusterError(region))
+                  return (
+                    <li key={cluster.clusterId ?? 'default'}>
+                      <span>{cluster.regionName ?? 'Default region'}</span>
+                      {message && <span>: {message}</span>}
+                    </li>
+                  )
+                })}
               </ul>
             )}
             {hasVisibleOtherRegions && failedRegions.length > 1 && (
@@ -409,7 +425,7 @@ export const Destinations = () => {
             {isSourcesError && checkLocalPipelinesNotSetUp(sourcesError) && (
               <p>Configure the replication API to manage pipelines in local development.</p>
             )}
-          </Admonition>
+          </AlertError>
         )}
 
         {isDestinationsLoading && !shouldShowTable && (
