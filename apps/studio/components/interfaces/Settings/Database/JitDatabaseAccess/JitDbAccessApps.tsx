@@ -7,7 +7,6 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -49,12 +48,7 @@ export function JitDbAccessApps({
 
   return (
     <CardContent className="p-0">
-      <CardHeader
-        className={cn(
-          'bg flex flex-row items-center justify-between gap-2',
-          canRead && error && 'border-b-0'
-        )}
-      >
+      <CardHeader className="bg flex flex-row items-center justify-between gap-2">
         <div className="flex flex-col gap-y-0.5 mb-0">
           <CardTitle id="token-access-apps">OAuth apps</CardTitle>
           <CardDescription>
@@ -78,7 +72,7 @@ export function JitDbAccessApps({
         <AlertError
           subject="Failed to load authorized apps"
           error={error}
-          className="rounded-none border-x-0 border-b-0"
+          className="rounded-none border-0"
         />
       )}
       {canRead && !isPending && !error && (
