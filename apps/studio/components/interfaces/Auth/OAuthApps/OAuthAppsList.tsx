@@ -1,6 +1,5 @@
 import type { OAuthClient } from '@supabase/supabase-js'
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import {
   EditIcon,
   MoreVerticalIcon,
@@ -10,7 +9,6 @@ import {
   TrashIcon,
   XIcon,
 } from 'lucide-react'
-import { parseAsBoolean, parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -44,6 +42,9 @@ import {
   filterOAuthApps,
   OAUTH_APP_CLIENT_TYPE_OPTIONS,
   OAUTH_APP_REGISTRATION_TYPE_OPTIONS,
+  type OAuthAppsSort,
+  type OAuthAppsSortColumn,
+  type OAuthAppsSortOrder,
 } from './oauthApps.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -54,27 +55,16 @@ import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
 import { useOAuthServerAppDeleteMutation } from '@/data/oauth-server-apps/oauth-server-app-delete-mutation'
 import { useOAuthServerAppRegenerateSecretMutation } from '@/data/oauth-server-apps/oauth-server-app-regenerate-secret-mutation'
 import { useOAuthServerAppsQuery } from '@/data/oauth-server-apps/oauth-server-apps-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
-const OAUTH_APPS_SORT_VALUES = [
-  'name:asc',
-  'name:desc',
-  'client_type:asc',
-  'client_type:desc',
-  'registration_type:asc',
-  'registration_type:desc',
-  'created_at:asc',
-  'created_at:desc',
-] as const
-
-type OAuthAppsSort = (typeof OAUTH_APPS_SORT_VALUES)[number]
-type OAuthAppsSortColumn = OAuthAppsSort extends `${infer Column}:${string}` ? Column : unknown
-type OAuthAppsSortOrder = OAuthAppsSort extends `${string}:${infer Order}` ? Order : unknown
+const { useQueryStates } = createQueryHooks('/project/$ref/auth/oauth-apps')
 
 export const OAuthAppsList = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const {
     data: authConfig,
     isPending: isAuthConfigLoading,
@@ -107,20 +97,15 @@ export const OAuthAppsList = () => {
       },
     })
 
-  const [sort, setSort] = useQueryState(
+  const [{ sort, new: showCreateSheet, edit, delete: deleteId }, setAppQuery] = useQueryStates([
     'sort',
-    parseAsStringLiteral<OAuthAppsSort>(OAUTH_APPS_SORT_VALUES).withDefault('name:asc')
-  )
-
-  const [showCreateSheet, setShowCreateSheet] = useQueryState(
     'new',
-    parseAsBoolean.withDefault(false)
-  )
-
-  const [selectedAppToEdit, setSelectedAppToEdit] = useQueryState('edit', parseAsString)
+    'edit',
+    'delete',
+  ])
+  const selectedAppToEdit = edit || null
   const appToEdit = oAuthApps?.find((app) => app.client_id === selectedAppToEdit)
-
-  const [selectedAppToDelete, setSelectedAppToDelete] = useQueryState('delete', parseAsString)
+  const selectedAppToDelete = deleteId || null
   const appToDelete = oAuthApps?.find((app) => app.client_id === selectedAppToDelete)
 
   const {
@@ -130,7 +115,7 @@ export const OAuthAppsList = () => {
   } = useOAuthServerAppDeleteMutation({
     onSuccess: () => {
       toast.success(`Successfully deleted OAuth app`)
-      setSelectedAppToDelete(null)
+      void setAppQuery({ delete: undefined })
     },
   })
 
@@ -191,14 +176,14 @@ export const OAuthAppsList = () => {
     if (currentCol === column) {
       // Cycle through: asc -> desc -> no sort (default)
       if (currentOrder === 'asc') {
-        setSort(`${column}:desc` as OAuthAppsSort)
+        void setAppQuery({ sort: `${column}:desc` as OAuthAppsSort })
       } else {
         // Reset to default sort (name:asc)
-        setSort('name:asc')
+        void setAppQuery({ sort: 'name:asc' })
       }
     } else {
       // New column, start with asc
-      setSort(`${column}:asc` as OAuthAppsSort)
+      void setAppQuery({ sort: `${column}:asc` as OAuthAppsSort })
     }
   }
 
@@ -209,23 +194,23 @@ export const OAuthAppsList = () => {
   // Prevent opening the create sheet if OAuth Server is disabled
   useEffect(() => {
     if (isSuccessAuthConfig && !isOAuthServerEnabled && showCreateSheet) {
-      setShowCreateSheet(false)
+      void setAppQuery({ new: false })
     }
-  }, [isSuccessAuthConfig, isOAuthServerEnabled, showCreateSheet, setShowCreateSheet])
+  }, [isSuccessAuthConfig, isOAuthServerEnabled, showCreateSheet, setAppQuery])
 
   useEffect(() => {
     if (isSuccess && !!selectedAppToEdit && !appToEdit) {
       toast('App not found')
-      setSelectedAppToEdit(null)
+      void setAppQuery({ edit: undefined })
     }
-  }, [appToEdit, isSuccess, selectedAppToEdit, setSelectedAppToEdit])
+  }, [appToEdit, isSuccess, selectedAppToEdit, setAppQuery])
 
   useEffect(() => {
     if (isSuccess && !!selectedAppToDelete && !appToDelete && !isSuccessDelete) {
       toast('App not found')
-      setSelectedAppToDelete(null)
+      void setAppQuery({ delete: undefined })
     }
-  }, [appToDelete, isSuccess, isSuccessDelete, selectedAppToDelete, setSelectedAppToDelete])
+  }, [appToDelete, isSuccess, isSuccessDelete, selectedAppToDelete, setAppQuery])
 
   if (isAuthConfigLoading || (isOAuthServerEnabled && isLoading)) {
     return <GenericSkeletonLoader />
@@ -247,7 +232,7 @@ export const OAuthAppsList = () => {
             description="Enable OAuth Server to make your project act as an identity provider for third-party applications."
             actions={
               <Button asChild>
-                <Link to="/project/$ref/auth/oauth-server" params={{ ref: projectRef ?? '_' }}>
+                <Link to="/project/$ref/auth/oauth-server" params={{ ref: projectRef }}>
                   OAuth Server Settings
                 </Link>
               </Button>
@@ -302,13 +287,13 @@ export const OAuthAppsList = () => {
               <Shortcut
                 id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
                 label="Create new OAuth app"
-                onTrigger={() => setShowCreateSheet(true)}
+                onTrigger={() => void setAppQuery({ new: true })}
                 side="bottom"
               >
                 <Button
                   variant="primary"
                   icon={<PlusIcon />}
-                  onClick={() => setShowCreateSheet(true)}
+                  onClick={() => void setAppQuery({ new: true })}
                   className="grow"
                 >
                   New OAuth App
@@ -319,7 +304,7 @@ export const OAuthAppsList = () => {
                 variant="primary"
                 disabled
                 icon={<PlusIcon />}
-                onClick={() => setShowCreateSheet(true)}
+                onClick={() => void setAppQuery({ new: true })}
                 className="grow"
                 tooltip={{
                   content: {
@@ -392,7 +377,7 @@ export const OAuthAppsList = () => {
                         <Button
                           variant="text"
                           className="text-link-table-cell text-sm p-0 hover:bg-transparent title [&>span]:w-full!"
-                          onClick={() => setSelectedAppToEdit(app.client_id)}
+                          onClick={() => void setAppQuery({ edit: app.client_id })}
                           title={app.client_name}
                         >
                           {app.client_name}
@@ -420,7 +405,7 @@ export const OAuthAppsList = () => {
                               <DropdownMenuItem
                                 className="space-x-2"
                                 onClick={() => {
-                                  setSelectedAppToEdit(app.client_id)
+                                  void setAppQuery({ edit: app.client_id })
                                 }}
                               >
                                 <EditIcon size={12} />
@@ -441,7 +426,7 @@ export const OAuthAppsList = () => {
                               <DropdownMenuSeparator />
                               <DropdownMenuItem
                                 className="space-x-2"
-                                onClick={() => setSelectedAppToDelete(app.client_id)}
+                                onClick={() => void setAppQuery({ delete: app.client_id })}
                               >
                                 <TrashIcon size={12} />
                                 <p>Delete OAuth app</p>
@@ -463,8 +448,7 @@ export const OAuthAppsList = () => {
         appToEdit={appToEdit}
         onSuccess={(app) => {
           const isCreating = !appToEdit
-          setShowCreateSheet(false)
-          setSelectedAppToEdit(null)
+          void setAppQuery({ new: false, edit: undefined })
           setSelectedApp(undefined)
           // Only show banner for new apps or regenerated secrets, not for simple edits
           if (isCreating || app.client_secret) {
@@ -472,8 +456,7 @@ export const OAuthAppsList = () => {
           }
         }}
         onCancel={() => {
-          setShowCreateSheet(false)
-          setSelectedAppToEdit(null)
+          void setAppQuery({ new: false, edit: undefined })
           setSelectedApp(undefined)
         }}
       />
@@ -481,7 +464,7 @@ export const OAuthAppsList = () => {
       <DeleteOAuthAppModal
         visible={!!appToDelete}
         selectedApp={appToDelete}
-        setVisible={setSelectedAppToDelete}
+        setVisible={(appId) => void setAppQuery({ delete: appId || undefined })}
         onDelete={(params: Parameters<typeof deleteOAuthApp>[0]) => {
           deleteOAuthApp(params)
         }}

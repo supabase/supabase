@@ -1,7 +1,5 @@
 import { useDebounce } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { ArrowDownNarrowWideIcon, RefreshCwIcon, SearchIcon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import {
   Button,
@@ -30,13 +28,17 @@ import { InlineLink } from '@/components/ui/InlineLink'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useProjectStorageConfigQuery } from '@/data/config/project-storage-config-query'
 import { usePaginatedBucketsQuery } from '@/data/storage/buckets-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { IS_PLATFORM } from '@/lib/constants'
 import { formatBytes } from '@/lib/helpers'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
+const { useQueryState } = createQueryHooks('/project/$ref/storage/files/')
+
 export const FilesBuckets = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const snap = useStorageExplorerStateSnapshot()
   const { sortBucket, setSortBucket } = useStoragePreference(snap.projectRef)
 
@@ -48,10 +50,10 @@ export const FilesBuckets = () => {
   const sortColumn = sortBucket === STORAGE_BUCKET_SORT.ALPHABETICAL ? 'name' : 'created_at'
   const sortOrder = sortBucket === STORAGE_BUCKET_SORT.ALPHABETICAL ? 'asc' : 'desc'
 
-  const [visible, setVisible] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
-  )
+  const [visible = false, setBucketVisible] = useQueryState('new', { history: 'push' })
+  const setVisible = (nextVisible: boolean) => {
+    void setBucketVisible(nextVisible || undefined)
+  }
 
   const { data } = useProjectStorageConfigQuery({ projectRef: ref }, { enabled: IS_PLATFORM })
   const {
@@ -192,7 +194,7 @@ export const FilesBuckets = () => {
                     <Card>
                       <BucketsTable
                         buckets={fileBuckets}
-                        projectRef={ref ?? '_'}
+                        projectRef={ref}
                         filterString={filterString}
                         formattedGlobalUploadLimit={formattedGlobalUploadLimit}
                         pagination={{
