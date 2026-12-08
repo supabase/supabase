@@ -41,7 +41,6 @@ vi.mock('common', async (importOriginal) => {
   return {
     ...actual,
     IS_PLATFORM: true,
-    useParams: () => ({ ref: 'default', id: 'notebook-test' }),
     useFlag: (flag: string) => testContext.flags[flag] ?? false,
   }
 })
@@ -107,7 +106,11 @@ const renderNotebookTab = ({
         <ExplorerNotebookTab />
       </ExplorerProvider>
     </TabsStateContext.Provider>,
-    { queryClient }
+    {
+      queryClient,
+      initialUrl: `/project/${PROJECT_REF}/explorer/notebook/${NOTEBOOK_ID}`,
+      routeId: '/project/$ref/explorer/notebook/$id',
+    }
   )
 
 // `useAddDefinitions` fires its own background keywords/functions/schemas/table-columns

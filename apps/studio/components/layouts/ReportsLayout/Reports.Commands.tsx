@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import type { CommandOptions, ICommand } from 'ui-patterns/CommandMenu'
 import { orderSectionFirst, useQuery, useRegisterCommands } from 'ui-patterns/CommandMenu'
@@ -9,8 +9,7 @@ import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 const QUERY_PERFORMANCE_COMMAND_ID = 'nav-reports-query-performance'
 
 export function useReportsGotoCommands(options?: CommandOptions) {
-  let { ref } = useParams()
-  ref ||= '_'
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref }) || '_'
 
   const { reportsAll } = useIsFeatureEnabled(['reports:all'])
 

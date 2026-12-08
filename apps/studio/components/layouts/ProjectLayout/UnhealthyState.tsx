@@ -1,5 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { AlertTriangleIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -14,7 +13,7 @@ import { PROJECT_STATUS } from '@/lib/constants'
 
 export const UnhealthyState = () => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const { setProjectStatus } = useSetProjectStatus()
   const [showConfirm, setShowConfirm] = useState(false)
@@ -38,7 +37,7 @@ export const UnhealthyState = () => {
     onSuccess: () => {
       setProjectStatus({ ref: project?.ref ?? '', status: PROJECT_STATUS.RESTARTING })
       toast.success('Restarting project...')
-      if (ref) void navigate({ to: '/project/$ref', params: { ref } })
+      void navigate({ to: '/project/$ref', params: { ref } })
     },
     onError: (error) => {
       toast.error(`Failed to restart project: ${error.message}`)
@@ -87,7 +86,7 @@ export const UnhealthyState = () => {
         confirmLabelLoading="Restarting"
         loading={isRestarting}
         onCancel={() => setShowConfirm(false)}
-        onConfirm={() => restartProject({ ref: ref ?? '' })}
+        onConfirm={() => restartProject({ ref })}
       />
     </>
   )

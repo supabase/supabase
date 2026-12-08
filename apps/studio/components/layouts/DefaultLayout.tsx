@@ -1,5 +1,5 @@
-import { useLocation } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useBreakpoint, useFlag, useParams } from 'common'
+import { useLocation, useParams } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS, useBreakpoint, useFlag } from 'common'
 import { PropsWithChildren, useEffect, useState } from 'react'
 import { ResizablePanel, ResizablePanelGroup, SidebarProvider, usePanelRef } from 'ui'
 import { SkipToContent } from 'ui-patterns/SkipToContent'
@@ -49,7 +49,7 @@ export const DefaultLayout = ({
 }: PropsWithChildren<DefaultLayoutProps>) => {
   useCheckLatestDeploy()
 
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const pathname = useLocation({ select: (location) => location.pathname })
   const panelRef = usePanelRef()
   const isMobile = useBreakpoint('md')

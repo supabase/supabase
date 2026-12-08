@@ -1,6 +1,5 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useParams } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS } from 'common'
-import { useParams } from 'common/hooks'
 import { Button } from 'ui'
 import { ComputeBadge } from 'ui-patterns/ComputeBadge'
 
@@ -11,7 +10,7 @@ import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useTrack } from '@/lib/telemetry/track'
 
 export const BannerFreeMicroUpgrade = () => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const track = useTrack()
   const { dismissBanner } = useBannerStack()
   const [, setDismissedAt] = useLocalStorageQuery<string | null>(

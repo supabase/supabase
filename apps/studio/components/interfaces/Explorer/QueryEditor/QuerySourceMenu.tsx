@@ -1,4 +1,5 @@
-import { useFlag, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import { CheckIcon, ChevronDownIcon } from 'lucide-react'
 import {
   DropdownMenu,
@@ -51,7 +52,7 @@ export const QuerySourceMenu = ({
   source,
   onSourceChange,
 }: QuerySourceMenuProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const isLogsSourceEnabled = useFlag('sqlEditorLogsSource')
   const isOtelLogsEnabled = useFlag('otelLegacyLogs')
   const {

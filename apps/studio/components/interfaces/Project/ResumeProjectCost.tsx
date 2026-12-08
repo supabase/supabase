@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { ExternalLinkIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Badge, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -103,7 +103,7 @@ const CreditNote = ({
 )
 
 export const ResumeProjectCost = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const { data: organization } = useSelectedOrganizationQuery()
 

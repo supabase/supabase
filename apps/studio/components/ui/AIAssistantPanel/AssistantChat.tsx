@@ -1,8 +1,9 @@
 import type { UIMessage as MessageType } from '@ai-sdk/react'
 import { useChat } from '@ai-sdk/react'
+import { useParams } from '@tanstack/react-router'
 import { lastAssistantMessageIsCompleteWithApprovalResponses } from 'ai'
 import { LOCAL_STORAGE_KEYS, useFlag } from 'common'
-import { useParams, useSearchParamsShallow } from 'common/hooks'
+import { useSearchParamsShallow } from 'common/hooks'
 import { EraserIcon, PencilIcon, XIcon } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -91,7 +92,7 @@ export const AssistantChat = ({
   renderHeader,
   onInputChange,
 }: AssistantChatProps) => {
-  const { id: entityId } = useParams()
+  const entityId = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const { data: project } = useSelectedProjectQuery()
   const searchParams = useSearchParamsShallow()
 

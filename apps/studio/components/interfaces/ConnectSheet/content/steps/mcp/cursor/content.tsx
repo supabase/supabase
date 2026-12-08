@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import {
   createMcpCopyHandler,
@@ -15,7 +15,7 @@ import { IS_PLATFORM } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
 
 function McpCursorContent({ state, projectKeys }: StepContentProps) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
 
   if (!projectRef) {
     return (

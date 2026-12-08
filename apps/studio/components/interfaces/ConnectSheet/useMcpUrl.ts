@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import {
   FEATURE_GROUPS_NON_PLATFORM,
@@ -13,7 +13,7 @@ export function useMcpUrl(
   state: StepContentProps['state'],
   projectKeys: StepContentProps['projectKeys']
 ): string {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const readonly = Boolean(state.mcpReadonly)
 
   return useMemo(() => {

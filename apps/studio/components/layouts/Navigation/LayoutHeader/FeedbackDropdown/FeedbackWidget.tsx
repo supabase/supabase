@@ -1,6 +1,6 @@
-import { useLocation } from '@tanstack/react-router'
+import { useLocation, useParams } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { toPng } from 'html-to-image'
 import { CameraIcon, CircleCheckIcon, ImageIcon, UploadIcon, XIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -69,7 +69,8 @@ const ThanksMessageView = ({
 export const FeedbackWidget = ({ onClose, onSwitchToIssueOptions }: FeedbackWidgetProps) => {
   const href = useLocation({ select: (location) => location.href })
   const { profile } = useProfile()
-  const { ref, slug } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
+  const slug = useParams({ strict: false, shouldThrow: false, select: (p) => p?.slug })
   const track = useTrack()
 
   const uploadButtonRef = useRef<HTMLInputElement>(null)

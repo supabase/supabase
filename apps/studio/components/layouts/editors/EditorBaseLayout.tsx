@@ -1,5 +1,4 @@
-import { useLocation } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useLocation, useParams } from '@tanstack/react-router'
 import { ComponentProps, ReactNode } from 'react'
 import { cn } from 'ui'
 
@@ -24,7 +23,7 @@ export const EditorBaseLayout = ({
   productMenu,
   browserTitle,
 }: ExplorerLayoutProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const pathname = useLocation({ select: (location) => location.pathname })
   const editor = useEditorType()
   const tabs = useTabsStateSnapshot()

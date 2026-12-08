@@ -7,8 +7,7 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable'
-import { useLocation } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useLocation, useParams } from '@tanstack/react-router'
 import { PlusIcon, XIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ReactNode, useState } from 'react'
@@ -56,7 +55,7 @@ export const EditorTabs = ({
   isCollapseButtonHidden,
   onTabChange,
 }: EditorTabsProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const router = useTabRouter()
   const hasNewTab = useLocation({ select: (location) => location.href.includes('/new') })
   const { setLastVisitedSnippet, setLastVisitedTable, setLastVisitedExplorerTab } =

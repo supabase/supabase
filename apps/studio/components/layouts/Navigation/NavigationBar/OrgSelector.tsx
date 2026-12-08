@@ -1,4 +1,5 @@
-import { useBreakpoint, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useBreakpoint } from 'common'
 import { BoxesIcon, ChevronsUpDownIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -29,7 +30,7 @@ import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganizati
 
 export function OrgSelector() {
   const routePattern = useRoutePattern()
-  const { slug: routeSlug } = useParams()
+  const routeSlug = useParams({ strict: false, shouldThrow: false, select: (p) => p?.slug })
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const { data: organizations, isPending: isLoadingOrganizations } = useOrganizationsQuery()
   const organizationCreationEnabled = useIsFeatureEnabled('organizations:create')

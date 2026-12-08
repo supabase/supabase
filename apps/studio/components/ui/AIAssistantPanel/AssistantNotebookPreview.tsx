@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { NotebookTextIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Button, cn } from 'ui'
@@ -52,7 +52,7 @@ export const AssistantNotebookPreview = ({
   results,
   className,
 }: AssistantNotebookPreviewProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const [isShowingAllEntries, setIsShowingAllEntries] = useState(false)
   const [expandedOverrides, setExpandedOverrides] = useState<Record<string, boolean>>({})
 

@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { ArrowRightIcon, Loader2Icon } from 'lucide-react'
 import { useEffect } from 'react'
 import { Badge, Button } from 'ui'
@@ -17,7 +17,7 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL, PROJECT_STATUS } from '@/lib/constants'
 
 const BuildingState = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
 
   const { invalidateProjectsQuery } = useInvalidateProjectsInfiniteQuery()
@@ -43,9 +43,7 @@ const BuildingState = () => {
   useEffect(() => {
     if (!isProjectStatusSuccess) return
     if (projectStatusData?.status === PROJECT_STATUS.ACTIVE_HEALTHY) {
-      if (ref) {
-        invalidateProjectDetailsQuery(ref)
-      }
+      invalidateProjectDetailsQuery(ref)
       invalidateProjectsQuery()
     }
   }, [

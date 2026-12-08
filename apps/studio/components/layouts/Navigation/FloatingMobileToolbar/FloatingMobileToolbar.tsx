@@ -1,4 +1,5 @@
-import { useParams, useViewport } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useViewport } from 'common'
 import { MenuIcon, SearchIcon, XIcon } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import { useRef } from 'react'
@@ -33,7 +34,7 @@ export const FloatingMobileToolbar = ({ hideMobileMenu }: { hideMobileMenu?: boo
     isDragging: drag.dragStartRef.current !== null,
   })
 
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
 
   return (
     <nav

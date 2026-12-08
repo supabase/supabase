@@ -1,5 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { Button, GithubIcon } from 'ui'
 
 import { useGitHubAuthorizationQuery } from '@/data/integrations/github-authorization-query'
@@ -12,7 +11,7 @@ import { useAppStateSnapshot } from '@/state/app-state'
 
 export const ConnectToGitHub = () => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const { data: selectedOrg } = useSelectedOrganizationQuery()
   const { showCreateBranchModal, setShowCreateBranchModal } = useAppStateSnapshot()

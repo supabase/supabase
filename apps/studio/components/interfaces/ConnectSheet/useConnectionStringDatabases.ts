@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useMemo } from 'react'
 
 import { CONNECTION_SOURCE_LOAD_BALANCER } from './Connect.constants'
@@ -25,7 +25,7 @@ import { pluckObjectFields } from '@/lib/helpers'
  * the other tabs like "Framework" and "ORM" too. However, leaving them out for now and only updating "Direct"
  */
 export const useConnectionStringDatabases = (deploymentMode: DeploymentMode) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { hasAccess: allowPgBouncerSelection } = useCheckEntitlements('dedicated_pooler')
   const isHighAvailability = useIsHighAvailability()
 

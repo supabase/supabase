@@ -1,5 +1,4 @@
-import { Link, useLocation } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useLocation, useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { ChevronLeftIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -49,7 +48,8 @@ export const LayoutHeader = ({
   backToDashboardURL,
 }: LayoutHeaderProps) => {
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { ref: projectRef, slug } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
+  const slug = useParams({ strict: false, shouldThrow: false, select: (p) => p?.slug })
   const { data: selectedProject } = useSelectedProjectQuery()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const track = useTrack()

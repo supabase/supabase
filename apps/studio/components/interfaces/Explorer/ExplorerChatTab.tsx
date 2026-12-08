@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Loader2Icon, MessageSquareIcon } from 'lucide-react'
 import { useEffect, useEffectEvent } from 'react'
 import { Button } from 'ui'
@@ -13,7 +13,7 @@ import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 import { createTabId, useTabRouter, useTabsStateSnapshot } from '@/state/tabs'
 
 export const ExplorerChatTab = () => {
-  const { id, ref } = useParams()
+  const { id, ref } = useParams({ from: '/project/$ref/explorer/chat/$id' })
   const router = useTabRouter()
   const tabs = useTabsStateSnapshot()
   const aiAssistant = useAiAssistantStateSnapshot()
@@ -21,18 +21,18 @@ export const ExplorerChatTab = () => {
   const { createChat, openChat } = useCreateChat()
   const { activeSidebar } = useSidebarManagerSnapshot()
   const { setLastVisitedExplorerTab } = useDashboardHistory()
-  const chat = id ? aiAssistant.chats[id] : undefined
-  const chatInstance = id ? aiAssistant.chatInstances[id] : undefined
-  const tabId = id ? createTabId('chat', { id }) : undefined
+  const chat = aiAssistant.chats[id]
+  const chatInstance = aiAssistant.chatInstances[id]
+  const tabId = createTabId('chat', { id })
   const shortcutsEnabled = activeSidebar?.id !== SIDEBAR_KEYS.AI_ASSISTANT
 
   const ensureChatInstance = useEffectEvent(() => {
-    if (!id || !chat) return
+    if (!chat) return
     aiAssistantState.ensureChatInstance(id)
   })
 
   const removeDeletedChatTab = useEffectEvent(() => {
-    if (!tabId || !tabs.openTabs.includes(tabId)) return
+    if (!tabs.openTabs.includes(tabId)) return
 
     tabs.handleTabClose({
       id: tabId,
@@ -45,7 +45,7 @@ export const ExplorerChatTab = () => {
   useEffect(() => ensureChatInstance(), [id, chat])
 
   useEffect(() => {
-    if (aiAssistant.isInitialized && id && !chat) removeDeletedChatTab()
+    if (aiAssistant.isInitialized && !chat) removeDeletedChatTab()
   }, [aiAssistant.isInitialized, id, chat])
 
   if (!aiAssistant.isInitialized || (chat && !chatInstance)) {
@@ -56,7 +56,7 @@ export const ExplorerChatTab = () => {
     )
   }
 
-  if (!id || !chat) {
+  if (!chat) {
     return (
       <div className="h-full bg-surface-100 flex flex-col items-center justify-center gap-3 px-6 text-center">
         <MessageSquareIcon className="text-foreground-muted" />

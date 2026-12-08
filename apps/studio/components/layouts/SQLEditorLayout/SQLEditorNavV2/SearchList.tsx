@@ -1,5 +1,6 @@
 import { keepPreviousData } from '@tanstack/react-query'
-import { useFlag, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import { Loader2Icon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
@@ -40,7 +41,7 @@ function useSnippetSearchTree(pages: { contents: Snippet[] }[] | undefined) {
 }
 
 export const SearchList = ({ search }: SearchListProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const [selectedSnippetToShare, setSelectedSnippetToShare] = useState<Snippet>()
   const [selectedSnippetToUnshare, setSelectedSnippetToUnshare] = useState<Snippet>()

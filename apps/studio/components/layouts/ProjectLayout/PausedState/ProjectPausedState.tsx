@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { PauseCircleIcon } from 'lucide-react'
 import { Button, Card, CardContent, CardFooter } from 'ui'
@@ -22,7 +21,7 @@ export interface ProjectPausedStateProps {
 }
 
 export const ProjectPausedState = ({ product }: ProjectPausedStateProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
 
@@ -148,7 +147,7 @@ export const ProjectPausedState = ({ product }: ProjectPausedStateProps) => {
               <UpgradePlanButton source="projectPausedStateRestore" />
             ) : (
               <Button asChild>
-                <Link to="/project/$ref/settings/general" params={{ ref: ref ?? '_' }}>
+                <Link to="/project/$ref/settings/general" params={{ ref }}>
                   View project settings
                 </Link>
               </Button>

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { Link, useNavigate, useParams } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import dayjs from 'dayjs'
 import { GitBranchIcon, GitMergeIcon, MoreVerticalIcon, ShieldIcon } from 'lucide-react'
 import { useMemo } from 'react'
@@ -30,7 +30,7 @@ import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
 
 export const MergeTitle = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const pgDeltaDiffEnabled = useIsPgDeltaDiffEnabled()
 
@@ -80,7 +80,7 @@ export const MergeTitle = () => {
 }
 
 export const MergeSubtitle = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const parentProjectRef = project?.parent_project_ref
 
@@ -130,7 +130,7 @@ export const MergeActions = ({
   onSelectMerge: () => void
 }) => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const track = useTrack()
 
@@ -239,7 +239,7 @@ export const MergeActions = ({
             className="gap-x-2"
             disabled={updateBranchGrant.status !== 'granted'}
             onClick={() => {
-              if (!ref || !parentProjectRef || updateBranchGrant.status !== 'granted') return
+              if (!parentProjectRef || updateBranchGrant.status !== 'granted') return
               updateBranch(
                 {
                   grant: updateBranchGrant.grant,

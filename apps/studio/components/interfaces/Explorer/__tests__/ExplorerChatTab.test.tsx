@@ -11,14 +11,8 @@ const mocks = vi.hoisted(() => ({
   handleTabClose: vi.fn(),
   makeTabPermanent: vi.fn(),
   openChat: vi.fn(),
-  useParams: vi.fn(),
   assistantSnapshot: vi.fn(),
 }))
-
-vi.mock('common', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('common')>()
-  return { ...actual, useParams: () => mocks.useParams() }
-})
 
 vi.mock('@/components/interfaces/Explorer/hooks', () => ({
   useCreateChat: () => ({ createChat: mocks.createChat, openChat: mocks.openChat }),
@@ -72,9 +66,14 @@ vi.mock('@/components/ui/AIAssistantPanel/AssistantChat', () => ({
   ),
 }))
 
+const renderChatTab = () =>
+  customRender(<ExplorerChatTab />, {
+    initialUrl: '/project/default/explorer/chat/chat-1',
+    routeId: '/project/$ref/explorer/chat/$id',
+  })
+
 describe('ExplorerChatTab', () => {
   beforeEach(() => {
-    mocks.useParams.mockReturnValue({ ref: 'default', id: 'chat-1' })
     mocks.assistantSnapshot.mockReturnValue({
       isInitialized: true,
       chats: { 'chat-1': { id: 'chat-1', name: 'Investigate errors' } },
@@ -83,7 +82,7 @@ describe('ExplorerChatTab', () => {
   })
 
   it('renders the routed chat and ensures its instance without changing sidebar selection', () => {
-    customRender(<ExplorerChatTab />)
+    renderChatTab()
 
     expect(mocks.ensureChatInstance).toHaveBeenCalledWith('chat-1')
     expect(screen.getByRole('button', { name: 'Assistant' })).toHaveAttribute(
@@ -93,7 +92,7 @@ describe('ExplorerChatTab', () => {
   })
 
   it('routes shared chat navigation through Explorer', () => {
-    customRender(<ExplorerChatTab />)
+    renderChatTab()
 
     fireEvent.click(screen.getByRole('button', { name: 'Assistant' }))
 
@@ -101,7 +100,7 @@ describe('ExplorerChatTab', () => {
   })
 
   it('persists the tab once the user starts typing in the chat input', () => {
-    customRender(<ExplorerChatTab />)
+    renderChatTab()
 
     fireEvent.change(screen.getByRole('textbox', { name: 'Chat input' }), {
       target: { value: 'How do I' },
@@ -117,7 +116,7 @@ describe('ExplorerChatTab', () => {
       chatInstances: {},
     })
 
-    customRender(<ExplorerChatTab />)
+    renderChatTab()
 
     expect(screen.getByRole('heading', { name: 'Chat not found' })).toBeVisible()
     expect(mocks.handleTabClose).toHaveBeenCalledWith(

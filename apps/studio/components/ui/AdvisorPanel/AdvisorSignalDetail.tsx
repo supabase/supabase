@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { EyeOffIcon, GlobeIcon } from 'lucide-react'
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
@@ -26,7 +26,7 @@ const buildSignalAssistantPrompt = (item: AdvisorSignalItem) => {
 }
 
 export const AdvisorSignalDetail = ({ item }: AdvisorSignalDetailProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
 
   const snap = useAiAssistantStateSnapshot()
   const { openSidebar } = useSidebarManagerSnapshot()

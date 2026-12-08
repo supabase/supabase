@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { AnimatePresence, motion } from 'motion/react'
 
@@ -35,11 +35,11 @@ export function getRecentItemHref(item: RecentItem, projectRef: string) {
 }
 
 export function RecentItems() {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const tabs = useTabsStateSnapshot()
   const editor = useEditorType()
 
-  if (!tabs?.recentItems || !ref) return null
+  if (!tabs?.recentItems) return null
 
   // Filter items based on editor type
   const filteredItems = !editor

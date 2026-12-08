@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 
 import { DocSection } from '../../DocSection'
 import PublicSchemaNotEnabledAlert from '../../PublicSchemaNotEnabledAlert'
@@ -12,7 +12,7 @@ interface IntroductionProps {
 }
 
 const Introduction = ({ selectedLang }: IntroductionProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const { data: config, isSuccess } = useProjectPostgrestConfigQuery({ projectRef })
 

@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { Badge, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 
@@ -10,7 +10,7 @@ import { useOpenAPISpecQuery } from '@/data/open-api/api-spec-query'
 import { useAppStateSnapshot } from '@/state/app-state'
 
 export const RPC = ({ language }: ContentProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const snap = useAppStateSnapshot()
 
   const { data: jsonSchema, refetch: refetchJsonSchema } = useProjectJsonSchemaQuery({

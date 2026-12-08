@@ -1,4 +1,5 @@
-import { useFlag, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import {
   Auth,
   Compute,
@@ -78,7 +79,7 @@ function getRouteContext(ref?: string, project?: Project): RouteContext {
 }
 
 export const useGenerateToolRoutes = (): Route[] => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { data: project } = useSelectedProjectQuery()
 
   const { isProjectActive, isProjectBuilding, buildingUrl } = getRouteContext(ref, project)
@@ -288,7 +289,7 @@ export const generateOtherRoutes = (
 
 // [Joshen] Main hook to consume as it standardizes the generation of the menu items
 export const useGenerateOtherRoutes = (): Route[] => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { data: project } = useSelectedProjectQuery()
   const { isEnabled: unifiedLogsEnabled } = useUnifiedLogsPreview()
   const isIssuesInboxEnabled = useFlag('issuesInbox')

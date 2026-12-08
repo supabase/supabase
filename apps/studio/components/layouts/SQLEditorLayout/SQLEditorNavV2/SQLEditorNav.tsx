@@ -1,6 +1,6 @@
 import { keepPreviousData } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
-import { IS_PLATFORM, LOCAL_STORAGE_KEYS, useFlag, useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
+import { IS_PLATFORM, LOCAL_STORAGE_KEYS, useFlag } from 'common'
 import { HeartIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -57,7 +57,8 @@ interface SQLEditorNavProps {
 
 export const SQLEditorNav = ({ sort = 'inserted_at' }: SQLEditorNavProps) => {
   const navigate = useNavigate()
-  const { ref: projectRef, id } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
+  const id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
 
   const { profile } = useProfile()
   const { data: project } = useSelectedProjectQuery()
@@ -66,7 +67,7 @@ export const SQLEditorNav = ({ sort = 'inserted_at' }: SQLEditorNavProps) => {
   const { clearSnippetsFromHistory } = useDashboardHistory()
 
   const [sectionVisibility, setSectionVisibility] = useLocalStorage<SectionState>(
-    LOCAL_STORAGE_KEYS.SQL_EDITOR_SECTION_STATE(projectRef ?? ''),
+    LOCAL_STORAGE_KEYS.SQL_EDITOR_SECTION_STATE(projectRef),
     DEFAULT_SECTION_STATE
   )
   const {
@@ -165,7 +166,7 @@ export const SQLEditorNav = ({ sort = 'inserted_at' }: SQLEditorNavProps) => {
         }) ?? [],
     [filteredSnippets.snippets, sort]
   )
-  const folders = useSnippetFolders(projectRef!)
+  const folders = useSnippetFolders(projectRef)
 
   const { data: snippetCountData, error: snippetCountError } = useContentCountQuery({
     projectRef,
@@ -371,7 +372,6 @@ export const SQLEditorNav = ({ sort = 'inserted_at' }: SQLEditorNavProps) => {
   }
 
   const onConfirmDeleteFolder = async () => {
-    if (!projectRef) return console.error('Project ref is required')
     if (selectedFolderToDelete === undefined) return console.error('No folder is selected')
 
     const folderSnippets = privateSnippets.filter(
@@ -455,7 +455,7 @@ export const SQLEditorNav = ({ sort = 'inserted_at' }: SQLEditorNavProps) => {
   }, [id])
 
   useEffect(() => {
-    if (projectRef && privateSnippetsPages?.pages) {
+    if (privateSnippetsPages?.pages) {
       privateSnippetsPages.pages.forEach((page) => {
         page.contents?.forEach((snippet) => {
           snapV2.addSnippet({ projectRef, snippet })
@@ -466,7 +466,7 @@ export const SQLEditorNav = ({ sort = 'inserted_at' }: SQLEditorNavProps) => {
   }, [projectRef, privateSnippetsPages?.pages])
 
   useEffect(() => {
-    if (projectRef === undefined || !isFavoriteSnippetsSuccess) return
+    if (!isFavoriteSnippetsSuccess) return
 
     favoriteSqlSnippetsData.pages.forEach((page) => {
       page.contents?.forEach((snippet) => {
@@ -476,7 +476,7 @@ export const SQLEditorNav = ({ sort = 'inserted_at' }: SQLEditorNavProps) => {
   }, [projectRef, favoriteSqlSnippetsData?.pages])
 
   useEffect(() => {
-    if (projectRef === undefined || !isSharedSqlSnippetsSuccess) return
+    if (!isSharedSqlSnippetsSuccess) return
 
     sharedSqlSnippetsData.pages.forEach((page) => {
       page.contents?.forEach((snippet) => {

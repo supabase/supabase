@@ -1,5 +1,6 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { CheckCircleIcon, DownloadIcon, LoaderIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from 'ui'
@@ -23,14 +24,12 @@ import { getRestoreLongRunningThresholdMinutes } from '@/lib/restore-estimate'
 export const POLL_INTERVAL_MS = 4000
 
 export const RestoringState = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
 
   const [isConfirming, setIsConfirming] = useState(false)
   const [hasLeftHealthyState, setHasLeftHealthyState] = useState(false)
-  const restoreStateStartStorageKey = ref
-    ? LOCAL_STORAGE_KEYS.PROJECT_RESTORING_STARTED_AT(ref)
-    : null
+  const restoreStateStartStorageKey = LOCAL_STORAGE_KEYS.PROJECT_RESTORING_STARTED_AT(ref)
 
   const { data } = useDownloadableBackupQuery({ projectRef: ref })
   const backups = data?.backups ?? []
@@ -87,13 +86,11 @@ export const RestoringState = () => {
   })
 
   const onClickDownloadBackup = () => {
-    if (!ref) return console.error('Project ref is required')
     if (logicalBackups.length === 0) return console.error('No available backups to download')
     downloadBackup({ ref, backupId: logicalBackups[0].id })
   }
 
   const onConfirm = async () => {
-    if (!ref) return console.error('Project ref is required')
     setIsConfirming(true)
     try {
       await invalidateProjectDetailsQuery(ref)
@@ -105,10 +102,8 @@ export const RestoringState = () => {
   useEffect(() => {
     if (!isCompleted && !hasRestoreFailed) return
 
-    if (restoreStateStartStorageKey) {
-      clearPersistedTransitionStartTime(restoreStateStartStorageKey)
-    }
-    if (hasRestoreFailed && ref) void invalidateProjectDetailsQuery(ref)
+    clearPersistedTransitionStartTime(restoreStateStartStorageKey)
+    if (hasRestoreFailed) void invalidateProjectDetailsQuery(ref)
   }, [
     isCompleted,
     hasRestoreFailed,
@@ -171,7 +166,7 @@ export const RestoringState = () => {
                               category: SupportCategories.DATABASE_UNRESPONSIVE,
                               projectRef: project?.ref ?? ref,
                               subject: 'Project stuck in restoring state',
-                              message: `Project "${project?.name ?? 'Unknown project'}" (ref: ${project?.ref ?? ref ?? 'unknown'}) has remained in a restoring state for over ${longRunningThresholdMinutes} minutes.`,
+                              message: `Project "${project?.name ?? 'Unknown project'}" (ref: ${project?.ref ?? ref}) has remained in a restoring state for over ${longRunningThresholdMinutes} minutes.`,
                             }}
                           >
                             Contact support

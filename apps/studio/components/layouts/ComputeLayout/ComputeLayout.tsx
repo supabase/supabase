@@ -1,5 +1,5 @@
-import { useNavigate } from '@tanstack/react-router'
-import { FeatureFlagContext, useFlag, useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
+import { FeatureFlagContext, useFlag } from 'common'
 import { useContext, useEffect, useMemo, type PropsWithChildren } from 'react'
 import { Badge } from 'ui'
 
@@ -13,7 +13,7 @@ import { withAuth } from '@/hooks/misc/withAuth'
 import { PRODUCT_NAME } from '@/lib/constants/compute'
 
 const useGenerateComputeMenu = (): ProductMenuGroup[] => {
-  const { ref: projectRef = 'default' } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   return useMemo(
     () => [
       {
@@ -52,7 +52,7 @@ interface ComputeLayoutProps {
 
 const ComputeLayoutContent = ({ children, title }: PropsWithChildren<ComputeLayoutProps>) => {
   const navigate = useNavigate()
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { hasLoaded } = useContext(FeatureFlagContext)
   const computeEnabled = useFlag('compute')
   // The v2 compute routes require the FGA workers_read permission, which shared-types does not
@@ -62,7 +62,7 @@ const ComputeLayoutContent = ({ children, title }: PropsWithChildren<ComputeLayo
   )
 
   useEffect(() => {
-    if (hasLoaded && !computeEnabled && projectRef) {
+    if (hasLoaded && !computeEnabled) {
       void navigate({ to: '/project/$ref', params: { ref: projectRef }, replace: true })
     }
   }, [navigate, hasLoaded, computeEnabled, projectRef])

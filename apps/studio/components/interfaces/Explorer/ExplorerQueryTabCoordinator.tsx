@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useContext, useEffect } from 'react'
 
 import { explorerQueryState } from '@/state/explorer-query'
@@ -9,7 +9,7 @@ import { TabsStateContext } from '@/state/tabs'
  * including Explorer home where no individual query editor is mounted.
  */
 export const ExplorerQueryTabCoordinator = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const tabs = useContext(TabsStateContext)
 
   useEffect(() => {
@@ -17,7 +17,7 @@ export const ExplorerQueryTabCoordinator = () => {
       confirmClose: (queryTabs) => {
         for (const tab of queryTabs) {
           const queryId = tab.metadata?.queryId
-          if (ref && queryId) explorerQueryState.restoreDraft({ id: queryId, projectRef: ref })
+          if (queryId) explorerQueryState.restoreDraft({ id: queryId, projectRef: ref })
         }
 
         const populatedDraftCount = queryTabs.filter((tab) => {
@@ -38,14 +38,12 @@ export const ExplorerQueryTabCoordinator = () => {
       },
       onClose: (tab) => {
         const queryId = tab.metadata?.queryId
-        if (ref && queryId) explorerQueryState.removeDraft({ id: queryId, projectRef: ref })
+        if (queryId) explorerQueryState.removeDraft({ id: queryId, projectRef: ref })
       },
     })
   }, [ref, tabs])
 
   useEffect(() => {
-    if (!ref) return
-
     const flushProjectDrafts = () => explorerQueryState.flushPendingPersistence({ projectRef: ref })
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden') flushProjectDrafts()

@@ -1,4 +1,4 @@
-import { useParams } from 'common/hooks'
+import { useParams } from '@tanstack/react-router'
 import { XIcon } from 'lucide-react'
 import { HTMLMotionProps, motion } from 'motion/react'
 import { ReactNode } from 'react'
@@ -42,7 +42,7 @@ export const FeatureBanner = ({
   bgAlt = false,
   ...props
 }: FeatureBannerProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const key = storageKey && typeof storageKey === 'function' ? storageKey(ref ?? '') : storageKey
 
   const [isDismissed, setIsDismissed] = useLocalStorageQuery(

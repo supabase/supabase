@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from 'ui'
 
 import { setMemoryCommitmentPreview, useMemoryCommitmentPreview } from '@/state/metrics-preview'
@@ -13,7 +13,7 @@ const OPTIONS = [
 ] as const
 
 export const MetricsTab = () => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const preview = useMemoryCommitmentPreview(ref)
   if (!IS_ENABLED) return null
 

@@ -1,4 +1,5 @@
-import { useFlag, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import { ArrowUpRightIcon } from 'lucide-react'
 
 import { useIsAdvisorRulesEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
@@ -80,7 +81,7 @@ export const generateAdvisorsMenu = ({
 }
 
 export const useGenerateAdvisorsMenu = (): ProductMenuGroup[] => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const isAdvisorRulesEnabled = useIsAdvisorRulesEnabled()
   const isHealthAdvisorEnabled = useFlag('healthAdvisor')
 

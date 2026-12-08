@@ -1,5 +1,5 @@
-import { useLocation, useNavigate } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, mergeRefs, useFlag, useParams } from 'common'
+import { useLocation, useNavigate, useParams } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS, mergeRefs, useFlag } from 'common'
 import { XIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
@@ -457,7 +457,7 @@ interface ContentWrapperProps {
 const ContentWrapper = ({ children }: ContentWrapperProps) => {
   const navigate = useNavigate()
   const routePattern = useRoutePattern()
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const state = useDatabaseSelectorStateSnapshot()
   const { data: selectedProject } = useSelectedProjectQuery()
   const isBackupsPage = routePattern.includes('/project/$ref/database/backups')
@@ -490,13 +490,13 @@ const ContentWrapper = ({ children }: ContentWrapperProps) => {
   const shouldShowBuildingState = isProjectBuilding && requiresDbConnection && !isHomePage
 
   useEffect(() => {
-    if (shouldRedirectToHomeForBuilding && ref) {
+    if (shouldRedirectToHomeForBuilding) {
       void navigate({ to: '/project/$ref', params: { ref }, replace: true })
     }
   }, [shouldRedirectToHomeForBuilding, ref, navigate])
 
   useEffect(() => {
-    if (ref) state.setSelectedDatabaseId(ref)
+    state.setSelectedDatabaseId(ref)
   }, [ref])
 
   if (isRestarting && !isBackupsPage) {

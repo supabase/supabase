@@ -1,6 +1,7 @@
 import {
   createMemoryHistory,
   createRootRoute,
+  createRoute,
   createRouter,
   RouterContextProvider,
 } from '@tanstack/react-router'
@@ -28,10 +29,6 @@ const { mockTabsState, mockEditorType } = vi.hoisted(() => ({
     },
   } as any,
   mockEditorType: vi.fn(),
-}))
-
-vi.mock('common', () => ({
-  useParams: () => ({ ref: 'default' }),
 }))
 
 vi.mock('@/state/tabs', () => ({
@@ -88,11 +85,21 @@ describe('EditorBaseLayout browser title', () => {
     }
   })
 
-  const renderEditorLayout = (initialUrl = '/project/default/editor/1') => {
+  const renderEditorLayout = async (initialUrl = '/project/default/editor/1') => {
+    const rootRoute = createRootRoute()
+    const projectRoute = createRoute({
+      getParentRoute: () => rootRoute,
+      path: '/project/$ref',
+    })
+    const splatRoute = createRoute({
+      getParentRoute: () => projectRoute,
+      path: '$',
+    })
     const router = createRouter({
-      routeTree: createRootRoute(),
+      routeTree: rootRoute.addChildren([projectRoute.addChildren([splatRoute])]),
       history: createMemoryHistory({ initialEntries: [initialUrl] }),
     })
+    await router.load()
 
     return render(
       <RouterContextProvider router={router}>
@@ -103,8 +110,8 @@ describe('EditorBaseLayout browser title', () => {
     )
   }
 
-  it('prefers the live tab label over stale metadata when composing the title entity', () => {
-    renderEditorLayout()
+  it('prefers the live tab label over stale metadata when composing the title entity', async () => {
+    await renderEditorLayout()
 
     expect(JSON.parse(screen.getByTestId('browser-title').textContent ?? '{}')).toEqual({
       section: 'Tables',
@@ -112,10 +119,10 @@ describe('EditorBaseLayout browser title', () => {
     })
   })
 
-  it('falls back to metadata when a tab does not have a label yet', () => {
+  it('falls back to metadata when a tab does not have a label yet', async () => {
     mockTabsState.tabsMap['r-1'].label = undefined
 
-    renderEditorLayout()
+    await renderEditorLayout()
 
     expect(JSON.parse(screen.getByTestId('browser-title').textContent ?? '{}')).toEqual({
       section: 'Tables',

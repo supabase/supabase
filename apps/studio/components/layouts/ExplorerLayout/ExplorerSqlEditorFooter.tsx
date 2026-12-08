@@ -1,15 +1,12 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { SqlEditor } from 'icons'
 import { Button } from 'ui'
 
 import { useTrack } from '@/lib/telemetry/track'
 
 export const ExplorerSqlEditorFooter = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const track = useTrack()
-
-  if (!ref) return null
 
   return (
     <section
@@ -27,7 +24,7 @@ export const ExplorerSqlEditorFooter = () => {
       <Button asChild block variant="outline" icon={<SqlEditor size={14} strokeWidth={1.5} />}>
         <Link
           to="/project/$ref/sql"
-          params={{ ref: ref ?? '_' }}
+          params={{ ref }}
           onClick={() => track('explorer_temp_access_sql_editor_clicked')}
         >
           Open SQL Editor

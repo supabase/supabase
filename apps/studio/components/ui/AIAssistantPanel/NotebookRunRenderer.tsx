@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Loader2Icon } from 'lucide-react'
 import { Button, cn } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -38,7 +38,7 @@ export const NotebookRunRenderer = ({
   onApprove,
   onDeny,
 }: NotebookRunRendererProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const parsedInput = runNotebookContract.inputSchema.safeParse(input)
   const {
     data: notebook,

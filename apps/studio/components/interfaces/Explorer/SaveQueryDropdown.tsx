@@ -1,6 +1,5 @@
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { SaveIcon } from 'lucide-react'
 import { useMemo, useState, type PropsWithChildren } from 'react'
 import { toast } from 'sonner'
@@ -40,7 +39,7 @@ export const SaveQueryDropdown = ({
   source,
 }: PropsWithChildren<SaveQueryDropdownProps>) => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { createNotebook } = useCreateNotebook()
   const notebooksSnap = useNotebooksStateSnapshot()
 
@@ -70,6 +69,7 @@ export const SaveQueryDropdown = ({
 
   const onAddToExistingNotebook = async (notebookId: string) => {
     if (!ref) return
+
     try {
       if (!notebooksSnap.notebooks[notebookId]?.notebook.content) {
         const notebook = await getNotebook({ projectRef: ref, id: notebookId })

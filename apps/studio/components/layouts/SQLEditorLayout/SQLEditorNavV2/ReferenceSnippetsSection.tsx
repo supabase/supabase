@@ -1,5 +1,5 @@
-import { useLocation } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { useLocation, useParams } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { BookTextIcon } from 'lucide-react'
 import {
   InnerSideMenuCollapsible,
@@ -14,11 +14,11 @@ import { useLocalStorage } from '@/hooks/misc/useLocalStorage'
 const OPTIONS = ['templates', 'examples'] as const
 
 export function ReferenceSnippetsSection() {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const href = useLocation({ select: (location) => location.href })
 
   const [sectionVisibility, setSectionVisibility] = useLocalStorage<SectionState>(
-    LOCAL_STORAGE_KEYS.SQL_EDITOR_SECTION_STATE(ref ?? ''),
+    LOCAL_STORAGE_KEYS.SQL_EDITOR_SECTION_STATE(ref),
     DEFAULT_SECTION_STATE
   )
   const { community: showCommunitySnippets } = sectionVisibility

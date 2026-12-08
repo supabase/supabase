@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { ExternalLinkIcon } from 'lucide-react'
 import { Admonition } from 'ui-patterns/Admonition'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
@@ -11,7 +11,7 @@ import { DOCS_URL, PROJECT_STATUS } from '@/lib/constants'
 import { formatRestoreWindow } from '@/lib/helpers'
 
 export const PauseDisabledState = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
 
   const { data: pauseStatus } = useProjectPauseStatusQuery(

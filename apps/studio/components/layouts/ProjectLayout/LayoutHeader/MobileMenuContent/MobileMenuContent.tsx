@@ -1,5 +1,5 @@
-import { useLocation } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { useLocation, useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import { Home } from 'icons'
 import { ChevronLeftIcon } from 'lucide-react'
 import React, { useMemo } from 'react'
@@ -39,7 +39,7 @@ export function MobileMenuContent({
   onCloseSheet,
 }: MobileMenuContentProps) {
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { data: project } = useSelectedProjectQuery()
   const isIssuesInboxEnabled = useFlag('issuesInbox')
   const sectionKey = getPathSegment(pathname, 3)

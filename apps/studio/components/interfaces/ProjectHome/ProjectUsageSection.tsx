@@ -1,5 +1,5 @@
-import { useNavigate } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import dayjs from 'dayjs'
 import { useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle, Loading, WarningIcon } from 'ui'
@@ -53,7 +53,7 @@ type ServiceComputed = ServiceEntry & {
 
 export const ProjectUsageSection = () => {
   const navigate = useNavigate()
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: organization } = useSelectedOrganizationQuery()
   const track = useTrack()
   const { projectAuthAll: authEnabled, projectStorageAll: storageEnabled } = useIsFeatureEnabled([
@@ -65,7 +65,7 @@ export const ProjectUsageSection = () => {
   const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
 
   const [storedInterval, setStoredInterval] = useLocalStorageQuery<string | undefined>(
-    LOCAL_STORAGE_KEYS.HOME_CHART_INTERVAL(projectRef ?? ''),
+    LOCAL_STORAGE_KEYS.HOME_CHART_INTERVAL(projectRef),
     undefined
   )
   const interval = resolveChartInterval(storedInterval, retentionDays)
@@ -199,7 +199,7 @@ export const ProjectUsageSection = () => {
     if (isUnifiedLogsEnabled) {
       navigateToUrl(
         navigate,
-        buildUnifiedLogsUrl({ projectRef: projectRef!, logType: service.logType, start, end })
+        buildUnifiedLogsUrl({ projectRef, logType: service.logType, start, end })
       )
     } else {
       const queryParams = new URLSearchParams({

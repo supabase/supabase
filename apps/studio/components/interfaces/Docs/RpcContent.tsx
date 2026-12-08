@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 
 import { DocSection } from './DocSection'
 import CodeSnippet from '@/components/interfaces/Docs/CodeSnippet'
@@ -29,7 +29,7 @@ export const RpcContent = ({
   showApiKey,
   refreshDocs,
 }: RpcContentProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: settings } = useProjectSettingsV2Query({ projectRef })
   const protocol = settings?.app_config?.protocol ?? 'https'
   const hostEndpoint = settings?.app_config?.endpoint ?? ''

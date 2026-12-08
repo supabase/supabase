@@ -1,5 +1,4 @@
-import { useLocation } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useLocation, useParams } from '@tanstack/react-router'
 import { PropsWithChildren } from 'react'
 
 import { ProjectLayout } from '../ProjectLayout'
@@ -10,7 +9,7 @@ import { withAuth } from '@/hooks/misc/withAuth'
 
 const BranchProductMenu = () => {
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { ref: projectRef = 'default' } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const page = pathname.split('/')[4] ?? 'branches'
 
   return (

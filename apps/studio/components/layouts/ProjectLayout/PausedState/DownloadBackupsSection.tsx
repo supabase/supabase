@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Database, Storage } from 'icons'
 import { ChevronDownIcon, DownloadIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -20,7 +20,7 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
 
 export const DownloadBackupsSection = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const [toastId, setToastId] = useState<string | number>()
   const [refetchInterval, setRefetchInterval] = useState<number | false>(false)
@@ -77,7 +77,6 @@ export const DownloadBackupsSection = () => {
   })
 
   const onSelectDownloadBackup = () => {
-    if (ref === undefined) return console.error('Project ref is required')
     if (!latestBackup) return toast.error('No backups available for download')
 
     const toastId = toast.loading('Fetching database backup')

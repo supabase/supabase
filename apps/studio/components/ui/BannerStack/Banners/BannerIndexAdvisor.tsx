@@ -1,5 +1,5 @@
+import { useParams } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS } from 'common'
-import { useParams } from 'common/hooks'
 import { LightbulbIcon } from 'lucide-react'
 
 import { BannerCard } from '../BannerCard'
@@ -10,7 +10,7 @@ import { useTrack } from '@/lib/telemetry/track'
 
 export const BannerIndexAdvisor = () => {
   const track = useTrack()
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { dismissBanner } = useBannerStack()
   const [, setIsDismissed] = useLocalStorageQuery(
     LOCAL_STORAGE_KEYS.INDEX_ADVISOR_NOTICE_DISMISSED(ref ?? ''),
