@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { ExternalLinkIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { Alert, AlertTitle, Button } from 'ui'
@@ -23,13 +23,14 @@ import { NoPermission } from '@/components/ui/NoPermission'
 import PartnerIcon from '@/components/ui/PartnerIcon'
 import { PARTNER_TO_NAME } from '@/components/ui/PartnerManagedResource'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { BASE_PATH, DOCS_URL } from '@/lib/constants'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 
 export const CostControl = () => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const { resolvedTheme } = useTheme()
   const { setPanel } = useOrgSettingsPanel()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
@@ -131,7 +132,7 @@ export const CostControl = () => {
                             </span>{' '}
                             <Link
                               to="/org/$slug/usage"
-                              params={{ slug: slug ?? '_' }}
+                              params={{ slug }}
                               className="text-green-900 transition hover:text-green-1000"
                             >
                               included usage

@@ -1,12 +1,14 @@
-import { useIsLoggedIn, useParams } from 'common'
+import { useIsLoggedIn } from 'common'
 
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
+import { useOptionalOrganizationSlug, useOptionalProjectRef } from '@/hooks/misc/routeParams'
 
 export function useSelectedOrganizationQuery({ enabled = true } = {}) {
   const isLoggedIn = useIsLoggedIn()
 
-  const { ref, slug } = useParams()
+  const ref = useOptionalProjectRef()
+  const slug = useOptionalOrganizationSlug()
   const { data: selectedProject } = useProjectDetailQuery({ ref })
 
   return useOrganizationsQuery({

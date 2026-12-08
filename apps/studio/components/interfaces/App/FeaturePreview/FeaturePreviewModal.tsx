@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { ExternalLinkIcon, EyeIcon, EyeOffIcon, FlaskConicalIcon } from 'lucide-react'
 import { ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -44,6 +44,7 @@ import { UnifiedLogsPreview } from './UnifiedLogsPreview'
 import { FeaturePreview, useVisibleFeaturePreviewsByCategory } from './useFeaturePreviews'
 import { useBannerStack } from '@/components/ui/BannerStack/BannerStackProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
 
@@ -67,7 +68,7 @@ const FEATURE_PREVIEW_KEY_TO_CONTENT: {
 export const FeaturePreviewModal = () => {
   const navigate = useNavigate()
   const currentPath = useLocation({ select: (location) => location.pathname.replace(/\/$/, '') })
-  const { ref } = useParams()
+  const ref = useOptionalProjectRef()
   const { dismissBanner } = useBannerStack()
   const previewsByCategory = useVisibleFeaturePreviewsByCategory()
   const {

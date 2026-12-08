@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useMemo } from 'react'
 import { useSetPage } from 'ui-patterns/CommandMenu'
 
@@ -15,6 +14,7 @@ import {
   useIsAnalyticsBucketsEnabled,
   useIsVectorBucketsEnabled,
 } from '@/data/config/project-storage-config-query'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -84,8 +84,7 @@ export function getIntegrationCommandName(integration: IntegrationDefinition): s
 }
 
 export function useCreateCommandsConfig() {
-  let { ref } = useParams()
-  ref ||= '_'
+  const ref = useOptionalProjectRef() || '_'
   const setPage = useSetPage()
   const { openSidebar } = useSidebarManagerSnapshot()
   const snap = useAiAssistantStateSnapshot()

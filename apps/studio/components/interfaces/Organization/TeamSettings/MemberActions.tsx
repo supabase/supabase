@@ -1,4 +1,4 @@
-import { useIsLoggedIn, useParams } from 'common'
+import { useIsLoggedIn } from 'common'
 import { MoreVerticalIcon, Redo2Icon, TrashIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -20,6 +20,7 @@ import { useOrganizationCreateInvitationMutation } from '@/data/organization-mem
 import { useOrganizationDeleteInvitationMutation } from '@/data/organization-members/organization-invitation-delete-mutation'
 import { useOrganizationMemberDeleteMutation } from '@/data/organizations/organization-member-delete-mutation'
 import type { OrganizationMember } from '@/data/organizations/organization-members-query'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { IS_PLATFORM } from '@/lib/constants'
 import { useProfile } from '@/lib/profile'
 
@@ -28,7 +29,7 @@ interface MemberActionsProps {
 }
 
 export const MemberActions = ({ member }: MemberActionsProps) => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const { profile } = useProfile()
   const isLoggedIn = useIsLoggedIn()
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
@@ -102,7 +103,6 @@ export const MemberActions = ({ member }: MemberActionsProps) => {
   const isLoading = isDeletingMember || isDeletingInvite || isCreatingInvite
 
   const handleMemberDelete = () => {
-    if (!slug) return console.error('slug is required')
     if (!member.gotrue_id) return console.error('gotrue_id is required')
     deleteOrganizationMember({ slug, gotrueId: member.gotrue_id })
   }
@@ -111,7 +111,6 @@ export const MemberActions = ({ member }: MemberActionsProps) => {
     const roleId = (member?.role_ids ?? [])[0]
     const invitedId = member.invited_id
 
-    if (!slug) return console.error('Slug is required')
     if (!invitedId) return console.error('Member invited ID is required')
 
     deleteInvitation(
@@ -140,7 +139,6 @@ export const MemberActions = ({ member }: MemberActionsProps) => {
 
   const handleRevokeInvitation = (member: OrganizationMember) => {
     const invitedId = member.invited_id
-    if (!slug) return console.error('Slug is required')
     if (!invitedId) return console.error('Member invited ID is required')
 
     deleteInvitation(

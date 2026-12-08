@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useMemo, useState } from 'react'
 import {
   Card,
@@ -27,13 +26,14 @@ import { RevokeAppModal } from './RevokeAppModal'
 import { AlertError } from '@/components/ui/AlertError'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { AuthorizedApp, useAuthorizedAppsQuery } from '@/data/oauth/authorized-apps-query'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 
 type AuthorizedAppsSort = 'authorized:asc' | 'authorized:desc'
 type AuthorizedAppsSortColumn = 'authorized'
 
 export const AuthorizedApps = () => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
 
   const [selectedAppToRevoke, setSelectedAppToRevoke] = useState<AuthorizedApp>()
   const [authorizedAppsSort, setAuthorizedAppsSort] = useState<AuthorizedAppsSort>('authorized:asc')
@@ -166,6 +166,7 @@ export const AuthorizedApps = () => {
         )}
       </PageSectionContent>
       <RevokeAppModal
+        orgSlug={slug}
         selectedApp={selectedAppToRevoke}
         onClose={() => setSelectedAppToRevoke(undefined)}
       />

@@ -16,14 +16,6 @@ const mockProjectUpdateDisabled = vi.hoisted(() => vi.fn())
 const mockCanRead = vi.hoisted(() => vi.fn())
 const mockSubscriptionPlan = vi.hoisted(() => ({ id: 'free', name: 'Free' }))
 
-vi.mock('common', async (importOriginal) => {
-  const original = (await importOriginal()) as typeof import('common')
-  return {
-    ...original,
-    useParams: () => ({ slug: 'stripe-org' }),
-  }
-})
-
 const withFlags = (ui: React.ReactElement) => (
   <FeatureFlagContext.Provider
     value={{

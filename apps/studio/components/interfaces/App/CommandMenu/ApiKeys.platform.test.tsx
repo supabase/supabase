@@ -19,7 +19,7 @@ type ApiKeyResponse = components['schemas']['ApiKeyResponse_Output']
 
 vi.mock('common', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('common')
-  return { ...actual, useIsLoggedIn: () => true, useParams: () => ({ ref: 'default' }) }
+  return { ...actual, useIsLoggedIn: () => true }
 })
 
 vi.mock('@/hooks/misc/useHighAvailability', () => ({

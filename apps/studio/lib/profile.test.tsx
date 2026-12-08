@@ -12,7 +12,6 @@ vi.mock('common', async (importOriginal) => {
   const actual = await importOriginal<typeof import('common')>()
   return {
     ...actual,
-    useParams: () => ({ ref: 'default' }),
     useUser: () => ({ id: 'user-1', email: 'test@example.com' }),
     useIsLoggedIn: () => true,
   }

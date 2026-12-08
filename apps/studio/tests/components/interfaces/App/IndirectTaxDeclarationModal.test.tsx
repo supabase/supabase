@@ -28,7 +28,6 @@ vi.mock('common', async (importOriginal) => {
   const actual = await importOriginal<typeof import('common')>()
   return {
     ...actual,
-    useParams: () => ({ slug: ORG_SLUG }),
     useIsLoggedIn: () => true,
   }
 })
@@ -104,7 +103,10 @@ const createQueryClient = () => new QueryClient({ defaultOptions: { queries: { r
 describe('IndirectTaxDeclarationModal', () => {
   test('is non-dismissible and requires an explicit response', async () => {
     setupMocks()
-    customRender(<IndirectTaxDeclarationModal />, { profileContext: PROFILE_CONTEXT })
+    customRender(<IndirectTaxDeclarationModal />, {
+      profileContext: PROFILE_CONTEXT,
+      initialUrl: `/org/${ORG_SLUG}`,
+    })
 
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('Confirm your Australian GST status')
@@ -133,7 +135,10 @@ describe('IndirectTaxDeclarationModal', () => {
       },
     })
 
-    customRender(<IndirectTaxDeclarationModal />, { profileContext: PROFILE_CONTEXT })
+    customRender(<IndirectTaxDeclarationModal />, {
+      profileContext: PROFILE_CONTEXT,
+      initialUrl: `/org/${ORG_SLUG}`,
+    })
 
     await userEvent.click(await screen.findByRole('radio', { name: /Yes, I confirm/i }))
     await userEvent.click(screen.getByRole('button', { name: 'Submit declaration' }))
@@ -155,7 +160,7 @@ describe('IndirectTaxDeclarationModal', () => {
 
     customRender(<IndirectTaxDeclarationModal />, {
       profileContext: PROFILE_CONTEXT,
-      initialUrl: '/?submit_indirect_tax_declaration=true',
+      initialUrl: `/org/${ORG_SLUG}?submit_indirect_tax_declaration=true`,
       searchValidator: indirectTaxSearchSchema,
     })
 
@@ -180,7 +185,7 @@ describe('IndirectTaxDeclarationModal', () => {
 
     customRender(<IndirectTaxDeclarationModal />, {
       profileContext: PROFILE_CONTEXT,
-      initialUrl: '/?submit_indirect_tax_declaration=true',
+      initialUrl: `/org/${ORG_SLUG}?submit_indirect_tax_declaration=true`,
       searchValidator: indirectTaxSearchSchema,
     })
 
@@ -198,7 +203,11 @@ describe('IndirectTaxDeclarationModal', () => {
   test('does not show for members without billing write permission', async () => {
     const served = setupMocks({ canUpdateBilling: false })
     const queryClient = createQueryClient()
-    customRender(<IndirectTaxDeclarationModal />, { profileContext: PROFILE_CONTEXT, queryClient })
+    customRender(<IndirectTaxDeclarationModal />, {
+      profileContext: PROFILE_CONTEXT,
+      queryClient,
+      initialUrl: `/org/${ORG_SLUG}`,
+    })
 
     await waitForDataToLoad(served, queryClient)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -208,7 +217,7 @@ describe('IndirectTaxDeclarationModal', () => {
     setupMocks({ requiresDeclaration: false })
     const { router } = customRender(<IndirectTaxDeclarationModal />, {
       profileContext: PROFILE_CONTEXT,
-      initialUrl: '/?submit_indirect_tax_declaration=true',
+      initialUrl: `/org/${ORG_SLUG}?submit_indirect_tax_declaration=true`,
       searchValidator: indirectTaxSearchSchema,
     })
 
@@ -226,7 +235,11 @@ describe('IndirectTaxDeclarationModal', () => {
   test('does not show the submitted confirmation without the URL parameter', async () => {
     const served = setupMocks({ requiresDeclaration: false })
     const queryClient = createQueryClient()
-    customRender(<IndirectTaxDeclarationModal />, { profileContext: PROFILE_CONTEXT, queryClient })
+    customRender(<IndirectTaxDeclarationModal />, {
+      profileContext: PROFILE_CONTEXT,
+      queryClient,
+      initialUrl: `/org/${ORG_SLUG}`,
+    })
 
     await waitForDataToLoad(served, queryClient)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

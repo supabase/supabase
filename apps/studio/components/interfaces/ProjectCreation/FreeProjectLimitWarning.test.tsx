@@ -51,7 +51,8 @@ const MEMBERS = [
 
 const CONTROL_TITLE = 'Unable to create project under Free Plan organization'
 
-const renderWarning = () => customRender(<FreeProjectLimitWarning membersExceededLimit={MEMBERS} />)
+const renderWarning = () =>
+  customRender(<FreeProjectLimitWarning slug="test-org" membersExceededLimit={MEMBERS} />)
 
 describe('FreeProjectLimitWarning', () => {
   beforeEach(() => {
@@ -77,7 +78,7 @@ describe('FreeProjectLimitWarning', () => {
     mocks.flagValue = variant
 
     const { rerender } = renderWarning()
-    rerender(<FreeProjectLimitWarning membersExceededLimit={MEMBERS} />)
+    rerender(<FreeProjectLimitWarning slug="test-org" membersExceededLimit={MEMBERS} />)
 
     expect(screen.getByText(text)).toBeInTheDocument()
     expect(screen.getByText(/Limit: 2 free projects/)).toBeInTheDocument()
@@ -110,7 +111,7 @@ describe('FreeProjectLimitWarning', () => {
     expect(mocks.track).not.toHaveBeenCalled()
 
     mocks.hasFlagsForSignedInUser = true
-    rerender(<FreeProjectLimitWarning membersExceededLimit={MEMBERS} />)
+    rerender(<FreeProjectLimitWarning slug="test-org" membersExceededLimit={MEMBERS} />)
 
     expect(screen.getByText('Or stay on the Free Plan')).toBeInTheDocument()
     expect(mocks.track).toHaveBeenCalledTimes(1)
@@ -127,7 +128,7 @@ describe('FreeProjectLimitWarning', () => {
     expect(screen.getByText(CONTROL_TITLE)).toBeInTheDocument()
 
     mocks.hasFlagsForSignedInUser = true
-    rerender(<FreeProjectLimitWarning membersExceededLimit={MEMBERS} />)
+    rerender(<FreeProjectLimitWarning slug="test-org" membersExceededLimit={MEMBERS} />)
 
     expect(screen.getByText(CONTROL_TITLE)).toBeInTheDocument()
     expect(mocks.track).not.toHaveBeenCalled()
@@ -138,7 +139,7 @@ describe('FreeProjectLimitWarning', () => {
 
     const { rerender } = renderWarning()
     mocks.flagValue = 'previous'
-    rerender(<FreeProjectLimitWarning membersExceededLimit={MEMBERS} />)
+    rerender(<FreeProjectLimitWarning slug="test-org" membersExceededLimit={MEMBERS} />)
 
     expect(screen.getByText('Or stay on the Free Plan')).toBeInTheDocument()
     expect(mocks.track).toHaveBeenCalledTimes(1)
@@ -155,7 +156,7 @@ describe('FreeProjectLimitWarning', () => {
 
     for (const hasAccepted of [true, false, true]) {
       mocks.hasAcceptedAnalytics = hasAccepted
-      rerender(<FreeProjectLimitWarning membersExceededLimit={MEMBERS} />)
+      rerender(<FreeProjectLimitWarning slug="test-org" membersExceededLimit={MEMBERS} />)
     }
 
     expect(mocks.track).toHaveBeenCalledTimes(1)

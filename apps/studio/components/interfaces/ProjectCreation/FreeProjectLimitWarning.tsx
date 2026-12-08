@@ -1,4 +1,4 @@
-import { useConsentState, useFeatureFlags, useParams } from 'common'
+import { useConsentState, useFeatureFlags } from 'common'
 import type { FreeProjectLimitWarningExperimentExposedEvent } from 'common/telemetry-constants'
 import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { Card, CardContent } from 'ui'
@@ -21,11 +21,11 @@ const FLAGS_TIMEOUT_MS = 3000
 type Variant = FreeProjectLimitWarningExperimentExposedEvent['properties']['variant']
 
 interface FreeProjectLimitWarningProps {
+  slug: string
   membersExceededLimit: readonly MemberWithFreeProjectLimit[]
 }
 
-const ControlWarning = ({ membersExceededLimit }: FreeProjectLimitWarningProps) => {
-  const { slug } = useParams()
+const ControlWarning = ({ slug, membersExceededLimit }: FreeProjectLimitWarningProps) => {
   const { data: orgMembers } = useOrganizationMembersQuery({ slug })
   const hasMultipleMembers = (orgMembers ?? []).filter((member) => !member.invited_id).length > 1
 
@@ -203,7 +203,7 @@ const WARNINGS: Record<Variant, ComponentType<FreeProjectLimitWarningProps>> = {
 const isVariant = (value: unknown): value is Variant =>
   typeof value === 'string' && Object.hasOwn(WARNINGS, value)
 
-export const FreeProjectLimitWarning = ({ membersExceededLimit }: FreeProjectLimitWarningProps) => {
+export const FreeProjectLimitWarning = (props: FreeProjectLimitWarningProps) => {
   const flagValue = usePHFlag<string | false>(EXPERIMENT_ID)
   const { hasFlagsForSignedInUser } = useFeatureFlags()
   const { hasAccepted: hasAcceptedAnalytics } = useConsentState()
@@ -236,7 +236,7 @@ export const FreeProjectLimitWarning = ({ membersExceededLimit }: FreeProjectLim
 
   return (
     <Panel.Content>
-      <Warning membersExceededLimit={membersExceededLimit} />
+      <Warning {...props} />
     </Panel.Content>
   )
 }

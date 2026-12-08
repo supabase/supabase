@@ -1,5 +1,4 @@
 import { useDebounce } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { AnalyticsBucket as AnalyticsBucketIcon, FilesBucket, Storage, VectorBucket } from 'icons'
 import { Loader2Icon } from 'lucide-react'
 import { useCallback, useMemo } from 'react'
@@ -24,6 +23,7 @@ import {
   type Bucket,
 } from '@/data/storage/buckets-query'
 import { useVectorBucketsQuery } from '@/data/storage/vector-buckets-query'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 
 interface StorageSearchResultsProps {
   query: string
@@ -51,7 +51,7 @@ function filterBuckets<T>(
 }
 
 export function StorageSearchResults({ query }: StorageSearchResultsProps) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useOptionalProjectRef()
 
   const isAnalyticsBucketsEnabled = useIsAnalyticsBucketsEnabled({ projectRef })
   const isVectorBucketsEnabled = useIsVectorBucketsEnabled({ projectRef })

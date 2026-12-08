@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { CheckIcon, KeyIcon, TrashIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -11,6 +10,7 @@ import CopyButton from '@/components/ui/CopyButton'
 import { useClientSecretDeleteMutation } from '@/data/oauth-secrets/client-secret-delete-mutation'
 import { Secret, useClientSecretsQuery } from '@/data/oauth-secrets/client-secrets-query'
 import { useOrganizationMembersQuery } from '@/data/organizations/organization-members-query'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 
 export interface SecretRowProps {
@@ -19,7 +19,7 @@ export interface SecretRowProps {
 }
 
 export const SecretRow = ({ secret, appId }: SecretRowProps) => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const { can: canManageSecrets } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.ORGANIZATION.CONFIG_WRITE
@@ -42,7 +42,6 @@ export const SecretRow = ({ secret, appId }: SecretRowProps) => {
   })
 
   const handleDelete = () => {
-    if (!slug) return console.error('Slug is required')
     if (!appId) return console.error('App ID is required')
     deleteSecret({ slug, appId, secretId: secret.id })
   }

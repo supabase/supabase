@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { ComponentProps } from 'react'
 import { toast } from 'sonner'
 import {
@@ -15,6 +14,7 @@ import { AlertError } from '@/components/ui/AlertError'
 import { OAuthApproval } from '@/data/oauth-apps/oauth-apps-approvals-query'
 import { useOAuthAppRevokeMutation } from '@/data/oauth-apps/oauth-apps-revoke-mutation'
 import { getOAuthDatabaseTokenAccess } from '@/data/oauth-apps/types'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 
 export interface OAuthAppsRevokeDialogProps extends ComponentProps<typeof AlertDialogContent> {
   approval?: OAuthApproval
@@ -27,7 +27,7 @@ export const OAuthAppsRevokeDialogContent = ({
   onEscapeKeyDown,
   ...props
 }: OAuthAppsRevokeDialogProps) => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
 
   const {
     mutate: revokeApp,
@@ -90,7 +90,7 @@ export const OAuthAppsRevokeDialogContent = ({
           variant="danger"
           loading={isPending}
           onClick={() => {
-            if (approval && slug) revokeApp({ slug, appId: approval.id })
+            if (approval) revokeApp({ slug, appId: approval.id })
           }}
         >
           Revoke

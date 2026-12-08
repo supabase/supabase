@@ -1,7 +1,8 @@
-import { render, waitFor } from '@testing-library/react'
+import { waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Telemetry } from './telemetry'
+import { customRender } from '@/tests/lib/custom-render'
 
 const mocks = vi.hoisted(() => ({
   identify: vi.fn(),
@@ -59,7 +60,7 @@ describe('Telemetry — posthog identify mirroring', () => {
     mocks.useUser.mockReturnValue({ id: USER_ID, created_at: CREATED_AT })
     mocks.useOrganizationsQuery.mockReturnValue({ data: orgs(1) })
 
-    render(<Telemetry />)
+    customRender(<Telemetry />)
 
     await waitFor(() => {
       expect(mocks.identify).toHaveBeenCalledWith(USER_ID, {
@@ -73,7 +74,7 @@ describe('Telemetry — posthog identify mirroring', () => {
     mocks.useUser.mockReturnValue({ id: USER_ID, created_at: undefined })
     mocks.useOrganizationsQuery.mockReturnValue({ data: orgs(1) })
 
-    render(<Telemetry />)
+    customRender(<Telemetry />)
 
     await waitFor(() => {
       expect(mocks.identify).toHaveBeenCalledWith(USER_ID, { org_count: 1 })
@@ -84,7 +85,7 @@ describe('Telemetry — posthog identify mirroring', () => {
     mocks.useUser.mockReturnValue({ id: USER_ID, created_at: CREATED_AT })
     mocks.useOrganizationsQuery.mockReturnValue({ data: orgs(1) })
 
-    const { rerender } = render(<Telemetry />)
+    const { rerender } = customRender(<Telemetry />)
     await waitFor(() => expect(mocks.identify).toHaveBeenCalledTimes(1))
 
     rerender(<Telemetry />)
@@ -99,7 +100,7 @@ describe('Telemetry — posthog identify mirroring', () => {
     mocks.useUser.mockReturnValue({ id: USER_ID, created_at: undefined })
     mocks.useOrganizationsQuery.mockReturnValue({ data: orgs(1) })
 
-    const { rerender } = render(<Telemetry />)
+    const { rerender } = customRender(<Telemetry />)
     await waitFor(() => expect(mocks.identify).toHaveBeenCalledTimes(1))
     expect(mocks.identify).toHaveBeenLastCalledWith(USER_ID, { org_count: 1 })
 
@@ -121,7 +122,7 @@ describe('Telemetry — posthog identify mirroring', () => {
     mocks.useUser.mockReturnValue({ id: USER_ID, created_at: CREATED_AT })
     mocks.useOrganizationsQuery.mockReturnValue({ data: orgs(1) })
 
-    const { rerender } = render(<Telemetry />)
+    const { rerender } = customRender(<Telemetry />)
     await waitFor(() => expect(mocks.identify).toHaveBeenCalledTimes(1))
 
     mocks.useOrganizationsQuery.mockReturnValue({ data: orgs(2) })
@@ -138,7 +139,7 @@ describe('Telemetry — posthog identify mirroring', () => {
     // user missing
     mocks.useUser.mockReturnValue(null)
     mocks.useOrganizationsQuery.mockReturnValue({ data: orgs(1) })
-    const first = render(<Telemetry />)
+    const first = customRender(<Telemetry />)
     await new Promise((r) => setTimeout(r, 10))
     expect(mocks.identify).not.toHaveBeenCalled()
     first.unmount()
@@ -146,7 +147,7 @@ describe('Telemetry — posthog identify mirroring', () => {
     // user present but orgs not loaded
     mocks.useUser.mockReturnValue({ id: USER_ID, created_at: CREATED_AT })
     mocks.useOrganizationsQuery.mockReturnValue({ data: undefined })
-    render(<Telemetry />)
+    customRender(<Telemetry />)
     await new Promise((r) => setTimeout(r, 10))
     expect(mocks.identify).not.toHaveBeenCalled()
   })
@@ -164,7 +165,7 @@ describe('Telemetry — Sentry user identification', () => {
     mocks.useUser.mockReturnValue({ id: USER_ID, created_at: CREATED_AT })
     mocks.useOrganizationsQuery.mockReturnValue({ data: orgs(1) })
 
-    render(<Telemetry />)
+    customRender(<Telemetry />)
 
     await waitFor(() => {
       expect(mocks.setUser).toHaveBeenCalledWith({ id: USER_ID })
@@ -175,7 +176,7 @@ describe('Telemetry — Sentry user identification', () => {
     mocks.useUser.mockReturnValue(null)
     mocks.useOrganizationsQuery.mockReturnValue({ data: orgs(1) })
 
-    render(<Telemetry />)
+    customRender(<Telemetry />)
     await new Promise((r) => setTimeout(r, 10))
     expect(mocks.setUser).not.toHaveBeenCalled()
   })

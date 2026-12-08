@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { includes, without } from 'lodash'
 import { useReducer, useState } from 'react'
 import { toast } from 'sonner'
@@ -18,6 +17,7 @@ import {
 import { generateUpgradeReasons } from '../helpers'
 import { useSendUpgradeFeedbackMutation } from '@/data/feedback/upgrade-survey-send'
 import type { OrgSubscription } from '@/data/subscriptions/types'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 
 export interface UpgradeSurveyModalProps {
   visible: boolean
@@ -33,7 +33,7 @@ const UpgradeSurveyModal = ({
   subscription,
   onClose,
 }: UpgradeSurveyModalProps) => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const [message, setMessage] = useState('')
   const [selectedReasons, dispatchSelectedReasons] = useReducer(reducer, [])
 

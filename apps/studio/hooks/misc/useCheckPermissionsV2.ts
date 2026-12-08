@@ -1,10 +1,11 @@
 import { permissions } from '@supabase/shared-types'
-import { useIsLoggedIn, useParams } from 'common'
+import { useIsLoggedIn } from 'common'
 import { useMemo } from 'react'
 
 import { useSelectedOrganizationQuery } from './useSelectedOrganization'
 import { useSelectedProjectQuery } from './useSelectedProject'
 import { PermissionsV2Data, usePermissionsQueryV2 } from '@/data/permissions/permissions-query-v2'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { IS_PLATFORM } from '@/lib/constants'
 
 type ExtractIds<T> = {
@@ -95,7 +96,7 @@ export function usePermissionScopeV2({
   const organizationSlug =
     organizationSlugOverride === undefined ? organizationData?.slug : organizationSlugOverride
 
-  const { ref: urlProjectRef } = useParams()
+  const urlProjectRef = useOptionalProjectRef()
   const projectRef = projectRefOverride === undefined ? urlProjectRef : projectRefOverride
 
   const getProjectDataFromParamsRef = !!urlProjectRef && projectRef === urlProjectRef && enabled
