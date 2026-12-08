@@ -1,0 +1,76 @@
+import type {
+  InfraMonitoringAttribute,
+  InfraMonitoringResponse,
+} from '@/data/analytics/infra-monitoring-query'
+
+export const DATABASE_REPORT_SUMMARY_ATTRIBUTES: InfraMonitoringAttribute[] = [
+  'avg_cpu_usage',
+  'ram_usage_used',
+  'ram_usage_total',
+  'disk_fs_used_system',
+  'disk_fs_used_wal',
+  'pg_database_size',
+  'disk_fs_size',
+  'pg_stat_database_num_backends',
+]
+
+type DatabaseReportSummaryMetrics = {
+  cpu: number | undefined
+  memory: number | undefined
+  disk: number | undefined
+  connections: number | undefined
+}
+
+function readNumber(value: string | number | undefined) {
+  if (value == null || String(value).trim() === '') return undefined
+
+  const result = Number(value)
+  return Number.isFinite(result) && result >= 0 ? result : undefined
+}
+
+function percentage(used: number | undefined, total: number | undefined) {
+  if (used === undefined || total === undefined || total === 0) return undefined
+
+  return (used / total) * 100
+}
+
+export function getDatabaseReportSummary(
+  data: InfraMonitoringResponse | undefined
+): DatabaseReportSummaryMetrics {
+  if (!data || !('series' in data)) {
+    return { cpu: undefined, memory: undefined, disk: undefined, connections: undefined }
+  }
+
+  const getSamples = (attribute: InfraMonitoringAttribute) => {
+    if (data.errors?.[attribute]) return []
+
+    return data.data.flatMap(({ values }) => {
+      const value = readNumber(values[attribute])
+      return value === undefined ? [] : [value]
+    })
+  }
+
+  // The aggregate can be zero even when there were no samples in the selected range.
+  const getAverage = (attribute: InfraMonitoringAttribute) =>
+    getSamples(attribute).length > 0 ? readNumber(data.series[attribute]?.totalAverage) : undefined
+
+  const system = getAverage('disk_fs_used_system')
+  const wal = getAverage('disk_fs_used_wal')
+  const database = getAverage('pg_database_size')
+  const diskUsed =
+    system !== undefined && wal !== undefined && database !== undefined
+      ? system + wal + database
+      : undefined
+
+  const connections = getSamples('pg_stat_database_num_backends')
+
+  return {
+    cpu: getAverage('avg_cpu_usage'),
+    memory: percentage(getAverage('ram_usage_used'), getAverage('ram_usage_total')),
+    disk: percentage(diskUsed, getAverage('disk_fs_size')),
+    connections:
+      connections.length > 0
+        ? Math.round(connections.reduce((peak, current) => Math.max(peak, current), 0))
+        : undefined,
+  }
+}
