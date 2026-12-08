@@ -221,10 +221,13 @@ export const Destinations = () => {
     hasClusterErrors &&
       `results from ${failedRegions.length === 1 ? failedRegionName : 'some regions'}`,
   ].filter((item): item is string => Boolean(item))
+  const otherRegionsDescription = hasVisibleOtherRegions
+    ? ' Pipelines from other regions are still shown.'
+    : ''
   const getWarningDescription = () => {
     if (!hasGeneralErrors) {
       return failedRegions.length === 1
-        ? 'Any pipelines in this region are missing from this view.'
+        ? `Any pipelines in this region are missing from this view.${otherRegionsDescription}`
         : 'Any pipelines in the following regions are missing from this view:'
     }
     const information =
@@ -232,7 +235,7 @@ export const Destinations = () => {
         ? `${unavailableInformation.slice(0, -1).join(', ')}${unavailableInformation.length > 2 ? ',' : ''} and ${unavailableInformation.at(-1)}`
         : (unavailableInformation[0] ?? 'Pipeline information')
     const verb = unavailableInformation.length === 1 && isRegionsError ? 'is' : 'are'
-    return `${information.charAt(0).toUpperCase()}${information.slice(1)} ${verb} unavailable.`
+    return `${information.charAt(0).toUpperCase()}${information.slice(1)} ${verb} unavailable.${failedRegions.length > 1 ? '' : otherRegionsDescription}`
   }
   const pipelineListStatus = hasListErrors ? `Warning: ${warningTitle}` : ''
 
@@ -422,7 +425,9 @@ export const Destinations = () => {
                 ))}
               </ul>
             )}
-            {hasVisibleOtherRegions && <p>Pipelines from other regions are still shown.</p>}
+            {hasVisibleOtherRegions && failedRegions.length > 1 && (
+              <p>Pipelines from other regions are still shown.</p>
+            )}
             {isSourcesError && checkLocalPipelinesNotSetUp(sourcesError) && (
               <p>Configure the replication API to manage pipelines in local development.</p>
             )}

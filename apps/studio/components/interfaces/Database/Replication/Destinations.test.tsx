@@ -575,7 +575,9 @@ describe('regions', () => {
     expect(await screen.findByText('Singapore sync')).toBeInTheDocument()
     expect(await screen.findByText('Could not load results from Frankfurt')).toBeInTheDocument()
     expect(
-      screen.getByText('Any pipelines in this region are missing from this view.')
+      screen.getByText(
+        'Any pipelines in this region are missing from this view. Pipelines from other regions are still shown.'
+      )
     ).toBeInTheDocument()
 
     expect(screen.queryByRole('heading', { name: 'Add a pipeline' })).not.toBeInTheDocument()
