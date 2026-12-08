@@ -16,7 +16,7 @@ type ApiKeyResponse = components['schemas']['ApiKeyResponse_Output']
 
 vi.mock('common', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('common')
-  return { ...actual, useIsLoggedIn: () => true, useParams: () => ({ ref: 'default' }) }
+  return { ...actual, useIsLoggedIn: () => true }
 })
 
 // CopyButton writes via copyToClipboard from 'ui'. Stub just that export so we can
@@ -70,6 +70,15 @@ function mockRevealById(onRequest?: () => void) {
   })
 }
 
+const renderApiKeyPill = (
+  apiKey: Extract<APIKeysData[number], { type: 'secret' | 'publishable' }>
+) =>
+  customRender(<ApiKeyPill apiKey={apiKey} />, {
+    profileContext: createMockProfileContext(),
+    initialUrl: '/project/default/settings/api-keys',
+    routeId: '/project/$ref/settings/api-keys/',
+  })
+
 describe('ApiKeyPill', () => {
   beforeEach(() => {
     mockCopyToClipboard.mockReset()
@@ -85,7 +94,7 @@ describe('ApiKeyPill', () => {
 
   it('masks the secret key by default and does not expose the full key', () => {
     mockProjectGrantContext({ ref: 'default' })
-    customRender(<ApiKeyPill apiKey={secretKey} />, { profileContext: createMockProfileContext() })
+    renderApiKeyPill(secretKey)
 
     expect(screen.getByText(MASKED)).toBeInTheDocument()
     expect(screen.queryByText(FULL.slice(15))).not.toBeInTheDocument()
@@ -95,7 +104,7 @@ describe('ApiKeyPill', () => {
   it('reveals the full secret key when the reveal button is clicked', async () => {
     mockProjectGrantContext({ ref: 'default' })
     mockRevealById()
-    customRender(<ApiKeyPill apiKey={secretKey} />, { profileContext: createMockProfileContext() })
+    renderApiKeyPill(secretKey)
 
     const reveal = screen.getByRole('button', { name: 'Reveal API key' })
     await waitFor(() => expect(reveal).toBeEnabled())
@@ -109,7 +118,7 @@ describe('ApiKeyPill', () => {
   it('does not track a reveal when hiding the key again', async () => {
     mockProjectGrantContext({ ref: 'default' })
     mockRevealById()
-    customRender(<ApiKeyPill apiKey={secretKey} />, { profileContext: createMockProfileContext() })
+    renderApiKeyPill(secretKey)
 
     const reveal = screen.getByRole('button', { name: 'Reveal API key' })
     await waitFor(() => expect(reveal).toBeEnabled())
@@ -125,7 +134,7 @@ describe('ApiKeyPill', () => {
   it('copies the full secret key to the clipboard', async () => {
     mockProjectGrantContext({ ref: 'default' })
     mockRevealById()
-    customRender(<ApiKeyPill apiKey={secretKey} />, { profileContext: createMockProfileContext() })
+    renderApiKeyPill(secretKey)
 
     const copy = screen.getByRole('button', { name: 'Copy API key' })
     await waitFor(() => expect(copy).toBeEnabled())
@@ -140,9 +149,7 @@ describe('ApiKeyPill', () => {
   it('does not track a copy when the clipboard write fails', async () => {
     mockProjectGrantContext({ ref: 'default' })
     mockCopyToClipboard.mockImplementation(() => {})
-    customRender(<ApiKeyPill apiKey={publishableKey} />, {
-      profileContext: createMockProfileContext(),
-    })
+    renderApiKeyPill(publishableKey)
 
     const copy = screen.getByRole('button', { name: 'Copy API key' })
     await waitFor(() => expect(copy).toBeEnabled())
@@ -160,7 +167,7 @@ describe('ApiKeyPill', () => {
       response: () =>
         HttpResponse.json<APIErrorBody>({ message: 'Internal error' }, { status: 500 }),
     })
-    customRender(<ApiKeyPill apiKey={secretKey} />, { profileContext: createMockProfileContext() })
+    renderApiKeyPill(secretKey)
 
     const copy = screen.getByRole('button', { name: 'Copy API key' })
     await waitFor(() => expect(copy).toBeEnabled())
@@ -175,9 +182,7 @@ describe('ApiKeyPill', () => {
 
   it('tracks copying a publishable key', async () => {
     mockProjectGrantContext({ ref: 'default' })
-    customRender(<ApiKeyPill apiKey={publishableKey} />, {
-      profileContext: createMockProfileContext(),
-    })
+    renderApiKeyPill(publishableKey)
 
     const copy = screen.getByRole('button', { name: 'Copy API key' })
     await waitFor(() => expect(copy).toBeEnabled())
@@ -204,7 +209,7 @@ describe('ApiKeyPill', () => {
       },
     })
     mockRevealById(requests)
-    customRender(<ApiKeyPill apiKey={secretKey} />, { profileContext: createMockProfileContext() })
+    renderApiKeyPill(secretKey)
 
     const reveal = screen.getByRole('button', { name: 'Reveal API key' })
     await waitFor(() => expect(reveal).toBeDisabled())
@@ -220,7 +225,7 @@ describe('ApiKeyPill', () => {
     mockProjectGrantContext({ ref: 'default' })
     mockPermissionsError()
     mockRevealById(requests)
-    customRender(<ApiKeyPill apiKey={secretKey} />, { profileContext: createMockProfileContext() })
+    renderApiKeyPill(secretKey)
 
     const reveal = screen.getByRole('button', { name: 'Reveal API key' })
     await waitFor(() => expect(reveal).toBeDisabled())
@@ -230,9 +235,7 @@ describe('ApiKeyPill', () => {
 
   it('does not gate a publishable key on the reveal grant', async () => {
     mockPermissionsError()
-    customRender(<ApiKeyPill apiKey={publishableKey} />, {
-      profileContext: createMockProfileContext(),
-    })
+    renderApiKeyPill(publishableKey)
 
     expect(screen.getByText('sb_publishable_xyz')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Copy API key' })).toBeEnabled())

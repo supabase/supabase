@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { toast } from 'sonner'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
@@ -8,6 +7,7 @@ import { LogDrainsList } from './LogDrainsList'
 import { useDeleteLogDrainMutation } from '@/data/log-drains/delete-log-drain-mutation'
 import { LogDrainData, useLogDrainsQuery } from '@/data/log-drains/log-drains-query'
 import { useTestLogDrainMutation } from '@/data/log-drains/test-log-drain-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useTrack } from '@/lib/telemetry/track'
 
@@ -18,7 +18,7 @@ export function LogDrains({
   onNewDrainClick: (src: LogDrainType) => void
   onUpdateDrainClick: (drain: LogDrainData) => void
 }) {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const track = useTrack()
   const { hasAccess: hasAccessToLogDrains, isLoading: isLoadingEntitlement } =
     useCheckEntitlements('log_drains')

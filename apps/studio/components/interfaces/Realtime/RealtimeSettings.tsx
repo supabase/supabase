@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useState } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -36,6 +35,7 @@ import {
   REALTIME_DEFAULT_CONFIG,
   useRealtimeConfigurationQuery,
 } from '@/data/realtime/realtime-config-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -53,7 +53,7 @@ const REALTIME_SOFT_LIMITS = {
 const MAX_POSTGRES_CHANGES_POOL = 20
 
 export const RealtimeSettings = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const { data: organization, isSuccess: isSuccessOrganization } = useSelectedOrganizationQuery()
   const { can: canUpdateConfig, isSuccess: isPermissionsLoaded } = useAsyncCheckPermissionsV2(
@@ -264,13 +264,11 @@ export const RealtimeSettings = () => {
   const isEnablingRealtime = isRealtimeDisabled && !suspend
 
   const onSubmit: SubmitHandler<z.infer<typeof FormSchema>> = (_data) => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!isRealtimeEntitlementsLoaded) return
     setIsConfirmNextModalOpen(true)
   }
 
   const onConfirmSave = () => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!isRealtimeEntitlementsLoaded) return
     const values = form.getValues()
 
@@ -430,7 +428,7 @@ export const RealtimeSettings = () => {
                                   <Button asChild>
                                     <Link
                                       to="/project/$ref/realtime/policies"
-                                      params={{ ref: projectRef ?? '_' }}
+                                      params={{ ref: projectRef }}
                                     >
                                       Create policy
                                     </Link>

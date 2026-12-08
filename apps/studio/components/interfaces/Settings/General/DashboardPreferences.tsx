@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { HelpCircleIcon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -36,6 +36,7 @@ import * as z from 'zod'
 import { DatabaseSelector } from '@/components/ui/DatabaseSelector'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 
 const formSchema = z.object({
@@ -59,11 +60,11 @@ const DEFAULT_PREFERENCE: DashboardPreference = {
  */
 
 export const DashboardPreferences = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const [dashboardPreferences, setDashboardPreferences, { isLoading }] =
     useLocalStorageQuery<DashboardPreference>(
-      LOCAL_STORAGE_KEYS.DASHBOARD_PREFERENCES(projectRef ?? '_'),
+      LOCAL_STORAGE_KEYS.DASHBOARD_PREFERENCES(projectRef),
       DEFAULT_PREFERENCE
     )
 
@@ -78,7 +79,6 @@ export const DashboardPreferences = () => {
   })
 
   const onSubmit = async (values: DashboardPreference) => {
-    if (!projectRef) return console.error('Ref is required')
     setDashboardPreferences(values)
     form.reset(values)
     toast.success('Successfully saved dashboard preferences!')
@@ -165,7 +165,7 @@ export const DashboardPreferences = () => {
 }
 
 const DashboardQueriesDialog = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   return (
     <Dialog>
       <DialogTrigger className="ml-1 translate-y-0.5">

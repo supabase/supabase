@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { EyeIcon, EyeOffIcon, KeyRoundIcon, Loader2Icon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -42,6 +41,7 @@ import { AlertError } from '@/components/ui/AlertError'
 import CopyButton from '@/components/ui/CopyButton'
 import { useUpdateWarehouseCatalogMutation } from '@/data/warehouse/warehouse-catalog-mutation'
 import { useWarehouseCatalogQuery } from '@/data/warehouse/warehouse-catalog-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import {
   DUCKLAKE_METADATA_PASSWORD_ENV_VAR,
   DUCKLAKE_S3_SECRET_ENV_VAR,
@@ -105,7 +105,7 @@ const FlightSqlContent = ({ projectRef }: { projectRef: string }) => (
     <FieldRow label="Password">
       <div className="flex justify-end">
         <Button asChild variant="default" size="tiny" icon={<KeyRoundIcon size={14} />}>
-          <Link to="/project/$ref/database/settings" params={{ ref: projectRef ?? '_' }}>
+          <Link to="/project/$ref/database/settings" params={{ ref: projectRef }}>
             Reset database password
           </Link>
         </Button>
@@ -323,7 +323,7 @@ interface WarehouseConnectionCardProps {
 }
 
 export const WarehouseConnectionCard = ({ variant = 'default' }: WarehouseConnectionCardProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { params, setConnectParams } = useConnectSheetParams()
   const engine: QueryEngine = params.warehouseQueryEngine === 'duckdb' ? 'duckdb' : 'flightsql'
 
@@ -333,8 +333,6 @@ export const WarehouseConnectionCard = ({ variant = 'default' }: WarehouseConnec
     isError: isCatalogError,
     error: catalogError,
   } = useWarehouseCatalogQuery({ projectRef }, { enabled: engine === 'duckdb' })
-
-  if (!projectRef) return null
 
   let catalogStatus = ''
   if (engine === 'duckdb' && isCatalogPending) catalogStatus = 'Loading DuckDB catalog access'

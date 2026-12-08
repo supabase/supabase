@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Issues } from 'icons'
 import { ExternalLinkIcon } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
@@ -108,7 +108,7 @@ const IssueDetailSkeleton = () => (
 )
 
 export const IssueDetail = () => {
-  const { ref, id } = useParams()
+  const { ref, id } = useParams({ from: '/project/$ref/issues/$id' })
   const { issues, error, isLoading, isError, isHealthLoading } = useProjectIssues({
     projectRef: ref,
   })

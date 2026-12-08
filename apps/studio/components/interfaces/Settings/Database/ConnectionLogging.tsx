@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { useEffect, useMemo } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -21,6 +20,7 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { usePostgresConfigurationUpdateMutation } from '@/data/config/postgres-config-mutation'
 import { postgresConfigurationQueryOptions } from '@/data/config/postgres-config-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
@@ -31,7 +31,7 @@ const FormSchema = z.object({
 })
 
 export const ConnectionLogging = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const { can: canUpdatePostgresConfiguration } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.DATABASE_CONFIG_WRITE,
@@ -65,7 +65,6 @@ export const ConnectionLogging = () => {
   const hasChanges = form.formState.isDirty
 
   const onSubmit: SubmitHandler<z.infer<typeof FormSchema>> = (payload) => {
-    if (!projectRef) return
     updatePostgresConfig({ projectRef, payload: { ...postgresConfig, ...payload } })
   }
 

@@ -1,6 +1,5 @@
 import { acceptUntrustedSql, safeSql } from '@supabase/pg-meta'
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { XIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -20,6 +19,7 @@ import { usePrimaryDatabase } from '@/data/read-replicas/replicas-query'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
 import { sqlKeys } from '@/data/sql/keys'
 import { applyAutoLimit } from '@/data/sql/utils'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import type { Dashboards, SqlSnippets } from '@/types'
@@ -51,7 +51,7 @@ export const ReportBlock = ({
   onRemoveChart,
   onUpdateChart,
 }: ReportBlockProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const state = useDatabaseSelectorStateSnapshot()
 
   const [isWriteQuery, setIsWriteQuery] = useState(false)
@@ -112,7 +112,7 @@ export const ReportBlock = ({
       autoLimit,
     ]),
     queryFn: async () => {
-      if (!projectRef || !sql) return null
+      if (!sql) return null
 
       const connectionString = readOnlyConnectionString ?? postgresConnectionString
 

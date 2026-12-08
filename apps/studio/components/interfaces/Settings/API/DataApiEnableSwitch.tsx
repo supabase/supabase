@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { useCallback, useEffect, useEffectEvent, useReducer } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -16,12 +15,13 @@ import { DataApiEnableSwitchError, DataApiEnableSwitchLoading } from './DataApiE
 import { UnsafeEntitiesConfirmModal } from './UnsafeEntitiesConfirmModal'
 import { useProjectPostgrestConfigQuery } from '@/data/config/project-postgrest-config-query'
 import { useProjectPostgrestConfigUpdateMutation } from '@/data/config/project-postgrest-config-update-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsDataApiEnabled } from '@/hooks/misc/useIsDataApiEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 export const DataApiEnableSwitch = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const { can: canUpdatePostgrestConfig, isSuccess: isPermissionsLoaded } =
     useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.DATA_API_CONFIG_WRITE)
@@ -43,7 +43,7 @@ export const DataApiEnableSwitch = () => {
   const [enableCheck, dispatchEnableCheck] = useReducer(enableCheckReducer, { status: 'idle' })
 
   const formId = 'data-api-enable-form'
-  const isLoading = isLoadingConfig || !projectRef
+  const isLoading = isLoadingConfig
 
   const form = useForm<DataApiFormValues>({
     resolver: zodResolver(dataApiFormSchema),
@@ -64,7 +64,7 @@ export const DataApiEnableSwitch = () => {
 
   const doUpdate = useCallback(
     (enableDataApi: boolean) => {
-      if (!projectRef || !config) return
+      if (!config) return
 
       const dbSchema = enableDataApi ? getDefaultSchemas(config.db_schema).join(', ') : ''
 
@@ -81,8 +81,6 @@ export const DataApiEnableSwitch = () => {
 
   const onSubmit = useCallback(
     async ({ enableDataApi }: DataApiFormValues) => {
-      if (!projectRef) return
-
       if (!enableDataApi || isEnabled) {
         doUpdate(enableDataApi)
         return

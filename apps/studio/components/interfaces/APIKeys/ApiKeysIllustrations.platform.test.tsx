@@ -11,7 +11,7 @@ vi.mock('@/lib/telemetry/track', () => ({ useTrack: () => mockTrack }))
 
 vi.mock('common', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('common')
-  return { ...actual, useIsLoggedIn: () => true, useParams: () => ({ ref: 'default' }) }
+  return { ...actual, useIsLoggedIn: () => true }
 })
 
 describe('ApiKeysCreateCallout', () => {
@@ -19,7 +19,11 @@ describe('ApiKeysCreateCallout', () => {
 
   it('renders the sample keys inert so their Copy and Reveal buttons are not interactive', () => {
     mockProjectGrantContext({ ref: 'default' })
-    customRender(<ApiKeysCreateCallout />, { profileContext: createMockProfileContext() })
+    customRender(<ApiKeysCreateCallout />, {
+      profileContext: createMockProfileContext(),
+      initialUrl: '/project/default/settings/api-keys',
+      routeId: '/project/$ref/settings/api-keys/',
+    })
 
     const sampleButtons = [
       ...screen.getAllByRole('button', { name: 'Copy API key' }),

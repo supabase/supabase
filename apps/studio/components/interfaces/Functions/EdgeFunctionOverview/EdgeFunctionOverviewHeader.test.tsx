@@ -1,17 +1,18 @@
 import { QueryClient } from '@tanstack/react-query'
-import { act, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { HttpResponse } from 'msw'
 import { expect, it } from 'vitest'
 
 import { EdgeFunctionOverviewHeader } from './EdgeFunctionOverviewHeader'
 import { configKeys } from '@/data/config/keys'
 import { customDomainKeys } from '@/data/custom-domains/keys'
 import type { EdgeFunction } from '@/data/edge-functions/edge-function-query'
-import { edgeFunctionsKeys } from '@/data/edge-functions/keys'
 import { projectKeys } from '@/data/projects/keys'
 import { subscriptionKeys } from '@/data/subscriptions/keys'
 import { createMockProject } from '@/tests/helpers'
 import { customRender } from '@/tests/lib/custom-render'
+import { addAPIMock } from '@/tests/lib/msw'
 
 const functionDetails: EdgeFunction = {
   id: 'function-id',
@@ -34,24 +35,43 @@ it('announces when function details load and copies the invoke URL', async () =>
   })
   queryClient.setQueryData(subscriptionKeys.addons('default'), { selected_addons: [] })
   queryClient.setQueryData(customDomainKeys.list('default'), {})
-  customRender(<EdgeFunctionOverviewHeader />, { queryClient })
-
-  const status = screen.getByRole('status')
-  expect(status).toHaveTextContent('Loading function details')
-  expect(screen.queryByRole('button', { name: 'Copy function URL' })).not.toBeInTheDocument()
-
-  act(() => {
-    queryClient.setQueryData(edgeFunctionsKeys.detail('default', undefined), functionDetails)
+  let releaseFunctionDetails = () => {}
+  const functionGate = new Promise<void>((resolve) => {
+    releaseFunctionDetails = resolve
+  })
+  addAPIMock({
+    method: 'get',
+    path: '/v1/projects/:ref/functions/:function_slug',
+    response: async () => {
+      await functionGate
+      return HttpResponse.json<EdgeFunction>(functionDetails)
+    },
   })
 
-  expect(await screen.findByRole('heading', { name: 'Send email' })).toBeVisible()
-  expect(screen.getByRole('status')).toBe(status)
-  expect(status).toHaveTextContent('Send email details loaded. Last deployed')
-  expect(screen.getByText('https://default.supabase.co/functions/v1/send-email')).toBeVisible()
+  try {
+    customRender(<EdgeFunctionOverviewHeader />, {
+      queryClient,
+      initialUrl: '/project/default/functions/send-email',
+      routeId: '/project/$ref/functions/$functionSlug/',
+    })
 
-  await user.click(screen.getByRole('button', { name: 'Copy function URL' }))
+    const status = screen.getByRole('status')
+    expect(status).toHaveTextContent('Loading function details')
+    expect(screen.queryByRole('button', { name: 'Copy function URL' })).not.toBeInTheDocument()
 
-  expect(await navigator.clipboard.readText()).toBe(
-    'https://default.supabase.co/functions/v1/send-email'
-  )
+    releaseFunctionDetails()
+
+    expect(await screen.findByRole('heading', { name: 'Send email' })).toBeVisible()
+    expect(screen.getByRole('status')).toBe(status)
+    expect(status).toHaveTextContent('Send email details loaded. Last deployed')
+    expect(screen.getByText('https://default.supabase.co/functions/v1/send-email')).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Copy function URL' }))
+
+    expect(await navigator.clipboard.readText()).toBe(
+      'https://default.supabase.co/functions/v1/send-email'
+    )
+  } finally {
+    releaseFunctionDetails()
+  }
 })

@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useLocation, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useEffect } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -36,6 +35,7 @@ import { lintInfoMap } from '../Linter/Linter.utils'
 import { generateRuleDescription } from './AdvisorRules.utils'
 import { useLintRuleCreateMutation } from '@/data/lint/create-lint-rule-mutation'
 import { useOrganizationMembersQuery } from '@/data/organizations/organization-members-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { navigateToUrl } from '@/lib/navigation'
 
@@ -68,7 +68,7 @@ const defaultValues = {
 export const CreateRuleSheet = ({ lint, open, onOpenChange }: CreateRuleSheetProps) => {
   const navigate = useNavigate()
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const routeCategory = pathname.split('/').pop()
   const { data: organization } = useSelectedOrganizationQuery()
@@ -108,8 +108,6 @@ export const CreateRuleSheet = ({ lint, open, onOpenChange }: CreateRuleSheetPro
   })
 
   const onSubmit: SubmitHandler<z.infer<typeof FormSchema>> = async (values) => {
-    if (!projectRef) return console.error('Project ref is required')
-
     createRule({
       projectRef,
       exception: {

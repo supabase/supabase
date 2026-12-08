@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -19,6 +18,7 @@ import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
 import { useWarehouseDisableMutation } from '@/data/warehouse/warehouse-disable-mutation'
 import { useWarehouseSetupMutation } from '@/data/warehouse/warehouse-setup-mutation'
 import { useWarehouseSetupStatusQuery } from '@/data/warehouse/warehouse-setup-status-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsOrioleDb, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useTrack } from '@/lib/telemetry/track'
 import { WAREHOUSE_PUBLICATION_NAME } from '@/lib/warehouse'
@@ -46,7 +46,7 @@ const WarehouseSetupPanelContent = ({
 }: {
   onStatusChange: (message: string) => void
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const track = useTrack()
   const isOrioleDb = useIsOrioleDb()
   const {
@@ -105,7 +105,7 @@ const WarehouseSetupPanelContent = ({
   const setupMutation = useWarehouseSetupMutation({ onError: () => {} })
 
   const handleSetup = (targets: WarehouseSetupTarget[]) => {
-    if (!projectRef || targets.length === 0) return
+    if (targets.length === 0) return
     if (shouldCheckCatalogCompatibility && !canSetUpWarehouse) return
     const isInitialSetup = data?.setup_status !== 'complete'
 
@@ -257,11 +257,8 @@ const WarehouseSetupPanelContent = ({
           <Button
             variant="default"
             loading={disableMutation.isPending}
-            disabled={!projectRef}
             onClick={() => {
-              if (projectRef) {
-                disableMutation.mutate({ projectRef, shouldDeleteData: data.delete_data ?? false })
-              }
+              disableMutation.mutate({ projectRef, shouldDeleteData: data.delete_data ?? false })
             }}
           >
             Retry

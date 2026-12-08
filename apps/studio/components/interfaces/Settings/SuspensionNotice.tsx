@@ -1,13 +1,13 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { useParams } from 'common'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { SupportLink } from '../Support/SupportLink'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 export const SuspensionNotice = ({ suspendedAt }: { suspendedAt?: string | null }) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   return (
     <Admonition
