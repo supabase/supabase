@@ -8,10 +8,19 @@ import {
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
 import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
+import { z } from 'zod'
 
 import { EnumeratedTypes } from '@/components/interfaces/Database/EnumeratedTypes/EnumeratedTypes'
+import { searchBoolean, searchString } from '@/lib/search-params'
+
+const databaseTypesSearchSchema = z.object({
+  new: searchBoolean(),
+  edit: searchString(),
+  delete: searchString(),
+})
 
 export const Route = createFileRoute('/project/$ref/database/types')({
+  validateSearch: databaseTypesSearchSchema,
   component: DatabaseEnumeratedTypes,
   staticData: {
     databaseLayoutTitle: 'Enumerated Types',

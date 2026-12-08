@@ -1,7 +1,6 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { useParams } from 'common'
+import { getRouteApi, useParams } from '@tanstack/react-router'
 import { Loader2Icon } from 'lucide-react'
-import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, Card, CardContent, Switch, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -37,10 +36,14 @@ import { useSSLEnforcementUpdateMutation } from '@/data/ssl-enforcement/ssl-enfo
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
 
+const databaseSettingsRoute = getRouteApi('/project/$ref/database/settings')
+
 export const JitDbAccessConfiguration = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
+  const updateSearch = useUpdateSearch('/project/$ref/database/settings')
   const { data: project } = useSelectedProjectQuery()
   const { data: organization } = useSelectedOrganizationQuery()
   const parentProjectRef = project?.parent_project_ref
@@ -58,8 +61,9 @@ export const JitDbAccessConfiguration = () => {
   })
 
   const [enabled, setEnabled] = useState(false)
-  const [, setShowCreateRuleSheet] = useQueryState('jit_new', parseAsBoolean.withDefault(false))
-  const [ruleIdToEdit, setRuleIdToEdit] = useQueryState('jit_edit', parseAsString)
+  const ruleIdToEdit = databaseSettingsRoute.useSearch({
+    select: (search) => search.jit_edit ?? null,
+  })
   const [pendingJitEnabled, setPendingJitEnabled] = useState<boolean | null>(null)
   const [toggleJitError, setToggleJitError] = useState<string | null>(null)
   const [selectedUserToDelete, setSelectedUserToDelete] = useState<JitUserRule | null>(null)
@@ -202,8 +206,7 @@ export const JitDbAccessConfiguration = () => {
   const activeRuleCount = activeUsers.length
 
   const resetSheetState = () => {
-    setShowCreateRuleSheet(false)
-    setRuleIdToEdit(null)
+    void updateSearch({ jit_new: undefined, jit_edit: undefined })
   }
 
   const getErrorMessage = (error: unknown) =>
@@ -246,14 +249,12 @@ export const JitDbAccessConfiguration = () => {
 
   const openAddRuleSheet = () => {
     if (!canUpdateJitDbAccess) return
-    setRuleIdToEdit(null)
-    setShowCreateRuleSheet(true)
+    void updateSearch({ jit_edit: undefined, jit_new: true })
   }
 
   const openEditRuleSheet = (user: JitUserRule) => {
     if (!canUpdateJitDbAccess) return
-    setShowCreateRuleSheet(false)
-    setRuleIdToEdit(user.id)
+    void updateSearch({ jit_new: undefined, jit_edit: user.id })
   }
 
   const openDeleteDialog = (user: JitUserRule) => {

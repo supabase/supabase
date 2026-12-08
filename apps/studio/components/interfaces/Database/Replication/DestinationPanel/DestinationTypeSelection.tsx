@@ -1,4 +1,4 @@
-import { parseAsInteger, parseAsStringEnum, useQueryState } from 'nuqs'
+import { useSearch } from '@tanstack/react-router'
 import {
   Select,
   SelectContent,
@@ -21,6 +21,7 @@ import {
 } from '../useIsPipelinesEnabled'
 import { DestinationType } from './DestinationPanel.types'
 import { usePipelineCreationPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 
 interface DestinationTypeOption {
   value: DestinationType
@@ -41,29 +42,27 @@ interface DestinationTypeSelectionProps {
 }
 
 export const DestinationTypeSelection = ({ clusterId }: DestinationTypeSelectionProps) => {
+  const updateSearch = useUpdateSearch()
   const { isEnabled: isCreationPreviewEnabled } = usePipelineCreationPreview()
   const isBigQueryEnabled = useIsPipelinesBigQueryEnabled()
   const isDuckLakeEnabled = useIsPipelinesDuckLakeEnabled()
   const isSnowflakeEnabled = useIsPipelinesSnowflakeEnabled()
   const isClickHouseEnabled = useIsPipelinesClickHouseEnabled()
 
-  const [urlDestinationType, setDestinationType] = useQueryState(
-    'destinationType',
-    parseAsStringEnum<DestinationType>([
-      'BigQuery',
-      'DuckLake',
-      'Snowflake',
-      'ClickHouse',
-    ]).withOptions({
-      history: 'push',
-      clearOnDefault: true,
-    })
-  )
-
-  const [edit] = useQueryState(
-    'edit',
-    parseAsInteger.withOptions({ history: 'push', clearOnDefault: true })
-  )
+  const { urlDestinationType, edit } = useSearch({
+    strict: false,
+    structuralSharing: true,
+    select: (search) => ({
+      urlDestinationType:
+        search.destinationType && search.destinationType !== 'Read Replica'
+          ? search.destinationType
+          : null,
+      edit: typeof search.edit === 'number' ? search.edit : null,
+    }),
+  })
+  const setDestinationType = (value: DestinationType) => {
+    void updateSearch({ destinationType: value }, { replace: false })
+  }
   const editMode = edit !== null
 
   const { type: existingDestinationType } = useDestinationInformation({ id: edit, clusterId })

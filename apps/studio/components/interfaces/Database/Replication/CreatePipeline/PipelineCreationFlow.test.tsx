@@ -1,15 +1,16 @@
 import { QueryClient } from '@tanstack/react-query'
+import { createRootRoute, createRoute } from '@tanstack/react-router'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { delay, HttpResponse } from 'msw'
-import { NuqsAdapter } from 'nuqs/adapters/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PipelineCreationFlow as CreationFlow } from './PipelineCreationFlow'
 import type { ReplicationCostEstimateData } from '@/data/replication/cost-estimate-query'
 import { replicationKeys } from '@/data/replication/keys'
 import { DOCS_URL } from '@/lib/constants'
+import { Route as PipelineCreationRoute } from '@/routes/project/$ref/database/pipelines/new'
 import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
 import { createTestRouter, customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
@@ -38,9 +39,8 @@ const PipelineCreationFlow = (props: Parameters<typeof CreationFlow>[0]) => (
 )
 
 mockAnimationsApi()
-const onUrlUpdate = vi.fn()
+let activeRouter: ReturnType<typeof createTestRouter>
 beforeEach(() => {
-  onUrlUpdate.mockClear()
   addAPIMock({
     method: 'get',
     path: '/platform/replication/:ref/sources/:source_id/publications/:publication_name/cost-estimate',
@@ -99,14 +99,8 @@ beforeEach(() => {
       }),
   })
 })
-// nuqs 2.7.1 resets the testing adapter queue on every render and drops any
-// queued write. wait for the url before changing steps again. nuqs 2.10.1 and
-// later only reset on the first render, so these waits can go once studio
-// moves off the 2.7.1 pin.
 const waitForStepQuery = (queryString: string) =>
-  waitFor(() =>
-    expect(onUrlUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ queryString }))
-  )
+  waitFor(() => expect(activeRouter.state.resolvedLocation?.searchStr).toBe(queryString))
 const clickContinue = () => fireEvent.click(footerButton('Continue'))
 const next = async (queryString: string) => {
   clickContinue()
@@ -177,22 +171,36 @@ const back = async (queryString: string) => {
 }
 const renderWizard = (
   ui: Parameters<typeof customRender>[0],
-  options?: { queryClient?: QueryClient; rateLimitFactor?: number }
-) =>
-  customRender(ui, {
+  options?: { queryClient?: QueryClient; initialUrl?: string }
+) => {
+  const result = customRender(ui, {
     queryClient: options?.queryClient,
-    nuqs: {
-      hasMemory: true,
-      onUrlUpdate,
-      ...(options?.rateLimitFactor === undefined
-        ? {}
-        : { rateLimitFactor: options.rateLimitFactor }),
-    },
+    initialUrl: options?.initialUrl ?? '/project/default/database/pipelines/new',
+    routeId: '/project/$ref/database/pipelines/new',
+    searchValidator: PipelineCreationRoute.options.validateSearch,
   })
+  activeRouter = result.router
+  return result
+}
 
 describe('PipelineCreationFlow', () => {
   it('keeps header navigation pending until dirty changes are discarded', async () => {
-    const testRouter = createTestRouter('/project/default/database/pipelines/new')
+    const rootRoute = createRootRoute()
+    const projectRoute = createRoute({ getParentRoute: () => rootRoute, path: 'project/$ref' })
+    const creationRoute = createRoute({
+      getParentRoute: () => projectRoute,
+      path: 'database/pipelines/new',
+      validateSearch: PipelineCreationRoute.options.validateSearch,
+    })
+    const splatRoute = createRoute({
+      getParentRoute: () => rootRoute,
+      path: '$',
+      component: () => null,
+    })
+    const testRouter = createTestRouter(
+      '/project/default/database/pipelines/new',
+      rootRoute.addChildren([projectRoute.addChildren([creationRoute]), splatRoute])
+    )
     const navigateSpy = vi.spyOn(testRouter, 'navigate')
     customRender(
       <PipelineCreationFlow availableDestinations={['BigQuery', 'Snowflake']} onClose={vi.fn()} />,
@@ -284,7 +292,6 @@ describe('PipelineCreationFlow', () => {
   ) => {
     renderWizard(<PipelineCreationFlow availableDestinations={['BigQuery']} onClose={onClose} />, {
       queryClient,
-      rateLimitFactor: 1,
     })
     await next('?step=connection')
     fillConnection()
@@ -757,74 +764,59 @@ describe('PipelineCreationFlow', () => {
   })
 
   it('uses browser Back and Forward to revisit steps without losing values', async () => {
-    window.history.replaceState(null, '', '/project/default/database/pipelines/new')
-    customRender(
-      <NuqsAdapter>
-        <PipelineCreationFlow availableDestinations={['BigQuery']} onClose={vi.fn()} />
-      </NuqsAdapter>
+    const { router } = renderWizard(
+      <PipelineCreationFlow availableDestinations={['BigQuery']} onClose={vi.fn()} />
     )
     clickContinue()
-    await waitFor(() => expect(window.location.search).toBe('?step=connection'))
+    await waitFor(() => expect(router.state.location.searchStr).toBe('?step=connection'))
     fireEvent.change(screen.getByLabelText('Project ID'), {
       target: { value: 'history-project' },
     })
     fillConnection()
     clickContinue()
-    await waitFor(() => expect(window.location.search).toBe('?step=data'))
+    await waitFor(() => expect(router.state.location.searchStr).toBe('?step=data'))
     await act(async () => {
-      await new Promise<void>((resolve) => {
-        window.addEventListener('popstate', () => resolve(), { once: true })
-        window.history.back()
-      })
+      router.history.back()
     })
+    await waitFor(() => expect(router.state.location.searchStr).toBe('?step=connection'))
     expect(screen.getByText(/Step 2 of 4/)).toBeInTheDocument()
     expect(screen.getByLabelText('Project ID')).toHaveValue('my-project')
     await act(async () => {
-      await new Promise<void>((resolve) => {
-        window.addEventListener('popstate', () => resolve(), { once: true })
-        window.history.forward()
-      })
+      router.history.forward()
     })
+    await waitFor(() => expect(router.state.location.searchStr).toBe('?step=data'))
     expect(screen.getByText(/Step 3 of 4/)).toBeInTheDocument()
     await act(async () => {
-      await new Promise<void>((resolve) => {
-        window.addEventListener('popstate', () => resolve(), { once: true })
-        window.history.back()
-      })
+      router.history.back()
     })
-    await waitFor(() => expect(window.location.search).toBe('?step=connection'))
+    await waitFor(() => expect(router.state.location.searchStr).toBe('?step=connection'))
     expect(screen.getByLabelText('Project ID')).toHaveValue('my-project')
     fireEvent.change(screen.getByLabelText('Project ID'), {
       target: { value: 'changed-project' },
     })
     await act(async () => {
-      await new Promise<void>((resolve) => {
-        window.addEventListener('popstate', () => resolve(), { once: true })
-        window.history.forward()
-      })
+      router.history.forward()
     })
-    await waitFor(() => expect(window.location.search).toBe('?step=connection'))
+    await waitFor(() => expect(router.state.location.searchStr).toBe('?step=connection'))
     expect(footerButton('Continue')).toBeInTheDocument()
   })
 
   it.each(['connection', 'data', 'review', 'invalid'])(
     'starts a fresh session at Destination for step=%s',
     async (step) => {
-      window.history.replaceState(null, '', `/project/default/database/pipelines/new?step=${step}`)
-      customRender(
-        <NuqsAdapter>
-          <PipelineCreationFlow availableDestinations={['BigQuery']} onClose={vi.fn()} />
-        </NuqsAdapter>
+      const { router } = renderWizard(
+        <PipelineCreationFlow availableDestinations={['BigQuery']} onClose={vi.fn()} />,
+        { initialUrl: `/project/default/database/pipelines/new?step=${step}` }
       )
-      await waitFor(() => expect(window.location.search).toBe(''))
-      expect(screen.getByText(/Step 1 of 4/)).toBeInTheDocument()
+      await waitFor(() => expect(router.state.resolvedLocation?.searchStr).toBe(''))
+      expect(router.history.length).toBe(1)
+      expect(await screen.findByText(/Step 1 of 4/)).toBeInTheDocument()
     }
   )
 
   it('preserves connection and data values across destination changes', async () => {
     renderWizard(
-      <PipelineCreationFlow availableDestinations={['BigQuery', 'Snowflake']} onClose={vi.fn()} />,
-      { rateLimitFactor: 1 }
+      <PipelineCreationFlow availableDestinations={['BigQuery', 'Snowflake']} onClose={vi.fn()} />
     )
     expect(screen.getByText(/Step [1-4] of 4/)).toHaveTextContent('Step 1 of 4')
     await next('?step=connection')
@@ -930,9 +922,7 @@ describe('PipelineCreationFlow', () => {
   })
 
   it('blocks incomplete data and reveals invalid advanced settings', async () => {
-    renderWizard(<PipelineCreationFlow availableDestinations={['BigQuery']} onClose={vi.fn()} />, {
-      rateLimitFactor: 1,
-    })
+    renderWizard(<PipelineCreationFlow availableDestinations={['BigQuery']} onClose={vi.fn()} />)
     await next('?step=connection')
     fillConnection()
     await continueToData()
@@ -962,9 +952,7 @@ describe('PipelineCreationFlow', () => {
   })
 
   it('retries publication metadata failures and keeps data values after Review', async () => {
-    renderWizard(<PipelineCreationFlow availableDestinations={['BigQuery']} onClose={vi.fn()} />, {
-      rateLimitFactor: 1,
-    })
+    renderWizard(<PipelineCreationFlow availableDestinations={['BigQuery']} onClose={vi.fn()} />)
     await next('?step=connection')
     fillConnection()
     await continueToData()
@@ -998,45 +986,37 @@ describe('PipelineCreationFlow', () => {
   })
 
   it('blocks browser Forward to Review after data changes', async () => {
-    window.history.replaceState(null, '', '/project/default/database/pipelines/new')
-    customRender(
-      <NuqsAdapter>
-        <PipelineCreationFlow availableDestinations={['BigQuery']} onClose={vi.fn()} />
-      </NuqsAdapter>
+    const { router } = renderWizard(
+      <PipelineCreationFlow availableDestinations={['BigQuery']} onClose={vi.fn()} />
     )
     clickContinue()
-    await waitFor(() => expect(window.location.search).toBe('?step=connection'))
+    await waitFor(() => expect(router.state.location.searchStr).toBe('?step=connection'))
     fillConnection()
     clickContinue()
-    await waitFor(() => expect(window.location.search).toBe('?step=data'))
+    await waitFor(() => expect(router.state.location.searchStr).toBe('?step=data'))
     await waitFor(() => expect(screen.queryByText('Select publication')).toBeInTheDocument())
     await selectPublication()
     clickContinue()
-    await waitFor(() => expect(window.location.search).toBe('?step=review'))
+    await waitFor(() => expect(router.state.location.searchStr).toBe('?step=review'))
     await act(async () => {
-      await new Promise<void>((resolve) => {
-        window.addEventListener('popstate', () => resolve(), { once: true })
-        window.history.back()
-      })
+      router.history.back()
     })
+    await waitFor(() => expect(router.state.location.searchStr).toBe('?step=data'))
     const data = withinRegion('Data')
     toggleAdvancedSettings(data)
     fireEvent.change(data.getByLabelText('Batch wait time'), {
       target: { value: '-1' },
     })
     await act(async () => {
-      await new Promise<void>((resolve) => {
-        window.addEventListener('popstate', () => resolve(), { once: true })
-        window.history.forward()
-      })
+      router.history.forward()
     })
-    await waitFor(() => expect(window.location.search).toBe('?step=data'))
+    await waitFor(() => expect(router.state.location.searchStr).toBe('?step=data'))
     expect(withinRegion('Data').getByLabelText('Batch wait time')).toHaveValue(-1)
   })
 
   it('confirms destination-only changes and treats a reverted selection as pristine', async () => {
     const onClose = vi.fn()
-    customRender(
+    renderWizard(
       <PipelineCreationFlow availableDestinations={['BigQuery', 'Snowflake']} onClose={onClose} />
     )
     selectDestination(/Snowflake/)
@@ -1103,7 +1083,7 @@ describe('PipelineCreationFlow', () => {
 
   it('closes a pristine form and blocks progression without destinations', () => {
     const onClose = vi.fn()
-    customRender(<PipelineCreationFlow availableDestinations={[]} onClose={onClose} />)
+    renderWizard(<PipelineCreationFlow availableDestinations={[]} onClose={onClose} />)
     expect(footerButton('Continue')).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Close', hidden: true }))
     expect(onClose).toHaveBeenCalledOnce()

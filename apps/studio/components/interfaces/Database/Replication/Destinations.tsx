@@ -1,8 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, linkOptions, useNavigate } from '@tanstack/react-router'
-import { useFeatureFlags, useParams } from 'common'
+import { getRouteApi, Link, linkOptions, useNavigate, useParams } from '@tanstack/react-router'
+import { useFeatureFlags } from 'common'
 import { MoreVerticalIcon, PlusIcon, SearchIcon, WorkflowIcon, XIcon } from 'lucide-react'
-import { parseAsInteger, parseAsStringEnum, useQueryState } from 'nuqs'
 import { useRef, useState } from 'react'
 import {
   Button,
@@ -48,6 +47,7 @@ import { replicationClustersQueryOptions } from '@/data/replication/clusters-que
 import { replicationKeys } from '@/data/replication/keys'
 import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { IS_PLATFORM } from '@/lib/constants'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
@@ -56,9 +56,13 @@ import { useShortcut } from '@/state/shortcuts/useShortcut'
 type DestinationSortColumn = 'name' | 'status'
 type DestinationSort = `${DestinationSortColumn}:${'asc' | 'desc'}`
 
+const pipelinesIndexRoute = getRouteApi('/project/$ref/database/pipelines/')
+
 export const Destinations = () => {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
+  const updateSearch = useUpdateSearch('/project/$ref/database/pipelines/')
   const { isEnabled: isWizardEnabled, isLoading: isPreviewLoading } = usePipelineCreationPreview()
   const bigQuery = useIsPipelinesBigQueryEnabled()
   const duckLake = useIsPipelinesDuckLakeEnabled()
@@ -67,7 +71,6 @@ export const Destinations = () => {
   const hasWizardDestination = bigQuery || duckLake || snowflake || clickHouse
   const { hasLoaded: hasFlagsLoaded } = useFeatureFlags()
   const isCreationGateLoading = isPreviewLoading || (IS_PLATFORM && !hasFlagsLoaded)
-  const { ref: projectRef } = useParams()
   const { data: organization } = useSelectedOrganizationQuery()
 
   useRedirectLegacyReadReplicaDestination()
@@ -78,20 +81,8 @@ export const Destinations = () => {
   const pendingCreationTypeRef = useRef<DestinationType | null>(null)
   const [showDisablePipelinesDialog, setShowDisablePipelinesDialog] = useState(false)
 
-  const [edit] = useQueryState('edit', parseAsInteger)
+  const edit = pipelinesIndexRoute.useSearch({ select: (search) => search.edit ?? null })
   const editClusterId = useUrlReplicationClusterId()
-  const [, setDestinationType] = useQueryState(
-    'destinationType',
-    parseAsStringEnum<DestinationType>([
-      'BigQuery',
-      'DuckLake',
-      'Snowflake',
-      'ClickHouse',
-    ]).withOptions({
-      history: 'push',
-      clearOnDefault: true,
-    })
-  )
 
   const { clusters, hasMultipleRegions } = useReplicationClusters()
   const {
@@ -172,14 +163,14 @@ export const Destinations = () => {
     isWizardEnabled && hasWizardDestination && !!projectRef && isDefaultRegionEnabled && canCreate
   const wizardLink = linkOptions({
     to: '/project/$ref/database/pipelines/new',
-    params: { ref: projectRef ?? '_' },
+    params: { ref: projectRef },
   })
 
   const openCreation = (type: DestinationType) => {
-    if (isWizardEnabled && hasWizardDestination && projectRef) {
+    if (isWizardEnabled && hasWizardDestination) {
       void navigate(wizardLink)
     } else {
-      setDestinationType(type)
+      void updateSearch({ destinationType: type }, { replace: false })
     }
   }
 

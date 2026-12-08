@@ -11,6 +11,7 @@ import { JitDbAccessApps } from './JitDbAccessApps'
 import { JitDbAccessConfiguration } from './JitDbAccessConfiguration'
 import { mockAccess } from './JitDbAccessConfiguration.test-fixtures'
 import { API_URL } from '@/lib/constants'
+import { Route as DatabaseSettingsRoute } from '@/routes/project/$ref/database/settings'
 import { createMockAuthContext } from '@/tests/lib/auth-helpers'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
@@ -41,6 +42,12 @@ beforeEach(() => {
   )
 })
 
+const databaseSettingsRouteOptions = {
+  initialUrl: '/project/default/database/settings',
+  routeId: '/project/$ref/database/settings',
+  searchValidator: DatabaseSettingsRoute.options.validateSearch,
+}
+
 async function renderConfiguration() {
   customRender(
     <FeatureFlagContext.Provider
@@ -49,6 +56,7 @@ async function renderConfiguration() {
       <JitDbAccessConfiguration />
     </FeatureFlagContext.Provider>,
     {
+      ...databaseSettingsRouteOptions,
       profileContext: createMockProfileContext(),
       authContext: createMockAuthContext(),
     }
@@ -185,6 +193,7 @@ describe('Temporary access confirmations', () => {
       })
     )
     customRender(<JitDbAccessConfiguration />, {
+      ...databaseSettingsRouteOptions,
       profileContext: createMockProfileContext(),
       authContext: createMockAuthContext(),
     })
@@ -202,6 +211,7 @@ describe('Temporary access confirmations', () => {
     mockAccess({ state: 'disabled' })
     mswServer.use(http.get(`${API_URL}/platform/profile/permissions`, () => HttpResponse.json([])))
     customRender(<JitDbAccessConfiguration />, {
+      ...databaseSettingsRouteOptions,
       profileContext: createMockProfileContext(),
       authContext: createMockAuthContext(),
     })
@@ -283,6 +293,7 @@ describe('Temporary access confirmations', () => {
         defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
       })
       customRender(<JitDbAccessConfiguration />, {
+        ...databaseSettingsRouteOptions,
         queryClient,
         profileContext: createMockProfileContext(),
         authContext: createMockAuthContext(),
@@ -382,6 +393,7 @@ describe('Temporary access confirmations', () => {
         HttpResponse.json<APIErrorBody>({ message: 'Member list unavailable' }, { status: 500 }),
     })
     customRender(<JitDbAccessConfiguration />, {
+      ...databaseSettingsRouteOptions,
       profileContext: createMockProfileContext(),
       authContext: createMockAuthContext(),
     })

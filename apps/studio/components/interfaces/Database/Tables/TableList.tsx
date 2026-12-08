@@ -1,6 +1,5 @@
-import { Link, useNavigate } from '@tanstack/react-router'
+import { getRouteApi, Link, useNavigate, useParams } from '@tanstack/react-router'
 import { useDebounce, useIntersectionObserver } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { noop } from 'lodash'
 import {
   CheckIcon,
@@ -14,7 +13,6 @@ import {
   TrashIcon,
   XIcon,
 } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useRef, useState } from 'react'
 import {
   Button,
@@ -59,6 +57,7 @@ import { usePrefetchEditorTablePage } from '@/data/prefetchers/project.$ref.edit
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { navigateToUrl } from '@/lib/navigation'
@@ -75,6 +74,8 @@ interface TableListProps {
   onDuplicateTable: (table: { id: number }) => void
 }
 
+const tablesRoute = getRouteApi('/project/$ref/database/tables/')
+
 export const TableList = ({
   onDuplicateTable,
   onAddTable = noop,
@@ -82,14 +83,18 @@ export const TableList = ({
   onDeleteTable = noop,
 }: TableListProps) => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
+  const updateSearch = useUpdateSearch('/project/$ref/database/tables/')
   const { data: project } = useSelectedProjectQuery()
 
   const prefetchEditorTablePage = usePrefetchEditorTablePage()
 
   const { selectedSchema, setSelectedSchema } = useQuerySchemaState()
 
-  const [filterString, setFilterString] = useQueryState('search', parseAsString.withDefault(''))
+  const filterString = tablesRoute.useSearch({ select: (search) => search.search ?? '' })
+  const setFilterString = (value: string) => {
+    void updateSearch({ search: value || undefined })
+  }
   const debouncedFilterString = useDebounce(filterString, 300)
   const [visibleTypes, setVisibleTypes] = useState<string[]>(Object.values(ENTITY_TYPE))
   const [schemaSelectorOpen, setSchemaSelectorOpen] = useState(false)
@@ -448,7 +453,7 @@ export const TableList = ({
                             <Button asChild>
                               <Link
                                 to="/project/$ref/database/tables/$id"
-                                params={{ ref: ref ?? '_', id: String(x.id) }}
+                                params={{ ref, id: String(x.id) }}
                               >
                                 View columns
                               </Link>
