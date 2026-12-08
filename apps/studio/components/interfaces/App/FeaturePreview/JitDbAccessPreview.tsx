@@ -1,9 +1,8 @@
-import { useParams } from 'common'
-
 import { InlineLink } from '@/components/ui/InlineLink'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 
 export const JitDbAccessPreview = () => {
-  const { ref = '_' } = useParams()
+  const ref = useOptionalProjectRef() ?? '_'
 
   return (
     <div className="space-y-4">

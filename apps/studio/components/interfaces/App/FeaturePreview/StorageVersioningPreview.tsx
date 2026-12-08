@@ -1,13 +1,13 @@
-import { useParams } from 'common'
 import { Admonition } from 'ui-patterns/Admonition'
 import { BASE_PATH } from 'ui-patterns/CommandMenu/prepackaged/shared/constants'
 
 import { DocsButton } from '@/components/ui/DocsButton'
 import { InlineLink } from '@/components/ui/InlineLink'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { DOCS_URL } from '@/lib/constants'
 
 export const StorageVersioningPreview = () => {
-  const { ref = '_' } = useParams()
+  const ref = useOptionalProjectRef() ?? '_'
 
   return (
     <div className="space-y-2">

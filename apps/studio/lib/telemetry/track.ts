@@ -1,12 +1,5 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
-import {
-  getAccessToken,
-  hasConsented,
-  useFramework,
-  useIsLoggedIn,
-  useIsUserLoading,
-  useParams,
-} from 'common'
+import { getAccessToken, hasConsented, useFramework, useIsLoggedIn, useIsUserLoading } from 'common'
 import { post } from 'common/fetchWrappers'
 import { TelemetryEvent, TelemetryGroups } from 'common/telemetry-constants'
 import { buildTelemetryEventRequest } from 'common/telemetry-event'
@@ -17,6 +10,7 @@ import { organizationKeys } from '@/data/organizations/keys'
 import { getOrganizations } from '@/data/organizations/organizations-query'
 import { projectKeys } from '@/data/projects/keys'
 import { getProjectDetail, type ProjectDetailData } from '@/data/projects/project-detail-query'
+import { useOptionalOrganizationSlug, useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useLatest } from '@/hooks/misc/useLatest'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -113,7 +107,8 @@ type HasProperties<A extends keyof EventMap> = EventMap[A] extends { properties:
  * track('help_button_clicked')
  */
 export const useTrack = () => {
-  const { ref, slug } = useParams()
+  const ref = useOptionalProjectRef()
+  const slug = useOptionalOrganizationSlug()
   const isLoggedIn = useIsLoggedIn()
   const isAuthLoading = useIsUserLoading()
   const queryClient = useQueryClient()

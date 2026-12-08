@@ -1,5 +1,4 @@
 import { useLocation } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useInView } from 'react-intersection-observer'
 import { Card, CardContent, CardFooter } from 'ui'
 import {
@@ -17,10 +16,11 @@ import { CreditTopUp } from './CreditTopUp'
 import { AlertError } from '@/components/ui/AlertError'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { useOrgBalanceQuery } from '@/data/subscriptions/org-balance-query'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 
 const CreditBalance = () => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
 
   const { isSuccess: isPermissionsLoaded, can: canReadSubscriptions } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.ORGANIZATION.BILLING_READ

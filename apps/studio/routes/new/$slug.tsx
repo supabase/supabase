@@ -33,6 +33,7 @@ function NewProjectRoute() {
 }
 
 function Wizard() {
+  const { slug } = Route.useParams()
   const { appTitle } = useCustomContent(['app:title'])
   const pageTitle = buildStudioPageTitle({
     section: 'New Project',
@@ -44,7 +45,7 @@ function Wizard() {
       {/* Wizard layouts set the visual header but not the browser tab title. */}
       <title>{pageTitle}</title>
       <meta name="description" content="Supabase Studio" />
-      <ProjectCreationForm />
+      <ProjectCreationForm slug={slug} />
     </>
   )
 }

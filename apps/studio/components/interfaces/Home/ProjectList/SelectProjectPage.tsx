@@ -1,5 +1,5 @@
 import { useLocation } from '@tanstack/react-router'
-import { IS_PLATFORM, useParams } from 'common'
+import { IS_PLATFORM } from 'common'
 import { AlertTriangleIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
@@ -46,7 +46,6 @@ function SelectProject() {
     .split('/')
     .filter(Boolean)
   const routeSlug = trailingSegments.length > 0 ? trailingSegments : undefined
-  const { slug } = useParams()
 
   const { lastVisitedOrganization } = useLastVisitedOrganization()
 
@@ -60,7 +59,7 @@ function SelectProject() {
   })
 
   const [selectedSlug, setSlug] = useState<string>(
-    slug || lastVisitedOrganization || organizations[0]?.slug
+    lastVisitedOrganization || organizations[0]?.slug
   )
   const selectedOrganization = organizations.find((x) => x.slug === selectedSlug)
 

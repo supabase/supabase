@@ -1,4 +1,4 @@
-import { useFeatureFlags, useParams } from 'common'
+import { useFeatureFlags } from 'common'
 import { EarthIcon, Loader2Icon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { UseFormReturn } from 'react-hook-form'
@@ -45,6 +45,7 @@ import { DOCS_URL } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
 
 interface RegionSelectorProps {
+  slug: string
   form: UseFormReturn<CreateProjectForm>
   hasSelectedOrganization: boolean
   instanceSize?: DesiredInstanceSize
@@ -77,6 +78,7 @@ const BestAvailableRegionIcon = () => (
 )
 
 export const RegionSelector = ({
+  slug,
   form,
   hasSelectedOrganization,
   instanceSize,
@@ -85,7 +87,6 @@ export const RegionSelector = ({
   isLoading: isParentLoading = false,
   isFreePlan,
 }: RegionSelectorProps) => {
-  const { slug } = useParams()
   const track = useTrack()
   const cloudProvider = form.getValues('cloudProvider') as CloudProvider
   const highAvailability = useWatch({ control: form.control, name: 'highAvailability' })
@@ -421,7 +422,7 @@ export const RegionSelector = ({
                               onPointerDown={(e) => e.stopPropagation()}
                             >
                               <InlineLink
-                                href={`/org/${slug ?? '_'}/billing?panel=subscriptionPlan&source=freeTierGeneralRegionSelector`}
+                                href={`/org/${slug}/billing?panel=subscriptionPlan&source=freeTierGeneralRegionSelector`}
                                 onClick={() => track('free_tier_general_region_upgrade_clicked')}
                               >
                                 Upgrade to Pro

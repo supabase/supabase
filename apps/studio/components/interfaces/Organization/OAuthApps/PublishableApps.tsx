@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { CheckIcon, XIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import {
@@ -35,6 +34,7 @@ import { NoPermission } from '@/components/ui/NoPermission'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { OAuthAppCreateResponse } from '@/data/oauth/oauth-app-create-mutation'
 import { OAuthApp, useOAuthAppsQuery } from '@/data/oauth/oauth-apps-query'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
@@ -42,7 +42,7 @@ type PublishedAppsSort = 'created:asc' | 'created:desc'
 type PublishedAppsSortColumn = 'created'
 
 export const PublishableApps = () => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const [createdApp, setCreatedApp] = useState<OAuthAppCreateResponse>()
   const [publishedAppsSort, setPublishedAppsSort] = useState<PublishedAppsSort>('created:asc')
   const [showPublishModal, setShowPublishModal] = useState(false)

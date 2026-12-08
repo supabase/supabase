@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useState } from 'react'
 import { Alert, AlertTitle, InfoIcon } from 'ui'
 
@@ -8,6 +7,7 @@ import { InlineLink } from '@/components/ui/InlineLink'
 import { useClientSecretCreateMutation } from '@/data/oauth-secrets/client-secret-create-mutation'
 import { CreatedSecret, useClientSecretsQuery } from '@/data/oauth-secrets/client-secrets-query'
 import { OAuthApp } from '@/data/oauth/oauth-apps-query'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { DOCS_URL } from '@/lib/constants'
 
@@ -16,7 +16,7 @@ interface Props {
 }
 
 export const OAuthSecrets = ({ selectedApp }: Props) => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const [createdSecret, setCreatedSecret] = useState<CreatedSecret>()
   const { can: canManageSecrets } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.ORGANIZATION.CONFIG_WRITE
@@ -32,7 +32,6 @@ export const OAuthSecrets = ({ selectedApp }: Props) => {
   })
 
   const handleCreateSecret = () => {
-    if (!slug) return console.error('Slug is required')
     if (!appId) return console.error('App ID is required')
     createSecret({ slug, appId })
   }

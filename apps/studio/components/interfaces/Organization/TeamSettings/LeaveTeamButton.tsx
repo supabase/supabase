@@ -1,5 +1,4 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
@@ -10,6 +9,7 @@ import { useOrganizationRolesV2Query } from '@/data/organization-members/organiz
 import { useOrganizationMemberDeleteMutation } from '@/data/organizations/organization-member-delete-mutation'
 import { useOrganizationMembersQuery } from '@/data/organizations/organization-members-query'
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useLastVisitedOrganization } from '@/hooks/misc/useLastVisitedOrganization'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -17,7 +17,7 @@ import { useProfile } from '@/lib/profile'
 
 export const LeaveTeamButton = () => {
   const navigate = useNavigate()
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const { profile } = useProfile()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const { setLastVisitedOrganization } = useLastVisitedOrganization()
@@ -61,7 +61,6 @@ export const LeaveTeamButton = () => {
   })
 
   const leaveTeam = async () => {
-    if (!slug) return console.error('Org slug is required')
     if (!profile) return console.error('Profile is required')
 
     setIsLeaving(true)

@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { LockIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -14,6 +13,7 @@ import { Admonition } from 'ui-patterns/Admonition'
 
 import { useOAuthAppDeleteMutation } from '@/data/oauth/oauth-app-delete-mutation'
 import type { OAuthApp } from '@/data/oauth/oauth-apps-query'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 
 export interface DeleteAppModalProps {
   selectedApp?: OAuthApp
@@ -21,7 +21,7 @@ export interface DeleteAppModalProps {
 }
 
 export const DeleteAppModal = ({ selectedApp, onClose }: DeleteAppModalProps) => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const { mutateAsync: deleteOAuthApp } = useOAuthAppDeleteMutation({
     onSuccess: () => {
       toast.success(`Successfully deleted the app "${selectedApp?.name}"`)
@@ -30,7 +30,6 @@ export const DeleteAppModal = ({ selectedApp, onClose }: DeleteAppModalProps) =>
   })
 
   const onConfirmDelete = async () => {
-    if (!slug) return console.error('Slug is required')
     if (!selectedApp?.id) return console.error('App ID is required')
     await deleteOAuthApp({ slug, id: selectedApp?.id })
   }

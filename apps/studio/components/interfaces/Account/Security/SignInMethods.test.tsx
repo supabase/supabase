@@ -21,12 +21,10 @@ const { getUserMock, updateUserMock, refreshSessionMock, signOutMock, useFlagMoc
   })
 )
 
-// Overrides the global partial mock from vitestSetup, so re-apply `useParams` alongside `useFlag`.
 vi.mock('common', async (importOriginal) => {
   const actual = await importOriginal<typeof import('common')>()
   return {
     ...actual,
-    useParams: () => ({}),
     useFlag: useFlagMock,
   }
 })

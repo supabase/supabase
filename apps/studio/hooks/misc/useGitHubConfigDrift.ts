@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { useCallback, useMemo } from 'react'
 
 import {
@@ -14,6 +13,7 @@ import { useGitHubConfigQuery } from '@/data/config/github-config-query'
 import { projectConfigV2QueryOptions } from '@/data/config/project-config-query'
 import { useProjectGitHubConnectionQuery } from '@/data/integrations/github-connections-query'
 import { usePermissionsQueryV2 } from '@/data/permissions/permissions-query-v2'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
 import { useGrant } from '@/lib/grants'
@@ -33,7 +33,7 @@ export function getGitBranchName(branch?: Branch): string | undefined {
 }
 
 export function useSelectedGitHubConfigDrift() {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const projectQuery = useSelectedProjectQuery()
   const project = projectQuery.data
   const parentProjectRef = project?.parentRef ?? projectRef
@@ -41,7 +41,7 @@ export function useSelectedGitHubConfigDrift() {
     projectRef: parentProjectRef,
   })
   const isPermissionDenied = branchesGrant.status === 'denied'
-  const shouldLoad = IS_PLATFORM && Boolean(projectRef) && Boolean(project) && !isPermissionDenied
+  const shouldLoad = IS_PLATFORM && Boolean(project) && !isPermissionDenied
   const branchesQuery = useQuery(
     branchesQueryOptions(
       { projectRef: parentProjectRef, grant: branchesGrant.grant },
