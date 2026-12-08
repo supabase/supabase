@@ -7,13 +7,20 @@ import {
   PageHeaderSummary,
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
+import { z } from 'zod'
 
 import { DiskManagementForm } from '@/components/interfaces/DiskManagement/DiskManagementForm'
 import { InfrastructureTopology } from '@/components/interfaces/Settings/Infrastructure/InfrastructureTopology'
 import { ReadReplicasSection } from '@/components/interfaces/Settings/Infrastructure/ReadReplicas/ReadReplicasSection'
 import type { RecommendedComputeForReadReplicas } from '@/components/interfaces/Settings/Infrastructure/ReadReplicas/recommendCompute'
+import { searchBoolean } from '@/lib/search-params'
+
+const InfrastructureSearchSchema = z.object({
+  addReplica: searchBoolean(),
+})
 
 export const Route = createFileRoute('/project/$ref/settings/infrastructure/')({
+  validateSearch: InfrastructureSearchSchema,
   component: InfrastructureSettings,
   staticData: { settingsLayoutTitle: 'Infrastructure' },
 })

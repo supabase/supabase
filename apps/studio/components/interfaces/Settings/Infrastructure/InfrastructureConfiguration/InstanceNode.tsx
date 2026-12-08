@@ -1,6 +1,5 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useParams } from '@tanstack/react-router'
 import { Handle, Node, NodeProps, Position } from '@xyflow/react'
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import {
   DatabaseBackupIcon,
@@ -9,7 +8,6 @@ import {
   Loader2Icon,
   MoreVerticalIcon,
 } from 'lucide-react'
-import { parseAsBoolean, parseAsString, useQueryStates } from 'nuqs'
 import { toast } from 'sonner'
 import {
   Badge,
@@ -50,10 +48,11 @@ import {
 } from '@/data/read-replicas/replicas-status-query'
 import { formatDatabaseID } from '@/data/read-replicas/replicas.utils'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 
 export const LoadBalancerNode = ({ data }: NodeProps<Node<LoadBalancerData>>) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { numDatabases } = data
 
   return (
@@ -88,7 +87,7 @@ export const LoadBalancerNode = ({ data }: NodeProps<Node<LoadBalancerData>>) =>
               <DropdownMenuItem asChild className="gap-x-2">
                 <Link
                   to="/project/$ref/integrations/$id/$pageId"
-                  params={{ ref: ref ?? '_', id: 'data_api', pageId: 'overview' }}
+                  params={{ ref, id: 'data_api', pageId: 'overview' }}
                   search={{ source: 'load-balancer' }}
                 >
                   View API URL
@@ -184,17 +183,14 @@ export const PrimaryNode = ({ data }: NodeProps<Node<PrimaryNodeData>>) => {
 }
 
 export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { id, region, computeSize, status, inserted_at } = data
   const { projectHomepageShowInstanceSize } = useIsFeatureEnabled([
     'project_homepage:show_instance_size',
   ])
 
   const state = useDatabaseSelectorStateSnapshot()
-  const [, setConnect] = useQueryStates({
-    showConnect: parseAsBoolean.withDefault(false),
-    source: parseAsString,
-  })
+  const updateSearch = useUpdateSearch('/project/$ref')
 
   const { data: databaseStatuses } = useReadReplicasStatusesQuery({ projectRef: ref })
   const { replicaInitializationStatus } =
@@ -387,7 +383,7 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
             <DropdownMenuItem
               className="gap-x-2"
               onClick={() => {
-                setConnect({ showConnect: true, source: id })
+                void updateSearch({ showConnect: true, source: id })
                 state.setSelectedDatabaseId(id)
               }}
             >

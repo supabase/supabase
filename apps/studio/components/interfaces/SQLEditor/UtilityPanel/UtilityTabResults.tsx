@@ -1,6 +1,5 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { ExternalLinkIcon, Loader2Icon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { forwardRef } from 'react'
 import { Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
@@ -9,6 +8,7 @@ import CopyButton from '@/components/ui/CopyButton'
 import { DataGridResults } from '@/components/ui/DataGridResults'
 import { InlineLink, InlineLinkClassName } from '@/components/ui/InlineLink'
 import { getSqlErrorLines } from '@/data/sql/utils'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { DOCS_URL } from '@/lib/constants'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import { useSqlEditorSessionSnapshot } from '@/state/sql-editor/sql-editor-session-state'
@@ -24,10 +24,10 @@ export type UtilityTabResultsProps = {
 
 export const UtilityTabResults = forwardRef<HTMLDivElement, UtilityTabResultsProps>(
   ({ id, isExecuting, isDisabled, isDebugging, onDebug, buildDebugPrompt }) => {
-    const { ref } = useParams()
+    const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
     const state = useDatabaseSelectorStateSnapshot()
     const sessionSnap = useSqlEditorSessionSnapshot()
-    const [, setShowConnect] = useQueryState('showConnect', parseAsBoolean.withDefault(false))
+    const updateSearch = useUpdateSearch('/project/$ref')
 
     const result = sessionSnap.results[id]?.[0]
 
@@ -85,7 +85,7 @@ export const UtilityTabResults = forwardRef<HTMLDivElement, UtilityTabResultsPro
                   {' or '}
                   <span
                     className={cn(InlineLinkClassName, 'cursor-pointer')}
-                    onClick={() => setShowConnect(true)}
+                    onClick={() => void updateSearch({ showConnect: true })}
                   >
                     connect to your database directly
                   </span>
@@ -119,7 +119,7 @@ export const UtilityTabResults = forwardRef<HTMLDivElement, UtilityTabResultsPro
                   <p className="text-sm text-foreground-light flex items-center gap-x-1">
                     Run this query by{' '}
                     <span
-                      onClick={() => setShowConnect(true)}
+                      onClick={() => void updateSearch({ showConnect: true })}
                       className={cn(InlineLinkClassName, 'flex items-center gap-x-1')}
                     >
                       connecting to your database directly

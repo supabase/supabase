@@ -1,5 +1,4 @@
 import { PlugIcon } from 'lucide-react'
-import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import type { ICommand } from 'ui-patterns/CommandMenu'
 import { useRegisterCommands, useSetCommandMenuOpen } from 'ui-patterns/CommandMenu'
 
@@ -7,6 +6,7 @@ import { COMMAND_MENU_SECTIONS } from '@/components/interfaces/App/CommandMenu/C
 import { orderCommandSectionsByPriority } from '@/components/interfaces/App/CommandMenu/ordering'
 import { ShortcutBadge } from '@/components/ui/ShortcutBadge'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { PROJECT_STATUS } from '@/lib/constants'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
@@ -16,8 +16,7 @@ export function useConnectCommands() {
   const isActiveHealthy = selectedProject?.status === PROJECT_STATUS.ACTIVE_HEALTHY
   const enabled = !!selectedProject && isActiveHealthy
 
-  const [, setShowConnect] = useQueryState('showConnect', parseAsBoolean.withDefault(false))
-  const [, setConnectTab] = useQueryState('connectTab', parseAsString)
+  const updateSearch = useUpdateSearch('/project/$ref')
 
   useRegisterCommands(
     COMMAND_MENU_SECTIONS.ACTIONS,
@@ -26,7 +25,7 @@ export function useConnectCommands() {
         id: 'connect-to-project',
         name: 'Connect to your project',
         action: () => {
-          setShowConnect(true)
+          void updateSearch({ showConnect: true })
           setIsOpen(false)
         },
         icon: () => <PlugIcon className="rotate-90" />,
@@ -36,8 +35,7 @@ export function useConnectCommands() {
         id: 'connect-mcp',
         name: 'Connect via MCP',
         action: () => {
-          setShowConnect(true)
-          setConnectTab('mcp')
+          void updateSearch({ showConnect: true, connectTab: 'mcp' })
           setIsOpen(false)
         },
         icon: () => <PlugIcon className="rotate-90" />,

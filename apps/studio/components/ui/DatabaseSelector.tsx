@@ -1,7 +1,6 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { noop } from 'lodash'
 import { CheckIcon, ChevronDownIcon, Loader2Icon, PlusIcon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useEffect, useState } from 'react'
 import {
   Button,
@@ -31,6 +30,7 @@ import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { formatDatabaseID, formatDatabaseRegion } from '@/data/read-replicas/replicas.utils'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { IS_PLATFORM } from '@/lib/constants'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 
@@ -55,11 +55,11 @@ export const DatabaseSelector = ({
   className,
   isForm = false,
 }: DatabaseSelectorProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const isHighAvailability = useIsHighAvailability()
 
   const [open, setOpen] = useState(false)
-  const [, setShowConnect] = useQueryState('showConnect', parseAsBoolean.withDefault(false))
+  const updateSearch = useUpdateSearch('/project/$ref')
 
   const { infrastructureReadReplicas } = useIsFeatureEnabled(['infrastructure:read_replicas'])
 
@@ -225,7 +225,7 @@ export const DatabaseSelector = ({
                   className="cursor-pointer w-full gap-2"
                   onSelect={() => {
                     setOpen(false)
-                    setShowConnect(false)
+                    void updateSearch({ showConnect: undefined })
                   }}
                 >
                   <PlusIcon size={14} strokeWidth={1.5} />

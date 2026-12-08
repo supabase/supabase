@@ -1,16 +1,21 @@
 import { QueryClient } from '@tanstack/react-query'
+import { useSearch } from '@tanstack/react-router'
 import { act, screen, waitFor } from '@testing-library/react'
 import { platformComponents as components } from 'api-types'
 import { HttpResponse } from 'msw'
-import { parseAsString, useQueryState } from 'nuqs'
-import type { UrlUpdateEvent } from 'nuqs/adapters/testing'
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { z } from 'zod'
 
-import { LayoutSidebarProvider, SIDEBAR_KEYS } from './LayoutSidebarProvider'
+import { LayoutSidebarProvider, SIDEBAR_KEY_VALUES, SIDEBAR_KEYS } from './LayoutSidebarProvider'
 import { projectKeys } from '@/data/projects/keys'
+import { searchEnum } from '@/lib/search-params'
 import { sidebarManagerState } from '@/state/sidebar-manager-state'
-import { customRender } from '@/tests/lib/custom-render'
+import { createTestRouter, customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
+
+const sidebarSearchSchema = z.object({
+  sidebar: searchEnum(SIDEBAR_KEY_VALUES),
+})
 
 type ProjectDetailResponse = components['schemas']['ProjectDetailResponse_Output']
 
@@ -45,7 +50,7 @@ const resetSidebarManagerState = () => {
 }
 
 const SidebarParamProbe = () => {
-  const [sidebar] = useQueryState('sidebar', parseAsString)
+  const sidebar = useSearch({ strict: false, select: (s) => s.sidebar })
   return <div data-testid="sidebar-param">{sidebar ?? ''}</div>
 }
 
@@ -67,7 +72,6 @@ const renderWithSidebarParam = (
     projectResponse?: () => Promise<Response> | Response
   } = {}
 ) => {
-  const urlUpdates: UrlUpdateEvent[] = []
   const queryClient = createQueryClient()
   if (project) {
     queryClient.setQueryData(projectKeys.detail(PROJECT_REF), project)
@@ -79,25 +83,23 @@ const renderWithSidebarParam = (
     response: projectResponse ?? (() => HttpResponse.json<ProjectDetailResponse>(PROJECT)),
   })
 
+  const router = createTestRouter(`/project/${PROJECT_REF}?sidebar=${sidebarId}`, undefined, {
+    validateSearch: sidebarSearchSchema,
+  })
+  const initialHistoryLength = router.history.length
+  const navigateSpy = vi.spyOn(router, 'navigate')
+
   customRender(
     <LayoutSidebarProvider>
       <SidebarParamProbe />
     </LayoutSidebarProvider>,
     {
       queryClient,
-      nuqs: {
-        hasMemory: true,
-        // the testing adapter otherwise resets the nuqs queue on every render, which drops the write under test.
-        resetUrlUpdateQueueOnMount: false,
-        searchParams: `?sidebar=${sidebarId}`,
-        onUrlUpdate: (event) => {
-          urlUpdates.push(event)
-        },
-      },
+      router,
     }
   )
 
-  return { queryClient, urlUpdates }
+  return { queryClient, router, navigateSpy, initialHistoryLength }
 }
 
 describe('LayoutSidebarProvider sidebar deep link', () => {
@@ -117,39 +119,36 @@ describe('LayoutSidebarProvider sidebar deep link', () => {
   test.each([SIDEBAR_KEYS.ADVISOR_PANEL, SIDEBAR_KEYS.AI_ASSISTANT])(
     'does not clear ?sidebar=%s on initial mount, and clears it after the sidebar closes',
     async (sidebarId) => {
-      const { urlUpdates } = renderWithSidebarParam(sidebarId, { project: PROJECT })
+      const { router, navigateSpy, initialHistoryLength } = renderWithSidebarParam(sidebarId, {
+        project: PROJECT,
+      })
 
       await waitFor(() => {
         expect(sidebarManagerState.activeSidebar?.id).toBe(sidebarId)
       })
 
-      // nuqs flushes on a later tick even when throttling is disabled
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 50))
-      })
-
       expect(screen.getByTestId('sidebar-param').textContent).toBe(sidebarId)
-      expect(urlUpdates).toEqual([])
+      expect(navigateSpy).not.toHaveBeenCalled()
 
       act(() => {
         sidebarManagerState.closeActive()
       })
 
       await waitFor(() => {
-        expect(urlUpdates).toEqual([
-          expect.objectContaining({
-            queryString: '',
-            options: expect.objectContaining({ history: 'replace' }),
-          }),
-        ])
+        expect(router.state.location.searchStr).toBe('')
+        expect(screen.getByTestId('sidebar-param').textContent).toBe('')
       })
-      expect(screen.getByTestId('sidebar-param').textContent).toBe('')
-      expect(urlUpdates[0]?.searchParams.has('sidebar')).toBe(false)
+      expect(navigateSpy).toHaveBeenCalledTimes(1)
+      expect(navigateSpy).toHaveBeenCalledWith(expect.objectContaining({ replace: true }))
+      expect(router.history.length).toBe(initialHistoryLength)
+      expect(router.state.location.search.sidebar).toBeUndefined()
     }
   )
 
   test('does not clear ?sidebar= when the open sidebar unregisters', async () => {
-    const { urlUpdates } = renderWithSidebarParam(SIDEBAR_KEYS.AI_ASSISTANT, { project: PROJECT })
+    const { router, navigateSpy } = renderWithSidebarParam(SIDEBAR_KEYS.AI_ASSISTANT, {
+      project: PROJECT,
+    })
 
     await waitFor(() => {
       expect(sidebarManagerState.activeSidebar?.id).toBe(SIDEBAR_KEYS.AI_ASSISTANT)
@@ -159,13 +158,13 @@ describe('LayoutSidebarProvider sidebar deep link', () => {
       sidebarManagerState.unregisterSidebar(SIDEBAR_KEYS.AI_ASSISTANT)
     })
 
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50))
+    await waitFor(() => {
+      expect(sidebarManagerState.activeSidebar).toBeUndefined()
     })
 
-    expect(sidebarManagerState.activeSidebar).toBeUndefined()
     expect(screen.getByTestId('sidebar-param').textContent).toBe(SIDEBAR_KEYS.AI_ASSISTANT)
-    expect(urlUpdates).toEqual([])
+    expect(router.state.location.searchStr).toBe(`?sidebar=${SIDEBAR_KEYS.AI_ASSISTANT}`)
+    expect(navigateSpy).not.toHaveBeenCalled()
   })
 
   test('clears ?sidebar= when the sidebar closes before the project loads', async () => {
@@ -173,12 +172,15 @@ describe('LayoutSidebarProvider sidebar deep link', () => {
       releaseProject = resolve
     })
 
-    const { queryClient, urlUpdates } = renderWithSidebarParam(SIDEBAR_KEYS.ADVISOR_PANEL, {
-      projectResponse: async () => {
-        await projectReleased
-        return HttpResponse.json<ProjectDetailResponse>(PROJECT)
-      },
-    })
+    const { queryClient, router, navigateSpy, initialHistoryLength } = renderWithSidebarParam(
+      SIDEBAR_KEYS.ADVISOR_PANEL,
+      {
+        projectResponse: async () => {
+          await projectReleased
+          return HttpResponse.json<ProjectDetailResponse>(PROJECT)
+        },
+      }
+    )
 
     await waitFor(() => {
       expect(sidebarManagerState.activeSidebar?.id).toBe(SIDEBAR_KEYS.ADVISOR_PANEL)
@@ -190,14 +192,12 @@ describe('LayoutSidebarProvider sidebar deep link', () => {
     })
 
     await waitFor(() => {
-      expect(urlUpdates).toEqual([
-        expect.objectContaining({
-          queryString: '',
-          options: expect.objectContaining({ history: 'replace' }),
-        }),
-      ])
+      expect(router.state.location.searchStr).toBe('')
+      expect(screen.getByTestId('sidebar-param').textContent).toBe('')
     })
-    expect(screen.getByTestId('sidebar-param').textContent).toBe('')
+    expect(navigateSpy).toHaveBeenCalledTimes(1)
+    expect(navigateSpy).toHaveBeenCalledWith(expect.objectContaining({ replace: true }))
+    expect(router.history.length).toBe(initialHistoryLength)
   })
 
   // guards opened-sidebar tracking being recorded above the !project guard. a later close still has to clear ?sidebar=.
@@ -206,21 +206,20 @@ describe('LayoutSidebarProvider sidebar deep link', () => {
       releaseProject = resolve
     })
 
-    const { queryClient, urlUpdates } = renderWithSidebarParam(SIDEBAR_KEYS.ADVISOR_PANEL, {
-      projectResponse: async () => {
-        await projectReleased
-        return HttpResponse.json<ProjectDetailResponse>(PROJECT)
-      },
-    })
+    const { queryClient, router, navigateSpy, initialHistoryLength } = renderWithSidebarParam(
+      SIDEBAR_KEYS.ADVISOR_PANEL,
+      {
+        projectResponse: async () => {
+          await projectReleased
+          return HttpResponse.json<ProjectDetailResponse>(PROJECT)
+        },
+      }
+    )
 
     await waitFor(() => {
       expect(sidebarManagerState.activeSidebar?.id).toBe(SIDEBAR_KEYS.ADVISOR_PANEL)
     })
-
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50))
-    })
-    expect(urlUpdates).toEqual([])
+    expect(navigateSpy).not.toHaveBeenCalled()
 
     releaseProject()
     await waitFor(() => {
@@ -232,12 +231,23 @@ describe('LayoutSidebarProvider sidebar deep link', () => {
     })
 
     await waitFor(() => {
-      expect(urlUpdates).toEqual([
-        expect.objectContaining({
-          queryString: '',
-          options: expect.objectContaining({ history: 'replace' }),
-        }),
-      ])
+      expect(router.state.location.searchStr).toBe('')
+      expect(screen.getByTestId('sidebar-param').textContent).toBe('')
     })
+    expect(navigateSpy).toHaveBeenCalledTimes(1)
+    expect(navigateSpy).toHaveBeenCalledWith(expect.objectContaining({ replace: true }))
+    expect(router.history.length).toBe(initialHistoryLength)
+  })
+
+  test('ignores invalid ?sidebar= values without writing on mount', async () => {
+    const { navigateSpy } = renderWithSidebarParam('not-a-sidebar', { project: PROJECT })
+
+    await waitFor(() => {
+      expect(sidebarManagerState.sidebars[SIDEBAR_KEYS.AI_ASSISTANT]).toBeDefined()
+    })
+
+    expect(sidebarManagerState.activeSidebar).toBeUndefined()
+    expect(screen.getByTestId('sidebar-param').textContent).toBe('')
+    expect(navigateSpy).not.toHaveBeenCalled()
   })
 })
