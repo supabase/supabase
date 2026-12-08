@@ -1,4 +1,4 @@
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { useCallback } from 'react'
 
 import { getResultSize } from './SQLEditor.utils'
@@ -9,6 +9,7 @@ import {
   DEFAULT_LOG_TIME_RANGE,
   QUERY_SOURCE_REGISTRY,
 } from '@/data/query-sources/query-source-registry'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useTrack } from '@/lib/telemetry/track'
 import {
   getSqlEditorSessionSnapshot,
@@ -23,7 +24,7 @@ type UseLogsSqlExecutionArgs = { id: string; hasSelection: boolean }
  * active time range attached as request params.
  */
 export function useLogsSqlExecution({ id, hasSelection }: UseLogsSqlExecutionArgs) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const isOtelLogsEnabled = useFlag('otelLegacyLogs')
   const track = useTrack()
   const sessionSnap = useSqlEditorSessionSnapshot()
@@ -50,7 +51,7 @@ export function useLogsSqlExecution({ id, hasSelection }: UseLogsSqlExecutionArg
 
   const executeLogsQuery = useCallback(
     (sql: SafeLogSqlFragment) => {
-      if (isExecuting || projectRef === undefined) return
+      if (isExecuting) return
 
       if (!isOtelLogsEnabled) {
         getSqlEditorSessionSnapshot().addResultError(id, {

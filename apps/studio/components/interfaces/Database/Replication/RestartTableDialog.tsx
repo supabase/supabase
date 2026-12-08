@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -54,7 +54,9 @@ export const RestartTableDialog = ({
   onResetStart,
   onResetComplete,
 }: RestartTableDialogProps) => {
-  const { ref: projectRef, pipelineId } = useParams()
+  const { ref: projectRef, pipelineId } = useParams({
+    from: '/project/$ref/database/pipelines/$pipelineId',
+  })
   const { runWithRequestStatus } = usePipelineRequestStatus({ clusterId })
   const restartRequestStatus = getRestartRequestStatus(pipelineStatusName)
   const tableName = `${table.schema}.${table.name}`
@@ -72,8 +74,6 @@ export const RestartTableDialog = ({
   const canReset = getPipelineLifecycleActions(lifecycleState).canChange
   const handleReset = async () => {
     if (!canReset) return
-    if (!projectRef) return toast.error('Project ref is required')
-    if (!pipelineId) return toast.error('Pipeline ID is required')
     onResetStart?.(table.id)
 
     try {

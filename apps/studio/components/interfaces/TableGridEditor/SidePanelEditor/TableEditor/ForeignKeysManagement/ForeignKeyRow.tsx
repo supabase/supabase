@@ -1,10 +1,10 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { ArrowRightIcon } from 'lucide-react'
 import SVG from 'react-inlinesvg'
 import { Badge, Button, cn } from 'ui'
 
 import type { ForeignKey } from '../../ForeignKeySelector/ForeignKeySelector.types'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { BASE_PATH } from '@/lib/constants'
 
 interface ForeignKeyProps {
@@ -28,7 +28,7 @@ export const ForeignKeyRow = ({
   onSelectRemove,
   onSelectUndoRemove,
 }: ForeignKeyProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   return (
     <div
@@ -84,7 +84,7 @@ export const ForeignKeyRow = ({
                 target="_blank"
                 rel="noreferrer noopener"
                 to="/project/$ref/editor/$id"
-                params={{ ref: ref ?? '_', id: String(foreignKey.tableId) }}
+                params={{ ref, id: String(foreignKey.tableId) }}
               >
                 {foreignKey.schema}.{foreignKey.table}
               </Link>

@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useMemo } from 'react'
 import { Button, FloatingPlate } from 'ui'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
@@ -9,6 +8,7 @@ import { CodeEditor } from '@/components/ui/CodeEditor/CodeEditor'
 import { useTableDefinitionQuery } from '@/data/database/table-definition-query'
 import { useViewDefinitionQuery } from '@/data/database/view-definition-query'
 import { Entity, isTableLike, isViewLike } from '@/data/table-editor/table-editor-types'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { formatSql } from '@/lib/formatSql'
 
@@ -17,7 +17,7 @@ export interface TableDefinitionProps {
 }
 
 export const TableDefinition = ({ entity }: TableDefinitionProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
 
   const viewResult = useViewDefinitionQuery(
@@ -70,7 +70,7 @@ export const TableDefinition = ({ entity }: TableDefinitionProps) => {
           <Button asChild>
             <Link
               to="/project/$ref/sql/$id"
-              params={{ ref: ref ?? '_', id: 'new' }}
+              params={{ ref, id: 'new' }}
               search={{ content: formattedDefinition ?? '' }}
             >
               Open in SQL Editor

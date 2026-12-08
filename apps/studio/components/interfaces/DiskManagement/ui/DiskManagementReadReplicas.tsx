@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { AnimatePresence, motion } from 'motion/react'
 import { Alert, AlertDescription, AlertTitle, InfoIcon } from 'ui'
 
@@ -6,6 +5,7 @@ import { BillingChangeBadge } from './BillingChangeBadge'
 import { DISK_LIMITS, DISK_PRICING, DiskType } from './DiskManagement.constants'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { formatDatabaseID } from '@/data/read-replicas/replicas.utils'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface DiskManagementDiskSizeReadReplicasProps {
   isDirty: boolean
@@ -24,7 +24,7 @@ export const DiskManagementDiskSizeReadReplicas = ({
   oldStorageType,
   newStorageType,
 }: DiskManagementDiskSizeReadReplicasProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const { data: databases } = useReadReplicasQuery({ projectRef })
   const readReplicas = (databases ?? []).filter((db) => db.identifier !== projectRef)
@@ -136,7 +136,7 @@ export const DiskManagementIOPSReadReplicas = ({
   oldStorageType: DiskType
   newStorageType: DiskType
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: databases } = useReadReplicasQuery({ projectRef })
   const readReplicas = (databases ?? []).filter((db) => db.identifier !== projectRef)
 
@@ -193,7 +193,7 @@ export const DiskManagementThroughputReadReplicas = ({
   oldStorageType: DiskType
   newStorageType: DiskType
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: databases } = useReadReplicasQuery({ projectRef })
   const readReplicas = (databases ?? []).filter((db) => db.identifier !== projectRef)
 
