@@ -1,3 +1,5 @@
+import type { OrganizationInviteFailedEvent } from 'common/telemetry-constants'
+
 import type { OrganizationInviteByToken } from '@/data/organization-members/organization-invitation-token-query'
 import type { StudioError } from '@/lib/errors/studio-errors'
 
@@ -53,6 +55,26 @@ export function getOrganizationInviteStatus({
   if (isSuccessInvitation && !!data && !data.email_match) return 'wrong-account'
 
   return 'ready'
+}
+
+type OrganizationInviteFailureReason = OrganizationInviteFailedEvent['properties']['failureReason']
+
+const FAILURE_REASON_BY_STATUS: Partial<
+  Record<OrganizationInviteStatus, OrganizationInviteFailureReason>
+> = {
+  'wrong-account': 'wrong_account',
+  expired: 'expired',
+  invalid: 'invalid',
+  'no-longer-valid': 'no_longer_valid',
+  error: 'error',
+}
+
+export function getOrganizationInviteFailureReason(
+  status: OrganizationInviteStatus,
+  isMfaRequired: boolean
+): OrganizationInviteFailureReason | undefined {
+  if (status === 'error' && isMfaRequired) return 'mfa_required'
+  return FAILURE_REASON_BY_STATUS[status]
 }
 
 export function getOrganizationInviteContent({

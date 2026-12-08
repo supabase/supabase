@@ -3132,6 +3132,60 @@ export interface OrgListSearchSubmittedEvent {
 }
 
 /**
+ * Triggered when accepting an organization invite succeeds on the invite page.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/join
+ */
+export interface OrganizationInviteCompletedEvent {
+  action: 'organization_invite_completed'
+  properties: {
+    /**
+     * Whether the joined organization was in the organizations list refetched after the accept.
+     * Omitted when that list has not loaded.
+     */
+    orgInListAfterAccept?: boolean
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered when the Decline link is clicked on the organization invite page.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/join
+ */
+export interface OrganizationInviteDeclineButtonClickedEvent {
+  action: 'organization_invite_decline_button_clicked'
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered once when the invite lookup on the organization invite page resolves to a screen
+ * where the invite cannot be accepted.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/join
+ */
+export interface OrganizationInviteFailedEvent {
+  action: 'organization_invite_failed'
+  properties: {
+    /** Why the invite cannot be accepted. `no_longer_valid` means already accepted or declined. */
+    failureReason:
+      | 'expired'
+      | 'wrong_account'
+      | 'invalid'
+      | 'no_longer_valid'
+      | 'mfa_required'
+      | 'error'
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
  * Triggered when a new foreign data wrapper is created in a project.
  *
  * @group Events
@@ -6065,6 +6119,9 @@ export type TelemetryEvent =
   | OrgProjectsViewModeUpdatedEvent
   | OrgProjectCardActionClickedEvent
   | OrgListSearchSubmittedEvent
+  | OrganizationInviteCompletedEvent
+  | OrganizationInviteDeclineButtonClickedEvent
+  | OrganizationInviteFailedEvent
   | ForeignDataWrapperCreatedEvent
   | StorageBucketCreatedEvent
   | StorageBucketVersioningEnabledEvent

@@ -1,13 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useIsLoggedIn, useParams } from 'common'
-import { type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Button, Card, CardContent } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import {
   getOrganizationInviteContent,
+  getOrganizationInviteFailureReason,
   getOrganizationInviteStatus,
 } from './OrganizationInvite.utils'
 import { OrganizationInviteError } from './OrganizationInviteError'
@@ -19,13 +20,19 @@ import {
 } from '@/components/layouts/InterstitialLayout'
 import { useOrganizationAcceptInvitationMutation } from '@/data/organization-members/organization-invitation-accept-mutation'
 import { useOrganizationInvitationTokenQuery } from '@/data/organization-members/organization-invitation-token-query'
-import { invalidateOrganizationsQuery } from '@/data/organizations/organizations-query'
+import { organizationKeys } from '@/data/organizations/keys'
+import {
+  invalidateOrganizationsQuery,
+  type OrganizationsData,
+} from '@/data/organizations/organizations-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useProfile, useProfileNameAndPicture } from '@/lib/profile'
+import { useTrack } from '@/lib/telemetry/track'
 
 export const OrganizationInvite = () => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const track = useTrack()
   const isLoggedIn = useIsLoggedIn()
   const { slug, token } = useParams()
   const { profile, isLoading: isLoadingProfile } = useProfile()
@@ -69,6 +76,7 @@ export const OrganizationInvite = () => {
   const returnTo = `/join?token=${token}&slug=${slug}`
 
   const mfaRequiredError = error?.message.includes('MFA required')
+  const failureReason = getOrganizationInviteFailureReason(inviteStatus, mfaRequiredError ?? false)
 
   const {
     mutate: joinOrganization,
@@ -76,6 +84,10 @@ export const OrganizationInvite = () => {
     error: joinError,
   } = useOrganizationAcceptInvitationMutation({
     onSuccess: () => {
+      const organizations = queryClient.getQueryData<OrganizationsData>(organizationKeys.list())
+      track('organization_invite_completed', {
+        orgInListAfterAccept: organizations?.some((org) => org.slug === slug),
+      })
       navigate({ to: '/organizations' })
     },
   })
@@ -108,6 +120,10 @@ export const OrganizationInvite = () => {
       <div className="px-6 pb-6">{children}</div>
     </InterstitialLayout>
   )
+
+  useEffect(() => {
+    if (failureReason) track('organization_invite_failed', { failureReason })
+  }, [failureReason, track])
 
   if (isSignedOut) {
     return withLayout(
@@ -202,7 +218,12 @@ export const OrganizationInvite = () => {
           Accept invite
         </Button>
         <Button asChild variant="text" block>
-          <Link to="/organizations">Decline</Link>
+          <Link
+            to="/organizations"
+            onClick={() => track('organization_invite_decline_button_clicked')}
+          >
+            Decline
+          </Link>
         </Button>
         <InterstitialActionError
           error={joinError && `Failed to join organization: ${joinError.message}`}
