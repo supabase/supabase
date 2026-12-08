@@ -1,4 +1,4 @@
-import { Lock } from 'lucide-react'
+import { ArrowLeft, Lock } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import type { CSSProperties } from 'react'
@@ -135,13 +135,27 @@ export const LW16Summary = ({ currentPath }: { currentPath: string }) => {
                   <ul className="flex flex-col gap-1 sm:pr-44">
                     {day.posts.map((post) => (
                       <li key={post.blog}>
-                        <Link
-                          href={post.blog}
-                          aria-current={post.blog === currentPath ? 'page' : undefined}
-                          className="text-foreground underline-offset-4 hover:underline focus-visible:underline"
-                        >
-                          {post.title}
-                        </Link>
+                        {post.blog === currentPath ? (
+                          // the post being read: plain text, since a link would go nowhere
+                          <span
+                            aria-current="page"
+                            className="inline-flex items-center gap-2 text-foreground"
+                          >
+                            {post.title}
+                            <ArrowLeft
+                              aria-hidden="true"
+                              className="size-3.5 shrink-0 text-brand-600"
+                            />
+                            <span className="sr-only">(this post)</span>
+                          </span>
+                        ) : (
+                          <Link
+                            href={post.blog}
+                            className="text-foreground underline-offset-4 hover:underline focus-visible:underline"
+                          >
+                            {post.title}
+                          </Link>
+                        )}
                       </li>
                     ))}
                   </ul>
