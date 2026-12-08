@@ -5,8 +5,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { IssuesLegacyRedirect } from './IssuesLegacyRedirect'
 import type { Lint } from '@/data/lint/lint-query'
 import type { ProjectDetail } from '@/data/projects/project-detail-query'
+import { Route as IssuesIndexRoute } from '@/routes/project/$ref/issues/index'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
+
+const ISSUES_INDEX_ROUTE_OPTS = {
+  routeId: '/project/$ref/issues/',
+  searchValidator: IssuesIndexRoute.options.validateSearch,
+}
 
 const finding: Lint = {
   name: 'unindexed_foreign_keys',
@@ -62,7 +68,8 @@ describe('IssuesLegacyRedirect', () => {
     window.history.replaceState({}, '', url)
     const onRedirect = vi.fn()
     customRender(<IssuesLegacyRedirect onRedirect={onRedirect} />, {
-      nuqs: { searchParams: url.split('?')[1].split('#')[0] },
+      initialUrl: url,
+      ...ISSUES_INDEX_ROUTE_OPTS,
     })
     expect(onRedirect).not.toHaveBeenCalled()
     releaseLints([finding])
@@ -75,14 +82,12 @@ describe('IssuesLegacyRedirect', () => {
   })
 
   it('leaves a modern URL alone', () => {
-    window.history.replaceState(
-      {},
-      '',
-      '/project/default/issues?category=performance&severity=warning'
-    )
+    const url = '/project/default/issues?category=performance&severity=warning'
+    window.history.replaceState({}, '', url)
     const onRedirect = vi.fn()
     customRender(<IssuesLegacyRedirect onRedirect={onRedirect} />, {
-      nuqs: { searchParams: 'category=performance&severity=warning' },
+      initialUrl: url,
+      ...ISSUES_INDEX_ROUTE_OPTS,
     })
     expect(onRedirect).not.toHaveBeenCalled()
   })

@@ -1,4 +1,3 @@
-import { parseAsString, useQueryState } from 'nuqs'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 import {
@@ -14,7 +13,10 @@ import {
 
 import { useVaultSecretDeleteMutation } from '@/data/vault/vault-secret-delete-mutation'
 import { useVaultSecretsQuery } from '@/data/vault/vault-secrets-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+
+const { useQueryState } = createQueryHooks()
 
 export const DeleteSecretModal = () => {
   const { data: project } = useSelectedProjectQuery()
@@ -24,13 +26,14 @@ export const DeleteSecretModal = () => {
     connectionString: project?.connectionString,
   })
 
-  const [secretIdToDelete, setSelectedSecretToDelete] = useQueryState('delete', parseAsString)
+  const [rawId, setSecretToDelete] = useQueryState('delete')
+  const secretIdToDelete = typeof rawId === 'string' ? rawId : null
   const selectedSecret = secrets.find((secret) => secret.id === secretIdToDelete)
 
   const { mutateAsync: deleteSecret, isSuccess: isSuccessDelete } = useVaultSecretDeleteMutation({
     onSuccess: () => {
       toast.success(`Successfully deleted secret ${selectedSecret?.name}`)
-      setSelectedSecretToDelete(null)
+      void setSecretToDelete(null)
     },
     onError: (error) => {
       toast.error(`Failed to delete secret: ${error.message}`)
@@ -51,12 +54,12 @@ export const DeleteSecretModal = () => {
   useEffect(() => {
     if (isSuccess && !!secretIdToDelete && !selectedSecret && !isSuccessDelete) {
       toast('Secret not found')
-      setSelectedSecretToDelete(null)
+      void setSecretToDelete(null)
     }
-  }, [isSuccess, isSuccessDelete, secretIdToDelete, selectedSecret, setSelectedSecretToDelete])
+  }, [isSuccess, isSuccessDelete, secretIdToDelete, selectedSecret, setSecretToDelete])
 
   return (
-    <AlertDialog open={!!selectedSecret} onOpenChange={() => setSelectedSecretToDelete(null)}>
+    <AlertDialog open={!!selectedSecret} onOpenChange={() => void setSecretToDelete(null)}>
       <AlertDialogContent size="small">
         <AlertDialogHeader>
           <AlertDialogTitle>Confirm to delete secret</AlertDialogTitle>

@@ -1,32 +1,34 @@
-import { parseAsStringLiteral, useQueryState } from 'nuqs'
+import { useCallback, useMemo } from 'react'
+
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+
+const { useQueryStates } = createQueryHooks('/project/$ref/settings/addons')
 
 export const ADDONS_PANEL_KEYS_ARRAY = ['pitr', 'customDomain', 'ipv4'] as const
 
 export type ADDONS_PANEL_KEYS = undefined | (typeof ADDONS_PANEL_KEYS_ARRAY)[number]
 
 export function useAddonsPagePanel() {
-  const [panelParam, setPanelParam] = useQueryState(
-    'panel',
-    parseAsStringLiteral(ADDONS_PANEL_KEYS_ARRAY).withOptions({ history: 'replace' })
+  const [{ panel }, setPanelQuery] = useQueryStates(['panel', 'source'])
+
+  const setPanel = useCallback(
+    (nextPanel: ADDONS_PANEL_KEYS) => {
+      void setPanelQuery({ panel: nextPanel })
+    },
+    [setPanelQuery]
   )
 
-  const [, setSource] = useQueryState('source')
-
-  const panel = panelParam ?? undefined
-
-  const setPanel = (panel: ADDONS_PANEL_KEYS) => {
-    setPanelParam(panel ?? null)
-  }
-
-  const closePanel = () => {
-    setPanelParam(null)
+  const closePanel = useCallback(() => {
     // A reopen from the page would otherwise report the link's source as its origin.
-    setSource(null)
-  }
+    void setPanelQuery(null)
+  }, [setPanelQuery])
 
-  return {
-    panel,
-    setPanel,
-    closePanel,
-  }
+  return useMemo(
+    () => ({
+      panel,
+      setPanel,
+      closePanel,
+    }),
+    [panel, setPanel, closePanel]
+  )
 }

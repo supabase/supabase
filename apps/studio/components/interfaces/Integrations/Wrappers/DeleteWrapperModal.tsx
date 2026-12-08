@@ -1,5 +1,4 @@
-import { useParams } from 'common'
-import { parseAsString, useQueryState } from 'nuqs'
+import { useParams } from '@tanstack/react-router'
 import { useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
 import {
@@ -17,10 +16,15 @@ import { INTEGRATIONS } from '../Landing/Integrations.constants'
 import { getWrapperMetaForWrapper, wrapperMetaComparator } from './Wrappers.utils'
 import { useFDWDeleteMutation } from '@/data/fdw/fdw-delete-mutation'
 import { useFDWsQuery } from '@/data/fdw/fdws-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
+const { useQueryState } = createQueryHooks()
+
 export const DeleteWrapperModal = () => {
-  const { id, ref } = useParams()
+  const ref = useProjectRef()
+  const id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const { data: project } = useSelectedProjectQuery()
   const integration = INTEGRATIONS.find((i) => i.id === id)
 
@@ -37,16 +41,14 @@ export const DeleteWrapperModal = () => {
     [data, integration]
   )
 
-  const [selectedWrapperIdToDelete, setSelectedWrapperToDelete] = useQueryState(
-    'delete',
-    parseAsString
-  )
+  const [rawId, setWrapperToDelete] = useQueryState('delete')
+  const selectedWrapperIdToDelete = typeof rawId === 'string' ? rawId : null
   const selectedWrapper = wrappers.find((x) => x.id.toString() === selectedWrapperIdToDelete)
 
   const { mutateAsync: deleteFDW, isSuccess: isSuccessDelete } = useFDWDeleteMutation({
     onSuccess: () => {
       toast.success('Connection deleted')
-      setSelectedWrapperToDelete(null)
+      void setWrapperToDelete(null)
     },
   })
   const wrapperMeta = getWrapperMetaForWrapper(selectedWrapper)
@@ -67,20 +69,14 @@ export const DeleteWrapperModal = () => {
   useEffect(() => {
     if (isSuccess && !!selectedWrapperIdToDelete && !selectedWrapper && !isSuccessDelete) {
       toast('Wrapper not found')
-      setSelectedWrapperToDelete(null)
+      void setWrapperToDelete(null)
     }
-  }, [
-    isSuccess,
-    isSuccessDelete,
-    selectedWrapper,
-    selectedWrapperIdToDelete,
-    setSelectedWrapperToDelete,
-  ])
+  }, [isSuccess, isSuccessDelete, selectedWrapper, selectedWrapperIdToDelete, setWrapperToDelete])
 
   return (
     <AlertDialog
       open={selectedWrapper !== undefined}
-      onOpenChange={() => setSelectedWrapperToDelete(null)}
+      onOpenChange={() => void setWrapperToDelete(null)}
     >
       <AlertDialogContent size="small">
         <AlertDialogHeader>

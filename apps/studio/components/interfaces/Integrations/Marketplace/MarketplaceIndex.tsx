@@ -1,5 +1,3 @@
-import { useParams } from 'common'
-import { parseAsString, parseAsStringEnum, useQueryState } from 'nuqs'
 import { useMemo, useRef } from 'react'
 import { Card, ShadowScrollArea, Table, TableBody, TableHeader } from 'ui'
 import { PageContainer } from 'ui-patterns/PageContainer'
@@ -18,6 +16,8 @@ import {
   getMarketplaceSource,
   getMarketplaceType,
   INTEGRATION_TYPES,
+  MARKETPLACE_INTEGRATION_TYPES,
+  MARKETPLACE_SOURCE_VALUES,
   MARKETPLACE_SOURCES,
   type MarketplaceIntegrationType,
 } from './Marketplace.constants'
@@ -34,38 +34,29 @@ import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { useMarketplaceCategoriesQuery } from '@/data/marketplace/integration-categories-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { DOCS_URL } from '@/lib/constants'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
 const MARKETPLACE_VIEW_MODE_STORAGE_KEY = 'supabase.marketplace.viewMode'
+const { useQueryStates } = createQueryHooks('/project/$ref/integrations/')
 
 export const MarketplaceIndex = () => {
-  const { ref } = useParams()
-  const [search, setSearch] = useQueryState(
-    'search',
-    parseAsString.withDefault('').withOptions({ clearOnDefault: true })
-  )
-  const [category, setCategory] = useQueryState(
-    'category',
-    parseAsString.withOptions({ clearOnDefault: true })
-  )
-  const [type, setType] = useQueryState(
-    'type',
-    parseAsStringEnum<MarketplaceIntegrationType>([
-      'oauth',
-      'postgres_extension',
-      'template',
-      'wrapper',
-    ]).withOptions({ clearOnDefault: true })
-  )
-  const [source, setSource] = useQueryState(
-    'source',
-    parseAsStringEnum<MarketplaceSource>(['Official', 'Partner', 'Community']).withOptions({
-      clearOnDefault: true,
-    })
-  )
+  const ref = useProjectRef()
+  const [filters, setFilters] = useQueryStates(['search', 'category', 'type', 'source'])
+  const { search = '' } = filters
+  const category = filters.category || null
+  const type =
+    filters.type && (MARKETPLACE_INTEGRATION_TYPES as readonly string[]).includes(filters.type)
+      ? (filters.type as MarketplaceIntegrationType)
+      : null
+  const source =
+    filters.source && (MARKETPLACE_SOURCE_VALUES as readonly string[]).includes(filters.source)
+      ? (filters.source as MarketplaceSource)
+      : null
 
   const [viewMode, setViewMode] = useLocalStorageQuery<ViewMode>(
     MARKETPLACE_VIEW_MODE_STORAGE_KEY,
@@ -194,10 +185,7 @@ export const MarketplaceIndex = () => {
   )
 
   const clearAll = () => {
-    setCategory(null)
-    setType(null)
-    setSource(null)
-    setSearch('')
+    void setFilters(null)
   }
 
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -268,16 +256,16 @@ export const MarketplaceIndex = () => {
               resultCount={filtered.length}
               search={search}
               searchInputRef={searchInputRef}
-              onSearchChange={(v) => setSearch(v)}
+              onSearchChange={(v) => void setFilters({ search: v === '' ? undefined : v })}
               category={category}
-              onCategoryChange={(v) => setCategory(v)}
+              onCategoryChange={(v) => void setFilters({ category: v ?? undefined })}
               categoryOptions={categoryOptions}
               categoryCounts={categoryCounts}
               type={type}
-              onTypeChange={(v) => setType(v)}
+              onTypeChange={(v) => void setFilters({ type: v ?? undefined })}
               typeCounts={typeCounts}
               source={source}
-              onSourceChange={(v) => setSource(v)}
+              onSourceChange={(v) => void setFilters({ source: v ?? undefined })}
               sourceCounts={sourceCounts}
               viewMode={viewMode}
               onViewModeChange={(v) => setViewMode(v)}

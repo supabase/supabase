@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useSearch } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import type { AddonConfigureButtonClickedEvent } from 'common/telemetry-constants'
 import {
@@ -12,7 +12,6 @@ import {
   ScrollTextIcon,
   WorkflowIcon,
 } from 'lucide-react'
-import { useQueryState } from 'nuqs'
 import { Fragment, useEffect, useEffectEvent, type ReactNode } from 'react'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -222,7 +221,7 @@ const AddonsBillingSidebar = ({
 export const Addons = () => {
   const { ref: projectRef } = useParams()
   const { panel, setPanel } = useAddonsPagePanel()
-  const [source] = useQueryState('source')
+  const source = useSearch({ from: '/project/$ref/settings/addons', select: (s) => s.source })
   const track = useTrack()
   const isAws = useIsAwsCloudProvider()
   const isProjectActive = useIsProjectActive()
