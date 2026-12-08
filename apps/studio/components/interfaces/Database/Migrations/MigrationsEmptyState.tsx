@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { TerminalIcon } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from 'ui'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
@@ -6,7 +6,7 @@ import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
 import CommandRender from '@/components/interfaces/Functions/CommandRender'
 
 export const MigrationsEmptyState = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const commands = [
     {

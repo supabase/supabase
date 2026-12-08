@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 
 import { isValidRetryPolicy } from './ReplicationPipelineStatus/ReplicationPipelineStatus.utils'
 import { RetryCountdown } from './RetryCountdown'
@@ -14,7 +14,7 @@ interface ErroredTableDetailsProps {
  * it ends in a period. The error and how to fix it live in ErrorDetailsDialog, via View error.
  */
 export const ErroredTableDetails = ({ table }: ErroredTableDetailsProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const state = table.state as Extract<ReplicationPipelineTableStatus['state'], { name: 'error' }>
 
   if (!isValidRetryPolicy(state.retry_policy)) return <>Retry settings are invalid.</>

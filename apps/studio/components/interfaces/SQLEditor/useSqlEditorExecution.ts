@@ -1,6 +1,7 @@
 import { type SafeSqlFragment } from '@supabase/pg-meta'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { IS_PLATFORM, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { IS_PLATFORM } from 'common'
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -40,7 +41,7 @@ export function useSqlEditorExecution({
   hasSelection,
   setAiTitle,
 }: UseSqlEditorExecutionArgs) {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { editor, clearPendingRunRefocus, refocusEditorAfterRunIfNeeded } = useSQLEditorContext()
 
   const { data: project } = useSelectedProjectQuery()

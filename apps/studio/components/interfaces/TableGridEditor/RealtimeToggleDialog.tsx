@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import {
   Button,
@@ -28,7 +28,7 @@ export const RealtimeToggleDialog = ({
   setOpen: (value: boolean) => void
 }) => {
   const track = useTrack()
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
 
   const { data: publications } = useDatabasePublicationsQuery({

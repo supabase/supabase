@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { ArrowRightIcon } from 'lucide-react'
 import SVG from 'react-inlinesvg'
 import { Badge, Button, cn } from 'ui'
@@ -28,7 +27,7 @@ export const ForeignKeyRow = ({
   onSelectRemove,
   onSelectUndoRemove,
 }: ForeignKeyProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   return (
     <div
@@ -84,7 +83,7 @@ export const ForeignKeyRow = ({
                 target="_blank"
                 rel="noreferrer noopener"
                 to="/project/$ref/editor/$id"
-                params={{ ref: ref ?? '_', id: String(foreignKey.tableId) }}
+                params={{ ref, id: String(foreignKey.tableId) }}
               >
                 {foreignKey.schema}.{foreignKey.table}
               </Link>

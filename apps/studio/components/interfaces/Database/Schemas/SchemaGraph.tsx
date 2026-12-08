@@ -1,7 +1,7 @@
 import '@xyflow/react/dist/style.css'
 
 import type { PGSchema } from '@supabase/pg-meta'
-import { Link } from '@tanstack/react-router'
+import { Link, useParams } from '@tanstack/react-router'
 import {
   Background,
   BackgroundVariant,
@@ -14,7 +14,7 @@ import {
   ReactFlow,
   useReactFlow,
 } from '@xyflow/react'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -89,7 +89,7 @@ import { useTableEditorStateSnapshot } from '@/state/table-editor'
 // [Joshen] Persisting logic: Only save positions to local storage WHEN a node is moved OR when explicitly clicked to reset layout
 
 export const SchemaGraph = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { resolvedTheme } = useTheme()
   const { data: project } = useSelectedProjectQuery()
   const { selectedSchema, setSelectedSchema } = useQuerySchemaState()
@@ -172,7 +172,7 @@ export const SchemaGraph = () => {
 
   const schema = (schemas ?? []).find((s) => s.name === selectedSchema)
   const [, setStoredPositions] = useLocalStorage(
-    LOCAL_STORAGE_KEYS.SCHEMA_VISUALIZER_POSITIONS(ref as string, schema?.id ?? 0),
+    LOCAL_STORAGE_KEYS.SCHEMA_VISUALIZER_POSITIONS(ref, schema?.id ?? 0),
     {}
   )
 
@@ -244,7 +244,6 @@ export const SchemaGraph = () => {
   const downloadImage = async (format: 'png' | 'svg') => {
     const reactflowViewport = document.querySelector('.react-flow__viewport') as HTMLElement
     if (!reactflowViewport) return
-    if (!ref) return
     const { x, y, zoom } = reactFlowInstance.getViewport()
     track('database_schema_visualizer_image_download_clicked', { format })
     exportSchemaToImage({ element: reactflowViewport, format, x, y, zoom, projectRef: ref })
@@ -329,7 +328,7 @@ export const SchemaGraph = () => {
   useEffect(() => {
     if (isSuccessTables && isSuccessSchemas && tables.length > 0) {
       const schema = schemas.find((s) => s.name === selectedSchema) as PGSchema
-      getGraphDataFromTables(ref as string, schema, tables).then(({ nodes, edges }) => {
+      getGraphDataFromTables(ref, schema, tables).then(({ nodes, edges }) => {
         reactFlowInstance.setNodes(nodes)
         reactFlowInstance.setEdges(edges)
         // Prevent resetting a view after first load to avoid layout changes after editing a column
@@ -594,11 +593,7 @@ export const SchemaGraph = () => {
                     icon={<PlusIcon />}
                     data-attr="schema-visualizer-new-table"
                   >
-                    <Link
-                      to="/project/$ref/editor"
-                      params={{ ref: ref ?? '_' }}
-                      search={{ create: 'table' }}
-                    >
+                    <Link to="/project/$ref/editor" params={{ ref }} search={{ create: 'table' }}>
                       New table
                     </Link>
                   </Button>

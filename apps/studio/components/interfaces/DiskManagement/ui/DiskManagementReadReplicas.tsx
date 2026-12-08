@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'motion/react'
 import { Alert, AlertDescription, AlertTitle, InfoIcon } from 'ui'
 
@@ -24,7 +24,7 @@ export const DiskManagementDiskSizeReadReplicas = ({
   oldStorageType,
   newStorageType,
 }: DiskManagementDiskSizeReadReplicasProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const { data: databases } = useReadReplicasQuery({ projectRef })
   const readReplicas = (databases ?? []).filter((db) => db.identifier !== projectRef)
@@ -136,7 +136,7 @@ export const DiskManagementIOPSReadReplicas = ({
   oldStorageType: DiskType
   newStorageType: DiskType
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: databases } = useReadReplicasQuery({ projectRef })
   const readReplicas = (databases ?? []).filter((db) => db.identifier !== projectRef)
 
@@ -193,7 +193,7 @@ export const DiskManagementThroughputReadReplicas = ({
   oldStorageType: DiskType
   newStorageType: DiskType
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: databases } = useReadReplicasQuery({ projectRef })
   const readReplicas = (databases ?? []).filter((db) => db.identifier !== projectRef)
 

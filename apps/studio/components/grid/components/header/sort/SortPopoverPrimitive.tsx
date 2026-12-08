@@ -14,7 +14,7 @@ import {
 } from '@dnd-kit/sortable'
 import { THRESHOLD_COUNT } from '@supabase/pg-meta'
 import { keepPreviousData } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { isEqual } from 'lodash'
 import { ChevronDownIcon, ListIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -60,7 +60,7 @@ export const SortPopoverPrimitive = ({
   defaultOpen = false,
   tableQueriesEnabled = true,
 }: SortPopoverPrimitiveProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { filters } = useTableFilter()
   const { data: project } = useSelectedProjectQuery()
   const roleImpersonationState = useRoleImpersonationStateSnapshot()

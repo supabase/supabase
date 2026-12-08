@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { ActivityIcon, BarChart2Icon, DatabaseIcon } from 'lucide-react'
 import { useMemo } from 'react'
@@ -98,7 +98,7 @@ const getUsageCardClassName = (status: UsageMetricStatus) =>
   )
 
 export const ComputeAndDiskUsageCharts = ({ className }: { className?: string }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { isBurstable: supportsBurstableIO } = useProjectDiskLimits()
 
   // Anchor query key dates to mount time; fetch uses a rolling 7-day window on each refetch.

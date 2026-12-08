@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
 import { FormControl, FormField, Select, SelectContent, SelectItem, SelectTrigger } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -39,7 +39,7 @@ export const TableCopySelection = ({
   clusterId,
   showLoadError = true,
 }: TableCopySelectionProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const sourceId = useReplicationSourceId({ projectRef, clusterId })
 
   const [publicationName, tableSyncCopyMode, tableSyncCopyTableIds] = useWatch({

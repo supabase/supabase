@@ -1,6 +1,6 @@
 import type { OnMount } from '@monaco-editor/react'
 import { MAX_CHARACTERS } from '@supabase/pg-meta/src/query/table-row-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { AlignLeftIcon } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -41,7 +41,7 @@ export const JsonEditor = ({
   closePanel,
   onSaveJSON,
 }: JsonEditProps) => {
-  const { id: _id } = useParams()
+  const _id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const id = _id ? Number(_id) : undefined
   const { data: project } = useSelectedProjectQuery()
 

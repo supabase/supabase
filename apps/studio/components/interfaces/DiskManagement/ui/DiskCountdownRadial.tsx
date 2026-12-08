@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Card, CardContent } from 'ui'
@@ -10,7 +10,7 @@ import { useRemainingDurationForDiskAttributeUpdate } from '@/data/config/disk-a
 import { COOLDOWN_DURATION } from '@/data/config/disk-attributes-update-mutation'
 
 export function DiskCountdownRadial() {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const [remainingTime, setRemainingTime] = useState(0)
 
   const {

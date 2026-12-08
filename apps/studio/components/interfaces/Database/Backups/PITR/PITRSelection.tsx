@@ -1,5 +1,4 @@
-import { Link, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { useState } from 'react'
 import {
@@ -35,7 +34,7 @@ import { getTimezoneLabel, type Timezone } from '@/lib/constants/timezones'
 
 export const PITRSelection = () => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const { data: backups } = useBackupsQuery({ projectRef: ref })
   const { data: databases } = useReadReplicasQuery({ projectRef: ref })
@@ -68,7 +67,6 @@ export const PITRSelection = () => {
   const hasNoBackupsAvailable = !earliestPhysicalBackupDateUnix || !latestPhysicalBackupDateUnix
 
   const onConfirmRestore = async () => {
-    if (!ref) return console.error('Project ref is required')
     if (!selectedRecoveryPoint?.recoveryTimeTargetUnix)
       return console.error('Recovery time target unix is required')
 
@@ -101,7 +99,7 @@ export const PITRSelection = () => {
               </AlertDescription>
               <div className="flex items-center gap-x-2 mt-2">
                 <Button asChild>
-                  <Link to="/project/$ref/settings/infrastructure" params={{ ref: ref ?? '_' }}>
+                  <Link to="/project/$ref/settings/infrastructure" params={{ ref }}>
                     Manage read replicas
                   </Link>
                 </Button>

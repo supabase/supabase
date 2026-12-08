@@ -44,7 +44,7 @@ const sourcesData: SourcesResponse = {
   sources: [
     {
       id: 42,
-      name: 'project-ref',
+      name: 'default',
       tenant_id: 'tenant',
       config: { host: 'db.internal', name: 'postgres', port: 5432, username: 'postgres' },
     },
@@ -119,7 +119,7 @@ const getPipelineData = (): PipelineResponse => ({
 const project: ProjectDetail = {
   cloud_provider: 'AWS',
   connectionString: 'postgresql://postgres@localhost:5432/postgres',
-  db_host: 'db.project-ref.supabase.co',
+  db_host: 'db.default.supabase.co',
   dbVersion: 'supabase-postgres-17.6.1.001',
   high_availability: false,
   id: 1,
@@ -130,18 +130,13 @@ const project: ProjectDetail = {
   is_physical_backups_enabled: false,
   name: 'Test project',
   organization_id: 1,
-  ref: 'project-ref',
+  ref: 'default',
   region: 'us-east-1',
-  restUrl: 'https://project-ref.supabase.co/rest/v1',
+  restUrl: 'https://default.supabase.co/rest/v1',
   status: 'ACTIVE_HEALTHY',
   subscription_id: 'subscription-1',
   updated_at: '2026-01-01T00:00:00.000Z',
 }
-
-vi.mock('common', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('common')>()
-  return { ...actual, useParams: () => ({ ref: 'project-ref' }) }
-})
 
 vi.mock('motion/react', () => ({
   AnimatePresence: ({ children }: PropsWithChildren) => children,
@@ -524,7 +519,7 @@ describe('DestinationForm', () => {
           ),
       })
       await act(async () => {
-        await queryClient.invalidateQueries({ queryKey: projectKeys.detail('project-ref') })
+        await queryClient.invalidateQueries({ queryKey: projectKeys.detail('default') })
       })
       expect(await screen.findByText('Failed to load project')).toBeInTheDocument()
       fireEvent.click(confirmButton)

@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { UseFormReturn, useWatch } from 'react-hook-form'
 import {
   FormControl,
@@ -21,7 +21,7 @@ type AutoScaleFieldProps = {
 }
 
 export const AutoScaleFields = ({ form, disableInput = false }: AutoScaleFieldProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const {
     control,
     setValue,

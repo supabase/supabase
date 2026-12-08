@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useNavigate } from '@tanstack/react-router'
-import { IS_PLATFORM, useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
+import { IS_PLATFORM } from 'common'
 import { CheckIcon, CodeIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -62,7 +62,7 @@ interface MoveQueryModalProps {
  */
 
 export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryModalProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const snapV2 = useSqlEditorV2StateSnapshot()
   const tabsSnap = useTabsStateSnapshot()
   const navigate = useNavigate()
@@ -107,7 +107,7 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
     defaultValues: { name: '' },
   })
 
-  const folders = useSnippetFolders(ref as string)
+  const folders = useSnippetFolders(ref)
   const selectedFolder =
     selectedId === 'root'
       ? 'Root of the editor'
@@ -122,8 +122,6 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
     ((!snippets[0].folder_id && selectedId === 'root') || snippets[0].folder_id === selectedId)
 
   const onConfirmMove = async (values: z.infer<typeof FormSchema>) => {
-    if (!ref) return console.error('Project ref is required')
-
     try {
       let folderId = selectedId
 

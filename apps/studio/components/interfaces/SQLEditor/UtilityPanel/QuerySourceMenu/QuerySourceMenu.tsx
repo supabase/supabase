@@ -1,5 +1,5 @@
-import { useNavigate } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { CheckIcon, ChevronDownIcon } from 'lucide-react'
 import {
   Button,
@@ -58,7 +58,7 @@ type QuerySourceMenuProps = {
  * written anything.
  */
 export const QuerySourceMenu = ({ id, runSource, canCreateLogsSnippet }: QuerySourceMenuProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const navigate = useNavigate()
   const track = useTrack()
   const snapV2 = useSqlEditorV2StateSnapshot()
@@ -66,7 +66,7 @@ export const QuerySourceMenu = ({ id, runSource, canCreateLogsSnippet }: QuerySo
   const databaseSelector = useDatabaseSelectorStateSnapshot()
 
   const [, setLastSelectedDatabase] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.SQL_EDITOR_LAST_SELECTED_DB(ref ?? ''),
+    LOCAL_STORAGE_KEYS.SQL_EDITOR_LAST_SELECTED_DB(ref),
     ''
   )
 

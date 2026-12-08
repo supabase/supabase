@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 
 import { getStatusName } from './Pipeline.utils'
 import { getReplicationDestinationType } from './ReplicationDiagram/Nodes.utils'
@@ -15,7 +15,7 @@ export const useDestinationInformation = ({
   /** The cluster this destination belongs to. `undefined` means the default cluster. */
   clusterId: string | undefined
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const { data: sourcesData, isSuccess: isSourcesSuccess } = useReplicationSourcesQuery({
     projectRef,

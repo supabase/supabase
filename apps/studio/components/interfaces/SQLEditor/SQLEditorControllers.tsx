@@ -1,5 +1,5 @@
 import { type UntrustedSqlFragment } from '@supabase/pg-meta'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import {
   createContext,
   use,
@@ -122,7 +122,7 @@ export const useSqlEditorUi = () => useGuardedContext(UiContext, 'useSqlEditorUi
 export const SQLEditorControllersProvider = ({ children }: PropsWithChildren) => {
   const { monacoRef, scrollTopRef, editor } = useSQLEditorContext()
 
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
 
   const tabs = useTabsStateSnapshot()
@@ -199,10 +199,8 @@ export const SQLEditorControllersProvider = ({ children }: PropsWithChildren) =>
   })
 
   const saveScrollPosition = useEffectEvent((snippetId: string) => {
-    if (ref) {
-      const tabId = createTabId('sql', { id: snippetId })
-      tabs.updateTab(tabId, { scrollTop: scrollTopRef.current })
-    }
+    const tabId = createTabId('sql', { id: snippetId })
+    tabs.updateTab(tabId, { scrollTop: scrollTopRef.current })
   })
   useEffect(() => {
     // Save the departing snippet's scroll position on unmount / snippet switch.

@@ -1,5 +1,5 @@
-import { Link } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import dayjs from 'dayjs'
 import { ArrowUpDownIcon, XIcon } from 'lucide-react'
 import { useMemo } from 'react'
@@ -55,11 +55,11 @@ export const ChartConfig = ({
   config,
   onConfigChange,
 }: ChartConfigProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const track = useTrack()
 
   const [acknowledged, setAcknowledged] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.SQL_EDITOR_SQL_BLOCK_ACKNOWLEDGED(ref as string),
+    LOCAL_STORAGE_KEYS.SQL_EDITOR_SQL_BLOCK_ACKNOWLEDGED(ref),
     false
   )
 
@@ -210,7 +210,7 @@ export const ChartConfig = ({
               SQL snippets can now be added and saved to your custom reports. Try it out now!
             </p>
             <Button asChild size="tiny" className="mt-1">
-              <Link to="/project/$ref/observability" params={{ ref: ref ?? '_' }}>
+              <Link to="/project/$ref/observability" params={{ ref }}>
                 Head to Reports
               </Link>
             </Button>
