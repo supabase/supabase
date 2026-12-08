@@ -59,30 +59,27 @@ const BASE_RESTRICTED_IMPORT_PATTERNS = [
   },
 ]
 
-const ROUTE_RESTRICTED_IMPORT_PATHS = [
-  {
-    name: 'common',
-    importNames: ['useParams'],
-    message:
-      'Do not import useParams from `common` inside route modules. Use `Route.useParams()` for route params and `Route.useSearch()` for search params.',
-  },
-  {
-    name: 'common/hooks',
-    importNames: ['useParams'],
-    message:
-      'Do not import useParams from `common/hooks` inside route modules. Use `Route.useParams()` for route params and `Route.useSearch()` for search params.',
-  },
-  {
-    name: 'common/hooks/useParams',
-    message:
-      'Do not import useParams from `common/hooks/useParams` inside route modules. Use `Route.useParams()` for route params and `Route.useSearch()` for search params.',
-  },
-]
+const COMMON_USE_PARAMS_MESSAGE =
+  '`useParams` has been removed from `common`. Use TanStack Router `useParams({ from, select })` (or `Route.useParams()` inside route modules) for route params and `useSearch` / `getRouteApi` / `Route.useSearch()` for search params.'
 
 const BASE_RESTRICTED_IMPORT_PATHS = [
   {
     name: 'components/ui/DataTable/DataTableColumn/DataTableColumnHeader',
     message: 'Use TanStackTableHeadSort from ui-patterns/Table instead.',
+  },
+  {
+    name: 'common',
+    importNames: ['useParams'],
+    message: COMMON_USE_PARAMS_MESSAGE,
+  },
+  {
+    name: 'common/hooks',
+    importNames: ['useParams'],
+    message: COMMON_USE_PARAMS_MESSAGE,
+  },
+  {
+    name: 'common/hooks/useParams',
+    message: COMMON_USE_PARAMS_MESSAGE,
   },
 ]
 
@@ -221,18 +218,11 @@ module.exports = defineConfig([
   },
   // API route modules are eagerly imported by the TanStack server at boot, so
   // module-scope side effects there are especially dangerous. This block also
-  // re-includes the base import restrictions and analytics selectors because
-  // flat config replaces (not merges) a rule's options for overlapping files.
+  // re-includes the analytics selectors because flat config replaces (not
+  // merges) a rule's options for overlapping files.
   {
     files: ['routes/**/*.ts', 'routes/**/*.tsx'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [...BASE_RESTRICTED_IMPORT_PATHS, ...ROUTE_RESTRICTED_IMPORT_PATHS],
-          patterns: BASE_RESTRICTED_IMPORT_PATTERNS,
-        },
-      ],
       'no-restricted-syntax': [
         'error',
         ...ANALYTICS_SQL_RESTRICTED_SYNTAX,

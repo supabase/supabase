@@ -230,28 +230,6 @@ function seedRouterMatches(router: AnyRouter) {
   router.stores.resolvedLocation.set(router.state.location)
 }
 
-function stringifyParamValue(value: unknown): string {
-  return typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value)
-}
-
-function normalizeParams(
-  search: Record<string, unknown> | undefined,
-  params: Record<string, unknown> | undefined
-): Record<string, string | string[] | undefined> {
-  const merged = { ...search, ...params }
-  const normalized: Record<string, string | string[] | undefined> = {}
-  for (const [key, value] of Object.entries(merged)) {
-    if (typeof value === 'string') {
-      normalized[key] = value
-    } else if (Array.isArray(value)) {
-      normalized[key] = value.map(stringifyParamValue)
-    } else if (value !== undefined && value !== null) {
-      normalized[key] = stringifyParamValue(value)
-    }
-  }
-  return normalized
-}
-
 function resolveSearchOrHashOnlyTarget(
   target: string,
   currentPathname: string,
@@ -382,13 +360,6 @@ const TestFrameworkProvider = ({ children }: { children: React.ReactNode }) => {
     const leafRouteId = isSyntheticFallback ? location.pathname : leafMatch.routeId
     const pathname = toRoutePattern(leafRouteId)
     const asPath = location.href
-    const routeParams = isSyntheticFallback
-      ? undefined
-      : (leafMatch?.params as Record<string, unknown> | undefined)
-    const searchParams =
-      (leafMatch?.search as Record<string, unknown> | undefined) ??
-      (location.search as Record<string, unknown> | undefined)
-    const params = normalizeParams(searchParams, routeParams)
 
     return {
       Link: TestFrameworkLink,
@@ -396,7 +367,6 @@ const TestFrameworkProvider = ({ children }: { children: React.ReactNode }) => {
       pathname,
       asPath,
       isReady: true,
-      params,
       push: async (path: string) => {
         await navigateToUrl(
           router.navigate,
