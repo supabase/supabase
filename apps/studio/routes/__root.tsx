@@ -188,8 +188,31 @@ const MetricsTab = IS_DEV_TOOLBAR_ENABLED
     )
   : () => null
 
+const DesignTab = IS_DEV_TOOLBAR_ENABLED
+  ? lazy(() =>
+      import('@/components/ui/DevToolbar/DesignTab').then((m) => ({ default: m.DesignTab }))
+    )
+  : () => null
+
+const DesignOverridesApplier = IS_DEV_TOOLBAR_ENABLED
+  ? lazy(() =>
+      import('@/components/ui/DevToolbar/DesignOverridesApplier').then((m) => ({
+        default: m.DesignOverridesApplier,
+      }))
+    )
+  : () => null
+
 const devToolbarExtraTabs: ExtraTab[] = IS_DEV_TOOLBAR_ENABLED
   ? [
+      {
+        id: 'design',
+        label: 'Design',
+        content: (
+          <Suspense fallback={null}>
+            <DesignTab />
+          </Suspense>
+        ),
+      },
       {
         id: 'metrics',
         label: 'Metrics',
@@ -385,6 +408,11 @@ function RootComponent() {
                               </CommandProvider>
                             </AiAssistantStateContextProvider>
                             <DevToolbar extraTabs={devToolbarExtraTabs} />
+                            {IS_DEV_TOOLBAR_ENABLED && (
+                              <Suspense fallback={null}>
+                                <DesignOverridesApplier />
+                              </Suspense>
+                            )}
                             <DevToolbarTrigger />
                           </DevToolbarProvider>
                         </ThemeProvider>
