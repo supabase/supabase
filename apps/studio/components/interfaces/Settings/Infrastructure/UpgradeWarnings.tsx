@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
@@ -13,7 +12,7 @@ import { DOCS_URL } from '@/lib/constants'
 import { pluralize } from '@/lib/helpers'
 
 export const ReadReplicasWarning = ({ latestPgVersion }: { latestPgVersion: string }) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   return (
     <Admonition
@@ -23,7 +22,7 @@ export const ReadReplicasWarning = ({ latestPgVersion }: { latestPgVersion: stri
       description={`You will need to remove all read replicas prior to upgrading your Postgres version to the latest available (${latestPgVersion}).`}
       actions={
         <Button asChild>
-          <Link to="/project/$ref/settings/infrastructure" params={{ ref: ref ?? '_' }}>
+          <Link to="/project/$ref/settings/infrastructure" params={{ ref }}>
             Manage read replicas
           </Link>
         </Button>
@@ -87,7 +86,7 @@ const getValidationErrorDescription = (error: ProjectUpgradeEligibilityValidatio
 }
 
 const ValidationErrorItem = ({ error }: { error: ProjectUpgradeEligibilityValidationError }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const title = getValidationErrorTitle(error)
   const description = getValidationErrorDescription(error)
 
@@ -148,7 +147,7 @@ const isEtlApplySlot = (error: ProjectUpgradeEligibilityValidationError) =>
   error.type === 'active_replication_slot' && error.slot_name.startsWith('supabase_etl_apply')
 
 const PipelinesValidationErrorItem = ({ pipelineCount }: { pipelineCount: number }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const description =
     pipelineCount > 0
       ? `Stop all pipelines before upgrading (${pipelineCount} active ${pluralize(pipelineCount, 'pipeline')})`
@@ -161,7 +160,7 @@ const PipelinesValidationErrorItem = ({ pipelineCount }: { pipelineCount: number
         <p className="text-foreground-lighter text-xs">{description}</p>
       </div>
       <Button size="tiny" asChild>
-        <Link to="/project/$ref/database/pipelines" params={{ ref: projectRef ?? '_' }}>
+        <Link to="/project/$ref/database/pipelines" params={{ ref: projectRef }}>
           Manage
         </Link>
       </Button>

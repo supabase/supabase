@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { AlertCircleIcon } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from 'ui'
 
@@ -9,7 +9,7 @@ interface DataApiDisabledStateProps {
 }
 
 export const DataApiDisabledState = ({ description }: DataApiDisabledStateProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   return (
     <div className="flex w-full p-10">

@@ -1,5 +1,5 @@
-import { useNavigate } from '@tanstack/react-router'
-import { IS_PLATFORM, useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
+import { IS_PLATFORM } from 'common'
 import { ExternalLinkIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { PageContainer } from 'ui-patterns/PageContainer'
@@ -37,7 +37,9 @@ import { navigateToUrl } from '@/lib/navigation'
 
 export const EdgeFunctionOverview = () => {
   const navigate = useNavigate()
-  const { ref: projectRef, functionSlug } = useParams()
+  const { ref: projectRef, functionSlug } = useParams({
+    from: '/project/$ref/functions/$functionSlug',
+  })
   const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
 
   const [interval, setInterval] = useState<string>('1hr')
@@ -141,7 +143,6 @@ export const EdgeFunctionOverview = () => {
   )
 
   const openLogsUrl = useMemo(() => {
-    if (!projectRef || !functionSlug) return undefined
     if (!isUnifiedLogsEnabled) return `/project/${projectRef}/functions/${functionSlug}/invocations`
 
     return getEdgeFunctionLogsUrl({
@@ -152,16 +153,13 @@ export const EdgeFunctionOverview = () => {
     })
   }, [endDate, functionSlug, isUnifiedLogsEnabled, projectRef, startDate])
   const invocationActions = useMemo(
-    () =>
-      openLogsUrl
-        ? [
-            {
-              label: isUnifiedLogsEnabled ? 'Open logs' : 'Open invocations',
-              href: openLogsUrl,
-              icon: <ExternalLinkIcon size={12} />,
-            },
-          ]
-        : [],
+    () => [
+      {
+        label: isUnifiedLogsEnabled ? 'Open logs' : 'Open invocations',
+        href: openLogsUrl,
+        icon: <ExternalLinkIcon size={12} />,
+      },
+    ],
     [isUnifiedLogsEnabled, openLogsUrl]
   )
 
@@ -171,7 +169,7 @@ export const EdgeFunctionOverview = () => {
       combinedStatsResults.refetch()
     },
     onOpenLogs: () => {
-      if (openLogsUrl) void navigateToUrl(navigate, openLogsUrl)
+      void navigateToUrl(navigate, openLogsUrl)
     },
   })
 
@@ -180,7 +178,7 @@ export const EdgeFunctionOverview = () => {
   )
 
   useEffect(() => {
-    if (!IS_PLATFORM && projectRef && functionSlug) {
+    if (!IS_PLATFORM) {
       void navigate({
         to: '/project/$ref/functions/$functionSlug/details',
         params: { ref: projectRef, functionSlug },
@@ -219,8 +217,6 @@ export const EdgeFunctionOverview = () => {
           chartErrorMessage={combinedStatsError?.message ?? 'Unknown error'}
           chartData={invocationChartData}
           onChartClick={(timestamp) => {
-            if (!projectRef || !functionSlug) return
-
             void navigateToUrl(
               navigate,
               getInvocationChartNavigationUrl({
@@ -238,8 +234,8 @@ export const EdgeFunctionOverview = () => {
 
         <EdgeFunctionRecentErrors
           functionId={id}
-          functionSlug={functionSlug as string}
-          projectRef={projectRef as string}
+          functionSlug={functionSlug}
+          projectRef={projectRef}
           updatedAt={selectedFunction?.updated_at}
         />
 

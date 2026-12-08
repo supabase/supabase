@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { safeSql } from '@supabase/pg-meta'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { LockIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -91,7 +91,7 @@ const formSchema = z.object({
 })
 
 export const PostgrestConfig = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const queryClient = useQueryClient()
 
@@ -201,8 +201,6 @@ export const PostgrestConfig = () => {
   }, [form, defaultValues])
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    if (!projectRef) return console.error('Project ref is required')
-
     setIsUpdating(true)
 
     try {
@@ -698,7 +696,6 @@ export const PostgrestConfig = () => {
         loading={isResettingAuthenticatorOverride}
         onCancel={() => setShowResetOverrideConfirm(false)}
         onConfirm={() => {
-          if (!projectRef) return
           resetAuthenticatorOverride({
             projectRef,
             connectionString: project?.connectionString,

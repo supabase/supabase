@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,12 +19,11 @@ interface DisallowAllModalProps {
 }
 
 const DisallowAllModal = ({ visible, onClose }: DisallowAllModalProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { mutateAsync: applyNetworkRestrictions, isPending: isApplying } =
     useNetworkRestrictionsApplyMutation({ onSuccess: () => onClose() })
 
   const onSubmit = async () => {
-    if (!ref) return console.error('Project ref is required')
     await applyNetworkRestrictions({
       projectRef: ref,
       dbAllowedCidrs: [],

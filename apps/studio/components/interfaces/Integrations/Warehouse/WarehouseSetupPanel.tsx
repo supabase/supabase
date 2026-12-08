@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -46,7 +46,7 @@ const WarehouseSetupPanelContent = ({
 }: {
   onStatusChange: (message: string) => void
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const track = useTrack()
   const isOrioleDb = useIsOrioleDb()
   const {
@@ -105,7 +105,7 @@ const WarehouseSetupPanelContent = ({
   const setupMutation = useWarehouseSetupMutation({ onError: () => {} })
 
   const handleSetup = (targets: WarehouseSetupTarget[]) => {
-    if (!projectRef || targets.length === 0) return
+    if (targets.length === 0) return
     if (shouldCheckCatalogCompatibility && !canSetUpWarehouse) return
     const isInitialSetup = data?.setup_status !== 'complete'
 
@@ -257,11 +257,8 @@ const WarehouseSetupPanelContent = ({
           <Button
             variant="default"
             loading={disableMutation.isPending}
-            disabled={!projectRef}
             onClick={() => {
-              if (projectRef) {
-                disableMutation.mutate({ projectRef, shouldDeleteData: data.delete_data ?? false })
-              }
+              disableMutation.mutate({ projectRef, shouldDeleteData: data.delete_data ?? false })
             }}
           >
             Retry

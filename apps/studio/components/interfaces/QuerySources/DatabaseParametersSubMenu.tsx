@@ -1,4 +1,5 @@
-import { IS_PLATFORM, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { IS_PLATFORM } from 'common'
 import { CheckIcon, PlusIcon } from 'lucide-react'
 import {
   DropdownMenuItem,
@@ -28,7 +29,7 @@ export const DatabaseParametersSubMenu = ({
   identifier?: string
   onIdentifierChange: (identifier: string) => void
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const isHighAvailability = useIsHighAvailability()
   const { infrastructureReadReplicas } = useIsFeatureEnabled(['infrastructure:read_replicas'])
 

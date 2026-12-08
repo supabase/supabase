@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useForm, useWatch } from 'react-hook-form'
 import {
   Button,
@@ -30,7 +30,7 @@ const schema = z.object({
 })
 
 export const CustomDomainsConfigureHostname = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const track = useTrack()
 
   const { mutate: checkCNAMERecord, isPending: isCheckingRecord } = useCheckCNAMERecordMutation()
@@ -52,8 +52,6 @@ export const CustomDomainsConfigureHostname = () => {
   })
 
   const onCreateCustomDomain = async (values: z.infer<typeof schema>) => {
-    if (!ref) return console.error('Project ref is required')
-
     track('custom_domain_step_submitted', { step: 'configure' })
     checkCNAMERecord(
       { domain: values.domain.trim() },

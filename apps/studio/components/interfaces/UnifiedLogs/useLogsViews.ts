@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { useFlag, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 
 import type { UseLogsViewsResult } from './UnifiedLogs.views'
 import {
@@ -13,7 +14,7 @@ import { IS_PLATFORM } from '@/lib/constants'
 export const LOGS_SAVED_VIEWS_FLAG = 'logsSavedViews'
 
 export const useLogsViews = (): UseLogsViewsResult => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const flagEnabled = useFlag(LOGS_SAVED_VIEWS_FLAG)
   const enabled = IS_PLATFORM && !!flagEnabled
   const { can: canWrite } = useAsyncCheckUserContentPermissions('project_snippets_write', {
@@ -22,14 +23,13 @@ export const useLogsViews = (): UseLogsViewsResult => {
   })
   const query = useQuery({
     ...logsViewsQueryOptions({ projectRef }),
-    enabled: enabled && !!projectRef,
+    enabled,
   })
   const save = useSaveLogsViewMutation()
   const remove = useDeleteLogsViewMutation()
   const views = enabled ? (query.data ?? []) : []
   const requireProject = () => {
-    if (!enabled || !projectRef || !canWrite)
-      throw new Error('You do not have permission to save views')
+    if (!enabled || !canWrite) throw new Error('You do not have permission to save views')
     return projectRef
   }
 

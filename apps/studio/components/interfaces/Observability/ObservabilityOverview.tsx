@@ -1,6 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { RefreshCwIcon } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
@@ -37,7 +36,7 @@ type ChartIntervalKey = '1hr' | '1day' | '7day'
 
 export const ObservabilityOverview = () => {
   const navigate = useNavigate()
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: organization } = useSelectedOrganizationQuery()
   const queryClient = useQueryClient()
 
@@ -57,7 +56,7 @@ export const ObservabilityOverview = () => {
     return { datetimeFormat: format }
   }, [selectedInterval])
 
-  const overviewData = useObservabilityOverviewData(projectRef!, interval, refreshKey)
+  const overviewData = useObservabilityOverviewData(projectRef, interval, refreshKey)
 
   const { slowQueriesCount, isLoading: slowQueriesLoading } = useSlowQueriesCount(
     projectRef,
@@ -80,7 +79,7 @@ export const ObservabilityOverview = () => {
   const getLogsUrl = useCallback(
     (logType: UnifiedLogType, legacyLogsUrl: string) =>
       isUnifiedLogsEnabled
-        ? buildUnifiedLogsUrl({ projectRef: projectRef!, logType })
+        ? buildUnifiedLogsUrl({ projectRef, logType })
         : `/project/${projectRef}${legacyLogsUrl}`,
     [projectRef, isUnifiedLogsEnabled]
   )
@@ -172,7 +171,7 @@ export const ObservabilityOverview = () => {
       if (isUnifiedLogsEnabled) {
         navigateToUrl(
           navigate,
-          buildUnifiedLogsUrl({ projectRef: projectRef!, logType: service.logType, start, end })
+          buildUnifiedLogsUrl({ projectRef, logType: service.logType, start, end })
         )
       } else {
         const queryParams = new URLSearchParams({ its: start, ite: end })

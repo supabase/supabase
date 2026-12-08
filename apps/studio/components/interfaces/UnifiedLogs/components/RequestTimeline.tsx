@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { ClockIcon, RouteIcon } from 'lucide-react'
 import { Skeleton } from 'ui'
 
@@ -34,7 +34,7 @@ export function LogTimestampHeader({ log }: { log: ColumnSchema }) {
 }
 
 export function RequestTimeline({ row, activeLog, onSelectLog }: RequestTimelineProps) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const formatDateTime = useFormatDateTime()
   const { data, error, isLoading, isError } = useQuery(
     unifiedLogRequestTimelineQueryOptions({

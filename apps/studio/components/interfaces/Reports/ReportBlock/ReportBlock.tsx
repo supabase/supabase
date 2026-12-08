@@ -1,6 +1,6 @@
 import { acceptUntrustedSql, safeSql } from '@supabase/pg-meta'
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { XIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -51,7 +51,7 @@ export const ReportBlock = ({
   onRemoveChart,
   onUpdateChart,
 }: ReportBlockProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const state = useDatabaseSelectorStateSnapshot()
 
   const [isWriteQuery, setIsWriteQuery] = useState(false)
@@ -112,7 +112,7 @@ export const ReportBlock = ({
       autoLimit,
     ]),
     queryFn: async () => {
-      if (!projectRef || !sql) return null
+      if (!sql) return null
 
       const connectionString = readOnlyConnectionString ?? postgresConnectionString
 

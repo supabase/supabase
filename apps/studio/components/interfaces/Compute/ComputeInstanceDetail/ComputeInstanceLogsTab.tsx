@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { RefreshCwIcon, SearchIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button, InputGroup, InputGroupAddon, InputGroupInput } from 'ui'
@@ -40,7 +40,7 @@ const defaultDateRange = (): DatePickerValue => {
 }
 
 export const ComputeInstanceLogsTab = ({ instanceName, stream }: ComputeInstanceLogsTabProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const [selectedLog, setSelectedLog] = useState<LogData | null>(null)
   const [dateRange, setDateRange] = useState<DatePickerValue>(defaultDateRange)
   const [message, setMessage] = useState('')
@@ -109,7 +109,7 @@ export const ComputeInstanceLogsTab = ({ instanceName, stream }: ComputeInstance
       {!isError && !isPending && (
         <div className="relative flex flex-1 flex-col grow overflow-auto">
           <LogTable
-            projectRef={projectRef ?? ''}
+            projectRef={projectRef}
             columnRenderers={ComputeLogsColumnRender}
             data={logs ?? []}
             isLoading={isPending}

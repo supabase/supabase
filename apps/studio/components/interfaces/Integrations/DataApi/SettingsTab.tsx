@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 
 import { ConstrainedIntegrationTabScaffold } from '../ConstrainedIntegrationTabScaffold'
 import { DataApiDisabledState } from '@/components/interfaces/Integrations/DataApi/DataApiDisabledState'
@@ -7,7 +7,7 @@ import { useIsDataApiEnabled } from '@/hooks/misc/useIsDataApiEnabled'
 import { IS_PLATFORM } from '@/lib/constants'
 
 export const DataApiSettingsTab = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { isEnabled, isPending } = useIsDataApiEnabled({ projectRef })
 
   if (IS_PLATFORM && !isPending && !isEnabled) {

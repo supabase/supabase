@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -26,7 +26,7 @@ const RemoveRestrictionModal = ({
   selectedRestriction,
   onClose,
 }: RemoveRestrictionModalProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const { data } = useNetworkRestrictionsQuery({ projectRef: ref }, { enabled: visible })
   const ipv4Restrictions = data?.config?.dbAllowedCidrs ?? []
@@ -46,7 +46,6 @@ const RemoveRestrictionModal = ({
     restrictedIps.length === 1 && restrictedIps[0] === selectedRestriction
 
   const onSubmit = async () => {
-    if (!ref) return console.error('Project ref is required')
     if (!selectedRestriction) return console.error('Missing selected restriction')
 
     const dbAllowedCidrs = ipv4Restrictions.includes(selectedRestriction)

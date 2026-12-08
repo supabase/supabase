@@ -15,7 +15,7 @@ import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
 vi.mock('common', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('common')
-  return { ...actual, useIsLoggedIn: () => true, useParams: () => ({ ref: 'default' }) }
+  return { ...actual, useIsLoggedIn: () => true }
 })
 
 type AccessControlPermission = components['schemas']['AccessControlPermission']
@@ -93,6 +93,8 @@ const mockOtherResources = () => {
 const renderData = () =>
   customRenderHook(() => useProjectOAuthIntegrationData('default'), {
     profileContext: createMockProfileContext(),
+    initialUrl: '/project/default/integrations',
+    routeId: '/project/$ref/integrations/',
   })
 
 describe('useProjectOAuthIntegrationData api keys', () => {

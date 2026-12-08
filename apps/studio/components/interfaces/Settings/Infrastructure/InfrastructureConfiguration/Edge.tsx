@@ -1,5 +1,5 @@
+import { useParams } from '@tanstack/react-router'
 import { BaseEdge, Edge, EdgeLabelRenderer, getSmoothStepPath, type EdgeProps } from '@xyflow/react'
-import { useParams } from 'common'
 import { Loader2Icon } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
@@ -19,7 +19,7 @@ export const SmoothstepEdge = ({
   markerEnd,
   data,
 }: EdgeProps<Edge<EdgeData>>) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   // [Joshen] Only applicable for replicas
   const { status, identifier, connectionString } = data || {}
   const formattedId = formatDatabaseID(identifier ?? '')

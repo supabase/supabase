@@ -1,5 +1,5 @@
-import { Link, useLocation } from '@tanstack/react-router'
-import { IS_PLATFORM, useParams } from 'common'
+import { Link, useLocation, useParams } from '@tanstack/react-router'
+import { IS_PLATFORM } from 'common'
 import saveAs from 'file-saver'
 import { DownloadIcon, SettingsIcon } from 'lucide-react'
 import Papa from 'papaparse'
@@ -39,7 +39,7 @@ interface DownloadLogsButtonProps {
 }
 
 export const DownloadLogsButton = ({ searchParameters }: DownloadLogsButtonProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const pathname = useLocation({ select: (location) => location.pathname })
   const isLogs = pathname.includes('/logs')
   const [numRows, setNumRows] = useState(DEFAULT_NUM_ROWS)
@@ -79,8 +79,6 @@ export const DownloadLogsButton = ({ searchParameters }: DownloadLogsButtonProps
   })
 
   const onExportData = () => {
-    if (!ref) return console.error('Project ref is required')
-
     const hasSpecificTimeRange = 'date' in searchParameters
     retrieveLogs({
       projectRef: ref,
@@ -112,7 +110,7 @@ export const DownloadLogsButton = ({ searchParameters }: DownloadLogsButtonProps
         <DropdownMenuContent align="end" className="w-44">
           {isLogs && IS_PLATFORM && (
             <DropdownMenuItem asChild className="gap-x-2">
-              <Link to="/project/$ref/settings/log-drains" params={{ ref: ref ?? '_' }}>
+              <Link to="/project/$ref/settings/log-drains" params={{ ref }}>
                 <SettingsIcon size={14} />
                 <p>Add a Log Drain</p>
               </Link>

@@ -1,5 +1,5 @@
+import { useParams } from '@tanstack/react-router'
 import { Edge, ReactFlowProvider } from '@xyflow/react'
-import { useParams } from 'common'
 import { partition } from 'lodash'
 import { Globe2Icon, Loader2Icon, NetworkIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -36,7 +36,7 @@ const edgeTypes = {
 }
 
 const InstanceConfigurationUI = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project, isPending: isLoadingProject } = useSelectedProjectQuery()
 
   const isAws = useIsAwsCloudProvider()

@@ -1,5 +1,5 @@
+import { useParams } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { CheckIcon, HomeIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -38,7 +38,7 @@ interface MetricOptionsProps {
 }
 
 export const MetricOptions = ({ config, onAddCharts }: MetricOptionsProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { openSidebar } = useSidebarManagerSnapshot()
   const [search, setSearch] = useState('')
   const [selectedMetrics, setSelectedMetrics] = useState<Metric[]>([])

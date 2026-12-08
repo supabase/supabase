@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { AlertTriangleIcon } from 'lucide-react'
 import {
   Alert,
@@ -25,7 +25,7 @@ import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import { useDatabaseSettingsStateSnapshot } from '@/state/database-settings'
 
 export const PoolingModesModal = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const snap = useDatabaseSettingsStateSnapshot()
   const state = useDatabaseSelectorStateSnapshot()
   const { isHighAvailability, isPending: isHighAvailabilityPending } = useHighAvailability()

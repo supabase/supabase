@@ -1,6 +1,5 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Button } from 'ui'
@@ -37,7 +36,7 @@ export const ReadReplicaEligibilityWarnings = ({
   eligibility,
   onRecommendCompute,
 }: ReadReplicaEligibilityWarningsProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: org } = useSelectedOrganizationQuery()
   const { data: project } = useSelectedProjectQuery()
   const planId = org?.plan?.id

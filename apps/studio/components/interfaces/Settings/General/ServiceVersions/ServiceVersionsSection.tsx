@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import {
   Badge,
   Card,
@@ -43,7 +43,7 @@ import {
 import { DOCS_URL } from '@/lib/constants'
 
 export const ServiceVersionsSection = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const isAwsK8s = useIsAwsK8sCloudProvider()
 

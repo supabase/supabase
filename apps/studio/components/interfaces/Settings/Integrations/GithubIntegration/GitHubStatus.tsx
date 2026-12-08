@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { AlertCircleIcon, ArrowUpRightIcon, CheckCircle2Icon } from 'lucide-react'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from 'ui'
 
@@ -12,7 +11,7 @@ import { BASE_PATH } from '@/lib/constants'
 import { useGrant } from '@/lib/grants'
 
 export const GitHubStatus = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: selectedProject } = useSelectedProjectQuery()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const parentProjectRef = selectedProject?.parent_project_ref || projectRef

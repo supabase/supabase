@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -22,7 +22,7 @@ const ConfirmDisableReadOnlyModeModal = ({
   visible,
   onClose,
 }: ConfirmDisableReadOnlyModeModalProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { mutateAsync: disableReadOnlyMode, isPending } = useDisableReadOnlyModeMutation({
     onSuccess: () => {
       toast.success('Successfully disabled read-only mode for 15 minutes')
@@ -54,7 +54,6 @@ const ConfirmDisableReadOnlyModeModal = ({
           <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={async () => {
-              if (!ref) return console.error('Project ref is required')
               await disableReadOnlyMode({ projectRef: ref })
             }}
             disabled={isPending}

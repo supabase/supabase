@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { AlertCircleIcon, RefreshCwIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
@@ -18,7 +18,7 @@ import { DOCS_URL } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
 
 export const CustomDomainVerify = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const track = useTrack()
 
   const { data: settings } = useProjectSettingsV2Query({ projectRef })
@@ -65,13 +65,11 @@ export const CustomDomainVerify = () => {
   const isValidating = (customDomain?.ssl.txt_name ?? '') === ''
 
   const onReverifyCustomDomain = () => {
-    if (!projectRef) return console.error('Project ref is required')
     track('custom_domain_step_submitted', { step: 'verify' })
     refetchReverify()
   }
 
   const onCancelCustomDomain = async () => {
-    if (!projectRef) return console.error('Project ref is required')
     deleteCustomDomain({ projectRef })
   }
 

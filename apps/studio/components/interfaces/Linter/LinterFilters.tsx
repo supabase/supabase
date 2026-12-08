@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { RefreshCwIcon } from 'lucide-react'
 import { Button } from 'ui'
 
@@ -33,7 +33,7 @@ const LinterFilters = ({
   setFilters,
   onClickRefresh,
 }: LinterFiltersProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const updateFilters = (level: LINTER_LEVELS, newFilters: string[]) => {
     const updatedFilters = [...filters]

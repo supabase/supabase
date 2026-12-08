@@ -1,5 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { Button } from 'ui'
 
@@ -20,7 +19,7 @@ const COLUMN_PREFERENCES_KEY = 'auth-user'
 
 export function UserRecentLogs({ userId }: { userId: string }) {
   const navigate = useNavigate()
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const [[start, end]] = useState<[Date, Date]>(() => {
     const now = Date.now()
     return [new Date(now - USER_LOGS_WINDOW_MS), new Date(now)]
@@ -38,7 +37,7 @@ export function UserRecentLogs({ userId }: { userId: string }) {
   const getLogsUrl = (log?: ColumnSchema) => {
     const logMs = log ? getRowTimestampMs(log) : null
     return buildUnifiedLogsUrl({
-      projectRef: projectRef ?? '',
+      projectRef,
       user: userId,
       start,
       end: logMs ? new Date(logMs + 1000) : end,
