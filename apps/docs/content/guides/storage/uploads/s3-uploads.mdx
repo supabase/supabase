@@ -19,13 +19,15 @@ The `PutObject` action uploads the file in a single request. This matches the be
 
 Use `PutObject` to upload smaller files, where retrying the entire upload won't be an issue. The maximum file size on paid plans is 500 GB.
 
-For example, using JavaScript and the `aws-sdk` client:
+For example, use the AWS SDK for JavaScript v3:
 
 ```javascript
 import { createReadStream } from 'node:fs'
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
 
-const s3Client = new S3Client({...})
+const s3Client = new S3Client({
+  // Use the configuration from the S3 setup guide.
+})
 
 const file = createReadStream('path/to/file')
 
@@ -47,14 +49,16 @@ This method is preferable over [Resumable Upload](/docs/guides/storage/uploads/r
 
 ### Upload a file in parts
 
-Use the `Upload` class from an S3 client to upload a file in parts. For example, using JavaScript:
+Use the `Upload` class from `@aws-sdk/lib-storage` to upload a file in parts:
 
 ```javascript
 import { createReadStream } from 'node:fs'
 import { S3Client } from '@aws-sdk/client-s3'
 import { Upload } from '@aws-sdk/lib-storage'
 
-const s3Client = new S3Client({...})
+const s3Client = new S3Client({
+  // Use the configuration from the S3 setup guide.
+})
 
 const file = createReadStream('path/to/very-large-file')
 
