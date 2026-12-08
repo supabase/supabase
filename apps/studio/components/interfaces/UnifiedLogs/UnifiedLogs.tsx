@@ -45,6 +45,7 @@ import {
 import { RefreshButton } from '../../ui/DataTable/RefreshButton'
 import { generateDynamicColumns, UNIFIED_LOGS_COLUMNS } from './components/Columns'
 import { DownloadLogsButton } from './components/DownloadLogsButton'
+import { LogRefreshMarker } from './components/LogRefreshMarker'
 import { LogsFilterBar } from './components/LogsFilterBar'
 import { getLogAttributeSources } from './components/LogsFilterBar.utils'
 import { LogsListPanel } from './components/LogsListPanel'
@@ -87,6 +88,7 @@ import {
   toQuerySearchParams,
 } from './UnifiedLogs.utils'
 import { applyView, isViewModified, serializeView, type LogsView } from './UnifiedLogs.views'
+import { useLiveLogBatches } from './useLiveLogBatches'
 import { LOGS_SAVED_VIEWS_FLAG, useLogsViews } from './useLogsViews'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -106,7 +108,10 @@ import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { unifiedLogQueryOptions } from '@/data/logs/unified-log-query'
 import { useUnifiedLogsChartQuery } from '@/data/logs/unified-logs-chart-query'
 import { useUnifiedLogsCountQuery } from '@/data/logs/unified-logs-count-query'
-import { useUnifiedLogsInfiniteQuery } from '@/data/logs/unified-logs-infinite-query'
+import {
+  useUnifiedLogsBackend,
+  useUnifiedLogsInfiniteQuery,
+} from '@/data/logs/unified-logs-infinite-query'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useShowMultigresLogs } from '@/hooks/misc/useShowMultigresLogs'
@@ -148,6 +153,7 @@ export const UnifiedLogs = ({
   useResetFocus()
 
   const { ref: projectRef } = useParams()
+  const useOtel = useUnifiedLogsBackend()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const orgSlug = selectedOrganization?.slug
   const track = useTrack()
@@ -315,13 +321,14 @@ export const UnifiedLogs = ({
     isFetching,
     isSuccess: hasLoadedLogs,
     isPlaceholderData,
-    isFetchingNextPage,
-    isFetchingPreviousPage,
     hasNextPage,
     refetch: refetchLogs,
     fetchNextPage,
     fetchPreviousPage,
-  } = useUnifiedLogsInfiniteQuery({ projectRef, search: searchParameters })
+  } = useUnifiedLogsInfiniteQuery({
+    projectRef,
+    search: searchParameters,
+  })
 
   const {
     data: counts,
@@ -351,12 +358,25 @@ export const UnifiedLogs = ({
 
   const isRefetchingData = isFetching || isFetchingCounts || isFetchingCharts
 
-  const isFetchingButNotPaginating = isFetching && !isFetchingNextPage && !isFetchingPreviousPage
-
-  const flatData: ColumnSchema[] = useMemo(
+  const uniqueRows = useMemo(
     () => getUniqueLogRows(unifiedLogsData?.pages),
     [unifiedLogsData?.pages]
   )
+  const {
+    rows: flatData,
+    batches,
+    unreadCount,
+    sessionKey,
+    acknowledgeLiveLogs,
+    fetchLiveLogs,
+  } = useLiveLogBatches({
+    scope: JSON.stringify([projectRef, useOtel, searchParameters, columnFilters, sorting]),
+    rows: uniqueRows,
+    firstPage: unifiedLogsData?.pages[0],
+    isPlaceholderData,
+    fetchPreviousPage,
+    refetchCounts,
+  })
   const missingSelectedId =
     scope && selection.activeId && !flatData.some((row) => row.id === selection.activeId)
       ? selection.activeId
@@ -437,6 +457,24 @@ export const UnifiedLogs = ({
   })
 
   const selectedRows = table.getSelectedRowModel().rows
+  const visibleRowIds = new Set(table.getRowModel().rows.map((row) => row.id))
+  const visibleColumnIds = table.getVisibleLeafColumns().map((column) => column.id)
+  const rowDecorations = new Map(
+    batches.flatMap((batch) => {
+      const lastVisibleId = batch.ids.findLast((id) => visibleRowIds.has(id))
+      if (lastVisibleId === undefined) return []
+      return [
+        [
+          lastVisibleId,
+          <LogRefreshMarker
+            key={lastVisibleId}
+            refreshedAt={batch.refreshedAt}
+            columnIds={visibleColumnIds}
+          />,
+        ] as const,
+      ]
+    })
+  )
   const selectedRow =
     selectedRows.find((row) => row.id === selection.activeId) ?? selectedRows.at(-1)
   const openRowId = selectedRow?.id
@@ -947,12 +985,10 @@ export const UnifiedLogs = ({
                     />
                     <DataTableViewOptions />
                     <DownloadLogsButton searchParameters={searchParameters} />
-                    {fetchPreviousPage ? (
-                      <LiveButton
-                        fetchPreviousPage={fetchPreviousPage}
-                        searchParamsParser={SEARCH_PARAMS_PARSER}
-                      />
-                    ) : null}
+                    <LiveButton
+                      fetchPreviousPage={fetchLiveLogs}
+                      searchParamsParser={SEARCH_PARAMS_PARSER}
+                    />
                   </div>
                 </div>
 
@@ -986,15 +1022,17 @@ export const UnifiedLogs = ({
                 className="flex-1 border-t"
                 orientation={dock === 'bottom' ? 'vertical' : 'horizontal'}
               >
-                <ResizablePanel
-                  defaultSize="100"
-                  minSize="10"
-                  className={cn(
-                    'bg',
-                    isFetchingButNotPaginating && 'opacity-60 transition-opacity duration-150'
-                  )}
-                >
+                <ResizablePanel defaultSize="100" minSize="10" className="bg">
                   <LogsTable
+                    scrollPreservation={{
+                      key: sessionKey,
+                      onScrollToTop: acknowledgeLiveLogs,
+                      scrollToTopLabel:
+                        unreadCount > 0
+                          ? `${unreadCount} new ${unreadCount === 1 ? 'log' : 'logs'}`
+                          : undefined,
+                    }}
+                    rowDecorations={rowDecorations}
                     columns={UNIFIED_LOGS_COLUMNS}
                     totalRows={totalDBRowCount}
                     filterRows={filterDBRowCount}
