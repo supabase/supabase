@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
   PageHeader,
@@ -25,7 +24,7 @@ export const Route = createFileRoute('/project/$ref/database/functions')({
 })
 
 function DatabaseFunctionsPage() {
-  const { ref: projectRef } = useParams()
+  const { ref: projectRef } = Route.useParams()
   const readGrant = useGrant(
     'POST /platform/pg-meta/{ref}/query',
     { projectRef },

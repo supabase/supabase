@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { ArrowRightIcon, RefreshCwIcon } from 'lucide-react'
 import { parseAsJson, useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
@@ -56,7 +56,7 @@ function EdgeFunctionsReportV2() {
 const REPORT_TITLE = 'Edge Functions'
 
 const EdgeFunctionsUsage = () => {
-  const { ref } = useParams()
+  const { ref } = Route.useParams()
   const useOtel = useFlag('otelReports')
   const { data: functions } = useEdgeFunctionsQuery({
     projectRef: ref,
@@ -102,7 +102,7 @@ const EdgeFunctionsUsage = () => {
 
   const reportConfig = useMemo(() => {
     return edgeFunctionReports({
-      projectRef: ref!,
+      projectRef: ref,
       functions: functions ?? [],
       startDate: selectedDateRange?.period_start?.date ?? '',
       endDate: selectedDateRange?.period_end?.date ?? '',
@@ -267,7 +267,7 @@ const EdgeFunctionsUsage = () => {
                 <ReportChartV2
                   key={`${report.id}`}
                   report={report}
-                  projectRef={ref!}
+                  projectRef={ref}
                   interval={selectedDateRange.interval}
                   startDate={selectedDateRange?.period_start?.date}
                   endDate={selectedDateRange?.period_end?.date}

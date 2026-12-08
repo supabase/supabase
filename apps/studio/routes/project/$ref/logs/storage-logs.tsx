@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 
 import { LogsPreviewer } from '@/components/interfaces/Settings/Logs/LogsPreviewer'
 
@@ -9,11 +8,11 @@ export const Route = createFileRoute('/project/$ref/logs/storage-logs')({
 })
 
 function LogPage() {
-  const { ref } = useParams()
+  const { ref } = Route.useParams()
 
   return (
     <LogsPreviewer
-      projectRef={ref as string}
+      projectRef={ref}
       condensedLayout={true}
       // @ts-ignore
       tableName={'storage_logs'}

@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { parseAsString, useQueryState } from 'nuqs'
 import { LogoLoader } from 'ui'
 
@@ -13,9 +12,9 @@ export const Route = createFileRoute('/project/$ref/logs/pooler-logs')({
 })
 
 function LogPage() {
-  const { ref } = useParams()
+  const { ref } = Route.useParams()
   const [identifier] = useQueryState('db', parseAsString)
-  const { isPending: isLoading } = useSupavisorConfigurationQuery({ projectRef: ref ?? 'default' })
+  const { isPending: isLoading } = useSupavisorConfigurationQuery({ projectRef: ref })
 
   // this prevents initial load of pooler logs before config has been retrieved
   if (isLoading) return <LogoLoader />
@@ -24,7 +23,7 @@ function LogPage() {
     <LogsPreviewer
       condensedLayout
       queryType="supavisor"
-      projectRef={ref as string}
+      projectRef={ref}
       tableName={LogsTableName.SUPAVISOR}
       filterOverride={!!identifier ? { identifier } : undefined}
     />
