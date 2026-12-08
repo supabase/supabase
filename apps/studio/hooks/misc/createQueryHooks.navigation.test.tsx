@@ -7,18 +7,26 @@ import {
 } from '@tanstack/react-router'
 import { act, screen, waitFor } from '@testing-library/react'
 import { useLayoutEffect } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import { z } from 'zod'
 
-import { useUpdateSearch } from './useUpdateSearch'
+import { createQueryHooks } from './createQueryHooks'
 import { searchString } from '@/lib/search-params'
 import { createTestRouter, customRender, customRenderHook } from '@/tests/lib/custom-render'
 
-describe('useUpdateSearch', () => {
+const { useSetQueryState, useSetQueryStates, useQueryStates } = createQueryHooks()
+const root = createQueryHooks('__root__')
+const orgApps = createQueryHooks('/_app/org/$slug/apps')
+const optionalOrg = createQueryHooks('/_app/org/$slug/apps', { strict: false })
+
+describe('query navigation', () => {
   it('merges partial object patches while preserving pathname, hash, and replace semantics by default', async () => {
-    const { result, router } = customRenderHook(() => useUpdateSearch(), {
-      initialUrl: '/org/acme/apps?next=keep#section',
-    })
+    const { result, router } = customRenderHook(
+      () => useSetQueryStates(['access_app', 'buyer_id']),
+      {
+        initialUrl: '/org/acme/apps?next=keep#section',
+      }
+    )
     const initialHistoryLength = router.history.length
 
     await act(() => result.current({ access_app: 'oauth-1' }))
@@ -42,49 +50,35 @@ describe('useUpdateSearch', () => {
   it('scopes types by route ID without redirecting away from descendant routes at runtime', async () => {
     const { result, router } = customRenderHook(
       () => ({
-        orgApps: useUpdateSearch('/_app/org/$slug/apps'),
-        root: useUpdateSearch('__root__'),
-        unscoped: useUpdateSearch(),
+        setSidebar: root.useSetQueryState('sidebar'),
+        optional: optionalOrg.useQueryState('access_app'),
+        shared: useQueryStates(['next', 'access_app']),
       }),
-      { initialUrl: '/project/abc/editor/42?next=stay#sec' }
+      { initialUrl: '/project/abc/editor/42?next=stay&access_app=other#sec' }
     )
 
-    // Type-level checks: route-scoped overloads reject foreign/wrongly-typed keys.
-    const checkTypes = () => {
-      void result.current.orgApps({ access_app: 'app-1' })
-      void result.current.orgApps({ access_app: undefined })
-      void result.current.orgApps((prev) => ({ ...prev, access_app: prev.access_app }))
-      // @ts-expect-error — `buyer_id` belongs to `/aws-marketplace-onboarding`, not `/_app/org/$slug/apps`
-      void result.current.orgApps({ buyer_id: 'wrong-route' })
-      // @ts-expect-error — `access_app` must be `string | undefined`
-      void result.current.orgApps({ access_app: 123 })
-      // @ts-expect-error — unscoped `useUpdateSearch()` rejects unregistered keys
-      void result.current.unscoped({ unregisteredKey: 'nope' })
-      // @ts-expect-error — unscoped `useUpdateSearch()` rejects wrong value types
-      void result.current.unscoped({ next: 123 })
-    }
-    expect(checkTypes).toBeTypeOf('function')
-
-    // Runtime check: passing `'__root__'` must NOT redirect `/project/abc/editor/42` to `/`.
-    await act(() => result.current.root({}))
+    expectTypeOf<'buyer_id'>().not.toExtend<Parameters<typeof orgApps.useSetQueryState>[0]>()
+    expectTypeOf<'unregisteredKey'>().not.toExtend<Parameters<typeof useSetQueryState>[0]>()
+    expectTypeOf<'invalid'>().not.toExtend<Parameters<typeof result.current.setSidebar>[0]>()
+    expectTypeOf<number>().not.toExtend<Parameters<(typeof result.current.optional)[1]>[0]>()
+    expect(result.current.optional[0]).toBeUndefined()
+    expect(result.current.shared[0]).toEqual({ next: 'stay', access_app: 'other' })
+    await act(() => result.current.setSidebar(null))
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/project/abc/editor/42')
-      expect(router.state.location.search).toEqual({ next: 'stay' })
+      expect(router.state.location.search).toEqual({ next: 'stay', access_app: 'other' })
       expect(router.state.location.hash).toBe('sec')
     })
   })
 
-  it('supports push history (`replace: false`) and clearing/changing hash', async () => {
-    const { result, router } = customRenderHook(
-      () => useUpdateSearch('/aws-marketplace-onboarding'),
-      {
-        initialUrl: '/aws-marketplace-onboarding?buyer_id=old#preview',
-      }
-    )
+  it('supports pushing history and clearing the hash', async () => {
+    const { result, router } = customRenderHook(() => useSetQueryState('buyer_id'), {
+      initialUrl: '/aws-marketplace-onboarding?buyer_id=old#preview',
+    })
     const initialHistoryLength = router.history.length
 
-    await act(() => result.current({ buyer_id: 'new' }, { replace: false, hash: false }))
+    await act(() => result.current('new', { history: 'push', hash: false }))
 
     await waitFor(() => {
       expect(router.state.location.search).toEqual({ buyer_id: 'new' })
@@ -97,17 +91,12 @@ describe('useUpdateSearch', () => {
     const { result, router } = customRenderHook(
       () => ({
         search: useSearch({ strict: false }),
-        updateSearch: useUpdateSearch('/_app/org/$slug/apps'),
+        setApp: orgApps.useSetQueryState('access_app'),
       }),
       { initialUrl: '/org/acme/apps?access_app=v1' }
     )
 
-    await act(() =>
-      result.current.updateSearch((prev) => ({
-        ...prev,
-        access_app: `${prev.access_app ?? ''}-next`,
-      }))
-    )
+    await act(() => result.current.setApp((prev) => `${prev ?? ''}-next`))
 
     await waitFor(() => {
       expect(router.state.location.search).toEqual({ access_app: 'v1-next' })
@@ -124,7 +113,7 @@ describe('useUpdateSearch', () => {
     const { result, router } = customRenderHook(
       () => ({
         search: useSearch({ strict: false }),
-        updateSearch: useUpdateSearch(),
+        setFields: useSetQueryStates(['next', 'buyer_id']),
       }),
       {
         initialUrl: '/aws-marketplace-onboarding?next=custom&buyer_id=b1',
@@ -136,8 +125,7 @@ describe('useUpdateSearch', () => {
     expect(result.current.search).toEqual({ next: 'custom', buyer_id: 'b1' })
 
     await act(() =>
-      result.current.updateSearch((prev) => ({
-        ...prev,
+      result.current.setFields((prev) => ({
         next: undefined,
         buyer_id: `${prev.buyer_id ?? ''}-updated`,
       }))
@@ -150,9 +138,12 @@ describe('useUpdateSearch', () => {
   })
 
   it('coalesces two synchronous search updates without clobbering the first write', async () => {
-    const { result, router } = customRenderHook(() => useUpdateSearch(), {
-      initialUrl: '/org/acme/apps?next=keep',
-    })
+    const { result, router } = customRenderHook(
+      () => useSetQueryStates(['access_app', 'buyer_id']),
+      {
+        initialUrl: '/org/acme/apps?next=keep',
+      }
+    )
     const initialHistoryLength = router.history.length
 
     await act(async () => {
@@ -170,6 +161,25 @@ describe('useUpdateSearch', () => {
       })
     })
     expect(router.history.length).toBe(initialHistoryLength)
+  })
+
+  it('keeps a write-only setter stable without subscribing to search changes', async () => {
+    let renders = 0
+    const { result, rerender, router } = customRenderHook(
+      () => {
+        renders++
+        return useSetQueryStates(['access_app', 'buyer_id'])
+      },
+      { initialUrl: '/org/acme/apps?next=keep' }
+    )
+    const setFields = result.current
+    const before = renders
+    await act(() => setFields({ access_app: 'a1', buyer_id: 'b1' }))
+    expect(renders).toBe(before)
+    rerender()
+    expect(result.current).toBe(setFields)
+    await act(() => setFields(null))
+    expect(router.state.location.search).toEqual({ next: 'keep' })
   })
 
   it('drops search writes while a pathname navigation/redirect is in flight', async () => {
@@ -193,7 +203,9 @@ describe('useUpdateSearch', () => {
       '/project/abc/editor?next=stale',
       rootRoute.addChildren([sourceRoute, destRoute])
     )
-    const { result } = customRenderHook(() => useUpdateSearch(), { router })
+    const { result } = customRenderHook(() => useSetQueryStates(['access_app', 'buyer_id']), {
+      router,
+    })
 
     // Start navigating to `/editor/42` (blocked in loader so resolvedLocation stays `/editor`).
     let pendingNav!: Promise<void>
@@ -224,20 +236,20 @@ describe('useUpdateSearch', () => {
     })
 
     function SourceComponent() {
-      const updateSearch = useUpdateSearch()
+      const setBuyer = useSetQueryState('buyer_id')
       useLayoutEffect(() => {
         return () => {
-          void updateSearch({ buyer_id: 'leaked-from-source-cleanup' })
+          void setBuyer('leaked-from-source-cleanup')
         }
-      }, [updateSearch])
+      }, [setBuyer])
       return <div>Source view</div>
     }
 
     function DestComponent() {
-      const updateSearch = useUpdateSearch()
+      const setApp = useSetQueryState('access_app')
       useLayoutEffect(() => {
-        void updateSearch({ access_app: 'written-by-dest-layout' })
-      }, [updateSearch])
+        void setApp('written-by-dest-layout')
+      }, [setApp])
       return <div>Destination view</div>
     }
 

@@ -1,7 +1,5 @@
-import { useParams } from 'common'
 import { noop } from 'lodash'
 import { CheckIcon, ChevronDownIcon, Loader2Icon, PlusIcon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useEffect, useState } from 'react'
 import {
   Button,
@@ -29,10 +27,14 @@ import { REPLICA_STATUS } from '@/components/interfaces/Settings/Infrastructure/
 import { CommandItemLink } from '@/components/ui/CommandItemLink'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { formatDatabaseID, formatDatabaseRegion } from '@/data/read-replicas/replicas.utils'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
+
+const { useSetQueryState } = createQueryHooks('/project/$ref')
 
 interface DatabaseSelectorProps {
   selectedDatabaseId?: string // To override initial state
@@ -55,11 +57,11 @@ export const DatabaseSelector = ({
   className,
   isForm = false,
 }: DatabaseSelectorProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const isHighAvailability = useIsHighAvailability()
 
   const [open, setOpen] = useState(false)
-  const [, setShowConnect] = useQueryState('showConnect', parseAsBoolean.withDefault(false))
+  const setShowConnect = useSetQueryState('showConnect')
 
   const { infrastructureReadReplicas } = useIsFeatureEnabled(['infrastructure:read_replicas'])
 
@@ -222,7 +224,7 @@ export const DatabaseSelector = ({
                   className="cursor-pointer w-full gap-2"
                   onSelect={() => {
                     setOpen(false)
-                    setShowConnect(false)
+                    void setShowConnect(null)
                   }}
                 >
                   <PlusIcon size={14} strokeWidth={1.5} />
