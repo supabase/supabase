@@ -186,7 +186,7 @@ export const Destinations = () => {
     .filter(({ sourcesResult }) =>
       sourcesResult.data?.sources.some(({ name }) => name === projectRef)
     )
-    .map(({ cluster }) => cluster.clusterId)
+    .map(({ cluster }) => cluster)
   const hasExternalReplicationSource = clustersWithProjectSource.length > 0
   const replicationNotEnabled = isSourcesSuccess && !hasExternalReplicationSource
 
@@ -532,7 +532,7 @@ export const Destinations = () => {
 
       <DisablePipelinesDialog
         canConfirm={canConfirmDisable}
-        clusterIds={clustersWithProjectSource}
+        clusters={clustersWithProjectSource}
         open={showDisablePipelinesDialog}
         setOpen={setShowDisablePipelinesDialog}
       />

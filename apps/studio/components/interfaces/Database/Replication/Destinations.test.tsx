@@ -62,6 +62,7 @@ vi.mock('./DestinationPanel/DestinationPanel', () => ({
 }))
 const SINGAPORE = { cluster_id: '1', region_code: 'ap-southeast-1', region_name: 'Singapore' }
 const FRANKFURT = { cluster_id: '2', region_code: 'eu-central-1', region_name: 'Frankfurt' }
+const VIRGINIA = { cluster_id: '3', region_code: 'us-east-1', region_name: 'Virginia' }
 const regionsResponse = (regions: (typeof SINGAPORE)[]) =>
   HttpResponse.json<components['schemas']['PipelineRegionsResponse_Output']>({
     default_cluster_id: '1',
@@ -799,8 +800,8 @@ describe('regions', () => {
     expect(screen.getByText('Singapore sync')).toBeInTheDocument()
   })
 
-  const mockRegionalDisable = () => {
-    const enabledClusters = new Set(['omitted', '2'])
+  const mockRegionalDisable = (activeClusters = ['omitted', '2']) => {
+    const enabledClusters = new Set(activeClusters)
     const requests: string[] = []
     const failingClusters = new Set<string>()
     addAPIMock({
@@ -841,11 +842,7 @@ describe('regions', () => {
   }
 
   test('disables Pipelines in each region with a project source', async () => {
-    mockRegions([
-      SINGAPORE,
-      FRANKFURT,
-      { cluster_id: '3', region_code: 'us-east-1', region_name: 'Virginia' },
-    ])
+    mockRegions([SINGAPORE, FRANKFURT, VIRGINIA])
     const { requests } = mockRegionalDisable()
     renderRegions()
 
@@ -856,7 +853,7 @@ describe('regions', () => {
     expect(requests).toEqual(['omitted', '2'])
   })
 
-  test('reports partial disablement and retries only failed regions', async () => {
+  test('names a single failed region and retries only that region', async () => {
     mockRegions()
     const { requests, failingClusters } = mockRegionalDisable()
     failingClusters.add('2')
@@ -866,8 +863,10 @@ describe('regions', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Disable Pipelines' }))
 
     expect(
-      await within(dialog).findByText('Pipelines disabled in some regions')
+      await within(dialog).findByText('Could not disable Pipelines in Frankfurt')
     ).toBeInTheDocument()
+    expect(within(dialog).getByText('Pipelines was disabled in the other regions.')).toBeVisible()
+    expect(within(dialog).queryByText('Cluster unavailable')).not.toBeInTheDocument()
     expect(requests).toEqual(['omitted', '2'])
 
     failingClusters.clear()
@@ -875,6 +874,54 @@ describe('regions', () => {
 
     await waitFor(() => expect(dialog).not.toBeInTheDocument())
     expect(requests).toEqual(['omitted', '2', '2'])
+  })
+
+  test('lists multiple failed regions and updates the failure after each retry', async () => {
+    mockRegions([SINGAPORE, FRANKFURT, VIRGINIA])
+    const { requests, failingClusters } = mockRegionalDisable(['omitted', '2', '3'])
+    failingClusters.add('2')
+    failingClusters.add('3')
+    renderRegions()
+
+    const dialog = await openDisableDialog()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Disable Pipelines' }))
+
+    await within(dialog).findByText('Could not disable Pipelines in some regions')
+    expect(within(dialog).getByText('Pipelines remains enabled in:')).toBeVisible()
+    const failedRegions = within(dialog).getAllByRole('listitem')
+    expect(failedRegions.map((item) => item.textContent)).toEqual(['Frankfurt', 'Virginia'])
+    expect(within(dialog).getByText('Pipelines was disabled in the other regions.')).toBeVisible()
+    expect(requests).toEqual(['omitted', '2', '3'])
+
+    failingClusters.delete('3')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Retry' }))
+
+    await within(dialog).findByText('Could not disable Pipelines in Frankfurt')
+    expect(within(dialog).queryByText('Virginia')).not.toBeInTheDocument()
+    expect(requests).toEqual(['omitted', '2', '3', '2', '3'])
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Retry' }))
+    await waitFor(() => expect(requests).toEqual(['omitted', '2', '3', '2', '3', '2']))
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Retry' })).toBeEnabled())
+    expect(within(dialog).getByText('Pipelines was disabled in the other regions.')).toBeVisible()
+  })
+
+  test('does not report partial success when every regional disable request fails', async () => {
+    mockRegions()
+    const { failingClusters } = mockRegionalDisable()
+    failingClusters.add('omitted')
+    failingClusters.add('2')
+    renderRegions()
+
+    const dialog = await openDisableDialog()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Disable Pipelines' }))
+
+    await within(dialog).findByText('Could not disable Pipelines in some regions')
+    const failedRegions = within(dialog).getAllByRole('listitem')
+    expect(failedRegions.map((item) => item.textContent)).toEqual(['Singapore', 'Frankfurt'])
+    expect(
+      within(dialog).queryByText('Pipelines was disabled in the other regions.')
+    ).not.toBeInTheDocument()
   })
 
   test('keeps disablement unavailable until region discovery succeeds', async () => {
