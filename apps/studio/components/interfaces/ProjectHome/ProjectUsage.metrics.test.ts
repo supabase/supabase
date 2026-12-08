@@ -4,6 +4,7 @@ import {
   buildServiceCards,
   computeSuccessAndNonSuccessRates,
   getBucketLogRange,
+  getServiceHealthDateTimeFormat,
   isServiceDisabled,
   sumErrors,
   sumTotal,
@@ -77,6 +78,19 @@ describe('ProjectUsage.metrics', () => {
 
     it('parses a timestamp without a timezone designator as UTC', () => {
       expect(getBucketLogRange('2024-01-15T12:00:00', '1hr').end).toBe('2024-01-15T12:01:00.000Z')
+    })
+  })
+
+  describe('getServiceHealthDateTimeFormat', () => {
+    it('includes the hour in 7day service health labels', () => {
+      expect(getServiceHealthDateTimeFormat('7day', 'MMM D')).toBe('MMM D, ha')
+    })
+
+    it.each([
+      ['1hr', 'MMM D, h:mma'],
+      ['1day', 'MMM D, ha'],
+    ] as const)('preserves the %s service health label format', (interval, format) => {
+      expect(getServiceHealthDateTimeFormat(interval, format)).toBe(format)
     })
   })
 

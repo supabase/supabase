@@ -12,6 +12,11 @@ export type LogsBarChartDatum = {
 
 export type ChartIntervalKey = '1hr' | '1day' | '7day'
 
+export const getServiceHealthDateTimeFormat = (
+  interval: ChartIntervalKey,
+  format = 'MMM D, ha'
+): string => (interval === '7day' ? 'MMM D, ha' : format)
+
 export const sumTotal = (data: LogsBarChartDatum[]): number =>
   data.reduce((acc, r) => acc + r.ok_count + r.warning_count + r.error_count, 0)
 

@@ -6,7 +6,12 @@ import { useCallback, useMemo, useState } from 'react'
 import { Badge, Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import { useUnifiedLogsPreview } from '../App/FeaturePreview/FeaturePreviewContext'
-import { getBucketLogRange, type LogsBarChartDatum } from '../ProjectHome/ProjectUsage.metrics'
+import {
+  getBucketLogRange,
+  getServiceHealthDateTimeFormat,
+  type ChartIntervalKey,
+  type LogsBarChartDatum,
+} from '../ProjectHome/ProjectUsage.metrics'
 import { DatabaseInfrastructureSection } from './DatabaseInfrastructureSection'
 import { OBSERVABILITY_DOCS_HREFS } from './Observability.constants'
 import { useObservabilityOverviewData } from './ObservabilityOverview.utils'
@@ -33,8 +38,6 @@ import { useShortcut } from '@/state/shortcuts/useShortcut'
 
 const REPORT_TITLE = 'Overview'
 
-type ChartIntervalKey = '1hr' | '1day' | '7day'
-
 export const ObservabilityOverview = () => {
   const navigate = useNavigate()
   const { ref: projectRef } = useParams()
@@ -52,10 +55,7 @@ export const ObservabilityOverview = () => {
 
   const selectedInterval = CHART_INTERVALS.find((i) => i.key === interval) || CHART_INTERVALS[1]
 
-  const { datetimeFormat } = useMemo(() => {
-    const format = selectedInterval.format || 'MMM D, ha'
-    return { datetimeFormat: format }
-  }, [selectedInterval])
+  const datetimeFormat = getServiceHealthDateTimeFormat(interval, selectedInterval.format)
 
   const overviewData = useObservabilityOverviewData(projectRef!, interval, refreshKey)
 
