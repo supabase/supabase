@@ -388,7 +388,7 @@ export const RateLimits = () => {
                     render={({ field }) => (
                       <FormItemLayout
                         layout="flex-row-reverse"
-                        label="Rate limit for sign-ins (PKCE flow, Passwords, ID token) and token refreshes"
+                        label="Rate limit for sign-ins (PKCE flow, passwords, ID token) and token refreshes"
                         description="Number of requests in a 5 minute interval per IP address"
                       >
                         <Tooltip>
