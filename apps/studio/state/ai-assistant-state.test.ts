@@ -128,23 +128,6 @@ describe('AI assistant chat surface isolation', () => {
   })
 })
 
-it('loads saved chats with a legacy model field', () => {
-  const state = createAiAssistantState()
-  const chatId = state.createChat({ name: 'Saved chat' })
-  const savedState = {
-    projectRef: 'default',
-    activeChatId: chatId,
-    chats: state.chats,
-    model: 'gpt-5.4-nano',
-  }
-  const restoredState = createAiAssistantState()
-
-  restoredState.loadPersistedState(savedState)
-
-  expect(restoredState.activeChat?.name).toBe('Saved chat')
-  expect(restoredState).not.toHaveProperty('model')
-})
-
 describe('whenAiAssistantInitialized', () => {
   it('resolves immediately once the state has hydrated', async () => {
     const state = createAiAssistantState()
@@ -160,9 +143,10 @@ describe('whenAiAssistantInitialized', () => {
     const pending = whenAiAssistantInitialized(state)
     const droppedChatId = state.createChat({ name: 'Created too early' })
 
-    state.loadPersistedState({
+    const savedState = {
       projectRef: 'default',
       activeChatId: 'persisted-chat',
+      model: 'gpt-5.4-nano',
       chats: {
         'persisted-chat': {
           id: 'persisted-chat',
@@ -172,10 +156,13 @@ describe('whenAiAssistantInitialized', () => {
           updatedAt: new Date(),
         },
       },
-    })
+    }
+    state.loadPersistedState(savedState)
     state.isInitialized = true
 
     expect(state.chats[droppedChatId]).toBeUndefined()
+    expect(state.activeChat?.name).toBe('Persisted chat')
+    expect(state).not.toHaveProperty('model')
 
     await pending
     const chatId = state.createChat({ name: 'Created after hydration' })
