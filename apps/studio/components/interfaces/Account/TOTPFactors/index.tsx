@@ -26,12 +26,15 @@ import { RecoveryCodesSetup } from './RecoveryCodesSetup'
 import { useRegenerateRecoveryCodesModal } from './RegenerateRecoveryCodesModal'
 import { useRecoveryCodesGate } from './useRecoveryCodesGate'
 import type { SecurityAction } from '@/components/interfaces/Account/Security/Security.utils'
+import {
+  clearPendingInvite,
+  readPendingInvite,
+} from '@/components/interfaces/OrganizationInvite/OrganizationInvite.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useMfaListFactorsQuery } from '@/data/profile/mfa-list-factors-query'
 import type { AccountRecoveryFinding } from '@/lib/account-recovery/evaluate-account-recovery'
 import { DATETIME_FORMAT } from '@/lib/constants'
-import { validateReturnTo } from '@/lib/gotrue'
 import { navigateToUrl } from '@/lib/navigation'
 
 export const TOTPFactors = ({
@@ -48,8 +51,11 @@ export const TOTPFactors = ({
   const factorToBeDeleted = selectedFactorId === undefined ? resumeFactorId : selectedFactorId
   const [securityAction, setSecurityAction] = useQueryState('securityAction', parseAsString)
   const navigate = useNavigate()
-  const [returnTo] = useQueryState('returnTo', parseAsString)
-  const invitationUrl = returnTo?.startsWith('/join?') ? validateReturnTo(returnTo, '') : ''
+  const [invitationUrl] = useState(readPendingInvite)
+  const handleReturnToInvitation = (url: string) => {
+    clearPendingInvite()
+    navigateToUrl(navigate, url)
+  }
 
   const { data, isPending: isLoading, isError, isSuccess, error } = useMfaListFactorsQuery()
   const totpFactors = (data?.totp ?? []).filter((factor) => factor.status === 'verified')
@@ -116,7 +122,7 @@ export const TOTPFactors = ({
               title="Finish joining your organization"
               description="After you set up MFA, return to your invitation to accept it."
               actions={
-                <Button onClick={() => navigateToUrl(navigate, invitationUrl)}>
+                <Button onClick={() => handleReturnToInvitation(invitationUrl)}>
                   Return to invitation
                 </Button>
               }

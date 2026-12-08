@@ -2,6 +2,7 @@ import type { OrganizationInviteFailedEvent } from 'common/telemetry-constants'
 
 import type { OrganizationInviteByToken } from '@/data/organization-members/organization-invitation-token-query'
 import type { StudioError } from '@/lib/errors/studio-errors'
+import { validateReturnTo } from '@/lib/gotrue'
 
 type OrganizationInviteStatusVariables = {
   data?: OrganizationInviteByToken
@@ -55,6 +56,36 @@ export function getOrganizationInviteStatus({
   if (isSuccessInvitation && !!data && !data.email_match) return 'wrong-account'
 
   return 'ready'
+}
+
+const PENDING_INVITE_STORAGE_KEY = 'pending-organization-invite'
+
+// The invite link carries its token, so it travels to account security in sessionStorage and
+// stays out of that page's URL. It also survives the MFA challenge redirect, which rewrites returnTo.
+export function storePendingInvite(invitePath: string): void {
+  try {
+    sessionStorage.setItem(PENDING_INVITE_STORAGE_KEY, invitePath)
+  } catch {
+    // Without storage the invitee returns through the email link.
+  }
+}
+
+export function readPendingInvite(): string | null {
+  try {
+    const invitePath = sessionStorage.getItem(PENDING_INVITE_STORAGE_KEY)
+    if (!invitePath?.startsWith('/join?')) return null
+    return validateReturnTo(invitePath, '') || null
+  } catch {
+    return null
+  }
+}
+
+export function clearPendingInvite(): void {
+  try {
+    sessionStorage.removeItem(PENDING_INVITE_STORAGE_KEY)
+  } catch {
+    // Nothing to clear when storage is unavailable.
+  }
 }
 
 type OrganizationInviteFailureReason = OrganizationInviteFailedEvent['properties']['failureReason']

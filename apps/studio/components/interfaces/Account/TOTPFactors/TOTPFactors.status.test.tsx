@@ -9,6 +9,7 @@ import { Button } from 'ui'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { TOTPFactors } from './index'
+import { storePendingInvite } from '@/components/interfaces/OrganizationInvite/OrganizationInvite.utils'
 import { recoveryCodeKeys } from '@/data/recovery-codes/keys'
 import { auth } from '@/lib/gotrue'
 import { customRender } from '@/tests/lib/custom-render'
@@ -56,6 +57,7 @@ const renderFactors = (searchParams = '') => {
 
 describe('authenticator removal recovery-status guard', () => {
   beforeEach(() => {
+    sessionStorage.clear()
     vi.restoreAllMocks()
     vi.spyOn(auth.mfa, 'getAuthenticatorAssuranceLevel').mockResolvedValue({
       data: { currentLevel: 'aal2', nextLevel: 'aal2', currentAuthenticationMethods: [] },
@@ -202,13 +204,15 @@ describe('authenticator removal recovery-status guard', () => {
 
   test('offers a way back to an organization invite', async () => {
     vi.spyOn(auth.mfa.recoveryCodes, 'getStatus').mockResolvedValue(availableCodes)
-    renderFactors('?returnTo=%2Fjoin%3Ftoken%3Dinvite-token%26slug%3Dacme-corp')
+    storePendingInvite('/join?token=invite-token&slug=acme-corp')
+    renderFactors()
     expect(await screen.findByRole('button', { name: 'Return to invitation' })).toBeInTheDocument()
   })
 
   test('shows no invitation notice for a return target outside the invite page', async () => {
     vi.spyOn(auth.mfa.recoveryCodes, 'getStatus').mockResolvedValue(availableCodes)
-    renderFactors('?returnTo=%2Fproject%2Fabc')
+    storePendingInvite('/project/abc')
+    renderFactors()
     await screen.findByRole('button', { name: 'Remove MFA method: Phone' })
     expect(screen.queryByRole('button', { name: 'Return to invitation' })).not.toBeInTheDocument()
   })

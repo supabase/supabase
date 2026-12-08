@@ -10,6 +10,7 @@ import {
   getOrganizationInviteContent,
   getOrganizationInviteFailureReason,
   getOrganizationInviteStatus,
+  storePendingInvite,
 } from './OrganizationInvite.utils'
 import { OrganizationInviteError } from './OrganizationInviteError'
 import {
@@ -188,7 +189,7 @@ export const OrganizationInvite = () => {
     return withLayout(
       <div className="flex flex-col gap-3">
         <Button block asChild>
-          <Link to="/account/security" search={{ returnTo }}>
+          <Link to="/account/security" onClick={() => storePendingInvite(returnTo)}>
             Go to account settings
           </Link>
         </Button>

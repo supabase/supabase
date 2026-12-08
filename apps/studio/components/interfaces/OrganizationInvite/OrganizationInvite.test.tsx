@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { OrganizationInvite } from './OrganizationInvite'
+import { readPendingInvite } from './OrganizationInvite.utils'
 import type { OrganizationInviteByToken } from '@/data/organization-members/organization-invitation-token-query'
 import { organizationKeys } from '@/data/organizations/keys'
 import type { StudioError } from '@/lib/errors/studio-errors'
@@ -118,6 +119,7 @@ describe('OrganizationInvite', () => {
   })
 
   afterEach(() => {
+    sessionStorage.clear()
     vi.unstubAllGlobals()
   })
 
@@ -260,7 +262,8 @@ describe('OrganizationInvite', () => {
     expect(screen.getByText(/Invites expire after 24 hours/)).toBeInTheDocument()
   })
 
-  test('links MFA-required invitees to account security with a way back to the invite', () => {
+  test('sends MFA-required invitees to account security and keeps the invite for the way back', async () => {
+    const user = userEvent.setup()
     mocks.useInvitationQuery.mockReturnValue({
       data: undefined,
       error: responseError('Insufficient AAL: MFA required', 403),
@@ -275,10 +278,10 @@ describe('OrganizationInvite', () => {
       failureReason: 'mfa_required',
     })
 
-    expect(screen.getByRole('link', { name: 'Go to account settings' })).toHaveAttribute(
-      'href',
-      '/account/security?returnTo=%2Fjoin%3Ftoken%3Dinvite-token%26slug%3Dacme-corp'
-    )
+    const link = screen.getByRole('link', { name: 'Go to account settings' })
+    expect(link).toHaveAttribute('href', '/account/security')
+    await user.click(link)
+    expect(readPendingInvite()).toBe('/join?token=invite-token&slug=acme-corp')
   })
 
   test('renders no-longer-valid, invalid lookup, and generic error states', () => {
