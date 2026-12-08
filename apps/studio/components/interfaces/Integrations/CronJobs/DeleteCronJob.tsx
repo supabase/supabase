@@ -1,4 +1,3 @@
-import { parseAsString, useQueryState } from 'nuqs'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
@@ -7,15 +6,18 @@ import { parseCronJobCommand } from './CronJobs.utils'
 import { useCronJobsData } from './CronJobsTab.useCronJobsData'
 import { TextConfirmModal } from '@/components/ui/TextConfirmModalWrapper'
 import { useDatabaseCronJobDeleteMutation } from '@/data/database-cron-jobs/database-cron-jobs-delete-mutation'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { cleanPointerEventsNoneOnBody } from '@/lib/helpers'
 import { useTrack } from '@/lib/telemetry/track'
 
+const { useQueryStates } = createQueryHooks('/project/$ref/integrations/$id/$pageId/')
+
 export const DeleteCronJob = () => {
   const { data: project } = useSelectedProjectQuery()
 
-  const [searchQuery] = useQueryState('search', parseAsString.withDefault(''))
-  const [cronJobIdForDeletion, setCronJobForDeletion] = useQueryState('delete', parseAsString)
+  const [{ search: searchQuery = '', delete: cronJobIdForDeletion = null }, setJobQuery] =
+    useQueryStates(['search', 'delete'])
 
   const { grid } = useCronJobsData({
     projectRef: project?.ref,
@@ -36,7 +38,7 @@ export const DeleteCronJob = () => {
         track('cron_job_removed', { type })
       }
       toast.success(`Successfully removed cron job`)
-      setCronJobForDeletion(null)
+      void setJobQuery({ delete: undefined })
     },
   })
 
@@ -55,9 +57,9 @@ export const DeleteCronJob = () => {
   useEffect(() => {
     if (grid.isSuccess && !!cronJobIdForDeletion && !cronJob && !isSuccessDelete) {
       toast('Cron job not found')
-      setCronJobForDeletion(null)
+      void setJobQuery({ delete: undefined })
     }
-  }, [cronJob, cronJobIdForDeletion, grid.isSuccess, isSuccessDelete, setCronJobForDeletion])
+  }, [cronJob, cronJobIdForDeletion, grid.isSuccess, isSuccessDelete, setJobQuery])
 
   if (!cronJob) {
     return null
@@ -70,7 +72,7 @@ export const DeleteCronJob = () => {
         variant="destructive"
         visible={!!cronJob}
         onCancel={() => {
-          setCronJobForDeletion(null)
+          void setJobQuery({ delete: undefined })
           cleanPointerEventsNoneOnBody()
         }}
         onConfirm={handleDelete}
@@ -88,7 +90,7 @@ export const DeleteCronJob = () => {
       visible={!!cronJob}
       onConfirm={handleDelete}
       onCancel={() => {
-        setCronJobForDeletion(null)
+        void setJobQuery({ delete: undefined })
         cleanPointerEventsNoneOnBody()
       }}
       title="Delete this cron job"

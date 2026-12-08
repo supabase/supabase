@@ -1,7 +1,6 @@
-import { useParams } from 'common'
+import { useSearch } from '@tanstack/react-router'
 import { sortBy } from 'lodash'
 import { RefreshCwIcon, SearchIcon, XIcon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import DataGrid, { Row } from 'react-data-grid'
 import {
@@ -27,6 +26,7 @@ import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { useVaultSecretsQuery } from '@/data/vault/vault-secrets-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
@@ -35,12 +35,17 @@ import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 import type { VaultSecret } from '@/types'
 
+const { useSetQueryState } = createQueryHooks('/project/$ref/integrations/$id/$pageId/')
+
 export const SecretsManagement = () => {
-  const { search } = useParams()
+  const search = useSearch({
+    strict: false,
+    select: (s) => (typeof s.search === 'string' ? s.search : undefined),
+  })
+  const setCreateSecret = useSetQueryState('new')
   const { data: project } = useSelectedProjectQuery()
 
   const [searchValue, setSearchValue] = useState<string>('')
-  const [, setShowAddSecretModal] = useQueryState('new', parseAsBoolean.withDefault(false))
   const [selectedSort, setSelectedSort] = useState<'updated_at' | 'name'>('updated_at')
 
   const { can: canManageSecrets } = useAsyncCheckPermissionsV2(
@@ -94,7 +99,7 @@ export const SecretsManagement = () => {
     { label: 'Search secrets' }
   )
   useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => setSearchValue(''))
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_NEW_ITEM, () => setShowAddSecretModal(true), {
+  useShortcut(SHORTCUT_IDS.LIST_PAGE_NEW_ITEM, () => void setCreateSecret(true), {
     label: 'Add new secret',
     enabled: canManageSecrets,
   })
@@ -161,7 +166,7 @@ export const SecretsManagement = () => {
               <ButtonTooltip
                 variant="primary"
                 disabled={!canManageSecrets}
-                onClick={() => setShowAddSecretModal(true)}
+                onClick={() => void setCreateSecret(true)}
                 tooltip={{
                   content: {
                     side: 'bottom',

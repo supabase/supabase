@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { useMemo, useState } from 'react'
 import { LoadingLine } from 'ui'
 
 import { IssuesCategoryRedirect } from '@/components/interfaces/Issues/IssuesCategoryRedirect'
-import { LINTER_LEVELS } from '@/components/interfaces/Linter/Linter.constants'
-import { lintInfoMap, parseLinterLevel } from '@/components/interfaces/Linter/Linter.utils'
+import { advisorSearchSchema, LINTER_LEVELS } from '@/components/interfaces/Linter/Linter.constants'
+import { lintInfoMap } from '@/components/interfaces/Linter/Linter.utils'
 import { LinterDataGrid } from '@/components/interfaces/Linter/LinterDataGrid'
 import { LinterFilters } from '@/components/interfaces/Linter/LinterFilters'
 import { LinterPageFooter } from '@/components/interfaces/Linter/LinterPageFooter'
@@ -18,6 +18,7 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 
 export const Route = createFileRoute('/project/$ref/advisors/security')({
+  validateSearch: advisorSearchSchema,
   component: AdvisorsSecurityRoute,
   staticData: { skipAdvisorsLayout: true },
 })
@@ -31,16 +32,13 @@ function AdvisorsSecurityRoute() {
 }
 
 const ProjectLints = () => {
-  const { preset, id } = useParams()
+  const { preset: currentTab = LINTER_LEVELS.ERROR, id } = Route.useSearch()
   const { data: project } = useSelectedProjectQuery()
   const [filters, setFilters] = useState<{ level: LINTER_LEVELS; filters: string[] }[]>([
     { level: LINTER_LEVELS.ERROR, filters: [] },
     { level: LINTER_LEVELS.WARN, filters: [] },
     { level: LINTER_LEVELS.INFO, filters: [] },
   ])
-  const [currentTab, setCurrentTab] = useState<LINTER_LEVELS>(
-    parseLinterLevel(preset) ?? LINTER_LEVELS.ERROR
-  )
   const {
     data,
     isPending: isLoading,
@@ -70,7 +68,6 @@ const ProjectLints = () => {
   }, [id, activeLints])
 
   useAdvisorPageShortcuts({
-    setCurrentTab,
     refetch,
     hasSelectedLint: selectedLint !== null,
     isRefreshDisabled: isLoading || isRefetching,
@@ -83,12 +80,7 @@ const ProjectLints = () => {
         title="Security Advisor"
         docsUrl={`${DOCS_URL}/guides/observability/advisors`}
       />
-      <LintPageTabs
-        activeLints={activeLints}
-        isLoading={isLoading}
-        currentTab={currentTab}
-        setCurrentTab={setCurrentTab}
-      />
+      <LintPageTabs activeLints={activeLints} isLoading={isLoading} currentTab={currentTab} />
       <LinterFilters
         filterOptions={filterOptions}
         filteredLints={filteredLints}
