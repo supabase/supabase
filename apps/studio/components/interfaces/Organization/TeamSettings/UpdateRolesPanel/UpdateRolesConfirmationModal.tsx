@@ -23,7 +23,7 @@ import { OrganizationMember } from '@/data/organizations/organization-members-qu
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { getErrorMessage } from '@/lib/get-error-message'
 
-type UpdateRolesModalCloseResult = 'success' | 'error'
+type UpdateRolesModalCloseResult = 'success' | 'error' | 'refresh-error'
 
 interface UpdateRolesConfirmationModal {
   visible: boolean
@@ -65,11 +65,19 @@ export const UpdateRolesConfirmationModal = ({
     allRoles !== undefined ? formatMemberRoleToProjectRoleConfiguration(member, allRoles) : []
   const changesToRoles = deriveChanges(originalConfiguration, projectsRoleConfiguration)
 
-  const invalidateMemberRoles = (orgSlug: string) =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: organizationKeys.rolesV2(orgSlug) }),
-      queryClient.invalidateQueries({ queryKey: organizationKeysV1.members(orgSlug) }),
+  const refreshMemberRoles = async (orgSlug: string): Promise<boolean> => {
+    const results = await Promise.allSettled([
+      queryClient.invalidateQueries(
+        { queryKey: organizationKeys.rolesV2(orgSlug) },
+        { throwOnError: true }
+      ),
+      queryClient.invalidateQueries(
+        { queryKey: organizationKeysV1.members(orgSlug) },
+        { throwOnError: true }
+      ),
     ])
+    return results.every((result) => result.status === 'fulfilled')
+  }
 
   const onConfirmUpdateMemberRoles = async () => {
     if (slug === undefined) return console.error('Slug is required')
@@ -101,12 +109,12 @@ export const UpdateRolesConfirmationModal = ({
         const message = getErrorMessage(error)
         toast.error(message ? `Failed to update role: ${message}` : 'Failed to update role')
       } finally {
-        await invalidateMemberRoles(slug)
+        const didRefresh = await refreshMemberRoles(slug)
         if (isSuccess) {
           toast.success(`Successfully updated role for ${member.username}`)
         }
         setSaving(false)
-        onClose(isSuccess ? 'success' : 'error')
+        onClose(isSuccess ? 'success' : didRefresh ? 'error' : 'refresh-error')
       }
       return
     }
@@ -142,12 +150,12 @@ export const UpdateRolesConfirmationModal = ({
       const message = getErrorMessage(error)
       toast.error(message ? `Failed to update role: ${message}` : 'Failed to update role')
     } finally {
-      await invalidateMemberRoles(slug)
+      const didRefresh = await refreshMemberRoles(slug)
       if (isSuccess) {
         toast.success(`Successfully updated role for ${member.username}`)
       }
       setSaving(false)
-      onClose(isSuccess ? 'success' : 'error')
+      onClose(isSuccess ? 'success' : didRefresh ? 'error' : 'refresh-error')
     }
   }
 

@@ -34,6 +34,7 @@ import {
   hasRoleConfigurationChanges,
   ProjectRoleConfiguration,
 } from './UpdateRolesPanel.utils'
+import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { OrganizationProjectsMultiSelect } from '@/components/ui/OrganizationProjectsMultiSelect'
@@ -43,6 +44,7 @@ import { usePermissionsQueryV2 } from '@/data/permissions/permissions-query-v2'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { useHasAccessToProjectLevelPermissions } from '@/data/subscriptions/org-subscription-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { DOCS_URL } from '@/lib/constants'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 
@@ -118,6 +120,15 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
     onClose()
   }
 
+  const {
+    confirmOnClose,
+    handleOpenChange,
+    modalProps: closeConfirmationModalProps,
+  } = useConfirmOnClose({
+    checkIsDirty: () => !hasNoChanges,
+    onClose: handleClose,
+  })
+
   const onRemoveProject = (ref?: string) => {
     if (ref === undefined) return
     setDraftConfiguration(projectsRoleConfiguration.filter((p) => p.ref !== ref))
@@ -171,7 +182,7 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
 
   return (
     <>
-      <Sheet open={visible} onOpenChange={(open) => !open && handleClose()}>
+      <Sheet open={visible} onOpenChange={handleOpenChange}>
         <SheetContent
           showClose={false}
           size="default"
@@ -246,6 +257,8 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
                       return (
                         <div
                           key={`${project.ref}-${project.roleId}`}
+                          role="group"
+                          aria-label={name}
                           className="flex items-center justify-between px-4 py-3"
                         >
                           <p className="text-sm">{name}</p>
@@ -353,7 +366,7 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
             </SheetSection>
 
             <SheetFooter className="flex items-center justify-end! px-5 py-4 w-full border-t">
-              <Button disabled={false} onClick={handleClose}>
+              <Button disabled={false} onClick={confirmOnClose}>
                 Cancel
               </Button>
               <Button
@@ -377,13 +390,15 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
         projectsRoleConfiguration={projectsRoleConfiguration}
         onClose={(result) => {
           setShowConfirmation(false)
-          if (result === 'success') {
+          if (result === 'success' || result === 'refresh-error') {
             handleClose()
           } else if (result === 'error') {
             setDraftConfiguration(null)
           }
         }}
       />
+
+      <DiscardChangesConfirmationDialog {...closeConfirmationModalProps} />
     </>
   )
 }

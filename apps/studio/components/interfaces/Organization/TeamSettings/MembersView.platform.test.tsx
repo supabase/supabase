@@ -100,7 +100,9 @@ interface MockServerState {
   failAssignOnce?: string
   failDeleteRoleIdOnce?: { roleId: number; message: string }
   failUpdateRoleIdOnce?: { roleId: number; message: string }
+  failRolesFetch?: boolean
   onAssignFailSideEffect?: (state: MockServerState) => void
+  onUpdateFailSideEffect?: (state: MockServerState) => void
   requests: Array<
     | { type: 'assign'; roleId: number; projects?: string[] }
     | { type: 'delete'; roleId: number }
@@ -181,14 +183,18 @@ function setupServer(initialState: Omit<MockServerState, 'requests' | 'nextRoleI
   addAPIMock({
     method: 'get',
     path: '/platform/organizations/:slug/roles',
-    response: () =>
-      HttpResponse.json<OrganizationRoleResponse>({
+    response: () => {
+      if (state.failRolesFetch) {
+        return HttpResponse.json<APIErrorBody>({ message: 'Roles unavailable' }, { status: 403 })
+      }
+      return HttpResponse.json<OrganizationRoleResponse>({
         org_scoped_roles: orgScopedRoles,
         project_scoped_roles: state.projectScopedRoles.map((r) => ({
           ...r,
           projects: [...r.projects],
         })),
-      }),
+      })
+    },
   })
 
   addAPIMock({
@@ -308,6 +314,7 @@ function setupServer(initialState: Omit<MockServerState, 'requests' | 'nextRoleI
       if (state.failUpdateRoleIdOnce?.roleId === roleId) {
         const { message } = state.failUpdateRoleIdOnce
         state.failUpdateRoleIdOnce = undefined
+        state.onUpdateFailSideEffect?.(state)
         return HttpResponse.json<APIErrorBody>({ message }, { status: 500 })
       }
 
@@ -352,8 +359,7 @@ function renderMembersView() {
 }
 
 function getPanelProjectRow(panel: HTMLElement, projectName: string) {
-  const label = within(panel).getByText(projectName)
-  return label.parentElement as HTMLElement
+  return within(panel).getByRole('group', { name: projectName })
 }
 
 describe('MembersView Manage access partial failure handling', () => {
@@ -560,5 +566,89 @@ describe('MembersView Manage access partial failure handling', () => {
     expect(within(panel).queryByText('Project 2')).not.toBeInTheDocument()
     expect(within(panel).getByText('Project 1')).toBeInTheDocument()
     expect(within(panel).getByRole('button', { name: 'Save roles' })).toBeEnabled()
+  })
+
+  test('closes the panel instead of showing stale roles when post-save refresh fails', async () => {
+    const user = userEvent.setup()
+    setupServer({
+      memberRoleIds: [101, 102],
+      projectScopedRoles: [
+        buildProjectRole(101, ORG_ROLE_IDS.developer, 'Developer', ['ref_1', 'ref_2']),
+        buildProjectRole(102, ORG_ROLE_IDS.administrator, 'Administrator', ['ref_3']),
+      ],
+      failUpdateRoleIdOnce: { roleId: 101, message: 'Update failed' },
+      onUpdateFailSideEffect: (state) => {
+        // Subsequent refresh of organization roles fails
+        state.failRolesFetch = true
+      },
+    })
+
+    renderMembersView()
+
+    await user.click(await screen.findByRole('button', { name: 'Manage access' }))
+    const panel = await screen.findByRole('dialog')
+
+    await user.click(within(getPanelProjectRow(panel, 'Project 3')).getByRole('button'))
+    await user.click(within(getPanelProjectRow(panel, 'Project 2')).getByRole('button'))
+    await user.click(within(panel).getByRole('button', { name: 'Save roles' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Update roles' }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+    expect(toastErrorSpy).toHaveBeenCalledTimes(1)
+    expect(toastErrorSpy).toHaveBeenCalledWith('Failed to update role: Update failed')
+    expect(await screen.findByText('Failed to retrieve organization roles')).toBeInTheDocument()
+  })
+
+  test('confirms before discarding unsaved edits when closing the panel and closes immediately when clean', async () => {
+    const user = userEvent.setup()
+    setupServer({
+      memberRoleIds: [101, 102],
+      projectScopedRoles: [
+        buildProjectRole(101, ORG_ROLE_IDS.developer, 'Developer', ['ref_1']),
+        buildProjectRole(102, ORG_ROLE_IDS.administrator, 'Administrator', ['ref_2']),
+      ],
+    })
+
+    renderMembersView()
+
+    // Clean panel closes immediately with no discard confirmation
+    await user.click(await screen.findByRole('button', { name: 'Manage access' }))
+    const cleanPanel = await screen.findByRole('dialog')
+    await user.click(within(cleanPanel).getByRole('button', { name: 'Cancel' }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+    expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument()
+
+    // Dirty panel prompts before discarding; "Keep editing" preserves the draft
+    await user.click(screen.getByRole('button', { name: 'Manage access' }))
+    const dirtyPanel = await screen.findByRole('dialog')
+    await user.click(within(getPanelProjectRow(dirtyPanel, 'Project 2')).getByRole('button'))
+    await user.click(within(dirtyPanel).getByRole('button', { name: 'Cancel' }))
+
+    expect(await screen.findByText('Unsaved changes')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }))
+
+    await waitFor(() => {
+      expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument()
+    })
+    expect(within(dirtyPanel).queryByText('Project 2')).not.toBeInTheDocument()
+    expect(within(dirtyPanel).getByRole('button', { name: 'Save roles' })).toBeEnabled()
+
+    // Confirming "Discard changes" closes the panel and resets the draft for the next open
+    await user.click(within(dirtyPanel).getByRole('button', { name: 'Cancel' }))
+    expect(await screen.findByText('Unsaved changes')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Discard changes' }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Manage access' }))
+    const reopenedPanel = await screen.findByRole('dialog')
+    expect(within(reopenedPanel).getByText('Project 2')).toBeInTheDocument()
   })
 })
