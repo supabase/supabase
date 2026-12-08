@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { mockIntersectionObserver } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
 import { describe, expect, test, vi } from 'vitest'
@@ -152,6 +152,34 @@ const createMockPreflight = (
 mockIntersectionObserver()
 
 describe('OAuthAppsAuthorizeScreen', () => {
+  test('keeps the initial when the app icon fails before consent is ready', async () => {
+    const icon = 'https://example.com/app.png'
+    const preflight = Promise.withResolvers<void>()
+    mockConsent({ request: { name: 'Stacksync', icon } })
+    addAPIMock({
+      path: '/platform/organizations/:slug/oauth/authorizations/:id/preflight',
+      method: 'get',
+      response: async () => {
+        await preflight.promise
+        return HttpResponse.json<OAuthAppsPreflightValidationData>(createMockPreflight())
+      },
+    })
+
+    renderScreen()
+
+    try {
+      expect(await screen.findByText('Loading...')).toBeInTheDocument()
+      fireEvent.error(await screen.findByAltText('Stacksync'))
+      expect(screen.getByText('S')).toBeVisible()
+    } finally {
+      await act(async () => preflight.resolve())
+    }
+
+    await screen.findByRole('heading', { name: 'Authorize Stacksync' })
+    expect(screen.getByText('S')).toBeVisible()
+    expect(screen.queryByAltText('Stacksync')).not.toBeInTheDocument()
+  })
+
   test('requires at least one selected project before authorizing', async () => {
     addAPIMock({
       path: '/platform/oauth/authorizations/:id',
@@ -358,6 +386,7 @@ describe('OAuthAppsAuthorizeScreen', () => {
     renderScreen()
 
     await selectProject('northwind-cms')
+    fireEvent.load(screen.getByAltText('Vercel'))
     expect(screen.getByRole('img', { name: 'Vercel' })).toHaveAttribute('src', icon)
     fireEvent.click(await enabledAuthorizeButton())
 

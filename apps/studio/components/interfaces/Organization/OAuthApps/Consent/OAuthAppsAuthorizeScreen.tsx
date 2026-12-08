@@ -12,7 +12,7 @@ import { AuthorizeSuccessScreen } from './AuthorizeSuccessScreen'
 import { AuthorizingAsCard } from './AuthorizingAsCard'
 import { DatabaseAccessProjectIssues } from './DatabaseAccessProjectIssues'
 import { NoProjectsNotice } from './NoProjectsNotice'
-import { OAuthAppLogo } from './OAuthAppLogo'
+import { OAuthAppLogo, useOAuthAppLogo } from './OAuthAppLogo'
 import { getFailedProjects, getPreselectedProjectRefs } from './OAuthAppsAuthorizeScreen.utils'
 import { OrganizationSelect } from './OrganizationSelect'
 import { MAX_SELECTED_PROJECTS, ProjectMultiSelect } from './ProjectMultiSelect'
@@ -62,6 +62,7 @@ export const OAuthAppsAuthorizeScreen = ({
     isError: isErrorRequest,
   } = useQuery(getOAuthAppsAuthorizeRequestQueryOptions({ id: authId }))
 
+  const appLogo = useOAuthAppLogo(request)
   const databaseAccess = getDatabaseTokenAccess(request?.scopes)
   const grantKind = request?.grant_kind
   const isProjectScopingModeEnabled = request?.project_scoping_mode === true
@@ -400,10 +401,12 @@ export const OAuthAppsAuthorizeScreen = ({
     )
   }
 
+  const logo = <OAuthAppLogo name={request.name} {...appLogo} />
+
   if (isErrorIdentity || (!isPendingIdentity && profile == null)) {
     return (
       <InterstitialLayout
-        logo={<OAuthAppLogo request={request} />}
+        logo={logo}
         title={`Authorize ${request.name}`}
         description="This application wants to access your Supabase account."
       >
@@ -417,7 +420,7 @@ export const OAuthAppsAuthorizeScreen = ({
   if (isErrorPreflight && !isOAuthRoleValidationError(preflightError)) {
     return (
       <InterstitialLayout
-        logo={<OAuthAppLogo request={request} />}
+        logo={logo}
         title={`Authorize ${request.name}`}
         description="This application wants to access your Supabase account."
       >
@@ -431,7 +434,7 @@ export const OAuthAppsAuthorizeScreen = ({
   if (isErrorMemberOrg) {
     return (
       <InterstitialLayout
-        logo={<OAuthAppLogo request={request} />}
+        logo={logo}
         title={`Authorize ${request.name}`}
         description="This application wants to access your Supabase account."
       >
@@ -448,7 +451,7 @@ export const OAuthAppsAuthorizeScreen = ({
   if (isErrorInitialProjects && isProjectScopingModeEnabled) {
     return (
       <InterstitialLayout
-        logo={<OAuthAppLogo request={request} />}
+        logo={logo}
         title={`Authorize ${request.name}`}
         description="This application wants to access your Supabase account."
       >
@@ -468,13 +471,13 @@ export const OAuthAppsAuthorizeScreen = ({
     !email ||
     (isPendingInitialProjects && initialRefs.length > 0)
   ) {
-    return <ApiAuthorizationLoadingScreen logo={<OAuthAppLogo request={request} />} />
+    return <ApiAuthorizationLoadingScreen logo={logo} />
   }
 
   if (approveRedirect) {
     return (
       <InterstitialLayout
-        logo={<OAuthAppLogo request={request} />}
+        logo={logo}
         title={`${request.name} is connected`}
         titleClassName="text-2xl"
         description={`You can return to ${request.name} to continue`}
@@ -546,7 +549,7 @@ export const OAuthAppsAuthorizeScreen = ({
 
   return (
     <InterstitialLayout
-      logo={<LogoPair left={<OAuthAppLogo request={request} />} right={<SupabaseLogo />} />}
+      logo={<LogoPair left={logo} right={<SupabaseLogo />} />}
       title={`Authorize ${request.name}`}
       description={
         preflightData?.existing_grant ? (
