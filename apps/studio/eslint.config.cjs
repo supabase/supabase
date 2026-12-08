@@ -50,6 +50,35 @@ const LUCIDE_ICON_IMPORT_PATTERNS = [
   },
 ]
 
+const BASE_RESTRICTED_IMPORT_PATTERNS = [
+  ...LUCIDE_ICON_IMPORT_PATTERNS,
+  {
+    group: ['nuqs', 'nuqs/*'],
+    message:
+      'nuqs has been removed from Studio. Declare URL search params with TanStack Router validateSearch (using @/lib/search-params) and read/write them via useSearch / getRouteApi / useUpdateSearch.',
+  },
+]
+
+const ROUTE_RESTRICTED_IMPORT_PATHS = [
+  {
+    name: 'common',
+    importNames: ['useParams'],
+    message:
+      'Do not import useParams from `common` inside route modules. Use `Route.useParams()` for route params and `Route.useSearch()` for search params.',
+  },
+  {
+    name: 'common/hooks',
+    importNames: ['useParams'],
+    message:
+      'Do not import useParams from `common/hooks` inside route modules. Use `Route.useParams()` for route params and `Route.useSearch()` for search params.',
+  },
+  {
+    name: 'common/hooks/useParams',
+    message:
+      'Do not import useParams from `common/hooks/useParams` inside route modules. Use `Route.useParams()` for route params and `Route.useSearch()` for search params.',
+  },
+]
+
 const BASE_RESTRICTED_IMPORT_PATHS = [
   {
     name: 'components/ui/DataTable/DataTableColumn/DataTableColumnHeader',
@@ -119,7 +148,7 @@ module.exports = defineConfig([
         'error',
         {
           paths: BASE_RESTRICTED_IMPORT_PATHS,
-          patterns: LUCIDE_ICON_IMPORT_PATTERNS,
+          patterns: BASE_RESTRICTED_IMPORT_PATTERNS,
         },
       ],
       'barrel-files/avoid-re-export-all': 'error',
@@ -185,18 +214,25 @@ module.exports = defineConfig([
         'error',
         {
           paths: [...BASE_RESTRICTED_IMPORT_PATHS, ...TOOL_MODULE_RESTRICTED_IMPORT_PATHS],
-          patterns: [...LUCIDE_ICON_IMPORT_PATTERNS, ...TOOL_MODULE_RESTRICTED_IMPORT_PATTERNS],
+          patterns: [...BASE_RESTRICTED_IMPORT_PATTERNS, ...TOOL_MODULE_RESTRICTED_IMPORT_PATTERNS],
         },
       ],
     },
   },
   // API route modules are eagerly imported by the TanStack server at boot, so
   // module-scope side effects there are especially dangerous. This block also
-  // re-includes the analytics selectors because flat config replaces (not
-  // merges) a rule's options for overlapping files.
+  // re-includes the base import restrictions and analytics selectors because
+  // flat config replaces (not merges) a rule's options for overlapping files.
   {
     files: ['routes/**/*.ts', 'routes/**/*.tsx'],
     rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [...BASE_RESTRICTED_IMPORT_PATHS, ...ROUTE_RESTRICTED_IMPORT_PATHS],
+          patterns: BASE_RESTRICTED_IMPORT_PATTERNS,
+        },
+      ],
       'no-restricted-syntax': [
         'error',
         ...ANALYTICS_SQL_RESTRICTED_SYNTAX,

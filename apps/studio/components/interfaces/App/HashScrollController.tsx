@@ -92,8 +92,8 @@ export const HashScrollController = () => {
     const unsubscribe = router.subscribe(
       'onRendered',
       ({ toLocation, pathChanged, hashChanged }) => {
-        // Search-param updates (e.g. nuqs opening a dialog) and `router.invalidate()` re-render the
-        // same path and hash; scrolling back to the anchor then would yank the page.
+        // Search-param updates (e.g. opening a dialog via query params) and `router.invalidate()`
+        // re-render the same path and hash; scrolling back to the anchor then would yank the page.
         if (!pathChanged && !hashChanged) return
 
         cancel?.()
