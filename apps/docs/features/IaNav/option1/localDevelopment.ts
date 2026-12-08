@@ -2,13 +2,13 @@ import { isFeatureEnabled } from 'common/enabled-features'
 
 import type { NavMenuConstant } from '@/components/Navigation/Navigation.types'
 
-const { docsLocalDevelopment: localDevelopmentEnabled } = isFeatureEnabled([
-  'docs:local_development',
-])
+const { docsLocalDevelopment: localDevelopmentEnabled, docsPgtap: pgTapEnabled } = isFeatureEnabled(
+  ['docs:local_development', 'docs:pgtap']
+)
 
 export const localDevelopment: NavMenuConstant = {
   icon: 'dev-cli',
-  title: 'Local Development and CLI',
+  title: 'Local development and CLI',
   url: '/guides/local-development',
   items: [
     { name: 'Install and run the CLI', url: '/guides/local-development/cli/getting-started' },
@@ -36,7 +36,7 @@ export const localDevelopment: NavMenuConstant = {
       name: 'Local environment setup',
       items: [
         {
-          name: 'Running multiple local projects',
+          name: 'Multiple local projects',
           url: '/guides/local-development/running-multiple-local-projects',
         },
         {
@@ -44,13 +44,33 @@ export const localDevelopment: NavMenuConstant = {
           url: '/guides/local-development/docker-and-native-runtimes',
         },
         {
-          name: 'Managing configuration and secrets',
+          name: 'Configuration and secrets',
           url: '/guides/local-development/managing-config',
         },
         {
           name: 'Customizing email templates',
           url: '/guides/local-development/customizing-email-templates',
           enabled: localDevelopmentEnabled,
+        },
+      ],
+    },
+    {
+      name: 'Testing',
+      items: [
+        {
+          name: 'Overview',
+          url: '/guides/local-development/testing/overview',
+          enabled: localDevelopmentEnabled,
+        },
+        {
+          name: 'Test RLS policies with pgTAP',
+          url: '/guides/database/postgres/testing-row-level-security',
+        },
+        { name: 'Testing your database', url: '/guides/database/testing' },
+        {
+          name: 'pgTAP advanced guide',
+          url: '/guides/local-development/testing/pgtap-extended',
+          enabled: pgTapEnabled,
         },
       ],
     },

@@ -4,9 +4,8 @@ import userEvent from '@testing-library/user-event'
 import type { platformComponents } from 'api-types'
 import { FeatureFlagContext, LOCAL_STORAGE_KEYS } from 'common'
 import { HttpResponse } from 'msw'
-import { createDynamicRouteParser } from 'next-router-mock/dynamic-routes'
 import { ResizablePanelGroup } from 'ui'
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { UserPanel } from './UserPanel'
 import { FeaturePreviewContextProvider } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
@@ -26,14 +25,6 @@ const mockUser: User = {
   raw_user_meta_data: { locale: 'en', preferences: { theme: 'dark' } },
   raw_app_meta_data: { providers: ['email'] },
 }
-
-vi.unmock('common')
-const { default: routerMock } =
-  await vi.importMock<typeof import('next-router-mock')>('next/router')
-const removeRouteParser = routerMock.useParser(
-  createDynamicRouteParser(['/project/[ref]/auth/users'])
-)
-afterAll(removeRouteParser)
 
 vi.mock('./UserLogs', () => ({
   UserLogs: () => <div data-testid="user-logs" />,
@@ -98,6 +89,7 @@ const renderPanel = (
   )
   const rendered = customRender(content(), {
     queryClient,
+    initialUrl: '/project/default/auth/users',
     nuqs: { searchParams: `?show=${mockUser.id}` },
     profileContext: createMockProfileContext({
       profile: createMockProfile({ disabled_features: disabledFeatures }),
@@ -110,9 +102,24 @@ const renderPanel = (
   }
 }
 
+function setIsHoverDevice(isHoverDevice: boolean) {
+  window.matchMedia = ((query: string) => ({
+    matches: isHoverDevice && query.includes('hover: hover'),
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia
+}
+
 describe('UserPanel', () => {
-  beforeEach(() => routerMock.setCurrentUrl('/project/default/auth/users'))
-  afterEach(() => localStorage.removeItem(LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS))
+  afterEach(() => {
+    localStorage.removeItem(LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS)
+    setIsHoverDevice(false)
+  })
 
   it('shows the legacy Logs tab when logs are enabled', async () => {
     const { queryClient } = renderPanel()
@@ -127,6 +134,19 @@ describe('UserPanel', () => {
     expect(await screen.findByRole('tab', { name: 'Overview' })).toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: 'Logs' })).not.toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Raw JSON' })).toBeInTheDocument()
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+  })
+
+  it('keeps the overview copy menu on hover devices', async () => {
+    const user = userEvent.setup()
+    const copy = vi.spyOn(navigator.clipboard, 'writeText')
+    setIsHoverDevice(true)
+    const { queryClient } = renderPanel()
+    const emailField = await screen.findByRole('button', { name: 'Email user@example.com' })
+    emailField.focus()
+    await user.keyboard('{Enter}')
+    await user.click(await screen.findByRole('menuitem', { name: 'Copy Email' }))
+    expect(copy).toHaveBeenLastCalledWith(mockUser.email)
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
   })
 

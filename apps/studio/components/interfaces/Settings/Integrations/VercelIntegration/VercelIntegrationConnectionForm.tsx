@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import Link from 'next/link'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -138,14 +137,14 @@ const VercelIntegrationConnectionForm = ({
                   This project is managed via Vercel Marketplace. Environment variables are
                   automatically synchronized for your connected Vercel projects. This integration
                   purpose is synchronizing preview deployments environment variables with our{' '}
-                  <Link
+                  <a
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noreferrer noopener"
                     href={`${DOCS_URL}/guides/platform/branching`}
                     className="underline"
                   >
                     Branching
-                  </Link>{' '}
+                  </a>{' '}
                   feature.
                 </AlertDescription>
               </Alert>
@@ -303,7 +302,7 @@ const VercelIntegrationConnectionForm = ({
                       ] as const
                     ).map(([label, value], index) => (
                       <span key={value}>
-                        {index > 0 && ', '}
+                        {index > 0 && <span>{', '}</span>}
                         <button
                           type="button"
                           tabIndex={disabled ? -1 : 0}
@@ -368,8 +367,8 @@ const VercelIntegrationConnectionForm = ({
           <p>
             This syncs your production credentials to the{' '}
             <span className="text-foreground">{selectedNonProdTargets.join(' and ')}</span>{' '}
-            environment{selectedNonProdTargets.length > 1 ? 's' : ''} of your connected Vercel
-            project.
+            environment{selectedNonProdTargets.length > 1 ? <span>s</span> : ''}{' '}
+            <span>of your connected Vercel project.</span>
           </p>
           {isBranchingEnabled ? (
             <p>

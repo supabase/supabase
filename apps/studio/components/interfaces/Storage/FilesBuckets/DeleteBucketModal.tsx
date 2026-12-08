@@ -1,5 +1,5 @@
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { useRouter } from 'next/router'
 import { toast } from 'sonner'
 
 import { getPolicyBucketNames } from '@/components/interfaces/Storage/Storage.utils'
@@ -10,6 +10,7 @@ import { useDatabasePolicyDeleteMutation } from '@/data/database-policies/databa
 import { useBucketDeleteMutation } from '@/data/storage/bucket-delete-mutation'
 import { Bucket } from '@/data/storage/buckets-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { navigateToUrl } from '@/lib/navigation'
 
 export interface DeleteBucketModalProps {
   visible: boolean
@@ -18,7 +19,7 @@ export interface DeleteBucketModalProps {
 }
 
 export const DeleteBucketModal = ({ visible, bucket, onClose }: DeleteBucketModalProps) => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { ref: projectRef, bucketId } = useParams()
   const { data: project } = useSelectedProjectQuery()
 
@@ -36,8 +37,11 @@ export const DeleteBucketModal = ({ visible, bucket, onClose }: DeleteBucketModa
       // policy cleanup below (which can be slow) doesn't hold the loading state or block
       // the success feedback.
       toast.success(`Successfully deleted bucket ${bucket.id}`)
-      onClose()
-      if (bucketId) router.push(`/project/${projectRef}/storage/files`)
+      if (bucketId) {
+        await navigateToUrl(navigate, `/project/${projectRef}/storage/files`)
+      } else {
+        onClose()
+      }
 
       if (!project) return console.error('Project is required')
 
@@ -100,8 +104,13 @@ export const DeleteBucketModal = ({ visible, bucket, onClose }: DeleteBucketModa
       <p className="text-sm">
         Your bucket <span className="font-bold text-foreground">{bucket.id}</span> and all of its
         contents will be permanently deleted.
-        {isRetainingVersions &&
-          ' That includes every archived file and every retained version, which cannot be restored afterwards.'}
+        {isRetainingVersions && (
+          <span>
+            {
+              ' That includes every archived file and every retained version, which cannot be restored afterwards.'
+            }
+          </span>
+        )}
       </p>
     </TextConfirmModal>
   )
