@@ -91,6 +91,11 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     debounceMs = 1000,
   } = deps
 
+  // Autosave re-attempts on every edit, so a snippet that keeps failing would
+  // otherwise toast on each keystroke burst. Notify once per failure streak. Any
+  // successful persist (content or favorite) ends the streak.
+  const snippetsWithFailureNotified = new Set<string>()
+
   type PersistResult = { status: 'skipped' | 'success' } | { status: 'error'; error: unknown }
 
   /**
@@ -109,6 +114,7 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
       snippet.status = statusOnSaveStart(snippet.status)
       await upsertContent({ projectRef, payload })
       snippet.status = statusOnSaveSuccess()
+      snippetsWithFailureNotified.delete(id)
       return { status: 'success' }
     } catch (error) {
       snippet.status = statusOnSaveError(snippet.status)
@@ -116,14 +122,9 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     }
   }
 
-  // Autosave re-attempts on every edit, so a snippet that keeps failing would
-  // otherwise toast on each keystroke burst. Notify once per failure streak.
-  const snippetsWithFailureNotified = new Set<string>()
-
   async function saveSnippet({ id, projectRef, shouldInvalidate }: SaveSnippetArgs) {
     const result = await persistSnippet(id, projectRef)
     if (result.status === 'success') {
-      snippetsWithFailureNotified.delete(id)
       if (shouldInvalidate) await invalidate(projectRef)
     } else if (result.status === 'error' && !snippetsWithFailureNotified.has(id)) {
       snippetsWithFailureNotified.add(id)

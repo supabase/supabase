@@ -98,6 +98,22 @@ describe('save mechanism — saveSnippet', () => {
     expect(t.state.snippets['snippet-1']!.snippet.status).toBe('saved')
   })
 
+  it('ends the failure streak when a favorite save succeeds', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet() } })
+    const save = async () => {
+      t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+      await vi.runAllTimersAsync()
+    }
+
+    t.upsertContent.mockRejectedValueOnce(new Error('boom'))
+    await save()
+    await t.mechanism.saveFavorite({ id: 'snippet-1', projectRef: 'ref', previousFavorite: false })
+    t.upsertContent.mockRejectedValueOnce(new Error('boom'))
+    await save()
+
+    expect(t.notify.error).toHaveBeenCalledTimes(2)
+  })
+
   it('tells the user when a snippet is too large to save', async () => {
     const t = setup({ snippets: { 'snippet-1': makeStateSnippet() } })
     t.upsertContent.mockRejectedValueOnce(

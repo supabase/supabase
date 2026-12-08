@@ -1,6 +1,6 @@
 import { LOCAL_STORAGE_KEYS } from 'common'
 import { PowerOffIcon } from 'lucide-react'
-import { Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
+import { Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import {
   useFeaturePreviewModal,
@@ -29,16 +29,19 @@ export const AutosaveStatus = ({ id }: AutosaveStatusProps) => {
     if (snippet === undefined) return null
 
     const { status } = snippet.snippet
+    const saveFailed = isSaveFailed(status)
+    let label = 'Saved'
+    if (saveFailed) label = 'Failed to save'
+    else if (hasUnsavedChanges(status)) label = 'Unsaved edits'
 
-    if (isSaveFailed(status)) {
-      return <span className="text-xs text-destructive">Failed to save</span>
-    }
-
-    const unsavedChanges = hasUnsavedChanges(status)
-
+    // One persistent region so a repeated failure, which doesn't toast again,
+    // is still announced when the label changes.
     return (
-      <span className="text-xs text-foreground-lighter">
-        {unsavedChanges ? 'Unsaved edits' : 'Saved'}
+      <span
+        role="status"
+        className={cn('text-xs', saveFailed ? 'text-destructive' : 'text-foreground-lighter')}
+      >
+        {label}
       </span>
     )
   }
