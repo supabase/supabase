@@ -13,7 +13,6 @@ const flags = vi.hoisted(() => ({ devToolbarDefaultOn: false }))
 // Mock common package
 vi.mock('common', async () => {
   return {
-    useParams: () => ({ ref: 'default' }),
     useFeatureFlags: () => ({
       posthog: {},
       configcat: {},

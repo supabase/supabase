@@ -121,26 +121,29 @@ customRender(<MyComponent />, { profileContext: createMockProfileContext() })
 
 ### 5. Routing and `useParams` in TanStack Start tests
 
-- `useParams()` from `'common'` is globally mocked to `{ ref: 'default' }` in
-  `apps/studio/tests/vitestSetup.ts`, so project-scoped components work out of
-  the box with `'default'` in mock URLs.
+- `customRender` and `customRenderHook` mount a real TanStack Router memory
+  router defaulting to `initialUrl = '/project/default'` on a parameterized
+  `/project/$ref`, `/_app/org/$slug`, `/new/$slug`, and `/` route tree, so
+  project-scoped components using `useParams({ from: '/project/$ref', select })`
+  work out of the box with `'default'` in mock URLs.
+- Pass `initialUrl` (and `routeId`, `searchValidator`, `searchMiddlewares` when
+  testing leaf-route `useParams({ from })` or `getRouteApi(from).useSearch()`)
+  to `customRender` / `customRenderHook`:
+  ```tsx
+  const { router } = customRender(<MyComponent />, {
+    initialUrl: '/project/my-proj/issues?search=hello',
+    routeId: '/project/$ref/issues',
+    searchValidator: myRouteSearchSchema,
+  })
+  ```
 - Use `renderRoute` from `@/tests/lib/route-render` when testing a TanStack
-  Start file route or when you need a different `ref` or dynamic route params
-  read via `useParams()` from `'common'` (`renderRoute` provides
-  `RenderedRouteContext` so the global `useParams` mock delegates to the real
-  hook). `routeId` must match the exact string passed to `createFileRoute(...)`
+  Start file route that reads `Route.useParams()` or `Route.useSearch()`.
+  `routeId` must match the exact string passed to `createFileRoute(...)`
   (including the trailing `/` for index routes):
   ```tsx
   import { renderRoute } from '@/tests/lib/route-render'
 
   await renderRoute(Route, { routeId: '/project/$ref/editor/', url: '/project/my-proj/editor' })
-  ```
-- Pass `initialUrl` (or `router`) to `customRender` when a component reads
-  TanStack Router hooks or `useFramework()` location/navigation directly (note:
-  `common`'s `useParams()` still returns `{ ref: 'default' }` under
-  `customRender` unless the test restores the real `useParams` implementation):
-  ```tsx
-  const { router } = customRender(<MyComponent />, { initialUrl: '/project/default/issues' })
   ```
 
 ### 6. Unhandled requests fail loudly

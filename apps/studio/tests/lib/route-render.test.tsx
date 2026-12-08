@@ -4,19 +4,19 @@ import {
   getRouteApi,
   stripSearchParams,
   useLocation,
-  useParams as useTanStackParams,
+  useParams,
   useSearch,
 } from '@tanstack/react-router'
 import { act, screen, waitFor } from '@testing-library/react'
-import { useParams } from 'common'
 import { expect, it } from 'vitest'
 import { z } from 'zod'
 
 import { renderRoute } from './route-render'
+import { useOrganizationSlug, useProjectRef } from '@/hooks/misc/routeParams'
 import { searchBoolean, searchInt, searchString } from '@/lib/search-params'
 
 function Probe() {
-  const params = useParams()
+  const params = useParams({ strict: false, shouldThrow: false })
   const location = useLocation()
   return (
     <>
@@ -41,7 +41,7 @@ it('exposes path and search params from the route URL to router hooks', async ()
     url: '/project/abc/probe?query-tab=logs&id=1&id=2',
   })
 
-  expect(readOutput('params')).toEqual({ ref: 'abc', queryTab: 'logs', id: '1' })
+  expect(readOutput('params')).toEqual({ ref: 'abc' })
   expect(readOutput('search')).toEqual({ 'query-tab': 'logs', id: ['1', '2'] })
   expect(screen.getByLabelText('href')).toHaveTextContent(
     '/project/abc/probe?query-tab=logs&id=1&id=2'
@@ -49,7 +49,7 @@ it('exposes path and search params from the route URL to router hooks', async ()
 
   await act(() => router.navigate({ href: '/project/xyz/probe?query-tab=sql' }))
 
-  expect(readOutput('params')).toEqual({ ref: 'xyz', queryTab: 'sql' })
+  expect(readOutput('params')).toEqual({ ref: 'xyz' })
   expect(readOutput('search')).toEqual({ 'query-tab': 'sql' })
   expect(screen.getByLabelText('href')).toHaveTextContent('/project/xyz/probe?query-tab=sql')
 })
@@ -76,7 +76,7 @@ it('inherits __root__ and ancestor parentSearch validators and middlewares and a
   const LeafSearchSchema = z.object({ page: searchInt(1, { min: 1 }) })
 
   function InheritedProbe() {
-    const ref = useTanStackParams({ from: '/project/$ref', select: (p) => p.ref })
+    const ref = useProjectRef()
     const search = useSearch({ strict: false })
     return (
       <>
@@ -133,8 +133,8 @@ it('inherits __root__ and ancestor parentSearch validators and middlewares and a
 
 it('auto-splits /project/$ref/functions/$functionSlug and /_app/org/$slug ancestors for strict useParams and getRouteApi', async () => {
   function FunctionProbe() {
-    const ref = useTanStackParams({ from: '/project/$ref', select: (p) => p.ref })
-    const functionSlug = useTanStackParams({
+    const ref = useProjectRef()
+    const functionSlug = useParams({
       from: '/project/$ref/functions/$functionSlug',
       select: (p) => p.functionSlug,
     })
@@ -158,7 +158,7 @@ it('auto-splits /project/$ref/functions/$functionSlug and /_app/org/$slug ancest
   const OrgAppsSearchSchema = z.object({ access_app: searchString() })
 
   function OrgAppsProbe() {
-    const slug = useTanStackParams({ from: '/_app/org/$slug', select: (p) => p.slug })
+    const slug = useOrganizationSlug()
     const { access_app } = orgAppsRoute.useSearch()
     return <output aria-label="org-params">{JSON.stringify({ slug, access_app })}</output>
   }

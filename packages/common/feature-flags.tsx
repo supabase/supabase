@@ -18,7 +18,6 @@ import { hasConsented } from './consent-state'
 import { get, post } from './fetchWrappers'
 import { gotrueClient } from './gotrue'
 import { ensurePlatformSuffix } from './helpers'
-import { useParams } from './hooks'
 import { setTelemetryFeatureFlags } from './telemetry-event'
 
 type TrackFeatureFlagVariables = components['schemas']['TelemetryFeatureFlagBody']
@@ -124,9 +123,6 @@ export const FeatureFlagProvider = ({
   const { isLoading } = useAuth()
   const user = useUser()
   const userEmail = user?.user_metadata?.email ?? user?.email
-  const params = useParams()
-  const resolvedOrganizationSlug = organizationSlug ?? params.slug
-  const resolvedProjectRef = projectRef ?? params.ref
   const lastSentGroupContextRef = useRef<string | null>(null)
 
   const [store, setStore] = useState<FeatureFlagStore>({
@@ -146,11 +142,9 @@ export const FeatureFlagProvider = ({
       if (!userId) return
       if (!hasConsented()) return
 
-      if (!resolvedOrganizationSlug && !resolvedProjectRef) return
+      if (!organizationSlug && !projectRef) return
 
-      const contextKey = [userId, resolvedOrganizationSlug ?? '', resolvedProjectRef ?? ''].join(
-        '|'
-      )
+      const contextKey = [userId, organizationSlug ?? '', projectRef ?? ''].join('|')
       if (lastSentGroupContextRef.current === contextKey) return
 
       try {
@@ -158,8 +152,8 @@ export const FeatureFlagProvider = ({
           `${ensurePlatformSuffix(API_URL)}/telemetry/identify`,
           {
             user_id: userId,
-            ...(resolvedOrganizationSlug && { organization_slug: resolvedOrganizationSlug }),
-            ...(resolvedProjectRef && { project_ref: resolvedProjectRef }),
+            ...(organizationSlug && { organization_slug: organizationSlug }),
+            ...(projectRef && { project_ref: projectRef }),
           },
           { headers: { Version: '2' } }
         )
@@ -188,8 +182,8 @@ export const FeatureFlagProvider = ({
           ? (async () => {
               await ensureGroupContext()
               return getFeatureFlags(API_URL, {
-                organizationSlug: resolvedOrganizationSlug,
-                projectRef: resolvedProjectRef,
+                organizationSlug,
+                projectRef,
               })
             })()
           : Promise.resolve({}),
@@ -291,8 +285,8 @@ export const FeatureFlagProvider = ({
     userEmail,
     API_URL,
     user?.id,
-    resolvedOrganizationSlug,
-    resolvedProjectRef,
+    organizationSlug,
+    projectRef,
     getConfigCatFlags,
   ])
 
