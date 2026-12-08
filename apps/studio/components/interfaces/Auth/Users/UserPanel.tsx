@@ -1,5 +1,4 @@
 import { XIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import {
   Button,
@@ -22,8 +21,11 @@ import { UserRecentLogs } from '@/components/interfaces/UnifiedLogs/components/U
 import { RawJsonView } from '@/components/ui/RawJsonView'
 import { useUserQuery } from '@/data/auth/user-query'
 import { useUnifiedLogsBackend } from '@/data/logs/unified-logs-infinite-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+
+const { useQueryState } = createQueryHooks('/project/$ref/auth/users')
 
 type UserPanelView = 'overview' | 'raw' | 'logs'
 
@@ -34,10 +36,9 @@ export const UserPanel = () => {
   const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
   const showRecentLogs = showLogs && isOtelUnifiedLogs && isUnifiedLogsEnabled
 
-  const [selectedId, setSelectedId] = useQueryState(
-    'show',
-    parseAsString.withOptions({ history: 'push', clearOnDefault: true })
-  )
+  const [selectedIdParam, setSelectedId] = useQueryState('show', { history: 'push' })
+  const selectedId = selectedIdParam || null
+  const handleClose = () => void setSelectedId(null)
 
   const [view, setView] = useState<UserPanelView>('overview')
 
@@ -57,7 +58,7 @@ export const UserPanel = () => {
             className="absolute top-3 right-3 z-10 px-1"
             icon={<XIcon />}
             aria-label="Close panel"
-            onClick={() => setSelectedId(null)}
+            onClick={handleClose}
           />
         )}
         <Tabs
@@ -85,7 +86,7 @@ export const UserPanel = () => {
                     className="px-1"
                     icon={<XIcon />}
                     aria-label="Close panel"
-                    onClick={() => setSelectedId(null)}
+                    onClick={handleClose}
                   />
                 }
               />
@@ -98,9 +99,7 @@ export const UserPanel = () => {
               </TabsList>
 
               <TabsContent value="overview" className={cn('mt-0 grow min-h-0 overflow-y-auto')}>
-                {selectedUser && (
-                  <UserOverview user={selectedUser} onDeleteSuccess={() => setSelectedId(null)} />
-                )}
+                {selectedUser && <UserOverview user={selectedUser} onDeleteSuccess={handleClose} />}
               </TabsContent>
               {showLogs && (
                 <TabsContent value="logs" className={cn('mt-0 grow min-h-0 overflow-y-auto')}>
