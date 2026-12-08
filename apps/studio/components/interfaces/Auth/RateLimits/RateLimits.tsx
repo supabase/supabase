@@ -535,7 +535,7 @@ export const RateLimits = () => {
                       <FormItemLayout
                         layout="flex-row-reverse"
                         label="Rate limit for sign-ups (email/phone), sign-ins (OTP, magic link), recovery, resends and user updates"
-                        description="Number of requests that can be made in a 5 minute interval per IP address (excludes anonymous users)"
+                        description="Number of requests that can be made in a 5 minute interval per IP address, applied separately to each endpoint (excludes anonymous users)"
                       >
                         <Tooltip>
                           <TooltipTrigger asChild>
