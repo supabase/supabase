@@ -82,7 +82,7 @@ export const JitDbAccessInfo = ({ roles }: { roles: JitDbAccessStatusData['user_
       </div>
 
       {connectionRole && (
-        <div className="flex flex-col gap-y-4">
+        <div className="flex flex-col gap-y-4 border-t pt-8">
           {activeRoles.length > 1 && (
             <div className="flex flex-col gap-y-2">
               <label htmlFor={roleSelectId} className="text-sm text-foreground-light">
