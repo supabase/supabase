@@ -228,14 +228,16 @@ export const Destinations = () => {
     failedRegions: failedRegions.map(({ cluster }) => cluster),
     hasVisibleOtherRegions,
   })
-  const getClusterError = ({ destinationsResult, pipelinesResult }: (typeof failedRegions)[number]) =>
-    destinationsResult.error ?? pipelinesResult.error
+  const getClusterError = ({
+    destinationsResult,
+    pipelinesResult,
+  }: (typeof failedRegions)[number]) => destinationsResult.error ?? pipelinesResult.error
   // Carries the request ID and "Copy details" for the first failure; other regions list their own message
   const primaryError =
     (isRegionsError ? regionsError : undefined) ??
     failedSourceRegions[0]?.sourcesResult.error ??
     (failedRegions[0] ? getClusterError(failedRegions[0]) : undefined)
-  const pipelineListStatus =hasListErrors ? `Warning: ${warningTitle}` : ''
+  const pipelineListStatus = hasListErrors ? `Warning: ${warningTitle}` : ''
 
   const canLinkToWizard =
     isWizardEnabled && hasWizardDestination && !!projectRef && isDefaultRegionEnabled && canCreate

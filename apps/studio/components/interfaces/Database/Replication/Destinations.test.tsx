@@ -768,12 +768,16 @@ describe('regions', () => {
     expect(
       screen.getByText('Any pipelines in the following regions are missing from this view:')
     ).toBeInTheDocument()
-    expect(screen.getAllByRole('listitem').some((item) => item.textContent === 'Singapore: Cluster unavailable')).toBe(
-      true
-    )
-    expect(screen.getAllByRole('listitem').some((item) => item.textContent === 'Frankfurt: Cluster unavailable')).toBe(
-      true
-    )
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .some((item) => item.textContent === 'Singapore: Cluster unavailable')
+    ).toBe(true)
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .some((item) => item.textContent === 'Frankfurt: Cluster unavailable')
+    ).toBe(true)
     expect(screen.queryByRole('heading', { name: 'Add a pipeline' })).not.toBeInTheDocument()
   })
 
