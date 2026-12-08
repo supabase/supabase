@@ -59,6 +59,15 @@
         // this file so `enumMembers` keeps working everywhere else.
         "data/database/constraints-query.ts": ["enumMembers"],
         "hooks/misc/useTrackExperimentExposure.ts": ["files"],
+        // Creation-region helpers are used from #54102 and #52481.
+        "components/interfaces/Database/Replication/CreatePipeline/useEnsurePipelineRegionSource.ts": [
+          "files",
+        ],
+        "components/interfaces/Database/Replication/CreatePipeline/usePipelineCreationSourceAvailability.ts": [
+          "files",
+        ],
+        "components/interfaces/Database/Replication/usePreferredPipelineClusterId.ts": ["files"],
+        "components/interfaces/Database/Replication/PipelineClusterScope.utils.ts": ["exports"],
         // Staging-only pinned Postgres image + FDW request payload for creating
         // Warehouse test projects by hand. Nothing imports it yet — it's kept
         // alongside the rest of the Warehouse work so the values stay in one

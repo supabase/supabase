@@ -12,6 +12,7 @@ import { replicationKeys } from '@/data/replication/keys'
 import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
 import { createTestRouter, customRender, CustomWrapper } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
+import { FRANKFURT, pipelineRegionsResponse, SINGAPORE } from '@/tests/lib/pipeline-fixtures'
 
 mockAnimationsApi()
 const options = vi.hoisted(() => ({
@@ -60,20 +61,13 @@ vi.mock('./DestinationPanel/DestinationPanel', () => ({
     return type ? <h2>Creation sheet: {type}</h2> : null
   },
 }))
-const SINGAPORE = { cluster_id: '1', region_code: 'ap-southeast-1', region_name: 'Singapore' }
-const FRANKFURT = { cluster_id: '2', region_code: 'eu-central-1', region_name: 'Frankfurt' }
 const VIRGINIA = { cluster_id: '3', region_code: 'us-east-1', region_name: 'Virginia' }
-const regionsResponse = (regions: (typeof SINGAPORE)[]) =>
-  HttpResponse.json<components['schemas']['PipelineRegionsResponse_Output']>({
-    default_cluster_id: '1',
-    regions,
-  })
 
 const mockRegions = (regions = [SINGAPORE, FRANKFURT]) =>
   addAPIMock({
     method: 'get',
     path: '/platform/replication/regions',
-    response: () => regionsResponse(regions),
+    response: () => pipelineRegionsResponse(regions),
   })
 
 const sourcesResponse = (enabled: boolean) =>
@@ -941,7 +935,7 @@ describe('regions', () => {
       path: '/platform/replication/regions',
       response: () =>
         canDiscoverRegions
-          ? regionsResponse([SINGAPORE, FRANKFURT])
+          ? pipelineRegionsResponse([SINGAPORE, FRANKFURT])
           : HttpResponse.json<APIErrorBody>({ message: 'Regions unavailable' }, { status: 503 }),
     })
     const { requests } = mockRegionalDisable()
