@@ -16,7 +16,7 @@ import type { CategoricalChartState } from 'recharts/types/chart/types'
 import { ChartHeader } from './ChartHeader'
 import type { CommonChartProps, Datum } from './Charts.types'
 import { numberFormatter, useChartSize } from './Charts.utils'
-import NoDataPlaceholder from './NoDataPlaceholder'
+import { NoDataPlaceholder } from './NoDataPlaceholder'
 import { useChartHoverState } from './useChartHoverState'
 import { CHART_COLORS, DateTimeFormats } from '@/components/ui/Charts/Charts.constants'
 import { formatDateTime, useFormatDateTime } from '@/lib/datetime'
@@ -229,7 +229,7 @@ function BarChart<D extends Datum = Datum>({
         </Chart>
       </Container>
       {data && (
-        <div className="text-foreground-lighter -mt-10 flex items-center justify-between text-[10px] font-mono">
+        <div className="text-foreground-lighter -mt-10 flex items-center justify-between text-xs">
           <span>
             {xAxisIsDate
               ? formatChartDate(data[0][xAxisKey] as number | string)

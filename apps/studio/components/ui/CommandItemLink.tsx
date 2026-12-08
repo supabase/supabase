@@ -1,10 +1,11 @@
-import Link from 'next/link'
 import type { ComponentProps, ReactNode } from 'react'
 import { cn, CommandItem } from 'ui'
 
+import { DynamicLink, type DynamicLinkProps } from '@/components/ui/DynamicLink'
+
 export interface CommandItemLinkProps extends Omit<ComponentProps<typeof CommandItem>, 'children'> {
-  href: ComponentProps<typeof Link>['href']
-  linkProps?: Omit<ComponentProps<typeof Link>, 'children' | 'href'>
+  href: string
+  linkProps?: Omit<DynamicLinkProps, 'children' | 'href'>
   children: ReactNode
 }
 
@@ -27,11 +28,11 @@ export function CommandItemLink({
     </CommandItem>
   )
 
-  return disabled ? (
-    commandItem
-  ) : (
-    <Link {...linkProps} href={href} className={cn('block', linkProps?.className)}>
+  if (disabled) return commandItem
+
+  return (
+    <DynamicLink {...linkProps} href={href} className={cn('block', linkProps?.className)}>
       {commandItem}
-    </Link>
+    </DynamicLink>
   )
 }

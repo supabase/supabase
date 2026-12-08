@@ -10,6 +10,7 @@ import {
   buildJdbcString,
   buildPsqlCommand,
   buildSafeConnectionString,
+  buildTokenConnectionString,
   DEFAULT_PORT,
   parseConnectionParams,
   PASSWORD_PLACEHOLDER,
@@ -30,7 +31,7 @@ describe('parseConnectionParams', () => {
 
   test('parses a platform-shaped connection string', () => {
     const uri =
-      'postgresql://postgres.projref:[YOUR-PASSWORD]@aws-0-eu-west-1.pooler.supabase.com:6543/postgres'
+      'postgresql://postgres.projref:[YOUR-DATABASE-PASSWORD]@aws-0-eu-west-1.pooler.supabase.com:6543/postgres'
     expect(parseConnectionParams(uri)).toEqual({
       host: 'aws-0-eu-west-1.pooler.supabase.com',
       port: '6543',
@@ -42,7 +43,7 @@ describe('parseConnectionParams', () => {
 
   test('keeps the query string in search', () => {
     const uri =
-      'postgresql://postgres:[YOUR-PASSWORD]@db.proj.supabase.co:5432/postgres?sslmode=require&sslnegotiation=direct'
+      'postgresql://postgres:[YOUR-DATABASE-PASSWORD]@db.proj.supabase.co:5432/postgres?sslmode=require&sslnegotiation=direct'
     expect(parseConnectionParams(uri).search).toBe('?sslmode=require&sslnegotiation=direct')
   })
 
@@ -50,7 +51,7 @@ describe('parseConnectionParams', () => {
     // The URL parser percent-encodes the `[`/`]` in self-hosted's POOLER_TENANT_ID placeholder.
     // parseConnectionParams must decode so the displayed user matches what we wrote.
     const uri =
-      'postgresql://postgres.[POOLER_TENANT_ID]:[YOUR-PASSWORD]@supabase.example.com:6543/postgres'
+      'postgresql://postgres.[POOLER_TENANT_ID]:[YOUR-DATABASE-PASSWORD]@supabase.example.com:6543/postgres'
     expect(parseConnectionParams(uri).user).toBe('postgres.[POOLER_TENANT_ID]')
   })
 })
@@ -62,7 +63,7 @@ describe('buildSafeConnectionString', () => {
 
   test('rebuilds the URL with PASSWORD_PLACEHOLDER and the parsed params (round-trips brackets)', () => {
     const uri =
-      'postgresql://postgres.[POOLER_TENANT_ID]:[YOUR-PASSWORD]@supabase.example.com:6543/postgres'
+      'postgresql://postgres.[POOLER_TENANT_ID]:[YOUR-DATABASE-PASSWORD]@supabase.example.com:6543/postgres'
     const params = parseConnectionParams(uri)
     const safe = buildSafeConnectionString(uri, params)
     expect(safe).toBe(
@@ -71,7 +72,8 @@ describe('buildSafeConnectionString', () => {
   })
 
   test('preserves search params from the original URL', () => {
-    const uri = 'postgresql://postgres.proj:[YOUR-PASSWORD]@host:5432/postgres?sslmode=require'
+    const uri =
+      'postgresql://postgres.proj:[YOUR-DATABASE-PASSWORD]@host:5432/postgres?sslmode=require'
     const params = parseConnectionParams(uri)
     expect(buildSafeConnectionString(uri, params)).toContain('?sslmode=require')
   })
@@ -259,4 +261,83 @@ describe('buildConnectionParameters', () => {
       { key: 'user', value: 'u' },
     ])
   })
+})
+
+describe('buildTokenConnectionString', () => {
+  test('uses the granted role and requires SSL for direct connections without adding pooler token options', () => {
+    const uri = buildTokenConnectionString({
+      connectionString:
+        'postgresql://postgres:secret@db.project.supabase.co:5432/postgres?sslnegotiation=direct',
+      role: 'reader/one',
+      projectRef: 'project',
+      method: 'direct',
+    })
+    const parsed = new URL(uri)
+    expect(decodeURIComponent(parsed.username)).toBe('reader/one')
+    expect(uri).toContain('[ACCOUNT_ACCESS_TOKEN]')
+    expect(uri).not.toContain('secret')
+    expect(parsed.hostname).toBe('db.project.supabase.co')
+    expect(parsed.searchParams.get('sslmode')).toBe('require')
+    expect(parsed.searchParams.get('sslnegotiation')).toBe('direct')
+    expect(parsed.searchParams.has('options')).toBe(false)
+  })
+
+  test('uses the project-qualified role and token option for shared pooler connections while preserving options', () => {
+    const uri = buildTokenConnectionString({
+      connectionString:
+        'postgresql://postgres.project:secret@pooler.example.com:5432/postgres?options=reference%3Dproject&sslmode=verify-full&application_name=report%2Bexport%20job',
+      role: 'reader/one',
+      projectRef: 'project',
+      method: 'session',
+    })
+    const parsed = new URL(uri)
+    expect(decodeURIComponent(parsed.username)).toBe('reader/one.project')
+    expect(parsed.hostname).toBe('pooler.example.com')
+    expect(parsed.port).toBe('5432')
+    expect(parsed.searchParams.get('sslmode')).toBe('verify-full')
+    expect(parsed.searchParams.get('options')).toContain('reference=project')
+    expect(parsed.searchParams.get('options')).toContain('-c jit=true')
+    expect(uri).toContain('options=reference%3Dproject%20-c%20jit%3Dtrue')
+    expect(uri).not.toContain('+')
+    expect(uri).toContain('application_name=report%2Bexport%20job')
+    expect(parsed.searchParams.get('application_name')).toBe('report+export job')
+    expect(uri).toContain('[ACCOUNT_ACCESS_TOKEN]')
+    expect(uri).not.toContain('secret')
+  })
+
+  test('upgrades a non-SSL setting to require token connections over SSL', () => {
+    const uri = buildTokenConnectionString({
+      connectionString:
+        'postgresql://postgres@db.project.supabase.co:5432/postgres?sslmode=disable',
+      role: 'reader',
+      projectRef: 'project',
+      method: 'direct',
+    })
+    expect(new URL(uri).searchParams.get('sslmode')).toBe('require')
+  })
+
+  test.each(['', 'not a connection string'])(
+    'does not generate a copyable string from %j',
+    (connectionString) => {
+      expect(
+        buildTokenConnectionString({
+          connectionString,
+          role: 'reader',
+          projectRef: 'project',
+          method: 'session',
+        })
+      ).toBe('')
+    }
+  )
+})
+
+test('keeps an existing Supavisor token option when rebuilding a token URI', () => {
+  const uri = buildTokenConnectionString({
+    connectionString:
+      'postgresql://postgres.ref:secret@pooler:5432/postgres?options=-c%20jit%3Dtrue%20-c%20statement_timeout%3D5000',
+    role: 'reader',
+    projectRef: 'ref',
+    method: 'session',
+  })
+  expect(new URL(uri).searchParams.get('options')).toBe('-c jit=true -c statement_timeout=5000')
 })
