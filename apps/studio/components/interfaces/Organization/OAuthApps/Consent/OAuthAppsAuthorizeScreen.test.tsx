@@ -12,7 +12,7 @@ import { ProjectDetail } from '@/data/projects/project-detail-query'
 import { mockConsent } from '@/tests/components/OAuthApps/consent-fixtures'
 import { createMockOrganization } from '@/tests/helpers'
 import { customRender } from '@/tests/lib/custom-render'
-import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
+import { addAPIMock } from '@/tests/lib/msw'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
 import { Organization } from '@/types'
 
@@ -319,11 +319,13 @@ describe('OAuthAppsAuthorizeScreen', () => {
     ).toBeInTheDocument()
   })
 
-  test('success screen shows exactly the submitted projects and scopes', async () => {
+  test('success screen shows the app logo and exactly the submitted projects and scopes', async () => {
+    const icon = 'https://abcdefghijklmnop.supabase.co/storage/v1/object/public/icons/vercel.png'
+
     addAPIMock({
       path: '/platform/oauth/authorizations/:id',
       method: 'get',
-      response: () => HttpResponse.json<OAuthAppsAuthorizeRequestData>(createMockRequest()),
+      response: () => HttpResponse.json<OAuthAppsAuthorizeRequestData>(createMockRequest({ icon })),
     })
     addAPIMock({
       path: '/platform/organizations',
@@ -346,11 +348,6 @@ describe('OAuthAppsAuthorizeScreen', () => {
       response: () => HttpResponse.json<OAuthAppsPreflightValidationData>(createMockPreflight()),
     })
     addAPIMock({
-      path: '/platform/oauth/authorizations/:id',
-      method: 'get',
-      response: () => HttpResponse.json<OAuthAppsAuthorizeRequestData>(createMockRequest()),
-    })
-    addAPIMock({
       path: '/platform/organizations/:slug/oauth/authorizations/:id',
       method: 'post',
       response: () =>
@@ -361,9 +358,11 @@ describe('OAuthAppsAuthorizeScreen', () => {
     renderScreen()
 
     await selectProject('northwind-cms')
+    expect(screen.getByRole('img', { name: 'Vercel' })).toHaveAttribute('src', icon)
     fireEvent.click(await enabledAuthorizeButton())
 
     expect(await screen.findByText('Vercel is connected')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Vercel' })).toHaveAttribute('src', icon)
     expect(screen.getByText('You can return to Vercel to continue')).toBeInTheDocument()
 
     expect(screen.getByText('northwind-cms')).toBeInTheDocument()
@@ -1502,22 +1501,5 @@ describe('OAuthAppsAuthorizeScreen', () => {
     fireEvent.click(await screen.findByLabelText('I understand'))
     fireEvent.click(authorize)
     await screen.findByText('Vercel is connected')
-  })
-
-  test('shows the Supabase mark when the authorization request cannot be loaded', async () => {
-    addAPIMock({
-      path: '/platform/oauth/authorizations/:id',
-      method: 'get',
-      response: () =>
-        HttpResponse.json<APIErrorBody>(
-          { message: 'Authorization request not found' },
-          { status: 404 }
-        ),
-    })
-
-    renderScreen()
-
-    await screen.findByText('Application authorization')
-    expect(await screen.findByRole('img', { name: 'Supabase' })).toBeInTheDocument()
   })
 })

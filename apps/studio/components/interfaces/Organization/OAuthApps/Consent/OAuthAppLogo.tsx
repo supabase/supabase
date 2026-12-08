@@ -10,10 +10,6 @@ import {
 } from '@/components/layouts/InterstitialLayout'
 import { OAuthAppsAuthorizeRequestData } from '@/data/oauth-apps/oauth-apps-authorize-request-query'
 
-/**
- * The requesting app's mark for the scoped consent screens. Falls back to the
- * app's initial when there is no logo or it fails to load.
- */
 export const OAuthAppLogo = ({
   request,
 }: {

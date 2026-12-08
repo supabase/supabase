@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, Checkbox } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
+import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { getDatabaseTokenAccess } from '../OAuthApps.utils'
@@ -379,14 +380,9 @@ export const OAuthAppsAuthorizeScreen = ({
     return <ApiAuthorizationInvalidScreen missingParameters={['auth_id']} />
   }
 
-  if (isPendingRequest) {
-    return <ApiAuthorizationLoadingScreen />
-  }
-
   if (isErrorRequest) {
     return (
       <InterstitialLayout
-        logo={<SupabaseLogo />}
         title="Application authorization"
         description="An application wants to access your Supabase account."
       >
@@ -396,7 +392,13 @@ export const OAuthAppsAuthorizeScreen = ({
       </InterstitialLayout>
     )
   }
-  if (!request) return <ApiAuthorizationLoadingScreen />
+  if (!request) {
+    return (
+      <ApiAuthorizationLoadingScreen
+        logo={<ShimmeringLoader className="size-12 rounded-lg py-0" />}
+      />
+    )
+  }
 
   if (isErrorIdentity || (!isPendingIdentity && profile == null)) {
     return (
@@ -461,13 +463,12 @@ export const OAuthAppsAuthorizeScreen = ({
   }
 
   if (
-    isPendingRequest ||
     isPendingPreflight ||
     !memberOrg ||
     !email ||
     (isPendingInitialProjects && initialRefs.length > 0)
   ) {
-    return <ApiAuthorizationLoadingScreen />
+    return <ApiAuthorizationLoadingScreen logo={<OAuthAppLogo request={request} />} />
   }
 
   if (approveRedirect) {
