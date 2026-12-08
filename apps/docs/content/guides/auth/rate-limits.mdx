@@ -16,6 +16,12 @@ The following table lists each limit, what it's counted by, and whether you can 
 
 <$Partial path="auth_rate_limits.mdx" />
 
+## How rate limits combine in a single flow
+
+A single user flow can pass through several limits. A magic link sign-in passes the sign-up and OTP limit when the user requests the link, the email limits when Supabase Auth sends it, and the token verification limit when the user selects it.
+
+An email and password sign-in passes only the sign-in and token refresh limit.
+
 ## Rate limit behavior
 
 The following notes apply to the limits in the table:
