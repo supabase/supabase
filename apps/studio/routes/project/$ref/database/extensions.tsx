@@ -9,14 +9,21 @@ import {
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
 import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
+import { z } from 'zod'
 
 import { Extensions } from '@/components/interfaces/Database/Extensions/Extensions'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { DOCS_URL } from '@/lib/constants'
+import { searchString } from '@/lib/search-params'
+
+const databaseExtensionsSearchSchema = z.object({
+  filter: searchString(),
+})
 
 export const Route = createFileRoute('/project/$ref/database/extensions')({
+  validateSearch: databaseExtensionsSearchSchema,
   component: DatabaseExtensions,
   staticData: {
     databaseLayoutTitle: 'Extensions',
