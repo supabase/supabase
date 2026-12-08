@@ -5,10 +5,20 @@ import { buildUpsertPayload, isLoadedSnippet } from './sql-editor-rules'
 import type { StateSnippet, StateSnippetFolder } from './types'
 import type { UpsertContentPayload } from '@/data/content/content-upsert-mutation'
 import type { SnippetFolder } from '@/data/content/sql-folders-query'
+import { isStudioError } from '@/lib/errors/studio-errors'
 import { getErrorMessage } from '@/lib/get-error-message'
 import type { Notifier } from '@/lib/notifier'
 
 const GENERIC_ERROR_MESSAGE = 'an unexpected error occurred'
+const PAYLOAD_TOO_LARGE_STATUS = 413
+
+function getSnippetSaveErrorMessage(error: unknown): string {
+  // Retrying can't fix an oversized snippet, so tell the user what will
+  if (isStudioError(error) && error.code === PAYLOAD_TOO_LARGE_STATUS) {
+    return 'This snippet is too large to save. Shorten it or split it into smaller snippets.'
+  }
+  return `Failed to save snippet: ${getErrorMessage(error) ?? GENERIC_ERROR_MESSAGE}`
+}
 
 /**
  * The slice of the SQL editor store the save mechanism reads from and writes to.
@@ -106,9 +116,19 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     }
   }
 
+  // Autosave re-attempts on every edit, so a snippet that keeps failing would
+  // otherwise toast on each keystroke burst. Notify once per failure streak.
+  const snippetsWithFailureNotified = new Set<string>()
+
   async function saveSnippet({ id, projectRef, shouldInvalidate }: SaveSnippetArgs) {
     const result = await persistSnippet(id, projectRef)
-    if (result.status === 'success' && shouldInvalidate) await invalidate(projectRef)
+    if (result.status === 'success') {
+      snippetsWithFailureNotified.delete(id)
+      if (shouldInvalidate) await invalidate(projectRef)
+    } else if (result.status === 'error' && !snippetsWithFailureNotified.has(id)) {
+      snippetsWithFailureNotified.add(id)
+      notify.error(getSnippetSaveErrorMessage(result.error))
+    }
   }
 
   const memoizedSaveSnippet = memoize((_id: string) => debounce(saveSnippet, debounceMs))

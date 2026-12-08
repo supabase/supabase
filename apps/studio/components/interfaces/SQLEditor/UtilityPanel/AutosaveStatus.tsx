@@ -8,7 +8,7 @@ import {
 } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { IS_PLATFORM } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
-import { hasUnsavedChanges } from '@/state/sql-editor/sql-editor-lifecycle'
+import { hasUnsavedChanges, isSaveFailed } from '@/state/sql-editor/sql-editor-lifecycle'
 import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
 
 export type AutosaveStatusProps = { id: string }
@@ -28,7 +28,13 @@ export const AutosaveStatus = ({ id }: AutosaveStatusProps) => {
     // there's nothing to report a save status for.
     if (snippet === undefined) return null
 
-    const unsavedChanges = hasUnsavedChanges(snippet.snippet.status)
+    const { status } = snippet.snippet
+
+    if (isSaveFailed(status)) {
+      return <span className="text-xs text-destructive">Failed to save</span>
+    }
+
+    const unsavedChanges = hasUnsavedChanges(status)
 
     return (
       <span className="text-xs text-foreground-lighter">
