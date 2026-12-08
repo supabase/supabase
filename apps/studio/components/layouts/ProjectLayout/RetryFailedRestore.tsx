@@ -1,13 +1,21 @@
 import { useParams } from 'common'
 import dayjs from 'dayjs'
+import { RotateCcwIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from 'ui'
-import { Admonition } from 'ui-patterns/Admonition'
-import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
+import {
+  Card,
+  CardContent,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from 'ui'
 
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { TextConfirmModal } from '@/components/ui/TextConfirmModalWrapper'
 import { useBackupRestoreMutation } from '@/data/database/backup-restore-mutation'
 import { useBackupsQuery, type DatabaseBackup } from '@/data/database/backups-query'
 import { useSetProjectStatus } from '@/data/projects/project-detail-query'
@@ -62,14 +70,12 @@ export const RetryFailedRestore = () => {
 
   if (isError) {
     return (
-      <div className="px-8 pb-6">
-        <AlertError
-          error={error}
-          subject="Failed to retrieve backups"
-          projectRef={ref}
-          hideContactSupport
-        />
-      </div>
+      <AlertError
+        error={error}
+        subject="Failed to retrieve backups"
+        projectRef={ref}
+        hideContactSupport
+      />
     )
   }
 
@@ -77,73 +83,75 @@ export const RetryFailedRestore = () => {
 
   return (
     <>
-      <div className="space-y-3 border-t border-overlay px-8 py-6">
-        <div className="space-y-1">
-          <p className="text-sm">Retry restore</p>
-          <p className="text-sm text-foreground-light">
-            Restore your project again from one of its backups.
-          </p>
-        </div>
-        <div className="flex items-center gap-x-2">
-          <Select value={String(selectedBackup.id)} onValueChange={setSelectedBackupId}>
-            <SelectTrigger aria-label="Backup" className="w-64">
-              <SelectValue placeholder="Select a backup" />
-            </SelectTrigger>
-            <SelectContent>
-              {backups.map((backup) => (
-                <SelectItem key={backup.id} value={String(backup.id)}>
-                  {formatBackupDate(backup)} (UTC)
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <ButtonTooltip
-            variant="primary"
-            disabled={!canRestore}
-            onClick={() => setIsConfirming(true)}
-            tooltip={{
-              content: {
-                side: 'bottom',
-                text: !canRestore
-                  ? 'You need additional permissions to restore backups'
-                  : undefined,
-              },
-            }}
-          >
-            Retry restore
-          </ButtonTooltip>
-        </div>
-      </div>
+      <Card className="h-full">
+        <CardContent className="flex h-full flex-col gap-y-4 py-6">
+          <div className="space-y-1">
+            <div className="flex items-center gap-x-2">
+              <RotateCcwIcon size={16} className="text-foreground-light" />
+              <p className="text-sm">Retry it yourself</p>
+            </div>
+            <p className="text-sm text-foreground-light">
+              Restore again from a backup. Changes made after it will be lost.
+            </p>
+          </div>
+          <div className="mt-auto flex flex-wrap items-center gap-2">
+            <Select value={String(selectedBackup.id)} onValueChange={setSelectedBackupId}>
+              <SelectTrigger aria-label="Backup" size="tiny" className="w-64">
+                <SelectValue placeholder="Select a backup" />
+              </SelectTrigger>
+              <SelectContent>
+                {backups.map((backup) => (
+                  <SelectItem key={backup.id} value={String(backup.id)}>
+                    {formatBackupDate(backup)} (UTC)
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <ButtonTooltip
+              variant="warning"
+              disabled={!canRestore}
+              onClick={() => setIsConfirming(true)}
+              tooltip={{
+                content: {
+                  side: 'bottom',
+                  text: !canRestore
+                    ? 'You need additional permissions to restore backups'
+                    : undefined,
+                },
+              }}
+            >
+              Retry restore
+            </ButtonTooltip>
+          </div>
+        </CardContent>
+      </Card>
 
-      <ConfirmationModal
+      <TextConfirmModal
         size="small"
         variant="warning"
         visible={isConfirming}
         title="Retry restore"
         confirmLabel="Retry restore"
-        confirmLabelLoading="Starting restore..."
+        confirmPlaceholder={ref ?? ''}
+        confirmString={ref ?? ''}
         loading={isRestoring}
         onCancel={() => setIsConfirming(false)}
         onConfirm={handleConfirm}
+        alert={{
+          title: 'This cannot be undone',
+          description:
+            'Anything written to your database after this backup will be permanently lost.',
+        }}
       >
-        <div className="space-y-3">
-          <p className="text-sm">
-            This restores your database to the backup made on {formatBackupDate(selectedBackup)}{' '}
-            (UTC).
-          </p>
-          <Admonition
-            showIcon={false}
-            type="warning"
-            title="This action cannot be undone"
-            description={
-              <ul className="list-disc list-inside">
-                <li>Your project will be offline during the restore</li>
-                <li>Changes made after this backup will be lost</li>
-              </ul>
-            }
-          />
-        </div>
-      </ConfirmationModal>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+          <dt className="text-foreground-light">Restoring to</dt>
+          <dd>{formatBackupDate(selectedBackup)} (UTC)</dd>
+          <dt className="text-foreground-light">Lost</dt>
+          <dd>Everything changed after this backup</dd>
+          <dt className="text-foreground-light">Downtime</dt>
+          <dd>Project stays offline until the restore finishes</dd>
+        </dl>
+      </TextConfirmModal>
     </>
   )
 }

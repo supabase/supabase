@@ -56,6 +56,23 @@ const mockBackups = (backups: Backup[]) =>
       }),
   })
 
+const mockSubscription = () =>
+  addAPIMock({
+    method: 'get',
+    path: '/platform/organizations/:slug/billing/subscription',
+    response: {
+      addons: [],
+      billing_via_partner: false,
+      current_period_end: 1700000000,
+      current_period_start: 1700000000,
+      next_invoice_at: 1700000000,
+      payment_method_type: 'card',
+      plan: { id: 'pro', name: 'Pro' },
+      project_addons: [],
+      usage_billing_enabled: false,
+    },
+  })
+
 const mockRestore = () => {
   const requests: Array<{ ref: string | undefined; body: unknown }> = []
   addAPIMock({
@@ -109,7 +126,9 @@ describe('RetryFailedRestore', () => {
 
     await clickRetryRestore()
     const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByText(/Changes made after this backup will be lost/)).toBeVisible()
+    expect(within(dialog).getByText('This cannot be undone')).toBeVisible()
+    expect(within(dialog).getByText('Everything changed after this backup')).toBeVisible()
+    await user.type(within(dialog).getByRole('textbox'), 'default')
     await user.click(within(dialog).getByRole('button', { name: 'Retry restore' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
@@ -140,10 +159,28 @@ describe('RetryFailedRestore', () => {
 
     await clickRetryRestore()
     const dialog = await screen.findByRole('dialog')
+    await user.type(within(dialog).getByRole('textbox'), 'default')
     await user.click(within(dialog).getByRole('button', { name: 'Retry restore' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(requests).toEqual([{ ref: 'default', body: { id: 1 } }])
+  })
+
+  test('does not retry until the project ref is typed', async () => {
+    mockProjectGrantContext({ ref: 'default' })
+    mockBackups([createBackup({ id: 1 })])
+    const requests = mockRestore()
+    const user = userEvent.setup()
+
+    renderComponent()
+
+    await clickRetryRestore()
+    const dialog = await screen.findByRole('dialog')
+    await user.type(within(dialog).getByRole('textbox'), 'not-the-ref')
+    await user.click(within(dialog).getByRole('button', { name: 'Retry restore' }))
+
+    expect(await within(dialog).findByText('Value entered does not match')).toBeInTheDocument()
+    expect(requests).toEqual([])
   })
 
   test('disables the retry without backup write permission', async () => {
@@ -158,21 +195,7 @@ describe('RetryFailedRestore', () => {
   // The screen also loads the downloadable backups: a different list, from a different endpoint
   test('keeps both backup lists separate on the failed restore screen', async () => {
     mockProjectGrantContext({ ref: 'default' })
-    addAPIMock({
-      method: 'get',
-      path: '/platform/organizations/:slug/billing/subscription',
-      response: {
-        addons: [],
-        billing_via_partner: false,
-        current_period_end: 1700000000,
-        current_period_start: 1700000000,
-        next_invoice_at: 1700000000,
-        payment_method_type: 'card',
-        plan: { id: 'pro', name: 'Pro' },
-        project_addons: [],
-        usage_billing_enabled: false,
-      },
-    })
+    mockSubscription()
     mockBackups([createBackup({ id: 1, inserted_at: '2026-11-20T03:00:00.000Z' })])
     addAPIMock({
       method: 'get',
@@ -221,5 +244,42 @@ describe('RetryFailedRestore', () => {
     expect(await screen.findByRole('link', { name: 'Contact support' })).toBeVisible()
     expect(screen.queryByRole('combobox', { name: 'Backup' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Retry restore' })).not.toBeInTheDocument()
+  })
+
+  describe('failed restore screen', () => {
+    const mockDownloadableBackups = () =>
+      addAPIMock({
+        method: 'get',
+        path: '/platform/database/:ref/backups/downloadable-backups',
+        response: () =>
+          HttpResponse.json<DownloadableBackupsResponse>({ status: 'ok', backups: [] }),
+      })
+
+    test('lays out support, retry and download as separate options', async () => {
+      mockProjectGrantContext({ ref: 'default' })
+      mockBackups([createBackup({ id: 1 })])
+      mockSubscription()
+      mockDownloadableBackups()
+
+      customRender(<RestoreFailedState />, renderOptions)
+
+      expect(await screen.findByText('Restore failed. Your data is safe.')).toBeVisible()
+      expect(screen.getByText('Talk to support')).toBeVisible()
+      expect(await screen.findByText('Retry it yourself')).toBeVisible()
+      expect(screen.getByRole('button', { name: 'Download backup' })).toBeVisible()
+    })
+
+    test('leaves out the retry option when there is no restorable backup', async () => {
+      mockProjectGrantContext({ ref: 'default' })
+      mockBackups([createBackup({ id: 1, isPhysicalBackup: false })])
+      mockSubscription()
+      mockDownloadableBackups()
+
+      customRender(<RestoreFailedState />, renderOptions)
+
+      expect(await screen.findByText('Talk to support')).toBeVisible()
+      expect(screen.getByRole('link', { name: 'Contact support' })).toBeVisible()
+      await waitFor(() => expect(screen.queryByText('Retry it yourself')).not.toBeInTheDocument())
+    })
   })
 })
