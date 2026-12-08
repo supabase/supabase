@@ -1226,5 +1226,45 @@
     "position": "Storage Engineer",
     "author_url": "https://github.com/TylerHillery",
     "author_image_url": "https://github.com/TylerHillery.png"
+  },
+  {
+    "author_id": "carlos_robles",
+    "author": "Carlos Robles",
+    "username": "croblesm",
+    "position": "Product Manager",
+    "author_url": "https://github.com/croblesm",
+    "author_image_url": "https://github.com/croblesm.png"
+  },
+  {
+    "author_id": "lukas_klingsbo",
+    "author": "Lukas Klingsbo",
+    "username": "spydon",
+    "position": "Engineering",
+    "author_url": "https://github.com/spydon",
+    "author_image_url": "https://github.com/spydon.png"
+  },
+  {
+    "author_id": "safa_orhan",
+    "author": "Safa Orhan",
+    "username": "safaorhan",
+    "position": "Engineering",
+    "author_url": "https://github.com/safaorhan",
+    "author_image_url": "https://github.com/safaorhan.png"
+  },
+  {
+    "author_id": "quintin_willison",
+    "author": "Quintin Willison",
+    "username": "QuintinWillison",
+    "position": "Engineering",
+    "author_url": "https://github.com/QuintinWillison",
+    "author_image_url": "https://github.com/QuintinWillison.png"
+  },
+  {
+    "author_id": "jason_harley",
+    "author": "Jason Harley",
+    "username": "jharley",
+    "position": "Engineering",
+    "author_url": "https://github.com/jharley",
+    "author_image_url": "https://github.com/jharley.png"
   }
 ]
