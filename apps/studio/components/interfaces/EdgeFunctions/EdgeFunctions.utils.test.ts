@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   formatFunctionBodyToFiles,
   getDefaultSelectedFileId,
+  getEntrypointFileName,
   getFunctionZipEntries,
   getUnimportedFiles,
 } from './EdgeFunctions.utils'
@@ -445,5 +446,18 @@ describe('getUnimportedFiles', () => {
     ]
     expect(getUnimportedFiles(files, 'index.ts', 'deps.json')).toEqual([])
     expect(getUnimportedFiles(files, 'index.ts')).toEqual(['utils.ts'])
+  })
+})
+
+describe('getEntrypointFileName', () => {
+  const files = [{ name: 'main.ts' }, { name: 'other.ts' }]
+
+  it('uses the configured entrypoint when it is among the files', () => {
+    expect(getEntrypointFileName(files, 'other.ts')).toBe('other.ts')
+  })
+
+  it('falls back to the deploy heuristic when the configured entrypoint is missing', () => {
+    expect(getEntrypointFileName(files, 'index.ts')).toBe('main.ts')
+    expect(getEntrypointFileName(files)).toBe('main.ts')
   })
 })

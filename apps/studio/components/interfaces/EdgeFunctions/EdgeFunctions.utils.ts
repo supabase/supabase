@@ -295,6 +295,13 @@ const isUnderImportMapTarget = (name: string, { path, isDirectory }: ImportMapTa
   return name.startsWith(`${path}/`)
 }
 
+// The entrypoint file as the deploy will resolve it: the configured one when it's among the files,
+// otherwise the file the deploy's fallback heuristic picks.
+export const getEntrypointFileName = (files: { name: string }[], entrypointName?: string): string =>
+  entrypointName && files.some((file) => file.name === entrypointName)
+    ? entrypointName
+    : getFallbackEntrypointPath(files)
+
 // Edge Functions are bundled from the entrypoint, so a JS/TS file that nothing imports is left out
 // of the deployed bundle. Returns those files so the UI can warn before they silently disappear.
 export const getUnimportedFiles = (
@@ -303,10 +310,7 @@ export const getUnimportedFiles = (
   importMapName?: string
 ): string[] => {
   const filesByName = new Map(files.map((file) => [file.name, file]))
-  const entrypoint =
-    entrypointName && filesByName.has(entrypointName)
-      ? entrypointName
-      : getFallbackEntrypointPath(files)
+  const entrypoint = getEntrypointFileName(files, entrypointName)
 
   const importMapTargetLists = files
     // A function can be deployed with a custom import map name (e.g. `deps.json`)

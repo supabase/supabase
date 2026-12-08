@@ -10,6 +10,7 @@ const renderModal = (unimportedFiles?: string[], onConfirm = vi.fn()) => {
     <DeployEdgeFunctionWarningModal
       visible
       isDeploying={false}
+      entrypointFileName="index.ts"
       unimportedFiles={unimportedFiles}
       onCancel={vi.fn()}
       onConfirm={onConfirm}
@@ -18,38 +19,46 @@ const renderModal = (unimportedFiles?: string[], onConfirm = vi.fn()) => {
   return { onConfirm }
 }
 
+// The sentences contain inline `<code>`, so match on a paragraph's full text
+const getParagraph = (text: string) =>
+  screen.getByText((_, element) => element?.tagName === 'P' && element.textContent === text)
+
 describe('DeployEdgeFunctionWarningModal', () => {
-  test('does not warn about unimported files when there are none', () => {
+  test('does not mention imports when every file is imported', () => {
     renderModal([])
 
     expect(screen.getByText('Confirm to deploy updates')).toBeInTheDocument()
-    expect(screen.queryByText(/imported and won.t be deployed/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/must import|missing imports/)).not.toBeInTheDocument()
   })
 
-  test('names a single unimported file', () => {
+  test('tells the user which file must import a single unimported file', () => {
     renderModal(['file2.ts'])
 
-    expect(screen.getByText(/This file isn.t imported and won.t be deployed/)).toBeInTheDocument()
-    expect(screen.getByText('file2.ts')).toBeInTheDocument()
     expect(
-      screen.getByText(/Import it from your entrypoint file to include it/)
+      getParagraph(
+        'index.ts must import file2.ts for it to be deployed with your Edge Function. You can still deploy without it.'
+      )
     ).toBeInTheDocument()
   })
 
-  test('lists every unimported file', () => {
+  test('names the entrypoint and lists every unimported file', () => {
     renderModal(['file2.ts', 'utils/helper.ts'])
 
     expect(
-      screen.getByText(/These files aren.t imported and won.t be deployed/)
+      getParagraph(
+        'The following files are missing imports in index.ts, so they won’t be deployed:'
+      )
     ).toBeInTheDocument()
     expect(screen.getByText('file2.ts')).toBeInTheDocument()
     expect(screen.getByText('utils/helper.ts')).toBeInTheDocument()
     expect(
-      screen.getByText(/Import them from your entrypoint file to include them/)
+      getParagraph(
+        'Add import statements for your files to deploy them with your Edge Function. You can still deploy without them.'
+      )
     ).toBeInTheDocument()
   })
 
-  test('still lets the user deploy despite the warning', async () => {
+  test('still lets the user deploy despite the note', async () => {
     const user = userEvent.setup()
     const { onConfirm } = renderModal(['file2.ts'])
 

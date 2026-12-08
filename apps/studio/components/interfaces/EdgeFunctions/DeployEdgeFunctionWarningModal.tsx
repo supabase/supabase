@@ -6,6 +6,8 @@ interface DeployEdgeFunctionWarningModalProps {
   onCancel: () => void
   onConfirm: () => void
   isDeploying: boolean
+  /** The file that must import the files listed in `unimportedFiles` */
+  entrypointFileName: string
   unimportedFiles?: string[]
 }
 
@@ -14,10 +16,9 @@ export const DeployEdgeFunctionWarningModal = ({
   onCancel,
   onConfirm,
   isDeploying,
+  entrypointFileName,
   unimportedFiles = [],
 }: DeployEdgeFunctionWarningModalProps) => {
-  const pronoun = unimportedFiles.length === 1 ? 'it' : 'them'
-
   return (
     <ConfirmationModal
       visible={visible}
@@ -34,12 +35,20 @@ export const DeployEdgeFunctionWarningModal = ({
         Deploying will immediately update your live Edge Function for this project and cannot be
         rolled back automatically. Are you sure you want to deploy the changes?
       </p>
-      {unimportedFiles.length > 0 && (
-        <Admonition
-          type="warning"
-          className="mt-4"
-          title={`${unimportedFiles.length === 1 ? 'This file isn’t' : 'These files aren’t'} imported and won’t be deployed`}
-        >
+      {unimportedFiles.length === 1 && (
+        <Admonition type="note" className="mt-4">
+          <p>
+            <code>{entrypointFileName}</code> must import <code>{unimportedFiles[0]}</code> for it
+            to be deployed with your Edge Function. You can still deploy without it.
+          </p>
+        </Admonition>
+      )}
+      {unimportedFiles.length > 1 && (
+        <Admonition type="note" className="mt-4">
+          <p>
+            The following files are missing imports in <code>{entrypointFileName}</code>, so they
+            won’t be deployed:
+          </p>
           <ul>
             {unimportedFiles.map((name) => (
               <li key={name}>
@@ -47,7 +56,10 @@ export const DeployEdgeFunctionWarningModal = ({
               </li>
             ))}
           </ul>
-          <p>{`Import ${pronoun} from your entrypoint file to include ${pronoun}.`}</p>
+          <p>
+            Add <code>import</code> statements for your files to deploy them with your Edge
+            Function. You can still deploy without them.
+          </p>
         </Admonition>
       )}
     </ConfirmationModal>

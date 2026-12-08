@@ -11,6 +11,7 @@ import { DeployEdgeFunctionWarningModal } from '@/components/interfaces/EdgeFunc
 import {
   formatFunctionBodyToFiles,
   getDefaultSelectedFileId,
+  getEntrypointFileName,
   getUnimportedFiles,
 } from '@/components/interfaces/EdgeFunctions/EdgeFunctions.utils'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
@@ -143,13 +144,17 @@ function CodePage() {
     }
   }
 
+  const entrypointFileName = getEntrypointFileName(
+    files,
+    (functionBody?.metadata?.deno2_entrypoint_path ?? selectedFunction?.entrypoint_path)
+      ?.split('/')
+      .pop()
+  )
   // Deploying is only possible on platform, so there's nothing to warn about when self-hosted
   const unimportedFiles = IS_PLATFORM
     ? getUnimportedFiles(
         files,
-        (functionBody?.metadata?.deno2_entrypoint_path ?? selectedFunction?.entrypoint_path)
-          ?.split('/')
-          .pop(),
+        entrypointFileName,
         selectedFunction?.import_map_path?.split('/').pop()
       )
     : []
@@ -310,6 +315,7 @@ function CodePage() {
         onCancel={() => setShowDeployWarning(false)}
         onConfirm={handleDeployConfirm}
         isDeploying={isDeploying}
+        entrypointFileName={entrypointFileName}
         unimportedFiles={unimportedFiles}
       />
       <DiscardChangesConfirmationDialog
