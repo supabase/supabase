@@ -386,6 +386,7 @@ export const OAuthAppsAuthorizeScreen = ({
   if (isErrorRequest) {
     return (
       <InterstitialLayout
+        logo={<SupabaseLogo />}
         title="Application authorization"
         description="An application wants to access your Supabase account."
       >

@@ -12,7 +12,7 @@ import { ProjectDetail } from '@/data/projects/project-detail-query'
 import { mockConsent } from '@/tests/components/OAuthApps/consent-fixtures'
 import { createMockOrganization } from '@/tests/helpers'
 import { customRender } from '@/tests/lib/custom-render'
-import { addAPIMock } from '@/tests/lib/msw'
+import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
 import { Organization } from '@/types'
 
@@ -1502,5 +1502,22 @@ describe('OAuthAppsAuthorizeScreen', () => {
     fireEvent.click(await screen.findByLabelText('I understand'))
     fireEvent.click(authorize)
     await screen.findByText('Vercel is connected')
+  })
+
+  test('shows the Supabase mark when the authorization request cannot be loaded', async () => {
+    addAPIMock({
+      path: '/platform/oauth/authorizations/:id',
+      method: 'get',
+      response: () =>
+        HttpResponse.json<APIErrorBody>(
+          { message: 'Authorization request not found' },
+          { status: 404 }
+        ),
+    })
+
+    renderScreen()
+
+    await screen.findByText('Application authorization')
+    expect(await screen.findByRole('img', { name: 'Supabase' })).toBeInTheDocument()
   })
 })
