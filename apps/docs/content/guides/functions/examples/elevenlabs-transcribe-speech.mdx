@@ -50,7 +50,7 @@ supabase migrations new init
 
 This will create a new [migration file](/docs/guides/deployment/database-migrations) in the `supabase/migrations` directory. Open the file and add the following SQL:
 
-```sql supabase/migrations/init.sql
+```sql name=supabase/migrations/init.sql
 CREATE TABLE IF NOT EXISTS transcription_logs (
   id BIGSERIAL PRIMARY KEY,
   file_type VARCHAR NOT NULL,
@@ -81,7 +81,7 @@ If you're using VS Code or Cursor, select `y` when the CLI prompts "Generate VS 
 
 Within the `supabase/functions` directory, create a new `.env` file and add the following variables:
 
-```dotenv supabase/functions/.env
+```dotenv name=supabase/functions/.env
 # Find / create an API key at https://elevenlabs.io/app/developers/api-keys
 ELEVENLABS_API_KEY=your_api_key
 
@@ -106,7 +106,7 @@ Since Supabase Edge Function uses the [Deno runtime](https://deno.com/), you don
 
 In your newly created `scribe-bot/index.ts` file, add the following code:
 
-```ts supabase/functions/scribe-bot/index.ts
+```ts name=supabase/functions/scribe-bot/index.ts
 import { Bot, webhookCallback } from 'npm:grammy@^1'
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'

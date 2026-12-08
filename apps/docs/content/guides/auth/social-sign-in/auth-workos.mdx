@@ -102,7 +102,7 @@ You can find your `connection_id` in the WorkOS dashboard under the Organization
 
 Within your specified callback URL, you'll exchange the code for a logged-in user profile:
 
-```javascript auth/v1/callback/route.ts
+```javascript name=auth/v1/callback/route.ts
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 
