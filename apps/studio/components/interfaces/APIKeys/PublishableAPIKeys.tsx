@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { IS_PLATFORM, useParams } from 'common'
-import { parseAsString, useQueryState } from 'nuqs'
-import { useEffect, useMemo } from 'react'
+import { getRouteApi } from '@tanstack/react-router'
+import { IS_PLATFORM } from 'common'
+import { useCallback, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
 import {
   Card,
@@ -23,11 +23,14 @@ import { FormHeader } from '@/components/ui/Forms/FormHeader'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { useAPIKeyDeleteMutation } from '@/data/api-keys/api-key-delete-mutation'
 import { apiKeysQueryOptions, type APIKeysData } from '@/data/api-keys/api-keys-query'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { getWriteGrantToastMessage, useGrant } from '@/lib/grants'
 import { useTrack } from '@/lib/telemetry/track'
 
+const apiKeysRouteApi = getRouteApi('/project/$ref/settings/api-keys/')
+
 export const PublishableAPIKeys = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = apiKeysRouteApi.useParams({ select: (p) => p.ref })
   const track = useTrack()
   const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef })
   const deleteGrant = useGrant('DELETE /v1/projects/{ref}/api-keys/{id}', { projectRef })
@@ -59,7 +62,16 @@ export const PublishableAPIKeys = () => {
   const showSelfHostedEmptyState =
     !IS_PLATFORM && publishableApiKeys.length === 0 && !isLoadingApiKeys
 
-  const [deleteId, setDeleteId] = useQueryState('deletePublishableKey', parseAsString)
+  const updateSearch = useUpdateSearch('/project/$ref/settings/api-keys/')
+  const deleteId = apiKeysRouteApi.useSearch({
+    select: (search) => search.deletePublishableKey ?? null,
+  })
+  const setDeleteId = useCallback(
+    (value: string | null) => {
+      void updateSearch({ deletePublishableKey: value ?? undefined })
+    },
+    [updateSearch]
+  )
   const apiKeyToDelete = publishableApiKeys?.find((key) => key.id === deleteId)
 
   const {

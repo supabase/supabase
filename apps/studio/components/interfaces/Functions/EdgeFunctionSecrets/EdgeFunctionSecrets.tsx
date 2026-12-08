@@ -1,6 +1,6 @@
-import { useFlag, useParams } from 'common'
+import { useParams, useSearch } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import { SearchIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Badge, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
@@ -23,10 +23,11 @@ import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { useSecretsDeleteMutation } from '@/data/secrets/secrets-delete-mutation'
 import { useSecretsQuery } from '@/data/secrets/secrets-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { DOCS_URL } from '@/lib/constants'
 
 export const EdgeFunctionSecrets = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const computeEnabled = useFlag('compute')
   const [searchString, setSearchString] = useState('')
 
@@ -54,18 +55,18 @@ export const EdgeFunctionSecrets = () => {
     [data]
   )
 
-  const [selectedIdToEdit, setSelectedIdToEdit] = useQueryState(
-    'edit',
-    parseAsString.withOptions({ history: 'push', clearOnDefault: true })
-  )
+  const updateSearch = useUpdateSearch()
+  const { edit: selectedIdToEdit, delete: selectedIdToDelete } = useSearch({
+    strict: false,
+    select: (s) => ({
+      edit: typeof s.edit === 'string' ? s.edit : null,
+      delete: typeof s.delete === 'string' ? s.delete : null,
+    }),
+    structuralSharing: true,
+  })
   const selectedSecretToEdit = useMemo(
     () => customSecrets.find((secret) => secret.name === selectedIdToEdit),
     [customSecrets, selectedIdToEdit]
-  )
-
-  const [selectedIdToDelete, setSelectedIdToDelete] = useQueryState(
-    'delete',
-    parseAsString.withOptions({ history: 'push', clearOnDefault: true })
   )
   const selectedSecretToDelete = useMemo(
     () => customSecrets.find((secret) => secret.name === selectedIdToDelete),
@@ -79,7 +80,7 @@ export const EdgeFunctionSecrets = () => {
   } = useSecretsDeleteMutation({
     onSuccess: (_, variables) => {
       toast.success(`Successfully deleted secret “${variables.secrets[0]}”`)
-      setSelectedIdToDelete(null)
+      void updateSearch({ delete: undefined }, { replace: false })
     },
   })
 
@@ -103,22 +104,16 @@ export const EdgeFunctionSecrets = () => {
   useEffect(() => {
     if (!!selectedIdToEdit && isSuccess && !selectedSecretToEdit) {
       toast(`Secret ${selectedIdToEdit} cannot be found`)
-      setSelectedIdToEdit(null)
+      void updateSearch({ edit: undefined }, { replace: false })
     }
-  }, [isSuccess, selectedIdToEdit, selectedSecretToEdit, setSelectedIdToEdit])
+  }, [isSuccess, selectedIdToEdit, selectedSecretToEdit, updateSearch])
 
   useEffect(() => {
     if (!!selectedIdToDelete && isSuccess && !selectedSecretToDelete && !isSuccessDelete) {
       toast(`Secret ${selectedIdToDelete} cannot be found`)
-      setSelectedIdToDelete(null)
+      void updateSearch({ delete: undefined }, { replace: false })
     }
-  }, [
-    isSuccess,
-    isSuccessDelete,
-    selectedIdToDelete,
-    selectedSecretToDelete,
-    setSelectedIdToDelete,
-  ])
+  }, [isSuccess, isSuccessDelete, selectedIdToDelete, selectedSecretToDelete, updateSearch])
 
   return (
     <>
@@ -167,8 +162,12 @@ export const EdgeFunctionSecrets = () => {
                           <EdgeFunctionSecret
                             key={secret.name}
                             secret={secret}
-                            onSelectEdit={() => setSelectedIdToEdit(secret.name)}
-                            onSelectDelete={() => setSelectedIdToDelete(secret.name)}
+                            onSelectEdit={() =>
+                              void updateSearch({ edit: secret.name }, { replace: false })
+                            }
+                            onSelectDelete={() =>
+                              void updateSearch({ delete: secret.name }, { replace: false })
+                            }
                           />
                         ))
                       ) : customSecrets.length === 0 ? (
@@ -212,7 +211,7 @@ export const EdgeFunctionSecrets = () => {
       <EditSecretSheet
         secret={selectedSecretToEdit}
         visible={!!selectedSecretToEdit}
-        onClose={() => setSelectedIdToEdit(null)}
+        onClose={() => void updateSearch({ edit: undefined }, { replace: false })}
       />
 
       <ConfirmationModal
@@ -222,7 +221,7 @@ export const EdgeFunctionSecrets = () => {
         confirmLabel="Delete secret"
         confirmLabelLoading="Deleting secret"
         title={`Delete secret “${selectedSecretToDelete?.name}”`}
-        onCancel={() => setSelectedIdToDelete(null)}
+        onCancel={() => void updateSearch({ delete: undefined }, { replace: false })}
         onConfirm={() => {
           if (selectedSecretToDelete) {
             deleteSecret({ projectRef, secrets: [selectedSecretToDelete.name] })

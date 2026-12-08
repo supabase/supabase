@@ -4,6 +4,7 @@ import { HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
 
 import { PublishableAPIKeys } from './PublishableAPIKeys'
+import { Route as ApiKeysRoute } from '@/routes/project/$ref/settings/api-keys/index'
 import { customRender as render } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 import { mockPermissionsError } from '@/tests/lib/msw-permissions'
@@ -13,8 +14,14 @@ import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
 vi.mock('common', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('common')
-  return { ...actual, useIsLoggedIn: () => true, useParams: () => ({ ref: 'default' }) }
+  return { ...actual, useIsLoggedIn: () => true }
 })
+
+const API_KEYS_RENDER_OPTS = {
+  routeId: '/project/$ref/settings/api-keys/',
+  initialUrl: '/project/default/settings/api-keys',
+  searchValidator: ApiKeysRoute.options.validateSearch,
+}
 
 vi.mock('./CreatePublishableAPIKeyDialog', () => ({
   CreatePublishableAPIKeyDialog: () => <div>CreatePublishableAPIKeyDialog</div>,
@@ -55,7 +62,10 @@ describe('PublishableAPIKeys grants', () => {
     mockProjectGrantContext({ ref: 'default' })
     mockApiKeys([publishableKey])
 
-    render(<PublishableAPIKeys />, { profileContext: createMockProfileContext() })
+    render(<PublishableAPIKeys />, {
+      profileContext: createMockProfileContext(),
+      ...API_KEYS_RENDER_OPTS,
+    })
 
     expect(await screen.findByText('api-key-row:default-publishable')).toBeInTheDocument()
   })
@@ -65,7 +75,10 @@ describe('PublishableAPIKeys grants', () => {
     mockProjectGrantContext({ ref: 'default', permissions: NO_PERMISSIONS })
     mockApiKeys([], requests)
 
-    render(<PublishableAPIKeys />, { profileContext: createMockProfileContext() })
+    render(<PublishableAPIKeys />, {
+      profileContext: createMockProfileContext(),
+      ...API_KEYS_RENDER_OPTS,
+    })
 
     expect(await screen.findByText(/need additional permissions to view API keys/)).toBeVisible()
     expect(requests).not.toHaveBeenCalled()
@@ -87,7 +100,10 @@ describe('PublishableAPIKeys grants', () => {
     })
     mockApiKeys([publishableKey])
 
-    render(<PublishableAPIKeys />, { profileContext: createMockProfileContext() })
+    render(<PublishableAPIKeys />, {
+      profileContext: createMockProfileContext(),
+      ...API_KEYS_RENDER_OPTS,
+    })
 
     expect(await screen.findByText(/need additional permissions to view API keys/)).toBeVisible()
   })
@@ -96,7 +112,10 @@ describe('PublishableAPIKeys grants', () => {
     mockProjectGrantContext({ ref: 'default' })
     mockPermissionsError()
 
-    render(<PublishableAPIKeys />, { profileContext: createMockProfileContext() })
+    render(<PublishableAPIKeys />, {
+      profileContext: createMockProfileContext(),
+      ...API_KEYS_RENDER_OPTS,
+    })
 
     expect(await screen.findByText(/Failed to check API key permissions/)).toBeVisible()
   })

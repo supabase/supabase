@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useSearch } from '@tanstack/react-router'
 import { EyeIcon, EyeOffIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useState } from 'react'
 import { useForm, type SubmitHandler } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -27,6 +27,7 @@ import { useVaultSecretDecryptedValueQuery } from '@/data/vault/vault-secret-dec
 import { useVaultSecretUpdateMutation } from '@/data/vault/vault-secret-update-mutation'
 import { useVaultSecretsQuery } from '@/data/vault/vault-secrets-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import type { VaultSecret } from '@/types'
 
 const SecretSchema = z.object({
@@ -44,7 +45,11 @@ export const EditSecretModal = () => {
     projectRef: project?.ref,
     connectionString: project?.connectionString,
   })
-  const [secretIdToEdit, setSelectedSecretToEdit] = useQueryState('edit', parseAsString)
+  const updateSearch = useUpdateSearch()
+  const secretIdToEdit = useSearch({
+    strict: false,
+    select: (s) => (typeof s.edit === 'string' ? s.edit : null),
+  })
   const secret = secrets.find((secret) => secret.id === secretIdToEdit)
 
   const [showSecretValue, setShowSecretValue] = useState(false)
@@ -93,7 +98,7 @@ export const EditSecretModal = () => {
         {
           onSuccess: () => {
             toast.success('Successfully updated secret')
-            setSelectedSecretToEdit(null)
+            void updateSearch({ edit: undefined })
           },
           onError: (error) => {
             toast.error(`Failed to update secret: ${error.message}`)
@@ -106,9 +111,9 @@ export const EditSecretModal = () => {
   useEffect(() => {
     if (isSuccess && !!secretIdToEdit && !secret) {
       toast('Secret not found')
-      setSelectedSecretToEdit(null)
+      void updateSearch({ edit: undefined })
     }
-  }, [isSuccess, secretIdToEdit, secret, setSelectedSecretToEdit])
+  }, [isSuccess, secretIdToEdit, secret, updateSearch])
 
   return (
     <Dialog
@@ -116,7 +121,7 @@ export const EditSecretModal = () => {
       onOpenChange={(open) => {
         if (!open) {
           form.reset()
-          setSelectedSecretToEdit(null)
+          void updateSearch({ edit: undefined })
         }
       }}
     >
@@ -215,7 +220,7 @@ export const EditSecretModal = () => {
                 disabled={isSubmitting}
                 onClick={() => {
                   form.reset()
-                  setSelectedSecretToEdit(null)
+                  void updateSearch({ edit: undefined })
                 }}
               >
                 Cancel

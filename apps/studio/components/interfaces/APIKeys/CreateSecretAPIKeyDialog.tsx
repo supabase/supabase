@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { getRouteApi } from '@tanstack/react-router'
 import { PlusIcon, ShieldCheckIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useRef } from 'react'
 import { useForm, type SubmitHandler } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -30,9 +29,12 @@ import * as z from 'zod'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { useAPIKeyCreateMutation } from '@/data/api-keys/api-key-create-mutation'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib/grants'
 import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
+
+const apiKeysRouteApi = getRouteApi('/project/$ref/settings/api-keys/')
 
 const NAME_SCHEMA = z
   .string()
@@ -52,16 +54,16 @@ const SCHEMA = z.object({
 })
 
 export const CreateSecretAPIKeyDialog = () => {
-  const { ref: projectRef } = useParams()
-  const [visible, setVisible] = useQueryState('new', parseAsString)
+  const projectRef = apiKeysRouteApi.useParams({ select: (p) => p.ref })
+  const updateSearch = useUpdateSearch('/project/$ref/settings/api-keys/')
+  const isOpen = apiKeysRouteApi.useSearch({ select: (search) => search.new === 'secret' })
   const formRef = useRef<HTMLFormElement>(null)
 
   const onOpenChange = (value: boolean) => {
-    if (value) setVisible('secret')
-    else setVisible('')
+    void updateSearch({ new: value ? 'secret' : undefined })
   }
   const openDialog = () => {
-    if (canCreateAPIKeys) setVisible('secret')
+    if (canCreateAPIKeys) void updateSearch({ new: 'secret' })
   }
 
   const defaultValues = { name: '', description: '' }
@@ -108,14 +110,14 @@ export const CreateSecretAPIKeyDialog = () => {
   }
 
   return (
-    <Dialog open={visible === 'secret'} onOpenChange={onOpenChange}>
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Shortcut
           id={SHORTCUT_IDS.API_KEYS_NEW_SECRET}
           onTrigger={openDialog}
           side="bottom"
           // Hide the shortcut hint while blocked so the permission tooltip shows instead
-          tooltipOpen={visible === 'secret' || !canCreateAPIKeys ? false : undefined}
+          tooltipOpen={isOpen || !canCreateAPIKeys ? false : undefined}
         >
           <ButtonTooltip
             className="mt-2"
@@ -208,7 +210,7 @@ export const CreateSecretAPIKeyDialog = () => {
           <Shortcut
             id={SHORTCUT_IDS.API_KEYS_CREATE_SECRET}
             onTrigger={() => formRef.current?.requestSubmit()}
-            options={{ enabled: visible === 'secret' && !isCreatingAPIKey }}
+            options={{ enabled: isOpen && !isCreatingAPIKey }}
             side="top"
           >
             <Button

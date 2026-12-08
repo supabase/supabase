@@ -1,4 +1,4 @@
-import { parseAsString, useQueryState } from 'nuqs'
+import { getRouteApi } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
@@ -8,14 +8,23 @@ import { useCronJobsData } from './CronJobsTab.useCronJobsData'
 import { TextConfirmModal } from '@/components/ui/TextConfirmModalWrapper'
 import { useDatabaseCronJobDeleteMutation } from '@/data/database-cron-jobs/database-cron-jobs-delete-mutation'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { cleanPointerEventsNoneOnBody } from '@/lib/helpers'
 import { useTrack } from '@/lib/telemetry/track'
 
+const integrationDetailRouteApi = getRouteApi('/project/$ref/integrations/$id/$pageId/')
+
 export const DeleteCronJob = () => {
   const { data: project } = useSelectedProjectQuery()
+  const updateSearch = useUpdateSearch('/project/$ref/integrations/$id/$pageId/')
 
-  const [searchQuery] = useQueryState('search', parseAsString.withDefault(''))
-  const [cronJobIdForDeletion, setCronJobForDeletion] = useQueryState('delete', parseAsString)
+  const { searchQuery, cronJobIdForDeletion } = integrationDetailRouteApi.useSearch({
+    select: (s) => ({
+      searchQuery: s.search ?? '',
+      cronJobIdForDeletion: s.delete ?? null,
+    }),
+    structuralSharing: true,
+  })
 
   const { grid } = useCronJobsData({
     projectRef: project?.ref,
@@ -36,7 +45,7 @@ export const DeleteCronJob = () => {
         track('cron_job_removed', { type })
       }
       toast.success(`Successfully removed cron job`)
-      setCronJobForDeletion(null)
+      void updateSearch({ delete: undefined })
     },
   })
 
@@ -55,9 +64,9 @@ export const DeleteCronJob = () => {
   useEffect(() => {
     if (grid.isSuccess && !!cronJobIdForDeletion && !cronJob && !isSuccessDelete) {
       toast('Cron job not found')
-      setCronJobForDeletion(null)
+      void updateSearch({ delete: undefined })
     }
-  }, [cronJob, cronJobIdForDeletion, grid.isSuccess, isSuccessDelete, setCronJobForDeletion])
+  }, [cronJob, cronJobIdForDeletion, grid.isSuccess, isSuccessDelete, updateSearch])
 
   if (!cronJob) {
     return null
@@ -70,7 +79,7 @@ export const DeleteCronJob = () => {
         variant="destructive"
         visible={!!cronJob}
         onCancel={() => {
-          setCronJobForDeletion(null)
+          void updateSearch({ delete: undefined })
           cleanPointerEventsNoneOnBody()
         }}
         onConfirm={handleDelete}
@@ -88,7 +97,7 @@ export const DeleteCronJob = () => {
       visible={!!cronJob}
       onConfirm={handleDelete}
       onCancel={() => {
-        setCronJobForDeletion(null)
+        void updateSearch({ delete: undefined })
         cleanPointerEventsNoneOnBody()
       }}
       title="Delete this cron job"

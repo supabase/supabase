@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
+import { z } from 'zod'
 
 import { isVercelUrl } from '@/components/interfaces/Integrations/Vercel/VercelIntegration.utils'
 import {
@@ -18,9 +18,20 @@ import { useIntegrationVercelConnectionsCreateMutation } from '@/data/integratio
 import { useVercelProjectsQuery } from '@/data/integrations/integrations-vercel-projects-query'
 import { withAuth } from '@/hooks/misc/withAuth'
 import { buildStudioPageTitle } from '@/lib/page-title'
+import { searchString } from '@/lib/search-params'
 import { useIntegrationInstallationSnapshot } from '@/state/integration-installation'
 
+const vercelDeployButtonNewProjectSearchSchema = z.object({
+  organizationSlug: searchString(),
+  currentProjectId: searchString(),
+  externalId: searchString(),
+  'external-id': searchString(),
+  next: searchString(),
+  projectName: searchString(),
+})
+
 export const Route = createFileRoute('/integrations/vercel/$slug/deploy-button/new-project')({
+  validateSearch: vercelDeployButtonNewProjectSearchSchema,
   component: VercelDeployButtonNewProjectRoute,
 })
 
@@ -34,7 +45,8 @@ const PAGE_TITLE = buildStudioPageTitle({
 })
 
 function VercelIntegration() {
-  const { slug, next, currentProjectId: foreignProjectId } = useParams()
+  const { slug } = Route.useParams()
+  const { next, currentProjectId: foreignProjectId } = Route.useSearch()
   const snapshot = useIntegrationInstallationSnapshot()
 
   const [newProjectRef, setNewProjectRef] = useState<string>()

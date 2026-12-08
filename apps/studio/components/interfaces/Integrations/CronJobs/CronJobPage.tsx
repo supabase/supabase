@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import { toString as CronToString } from 'cronstrue'
 import { Edit3Icon, ListIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -34,8 +33,11 @@ import { useCronJobQuery } from '@/data/database-cron-jobs/database-cron-job-que
 import { useEdgeFunctionsQuery } from '@/data/edge-functions/edge-functions-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
+const integrationChildRouteApi = getRouteApi('/project/$ref/integrations/$id/$pageId/$childId/')
+
 export const CronJobPage = () => {
-  const { ref, id, pageId, childId, childLabel } = useParams()
+  const { ref, id, pageId, childId } = integrationChildRouteApi.useParams()
+  const childLabel = integrationChildRouteApi.useSearch({ select: (s) => s['child-label'] })
   const { data: project } = useSelectedProjectQuery()
 
   const [isEditSheetOpen, setIsEditSheetOpen] = useState(false)
@@ -155,7 +157,7 @@ export const CronJobPage = () => {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link to="/project/$ref/integrations" params={{ ref: ref ?? '_' }}>
+                <Link to="/project/$ref/integrations" params={{ ref }}>
                   Integrations
                 </Link>
               </BreadcrumbLink>
@@ -163,10 +165,7 @@ export const CronJobPage = () => {
             <BreadcrumbSeparator />
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link
-                  to="/project/$ref/integrations/$id/$pageId"
-                  params={{ ref: ref ?? '_', id: id ?? '', pageId: pageId ?? '' }}
-                >
+                <Link to="/project/$ref/integrations/$id/$pageId" params={{ ref, id, pageId }}>
                   Cron
                 </Link>
               </BreadcrumbLink>

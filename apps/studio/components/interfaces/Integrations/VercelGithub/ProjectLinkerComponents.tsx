@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useSearch } from '@tanstack/react-router'
 import { CheckIcon, ChevronDownIcon, PlusIcon } from 'lucide-react'
 import { HTMLAttributes } from 'react'
 import {
@@ -255,7 +255,20 @@ export const ActionButtons = ({
   foreignProjectId: string | undefined
   onCreateConnections: () => void
 } & Pick<ProjectLinkerProps, 'slug' | 'variant' | 'mode' | 'onSkip' | 'isLoading'>) => {
-  const { next, externalId, currentProjectId } = useParams()
+  const { next, externalId, currentProjectId } = useSearch({
+    strict: false,
+    select: (s) => ({
+      next: typeof s.next === 'string' ? s.next : undefined,
+      externalId:
+        typeof s.externalId === 'string'
+          ? s.externalId
+          : typeof s['external-id'] === 'string'
+            ? s['external-id']
+            : undefined,
+      currentProjectId: typeof s.currentProjectId === 'string' ? s.currentProjectId : undefined,
+    }),
+    structuralSharing: true,
+  })
   const organizationSlug = slug
   const vercelProjectId = foreignProjectId ?? currentProjectId
   // Deploy-button create is only for the install interstitial; settings side panels use /new.

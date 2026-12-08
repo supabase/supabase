@@ -1,4 +1,4 @@
-import { parseAsString, useQueryState } from 'nuqs'
+import { useSearch } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 import {
@@ -15,6 +15,7 @@ import {
 import { useVaultSecretDeleteMutation } from '@/data/vault/vault-secret-delete-mutation'
 import { useVaultSecretsQuery } from '@/data/vault/vault-secrets-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 
 export const DeleteSecretModal = () => {
   const { data: project } = useSelectedProjectQuery()
@@ -24,13 +25,18 @@ export const DeleteSecretModal = () => {
     connectionString: project?.connectionString,
   })
 
-  const [secretIdToDelete, setSelectedSecretToDelete] = useQueryState('delete', parseAsString)
+  const updateSearch = useUpdateSearch()
+
+  const secretIdToDelete = useSearch({
+    strict: false,
+    select: (s) => (typeof s.delete === 'string' ? s.delete : null),
+  })
   const selectedSecret = secrets.find((secret) => secret.id === secretIdToDelete)
 
   const { mutateAsync: deleteSecret, isSuccess: isSuccessDelete } = useVaultSecretDeleteMutation({
     onSuccess: () => {
       toast.success(`Successfully deleted secret ${selectedSecret?.name}`)
-      setSelectedSecretToDelete(null)
+      void updateSearch({ delete: undefined })
     },
     onError: (error) => {
       toast.error(`Failed to delete secret: ${error.message}`)
@@ -51,12 +57,15 @@ export const DeleteSecretModal = () => {
   useEffect(() => {
     if (isSuccess && !!secretIdToDelete && !selectedSecret && !isSuccessDelete) {
       toast('Secret not found')
-      setSelectedSecretToDelete(null)
+      void updateSearch({ delete: undefined })
     }
-  }, [isSuccess, isSuccessDelete, secretIdToDelete, selectedSecret, setSelectedSecretToDelete])
+  }, [isSuccess, isSuccessDelete, secretIdToDelete, selectedSecret, updateSearch])
 
   return (
-    <AlertDialog open={!!selectedSecret} onOpenChange={() => setSelectedSecretToDelete(null)}>
+    <AlertDialog
+      open={!!selectedSecret}
+      onOpenChange={() => void updateSearch({ delete: undefined })}
+    >
       <AlertDialogContent size="small">
         <AlertDialogHeader>
           <AlertDialogTitle>Confirm to delete secret</AlertDialogTitle>

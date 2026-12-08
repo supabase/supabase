@@ -1,7 +1,5 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { RefreshCwIcon, SearchIcon, XIcon } from 'lucide-react'
-import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useMemo, useRef, useState } from 'react'
 import DataGrid, { Row } from 'react-data-grid'
 import { Button, cn, LoadingLine, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -17,31 +15,36 @@ import { formatQueueColumns, prepareQueuesForDataGrid } from './Queues.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { useQueuesQuery } from '@/data/database-queues/database-queues-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { navigateToUrl } from '@/lib/navigation'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
+const integrationDetailRouteApi = getRouteApi('/project/$ref/integrations/$id/$pageId/')
+
 export const QueuesTab = () => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = integrationDetailRouteApi.useParams({ select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
 
   const { isInstalled } = useIntegrationDetail()
+  const updateSearch = useUpdateSearch('/project/$ref/integrations/$id/$pageId/')
 
-  const [searchQuery, setSearchQuery] = useQueryState('search', parseAsString.withDefault(''))
+  const { searchQuery, createQueueSheetShown } = integrationDetailRouteApi.useSearch({
+    select: (s) => ({
+      searchQuery: s.search ?? '',
+      createQueueSheetShown: s.new ?? false,
+    }),
+    structuralSharing: true,
+  })
   const [search, setSearch] = useState(searchQuery)
-
-  const [createQueueSheetShown, setCreateQueueSheetShown] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
-  )
 
   const searchInputRef = useRef<HTMLInputElement>(null)
 
   const clearSearch = () => {
     setSearch('')
-    setSearchQuery('')
+    void updateSearch({ search: undefined })
   }
 
   useShortcut(
@@ -53,9 +56,11 @@ export const QueuesTab = () => {
     { label: 'Search queues' }
   )
   useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, clearSearch)
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_NEW_ITEM, () => setCreateQueueSheetShown(true), {
-    label: 'Create queue',
-  })
+  useShortcut(
+    SHORTCUT_IDS.LIST_PAGE_NEW_ITEM,
+    () => void updateSearch({ new: true }, { replace: false }),
+    { label: 'Create queue' }
+  )
 
   const {
     data: queues,
@@ -114,7 +119,10 @@ export const QueuesTab = () => {
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => {
                 onSearchInputEscape(search ?? '', clearSearch)(e)
-                if (e.code === 'Enter' || e.code === 'NumpadEnter') setSearchQuery(search.trim())
+                if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+                  const trimmed = search.trim()
+                  void updateSearch({ search: trimmed.length > 0 ? trimmed : undefined })
+                }
               }}
               actions={[
                 search && (
@@ -142,7 +150,10 @@ export const QueuesTab = () => {
               <Button icon={<RefreshCwIcon />} loading={isRefetching} onClick={() => refetch()}>
                 Refresh
               </Button>
-              <Button variant="primary" onClick={() => setCreateQueueSheetShown(true)}>
+              <Button
+                variant="primary"
+                onClick={() => void updateSearch({ new: true }, { replace: false })}
+              >
                 Create queue
               </Button>
             </div>
@@ -215,9 +226,7 @@ export const QueuesTab = () => {
 
       <CreateQueueSheet
         visible={createQueueSheetShown}
-        onClose={() => {
-          setCreateQueueSheetShown(false)
-        }}
+        onClose={() => void updateSearch({ new: undefined }, { replace: false })}
       />
     </>
   )

@@ -1,4 +1,5 @@
-import { useFlag, useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import { ChevronRightIcon } from 'lucide-react'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
@@ -13,7 +14,6 @@ import { IssuesLegacyRedirect } from './IssuesLegacyRedirect'
 import { SeverityIndicator } from './SeverityIndicator'
 import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
-import { DynamicLink } from '@/components/ui/DynamicLink'
 import type { IssueSeverity } from '@/data/issues/issue.types'
 import { useProjectIssues } from '@/data/issues/useProjectIssues'
 import { DOCS_URL } from '@/lib/constants'
@@ -25,7 +25,7 @@ const countBy = <T extends string>(values: T[]) =>
   }, {})
 
 export const IssuesOverview = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const isHealthAdvisorEnabled = useFlag('healthAdvisor')
   const { issues, error, isLoading, isError, isSuccess } = useProjectIssues({ projectRef: ref })
 
@@ -57,14 +57,20 @@ export const IssuesOverview = () => {
               aria-label="Open issues by severity"
               className="grid grid-cols-2 gap-3 sm:grid-cols-4"
             >
-              <StatCard label="Open" value={issues.length} href={`/project/${ref}/issues`} />
+              <StatCard
+                label="Open"
+                value={issues.length}
+                projectRef={ref}
+                search={{ severity: undefined, category: undefined, q: undefined }}
+              />
               {ISSUE_SEVERITIES.map((severity) => (
                 <StatCard
                   key={severity}
                   label={SEVERITY_LABELS[severity]}
                   value={severityCounts[severity] ?? 0}
                   severity={severity}
-                  href={`/project/${ref}/issues?severity=${severity}`}
+                  projectRef={ref}
+                  search={{ severity: [severity], category: undefined, q: undefined }}
                 />
               ))}
             </section>
@@ -78,22 +84,44 @@ export const IssuesOverview = () => {
                   const Icon = CATEGORY_ICONS[category]
 
                   const firstIssue = issues.find((issue) => issue.category === category)
-                  const href = firstIssue
-                    ? `/project/${ref}/issues/${firstIssue.id}?category=${category}`
-                    : `/project/${ref}/issues?category=${category}`
+                  const linkClassName =
+                    'flex items-center gap-3 px-4 py-2.5 text-sm text-foreground-light hover:bg-muted hover:text-foreground'
+                  const search = {
+                    category: [category],
+                    severity: undefined,
+                    q: undefined,
+                  }
+                  const content = (
+                    <>
+                      <Icon size={14} className="shrink-0 text-foreground-lighter" />
+                      <span className="flex-1">{CATEGORY_LABELS[category]}</span>
+                      <span className="tabular-nums text-foreground-lighter">
+                        {categoryCounts[category] ?? 0}
+                      </span>
+                      <ChevronRightIcon size={14} className="shrink-0 text-foreground-muted" />
+                    </>
+                  )
                   return (
                     <li key={category}>
-                      <DynamicLink
-                        href={href}
-                        className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground-light hover:bg-muted hover:text-foreground"
-                      >
-                        <Icon size={14} className="shrink-0 text-foreground-lighter" />
-                        <span className="flex-1">{CATEGORY_LABELS[category]}</span>
-                        <span className="tabular-nums text-foreground-lighter">
-                          {categoryCounts[category] ?? 0}
-                        </span>
-                        <ChevronRightIcon size={14} className="shrink-0 text-foreground-muted" />
-                      </DynamicLink>
+                      {firstIssue ? (
+                        <Link
+                          to="/project/$ref/issues/$id"
+                          params={{ ref, id: firstIssue.id }}
+                          search={search}
+                          className={linkClassName}
+                        >
+                          {content}
+                        </Link>
+                      ) : (
+                        <Link
+                          to="/project/$ref/issues"
+                          params={{ ref }}
+                          search={search}
+                          className={linkClassName}
+                        >
+                          {content}
+                        </Link>
+                      )}
                     </li>
                   )
                 })}
@@ -109,16 +137,20 @@ export const IssuesOverview = () => {
 const StatCard = ({
   label,
   value,
-  href,
+  projectRef,
+  search,
   severity,
 }: {
   label: string
   value: number
-  href: string
+  projectRef: string
+  search: { severity?: IssueSeverity[]; category?: undefined; q?: undefined }
   severity?: IssueSeverity
 }) => (
-  <DynamicLink
-    href={href}
+  <Link
+    to="/project/$ref/issues"
+    params={{ ref: projectRef }}
+    search={search}
     className="flex flex-col gap-1 rounded-md border bg-card px-4 py-3 hover:border-strong"
   >
     <span className="flex items-center gap-1.5 text-xs text-foreground-lighter">
@@ -126,5 +158,5 @@ const StatCard = ({
       {label}
     </span>
     <span className="text-2xl tabular-nums text-foreground">{value}</span>
-  </DynamicLink>
+  </Link>
 )

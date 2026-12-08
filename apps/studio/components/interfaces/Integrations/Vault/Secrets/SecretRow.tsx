@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import {
   Edit3Icon,
@@ -9,7 +9,6 @@ import {
   MoreVerticalIcon,
   TrashIcon,
 } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import {
   Button,
@@ -28,6 +27,7 @@ import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip
 import { useVaultSecretDecryptedValueQuery } from '@/data/vault/vault-secret-decrypted-value-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import type { VaultSecret } from '@/types'
 
 interface SecretRowProps {
@@ -36,13 +36,12 @@ interface SecretRowProps {
 }
 
 export const SecretRow = ({ row, col }: SecretRowProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
   const [revealSecret, setRevealSecret] = useState(false)
   const name = row?.name ?? 'No name provided'
 
-  const [, setSelectedSecretToEdit] = useQueryState('edit', parseAsString)
-  const [, setSelectedSecretToDelete] = useQueryState('delete', parseAsString)
+  const updateSearch = useUpdateSearch('/project/$ref/integrations/$id/$pageId/')
 
   const { can: canManageSecrets } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
@@ -50,12 +49,12 @@ export const SecretRow = ({ row, col }: SecretRowProps) => {
 
   const { data: revealedValue, isFetching } = useVaultSecretDecryptedValueQuery(
     {
-      projectRef: ref!,
+      projectRef: ref,
       connectionString: project?.connectionString,
       id: row.id,
     },
     {
-      enabled: !!(ref! && row.id) && revealSecret,
+      enabled: Boolean(row.id) && revealSecret,
     }
   )
 
@@ -83,7 +82,7 @@ export const SecretRow = ({ row, col }: SecretRowProps) => {
             <DropdownMenuItemTooltip
               className="gap-x-2"
               disabled={!canManageSecrets}
-              onClick={() => setSelectedSecretToEdit(row.id)}
+              onClick={() => void updateSearch({ edit: row.id })}
               tooltip={{
                 content: { side: 'left', text: 'You need additional permissions to edit secrets' },
               }}
@@ -97,7 +96,7 @@ export const SecretRow = ({ row, col }: SecretRowProps) => {
             <DropdownMenuItemTooltip
               className="gap-x-2"
               disabled={!canManageSecrets}
-              onClick={() => setSelectedSecretToDelete(row.id)}
+              onClick={() => void updateSearch({ delete: row.id })}
               tooltip={{
                 content: {
                   side: 'left',

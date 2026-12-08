@@ -1,6 +1,5 @@
-import { type AnyRouter, useNavigate } from '@tanstack/react-router'
-
 import { LINTER_LEVELS } from './Linter.constants'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
@@ -17,17 +16,17 @@ export function useAdvisorPageShortcuts({
   hasSelectedLint,
   isRefreshDisabled,
 }: UseAdvisorPageShortcutsParams) {
-  const navigate = useNavigate()
+  const updateSearch = useUpdateSearch()
 
   const switchTab = (level: LINTER_LEVELS) => {
     setCurrentTab(level)
-    navigate<AnyRouter, string>({
-      to: '.',
-      search: (prev: Record<string, unknown>) => {
+    void updateSearch(
+      (prev) => {
         const { sort: _sort, search: _search, id: _id, ...rest } = prev
         return { ...rest, preset: level }
       },
-    })
+      { replace: false }
+    )
   }
 
   useShortcut(SHORTCUT_IDS.ADVISORS_TAB_ERRORS, () => switchTab(LINTER_LEVELS.ERROR))
@@ -42,13 +41,7 @@ export function useAdvisorPageShortcuts({
   useShortcut(
     SHORTCUT_IDS.ADVISORS_CLOSE_DETAIL,
     () => {
-      navigate<AnyRouter, string>({
-        to: '.',
-        search: (prev: Record<string, unknown>) => {
-          const { id: _id, ...rest } = prev
-          return rest
-        },
-      })
+      void updateSearch({ id: undefined }, { replace: false })
     },
     { enabled: hasSelectedLint }
   )

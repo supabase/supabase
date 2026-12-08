@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams, useSearch } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
@@ -21,7 +21,16 @@ import { PROJECT_STATUS } from '@/lib/constants'
 
 export const DataApiDocsTab = () => {
   const DEFAULT_KEY = { name: 'hide', key: 'SUPABASE_KEY' }
-  const { ref: projectRef, page, resource, rpc } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
+  const { page, resource, rpc } = useSearch({
+    strict: false,
+    select: (s) => ({
+      page: typeof s.page === 'string' ? s.page : undefined,
+      resource: typeof s.resource === 'string' ? s.resource : undefined,
+      rpc: typeof s.rpc === 'string' ? s.rpc : undefined,
+    }),
+    structuralSharing: true,
+  })
   const { data: project } = useSelectedProjectQuery()
   const { projectAuthAll: authEnabled } = useIsFeatureEnabled(['project_auth:all'])
   const isPaused = project?.status === PROJECT_STATUS.INACTIVE

@@ -1,7 +1,7 @@
+import { getRouteApi } from '@tanstack/react-router'
 import parser from 'cron-parser'
 import dayjs from 'dayjs'
 import { CopyIcon, EditIcon, MinusIcon, MoreVerticalIcon, PlayIcon, TrashIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -81,6 +81,8 @@ interface CronJobTableCellProps {
   onSelectDelete: (job: CronJob) => void
 }
 
+const integrationDetailRouteApi = getRouteApi('/project/$ref/integrations/$id/$pageId/')
+
 export const CronJobTableCell = ({
   col,
   row,
@@ -88,7 +90,7 @@ export const CronJobTableCell = ({
   onSelectDelete,
 }: CronJobTableCellProps) => {
   const { data: project } = useSelectedProjectQuery()
-  const [searchQuery] = useQueryState('search', parseAsString.withDefault(''))
+  const searchQuery = integrationDetailRouteApi.useSearch({ select: (s) => s.search ?? '' })
 
   const [showToggleModal, setShowToggleModal] = useState(false)
 
