@@ -1,5 +1,5 @@
-import { useNavigate } from '@tanstack/react-router'
-import { safeLocalStorage, useParams } from 'common'
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { safeLocalStorage } from 'common'
 import { partition } from 'lodash'
 import {
   createContext,
@@ -25,7 +25,8 @@ export type TabRouter = {
 
 export const useTabRouter = (): TabRouter => {
   const navigate = useNavigate()
-  const { ref, schema } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
+  const schema = useSearch({ strict: false, select: (s) => s.schema })
 
   return useMemo(
     () => ({
@@ -677,7 +678,7 @@ export type TabsState = ReturnType<typeof createTabsState>
 export const TabsStateContext = createContext<TabsState>(createTabsState(''))
 
 export const TabsStateContextProvider = ({ children }: PropsWithChildren) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const [state, setState] = useState(createTabsState(projectRef ?? ''))
 
   useEffect(() => {

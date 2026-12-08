@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { consentState } from 'common'
+import { consentState, LOCAL_STORAGE_KEYS } from 'common'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
 import type { ReactNode } from 'react'
@@ -77,6 +77,7 @@ describe('TableEditorMenu telemetry', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    localStorage.removeItem(LOCAL_STORAGE_KEYS.LAST_SELECTED_SCHEMA('default'))
   })
 
   const ExternalSchemaSwitcher = ({ schema }: { schema: string }) => {
@@ -95,8 +96,7 @@ describe('TableEditorMenu telemetry', () => {
         {extra}
       </TableEditorStateContextProvider>,
       {
-        initialUrl: '/project/default/editor',
-        nuqs: { searchParams: { schema: 'public' }, hasMemory: true },
+        initialUrl: '/project/default/editor?schema=public',
       }
     )
 

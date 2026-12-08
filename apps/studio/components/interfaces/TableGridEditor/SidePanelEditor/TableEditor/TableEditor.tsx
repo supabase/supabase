@@ -1,5 +1,5 @@
+import { useSearch } from '@tanstack/react-router'
 import { isEmpty, noop } from 'lodash'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Badge, Checkbox, Input, SidePanel } from 'ui'
@@ -36,6 +36,7 @@ import { useChanged } from '@/hooks/misc/useChanged'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { useVisibleKey } from '@/hooks/ui/useVisibleKey'
 import { useProtectedSchemas } from '@/hooks/useProtectedSchemas'
 import { DOCS_URL } from '@/lib/constants'
@@ -103,10 +104,13 @@ export const TableEditor = ({
   const { realtimeAll: realtimeEnabled } = useIsFeatureEnabled(['realtime:all'])
   const { docsRowLevelSecurityGuidePath } = useCustomContent(['docs:row_level_security_guide_path'])
 
-  const [createParam, setCreateParam] = useQueryState(
-    'create',
-    parseAsString.withOptions({ history: 'replace' })
-  )
+  // Mounted via SidePanelEditor on both `/project/$ref/editor/**` and `/project/$ref/database/**`,
+  // so this read must stay `strict: false` to avoid throwing outside the editor layout.
+  const shouldCreateTable = useSearch({
+    strict: false,
+    select: (search) => search.create === 'table',
+  })
+  const updateSearch = useUpdateSearch('/project/$ref/editor')
   const { data: project } = useSelectedProjectQuery()
   const { selectedSchema } = useQuerySchemaState()
 
@@ -305,11 +309,11 @@ export const TableEditor = ({
   }
 
   useEffect(() => {
-    if (createParam === 'table' && snap.ui.open === 'none') {
+    if (shouldCreateTable && snap.ui.open === 'none') {
       tableEditorApi.onAddTable()
-      setCreateParam(null)
+      void updateSearch({ create: undefined })
     }
-  }, [tableEditorApi, setCreateParam, snap.ui.open, createParam])
+  }, [tableEditorApi, updateSearch, snap.ui.open, shouldCreateTable])
 
   useEffect(() => {
     if (visibleChanged && visible) {
