@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
   loading: false,
   flagsLoaded: true,
   orgPending: false,
+  projectPending: false,
   isHighAvailability: false,
   canUseReplication: true,
 }))
@@ -65,7 +66,10 @@ vi.mock('@/hooks/misc/useSelectedOrganization', () => ({
   useSelectedOrganizationQuery: () => ({ isPending: state.orgPending }),
 }))
 vi.mock('@/hooks/misc/useHighAvailability', () => ({
-  useHighAvailability: () => ({ isPending: false, isHighAvailability: state.isHighAvailability }),
+  useHighAvailability: () => ({
+    isPending: state.projectPending,
+    isHighAvailability: state.isHighAvailability,
+  }),
 }))
 vi.mock('@/hooks/misc/useIsFeatureEnabled', () => ({
   useIsFeatureEnabled: () => state.canUseReplication,
@@ -163,6 +167,7 @@ beforeEach(() => {
     loading: false,
     flagsLoaded: true,
     orgPending: false,
+    projectPending: false,
     isHighAvailability: false,
     canUseReplication: true,
   })
@@ -347,7 +352,7 @@ it('keeps the header visible while source enablement loads', async () => {
   expect(screen.queryByText('Wizard form')).not.toBeInTheDocument()
 })
 
-it('clears the route status when the wizard takes over', async () => {
+it('keeps the admitted wizard mounted while the project lookup retries', async () => {
   state.loading = true
   await renderPage()
   const status = screen.getByRole('status', { name: 'Pipeline creation status' })
@@ -355,8 +360,12 @@ it('clears the route status when the wizard takes over', async () => {
 
   setState({ loading: false })
 
-  expect(await screen.findByText('Wizard form')).toBeInTheDocument()
+  const wizard = await screen.findByText('Wizard form')
   expect(screen.getByRole('status', { name: 'Pipeline creation status' })).toBe(status)
+  expect(status).toBeEmptyDOMElement()
+
+  setState({ projectPending: true })
+  expect(screen.getByText('Wizard form')).toBe(wizard)
   expect(status).toBeEmptyDOMElement()
 })
 

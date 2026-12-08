@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useFeatureFlags, useParams } from 'common'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from 'ui'
 
 import { usePipelineCreationPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
@@ -44,8 +44,11 @@ function PipelineCreationPage() {
   const duckLake = useIsPipelinesDuckLakeEnabled()
   const snowflake = useIsPipelinesSnowflakeEnabled()
   const clickHouse = useIsPipelinesClickHouseEnabled()
+  const [admittedProjectRef, setAdmittedProjectRef] = useState<string>()
   const isProjectAccessLoading =
-    isLoading || (isEnabled && (!hasLoaded || isOrganizationPending || isPending))
+    isLoading ||
+    (isEnabled &&
+      (!hasLoaded || isOrganizationPending || (isPending && ref !== admittedProjectRef)))
   const canAccessFlow = isEnabled && !isHighAvailability && canUseReplication
   const {
     hasSource,
@@ -58,6 +61,8 @@ function PipelineCreationPage() {
   })
   const isAccessLoading = !ref || isProjectAccessLoading || isSourceAvailabilityPending
   const canOpenFlow = canAccessFlow && hasSource
+  // A project lookup retry must not discard an open wizard's form.
+  if (canOpenFlow && ref !== admittedProjectRef) setAdmittedProjectRef(ref)
   useEffect(() => {
     if (!isAccessLoading && !canOpenFlow && !sourceAvailabilityError && ref) {
       void navigate({

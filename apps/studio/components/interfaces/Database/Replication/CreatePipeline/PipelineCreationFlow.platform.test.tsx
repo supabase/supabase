@@ -62,6 +62,7 @@ test.each([
     expectedCluster: null,
     expectedLocation: 'Singapore',
     existingSources: false,
+    initialProjectFailure: true,
   },
 ])(
   'uses automatic placement for database region $databaseRegion with existing sources $existingSources',
@@ -71,24 +72,32 @@ test.each([
     expectedCluster,
     expectedLocation,
     existingSources,
+    initialProjectFailure = false,
   }) => {
     addAPIMock({
       method: 'get',
       path: '/platform/replication/regions',
       response: () => pipelineRegionsResponse(),
     })
+    let projectLookupFails = initialProjectFailure
     const projectResponse = Promise.withResolvers<void>()
     addAPIMock({
       method: 'get',
       path: '/platform/projects/:ref',
       response: async () => {
         await projectResponse.promise
+        if (projectLookupFails) {
+          return HttpResponse.json<APIErrorBody>(
+            { message: 'Project details unavailable' },
+            { status: 500 }
+          )
+        }
         return HttpResponse.json<components['schemas']['ProjectDetailResponse_Output']>(
           createPipelineProjectFixture(databaseRegion)
         )
       },
     })
-    const queryClient = new QueryClient()
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     const defaultSourceResponse = Promise.withResolvers<void>()
     let sourceIsReady = existingSources
     const preparedClusters: (string | null)[] = []
@@ -190,6 +199,17 @@ test.each([
         },
       }
     )
+    const retryProjectLookup = async () => {
+      expect(await screen.findByText('Couldn’t load your database region')).toBeVisible()
+      expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument()
+      expect(preparedClusters).toEqual([])
+      expect(validatedClusters).toEqual([])
+      const retry = screen.getByRole('button', { name: 'Retry' })
+      await waitFor(() => expect(retry).toBeEnabled())
+      projectLookupFails = false
+      fireEvent.click(retry)
+    }
+
     try {
       expect(await screen.findByLabelText('Loading destinations')).toBeVisible()
       const status = screen.getByRole('status', { name: 'Pipeline setup status' })
@@ -197,6 +217,7 @@ test.each([
       expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
       expect(screen.queryByText('Pipeline region', { exact: true })).not.toBeInTheDocument()
       await act(async () => projectResponse.resolve())
+      if (initialProjectFailure) await retryProjectLookup()
       await waitFor(() => expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled())
       expect(screen.getByRole('status', { name: 'Pipeline setup status' })).toBe(status)
       expect(status).toHaveTextContent('Pipeline creation ready')
@@ -233,6 +254,12 @@ test.each([
     }
     for (const [name, value] of Object.entries(fields)) {
       fireEvent.change(screen.getByLabelText(name), { target: { value } })
+    }
+    if (existingSources) {
+      projectLookupFails = true
+      await act(async () => queryClient.resetQueries({ queryKey: projectKeys.detail('default') }))
+      await retryProjectLookup()
+      expect(await screen.findByLabelText('Pipeline name')).toHaveValue('Warehouse')
     }
     const continueButton = screen.getByRole('button', { name: 'Continue' })
     await waitFor(() => expect(continueButton).toBeEnabled())

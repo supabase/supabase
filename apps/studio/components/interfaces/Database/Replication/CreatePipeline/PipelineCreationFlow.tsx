@@ -42,6 +42,7 @@ import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { SteppedFlow, SteppedFlowHeader } from '@/components/ui/SteppedFlow/SteppedFlow'
 import { useReplicationSourceId } from '@/data/replication/sources-query'
+import { useLatest } from '@/hooks/misc/useLatest'
 import { DOCS_URL } from '@/lib/constants'
 import { navigateToUrl } from '@/lib/navigation'
 
@@ -72,7 +73,9 @@ export const PipelineCreationFlow = ({
   }>()
   const clusterId = placement ? placement.clusterId : preferred.clusterId
   const databaseRegion = placement ? placement.databaseRegion : preferred.databaseRegion
-  const isRegionReady = placement !== undefined || preferred.isReady
+  const isRegionReady = preferred.isReady
+  const isRegionReadyRef = useLatest(isRegionReady)
+  const canUseRegion = () => isRegionReadyRef.current
   const navigate = useNavigate()
   const [step, setStep] = useQueryState('step', stepParser)
   const hasInitializedStepRef = useRef(false)
@@ -124,6 +127,7 @@ export const PipelineCreationFlow = ({
     clusterId,
     form,
     validateData,
+    canUseRegion,
     onCreated: () => completeNavigation(onClose),
   })
   const submissionFailures = [...destinationValidationFailures, ...pipelineValidationFailures]
@@ -151,10 +155,10 @@ export const PipelineCreationFlow = ({
     enabled: accessibleStep === 'review',
   })
   const handleNext = async () => {
+    if (!canUseRegion()) return
     if (accessibleStep === 'connection') {
-      if (!isRegionReady) return
       if (!placement) setPlacement({ clusterId, databaseRegion })
-      if (!(await ensureRegionSource(clusterId))) return
+      if (!(await ensureRegionSource(clusterId)) || !canUseRegion()) return
       if (!isConnectionVerified && !(await validateConnection())) return
     }
     if (accessibleStep === 'data' && !(await validateData())) return
@@ -184,7 +188,8 @@ export const PipelineCreationFlow = ({
   )
 
   let statusMessage = 'Pipeline creation ready'
-  if (!isRegionReady) statusMessage = 'Loading pipeline creation…'
+  if (preferred.hasDatabaseRegionLookupFailed) statusMessage = 'Couldn’t load your database region.'
+  else if (!isRegionReady) statusMessage = 'Loading pipeline creation…'
   else if (isCreatingSource) statusMessage = 'Preparing pipeline region'
   else if (regionError) statusMessage = 'Failed to prepare pipeline region.'
   const status = (
@@ -199,7 +204,25 @@ export const PipelineCreationFlow = ({
         {header}
         <main className="flex-1">
           {status}
-          <PipelineCreationSkeleton />
+          {preferred.hasDatabaseRegionLookupFailed ? (
+            <div className="mx-auto w-full max-w-[760px] px-6 py-8">
+              <AlertError
+                error={preferred.databaseRegionError}
+                subject="Couldn’t load your database region"
+                projectRef={projectRef}
+                additionalActions={
+                  <Button
+                    loading={preferred.isFetchingDatabaseRegion}
+                    onClick={() => void preferred.retryDatabaseRegion()}
+                  >
+                    Retry
+                  </Button>
+                }
+              />
+            </div>
+          ) : (
+            <PipelineCreationSkeleton />
+          )}
         </main>
       </div>
     )

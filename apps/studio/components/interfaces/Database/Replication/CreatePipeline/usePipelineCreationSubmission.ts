@@ -13,12 +13,14 @@ export const usePipelineCreationSubmission = ({
   clusterId,
   form,
   validateData,
+  canUseRegion,
   onCreated,
 }: {
   type: DestinationType
   clusterId?: string
   form: UseFormReturn<DestinationPanelSchemaType>
   validateData: () => Promise<boolean>
+  canUseRegion: () => boolean
   onCreated: () => void
 }) => {
   const {
@@ -40,6 +42,7 @@ export const usePipelineCreationSubmission = ({
   const failures = [...destinationValidationFailures, ...pipelineValidationFailures]
 
   const createPipeline = async (data: DestinationPanelSchemaType) => {
+    if (!canUseRegion()) return
     await submitPipeline({
       data,
       onSuccess: () => {},
@@ -53,7 +56,7 @@ export const usePipelineCreationSubmission = ({
   }
 
   const runSubmission = async (action: () => Promise<void>) => {
-    if (isSubmittingRef.current) return
+    if (!canUseRegion() || isSubmittingRef.current) return
     isSubmittingRef.current = true
     setIsSubmitting(true)
     try {
@@ -73,7 +76,7 @@ export const usePipelineCreationSubmission = ({
         return
       }
       resetValidation()
-      if (!(await validateData())) return
+      if (!(await validateData()) || !canUseRegion()) return
       const result = await validateConfiguration({ data, onValidationFail: () => {} })
       if (!result.canContinue) return
       if (result.warnings.length > 0) {
