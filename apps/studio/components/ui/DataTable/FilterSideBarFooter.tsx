@@ -1,7 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import { BracesIcon, Volume1Icon } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import Link from 'next/link'
 import { ReactNode, useEffect, useState } from 'react'
 import { Button, cn } from 'ui'
 
@@ -13,6 +13,7 @@ interface FooterCarouselItem {
   description: string
   icon: ReactNode
   href: string
+  hash?: string
   linkText: string
 }
 
@@ -30,7 +31,8 @@ export function FilterSideBarFooter() {
             title: 'Reduce log volume',
             description: 'Log only errors to cut noise and storage costs.',
             icon: <Volume1Icon size={14} strokeWidth={1.5} />,
-            href: `/project/${ref}/settings/general#logs`,
+            href: `/project/${ref}/settings/general`,
+            hash: 'logs',
             linkText: 'Go to project settings',
           },
         ]
@@ -110,7 +112,9 @@ export function FilterSideBarFooter() {
             <p className="text-xs text-foreground-lighter">{activeItem.description}</p>
           </div>
           <Button asChild block variant="outline" icon={activeItem.icon}>
-            <Link href={activeItem.href}>{activeItem.linkText}</Link>
+            <Link to={activeItem.href} hash={activeItem.hash}>
+              {activeItem.linkText}
+            </Link>
           </Button>
         </motion.div>
       </AnimatePresence>

@@ -1,5 +1,5 @@
+import { useLocation } from '@tanstack/react-router'
 import { useReducedMotion } from 'motion/react'
-import { useRouter } from 'next/router'
 import { useEffect } from 'react'
 
 import { useMainScrollContainer } from '@/components/layouts/MainScrollContainerContext'
@@ -7,10 +7,10 @@ import { useMainScrollContainer } from '@/components/layouts/MainScrollContainer
 const SCROLL_TIMEOUT_MS = 5000
 
 export const useScrollToHash = () => {
-  const router = useRouter()
+  const location = useLocation()
   const mainScrollContainer = useMainScrollContainer()
   const shouldReduceMotion = useReducedMotion()
-  const hash = router.asPath.split('#')[1] ?? ''
+  const hash = location.hash ?? ''
 
   useEffect(() => {
     if (!hash) return

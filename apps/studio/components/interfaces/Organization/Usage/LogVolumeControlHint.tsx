@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 
 interface LogVolumeControlHintProps {
   projectRef?: string | null
@@ -10,7 +10,9 @@ export const LogVolumeControlHint = ({ projectRef }: LogVolumeControlHintProps) 
       Want to reduce log volume and save costs? Find log volume controls in your{' '}
       {projectRef ? (
         <Link
-          href={`/project/${projectRef}/settings/general#logs`}
+          to="/project/$ref/settings/general"
+          params={{ ref: projectRef }}
+          hash="logs"
           className="text-foreground underline"
         >
           project settings
