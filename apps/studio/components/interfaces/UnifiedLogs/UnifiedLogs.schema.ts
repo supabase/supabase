@@ -1,6 +1,11 @@
 import { z } from 'zod'
 
-import { METHODS, REGIONS, SEARCH_PARAMS_PARSER } from './UnifiedLogs.constants'
+import {
+  DEFAULT_UNIFIED_LOGS_CURSOR,
+  METHODS,
+  REGIONS,
+  UNIFIED_LOGS_SEARCH_DEFAULTS,
+} from './UnifiedLogs.constants'
 import {
   ARRAY_DELIMITER,
   LEVELS,
@@ -104,14 +109,14 @@ export const querySearchParamsSchema = z.object({
   'timing.transfer': z.array(z.number()).optional(),
   date: z.array(z.date()).optional(),
   sort: z.object({ id: z.string(), desc: z.boolean() }).optional(),
-  size: z.number().default(SEARCH_PARAMS_PARSER.size.defaultValue),
-  start: z.number().default(SEARCH_PARAMS_PARSER.start.defaultValue),
-  direction: z.enum(['prev', 'next']).default(SEARCH_PARAMS_PARSER.direction.defaultValue),
-  cursor: z.date().default(SEARCH_PARAMS_PARSER.cursor.defaultValue),
+  size: z.number().default(UNIFIED_LOGS_SEARCH_DEFAULTS.size),
+  start: z.number().default(UNIFIED_LOGS_SEARCH_DEFAULTS.start),
+  direction: z.enum(['prev', 'next']).default(UNIFIED_LOGS_SEARCH_DEFAULTS.direction),
+  cursor: z.date().default(DEFAULT_UNIFIED_LOGS_CURSOR),
   uuid: z.string().optional(),
-  show_connection_logs: z.boolean().default(SEARCH_PARAMS_PARSER.show_connection_logs.defaultValue),
-  edge_auth: z.boolean().default(SEARCH_PARAMS_PARSER.edge_auth.defaultValue),
-  edge_storage: z.boolean().default(SEARCH_PARAMS_PARSER.edge_storage.defaultValue),
-  edge_postgrest: z.boolean().default(SEARCH_PARAMS_PARSER.edge_postgrest.defaultValue),
+  show_connection_logs: z.boolean().default(UNIFIED_LOGS_SEARCH_DEFAULTS.show_connection_logs),
+  edge_auth: z.boolean().default(UNIFIED_LOGS_SEARCH_DEFAULTS.edge_auth),
+  edge_storage: z.boolean().default(UNIFIED_LOGS_SEARCH_DEFAULTS.edge_storage),
+  edge_postgrest: z.boolean().default(UNIFIED_LOGS_SEARCH_DEFAULTS.edge_postgrest),
   user: z.string().optional(),
 })

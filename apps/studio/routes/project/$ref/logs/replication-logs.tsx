@@ -1,7 +1,10 @@
 import { createFileRoute, Navigate } from '@tanstack/react-router'
 
+import { legacyLogsSearchSchema } from '@/hooks/analytics/useLogsUrlState'
+
 export const Route = createFileRoute('/project/$ref/logs/replication-logs')({
   component: LogPage,
+  validateSearch: legacyLogsSearchSchema,
   staticData: { logsLayoutTitle: 'Pipelines Logs' },
 })
 

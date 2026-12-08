@@ -1,12 +1,11 @@
 import { type Table as TTable } from '@tanstack/react-table'
-import { createSerializer } from 'nuqs'
 import { cn } from 'ui'
 
 import {
+  encodeUnifiedLogsSearchUpdate,
   LOG_TYPE_TO_SOURCE,
   LOG_TYPES,
   LOG_TYPES_LABELS,
-  SEARCH_PARAMS_PARSER,
 } from './UnifiedLogs.constants'
 import {
   isLogsFilterGroupValue,
@@ -15,7 +14,12 @@ import {
   parseLogsFilterUrlParams,
 } from './UnifiedLogs.filters'
 import { ColumnSchema, FacetMetadataSchema, querySearchParamsSchema } from './UnifiedLogs.schema'
-import type { QuerySearchParamsType, SearchParamsType, UnifiedLogsScope } from './UnifiedLogs.types'
+import type {
+  QuerySearchParamsType,
+  SearchParamsType,
+  UnifiedLogsScope,
+  UnifiedLogsSearchUpdate,
+} from './UnifiedLogs.types'
 import { LEVELS } from '@/components/ui/DataTable/DataTable.constants'
 import { Option } from '@/components/ui/DataTable/DataTable.types'
 import { deduplicateUnifiedLogs } from '@/data/logs/unified-logs.utils'
@@ -77,7 +81,68 @@ export const isOfferedColumnFilter = (
   return isOfferedColumn(id)
 }
 
-export const serializeUnifiedLogsSearchParams = createSerializer(SEARCH_PARAMS_PARSER)
+function encodeUnifiedLogsQueryKey(key: string): string {
+  return key
+    .replace(/#/g, '%23')
+    .replace(/&/g, '%26')
+    .replace(/\+/g, '%2B')
+    .replace(/=/g, '%3D')
+    .replace(/\?/g, '%3F')
+}
+
+function encodeUnifiedLogsQueryValue(value: string): string {
+  const escaped = value
+    .replace(/%/g, '%25')
+    .replace(/\+/g, '%2B')
+    .replace(/ /g, '+')
+    .replace(/#/g, '%23')
+    .replace(/&/g, '%26')
+    .replace(/"/g, '%22')
+    .replace(/'/g, '%27')
+    .replace(/`/g, '%60')
+    .replace(/</g, '%3C')
+    .replace(/>/g, '%3E')
+  let result = ''
+  for (let i = 0; i < escaped.length; i++) {
+    result += escaped.charCodeAt(i) < 0x20 ? encodeURIComponent(escaped[i]) : escaped[i]
+  }
+  return result
+}
+
+function renderUnifiedLogsQueryString(searchParams: URLSearchParams): string {
+  const entries: string[] = []
+  for (const [key, value] of searchParams.entries()) {
+    entries.push(`${encodeUnifiedLogsQueryKey(key)}=${encodeUnifiedLogsQueryValue(value)}`)
+  }
+  return entries.join('&')
+}
+
+export function serializeUnifiedLogsSearchParams(
+  base: string,
+  values: UnifiedLogsSearchUpdate
+): string {
+  const hashIndex = base.indexOf('#')
+  const withoutHash = hashIndex === -1 ? base : base.slice(0, hashIndex)
+  const hash = hashIndex === -1 ? '' : base.slice(hashIndex)
+
+  const queryIndex = withoutHash.indexOf('?')
+  const pathname = queryIndex === -1 ? withoutHash : withoutHash.slice(0, queryIndex)
+  const searchParams = new URLSearchParams(
+    queryIndex === -1 ? '' : withoutHash.slice(queryIndex + 1)
+  )
+
+  const wirePatch = encodeUnifiedLogsSearchUpdate(values)
+  for (const [key, value] of Object.entries(wirePatch)) {
+    if (value === undefined) {
+      searchParams.delete(key)
+    } else {
+      searchParams.set(key, String(value))
+    }
+  }
+
+  const query = renderUnifiedLogsQueryString(searchParams)
+  return `${pathname}${query ? `?${query}` : ''}${hash}`
+}
 
 export function toQuerySearchParams(
   search: Partial<SearchParamsType>,

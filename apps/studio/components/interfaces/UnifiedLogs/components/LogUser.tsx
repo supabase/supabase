@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { UserIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { Skeleton } from 'ui'
 
 import { ColumnSchema } from '../UnifiedLogs.schema'
@@ -17,6 +16,7 @@ import { useUserQuery } from '@/data/auth/user-query'
 import { unifiedLogRequestTimelineQueryOptions } from '@/data/logs/unified-log-request-timeline-query'
 import { useUnifiedLogsBackend } from '@/data/logs/unified-logs-infinite-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { BASE_PATH } from '@/lib/constants'
 
 export function LogUser({
@@ -26,7 +26,7 @@ export function LogUser({
   row: ColumnSchema
   searchParameters: QuerySearchParamsType
 }) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const isOtel = useUnifiedLogsBackend(searchParameters)
 
   const timelineQuery = unifiedLogRequestTimelineQueryOptions({
@@ -86,13 +86,12 @@ export function LogUser({
     )
   }
 
-  return <SupabaseUser userId={requestUser.userId} />
+  return <SupabaseUser userId={requestUser.userId} projectRef={projectRef} />
 }
 
-function SupabaseUser({ userId }: { userId: string }) {
-  const { ref: projectRef } = useParams()
+function SupabaseUser({ userId, projectRef }: { userId: string; projectRef: string }) {
   const { data: project } = useSelectedProjectQuery()
-  const [, setUserFilter] = useQueryState('user', parseAsString)
+  const updateSearch = useUpdateSearch('/project/$ref/logs/')
   const {
     data: user,
     error,
@@ -140,19 +139,23 @@ function SupabaseUser({ userId }: { userId: string }) {
         linkLabel="Open in Authentication"
         className="mx-4 mb-1 mt-3"
       />
-      <UserFields user={user} onFilterByUser={() => setUserFilter(userId)} actionsMode="hover" />
+      <UserFields
+        user={user}
+        onFilterByUser={() => void updateSearch({ user: userId })}
+        actionsMode="hover"
+      />
     </>
   )
 }
 
 function UserIdRow({ label, userId }: { label: string; userId: string }) {
-  const [, setUserFilter] = useQueryState('user', parseAsString)
+  const updateSearch = useUpdateSearch('/project/$ref/logs/')
   return (
     <LogFieldRow
       label={label}
       value={userId}
       filterFields={[]}
-      onAddFilter={() => setUserFilter(userId)}
+      onAddFilter={() => void updateSearch({ user: userId })}
       filterOperators={['=']}
     />
   )

@@ -1,7 +1,5 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { cloneElement, Dispatch, ReactNode, SetStateAction, useEffect } from 'react'
 import { Badge, Button, cn, ResizablePanel, usePanelRef } from 'ui'
 
@@ -12,6 +10,7 @@ import { DataTableResetButton } from './DataTableResetButton'
 import { useDataTable } from './providers/DataTableProvider'
 import { LOG_DRAIN_TYPES } from '@/components/interfaces/LogDrains/LogDrains.constants'
 import { UserLogFilterControl } from '@/components/interfaces/UnifiedLogs/components/UserLogFilterControl'
+import { useUnifiedLogsUserFilter } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.hooks'
 import { UnifiedLogsBanner } from '@/components/interfaces/UnifiedLogs/UnifiedLogsBanner'
 import { SidebarBreadcrumb } from '@/components/layouts/Navigation/SidebarBreadcrumb'
 
@@ -46,9 +45,9 @@ export function FilterSideBar({
   onReset,
   onExitSection,
 }: FilterSideBarProps) {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { table } = useDataTable()
-  const [user, setUser] = useQueryState('user', parseAsString)
+  const { user, setUser } = useUnifiedLogsUserFilter()
   const shouldReduceMotion = useReducedMotion()
 
   const panelRef = usePanelRef()
@@ -158,7 +157,7 @@ export function FilterSideBar({
                   }
                   actions={
                     <Button asChild>
-                      <Link to="/project/$ref/settings/log-drains" params={{ ref: ref ?? '_' }}>
+                      <Link to="/project/$ref/settings/log-drains" params={{ ref }}>
                         Go to Log Drains
                       </Link>
                     </Button>

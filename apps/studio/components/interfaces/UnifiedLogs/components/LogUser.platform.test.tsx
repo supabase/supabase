@@ -79,7 +79,6 @@ function renderUser(
   } = {}
 ) {
   const logQueries: string[] = []
-  const urlUpdates: string[] = []
   addAPIMock({
     method: 'get',
     path: '/platform/projects/:ref',
@@ -136,7 +135,7 @@ function renderUser(
     response: () => HttpResponse.json<User[]>(users),
   })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  customRender(
+  const { router } = customRender(
     <FeatureFlagContext.Provider
       value={{
         configcat: flag === null ? {} : { otelUnifiedLogs: flag },
@@ -151,10 +150,9 @@ function renderUser(
     {
       queryClient,
       initialUrl: '/project/default/logs',
-      nuqs: { onUrlUpdate: ({ queryString }) => urlUpdates.push(queryString) },
     }
   )
-  return { logQueries, urlUpdates, queryClient }
+  return { logQueries, router, queryClient }
 }
 
 const user: User = {
@@ -221,10 +219,10 @@ describe('LogUser', () => {
 
   it('filters the list to the user from the User ID row', async () => {
     const userActions = userEvent.setup()
-    const { urlUpdates } = renderUser({ ...baseLog, auth_user: USER_ID }, { users: [user] })
+    const { router } = renderUser({ ...baseLog, auth_user: USER_ID }, { users: [user] })
     await userActions.click(await screen.findByText('User ID'))
     await userActions.click(await screen.findByRole('menuitem', { name: 'Filter: equals' }))
-    expect(urlUpdates.at(-1)).toContain(`user=${USER_ID}`)
+    await waitFor(() => expect(router.state.location.searchStr).toContain(`user=${USER_ID}`))
   })
 
   it('only offers the filter on the User ID row', async () => {

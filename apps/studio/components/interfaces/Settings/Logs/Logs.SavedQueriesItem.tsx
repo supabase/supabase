@@ -1,7 +1,6 @@
-import { useParams } from 'common'
+import { useParams, useSearch } from '@tanstack/react-router'
 import { SqlEditor } from 'icons'
 import { EditIcon, TrashIcon } from 'lucide-react'
-import { parseAsString, useQueryStates } from 'nuqs'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { DropdownMenuItem, DropdownMenuSeparator } from 'ui'
@@ -12,6 +11,7 @@ import { LogsSidebarItem } from './SidebarV2/SidebarItem'
 import { useContentDeleteMutation } from '@/data/content/content-delete-mutation'
 import { useContentUpsertMutation } from '@/data/content/content-upsert-mutation'
 import type { UntrustedLogSqlFragment } from '@/data/logs/safe-analytics-sql'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 
 interface SavedQueriesItemProps {
   item: {
@@ -26,23 +26,23 @@ interface SavedQueriesItemProps {
 }
 
 export const SavedQueriesItem = ({ item }: SavedQueriesItemProps) => {
-  const { ref, queryId } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
+  const queryId = useSearch({ strict: false, select: (s) => s.queryId })
+  const updateSearch = useUpdateSearch('/project/$ref/logs/explorer/')
   const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false)
   const [showUpdateModal, setShowUpdateModal] = useState<boolean>(false)
-
-  const [_, setParams] = useQueryStates({
-    queryId: parseAsString.withDefault(''),
-    q: parseAsString.withDefault(''),
-    s: parseAsString.withDefault(''),
-    its: parseAsString.withDefault(''),
-    ite: parseAsString.withDefault(''),
-  })
 
   const { mutate: deleteContent } = useContentDeleteMutation({
     onSuccess: (_, vars) => {
       setShowConfirmModal(false)
       if (queryId && vars.ids.includes(queryId)) {
-        setParams({ queryId: '', q: '', s: '', its: '', ite: '' })
+        void updateSearch({
+          queryId: undefined,
+          q: undefined,
+          s: undefined,
+          its: undefined,
+          ite: undefined,
+        })
       }
       toast.success('Successfully deleted query')
     },
