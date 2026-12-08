@@ -137,6 +137,8 @@ grant usage on schema gamelift to authenticated; -- needed to call a function in
 grant execute on function gamelift.is_match_owner(text) to authenticated;
 grant select, update on gamelift.match to service_role;
 
+alter table gamelift.match              enable row level security;
+
 -- Policies are OR'd, so the old allow-everything policy must go or it overrides this one.
 -- Any other private channels that relied on it need their own policies.
 drop policy if exists "Authenticated users can receive broadcasts" on realtime.messages;
