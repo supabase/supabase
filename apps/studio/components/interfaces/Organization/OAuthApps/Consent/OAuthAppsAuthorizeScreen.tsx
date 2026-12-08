@@ -39,7 +39,7 @@ import { useOAuthAppsPreflightValidationQuery } from '@/data/oauth-apps/oauth-ap
 import { isOAuthRoleValidationError, OAuthScopeValidationResult } from '@/data/oauth-apps/types'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { useSignOut } from '@/lib/auth'
-import { IS_PLATFORM } from '@/lib/constants'
+import { IS_PLATFORM, PROJECT_STATUS } from '@/lib/constants'
 import { useProfile } from '@/lib/profile'
 
 export interface OAuthAppsAuthorizeScreenProps {
@@ -316,14 +316,22 @@ export const OAuthAppsAuthorizeScreen = ({
     ...oauthDatabaseAccessProjectsQueryOptions({ slug: memberOrg?.slug }),
     enabled: needsOrganizationProjects && memberOrg != null && IS_PLATFORM,
   })
+  // Paused projects are excluded from readiness checks so they never block authorization
+  const pausedRefs = new Set(
+    selectedProjects
+      ?.filter((project) => project.status === PROJECT_STATUS.INACTIVE)
+      .map((project) => project.ref)
+  )
   const projectsInGrant = usesSelectedProjects
-    ? selectedProjectRefs.map((ref) => ({
-        ref,
-        name:
-          selectedProjects?.find((project) => project.ref === ref)?.name ??
-          projects?.find((project) => project.ref === ref)?.name ??
+    ? selectedProjectRefs
+        .filter((ref) => !pausedRefs.has(ref))
+        .map((ref) => ({
           ref,
-      }))
+          name:
+            selectedProjects?.find((project) => project.ref === ref)?.name ??
+            projects?.find((project) => project.ref === ref)?.name ??
+            ref,
+        }))
     : (organizationProjectsQuery.data ?? [])
   const readinessQueries = useQueries({
     queries:
