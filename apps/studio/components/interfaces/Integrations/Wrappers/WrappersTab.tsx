@@ -1,5 +1,4 @@
-import { useParams } from 'common'
-import { parseAsBoolean, useQueryState } from 'nuqs'
+import { getRouteApi } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
 import { Sheet, SheetContent } from 'ui'
 
@@ -13,24 +12,25 @@ import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialo
 import { useFDWsQuery } from '@/data/fdw/fdws-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
+const integrationDetailRouteApi = getRouteApi('/project/$ref/integrations/$id/$pageId/')
+
 export const WrappersTab = () => {
-  const { id } = useParams()
+  const id = integrationDetailRouteApi.useParams({ select: (p) => p.id })
   const { data: project } = useSelectedProjectQuery()
 
-  const [isCreating, setIsCreating] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false).withOptions({ clearOnDefault: true })
-  )
+  const updateSearch = useUpdateSearch('/project/$ref/integrations/$id/$pageId/')
+  const isCreating = integrationDetailRouteApi.useSearch({ select: (s) => s.new ?? false })
 
   const { can: canCreateWrapper } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_NEW_ITEM, () => setIsCreating(true), {
+  useShortcut(SHORTCUT_IDS.LIST_PAGE_NEW_ITEM, () => void updateSearch({ new: true }), {
     label: 'Add new wrapper',
     enabled: canCreateWrapper,
   })
@@ -50,9 +50,9 @@ export const WrappersTab = () => {
   const { confirmOnClose, handleOpenChange, modalProps } = useConfirmOnClose({
     checkIsDirty: useCallback(() => isDirty, [isDirty]),
     onClose: useCallback(() => {
-      setIsCreating(null)
+      void updateSearch({ new: undefined })
       setIsDirty(false)
-    }, [setIsCreating]),
+    }, [updateSearch]),
   })
 
   const CreateWrapperSheetComponent = !wrapperMeta
@@ -92,7 +92,7 @@ export const WrappersTab = () => {
               wrapperMeta={wrapperMeta}
               onDirty={setIsDirty}
               onClose={() => {
-                setIsCreating(null)
+                void updateSearch({ new: undefined })
                 setIsDirty(false)
               }}
               onCloseWithConfirmation={confirmOnClose}

@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { useMemo, useState } from 'react'
 import { LoadingLine } from 'ui'
 
 import { IssuesCategoryRedirect } from '@/components/interfaces/Issues/IssuesCategoryRedirect'
-import { LINTER_LEVELS } from '@/components/interfaces/Linter/Linter.constants'
-import { lintInfoMap, parseLinterLevel } from '@/components/interfaces/Linter/Linter.utils'
+import { advisorSearchSchema, LINTER_LEVELS } from '@/components/interfaces/Linter/Linter.constants'
+import { lintInfoMap } from '@/components/interfaces/Linter/Linter.utils'
 import { LinterDataGrid } from '@/components/interfaces/Linter/LinterDataGrid'
 import { LinterFilters } from '@/components/interfaces/Linter/LinterFilters'
 import { LinterPageFooter } from '@/components/interfaces/Linter/LinterPageFooter'
@@ -18,6 +18,7 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 
 export const Route = createFileRoute('/project/$ref/advisors/performance')({
+  validateSearch: advisorSearchSchema,
   component: AdvisorsPerformanceRoute,
   staticData: { skipAdvisorsLayout: true },
 })
@@ -31,16 +32,14 @@ function AdvisorsPerformanceRoute() {
 }
 
 const ProjectLints = () => {
-  const { preset, id } = useParams()
+  const { preset, id } = Route.useSearch()
   const { data: project } = useSelectedProjectQuery()
   const [filters, setFilters] = useState<{ level: LINTER_LEVELS; filters: string[] }[]>([
     { level: LINTER_LEVELS.ERROR, filters: [] },
     { level: LINTER_LEVELS.WARN, filters: [] },
     { level: LINTER_LEVELS.INFO, filters: [] },
   ])
-  const [currentTab, setCurrentTab] = useState<LINTER_LEVELS>(
-    parseLinterLevel(preset) ?? LINTER_LEVELS.ERROR
-  )
+  const [currentTab, setCurrentTab] = useState<LINTER_LEVELS>(preset ?? LINTER_LEVELS.ERROR)
   const {
     data,
     isPending: isLoading,

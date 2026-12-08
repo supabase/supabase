@@ -10,6 +10,7 @@ import {
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
 import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
+import { z } from 'zod'
 
 import { DefaultEdgeFunctionSecrets } from '@/components/interfaces/Functions/EdgeFunctionSecrets/DefaultEdgeFunctionSecrets'
 import { DEFAULT_EDGE_FUNCTION_SECRETS } from '@/components/interfaces/Functions/EdgeFunctionSecrets/DefaultEdgeFunctionSecrets.utils'
@@ -17,8 +18,15 @@ import { EdgeFunctionSecrets } from '@/components/interfaces/Functions/EdgeFunct
 import { DocsButton } from '@/components/ui/DocsButton'
 import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
+import { searchString } from '@/lib/search-params'
+
+const computeSecretsSearchSchema = z.object({
+  edit: searchString(),
+  delete: searchString(),
+})
 
 export const Route = createFileRoute('/project/$ref/compute/secrets')({
+  validateSearch: computeSecretsSearchSchema,
   component: ComputeSecretsRoute,
   staticData: {
     computeLayoutTitle: 'Secrets',

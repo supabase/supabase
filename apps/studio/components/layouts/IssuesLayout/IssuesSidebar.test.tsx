@@ -1,12 +1,35 @@
+import { createRootRoute, createRoute } from '@tanstack/react-router'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
 import { IssuesSidebar } from './IssuesSidebar'
 import type { Lint } from '@/data/lint/lint-query'
-import { customRender } from '@/tests/lib/custom-render'
+import { Route as IssuesRoute } from '@/routes/project/$ref/issues'
+import { Route as IssuesIndexRoute } from '@/routes/project/$ref/issues/index'
+import { createTestRouter, customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
+
+function createIssuesRouteTree() {
+  const rootRoute = createRootRoute()
+  const projectRoute = createRoute({ getParentRoute: () => rootRoute, path: 'project/$ref' })
+  const issuesRoute = createRoute({
+    getParentRoute: () => projectRoute,
+    path: 'issues',
+    validateSearch: IssuesRoute.options.validateSearch,
+    search: IssuesRoute.options.search,
+  })
+  const issuesIndexRoute = createRoute({
+    getParentRoute: () => issuesRoute,
+    path: '/',
+    validateSearch: IssuesIndexRoute.options.validateSearch,
+  })
+  const issueDetailRoute = createRoute({ getParentRoute: () => issuesRoute, path: '$id' })
+  return rootRoute.addChildren([
+    projectRoute.addChildren([issuesRoute.addChildren([issuesIndexRoute, issueDetailRoute])]),
+  ])
+}
 
 const lint: Lint = {
   name: 'rls_disabled_in_public',
@@ -26,7 +49,11 @@ describe('IssuesSidebar', () => {
     mockProjectGrantContext({ ref: 'default' })
     addAPIMock({ method: 'get', path: '/platform/projects/:ref/run-lints', response: [lint] })
     const user = userEvent.setup()
-    customRender(<IssuesSidebar />, { nuqs: { searchParams: '?category=security' } })
+    const router = createTestRouter(
+      '/project/default/issues?category=security',
+      createIssuesRouteTree()
+    )
+    customRender(<IssuesSidebar />, { router })
     const link = await screen.findByRole('link', { name: /RLS disabled/i })
     expect(link).toHaveAttribute(
       'href',

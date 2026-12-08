@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { IS_PLATFORM, useParams } from 'common'
-import { parseAsString, useQueryState } from 'nuqs'
-import { useEffect, useMemo } from 'react'
+import { getRouteApi } from '@tanstack/react-router'
+import { IS_PLATFORM } from 'common'
+import { useCallback, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
 import { Card, Table, TableBody, TableHead, TableHeader, TableRow } from 'ui'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
@@ -13,11 +13,14 @@ import { FormHeader } from '@/components/ui/Forms/FormHeader'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { useAPIKeyDeleteMutation } from '@/data/api-keys/api-key-delete-mutation'
 import { apiKeysQueryOptions, type APIKeysData } from '@/data/api-keys/api-keys-query'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { getWriteGrantToastMessage, useGrant } from '@/lib/grants'
 import { useTrack } from '@/lib/telemetry/track'
 
+const apiKeysRouteApi = getRouteApi('/project/$ref/settings/api-keys/')
+
 export const SecretAPIKeys = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = apiKeysRouteApi.useParams({ select: (p) => p.ref })
   const track = useTrack()
   // Lists keys without their secret values (revealing happens per key), so a plain grant is enough
   const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef })
@@ -42,7 +45,16 @@ export const SecretAPIKeys = () => {
 
   const empty = secretApiKeys?.length === 0 && !isLoadingApiKeys
 
-  const [deleteId, setDeleteId] = useQueryState('deleteSecretKey', parseAsString)
+  const updateSearch = useUpdateSearch('/project/$ref/settings/api-keys/')
+  const deleteId = apiKeysRouteApi.useSearch({
+    select: (search) => search.deleteSecretKey ?? null,
+  })
+  const setDeleteId = useCallback(
+    (value: string | null) => {
+      void updateSearch({ deleteSecretKey: value ?? undefined })
+    },
+    [updateSearch]
+  )
   const apiKeyToDelete = secretApiKeys?.find((key) => key.id === deleteId)
 
   const {

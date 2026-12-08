@@ -29,7 +29,20 @@ export const FEATURED_INTEGRATION_IDS = [
   'data_api',
 ] as const
 
-export type MarketplaceIntegrationType = 'oauth' | 'postgres_extension' | 'template' | 'wrapper'
+export const MARKETPLACE_INTEGRATION_TYPES = [
+  'oauth',
+  'postgres_extension',
+  'template',
+  'wrapper',
+] as const
+
+export type MarketplaceIntegrationType = (typeof MARKETPLACE_INTEGRATION_TYPES)[number]
+
+export const MARKETPLACE_SOURCE_VALUES = [
+  'Official',
+  'Partner',
+  'Community',
+] as const satisfies readonly MarketplaceSource[]
 
 export const INTEGRATION_TYPES: Array<{
   key: MarketplaceIntegrationType

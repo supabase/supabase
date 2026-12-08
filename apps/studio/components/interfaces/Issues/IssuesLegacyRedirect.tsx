@@ -1,10 +1,11 @@
-import { useParams } from 'common'
-import { parseAsString, useQueryStates } from 'nuqs'
+import { getRouteApi, useParams } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 
 import { getLegacyIssueDestination } from './IssuesLegacyRedirect.utils'
 import { useProjectIssues } from '@/data/issues/useProjectIssues'
 import { BASE_PATH } from '@/lib/constants'
+
+const issuesIndexRouteApi = getRouteApi('/project/$ref/issues/')
 
 export const replaceIssuesLocation = (destination: string) => window.location.replace(destination)
 
@@ -13,13 +14,16 @@ export const IssuesLegacyRedirect = ({
 }: {
   onRedirect?: (destination: string) => void
 }) => {
-  const [{ id, preset }] = useQueryStates({ id: parseAsString, preset: parseAsString })
-  if (id === null && preset === null) return null
+  const hasLegacyParams = issuesIndexRouteApi.useSearch({
+    shouldThrow: false,
+    select: (search) => search.id !== undefined || search.preset !== undefined,
+  })
+  if (!hasLegacyParams) return null
   return <LegacyFindingRedirect onRedirect={onRedirect} />
 }
 
 const LegacyFindingRedirect = ({ onRedirect }: { onRedirect: (destination: string) => void }) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const redirectedDestination = useRef<string | null>(null)
   const { issues, isLoading, isHealthLoading, isError, isSuccess } = useProjectIssues({
     projectRef: ref,

@@ -1,5 +1,4 @@
-import { useParams } from 'common'
-import { parseAsString, parseAsStringEnum, useQueryState } from 'nuqs'
+import { getRouteApi } from '@tanstack/react-router'
 import { useMemo, useRef } from 'react'
 import { Card, ShadowScrollArea, Table, TableBody, TableHeader } from 'ui'
 import { PageContainer } from 'ui-patterns/PageContainer'
@@ -18,6 +17,8 @@ import {
   getMarketplaceSource,
   getMarketplaceType,
   INTEGRATION_TYPES,
+  MARKETPLACE_INTEGRATION_TYPES,
+  MARKETPLACE_SOURCE_VALUES,
   MARKETPLACE_SOURCES,
   type MarketplaceIntegrationType,
   type MarketplaceSource,
@@ -35,37 +36,32 @@ import { DocsButton } from '@/components/ui/DocsButton'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { useMarketplaceCategoriesQuery } from '@/data/marketplace/integration-categories-query'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { DOCS_URL } from '@/lib/constants'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
 const MARKETPLACE_VIEW_MODE_STORAGE_KEY = 'supabase.marketplace.viewMode'
+const marketplaceRouteApi = getRouteApi('/project/$ref/integrations/')
 
 export const MarketplaceIndex = () => {
-  const { ref } = useParams()
-  const [search, setSearch] = useQueryState(
-    'search',
-    parseAsString.withDefault('').withOptions({ clearOnDefault: true })
-  )
-  const [category, setCategory] = useQueryState(
-    'category',
-    parseAsString.withOptions({ clearOnDefault: true })
-  )
-  const [type, setType] = useQueryState(
-    'type',
-    parseAsStringEnum<MarketplaceIntegrationType>([
-      'oauth',
-      'postgres_extension',
-      'template',
-      'wrapper',
-    ]).withOptions({ clearOnDefault: true })
-  )
-  const [source, setSource] = useQueryState(
-    'source',
-    parseAsStringEnum<MarketplaceSource>(['Official', 'Partner', 'Community']).withOptions({
-      clearOnDefault: true,
-    })
-  )
+  const ref = marketplaceRouteApi.useParams({ select: (p) => p.ref })
+  const updateSearch = useUpdateSearch('/project/$ref/integrations/')
+  const { search, category, type, source } = marketplaceRouteApi.useSearch({
+    select: (s) => ({
+      search: s.search ?? '',
+      category: s.category && s.category.length > 0 ? s.category : null,
+      type:
+        s.type && (MARKETPLACE_INTEGRATION_TYPES as readonly string[]).includes(s.type)
+          ? (s.type as MarketplaceIntegrationType)
+          : null,
+      source:
+        s.source && (MARKETPLACE_SOURCE_VALUES as readonly string[]).includes(s.source)
+          ? (s.source as MarketplaceSource)
+          : null,
+    }),
+    structuralSharing: true,
+  })
 
   const [viewMode, setViewMode] = useLocalStorageQuery<ViewMode>(
     MARKETPLACE_VIEW_MODE_STORAGE_KEY,
@@ -194,10 +190,12 @@ export const MarketplaceIndex = () => {
   )
 
   const clearAll = () => {
-    setCategory(null)
-    setType(null)
-    setSource(null)
-    setSearch('')
+    void updateSearch({
+      category: undefined,
+      type: undefined,
+      source: undefined,
+      search: undefined,
+    })
   }
 
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -268,16 +266,16 @@ export const MarketplaceIndex = () => {
               resultCount={filtered.length}
               search={search}
               searchInputRef={searchInputRef}
-              onSearchChange={(v) => setSearch(v)}
+              onSearchChange={(v) => void updateSearch({ search: v === '' ? undefined : v })}
               category={category}
-              onCategoryChange={(v) => setCategory(v)}
+              onCategoryChange={(v) => void updateSearch({ category: v ?? undefined })}
               categoryOptions={categoryOptions}
               categoryCounts={categoryCounts}
               type={type}
-              onTypeChange={(v) => setType(v)}
+              onTypeChange={(v) => void updateSearch({ type: v ?? undefined })}
               typeCounts={typeCounts}
               source={source}
-              onSourceChange={(v) => setSource(v)}
+              onSourceChange={(v) => void updateSearch({ source: v ?? undefined })}
               sourceCounts={sourceCounts}
               viewMode={viewMode}
               onViewModeChange={(v) => setViewMode(v)}

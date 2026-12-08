@@ -1,5 +1,4 @@
 import { InformationCircleIcon } from '@heroicons/react/16/solid'
-import { type AnyRouter, useNavigate } from '@tanstack/react-router'
 import { MessageSquareMoreIcon } from 'lucide-react'
 import { cn, Tabs, TabsList, TabsTrigger, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
@@ -8,6 +7,7 @@ import { LINT_TABS, LINTER_LEVELS } from '@/components/interfaces/Linter/Linter.
 import { parseLinterLevel } from '@/components/interfaces/Linter/Linter.utils'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { Lint } from '@/data/lint/lint-query'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 
 interface LintPageTabsProps {
   currentTab: string
@@ -55,7 +55,7 @@ const LintCountLabel = ({
 }
 
 const LintPageTabs = ({ currentTab, setCurrentTab, isLoading, activeLints }: LintPageTabsProps) => {
-  const navigate = useNavigate()
+  const updateSearch = useUpdateSearch()
 
   return (
     <Tabs
@@ -64,13 +64,13 @@ const LintPageTabs = ({ currentTab, setCurrentTab, isLoading, activeLints }: Lin
         const level = parseLinterLevel(value)
         if (!level) return
         setCurrentTab(level)
-        navigate<AnyRouter, string>({
-          to: '.',
-          search: (prev: Record<string, unknown>) => {
+        void updateSearch(
+          (prev) => {
             const { sort: _sort, search: _search, id: _id, ...rest } = prev
-            return { ...rest, preset: value }
+            return { ...rest, preset: level }
           },
-        })
+          { replace: false }
+        )
       }}
     >
       <TabsList className={cn('flex gap-0 border-0 items-end z-10 relative')}>

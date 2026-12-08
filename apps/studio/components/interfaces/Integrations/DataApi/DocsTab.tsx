@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { getRouteApi } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
@@ -19,9 +19,15 @@ import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
 
+const integrationDetailRouteApi = getRouteApi('/project/$ref/integrations/$id/$pageId/')
+
 export const DataApiDocsTab = () => {
   const DEFAULT_KEY = { name: 'hide', key: 'SUPABASE_KEY' }
-  const { ref: projectRef, page, resource, rpc } = useParams()
+  const projectRef = integrationDetailRouteApi.useParams({ select: (p) => p.ref })
+  const { page, resource, rpc } = integrationDetailRouteApi.useSearch({
+    select: (s) => ({ page: s.page, resource: s.resource, rpc: s.rpc }),
+    structuralSharing: true,
+  })
   const { data: project } = useSelectedProjectQuery()
   const { projectAuthAll: authEnabled } = useIsFeatureEnabled(['project_auth:all'])
   const isPaused = project?.status === PROJECT_STATUS.INACTIVE

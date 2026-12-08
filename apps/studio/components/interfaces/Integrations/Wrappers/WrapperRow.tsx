@@ -1,8 +1,6 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import { partition } from 'lodash'
 import { ChevronRightIcon, EditIcon, ExternalLinkIcon, Table2Icon, TrashIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { Badge, TableCell, TableRow, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import { INTEGRATIONS } from '../Landing/Integrations.constants'
@@ -10,19 +8,21 @@ import { convertKVStringArrayToJson, formatWrapperTables } from './Wrappers.util
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import type { FDW } from '@/data/fdw/fdws-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 
 interface WrapperRowProps {
   wrapper: FDW
 }
 
+const integrationDetailRouteApi = getRouteApi('/project/$ref/integrations/$id/$pageId/')
+
 export const WrapperRow = ({ wrapper }: WrapperRowProps) => {
-  const { ref, id } = useParams()
+  const { ref, id } = integrationDetailRouteApi.useParams()
   const { can: canManageWrappers } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
   )
 
-  const [, setSelectedWrapperToEdit] = useQueryState('edit', parseAsString)
-  const [, setSelectedWrapperToDelete] = useQueryState('delete', parseAsString)
+  const updateSearch = useUpdateSearch('/project/$ref/integrations/$id/$pageId/')
 
   const integration = INTEGRATIONS.find((i) => i.id === id)
 
@@ -90,7 +90,7 @@ export const WrapperRow = ({ wrapper }: WrapperRowProps) => {
                 />
               </Badge>
 
-              <Link to="/project/$ref/editor/$id" params={{ ref: ref ?? '_', id: String(tableId) }}>
+              <Link to="/project/$ref/editor/$id" params={{ ref, id: String(tableId) }}>
                 <Badge className="transition hover:bg-surface-300 px-2 rounded-l-none gap-1.5 h-6 font-mono text-xs tracking-tight border-l-0">
                   <Table2Icon size={12} strokeWidth={1.5} className="text-foreground-lighter/50" />
                   <Tooltip>
@@ -115,7 +115,7 @@ export const WrapperRow = ({ wrapper }: WrapperRowProps) => {
           <div key={metadata.name} className="flex items-center space-x-2 text-sm">
             <Link
               to="/project/$ref/integrations/$id/$pageId"
-              params={{ ref: ref ?? '_', id: 'vault', pageId: 'secrets' }}
+              params={{ ref, id: 'vault', pageId: 'secrets' }}
               search={{ search: serverOptions[metadata.name] ?? '' }}
               className="transition text-foreground-light hover:text-foreground flex items-center gap-x-2"
             >
@@ -131,7 +131,7 @@ export const WrapperRow = ({ wrapper }: WrapperRowProps) => {
             disabled={!canManageWrappers}
             icon={<EditIcon strokeWidth={1.5} />}
             className="px-1.5"
-            onClick={() => setSelectedWrapperToEdit(wrapper.id.toString())}
+            onClick={() => void updateSearch({ edit: wrapper.id.toString() })}
             tooltip={{
               content: {
                 side: 'bottom',
@@ -143,7 +143,7 @@ export const WrapperRow = ({ wrapper }: WrapperRowProps) => {
             disabled={!canManageWrappers}
             icon={<TrashIcon strokeWidth={1.5} />}
             className="px-1.5"
-            onClick={() => setSelectedWrapperToDelete(wrapper.id.toString())}
+            onClick={() => void updateSearch({ delete: wrapper.id.toString() })}
             tooltip={{
               content: {
                 side: 'bottom',

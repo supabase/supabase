@@ -1,8 +1,8 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { usePrevious } from '@uidotdev/usehooks'
-import { useParams } from 'common/hooks/useParams'
 import { useEffect, useEffectEvent } from 'react'
 import { toast } from 'sonner'
+import { z } from 'zod'
 
 import { getSnippetSource } from '@/components/interfaces/SQLEditor/querySource'
 import { SnippetNotFound } from '@/components/interfaces/SQLEditor/SnippetNotFound'
@@ -12,18 +12,26 @@ import { useSqlSnippetByIdQuery } from '@/data/content/content-id-query'
 import { useDashboardHistory } from '@/hooks/misc/useDashboardHistory'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
+import { searchBoolean, searchString } from '@/lib/search-params'
 import { wasNeverPersisted } from '@/state/sql-editor/sql-editor-lifecycle'
 import { useSnippets, useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
 import { createTabId, useTabsStateSnapshot } from '@/state/tabs'
 
+const sqlEditorSearchSchema = z.object({
+  content: searchString(),
+  source: searchString(),
+  skip: searchBoolean(),
+})
+
 export const Route = createFileRoute('/project/$ref/sql/$id')({
+  validateSearch: sqlEditorSearchSchema,
   component: SqlEditor,
 })
 
 function SqlEditor() {
   const navigate = useNavigate()
-  const { ref } = Route.useParams()
-  const { id, content, skip } = useParams()
+  const { ref, id } = Route.useParams()
+  const { content, skip } = Route.useSearch()
   const previousRoute = usePrevious(id)
   const { data: project } = useSelectedProjectQuery()
 
@@ -80,7 +88,7 @@ function SqlEditor() {
   useEffect(() => {
     if (
       id === 'new' &&
-      skip !== 'true' && // [Joshen] Skip flag implies to skip loading the last visited snippet
+      skip !== true && // [Joshen] Skip flag implies to skip loading the last visited snippet
       history.sql !== undefined &&
       content === undefined
     ) {
@@ -133,7 +141,6 @@ function SqlEditor() {
   })
   useEffect(() => {
     backfillTabSource()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- useEffectEvent fn intentionally not a dep (eslint-plugin-react-hooks v5 doesn't correctly ignore useEffectEvent yet)
   }, [id, snippet])
 
   // The snippet no longer exists (e.g. deleted from another tab or session): clean up

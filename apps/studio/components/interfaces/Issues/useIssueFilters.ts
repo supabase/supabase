@@ -1,29 +1,43 @@
-import {
-  createSerializer,
-  parseAsArrayOf,
-  parseAsString,
-  parseAsStringLiteral,
-  useQueryStates,
-} from 'nuqs'
+import { getRouteApi } from '@tanstack/react-router'
+import { useCallback, useMemo } from 'react'
 
-import { ISSUE_CATEGORIES, ISSUE_SEVERITIES } from './Issues.constants'
+import type { IssueCategory, IssueSeverity } from '@/data/issues/issue.types'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 
-const issueFilterParsers = {
-  severity: parseAsArrayOf(parseAsStringLiteral(ISSUE_SEVERITIES)).withDefault([]),
-  category: parseAsArrayOf(parseAsStringLiteral(ISSUE_CATEGORIES)).withDefault([]),
-  q: parseAsString.withDefault(''),
+const issuesRouteApi = getRouteApi('/project/$ref/issues')
+
+export interface IssueFiltersUpdate {
+  severity?: IssueSeverity[] | null
+  category?: IssueCategory[] | null
+  q?: string | null
 }
 
-const serializeIssueFilters = createSerializer(issueFilterParsers)
-
 export function useIssueFilters() {
-  const [filters, setFilters] = useQueryStates(issueFilterParsers)
+  const updateSearch = useUpdateSearch('/project/$ref/issues')
+  const filters = issuesRouteApi.useSearch({
+    select: ({ severity, category, q }) => ({ severity, category, q }),
+    structuralSharing: true,
+  })
+
+  const setFilters = useCallback(
+    (patch: IssueFiltersUpdate) => {
+      void updateSearch({
+        ...('severity' in patch && { severity: patch.severity ?? [] }),
+        ...('category' in patch && { category: patch.category ?? [] }),
+        ...('q' in patch && { q: patch.q ?? '' }),
+      })
+    },
+    [updateSearch]
+  )
 
   const activeFilterCount = filters.severity.length + filters.category.length
 
-  const clearFilters = () => setFilters({ severity: null, category: null, q: null })
+  const clearFilters = useCallback(() => {
+    setFilters({ severity: null, category: null, q: null })
+  }, [setFilters])
 
-  const getHref = (pathname: string) => serializeIssueFilters(pathname, filters)
-
-  return { filters, setFilters, activeFilterCount, clearFilters, getHref }
+  return useMemo(
+    () => ({ filters, setFilters, activeFilterCount, clearFilters }),
+    [filters, setFilters, activeFilterCount, clearFilters]
+  )
 }
