@@ -4,7 +4,7 @@ import {
   NavSectionList,
 } from '~/components/Navigation/NavSection'
 import { useDocsPathname } from '~/features/IaNav'
-import { OVERVIEW_SECTION_GAP_CLASS } from '~/features/IaNav/constants'
+import { OVERVIEW_SECTION_GAP_CLASS } from '@/features/IaNav/constants'
 import { listsPage } from '~/features/IaNav/navTree'
 import { useTheme } from 'next-themes'
 import Image from 'next/legacy/image'
