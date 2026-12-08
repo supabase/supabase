@@ -1,5 +1,4 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useMemo, useState } from 'react'
 import { Button } from 'ui'
 
@@ -12,6 +11,7 @@ import {
 } from '../UnifiedLogs.utils'
 import { EmbeddedLogsTable } from './EmbeddedLogsTable'
 import { useUnifiedLogsInfiniteQuery } from '@/data/logs/unified-logs-infinite-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { navigateToUrl } from '@/lib/navigation'
 
 const MAX_ROWS = 10
@@ -20,7 +20,7 @@ const COLUMN_PREFERENCES_KEY = 'auth-user'
 
 export function UserRecentLogs({ userId }: { userId: string }) {
   const navigate = useNavigate()
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const [[start, end]] = useState<[Date, Date]>(() => {
     const now = Date.now()
     return [new Date(now - USER_LOGS_WINDOW_MS), new Date(now)]
@@ -38,7 +38,7 @@ export function UserRecentLogs({ userId }: { userId: string }) {
   const getLogsUrl = (log?: ColumnSchema) => {
     const logMs = log ? getRowTimestampMs(log) : null
     return buildUnifiedLogsUrl({
-      projectRef: projectRef ?? '',
+      projectRef,
       user: userId,
       start,
       end: logMs ? new Date(logMs + 1000) : end,

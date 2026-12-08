@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { ArrowUpRightIcon, RefreshCwIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -24,6 +23,7 @@ import { WarehouseMetricChart } from '@/components/interfaces/Observability/Ware
 import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { warehouseMetricsQueryOptions } from '@/data/warehouse/warehouse-metrics-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 const getRange = () => {
   const end = dayjs().startOf('minute')
@@ -31,7 +31,7 @@ const getRange = () => {
 }
 
 export const WarehouseWorkloadSection = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const [range, setRange] = useState(getRange)
 
   const query = useQuery(

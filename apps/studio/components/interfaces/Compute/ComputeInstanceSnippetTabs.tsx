@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { FileCodeIcon, SparklesIcon, TerminalIcon, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from 'ui'
@@ -9,6 +8,7 @@ import {
 } from './computeInstanceSnippets'
 import CopyButton from '@/components/ui/CopyButton'
 import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 export type ComputeInstanceSnippetTab = 'ai' | 'config' | 'cli' | 'curl' | 'js' | 'python'
 
@@ -47,10 +47,10 @@ export const ComputeInstanceSnippetTabs = ({
   tabs = ['cli'],
   className,
 }: ComputeInstanceSnippetTabsProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const [active, setActive] = useState<ComputeInstanceSnippetTab>(tabs[0])
 
-  const { data: settings } = useProjectSettingsV2Query({ projectRef: ref }, { enabled: !!ref })
+  const { data: settings } = useProjectSettingsV2Query({ projectRef: ref })
   const snippets = buildComputeInstanceSnippets({
     ...input,
     endpoint: settings?.app_config?.endpoint,

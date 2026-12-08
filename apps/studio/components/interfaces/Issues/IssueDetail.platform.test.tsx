@@ -38,7 +38,11 @@ describe.each(['bans', 'health'] as const)('IssueDetail with %s checks', (source
       >
         <IssueDetail />
       </FeatureFlagContext.Provider>,
-      { queryClient: client }
+      {
+        queryClient: client,
+        initialUrl: '/project/default/issues/test-issue',
+        routeId: '/project/$ref/issues/$id',
+      }
     )
     return client
   }

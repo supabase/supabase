@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { ActivityIcon, BarChartIcon, Loader2Icon } from 'lucide-react'
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -28,6 +27,7 @@ import {
   ProjectDailyStatsAttribute,
   useProjectDailyStatsQuery,
 } from '@/data/analytics/project-daily-stats-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { METRICS } from '@/lib/constants/metrics'
 import { useFormatDateTime } from '@/lib/datetime'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
@@ -68,7 +68,7 @@ export const ChartBlock = ({
   maxHeight,
   onUpdateChartConfig,
 }: ChartBlockProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   const state = useDatabaseSelectorStateSnapshot()
   const chartRef = useRef<HTMLDivElement>(null)
@@ -92,7 +92,7 @@ export const ChartBlock = ({
     isPending: isLoadingDailyStats,
   } = useProjectDailyStatsQuery(
     {
-      projectRef: ref as string,
+      projectRef: ref,
       attribute: attribute as ProjectDailyStatsAttribute,
       startDate: dayjs(startDate).format('YYYY-MM-DD'),
       endDate: dayjs(endDate).format('YYYY-MM-DD'),
@@ -106,7 +106,7 @@ export const ChartBlock = ({
     isPending: isLoadingInfraMonitoring,
   } = useInfraMonitoringAttributesQuery(
     {
-      projectRef: ref as string,
+      projectRef: ref,
       attributes: [attribute as InfraMonitoringAttribute],
       startDate,
       endDate,

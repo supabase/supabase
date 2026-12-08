@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useTheme } from 'next-themes'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -25,6 +24,7 @@ import { useProjectAddonRemoveMutation } from '@/data/subscriptions/project-addo
 import { useProjectAddonUpdateMutation } from '@/data/subscriptions/project-addon-update-mutation'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
 import type { AddonVariantId } from '@/data/subscriptions/types'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -54,7 +54,7 @@ const PITR_CATEGORY_OPTIONS: {
 ]
 
 const PITRSidePanel = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { resolvedTheme } = useTheme()
   const { data: project } = useSelectedProjectQuery()
   const { data: organization } = useSelectedOrganizationQuery()
@@ -119,8 +119,6 @@ const PITRSidePanel = () => {
     : PITR_CATEGORY_OPTIONS
 
   const onConfirm = async () => {
-    if (!projectRef) return console.error('Project ref is required')
-
     if (selectedOption === 'pitr_0' && subscriptionPitr !== undefined) {
       removeAddon({ projectRef, variant: subscriptionPitr.variant.identifier })
     } else {

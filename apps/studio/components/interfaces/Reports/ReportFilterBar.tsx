@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { Auth, Realtime, Storage } from 'icons'
 import {
   ChevronDownIcon,
@@ -37,6 +36,7 @@ import type { ReportFilterItem } from './Reports.types'
 import { DatabaseSelector } from '@/components/ui/DatabaseSelector'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useLoadBalancersQuery } from '@/data/read-replicas/load-balancers-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { BASE_PATH } from '@/lib/constants'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -110,7 +110,7 @@ const ReportFilterBar = ({
   selectedProduct,
   showDatabaseSelector = true,
 }: ReportFilterBarProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: loadBalancers } = useLoadBalancersQuery({ projectRef: ref })
 
   const filterKeys = [

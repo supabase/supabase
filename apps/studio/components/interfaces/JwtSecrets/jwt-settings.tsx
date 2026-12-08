@@ -6,7 +6,7 @@ import {
 } from '@supabase/shared-types/out/events'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { IS_PLATFORM, useFlag, useParams } from 'common'
+import { IS_PLATFORM, useFlag } from 'common'
 import {
   AlertCircleIcon,
   ChevronDownIcon,
@@ -66,6 +66,7 @@ import { useJwtSecretUpdateMutation } from '@/data/config/jwt-secret-update-muta
 import { useJwtSecretUpdatingStatusQuery } from '@/data/config/jwt-secret-updating-status-query'
 import { useProjectPostgrestConfigQuery } from '@/data/config/project-postgrest-config-query'
 import { legacyJWTSigningKeyQueryOptions } from '@/data/jwt-signing-keys/legacy-jwt-signing-key-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { DOCS_URL } from '@/lib/constants'
 import { useGrant } from '@/lib/grants'
@@ -80,7 +81,7 @@ const customJwtSecretFormSchema = z.object({
 const customJwtSecretFormId = 'custom-jwt-secret-form'
 
 export const JWTSettings = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const disableLegacyJwtSecretRotation = useFlag('disableLegacyJwtSecretRotation')
 
@@ -146,7 +147,6 @@ export const JWTSettings = () => {
     jwt_secret: string,
     setModalVisibility: Dispatch<SetStateAction<boolean>>
   ) {
-    if (!projectRef) return console.error('Project ref is required')
     const trackingId = uuidv4()
     try {
       await updateJwt({ projectRef, jwtSecret: jwt_secret, changeTrackingId: trackingId })
@@ -232,10 +232,7 @@ export const JWTSettings = () => {
                     )}
 
                     <Button asChild icon={<ExternalLinkIcon />} className="mt-2">
-                      <Link
-                        to="/project/$ref/settings/api-keys"
-                        params={{ ref: projectRef ?? '_' }}
-                      >
+                      <Link to="/project/$ref/settings/api-keys" params={{ ref: projectRef }}>
                         Go to API keys
                       </Link>
                     </Button>

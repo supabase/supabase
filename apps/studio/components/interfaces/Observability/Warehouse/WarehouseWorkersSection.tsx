@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { Button } from 'ui'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
@@ -8,6 +7,7 @@ import type { WarehouseMetricsRange } from './WarehouseMetrics.range'
 import { AlertError } from '@/components/ui/AlertError'
 import type { WarehouseMetricName } from '@/data/warehouse/warehouse-metrics-api-types'
 import { warehouseMetricsQueryOptions } from '@/data/warehouse/warehouse-metrics-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 const WORKER_METRICS: WarehouseMetricName[] = [
   'activation_rate',
@@ -36,7 +36,7 @@ export const WarehouseWorkersSection = ({
 }: {
   range: Extract<WarehouseMetricsRange, { status: 'ok' }>
 }) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   const query = useQuery(
     warehouseMetricsQueryOptions({

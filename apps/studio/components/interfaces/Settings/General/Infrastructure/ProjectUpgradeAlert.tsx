@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { AlertCircleIcon, AlertTriangleIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -52,6 +52,7 @@ import {
 import { isCollationLineageCrossed } from '@/data/config/project-upgrade-eligibility.utils'
 import { useSetProjectStatus } from '@/data/projects/project-detail-query'
 import { useProjectUpgradeMutation } from '@/data/projects/project-upgrade-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { DOCS_URL, PROJECT_STATUS } from '@/lib/constants'
 
@@ -61,7 +62,7 @@ const formatValue = ({ postgres_version, release_channel }: ProjectUpgradeTarget
 
 export const ProjectUpgradeAlert = () => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: org } = useSelectedOrganizationQuery()
   const { setProjectStatus } = useSetProjectStatus()
 
@@ -97,8 +98,6 @@ export const ProjectUpgradeAlert = () => {
   })
 
   const onConfirmUpgrade = async (values: z.infer<typeof FormSchema>) => {
-    if (!ref) return toast.error('Project ref not found')
-
     const { postgresVersionSelection } = values
 
     const versionDetails = extractPostgresVersionDetails(postgresVersionSelection)

@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -16,11 +15,12 @@ import { Admonition } from 'ui-patterns/Admonition'
 
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useAPIKeyCreateMutation } from '@/data/api-keys/api-key-create-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib/grants'
 import { useTrack } from '@/lib/telemetry/track'
 
 export const CreateNewAPIKeysButton = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const track = useTrack()
 
   const [createKeysDialogOpen, setCreateKeysDialogOpen] = useState(false)
@@ -31,7 +31,6 @@ export const CreateNewAPIKeysButton = () => {
   const { mutateAsync: createAPIKey } = useAPIKeyCreateMutation({ onError: () => {} })
 
   const handleCreateNewApiKeys = async () => {
-    if (!projectRef) return
     if (!createGrant.grant) {
       toast.error(getWriteGrantToastMessage(createGrant.status, 'create', 'API keys'))
       return

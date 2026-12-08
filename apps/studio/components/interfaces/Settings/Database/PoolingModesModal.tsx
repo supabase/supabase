@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { AlertTriangleIcon } from 'lucide-react'
 import {
   Alert,
@@ -19,13 +18,14 @@ import {
 import { Markdown } from '@/components/interfaces/Markdown'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { useSupavisorConfigurationQuery } from '@/data/database/supavisor-configuration-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { DOCS_URL } from '@/lib/constants'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import { useDatabaseSettingsStateSnapshot } from '@/state/database-settings'
 
 export const PoolingModesModal = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const snap = useDatabaseSettingsStateSnapshot()
   const state = useDatabaseSelectorStateSnapshot()
   const { isHighAvailability, isPending: isHighAvailabilityPending } = useHighAvailability()
