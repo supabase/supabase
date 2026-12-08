@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/react'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
-import { FeatureFlagContext, useFlag, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { FeatureFlagContext, useFlag } from 'common'
 import dayjs from 'dayjs'
 import { isEqual } from 'lodash'
 import { useContext, useState } from 'react'
@@ -221,7 +222,7 @@ export const useSharedAPIReport = ({
   end,
   enabled = true,
 }: Omit<SharedAPIReportParams, 'projectRef'>) => {
-  const { ref } = useParams() as { ref: string }
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const [filters, setFilters] = useState<ReportFilterItem[]>([])
   const queryClient = useQueryClient()
   const flagUseOtel = useFlag('otelReports')
@@ -267,7 +268,7 @@ export const useSharedAPIReport = ({
         projectRef: ref,
         useOtel,
       }),
-      enabled: enabled && isQueryModeReady && !!ref && !!filterBy,
+      enabled: enabled && isQueryModeReady && !!filterBy,
       queryFn: async ({ signal }) => {
         try {
           const data = await executeAnalyticsSql({

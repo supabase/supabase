@@ -1,4 +1,5 @@
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from 'ui'
@@ -21,10 +22,10 @@ export const IntrospectionDisabledNotice = ({
   currentSchemaComment,
   onEnabled,
 }: IntrospectionDisabledNoticeProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const [showConfirm, setShowConfirm] = useState(false)
   const [isCollapsed, setIsCollapsed] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.GRAPHQL_INTROSPECTION_NOTICE_COLLAPSED(projectRef ?? ''),
+    LOCAL_STORAGE_KEYS.GRAPHQL_INTROSPECTION_NOTICE_COLLAPSED(projectRef),
     false
   )
 

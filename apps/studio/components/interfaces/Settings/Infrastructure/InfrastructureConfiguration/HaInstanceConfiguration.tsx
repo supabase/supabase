@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Loader2Icon } from 'lucide-react'
 import { useMemo } from 'react'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
@@ -34,7 +34,7 @@ const POOLER_STATUS_REFRESH_MS = 30_000
  * read-only multiadmin `/ha-admin` passthrough.
  */
 export const HaInstanceConfiguration = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
 
   const isProjectBuilding =

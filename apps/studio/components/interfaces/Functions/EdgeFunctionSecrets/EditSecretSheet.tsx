@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { EyeIcon, EyeOffIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
@@ -43,7 +43,7 @@ interface EditSecretSheetProps {
 }
 
 export function EditSecretSheet({ secret, visible, onClose }: EditSecretSheetProps) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const secretName = useLatest(secret?.name)
   const [showSecretValue, setShowSecretValue] = useState(false)
 

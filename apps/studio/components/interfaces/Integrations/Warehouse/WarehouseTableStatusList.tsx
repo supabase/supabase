@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import {
   Card,
@@ -152,7 +152,7 @@ export const WarehouseEnablingProgress = ({
   isSubmitting,
   error,
 }: WarehouseEnablingProgressProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   // An empty status table list can also mean the first replication observation is pending.
   // Only offer selection recovery once an existing pipeline's publication is confirmed empty.
   const shouldCheckPublication = status.pipeline_id !== undefined && status.tables.length === 0

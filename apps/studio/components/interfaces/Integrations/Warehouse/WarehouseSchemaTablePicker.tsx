@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { Button, Card, CardContent, CardFooter, CommandGroup } from 'ui'
 import { FormLayout } from 'ui-patterns/form/Layout/FormLayout'
@@ -49,7 +49,7 @@ export const WarehouseSchemaTablePicker = ({
   error,
   initialTables,
 }: WarehouseSchemaTablePickerProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project } = useSelectedProjectQuery()
 
   // `null` until the user touches a checkbox, so the selection seeded from the existing

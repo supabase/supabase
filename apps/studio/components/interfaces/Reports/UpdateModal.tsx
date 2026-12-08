@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -42,7 +42,7 @@ export const UpdateCustomReportModal = ({
   initialValues,
   onCancel,
 }: UpdateCustomReportProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { mutate: updateReport, isPending: isUpdating } = useContentUpsertMutation({
     onSuccess: () => {
       toast.success('Successfully updated report')
@@ -54,7 +54,6 @@ export const UpdateCustomReportModal = ({
   })
 
   const onConfirmUpdateReport: SubmitHandler<CustomReport> = (newVals) => {
-    if (!ref) return console.error('Project ref is required')
     if (!selectedReport) return
     if (!selectedReport.id) return
     if (!selectedReport.project_id) return

@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { CircleCheckIcon, CircleXIcon, LoaderIcon } from 'lucide-react'
 import { useMemo, useRef } from 'react'
@@ -149,7 +149,10 @@ const columns = cronJobColumns.map((col) => {
 })
 
 export const PreviousRunsTab = () => {
-  const { childId } = useParams()
+  const childId = useParams({
+    from: '/project/$ref/integrations/$id/$pageId/$childId/',
+    select: (p) => p.childId,
+  })
   const { data: project } = useSelectedProjectQuery()
 
   const jobId = Number(childId)

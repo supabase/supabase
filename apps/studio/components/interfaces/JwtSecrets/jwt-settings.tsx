@@ -5,8 +5,8 @@ import {
   JwtSecretUpdateStatus,
 } from '@supabase/shared-types/out/events'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
-import { IS_PLATFORM, useFlag, useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
+import { IS_PLATFORM, useFlag } from 'common'
 import {
   AlertCircleIcon,
   ChevronDownIcon,
@@ -80,7 +80,7 @@ const customJwtSecretFormSchema = z.object({
 const customJwtSecretFormId = 'custom-jwt-secret-form'
 
 export const JWTSettings = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const disableLegacyJwtSecretRotation = useFlag('disableLegacyJwtSecretRotation')
 
@@ -146,7 +146,6 @@ export const JWTSettings = () => {
     jwt_secret: string,
     setModalVisibility: Dispatch<SetStateAction<boolean>>
   ) {
-    if (!projectRef) return console.error('Project ref is required')
     const trackingId = uuidv4()
     try {
       await updateJwt({ projectRef, jwtSecret: jwt_secret, changeTrackingId: trackingId })
@@ -232,10 +231,7 @@ export const JWTSettings = () => {
                     )}
 
                     <Button asChild icon={<ExternalLinkIcon />} className="mt-2">
-                      <Link
-                        to="/project/$ref/settings/api-keys"
-                        params={{ ref: projectRef ?? '_' }}
-                      >
+                      <Link to="/project/$ref/settings/api-keys" params={{ ref: projectRef }}>
                         Go to API keys
                       </Link>
                     </Button>

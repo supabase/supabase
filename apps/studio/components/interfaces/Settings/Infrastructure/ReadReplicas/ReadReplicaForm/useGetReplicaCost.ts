@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 
 import {
   calculateIOPSPrice,
@@ -13,7 +13,7 @@ import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query
 import { formatCurrency } from '@/lib/helpers'
 
 export const useGetReplicaCost = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const {
     data: addons,
     isError: isAddonsError,

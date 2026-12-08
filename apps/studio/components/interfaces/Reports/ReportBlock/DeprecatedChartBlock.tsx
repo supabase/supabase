@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { ReactNode } from 'react'
 
 import { ReportBlockContainer } from './ReportBlockContainer'
@@ -12,7 +12,7 @@ interface DeprecatedChartBlockProps {
 }
 
 export const DeprecatedChartBlock = ({ label, attribute, actions }: DeprecatedChartBlockProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const metric = METRICS.find((x) => x.key === attribute)
 
   const logsName = metric?.category?.label

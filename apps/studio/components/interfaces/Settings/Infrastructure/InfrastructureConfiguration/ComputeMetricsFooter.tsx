@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import { metricColor } from './InstanceNode.utils'
@@ -15,7 +14,7 @@ export const ComputeMetricsFooter = ({
 }: {
   isConnectionsAvailable?: boolean
 }) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const {
     cpu,
@@ -35,7 +34,7 @@ export const ComputeMetricsFooter = ({
       <TooltipTrigger asChild>
         <Link
           to="/project/$ref/observability/database"
-          params={{ ref: ref ?? '_' }}
+          params={{ ref }}
           className="border-t px-3 py-2 hover:bg-surface-200 transition flex items-center gap-x-3 text-xs"
         >
           {/* Stable live region: announces loading/unavailability, never the polled values */}

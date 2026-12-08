@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -54,7 +54,10 @@ export type SendMessageForm = z.infer<typeof FormSchema>
 const FORM_ID = 'QUEUES_SEND_MESSAGE_FORM'
 
 export const SendMessageModal = ({ visible, onClose }: SendMessageModalProps) => {
-  const { childId: queueName } = useParams()
+  const queueName = useParams({
+    from: '/project/$ref/integrations/$id/$pageId/$childId/',
+    select: (p) => p.childId,
+  })
   const { data: project } = useSelectedProjectQuery()
   const form = useForm<SendMessageForm>({
     resolver: zodResolver(FormSchema),
@@ -75,7 +78,7 @@ export const SendMessageModal = ({ visible, onClose }: SendMessageModalProps) =>
     mutate({
       projectRef: project?.ref!,
       connectionString: project?.connectionString,
-      queueName: queueName!,
+      queueName,
       payload: values.payload,
       delay: values.delay,
     })

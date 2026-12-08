@@ -20,7 +20,6 @@ vi.mock('common', async () => {
   return {
     ...actual,
     useIsLoggedIn: () => true,
-    useParams: () => ({ ref: 'default', functionSlug: 'hello' }),
   }
 })
 
@@ -28,6 +27,11 @@ type ApiKeyResponse = components['schemas']['ApiKeyResponse_Output']
 type FunctionResponse = components['schemas']['FunctionSlugResponse_Output']
 
 const profileContext = createMockProfileContext()
+const renderOptions = {
+  profileContext,
+  initialUrl: '/project/default/functions/hello/details',
+  routeId: '/project/$ref/functions/$functionSlug/details',
+}
 
 const withoutKeysRead = (): PermissionsV2Response => ({
   organizations: [
@@ -130,7 +134,7 @@ describe('EdgeFunctionDetails', () => {
     const requests = mockApiKeys()
     mockFunctionDeps()
 
-    customRender(<EdgeFunctionDetails />, { profileContext })
+    customRender(<EdgeFunctionDetails />, renderOptions)
 
     await vi.waitFor(() => expect(requests).toHaveBeenCalled())
     expect(screen.queryByText(/need additional permissions/)).not.toBeInTheDocument()
@@ -141,7 +145,7 @@ describe('EdgeFunctionDetails', () => {
     const requests = mockApiKeys()
     mockFunctionDeps()
 
-    customRender(<EdgeFunctionDetails />, { profileContext })
+    customRender(<EdgeFunctionDetails />, renderOptions)
 
     expect(
       await screen.findByText(/You need additional permissions to view API keys\./)
@@ -156,7 +160,7 @@ describe('EdgeFunctionDetails', () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     queryClient.setQueryData(apiKeysKeys.list('default', false), apiKeys)
 
-    customRender(<EdgeFunctionDetails />, { profileContext, queryClient })
+    customRender(<EdgeFunctionDetails />, { ...renderOptions, queryClient })
 
     expect(
       await screen.findByText(/You need additional permissions to view API keys\./)
@@ -177,7 +181,7 @@ describe('EdgeFunctionDetails', () => {
         HttpResponse.json<APIErrorBody>({ message: 'Settings unavailable' }, { status: 500 }),
     })
 
-    customRender(<EdgeFunctionDetails />, { profileContext })
+    customRender(<EdgeFunctionDetails />, renderOptions)
 
     expect(await screen.findByText('Failed to retrieve function URL')).toBeVisible()
     expect(screen.queryByText(/curl -L -X POST/)).not.toBeInTheDocument()
@@ -188,7 +192,7 @@ describe('EdgeFunctionDetails', () => {
     mockPermissionsError()
     mockFunctionDeps()
 
-    customRender(<EdgeFunctionDetails />, { profileContext })
+    customRender(<EdgeFunctionDetails />, renderOptions)
 
     expect(await screen.findByText(/Failed to check API key permissions/)).toBeVisible()
   })

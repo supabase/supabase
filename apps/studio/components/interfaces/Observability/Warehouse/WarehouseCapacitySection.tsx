@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Button } from 'ui'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
@@ -33,7 +33,7 @@ export const WarehouseCapacitySection = ({
 }: {
   range: Extract<WarehouseMetricsRange, { status: 'ok' }>
 }) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const query = useQuery(
     warehouseMetricsQueryOptions({

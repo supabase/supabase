@@ -1,5 +1,4 @@
 import { QueryClient } from '@tanstack/react-query'
-import { createRootRoute, createRoute } from '@tanstack/react-router'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { components } from 'api-types'
@@ -13,7 +12,7 @@ import { edgeFunctionsKeys } from '@/data/edge-functions/keys'
 import { projectKeys } from '@/data/projects/keys'
 import { subscriptionKeys } from '@/data/subscriptions/keys'
 import { createMockProject } from '@/tests/helpers'
-import { createTestRouter, customRender } from '@/tests/lib/custom-render'
+import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 
 type FunctionResponse = components['schemas']['FunctionResponse_Output']
@@ -69,15 +68,6 @@ const mockProjectSettings = () => {
 
 it('shows a loader instead of an undefined function URL until the project endpoint loads', async () => {
   const user = userEvent.setup()
-  const rootRoute = createRootRoute()
-  const functionsRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/project/$ref/functions',
-  })
-  const router = createTestRouter(
-    '/project/default/functions',
-    rootRoute.addChildren([functionsRoute])
-  )
   mockProjectSettings()
 
   const { container } = customRender(
@@ -86,7 +76,11 @@ it('shows a loader instead of an undefined function URL until the project endpoi
         <EdgeFunctionsListItem function={edgeFunction} />
       </TableBody>
     </Table>,
-    { queryClient: createQueryClient(), router }
+    {
+      queryClient: createQueryClient(),
+      initialUrl: '/project/default/functions',
+      routeId: '/project/$ref/functions/',
+    }
   )
 
   expect(screen.queryByText(/undefined\/functions\/v1/)).not.toBeInTheDocument()

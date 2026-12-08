@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { FileCodeIcon, SparklesIcon, TerminalIcon, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from 'ui'
@@ -47,10 +47,10 @@ export const ComputeInstanceSnippetTabs = ({
   tabs = ['cli'],
   className,
 }: ComputeInstanceSnippetTabsProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const [active, setActive] = useState<ComputeInstanceSnippetTab>(tabs[0])
 
-  const { data: settings } = useProjectSettingsV2Query({ projectRef: ref }, { enabled: !!ref })
+  const { data: settings } = useProjectSettingsV2Query({ projectRef: ref })
   const snippets = buildComputeInstanceSnippets({
     ...input,
     endpoint: settings?.app_config?.endpoint,

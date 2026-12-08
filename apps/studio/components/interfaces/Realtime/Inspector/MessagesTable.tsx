@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { isEqual } from 'lodash'
 import { ExternalLinkIcon, Loader2Icon, MegaphoneIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -33,7 +32,7 @@ const NoResultAlert = ({
   hasChannelSet: boolean
   showSendMessage: () => void
 }) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const { can: canReadAPIKeys, isLoading: isLoadingPermissions } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.API_GATEWAY_KEYS_READ
@@ -85,7 +84,7 @@ const NoResultAlert = ({
               </div>
               <Link
                 to="/project/$ref/realtime/inspector"
-                params={{ ref: ref ?? '_' }}
+                params={{ ref }}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -104,7 +103,7 @@ const NoResultAlert = ({
               </div>
               <Link
                 to="/project/$ref/database/publications"
-                params={{ ref: ref ?? '_' }}
+                params={{ ref }}
                 target="_blank"
                 rel="noreferrer"
               >

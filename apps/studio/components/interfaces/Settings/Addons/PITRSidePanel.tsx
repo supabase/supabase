@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useTheme } from 'next-themes'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -54,7 +54,7 @@ const PITR_CATEGORY_OPTIONS: {
 ]
 
 const PITRSidePanel = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { resolvedTheme } = useTheme()
   const { data: project } = useSelectedProjectQuery()
   const { data: organization } = useSelectedOrganizationQuery()
@@ -119,8 +119,6 @@ const PITRSidePanel = () => {
     : PITR_CATEGORY_OPTIONS
 
   const onConfirm = async () => {
-    if (!projectRef) return console.error('Project ref is required')
-
     if (selectedOption === 'pitr_0' && subscriptionPitr !== undefined) {
       removeAddon({ projectRef, variant: subscriptionPitr.variant.identifier })
     } else {

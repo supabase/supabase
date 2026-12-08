@@ -1,7 +1,7 @@
 import 'react-grid-layout/css/styles.css'
 import 'react-resizable/css/styles.css'
 
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import RGL, { WidthProvider } from 'react-grid-layout'
 import { toast } from 'sonner'
 
@@ -50,7 +50,7 @@ export const GridResize = ({
   onUpdateChart,
   setEditableReport,
 }: GridResizeProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { profile } = useProfile()
   const { data: project } = useSelectedProjectQuery()
 
@@ -76,7 +76,6 @@ export const GridResize = ({
   }
 
   const onDropBlock = async (layout: RGL.Layout[], layoutItem: RGL.Layout, e: any) => {
-    if (!ref) return console.error('Project ref is required')
     if (!profile) return console.error('Profile is required')
     if (!project) return console.error('Project is required')
 

@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
@@ -8,7 +7,7 @@ import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { DOCS_URL } from '@/lib/constants'
 
 export const LegacyAPIKeysRetirementNotice = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { isHighAvailability } = useHighAvailability()
 
   if (isHighAvailability) return null
@@ -22,7 +21,7 @@ export const LegacyAPIKeysRetirementNotice = () => {
       actions={
         <>
           <Button asChild variant="default">
-            <Link to="/project/$ref/settings/api-keys/legacy" params={{ ref: projectRef ?? '_' }}>
+            <Link to="/project/$ref/settings/api-keys/legacy" params={{ ref: projectRef }}>
               View legacy API keys
             </Link>
           </Button>

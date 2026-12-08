@@ -25,7 +25,6 @@ vi.mock('common', async (importOriginal) => {
   return {
     ...actual,
     useIsLoggedIn: () => true,
-    useParams: () => ({ ref: PROJECT_REF }),
   }
 })
 
@@ -158,6 +157,8 @@ function mockEndpoints(projectPermissions: FgaPermissions[]) {
 const renderForm = () =>
   customRender(<GitHubIntegrationConnectionForm connection={CONNECTION} />, {
     profileContext: createMockProfileContext(),
+    initialUrl: `/project/${PROJECT_REF}`,
+    routeId: '/project/$ref/',
   })
 
 async function editWorkingDirectory() {

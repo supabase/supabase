@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { LockIcon, WaypointsIcon } from 'lucide-react'
 import { Badge, Skeleton, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { Trace } from 'ui-patterns/Trace'
@@ -72,7 +72,7 @@ const LiveStatus = ({ message }: { message: string }) => (
 )
 
 export function RequestTrace({ row }: { row: ColumnSchema }) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const formatDateTime = useFormatDateTime()
   const { traceId, isResolving, isResolvingError, resolvingError } = useRequestTraceId(
     row,

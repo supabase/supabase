@@ -1,5 +1,6 @@
+import { useParams } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
-import { useFeatureFlags, useParams } from 'common'
+import { useFeatureFlags } from 'common'
 import { useState } from 'react'
 
 import {
@@ -14,7 +15,7 @@ import { useUnifiedLogsFacetCountQuery } from '@/data/logs/unified-logs-facet-co
 
 export function useUnifiedLogsPathnameOptions(value: string, options?: Option[]) {
   const [inputValue, setInputValue] = useState('')
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { hasLoaded: flagsLoaded } = useFeatureFlags()
   const { table, searchParameters, columnFilters, hasPendingFilterChange } = useDataTable<
     unknown,

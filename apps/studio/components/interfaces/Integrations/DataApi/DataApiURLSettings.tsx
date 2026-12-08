@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { AlertCircleIcon } from 'lucide-react'
 import { Alert, AlertTitle, cn } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -10,7 +10,7 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM, PROJECT_STATUS } from '@/lib/constants'
 
 export const DataApiURLSettings = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { data: project, isPending: isProjectLoading } = useSelectedProjectQuery()
   const { isEnabled, isPending: isConfigLoading } = useIsDataApiEnabled({ projectRef })
   const isLoading = isProjectLoading || isConfigLoading

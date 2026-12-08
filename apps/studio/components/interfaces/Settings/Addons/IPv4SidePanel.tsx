@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { cn, RadioGroup, RadioGroupLargeItem, SidePanel } from 'ui'
@@ -21,7 +21,7 @@ import { useAddonsPagePanel } from '@/state/addons-page'
 
 const IPv4SidePanel = () => {
   const isAws = useIsAwsCloudProvider()
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const [selectedOption, setSelectedOption] = useState<string>('ipv4_none')
 
@@ -106,7 +106,6 @@ const IPv4SidePanel = () => {
   }, [visible, isLoading])
 
   const onConfirm = async () => {
-    if (!projectRef) return console.error('Project ref is required')
     if (selectedOption === 'ipv4_none' && subscriptionIpV4Option !== undefined) {
       removeAddon({ projectRef, variant: subscriptionIpV4Option.variant.identifier })
     } else {

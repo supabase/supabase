@@ -1,4 +1,5 @@
-import { IS_PLATFORM, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { IS_PLATFORM } from 'common'
 import { ChevronDownIcon } from 'lucide-react'
 import { cloneElement, useState } from 'react'
 import { toast } from 'sonner'
@@ -35,7 +36,7 @@ import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export function OrgAuditLogDrains() {
-  const { slug } = useParams() as { slug: string }
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const track = useTrack()
 
   const { can: canManageLogDrains, isLoading: isLoadingPermissions } = useAsyncCheckPermissionsV2(

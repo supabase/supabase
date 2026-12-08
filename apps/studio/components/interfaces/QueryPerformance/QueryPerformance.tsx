@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
 import { PresetHookResult } from '../Reports/Reports.utils'
@@ -17,7 +17,7 @@ export const QueryPerformance = ({
   queryPerformanceQuery,
   queryMetrics,
 }: QueryPerformanceProps) => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const state = useDatabaseSelectorStateSnapshot()
 
   useEffect(() => {

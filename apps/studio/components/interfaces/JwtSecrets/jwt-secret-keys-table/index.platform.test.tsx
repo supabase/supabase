@@ -24,7 +24,7 @@ mockAnimationsApi()
 
 vi.mock('common', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('common')
-  return { ...actual, useIsLoggedIn: () => true, useParams: () => ({ ref: 'default' }) }
+  return { ...actual, useIsLoggedIn: () => true }
 })
 
 const LEGACY_KEY: JWTSigningKey = {
@@ -79,7 +79,11 @@ async function openRevokeOnLegacyKey() {
 }
 
 function renderTable() {
-  render(<JWTSecretKeysTable />, { profileContext: createMockProfileContext() })
+  render(<JWTSecretKeysTable />, {
+    profileContext: createMockProfileContext(),
+    initialUrl: '/project/default/settings/jwt/signing-keys',
+    routeId: '/project/$ref/settings/jwt/signing-keys',
+  })
 }
 
 describe('JWTSecretKeysTable legacy API keys status', () => {

@@ -1,5 +1,5 @@
-import { useNavigate } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { CircleHelpIcon, Undo2Icon, XIcon } from 'lucide-react'
 import { Badge, Button, cn } from 'ui'
 
@@ -18,7 +18,7 @@ interface UnifiedLogsBannerProps {
 
 export function UnifiedLogsBanner({ className = 'mx-4 mt-4' }: UnifiedLogsBannerProps) {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
 
   const { selectFeaturePreview } = useFeaturePreviewModal()
   const { enable, disable, isDefaultOptIn, isEnabled } = useUnifiedLogsPreview()

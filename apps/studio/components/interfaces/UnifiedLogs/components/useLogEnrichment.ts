@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 
 import { ColumnSchema } from '../UnifiedLogs.schema'
 import { QuerySearchParamsType } from '../UnifiedLogs.types'
@@ -26,7 +26,7 @@ export function useLogEnrichment({
   searchParameters: QuerySearchParamsType
   shouldFetch?: boolean
 }) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const { logsMetadata } = useIsFeatureEnabled(['logs:metadata'])
   const isOtel = useUnifiedLogsBackend(searchParameters)
   const normalizedType = row.log_type === 'edge function' ? 'edge-function' : row.log_type
