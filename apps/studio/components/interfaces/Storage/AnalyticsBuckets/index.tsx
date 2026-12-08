@@ -1,8 +1,6 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { getRouteApi, useNavigate, useParams } from '@tanstack/react-router'
 import { AnalyticsBucket as AnalyticsBucketIcon } from 'icons'
 import { ChevronRightIcon, SearchIcon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import {
   Card,
@@ -30,18 +28,19 @@ import { AlphaNotice } from '@/components/ui/AlphaNotice'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { useProjectStorageConfigQuery } from '@/data/config/project-storage-config-query'
 import { useAnalyticsBucketsQuery } from '@/data/storage/analytics-buckets-query'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { createNavigationHandler } from '@/lib/navigation'
 
+const analyticsBucketsRouteApi = getRouteApi('/project/$ref/storage/analytics/')
+
 export const AnalyticsBuckets = () => {
-  const { ref } = useParams()
+  const ref = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const navigate = useNavigate()
+  const updateSearch = useUpdateSearch('/project/$ref/storage/analytics/')
 
   const [filterString, setFilterString] = useState('')
 
-  const [visible, setVisible] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
-  )
+  const visible = analyticsBucketsRouteApi.useSearch({ select: (s) => s.new ?? false })
 
   const { data: config } = useProjectStorageConfigQuery({ projectRef: ref })
   const maxAnalyticsBuckets = config?.features.icebergCatalog.maxCatalogs ?? 2
@@ -84,7 +83,7 @@ export const AnalyticsBuckets = () => {
                 {hasNoBuckets ? (
                   <EmptyBucketState
                     bucketType="analytics"
-                    onCreateBucket={() => setVisible(true)}
+                    onCreateBucket={() => void updateSearch({ new: true }, { replace: false })}
                   />
                 ) : (
                   <div className="flex flex-col gap-y-4">
@@ -113,7 +112,9 @@ export const AnalyticsBuckets = () => {
                         onChange={(e) => setFilterString(e.target.value)}
                         icon={<SearchIcon />}
                       />
-                      <CreateBucketButton onClick={() => setVisible(true)} />
+                      <CreateBucketButton
+                        onClick={() => void updateSearch({ new: true }, { replace: false })}
+                      />
                     </div>
 
                     {isLoadingBuckets ? (
@@ -201,7 +202,12 @@ export const AnalyticsBuckets = () => {
           </PageSectionContent>
         </PageSection>
       </PageContainer>
-      <CreateAnalyticsBucketModal open={visible} onOpenChange={setVisible} />
+      <CreateAnalyticsBucketModal
+        open={visible}
+        onOpenChange={(nextVisible) =>
+          void updateSearch({ new: nextVisible || undefined }, { replace: false })
+        }
+      />
     </>
   )
 }

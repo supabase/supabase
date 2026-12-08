@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { getRouteApi, useParams } from '@tanstack/react-router'
 import {
   EditIcon,
   MoreVerticalIcon,
@@ -10,7 +10,6 @@ import {
   TrashIcon,
   XIcon,
 } from 'lucide-react'
-import { parseAsBoolean, parseAsStringLiteral, useQueryState } from 'nuqs'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -44,6 +43,9 @@ import {
   CUSTOM_PROVIDER_TYPE_OPTIONS,
   filterCustomProviders,
   getNextPlanForCustomProviders,
+  type CustomProvidersSort,
+  type CustomProvidersSortColumn,
+  type CustomProvidersSortOrder,
 } from './customProviders.utils'
 import { DeleteCustomProviderModal } from './DeleteCustomProviderModal'
 import { DisableCustomProviderModal } from './DisableCustomProviderModal'
@@ -57,42 +59,26 @@ import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
 import { useOAuthCustomProviderUpdateMutation } from '@/data/oauth-custom-providers/oauth-custom-provider-update-mutation'
 import { useOAuthCustomProvidersQuery } from '@/data/oauth-custom-providers/oauth-custom-providers-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
-const CUSTOM_PROVIDERS_SORT_VALUES = [
-  'name:asc',
-  'name:desc',
-  'identifier:asc',
-  'identifier:desc',
-  'provider_type:asc',
-  'provider_type:desc',
-  'created_at:asc',
-  'created_at:desc',
-] as const
-
-type CustomProvidersSort = (typeof CUSTOM_PROVIDERS_SORT_VALUES)[number]
-type CustomProvidersSortColumn = CustomProvidersSort extends `${infer Column}:${string}`
-  ? Column
-  : unknown
-type CustomProvidersSortOrder = CustomProvidersSort extends `${string}:${infer Order}`
-  ? Order
-  : unknown
+const authProvidersRouteApi = getRouteApi('/project/$ref/auth/providers')
 
 const NewProviderButton = ({
   canCreateProvider,
-  setShowCreateSheet,
+  onClick,
 }: {
   canCreateProvider: boolean
-  setShowCreateSheet: (show: boolean) => void
+  onClick: () => void
 }) => {
   return (
     <Button
       variant="primary"
       disabled={!canCreateProvider}
       icon={<PlusIcon />}
-      onClick={() => setShowCreateSheet(true)}
+      onClick={onClick}
       className="grow"
     >
       New Provider
@@ -101,7 +87,8 @@ const NewProviderButton = ({
 }
 
 export const CustomAuthProvidersList = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
+  const updateSearch = useUpdateSearch('/project/$ref/auth/providers')
 
   const { data: organization } = useSelectedOrganizationQuery()
   const { data: authConfig, isPending: isAuthConfigLoading } = useAuthConfigQuery({ projectRef })
@@ -149,24 +136,18 @@ export const CustomAuthProvidersList = () => {
   const providerCount = customProviders?.length ?? 0
   const atProviderLimit = providerLimit !== Infinity && providerCount >= providerLimit
 
-  const [showCreateSheet, setShowCreateSheet] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
-  )
+  const showCreateSheet = authProvidersRouteApi.useSearch({ select: (s) => s.new })
 
   // Prevent opening the create sheet if custom providers are disabled or at plan limit
   useEffect(() => {
     if (showCreateSheet && (!isCustomProvidersEnabled || atProviderLimit)) {
-      setShowCreateSheet(false)
+      void updateSearch({ new: false })
     }
-  }, [showCreateSheet, atProviderLimit, isCustomProvidersEnabled, setShowCreateSheet])
+  }, [showCreateSheet, atProviderLimit, isCustomProvidersEnabled, updateSearch])
 
   const [filterString, setFilterString] = useState<string>('')
 
-  const [sort, setSort] = useQueryState(
-    'sort',
-    parseAsStringLiteral<CustomProvidersSort>(CUSTOM_PROVIDERS_SORT_VALUES).withDefault('name:asc')
-  )
+  const sort = authProvidersRouteApi.useSearch({ select: (s) => s.sort })
 
   const providerToEdit = useMemo(
     () => customProviders?.find((p) => p.id === selectedProviderToEdit),
@@ -246,14 +227,14 @@ export const CustomAuthProvidersList = () => {
     if (currentCol === column) {
       // Cycle through: asc -> desc -> no sort (default)
       if (currentOrder === 'asc') {
-        setSort(`${column}:desc` as CustomProvidersSort)
+        void updateSearch({ sort: `${column}:desc` as CustomProvidersSort })
       } else {
         // Reset to default sort (name:asc)
-        setSort('name:asc')
+        void updateSearch({ sort: 'name:asc' })
       }
     } else {
       // New column, start with asc
-      setSort(`${column}:asc` as CustomProvidersSort)
+      void updateSearch({ sort: `${column}:asc` as CustomProvidersSort })
     }
   }
 
@@ -358,7 +339,7 @@ export const CustomAuthProvidersList = () => {
                 <HoverCardTrigger>
                   <NewProviderButton
                     canCreateProvider={canCreateProvider}
-                    setShowCreateSheet={setShowCreateSheet}
+                    onClick={() => void updateSearch({ new: true }, { replace: false })}
                   />
                 </HoverCardTrigger>
                 <HoverCardContent
@@ -394,14 +375,14 @@ export const CustomAuthProvidersList = () => {
               <Shortcut
                 id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
                 label="Create new provider"
-                onTrigger={() => setShowCreateSheet(true)}
+                onTrigger={() => void updateSearch({ new: true }, { replace: false })}
                 side="bottom"
               >
                 <Button
                   variant="primary"
                   disabled={!canCreateProvider}
                   icon={<PlusIcon />}
-                  onClick={() => setShowCreateSheet(true)}
+                  onClick={() => void updateSearch({ new: true }, { replace: false })}
                   className="grow"
                 >
                   New Provider
@@ -540,7 +521,7 @@ export const CustomAuthProvidersList = () => {
         visible={isCreateOrUpdateSheetVisible}
         providerToEdit={providerToEdit}
         onClose={() => {
-          setShowCreateSheet(false)
+          void updateSearch({ new: false }, { replace: false })
           setSelectedProviderToEdit(null)
         }}
       />

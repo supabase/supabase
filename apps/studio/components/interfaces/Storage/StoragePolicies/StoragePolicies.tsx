@@ -1,6 +1,5 @@
-import { useParams } from 'common'
+import { getRouteApi, useParams } from '@tanstack/react-router'
 import { isEmpty } from 'lodash'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
@@ -32,9 +31,13 @@ import { useDatabasePolicyUpdateMutation } from '@/data/database-policies/databa
 import { usePaginatedBucketsQuery } from '@/data/storage/buckets-query'
 import { useDebouncedValue } from '@/hooks/misc/useDebouncedValue'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
+
+const storagePoliciesRouteApi = getRouteApi('/project/$ref/storage/files/policies')
 
 export const StoragePolicies = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
+  const updateSearch = useUpdateSearch('/project/$ref/storage/files/policies')
   const { data: project } = useSelectedProjectQuery()
 
   const [selectedPolicyToEdit, setSelectedPolicyToEdit] = useState<Policy>()
@@ -43,10 +46,7 @@ export const StoragePolicies = () => {
     bucket: string
     table: string
   }>()
-  const [searchString, setSearchString] = useQueryState(
-    'search',
-    parseAsString.withDefault('').withOptions({ history: 'replace', clearOnDefault: true })
-  )
+  const searchString = storagePoliciesRouteApi.useSearch({ select: (s) => s.search ?? '' })
   const debouncedSearchString = useDebouncedValue(searchString, 250)
 
   const {
@@ -254,7 +254,7 @@ export const StoragePolicies = () => {
               buckets={bucketsWithPolicies}
               search={searchString}
               debouncedSearch={debouncedSearchString}
-              setSearch={setSearchString}
+              setSearch={(nextSearch) => void updateSearch({ search: nextSearch || undefined })}
               actions={{
                 addPolicy: onSelectPolicyAdd,
                 editPolicy: onSelectPolicyEdit,

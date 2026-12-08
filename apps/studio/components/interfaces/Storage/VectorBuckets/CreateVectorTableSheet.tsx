@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { literal, safeSql } from '@supabase/pg-meta'
+import { getRouteApi } from '@tanstack/react-router'
 import { PlusIcon, Trash2Icon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useEffect } from 'react'
 import { SubmitHandler, useFieldArray, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -35,7 +35,10 @@ import { useVectorBucketIndexCreateMutation } from '@/data/storage/vector-bucket
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { DOCS_URL } from '@/lib/constants'
+
+const vectorBucketRouteApi = getRouteApi('/project/$ref/storage/vectors/buckets/$bucketId')
 
 const isStagingLocal = process.env.NEXT_PUBLIC_ENVIRONMENT !== 'prod'
 
@@ -106,10 +109,11 @@ export const CreateVectorTableSheet = ({ bucketName }: CreateVectorTableSheetPro
   const { data: project } = useSelectedProjectQuery()
   const { isCli } = useDeploymentMode()
 
-  const [visible, setVisible] = useQueryState(
-    'newTable',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
-  )
+  const updateSearch = useUpdateSearch('/project/$ref/storage/vectors/buckets/$bucketId')
+  const visible = vectorBucketRouteApi.useSearch({ select: (s) => s.newTable ?? false })
+  const setVisible = (nextVisible: boolean) => {
+    void updateSearch({ newTable: nextVisible || undefined }, { replace: false })
+  }
   const { can: canCreateBuckets } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.STORAGE_WRITE
   )

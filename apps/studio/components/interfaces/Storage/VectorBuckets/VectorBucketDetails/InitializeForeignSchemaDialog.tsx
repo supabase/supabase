@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { literal, safeSql } from '@supabase/pg-meta'
 import { useQueryClient } from '@tanstack/react-query'
+import { getRouteApi } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -34,17 +34,21 @@ import { useFDWImportForeignSchemaMutation } from '@/data/fdw/fdw-import-foreign
 import { useFDWUpdateMutation } from '@/data/fdw/fdw-update-mutation'
 import { fdwKeys } from '@/data/fdw/keys'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { DOCS_URL } from '@/lib/constants'
 import { isGreaterThanOrEqual } from '@/lib/semver'
+
+const vectorBucketRouteApi = getRouteApi('/project/$ref/storage/vectors/buckets/$bucketId')
 
 // Create foreign tables for vector bucket
 export const InitializeForeignSchemaDialog = () => {
   const queryClient = useQueryClient()
   const { ref: projectRef, bucketId } = useParams()
+  const updateSearch = useUpdateSearch('/project/$ref/storage/vectors/buckets/$bucketId')
   const { data: project } = useSelectedProjectQuery()
   const { data: schemas } = useSchemasQuery({ projectRef })
 
-  const [isOpen, setIsOpen] = useQueryState('initForeignSchema', parseAsBoolean.withDefault(false))
+  const isOpen = vectorBucketRouteApi.useSearch({ select: (s) => s.initForeignSchema ?? false })
   const [isCreating, setIsCreating] = useState(false)
 
   const { data: wrapperInstance, meta: wrapperMeta } = useS3VectorsWrapperInstance({ bucketId })
@@ -124,7 +128,7 @@ export const InitializeForeignSchemaDialog = () => {
       toast.success(
         `Successfully created "${values.schema}" schema! Data from tables in this bucket can now be queried from there.`
       )
-      setIsOpen(false)
+      void updateSearch({ initForeignSchema: undefined })
 
       await queryClient.invalidateQueries({
         queryKey: fdwKeys.list(projectRef),
@@ -138,7 +142,10 @@ export const InitializeForeignSchemaDialog = () => {
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => void updateSearch({ initForeignSchema: open || undefined })}
+    >
       <DialogTrigger asChild>
         <Button>Query from Postgres</Button>
       </DialogTrigger>
@@ -168,7 +175,10 @@ export const InitializeForeignSchemaDialog = () => {
             <DialogFooter className="justify-between!">
               <DocsButton href={`${DOCS_URL}/guides/storage/vector/querying-vectors`} />
               <div className="flex items-center gap-x-2">
-                <Button disabled={isCreating} onClick={() => setIsOpen(false)}>
+                <Button
+                  disabled={isCreating}
+                  onClick={() => void updateSearch({ initForeignSchema: undefined })}
+                >
                   Cancel
                 </Button>
                 <Button type="submit" variant="primary" loading={isCreating}>
