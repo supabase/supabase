@@ -18,8 +18,6 @@ export interface MarkdownSource {
 
 const OUTPUT_ROOT = 'public/markdown/guides'
 const GUIDES_GLOB = 'content/guides/**/!(_)*.mdx'
-// Read from the repo root rather than the copy codegen:examples makes, so this
-// task doesn't depend on that one having run.
 const PROMPTS_GLOB = '../../examples/prompts/*.md'
 
 export function guideSlug(sourceFile: string): string {
