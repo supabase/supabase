@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { DedicatedUpgradePage } from '@/components/interfaces/ProjectType/DedicatedUpgradePage'
+import { ScaleUpgradePage } from '@/components/interfaces/ProjectType/ScaleUpgradePage'
 
 export const Route = createFileRoute('/project/$ref/upgrade')({
-  component: DedicatedUpgradePage,
+  component: ScaleUpgradePage,
 })

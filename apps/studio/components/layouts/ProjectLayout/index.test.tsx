@@ -131,8 +131,8 @@ vi.mock('./RestartingState', () => ({ default: () => null }))
 vi.mock('./RestoreFailedState', () => ({ RestoreFailedState: () => null }))
 vi.mock('./RestoringState', () => ({ RestoringState: () => null }))
 vi.mock('./UpgradingState', () => ({ UpgradingState: () => null }))
-vi.mock('./DedicatedUpgradeState', () => ({
-  DedicatedUpgradeState: () => <div>Upgrading to Dedicated</div>,
+vi.mock('./ScaleUpgradeState', () => ({
+  ScaleUpgradeState: () => <div>Upgrading to Scale</div>,
 }))
 
 vi.mock('@/components/interfaces/BranchManagement/CreateBranchModal', () => ({
@@ -458,12 +458,12 @@ describe('ProjectLayout title', () => {
     expect(screen.getByText('Project paused')).toBeInTheDocument()
   })
 
-  it('shows the upgrade in place of a project page while a Spark project moves to Dedicated, since the project is offline', async () => {
+  it('shows the upgrade in place of a project page while a Spark project moves to Scale, since the project is offline', async () => {
     mockUpgradeState.current = { isGraduating: true }
 
     await renderLayout()
 
-    expect(screen.getByText('Upgrading to Dedicated')).toBeInTheDocument()
+    expect(screen.getByText('Upgrading to Scale')).toBeInTheDocument()
   })
 
   it('keeps the project home reachable during the upgrade, so its status can link back to it', async () => {
@@ -472,7 +472,7 @@ describe('ProjectLayout title', () => {
 
     await renderLayout()
 
-    expect(screen.queryByText('Upgrading to Dedicated')).not.toBeInTheDocument()
+    expect(screen.queryByText('Upgrading to Scale')).not.toBeInTheDocument()
   })
 
   it('renders the branches page instead of the paused state for a paused project', async () => {

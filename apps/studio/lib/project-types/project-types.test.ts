@@ -39,7 +39,7 @@ describe('getCapability', () => {
   it('explains to Spark users why Edge Functions are missing', () => {
     const result = getCapability('spark', 'edgeFunctions')
     expect(result.isSupported).toBe(false)
-    if (!result.isSupported) expect(result.reason).toMatch(/Upgrade to Dedicated/)
+    if (!result.isSupported) expect(result.reason).toMatch(/Upgrade to Scale/)
   })
 
   it('keeps the Data API products Spark is built around', () => {
@@ -109,6 +109,11 @@ describe('resolveLightweightRoute', () => {
   it('keeps the API page off `/api`, where a site-wide redirect would loop with this one', () => {
     expect(resolveLightweightRoute('/project/abc/data-api')).toEqual({ status: 'allowed' })
     expect(resolveLightweightRoute('/project/abc/data')).toEqual({ status: 'allowed' })
+  })
+
+  it('keeps Compute and its sub-pages, which show the upgrade that adds Compute', () => {
+    expect(resolveLightweightRoute('/project/abc/compute')).toEqual({ status: 'allowed' })
+    expect(resolveLightweightRoute('/project/abc/compute/secrets')).toEqual({ status: 'allowed' })
   })
 
   it('folds the per-source log pages into the one Logs page', () => {

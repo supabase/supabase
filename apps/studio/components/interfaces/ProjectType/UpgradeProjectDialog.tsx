@@ -13,7 +13,7 @@ import {
 } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
-import { getDedicatedUpgradeQuote, type DedicatedUpgradeQuote } from './UpgradeProjectDialog.utils'
+import { getScaleUpgradeQuote, type ScaleUpgradeQuote } from './UpgradeProjectDialog.utils'
 import { MonthlyPriceChange } from '@/components/interfaces/DiskManagement/DiskManagementReviewAndSubmitDialog/DiskManagementReviewAndSubmitDialog.components'
 import { monthlyInstancePrice } from '@/components/interfaces/ProjectCreation/ProjectCreation.utils'
 import { useOrgSparkProjectCount } from '@/components/interfaces/ProjectCreation/useOrgSparkProjectCount'
@@ -55,7 +55,7 @@ const UPGRADE_HIGHLIGHTS: ProjectCapability[] = [
  *
  * Follows the compute size change: review the monthly cost before and after here, then the
  * upgrade's own page reviews what each step does, runs it and shows when it's done. A
- * Free Plan organization with no room for another Dedicated project is sent to the plan change
+ * Free Plan organization with no room for another Scale project is sent to the plan change
  * first.
  *
  * PROTOTYPE: the upgrade is faked by the Spark mock store. What carries over (data, URL, keys,
@@ -76,7 +76,7 @@ export function UpgradeProjectDialog() {
     UPGRADE_HIGHLIGHTS.includes(capability)
   )
   const isOpen = upgradeDialogRef !== null && upgradeDialogRef === project?.ref
-  const quote = useDedicatedUpgradeQuote({ isEnabled: isOpen })
+  const quote = useScaleUpgradeQuote({ isEnabled: isOpen })
 
   const handleContinue = () => {
     if (!project) return
@@ -161,7 +161,7 @@ function getDisabledReason({
   quote,
   canUpgrade,
 }: {
-  quote: DedicatedUpgradeQuote | undefined
+  quote: ScaleUpgradeQuote | undefined
   canUpgrade: boolean
 }) {
   if (!canUpgrade) return 'You need additional permissions to upgrade this project'
@@ -175,7 +175,7 @@ function getDisabledReason({
  * PROTOTYPE: counts the pages of projects already loaded, like the Spark count. The real quote
  * belongs on the server with the billing preview.
  */
-function useDedicatedUpgradeQuote({ isEnabled }: { isEnabled: boolean }) {
+function useScaleUpgradeQuote({ isEnabled }: { isEnabled: boolean }) {
   const { data: organization } = useSelectedOrganizationQuery()
   const { getProjectType } = useProjectTypeResolver()
   const sparkProjectCount = useOrgSparkProjectCount(organization?.slug)
@@ -187,15 +187,15 @@ function useDedicatedUpgradeQuote({ isEnabled }: { isEnabled: boolean }) {
   if (!isSuccess || organization === undefined) return undefined
 
   const projects = data.pages.flatMap((page) => page.projects)
-  const dedicatedProjectCount = projects.filter(
+  const scaleProjectCount = projects.filter(
     (project) =>
       getProjectType(project).id !== 'spark' && project.status !== PROJECT_STATUS.INACTIVE
   ).length
 
-  return getDedicatedUpgradeQuote({
+  return getScaleUpgradeQuote({
     isFreePlan: organization.plan.id === 'free',
     sparkProjectCount,
-    dedicatedProjectCount,
+    scaleProjectCount,
     microComputePrice: monthlyInstancePrice('micro'),
   })
 }

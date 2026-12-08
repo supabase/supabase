@@ -5,12 +5,12 @@ import { Button } from 'ui'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import { PageHeader, PageHeaderAside, PageHeaderMeta } from 'ui-patterns/PageHeader'
 
-import { DedicatedUpgradeStepper } from './DedicatedUpgradeStepper'
+import { ScaleUpgradeStepper } from './ScaleUpgradeStepper'
 import {
-  DEDICATED_UPGRADE_STEP_MS,
-  useDedicatedUpgradeProgress,
-  type DedicatedUpgradeStage,
-} from '@/components/interfaces/ProjectType/useDedicatedUpgradeProgress'
+  SCALE_UPGRADE_STEP_MS,
+  useScaleUpgradeProgress,
+  type ScaleUpgradeStage,
+} from '@/components/interfaces/ProjectType/useScaleUpgradeProgress'
 import { WorkingIllustration } from '@/components/ui/WorkingIllustration'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import {
@@ -21,23 +21,23 @@ import {
 
 const STAGE_TRANSITION = { duration: 0.3, ease: 'easeOut' } as const
 
-const STAGE_HEADINGS: Record<DedicatedUpgradeStage, { title: string; description: string }> = {
+const STAGE_HEADINGS: Record<ScaleUpgradeStage, { title: string; description: string }> = {
   review: {
-    title: 'Upgrade to Dedicated',
+    title: 'Upgrade to Scale',
     description: 'Your data, files, users, API URL and API keys stay the same.',
   },
   upgrading: {
-    title: 'Upgrading to Dedicated',
+    title: 'Upgrading to Scale',
     description: 'You can leave this page. The upgrade carries on.',
   },
   complete: {
-    title: 'Your project is now Dedicated',
+    title: 'Your project is now on Scale',
     description: 'Back online, with every Supabase product in the sidebar.',
   },
 }
 
 /**
- * A Spark project's upgrade to Dedicated, from reviewing what each step does to continuing into
+ * A Spark project's upgrade to Scale, from reviewing what each step does to continuing into
  * the full Studio. It's the upgrade's own page, and while the upgrade runs it also stands in for
  * every project page but Home, since the project is offline and its pages are about to change.
  *
@@ -45,10 +45,10 @@ const STAGE_HEADINGS: Record<DedicatedUpgradeStage, { title: string; description
  * between stages, the heading cross-fades and whatever belongs to one stage alone folds away.
  * With no upgrade under way, it sends the user to the project's home.
  */
-export const DedicatedUpgradeState = () => {
+export const ScaleUpgradeState = () => {
   const navigate = useNavigate()
   const { data: project } = useSelectedProjectQuery()
-  const { stage, currentStep } = useDedicatedUpgradeProgress()
+  const { stage, currentStep } = useScaleUpgradeProgress()
 
   if (project === undefined) return null
   if (stage === undefined) {
@@ -81,10 +81,7 @@ export const DedicatedUpgradeState = () => {
           </PageHeaderMeta>
         </PageHeader>
         <PageContainer size="small" className="pb-16 pt-8">
-          <DedicatedUpgradeStepper
-            currentStep={currentStep}
-            stepDurationMs={DEDICATED_UPGRADE_STEP_MS}
-          />
+          <ScaleUpgradeStepper currentStep={currentStep} stepDurationMs={SCALE_UPGRADE_STEP_MS} />
           <AnimatePresence initial={false}>
             {stage === 'review' && (
               <StagePart key="review">
@@ -118,7 +115,7 @@ export const DedicatedUpgradeState = () => {
 }
 
 /** The stage's title and description, cross-fading as the stage changes */
-const StageHeading = ({ stage }: { stage: DedicatedUpgradeStage }) => {
+const StageHeading = ({ stage }: { stage: ScaleUpgradeStage }) => {
   const heading = STAGE_HEADINGS[stage]
   return (
     <div role="status" className="grid min-w-0">

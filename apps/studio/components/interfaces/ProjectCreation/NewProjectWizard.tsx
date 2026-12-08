@@ -34,7 +34,7 @@ const FORM_HEADERS: Record<NewProjectType, { title: string; description: string 
       'Lightweight Postgres with an instant API, ready in seconds. Auth and Storage included, and you can upgrade any time.',
   },
   standard: {
-    title: 'Create a Dedicated project',
+    title: 'Create a Scale project',
     description: 'Your own Postgres instance, with every Supabase product.',
   },
 }

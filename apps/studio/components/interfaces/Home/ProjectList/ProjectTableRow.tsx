@@ -164,6 +164,7 @@ export const ProjectTableRow = ({
                 projectRef={project.ref}
                 cloudProvider={project.cloud_provider}
                 computeSize={getComputeSize(project)}
+                showTypeIcon
               />
             )}
             {!isSpark && project.status === 'INACTIVE' && (

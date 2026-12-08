@@ -95,12 +95,12 @@ const MULTIGRES_PENDING =
 
 // Spark limits below are prototype assumptions taken from the Spark scope (Database, Data API,
 // Auth and Storage). Confirm each one with the Spark team before this leaves the prototype.
-const SPARK_GRADUATE = 'Upgrade to Dedicated to use it.'
+const SPARK_GRADUATE = 'Upgrade to Scale to use it.'
 
 export const PROJECT_TYPES: Record<ProjectTypeId, ProjectTypeDefinition> = {
   standard: {
     id: 'standard',
-    label: 'Dedicated',
+    label: 'Scale',
     description:
       'Your own Postgres instance with every Supabase product, resizable compute, backups and branching.',
     unsupported: {},
@@ -248,8 +248,10 @@ const LIGHTWEIGHT_PAGES = [
   'data-api',
   'logs',
   'explorer',
+  // Shows the upgrade to Scale in place of the product
+  'compute',
   'settings/general',
-  // The upgrade to Dedicated's own page
+  // The upgrade to Scale's own page
   'upgrade',
   'settings/api-keys',
   'settings/jwt',
@@ -294,7 +296,7 @@ export function resolveLightweightRoute(pathname: string): LightweightRoute {
 
 /**
  * PROTOTYPE pricing. Spark: the first 100 projects in an organization are free, then each costs
- * a flat $1 a month. Dedicated projects keep today's free plan limit and compute pricing.
+ * a flat $1 a month. Scale projects keep today's free plan limit and compute pricing.
  */
 export const SPARK_FREE_PROJECTS = 100
 const SPARK_MONTHLY_PRICE = 1

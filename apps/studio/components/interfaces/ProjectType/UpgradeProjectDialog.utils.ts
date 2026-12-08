@@ -1,55 +1,55 @@
 import { getSparkProjectCost } from '@/lib/project-types/project-types'
 
-/** PROTOTYPE: how many Dedicated projects a Free Plan organization gets, as with today's limit */
-export const FREE_PLAN_DEDICATED_PROJECTS = 2
+/** PROTOTYPE: how many Scale projects a Free Plan organization gets, as with today's limit */
+export const FREE_PLAN_SCALE_PROJECTS = 2
 /** The compute credit a paid plan includes, which covers the organization's first project */
 const PLAN_COMPUTE_CREDIT = 10
 
-export type DedicatedUpgradeQuote =
+export type ScaleUpgradeQuote =
   | { status: 'plan-limit'; limit: number }
   | {
       status: 'ready'
       /** What this project costs a month as Spark */
       before: number
-      /** What it costs a month as Dedicated */
+      /** What it costs a month as Scale */
       after: number
     }
 
 /**
- * What upgrading one Spark project to Dedicated changes on the bill, priced the way creating a
+ * What upgrading one Spark project to Scale changes on the bill, priced the way creating a
  * project of each type is.
  *
  * - Spark: the organization's first 100 are free. Past that, each one costs $1 a month, so
  *   upgrading one of them saves that $1.
- * - Dedicated on the Free Plan: free, up to the plan's project limit.
- * - Dedicated on a paid plan: Micro compute, which the plan's credit covers when it's the
- *   organization's first Dedicated project.
+ * - Scale on the Free Plan: free, up to the plan's project limit.
+ * - Scale on a paid plan: Micro compute, which the plan's credit covers when it's the
+ *   organization's first Scale project.
  */
-export function getDedicatedUpgradeQuote({
+export function getScaleUpgradeQuote({
   isFreePlan,
   sparkProjectCount,
-  dedicatedProjectCount,
+  scaleProjectCount,
   microComputePrice,
 }: {
   isFreePlan: boolean
   /** Spark projects in the organization, including this one */
   sparkProjectCount: number
-  /** Active Dedicated projects in the organization */
-  dedicatedProjectCount: number
+  /** Active Scale projects in the organization */
+  scaleProjectCount: number
   microComputePrice: number
-}): DedicatedUpgradeQuote {
+}): ScaleUpgradeQuote {
   // Priced as the organization's newest Spark project, the one a removal takes off the bill
   const sparkCost = getSparkProjectCost(sparkProjectCount - 1)
   const before = sparkCost.isFree ? 0 : sparkCost.monthlyPrice
 
   if (isFreePlan) {
-    if (dedicatedProjectCount >= FREE_PLAN_DEDICATED_PROJECTS) {
-      return { status: 'plan-limit', limit: FREE_PLAN_DEDICATED_PROJECTS }
+    if (scaleProjectCount >= FREE_PLAN_SCALE_PROJECTS) {
+      return { status: 'plan-limit', limit: FREE_PLAN_SCALE_PROJECTS }
     }
     return { status: 'ready', before, after: 0 }
   }
 
-  const credit = dedicatedProjectCount === 0 ? PLAN_COMPUTE_CREDIT : 0
+  const credit = scaleProjectCount === 0 ? PLAN_COMPUTE_CREDIT : 0
   return { status: 'ready', before, after: Math.max(0, microComputePrice - credit) }
 }
 
@@ -58,12 +58,12 @@ export function getDedicatedUpgradeQuote({
  *
  * PROTOTYPE: the estimates and what's offline are assumptions to confirm with the Spark team.
  */
-export const DEDICATED_UPGRADE_STEPS = [
+export const SCALE_UPGRADE_STEPS = [
   {
     label: 'Provision',
     estimateMinutes: 2,
     isOffline: false,
-    detail: 'Your project keeps serving requests while its dedicated instance starts.',
+    detail: 'Your project keeps serving requests while its own instance starts.',
   },
   {
     label: 'Copy data',
@@ -86,7 +86,7 @@ export const DEDICATED_UPGRADE_STEPS = [
 ]
 
 /** How long the project is offline, from the offline steps' estimates */
-export const DEDICATED_UPGRADE_DOWNTIME = `about ${DEDICATED_UPGRADE_STEPS.filter(
+export const SCALE_UPGRADE_DOWNTIME = `about ${SCALE_UPGRADE_STEPS.filter(
   (step) => step.isOffline
 ).reduce((total, step) => total + step.estimateMinutes, 0)} minutes`
 

@@ -3,8 +3,8 @@ import { PropsWithChildren } from 'react'
 
 import { OrganizationResourceBanner } from '../Organization/HeaderBanner'
 import { ClockSkewBanner } from '@/components/layouts/AppLayout/ClockSkewBanner'
-import { DedicatedUpgradeBanner } from '@/components/layouts/AppLayout/DedicatedUpgradeBanner'
 import { NoticeBanner } from '@/components/layouts/AppLayout/NoticeBanner'
+import { ScaleUpgradeBanner } from '@/components/layouts/AppLayout/ScaleUpgradeBanner'
 import { StatusBanner } from '@/components/layouts/AppLayout/StatusBanner'
 
 export const AppBannerWrapper = ({
@@ -20,7 +20,7 @@ export const AppBannerWrapper = ({
         <StatusBanner signedOut={signedOut} />
         {showNoticeBanner && <NoticeBanner />}
         <OrganizationResourceBanner />
-        <DedicatedUpgradeBanner />
+        <ScaleUpgradeBanner />
         {clockSkewBanner && <ClockSkewBanner />}
       </div>
       {children}

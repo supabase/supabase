@@ -22,8 +22,8 @@ import {
 import { ProductMenuBarHeader } from '@/components/layouts/Navigation/ProductMenuBar'
 import type { Route } from '@/components/ui/ui.types'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useSelectedProjectType } from '@/hooks/misc/useProjectType'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { getPathSegment } from '@/lib/pathname.utils'
 
 export interface MobileMenuContentProps {
@@ -97,7 +97,7 @@ export function MobileMenuContent({
     ]
   )
   const productRoutes = isLightweight
-    ? generateLightweightRoutes(ref, project)
+    ? generateLightweightRoutes(ref, project, { compute: computeEnabled })
     : applyProjectType(allProductRoutes)
   const allOtherRoutes = useGenerateOtherRoutes()
   const otherRoutes = isLightweight ? [] : allOtherRoutes

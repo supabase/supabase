@@ -171,7 +171,7 @@ export const ActivityStats = () => {
   return (
     <div className="@container">
       <div className="grid grid-cols-1 @md:grid-cols-2 gap-2 @md:gap-6 flex-wrap">
-        {/* While the project upgrades to Dedicated, its status is the upgrade */}
+        {/* While the project upgrades to Scale, its status is the upgrade */}
         {isGraduating ? (
           <SingleStat
             href={`/project/${ref}/upgrade`}

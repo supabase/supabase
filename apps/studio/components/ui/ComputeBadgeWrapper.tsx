@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { BoxIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button, cn, HoverCard, HoverCardContent, HoverCardTrigger, Separator } from 'ui'
 import { ComputeBadge } from 'ui-patterns/ComputeBadge'
@@ -52,6 +53,8 @@ interface ComputeBadgeWrapperProps {
   cloudProvider?: string
   computeSize?: ProjectDetail['infra_compute_size']
   badgeClassName?: string
+  /** Leads with the project type's icon, as Spark's badge does in the same place */
+  showTypeIcon?: boolean
 }
 
 export const ComputeBadgeWrapper = ({
@@ -60,6 +63,7 @@ export const ComputeBadgeWrapper = ({
   cloudProvider,
   computeSize,
   badgeClassName,
+  showTypeIcon = false,
 }: ComputeBadgeWrapperProps) => {
   // handles the state of the hover card
   // once open it will fetch the addons
@@ -110,11 +114,19 @@ export const ComputeBadgeWrapper = ({
               infraComputeSize={computeSize}
               icon={isEligibleForFreeUpgrade && <ChevronsUpAnimated />}
               className={cn(
+                showTypeIcon && 'gap-1',
                 isEligibleForFreeUpgrade &&
                   'text-brand-600 border-brand-500 bg-brand-default/10 gap-1',
                 badgeClassName
               )}
-            />
+            >
+              {showTypeIcon ? (
+                <>
+                  <BoxIcon size={10} strokeWidth={2} aria-hidden />
+                  {computeSize}
+                </>
+              ) : undefined}
+            </ComputeBadge>
             {isEligibleForFreeUpgrade && (
               <span className="animate-badge-shimmer pointer-events-none absolute inset-0 bg-linear-to-br from-transparent via-brand-default/20 to-transparent blur-md" />
             )}

@@ -304,6 +304,13 @@ describe('generateLightweightRoutes', () => {
     ])
   })
 
+  it('lists Compute when it is enabled, so a lightweight project can reach the upgrade that adds it', () => {
+    const routes = generateLightweightRoutes('ref', { status: 'ACTIVE_HEALTHY' } as Project, {
+      compute: true,
+    })
+    expect(routes.find((route) => route.key === 'compute')?.link).toBe('/project/ref/compute')
+  })
+
   it('sends every page to the project home while the project is still being built', () => {
     const routes = generateLightweightRoutes('ref', { status: 'COMING_UP' } as Project)
     expect(

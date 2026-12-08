@@ -1,10 +1,7 @@
 import { CheckIcon } from 'lucide-react'
-import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from 'motion/react'
 import { RadioGroup } from 'radix-ui'
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import { Badge, Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
-import { IsoShape } from 'ui-patterns/IsoShape/IsoShape'
-import type { IsoShapeName } from 'ui-patterns/IsoShape/IsoShape.shapes'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
   PageHeader,
@@ -15,18 +12,18 @@ import {
 } from 'ui-patterns/PageHeader'
 
 import { monthlyInstancePrice } from './ProjectCreation.utils'
+import { ProjectTypeIllustration } from './ProjectTypeIllustration'
 import { getSparkProjectCost, SPARK_FREE_PROJECTS } from '@/lib/project-types/project-types'
 
 export type NewProjectType = 'spark' | 'standard'
 
 export const NEW_PROJECT_TYPE_LABELS: Record<NewProjectType, string> = {
   spark: 'Spark',
-  standard: 'Dedicated',
+  standard: 'Scale',
 }
 
 interface ProjectTypeOption {
   id: NewProjectType
-  shape: IsoShapeName
   description: string
   details: string[]
 }
@@ -34,13 +31,11 @@ interface ProjectTypeOption {
 const OPTIONS: ProjectTypeOption[] = [
   {
     id: 'spark',
-    shape: 'Spark',
     description: 'Lightweight Postgres with an instant API',
-    details: ['Auth and Storage included', 'Ready in seconds', 'Upgrade to Dedicated any time'],
+    details: ['Auth and Storage included', 'Ready in seconds', 'Upgrade to Scale any time'],
   },
   {
     id: 'standard',
-    shape: 'Database',
     description: 'Every Supabase product on your own instance',
     details: [
       'Edge Functions, Realtime and backups',
@@ -49,26 +44,6 @@ const OPTIONS: ProjectTypeOption[] = [
     ],
   },
 ]
-
-const ACTIVATE_DURATION_S = 0.4
-
-/** Raises the shape's moving parts while its card is hovered or picked, as on the docs cards */
-const useShapeActivation = (isActive: boolean) => {
-  const activation = useMotionValue(isActive ? 1 : 0)
-  const [rendered, setRendered] = useState(activation.get())
-  const shouldReduceMotion = useReducedMotion()
-  useMotionValueEvent(activation, 'change', setRendered)
-
-  useEffect(() => {
-    const controls = animate(activation, isActive ? 1 : 0, {
-      duration: shouldReduceMotion ? 0 : ACTIVATE_DURATION_S,
-      ease: 'easeOut',
-    })
-    return () => controls.stop()
-  }, [activation, isActive, shouldReduceMotion])
-
-  return rendered
-}
 
 interface ProjectTypePickerProps {
   /** Spark projects the organization already has, for what the next one costs */
@@ -96,7 +71,7 @@ export function ProjectTypePicker({
           <PageHeaderSummary>
             <PageHeaderTitle id={titleId}>Create a new project</PageHeaderTitle>
             <PageHeaderDescription>
-              Start light with Spark and upgrade when you need more, or go straight to Dedicated
+              Start light with Spark and upgrade when you need more, or go straight to Scale
             </PageHeaderDescription>
           </PageHeaderSummary>
         </PageHeaderMeta>
@@ -184,7 +159,7 @@ const ProjectTypeCard = ({
   price: PriceLabel
 }) => {
   const [isHovered, setIsHovered] = useState(false)
-  const activation = useShapeActivation(isSelected || isHovered)
+  const isActive = isSelected || isHovered
   const grainId = useId().replace(/[^a-zA-Z0-9_-]/g, '')
 
   return (
@@ -215,15 +190,7 @@ const ProjectTypeCard = ({
             <feComposite in="SourceGraphic" in2="grain" operator="in" />
           </filter>
         </svg>
-        <IsoShape
-          name={option.shape}
-          activation={activation}
-          preserveAspectRatio="xMidYMid meet"
-          className={cn(
-            'h-32 w-48 fill-background-200 transition-colors',
-            isSelected ? 'text-foreground-light' : 'text-foreground-muted'
-          )}
-        />
+        <ProjectTypeIllustration type={option.id} isActive={isActive} className="size-28" />
       </span>
 
       {/* Outside the illustration, so the grain filter leaves it crisp */}

@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react'
 import { Card, cn } from 'ui'
 import { InfoTooltip } from 'ui-patterns/info-tooltip'
 
-import { DEDICATED_UPGRADE_STEPS } from '@/components/interfaces/ProjectType/UpgradeProjectDialog.utils'
+import { SCALE_UPGRADE_STEPS } from '@/components/interfaces/ProjectType/UpgradeProjectDialog.utils'
 
 type StepStatus = 'done' | 'current' | 'pending'
 
@@ -26,7 +26,7 @@ function getStepStatus(index: number, currentStep: number): StepStatus {
  * green once it's done. The step's number becomes a spinner while it runs and a green check once
  * it's done. Offline steps have a striped bar, so the downtime reads at a glance.
  */
-export const DedicatedUpgradeStepper = ({
+export const ScaleUpgradeStepper = ({
   currentStep,
   stepDurationMs,
 }: {
@@ -37,7 +37,7 @@ export const DedicatedUpgradeStepper = ({
 }) => (
   <Card className="w-full">
     <ol className="divide-y">
-      {DEDICATED_UPGRADE_STEPS.map((step, index) => {
+      {SCALE_UPGRADE_STEPS.map((step, index) => {
         const status = getStepStatus(index, currentStep)
         return (
           <li

@@ -1005,7 +1005,7 @@ export const ProjectCreationForm = ({
   )
 }
 
-/** What this Spark project will cost, in the footer where Dedicated projects show compute costs */
+/** What this Spark project will cost, in the footer where Scale projects show compute costs */
 const SparkCostSummary = ({ slug }: { slug?: string }) => {
   const sparkProjectCount = useOrgSparkProjectCount(slug)
   const cost = getSparkProjectCost(sparkProjectCount)

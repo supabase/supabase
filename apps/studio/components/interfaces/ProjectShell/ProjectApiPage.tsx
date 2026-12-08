@@ -29,7 +29,7 @@ import { useProjectPostgrestConfigQuery } from '@/data/config/project-postgrest-
 
 /**
  * The project's API in one place for a lightweight project: whether it's on, where it lives, and
- * what it serves. Finer settings stay on the Data API page of a Dedicated project.
+ * what it serves. Finer settings stay on the Data API page of a Scale project.
  */
 export const ProjectApiPage = () => {
   const { ref: projectRef } = useParams()

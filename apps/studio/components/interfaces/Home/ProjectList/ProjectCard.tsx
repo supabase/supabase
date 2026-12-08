@@ -14,8 +14,8 @@ import {
 
 import { inferProjectStatus } from './ProjectCard.utils'
 import { ProjectCardStatus } from './ProjectCardStatus'
-import CardButton from '@/components/ui/CardButton'
 import { ProjectTypeBadge } from '@/components/interfaces/ProjectType/ProjectTypeBadge'
+import CardButton from '@/components/ui/CardButton'
 import { ComputeBadgeWrapper } from '@/components/ui/ComputeBadgeWrapper'
 import PartnerIcon from '@/components/ui/PartnerIcon'
 import type { IntegrationProjectConnection } from '@/data/integrations/integrations.types'
@@ -142,6 +142,7 @@ export const ProjectCard = ({
                     projectRef={project.ref}
                     cloudProvider={project.cloud_provider}
                     computeSize={getComputeSize(project)}
+                    showTypeIcon
                     badgeClassName="text-[10px] leading-none tracking-[0.07em]"
                   />
                 )}

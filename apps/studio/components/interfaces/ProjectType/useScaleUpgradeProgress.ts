@@ -1,24 +1,24 @@
 import { useEffect, useState } from 'react'
 
-import { DEDICATED_UPGRADE_STEPS, getUpgradeStepIndex } from './UpgradeProjectDialog.utils'
+import { SCALE_UPGRADE_STEPS, getUpgradeStepIndex } from './UpgradeProjectDialog.utils'
 import { useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { GRADUATION_DURATION_MS } from '@/state/spark-projects-mock'
 
 const TICK_MS = 500
 
-export type DedicatedUpgradeStage = 'review' | 'upgrading' | 'complete'
+export type ScaleUpgradeStage = 'review' | 'upgrading' | 'complete'
 
 /** How long each upgrade step takes in the mock, which splits the upgrade evenly */
-export const DEDICATED_UPGRADE_STEP_MS = GRADUATION_DURATION_MS / DEDICATED_UPGRADE_STEPS.length
+export const SCALE_UPGRADE_STEP_MS = GRADUATION_DURATION_MS / SCALE_UPGRADE_STEPS.length
 
 /**
- * Where the selected project's upgrade to Dedicated is: its stage, the running step, and whether
+ * Where the selected project's upgrade to Scale is: its stage, the running step, and whether
  * the project is offline right now. Updates as the steps go by.
  *
  * `currentStep` is -1 while reviewing and past the last step once the upgrade is done. `stage` is
  * undefined when the project isn't upgrading.
  */
-export function useDedicatedUpgradeProgress() {
+export function useScaleUpgradeProgress() {
   const { isReviewingUpgrade, isGraduating, isUpgradeComplete, graduationStartedAt } =
     useSelectedProjectType()
   const stage = getStage({ isReviewingUpgrade, isGraduating, isUpgradeComplete })
@@ -31,7 +31,7 @@ export function useDedicatedUpgradeProgress() {
   }, [stage])
 
   const currentStep = getCurrentStep({ stage, startedAt: graduationStartedAt, now })
-  const isOffline = stage === 'upgrading' && !!DEDICATED_UPGRADE_STEPS[currentStep]?.isOffline
+  const isOffline = stage === 'upgrading' && !!SCALE_UPGRADE_STEPS[currentStep]?.isOffline
 
   return { stage, currentStep, isOffline }
 }
@@ -44,7 +44,7 @@ function getStage({
   isReviewingUpgrade: boolean
   isGraduating: boolean
   isUpgradeComplete: boolean
-}): DedicatedUpgradeStage | undefined {
+}): ScaleUpgradeStage | undefined {
   if (isUpgradeComplete) return 'complete'
   if (isGraduating) return 'upgrading'
   if (isReviewingUpgrade) return 'review'
@@ -56,15 +56,15 @@ function getCurrentStep({
   startedAt,
   now,
 }: {
-  stage: DedicatedUpgradeStage | undefined
+  stage: ScaleUpgradeStage | undefined
   startedAt: number | undefined
   now: number
 }) {
   if (stage === undefined || stage === 'review') return -1
-  if (stage === 'complete' || startedAt === undefined) return DEDICATED_UPGRADE_STEPS.length
+  if (stage === 'complete' || startedAt === undefined) return SCALE_UPGRADE_STEPS.length
   return getUpgradeStepIndex({
     elapsedMs: now - startedAt,
     durationMs: GRADUATION_DURATION_MS,
-    stepCount: DEDICATED_UPGRADE_STEPS.length,
+    stepCount: SCALE_UPGRADE_STEPS.length,
   })
 }

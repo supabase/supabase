@@ -2,7 +2,7 @@ import type { ProjectTypeId } from '@/lib/project-types/project-types'
 
 // Keys stay strings, as the URL's type filter is read as plain strings
 export const PROJECT_TYPE_FILTER_OPTIONS: { key: string; label: string }[] = [
-  { key: 'standard', label: 'Dedicated' },
+  { key: 'standard', label: 'Scale' },
   { key: 'multigres', label: 'High Availability' },
   { key: 'spark', label: 'Spark' },
 ]

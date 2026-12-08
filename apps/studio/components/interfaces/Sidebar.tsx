@@ -286,6 +286,7 @@ const LightweightProjectLinks = () => {
   const isSettingsActive = activeRoute === 'settings' || activeRoute === 'auth'
   // Once the upgrade starts, every page but Home shows it, so only Home stays a link
   const { isGraduating } = useSelectedProjectType()
+  const computeEnabled = useFlag('compute')
 
   return (
     <SidebarGroup className="gap-0.5">
@@ -302,7 +303,7 @@ const LightweightProjectLinks = () => {
             shortcutId: SHORTCUT_IDS.NAV_HOME,
           }}
         />
-        {generateLightweightRoutes(ref, project).map((route) => (
+        {generateLightweightRoutes(ref, project, { compute: computeEnabled }).map((route) => (
           <SideBarNavLink
             key={route.key}
             route={{ ...route, disabled: route.disabled || isGraduating }}

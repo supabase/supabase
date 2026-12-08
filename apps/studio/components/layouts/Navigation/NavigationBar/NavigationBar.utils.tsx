@@ -328,9 +328,13 @@ export const useGenerateOtherRoutes = (): Route[] => {
 
 /**
  * The rail of a lightweight project: its data, files, users, API and logs. Home and Settings sit
- * around these as in the full rail.
+ * around these as in the full rail. Compute is listed so it can lead to the upgrade that adds it.
  */
-export const generateLightweightRoutes = (ref?: string, project?: Project): Route[] => {
+export const generateLightweightRoutes = (
+  ref?: string,
+  project?: Project,
+  features?: Pick<ProductFeatures, 'compute'>
+): Route[] => {
   const { isProjectActive, isProjectBuilding, buildingUrl } = getRouteContext(ref, project)
   const link = (path: string) =>
     ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/${path}`)
@@ -367,6 +371,18 @@ export const generateLightweightRoutes = (ref?: string, project?: Project): Rout
       icon: <BracesIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
       link: link('data-api'),
     },
+    ...(features?.compute
+      ? [
+          {
+            key: 'compute',
+            label: PRODUCT_NAME,
+            disabled: !isProjectActive,
+            icon: <Compute size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+            link: link('compute'),
+            shortcutId: SHORTCUT_IDS.NAV_COMPUTE,
+          },
+        ]
+      : []),
     {
       key: 'logs',
       label: 'Logs',

@@ -22,7 +22,7 @@ export function UnsupportedRouteState({ capability }: { capability?: ProjectCapa
   const result = capability ? getCapability(projectType.id, capability) : undefined
   const reason =
     result === undefined || result.isSupported
-      ? `${projectType.label} projects keep to their data, files, users and logs. Upgrade to Dedicated for the rest of Supabase.`
+      ? `${projectType.label} projects keep to their data, files, users and logs. Upgrade to Scale for the rest of Supabase.`
       : result.reason
   const title = capability
     ? `${CAPABILITY_LABELS[capability]} isn't part of ${projectType.label}`

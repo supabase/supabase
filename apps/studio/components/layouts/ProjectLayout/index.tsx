@@ -31,7 +31,6 @@ import { useMobileSheet } from '../Navigation/NavigationBar/MobileSheetContext'
 import { ProductMenuBar } from '../Navigation/ProductMenuBar'
 import BuildingState from './BuildingState'
 import ConnectingState from './ConnectingState'
-import { DedicatedUpgradeState } from './DedicatedUpgradeState'
 import { getSectionKeyFromPathname, MobileMenuContent } from './LayoutHeader/MobileMenuContent'
 import { ProjectPausedState } from './PausedState/ProjectPausedState'
 import { PauseFailedState } from './PauseFailedState'
@@ -40,6 +39,7 @@ import { ResizingState } from './ResizingState'
 import RestartingState from './RestartingState'
 import { RestoreFailedState } from './RestoreFailedState'
 import { RestoringState } from './RestoringState'
+import { ScaleUpgradeState } from './ScaleUpgradeState'
 import { UnhealthyState } from './UnhealthyState'
 import { UpgradingState } from './UpgradingState'
 import { CreateBranchModal } from '@/components/interfaces/BranchManagement/CreateBranchModal'
@@ -538,7 +538,7 @@ const ContentWrapper = ({ children }: ContentWrapperProps) => {
 
   // The project is offline while it upgrades, so every page but Home shows the upgrade instead
   if (isGraduating && !isHomePage && !isUpgradePage) {
-    return <DedicatedUpgradeState />
+    return <ScaleUpgradeState />
   }
 
   if (isProjectPausing) {
@@ -577,7 +577,13 @@ const ContentWrapper = ({ children }: ContentWrapperProps) => {
 
   if (lightweightRoute?.status === 'unsupported') return <UnsupportedRouteState />
 
-  if (routeCapability !== undefined && isCapabilityHidden(projectType.id, routeCapability)) {
+  // A lightweight project's own pages present any upgrade themselves
+  const isLightweightPage = lightweightRoute?.status === 'allowed'
+  if (
+    routeCapability !== undefined &&
+    !isLightweightPage &&
+    isCapabilityHidden(projectType.id, routeCapability)
+  ) {
     return <UnsupportedRouteState capability={routeCapability} />
   }
 
