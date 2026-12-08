@@ -1,0 +1,656 @@
+import { QueryClient } from '@tanstack/react-query'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import type { components } from 'api-types'
+import { mockAnimationsApi } from 'jsdom-testing-mocks'
+import { http, HttpResponse } from 'msw'
+import { useQueryState } from 'nuqs'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+
+import { Destinations } from './Destinations'
+import { replicationKeys } from '@/data/replication/keys'
+import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
+import { createTestRouter, customRender, CustomWrapper } from '@/tests/lib/custom-render'
+import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
+
+mockAnimationsApi()
+const options = vi.hoisted(() => ({
+  wizard: false,
+  previewLoading: false,
+  flagsLoaded: true,
+  bigQueryEnabled: true,
+  hasAccess: true,
+  isLoading: false,
+  failEnable: false,
+  failRefresh: false,
+}))
+vi.mock('@/lib/constants', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/constants')>()),
+  IS_PLATFORM: true,
+}))
+vi.mock('common', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('common')>()),
+  useParams: () => ({ ref: 'default' }),
+  useFeatureFlags: () => ({ hasLoaded: options.flagsLoaded }),
+}))
+vi.mock(
+  '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('@/components/interfaces/App/FeaturePreview/FeaturePreviewContext')
+    >()),
+    usePipelineCreationPreview: () => ({
+      isEnabled: options.wizard,
+      isLoading: options.previewLoading,
+    }),
+  })
+)
+vi.mock('./useIsPipelinesEnabled', () => ({
+  useIsPipelinesBigQueryEnabled: () => options.bigQueryEnabled,
+  useIsPipelinesDuckLakeEnabled: () => false,
+  useIsPipelinesSnowflakeEnabled: () => false,
+  useIsPipelinesClickHouseEnabled: () => false,
+}))
+vi.mock('@/hooks/misc/useCheckEntitlements', () => ({
+  useCheckEntitlements: () => ({ hasAccess: options.hasAccess, isLoading: options.isLoading }),
+}))
+vi.mock('./DestinationPanel/DestinationPanel', () => ({
+  DestinationPanel: () => {
+    const [type] = useQueryState('destinationType')
+    return type ? <h2>Creation sheet: {type}</h2> : null
+  },
+}))
+const SINGAPORE = { cluster_id: '1', region_code: 'ap-southeast-1', region_name: 'Singapore' }
+const FRANKFURT = { cluster_id: '2', region_code: 'eu-central-1', region_name: 'Frankfurt' }
+const regionsResponse = (regions: (typeof SINGAPORE)[]) =>
+  HttpResponse.json<components['schemas']['PipelineRegionsResponse_Output']>({
+    default_cluster_id: '1',
+    regions,
+  })
+
+const mockRegions = (regions = [SINGAPORE, FRANKFURT]) =>
+  addAPIMock({
+    method: 'get',
+    path: '/platform/replication/regions',
+    response: () => regionsResponse(regions),
+  })
+
+const sourcesResponse = (enabled: boolean) =>
+  HttpResponse.json<components['schemas']['SourcesResponse_Output']>({
+    sources: enabled
+      ? [
+          {
+            id: 42,
+            name: 'default',
+            tenant_id: 'tenant',
+            config: { host: 'localhost', port: 5432, name: 'postgres', username: 'postgres' },
+          },
+        ]
+      : [],
+  })
+
+let isEnabled = false
+let enableGate: Promise<void> | undefined
+beforeEach(() => {
+  options.wizard = false
+  options.previewLoading = false
+  options.flagsLoaded = true
+  isEnabled = false
+  enableGate = undefined
+  options.bigQueryEnabled = true
+  options.hasAccess = true
+  options.isLoading = false
+  options.failRefresh = false
+  options.failEnable = false
+  mswServer.use(
+    http.get('http://localhost:3000/api/enabled-features-overrides', () =>
+      HttpResponse.json<{ disabled_features: string[] }>({ disabled_features: [] })
+    )
+  )
+  mockRegions([SINGAPORE])
+  addAPIMock({
+    method: 'get',
+    path: '/platform/projects/:ref',
+    response: () => HttpResponse.json<APIErrorBody>({ message: 'Unavailable' }, { status: 404 }),
+  })
+  addAPIMock({
+    method: 'get',
+    path: '/platform/replication/:ref/destinations',
+    response: () =>
+      HttpResponse.json<components['schemas']['DestinationsResponse_Output']>({ destinations: [] }),
+  })
+  addAPIMock({
+    method: 'get',
+    path: '/platform/replication/:ref/pipelines',
+    response: () =>
+      HttpResponse.json<components['schemas']['PipelinesResponse_Output']>({ pipelines: [] }),
+  })
+  addAPIMock({
+    method: 'get',
+    path: '/platform/replication/:ref/sources',
+    response: () =>
+      options.failRefresh && isEnabled
+        ? HttpResponse.json<APIErrorBody>(
+            { message: 'replication API URL is not configured' },
+            { status: 503 }
+          )
+        : sourcesResponse(isEnabled),
+  })
+  addAPIMock({
+    method: 'post',
+    path: '/platform/replication/:ref/tenants-sources',
+    response: async () => {
+      await enableGate
+      if (options.failEnable) {
+        options.failEnable = false
+        return HttpResponse.json<APIErrorBody>({ message: 'Unavailable' }, { status: 503 })
+      }
+      isEnabled = true
+      return HttpResponse.json<components['schemas']['CreateTenantSourceResponse_Output']>({
+        source_id: 42,
+        tenant_id: 'tenant',
+      })
+    },
+  })
+})
+const listPath = '/project/default/database/pipelines'
+const createListRouter = () => createTestRouter(listPath)
+const mountList = (router: ReturnType<typeof createListRouter>) => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, retryDelay: 0 } },
+  })
+  const view = customRender(<Destinations />, {
+    wrapper: ({ children }) => (
+      <CustomWrapper queryClient={queryClient} router={router} nuqs={{ hasMemory: true }}>
+        <PipelineRequestStatusProvider>{children}</PipelineRequestStatusProvider>
+      </CustomWrapper>
+    ),
+  })
+  return { ...view, router, queryClient }
+}
+const renderList = async (waitForSources = true) => {
+  const router = createListRouter()
+  await router.load()
+  const view = mountList(router)
+  await screen.findByRole('heading', { name: 'Add a pipeline' })
+  if (waitForSources)
+    await waitFor(() =>
+      expect(view.queryClient.getQueryState(replicationKeys.sources('default'))?.status).toBe(
+        'success'
+      )
+    )
+  return view
+}
+const addPipeline = () =>
+  fireEvent.click(screen.getAllByRole('button', { name: 'Add pipeline' })[0])
+test.each([true, false, 'retry', 'refresh error'])(
+  'opens creation after enabling when needed (enabled: %s)',
+  async (enabled) => {
+    isEnabled = enabled === true
+    options.failEnable = enabled === 'retry'
+    const view = await renderList()
+    options.failRefresh = enabled === 'refresh error'
+    options.isLoading = enabled !== true
+    options.hasAccess = !options.isLoading
+    addPipeline()
+    if (enabled !== true) {
+      expect(screen.getByText('Checking Pipelines access…')).toBeInTheDocument()
+      expect(screen.queryByText('Pipelines requires the Pro plan.')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Enable' })).toBeDisabled()
+      options.isLoading = false
+      options.hasAccess = true
+      view.rerender(<Destinations />)
+      fireEvent.click(screen.getByRole('button', { name: 'Enable' }))
+      if (enabled === 'retry') {
+        await waitFor(() => expect(options.failEnable).toBe(false))
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Enable' })).toBeEnabled())
+        expect(screen.queryByRole('heading', { name: /Creation sheet/ })).not.toBeInTheDocument()
+        fireEvent.click(screen.getByRole('button', { name: 'Enable' }))
+      }
+    }
+    if (enabled === 'refresh error') {
+      await screen.findByRole('button', { name: 'Retry' })
+      expect(screen.queryByRole('heading', { name: /Creation sheet/ })).not.toBeInTheDocument()
+      options.failRefresh = false
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+      await waitFor(() =>
+        expect(screen.getAllByRole('button', { name: 'Add pipeline' })[0]).not.toHaveAttribute(
+          'aria-disabled',
+          'true'
+        )
+      )
+      addPipeline()
+    }
+    await screen.findByRole('heading', { name: 'Creation sheet: BigQuery' })
+  }
+)
+test('dismissal during enablement prevents a late response opening creation', async () => {
+  let finish: (() => void) | undefined
+  enableGate = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  await renderList()
+  addPipeline()
+  fireEvent.click(await screen.findByRole('button', { name: 'Enable' }))
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  finish?.()
+  fireEvent.pointerDown(screen.getByRole('button', { name: 'More actions' }), {
+    button: 0,
+    ctrlKey: false,
+  })
+  expect(await screen.findByRole('menuitem', { name: 'Disable Pipelines' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: /Creation sheet/ })).not.toBeInTheDocument()
+})
+test('creation defaults to BigQuery when destination flags are disabled', async () => {
+  options.bigQueryEnabled = false
+  isEnabled = true
+  await renderList()
+  addPipeline()
+  await screen.findByRole('heading', { name: 'Creation sheet: BigQuery' })
+})
+test.each(['loading', 'error'])('blocks creation when source status is %s', async (state) => {
+  let finish: (() => void) | undefined
+  let hasFailed = false
+  addAPIMock({
+    method: 'get',
+    path: '/platform/replication/:ref/sources',
+    response: async () => {
+      if (state === 'loading')
+        await new Promise<void>((resolve) => {
+          finish = resolve
+        })
+      if (state === 'error' && !hasFailed) {
+        hasFailed = true
+        return HttpResponse.json<APIErrorBody>(
+          { message: 'replication API URL is not configured' },
+          { status: 503 }
+        )
+      }
+      return sourcesResponse(false)
+    },
+  })
+  await renderList(false)
+  if (state === 'error') {
+    await screen.findByRole('button', { name: 'Retry' })
+    const button = screen.getAllByRole('button', { name: 'Add pipeline' })[0]
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.focus(button)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Replication unavailable locally')
+  } else {
+    expect(screen.getAllByRole('button', { name: 'Add pipeline' })[0]).toBeDisabled()
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+  }
+  addPipeline()
+  fireEvent.keyDown(document, { key: 'N', shiftKey: true })
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: /Creation sheet/ })).not.toBeInTheDocument()
+  if (state === 'error') fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
+  else {
+    await waitFor(() => expect(finish).toBeDefined())
+    finish?.()
+  }
+  await waitFor(() =>
+    expect(screen.getAllByRole('button', { name: 'Add pipeline' })[0]).toBeEnabled()
+  )
+  addPipeline()
+  expect(await screen.findByRole('dialog')).toHaveTextContent('Enable Pipelines')
+})
+
+test('renders both wizard entry controls as links', async () => {
+  options.wizard = true
+  isEnabled = true
+  const { router } = await renderList(true)
+  const links = screen.getAllByRole('link', { name: 'Add pipeline' })
+  expect(links).toHaveLength(2)
+  links.forEach((link) => expect(link).toHaveAttribute('href', `${listPath}/new`))
+  fireEvent.click(links[0], { ctrlKey: true })
+  expect(router.history.location.href).toBe(listPath)
+})
+test('opens the wizard from the combined list with the shortcut', async () => {
+  options.wizard = true
+  isEnabled = true
+  const { router } = await renderList(true)
+  fireEvent.keyDown(document, { key: 'N', shiftKey: true })
+  await waitFor(() => expect(router.history.location.href).toBe(`${listPath}/new`))
+})
+test('enables Pipelines before opening the wizard', async () => {
+  options.wizard = true
+  const { router } = await renderList()
+  addPipeline()
+  expect(router.history.location.href).toBe(listPath)
+  fireEvent.click(await screen.findByRole('button', { name: 'Enable' }))
+  await waitFor(() => expect(router.history.location.href).toBe(`${listPath}/new`))
+})
+test.each(['previewLoading', 'flagsLoaded'] as const)(
+  'waits for %s before choosing a creation flow',
+  async (gate) => {
+    options.previewLoading = gate === 'previewLoading'
+    options.flagsLoaded = gate !== 'flagsLoaded'
+    isEnabled = true
+    const view = await renderList()
+    expect(screen.getAllByRole('button', { name: 'Add pipeline' })[0]).toBeDisabled()
+    addPipeline()
+    fireEvent.keyDown(document, { key: 'N', shiftKey: true })
+    expect(view.router.history.location.href).toBe(listPath)
+    expect(screen.queryByRole('heading', { name: /Creation sheet/ })).not.toBeInTheDocument()
+    options.previewLoading = false
+    options.flagsLoaded = true
+    options.wizard = true
+    view.rerender(<Destinations />)
+    fireEvent.keyDown(document, { key: 'N', shiftKey: true })
+    await waitFor(() => expect(view.router.history.location.href).toBe(`${listPath}/new`))
+  }
+)
+
+test('keeps request-access creation in the sheet when no wizard destination is available', async () => {
+  options.wizard = true
+  options.bigQueryEnabled = false
+  isEnabled = true
+  const { router } = await renderList()
+  addPipeline()
+  expect(
+    await screen.findByRole('heading', { name: 'Creation sheet: BigQuery' })
+  ).toBeInTheDocument()
+  expect(router.history.location.href).toBe(listPath)
+})
+
+describe('regions', () => {
+  const clusterOf = (request: Request) =>
+    new URL(request.url).searchParams.get('cluster_id') ?? 'omitted'
+  const regionName = (cluster: string) => (cluster === '2' ? 'Frankfurt' : 'Singapore')
+
+  const regionDestination = (cluster: string) => ({
+    id: 1,
+    name: `${regionName(cluster)} sync`,
+    tenant_id: 'tenant',
+    config: { big_query: { project_id: 'project', dataset_id: 'dataset' } },
+  })
+
+  const mockRegionResources = (frankfurtResponse?: Promise<Response>) => {
+    const statusRequests: string[] = []
+    isEnabled = true
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/destinations',
+      response: ({ request }) => {
+        const cluster = clusterOf(request)
+        if (cluster === '2' && frankfurtResponse) return frankfurtResponse
+        return HttpResponse.json<components['schemas']['DestinationsResponse_Output']>({
+          destinations: [regionDestination(cluster)],
+        })
+      },
+    })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/destinations/:destination_id',
+      response: ({ request }) =>
+        HttpResponse.json<components['schemas']['DestinationResponse_Output']>(
+          regionDestination(clusterOf(request))
+        ),
+    })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/pipelines',
+      response: ({ request }) => {
+        const cluster = clusterOf(request)
+        return HttpResponse.json<components['schemas']['PipelinesResponse_Output']>({
+          pipelines: [
+            {
+              id: cluster === '2' ? 'frankfurtpipeline' : '42',
+              cluster_id: cluster === '2' ? '2' : '1',
+              tenant_id: 'tenant',
+              source_id: 42,
+              source_name: 'default',
+              destination_id: 1,
+              destination_name: `${regionName(cluster)} sync`,
+              replicator_id: 1,
+              config: { publication_name: 'publication' },
+            },
+          ],
+        })
+      },
+    })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
+      response: ({ request, params }) => {
+        statusRequests.push(`${params.pipeline_id}:${clusterOf(request)}`)
+        return HttpResponse.json<components['schemas']['PipelineStatusResponse_Output']>({
+          pipeline_id: String(params.pipeline_id),
+          status: { name: clusterOf(request) === '2' ? 'started' : 'failed' },
+        })
+      },
+    })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/pipelines/:pipeline_id/replication-status',
+      response: ({ params }) =>
+        HttpResponse.json<components['schemas']['PipelineReplicationStatusResponse_Output']>({
+          pipeline_id: String(params.pipeline_id),
+          table_statuses: [],
+        }),
+    })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/pipelines/:pipeline_id/version',
+      response: ({ params }) =>
+        HttpResponse.json<components['schemas']['PipelineVersionResponse_Output']>({
+          pipeline_id: String(params.pipeline_id),
+          version: { id: 1, name: 'v1' },
+        }),
+    })
+    return { statusRequests }
+  }
+
+  const renderRegions = () => mountList(createListRouter())
+
+  test('shows the pipeline region for a single region without cluster_id', async () => {
+    const { statusRequests } = mockRegionResources()
+    renderRegions()
+
+    const row = (await screen.findByText('Singapore sync')).closest('tr')
+    expect(within(row!).getByRole('cell', { name: 'Singapore' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Region' })).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Publication' })).not.toBeInTheDocument()
+    await waitFor(() => expect(statusRequests).toContain('42:omitted'))
+    expect(statusRequests.every((request) => request.endsWith(':omitted'))).toBe(true)
+  })
+
+  test('shows each pipeline region and routes each pipeline to its cluster', async () => {
+    mockRegions()
+    const { statusRequests } = mockRegionResources()
+    renderRegions()
+
+    const singapore = (await screen.findByText('Singapore sync')).closest('tr')
+    const frankfurt = (await screen.findByText('Frankfurt sync')).closest('tr')
+    expect(within(singapore!).getByRole('cell', { name: 'Singapore' })).toBeInTheDocument()
+    expect(within(frankfurt!).getByRole('cell', { name: 'Frankfurt' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Region' })).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Publication' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('row').slice(1)).toEqual([frankfurt, singapore])
+    await waitFor(() =>
+      expect(statusRequests).toEqual(expect.arrayContaining(['42:omitted', 'frankfurtpipeline:2']))
+    )
+    expect(statusRequests).not.toContain('frankfurtpipeline:omitted')
+    expect(statusRequests).not.toContain('42:1')
+
+    fireEvent.pointerDown(within(frankfurt!).getByRole('button', { name: 'Pipeline options' }), {
+      button: 0,
+      ctrlKey: false,
+    })
+    expect(await screen.findByRole('menuitem', { name: 'View details' })).toHaveAttribute(
+      'href',
+      '/project/default/database/pipelines/frankfurtpipeline?cluster_id=2'
+    )
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+    fireEvent.pointerDown(within(singapore!).getByRole('button', { name: 'Pipeline options' }), {
+      button: 0,
+      ctrlKey: false,
+    })
+    await waitFor(() =>
+      expect(screen.getByRole('menuitem', { name: 'View details' })).toHaveAttribute(
+        'href',
+        '/project/default/database/pipelines/42'
+      )
+    )
+  })
+
+  test('sorts and filters pipelines across regions', async () => {
+    mockRegions()
+    mockRegionResources()
+    renderRegions()
+
+    await screen.findByText('Failed')
+    await screen.findByText('Running')
+    const singapore = screen.getByRole('row', { name: /Singapore sync/ })
+    const frankfurt = screen.getByRole('row', { name: /Frankfurt sync/ })
+    fireEvent.click(
+      within(screen.getByRole('columnheader', { name: 'Status' })).getByRole('button')
+    )
+    expect(screen.getAllByRole('row').slice(1)).toEqual([singapore, frankfurt])
+
+    fireEvent.change(screen.getByPlaceholderText('Search pipelines'), {
+      target: { value: 'FRANKFURT' },
+    })
+    expect(screen.getAllByRole('row').slice(1)).toEqual([frankfurt])
+    expect(screen.queryByRole('row', { name: /Singapore sync/ })).not.toBeInTheDocument()
+  })
+
+  test('keeps loaded rows visible while another region loads or fails', async () => {
+    mockRegions()
+    const frankfurt = Promise.withResolvers<Response>()
+    mockRegionResources(frankfurt.promise)
+    renderRegions()
+    try {
+      expect(await screen.findByText('Singapore sync')).toBeInTheDocument()
+    } finally {
+      frankfurt.resolve(
+        HttpResponse.json<APIErrorBody>({ message: 'Unavailable' }, { status: 503 })
+      )
+    }
+    await screen.findByText('Failed to retrieve pipelines')
+    expect(screen.getByText('Singapore sync')).toBeInTheDocument()
+  })
+
+  test('keeps multi-region disablement unavailable', async () => {
+    mockRegions()
+    isEnabled = true
+    renderRegions()
+    await screen.findByRole('heading', { name: 'Add a pipeline' })
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'More actions' }), {
+      button: 0,
+      ctrlKey: false,
+    })
+    expect(await screen.findByRole('menuitem', { name: /Disable Pipelines/ })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
+  })
+  test('blocks an open disable dialog when a pipeline appears', async () => {
+    mockRegions([SINGAPORE])
+    isEnabled = true
+    const { queryClient } = renderRegions()
+    await screen.findByRole('heading', { name: 'Add a pipeline' })
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'More actions' }), {
+      button: 0,
+      ctrlKey: false,
+    })
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Disable Pipelines' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Disable Pipelines' })
+    expect(within(dialog).getByRole('button', { name: 'Disable Pipelines' })).toBeEnabled()
+    mockRegionResources()
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: replicationKeys.pipelines('default') })
+    )
+    await waitFor(() =>
+      expect(within(dialog).getByRole('button', { name: 'Disable Pipelines' })).toBeDisabled()
+    )
+  })
+})
+
+test('sorts populated pipeline rows by name and status and filters them by name', async () => {
+  isEnabled = true
+  const destinations = [
+    { id: 1, name: 'Zulu sync' },
+    { id: 2, name: 'Alpha export' },
+  ].map((destination) => ({
+    ...destination,
+    tenant_id: 'tenant',
+    config: { big_query: { project_id: 'project', dataset_id: 'dataset' } },
+  }))
+  addAPIMock({
+    method: 'get',
+    path: '/platform/replication/:ref/destinations',
+    response: () =>
+      HttpResponse.json<components['schemas']['DestinationsResponse_Output']>({ destinations }),
+  })
+  addAPIMock({
+    method: 'get',
+    path: '/platform/replication/:ref/destinations/:destination_id',
+    response: ({ params }) => {
+      const destination = destinations.find(({ id }) => String(id) === params.destination_id)
+      if (!destination)
+        return HttpResponse.json<APIErrorBody>({ message: 'Not found' }, { status: 404 })
+      return HttpResponse.json<components['schemas']['DestinationResponse_Output']>(destination)
+    },
+  })
+  addAPIMock({
+    method: 'get',
+    path: '/platform/replication/:ref/pipelines',
+    response: () =>
+      HttpResponse.json<components['schemas']['PipelinesResponse_Output']>({
+        pipelines: destinations.map(({ id, name, tenant_id }) => ({
+          id: String(id),
+          cluster_id: '1',
+          tenant_id,
+          source_id: 42,
+          source_name: 'default',
+          destination_id: id,
+          destination_name: name,
+          replicator_id: id,
+          config: { publication_name: 'publication' },
+        })),
+      }),
+  })
+  addAPIMock({
+    method: 'get',
+    path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
+    response: ({ params }) =>
+      HttpResponse.json<components['schemas']['PipelineStatusResponse_Output']>({
+        pipeline_id: String(params.pipeline_id),
+        status: { name: params.pipeline_id === '1' ? 'failed' : 'started' },
+      }),
+  })
+  addAPIMock({
+    method: 'get',
+    path: '/platform/replication/:ref/pipelines/:pipeline_id/replication-status',
+    response: ({ params }) =>
+      HttpResponse.json<components['schemas']['PipelineReplicationStatusResponse_Output']>({
+        pipeline_id: String(params.pipeline_id),
+        table_statuses: [],
+      }),
+  })
+  addAPIMock({
+    method: 'get',
+    path: '/platform/replication/:ref/pipelines/:pipeline_id/version',
+    response: ({ params }) =>
+      HttpResponse.json<components['schemas']['PipelineVersionResponse_Output']>({
+        pipeline_id: String(params.pipeline_id),
+        version: { id: 1, name: 'v1' },
+      }),
+  })
+
+  mountList(createListRouter())
+  const alpha = await screen.findByRole('row', { name: /Alpha export.*Running/ })
+  const zulu = await screen.findByRole('row', { name: /Zulu sync.*Failed/ })
+  const pipelineRows = () => screen.getAllByRole('row').slice(1)
+  expect(pipelineRows()).toEqual([alpha, zulu])
+  fireEvent.click(screen.getByRole('button', { name: 'Name' }))
+  expect(pipelineRows()).toEqual([zulu, alpha])
+  fireEvent.click(screen.getByRole('button', { name: 'Status' }))
+  expect(pipelineRows()).toEqual([zulu, alpha])
+  fireEvent.click(screen.getByRole('button', { name: 'Status' }))
+  expect(pipelineRows()).toEqual([alpha, zulu])
+  fireEvent.change(screen.getByPlaceholderText('Search pipelines'), { target: { value: 'ZULU' } })
+  expect(pipelineRows()).toEqual([zulu])
+})

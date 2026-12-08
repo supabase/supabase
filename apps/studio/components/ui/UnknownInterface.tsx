@@ -1,6 +1,7 @@
-import Link from 'next/link'
 import { Button, cn } from 'ui'
-import { Admonition } from 'ui-patterns/admonition'
+import { Admonition } from 'ui-patterns/Admonition'
+
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 export const UnknownInterface = ({
   urlBack,
@@ -17,8 +18,8 @@ export const UnknownInterface = ({
         title="Looking for something?"
         description="We couldn't find the page that you're looking for"
       >
-        <Button asChild variant="default" className="mt-2">
-          <Link href={urlBack}>Head back</Link>
+        <Button asChild className="mt-2">
+          <DynamicLink href={urlBack}>Head back</DynamicLink>
         </Button>
       </Admonition>
     </div>

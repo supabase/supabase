@@ -1,15 +1,14 @@
-import { useRouter } from 'next/router'
 import { Button } from 'ui'
-import { Admonition } from 'ui-patterns/admonition'
+import { Admonition } from 'ui-patterns/Admonition'
 
 import { OrganizationInviteByToken } from '@/data/organization-members/organization-invitation-token-query'
 import { useSignOut } from '@/lib/auth'
+import type { StudioError } from '@/lib/errors/studio-errors'
 import { useProfile } from '@/lib/profile'
-import type { ResponseError } from '@/types'
 
 interface OrganizationInviteError {
   data?: OrganizationInviteByToken
-  error?: ResponseError | null
+  error?: StudioError | null
   isError: boolean
   isInvalidInvite?: boolean
 }
@@ -20,13 +19,12 @@ export const OrganizationInviteError = ({
   isError,
   isInvalidInvite,
 }: OrganizationInviteError) => {
-  const router = useRouter()
   const signOut = useSignOut()
   const { profile } = useProfile()
 
   const handleSignOut = async () => {
     await signOut()
-    router.reload()
+    window.location.reload()
   }
 
   if (isInvalidInvite) {
@@ -64,7 +62,7 @@ export const OrganizationInviteError = ({
             )
           }
         />
-        <Button variant="default" block onClick={handleSignOut}>
+        <Button block onClick={handleSignOut}>
           Sign out
         </Button>
       </div>

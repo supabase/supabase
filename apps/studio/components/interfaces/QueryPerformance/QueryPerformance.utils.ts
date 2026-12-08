@@ -1,4 +1,4 @@
-import * as Sentry from '@sentry/nextjs'
+import * as Sentry from '@sentry/react'
 import dayjs from 'dayjs'
 import duration from 'dayjs/plugin/duration'
 
@@ -6,7 +6,7 @@ import { getErrorMessage } from '@/lib/get-error-message'
 
 dayjs.extend(duration)
 
-export const formatDuration = (milliseconds: number) => {
+export const formatDuration = (milliseconds: number, precision: number = 2) => {
   const duration = dayjs.duration(milliseconds, 'milliseconds')
 
   const days = Math.floor(duration.asDays())
@@ -16,7 +16,7 @@ export const formatDuration = (milliseconds: number) => {
   const totalSeconds = duration.asSeconds()
 
   if (totalSeconds < 60) {
-    return `${totalSeconds.toFixed(2)}s`
+    return `${totalSeconds.toFixed(precision)}s`
   }
 
   const parts = []
@@ -32,9 +32,8 @@ export type QueryPerformanceErrorContext = {
   projectRef?: string
   databaseIdentifier?: string
   queryPreset?: string
-  queryType?: 'hitRate' | 'metrics' | 'mainQuery' | 'slowQueriesCount' | 'supamonitor'
+  queryType?: 'hitRate' | 'metrics' | 'mainQuery' | 'slowQueriesCount'
   sql?: string
-  errorMessage?: string
   postgresVersion?: string
   databaseType?: 'primary' | 'read-replica'
 }
@@ -53,7 +52,6 @@ export function captureQueryPerformanceError(
       queryType: context.queryType,
       postgresVersion: context.postgresVersion,
       databaseType: context.databaseType,
-      errorMessage: context.errorMessage,
     })
 
     if (error instanceof Error) {
@@ -70,4 +68,131 @@ export function captureQueryPerformanceError(
 
     Sentry.captureException(errorToCapture)
   })
+}
+
+const cleanIdentifier = (identifier?: string): string | null => {
+  if (!identifier) return null
+  return (
+    identifier
+      .replace(/["`']/g, '')
+      .replace(/^[\w]+\./, '')
+      .trim() || null
+  )
+}
+
+export const getTableName = (query: string | undefined | null): string | null => {
+  if (!query) return null
+  const trimmed = query.trim()
+
+  let match = trimmed.match(
+    /FROM\s+(?:(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"[^"]+"|[\w]+)))/i
+  )
+  if (match?.groups?.table) {
+    return cleanIdentifier(match.groups.table)
+  }
+
+  match = trimmed.match(
+    /INSERT\s+INTO\s+(?:(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"[^"]+"|[\w]+)))/i
+  )
+  if (match?.groups?.table) {
+    return cleanIdentifier(match.groups.table)
+  }
+
+  match = trimmed.match(/UPDATE\s+(?:(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"[^"]+"|[\w]+)))/i)
+  if (match?.groups?.table) {
+    return cleanIdentifier(match.groups.table)
+  }
+
+  match = trimmed.match(
+    /DELETE\s+FROM\s+(?:(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"[^"]+"|[\w]+)))/i
+  )
+  if (match?.groups?.table) {
+    return cleanIdentifier(match.groups.table)
+  }
+
+  match = trimmed.match(
+    /CREATE\s+(?:TEMPORARY\s+|TEMP\s+|UNLOGGED\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"[^"]+"|[\w]+)))/i
+  )
+  if (match?.groups?.table) {
+    return cleanIdentifier(match.groups.table)
+  }
+
+  match = trimmed.match(
+    /ALTER\s+TABLE\s+(?:(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"[^"]+"|[\w]+)))/i
+  )
+  if (match?.groups?.table) {
+    return cleanIdentifier(match.groups.table)
+  }
+
+  match = trimmed.match(
+    /DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"[^"]+"|[\w]+)))/i
+  )
+  if (match?.groups?.table) {
+    return cleanIdentifier(match.groups.table)
+  }
+
+  match = trimmed.match(
+    /TRUNCATE\s+(?:TABLE\s+)?(?:(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"[^"]+"|[\w]+)))/i
+  )
+  if (match?.groups?.table) {
+    return cleanIdentifier(match.groups.table)
+  }
+
+  if (trimmed.toUpperCase().startsWith('WITH')) {
+    match = trimmed.match(
+      /WITH\s+[\s\S]*?\s+FROM\s+(?:(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"[^"]+"|[\w]+)))/i
+    )
+    if (match?.groups?.table) {
+      return cleanIdentifier(match.groups.table)
+    }
+  }
+
+  return null
+}
+
+export const getColumnName = (query: string | undefined | null): string | null => {
+  if (!query) return null
+  const trimmed = query.trim()
+
+  let match = trimmed.match(
+    /WHERE\s+(?:(?<table>(?:"[^"]+"|[\w]+)\.)?(?<column>(?:"[^"]+"|[\w]+)))/i
+  )
+  if (match?.groups?.column) {
+    return cleanIdentifier(match?.groups?.column)
+  }
+
+  match = trimmed.match(
+    /SELECT\s+(?:\*\s+FROM|(?:(?<table>(?:"[^"]+"|[\w]+)\.)?(?<column>(?:"[^"]+"|[\w]+))(?:\s*,\s*[\w.]+)*)\s+FROM)/i
+  )
+  if (match?.groups?.column && match.groups.column.toUpperCase() !== '*') {
+    return cleanIdentifier(match.groups.column)
+  }
+
+  match = trimmed.match(
+    /ORDER\s+BY\s+(?:(?<table>(?:"[^"]+"|[\w]+)\.)?(?<column>(?:"[^"]+"|[\w]+)))/i
+  )
+  if (match?.groups?.column) {
+    return cleanIdentifier(match.groups.column)
+  }
+
+  match = trimmed.match(
+    /GROUP\s+BY\s+(?:(?<table>(?:"[^"]+"|[\w]+)\.)?(?<column>(?:"[^"]+"|[\w]+)))/i
+  )
+  if (match?.groups?.column) {
+    return cleanIdentifier(match.groups.column)
+  }
+
+  match = trimmed.match(
+    /UPDATE\s+[\w.]+\s+SET\s+(?:(?<table>(?:"[^"]+"|[\w]+)\.)?(?<column>(?:"[^"]+"|[\w]+)))/i
+  )
+  if (match?.groups?.column) {
+    return cleanIdentifier(match.groups.column)
+  }
+
+  match = trimmed.match(/INSERT\s+INTO\s+[\w.]+\s*\((?<column>(?:"[^"]+"|[\w]+))/i)
+  if (match?.groups?.column) {
+    return cleanIdentifier(match.groups.column)
+  }
+
+  return null
 }

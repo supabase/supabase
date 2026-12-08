@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { ExternalLink } from 'lucide-react'
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
+import { ExternalLinkIcon } from 'lucide-react'
 import {
   useCallback,
   useEffect,
@@ -13,7 +13,7 @@ import {
 } from 'react'
 import { usePreviousDistinct } from 'react-use'
 import { Button, Switch } from 'ui'
-import { Admonition } from 'ui-patterns/admonition'
+import { Admonition } from 'ui-patterns/Admonition'
 import { Input } from 'ui-patterns/DataInputs/Input'
 
 import { getApiEndpoint } from '@/components/interfaces/Integrations/DataApi/DataApi.utils'
@@ -164,7 +164,6 @@ const useTableApiAccessHandler = (
   })
   useEffect(() => {
     resetState()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- useEffectEvent fn intentionally not a dep (eslint-plugin-react-hooks v5 doesn't recognize stable useEffectEvent yet)
   }, [params.type, selectedSchema, permissionsTemplateSchema, permissionsTemplateTable])
 
   const syncDefaultPrivileges = useEffectEvent(() => {
@@ -174,7 +173,6 @@ const useTableApiAccessHandler = (
   })
   useEffect(() => {
     syncDefaultPrivileges()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- useEffectEvent fn intentionally not a dep (eslint-plugin-react-hooks v5 doesn't recognize stable useEffectEvent yet)
   }, [defaultPrivilegesQuery.status])
 
   const syncApiPrivileges = useEffectEvent(() => {
@@ -195,7 +193,6 @@ const useTableApiAccessHandler = (
   })
   useEffect(() => {
     syncApiPrivileges()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- useEffectEvent fn intentionally not a dep (eslint-plugin-react-hooks v5 doesn't recognize stable useEffectEvent yet)
   }, [apiAccessStatus.status])
 
   const isPending =
@@ -332,11 +329,12 @@ export const ApiAccessToggle = ({
               disabled={isDisabled}
             />
           ) : (
-            <Button asChild variant="default" icon={<ExternalLink />}>
+            <Button asChild icon={<ExternalLinkIcon />}>
               <Link
                 target="_blank"
                 rel="noopener noreferrer"
-                href={`/project/${projectRef}/integrations/data_api/settings`}
+                to="/project/$ref/integrations/$id/$pageId"
+                params={{ ref: projectRef ?? '_', id: 'data_api', pageId: 'settings' }}
               >
                 Manage access
               </Link>
@@ -421,7 +419,8 @@ const SchemaExposureOptions = ({
               To enable API access for this table, you need to first expose the{' '}
               <code className="text-xs">{schemaName}</code> schema in your{' '}
               <Link
-                href={`/project/${projectRef}/integrations/data_api/overview`}
+                to="/project/$ref/integrations/$id/$pageId"
+                params={{ ref: projectRef ?? '_', id: 'data_api', pageId: 'overview' }}
                 className="text-foreground hover:underline"
               >
                 API settings

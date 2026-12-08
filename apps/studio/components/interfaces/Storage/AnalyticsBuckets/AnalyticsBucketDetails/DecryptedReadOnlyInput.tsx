@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { ExternalLink, Eye, EyeOff, Loader } from 'lucide-react'
-import Link from 'next/link'
+import { ExternalLinkIcon, EyeIcon, EyeOffIcon, LoaderIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button, CardContent, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
@@ -56,9 +56,11 @@ export const DecryptedReadOnlyInput = ({
                   <Link
                     target="_blank"
                     rel="noreferrer noopener"
-                    href={`/project/${ref}/integrations/vault/secrets?search=${value}`}
+                    to="/project/$ref/integrations/$id/$pageId"
+                    params={{ ref: ref ?? '_', id: 'vault', pageId: 'secrets' }}
+                    search={{ search: value }}
                   >
-                    <ExternalLink
+                    <ExternalLinkIcon
                       size={14}
                       className="text-foreground-lighter hover:text-foreground transition"
                     />
@@ -82,20 +84,14 @@ export const DecryptedReadOnlyInput = ({
             secureEntry ? (
               isLoading ? (
                 <div className="flex items-center justify-center">
-                  <Button
-                    disabled
-                    variant="default"
-                    className="w-7"
-                    icon={<Loader className="animate-spin" />}
-                  />
+                  <Button disabled className="w-7" icon={<LoaderIcon className="animate-spin" />} />
                 </div>
               ) : (
                 <div className="flex items-center justify-center">
                   <Button
-                    variant="default"
                     className="w-7"
                     loading={showHidden && isDecryptedValueLoading}
-                    icon={showHidden ? <Eye /> : <EyeOff />}
+                    icon={showHidden ? <EyeIcon /> : <EyeOffIcon />}
                     onClick={() => setShowHidden(!showHidden)}
                   />
                 </div>

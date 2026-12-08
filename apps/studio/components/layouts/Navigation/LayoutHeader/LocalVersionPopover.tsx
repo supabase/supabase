@@ -17,7 +17,7 @@ import {
   TabsList,
   TabsTrigger,
 } from 'ui'
-import { Admonition } from 'ui-patterns/admonition'
+import { Admonition } from 'ui-patterns/Admonition'
 import { SimpleCodeBlock } from 'ui-patterns/SimpleCodeBlock'
 
 import { getSemver, semverGte, semverLte } from './LocalVersionPopover.utils'
@@ -26,10 +26,8 @@ import { InlineLink } from '@/components/ui/InlineLink'
 import { useCLIReleaseVersionQuery } from '@/data/misc/cli-release-version-query'
 import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { DOCS_URL } from '@/lib/constants'
-import { useTrack } from '@/lib/telemetry/track'
 
 export const LocalVersionPopover = () => {
-  const track = useTrack()
   const { isCli } = useDeploymentMode()
   const { data, isSuccess } = useCLIReleaseVersionQuery({ enabled: isCli })
   const { current: currentCliVersion, latest: latestCliVersion } = data || {}
@@ -52,11 +50,7 @@ export const LocalVersionPopover = () => {
   if (!isSuccess || !currentCliVersion) return null
 
   return (
-    <Popover
-      onOpenChange={(open) => {
-        if (open) track('header_local_version_popover_opened')
-      }}
-    >
+    <Popover>
       <PopoverTrigger className="flex items-center">
         <Badge variant={isBeta ? 'warning' : hasUpdate ? 'success' : 'default'}>
           {isBeta ? 'Beta' : hasUpdate ? 'Update available' : 'Latest'}
@@ -128,7 +122,7 @@ export const LocalVersionPopover = () => {
         <div className="flex items-center gap-x-2 mt-3 px-4">
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="default">Release schedule</Button>
+              <Button>Release schedule</Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader className="border-b">
@@ -174,7 +168,7 @@ export const LocalVersionPopover = () => {
               </DialogSection>
             </DialogContent>
           </Dialog>
-          <Button variant="default" asChild>
+          <Button asChild>
             <a
               target="_blank"
               rel="noreferrer noopener"

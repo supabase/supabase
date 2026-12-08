@@ -1,167 +1,212 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
-import { MoreVertical, Plus, Search, X } from 'lucide-react'
-import { parseAsStringEnum, useQueryState } from 'nuqs'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, linkOptions, useNavigate } from '@tanstack/react-router'
+import { useFeatureFlags, useParams } from 'common'
+import { MoreVerticalIcon, PlusIcon, SearchIcon, WorkflowIcon, XIcon } from 'lucide-react'
+import { parseAsInteger, parseAsStringEnum, useQueryState } from 'nuqs'
+import { useRef, useState } from 'react'
 import {
   Button,
   Card,
   CardContent,
-  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
   Table,
   TableBody,
-  TableCell,
   TableHead,
   TableHeader,
+  TableHeadSort,
   TableRow,
 } from 'ui'
-import { Admonition } from 'ui-patterns/admonition'
 import { Input } from 'ui-patterns/DataInputs/Input'
-import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
+import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
+import { GenericTableLoader } from 'ui-patterns/ShimmeringLoader'
 
-import { REPLICA_STATUS } from '../../Settings/Infrastructure/InfrastructureConfiguration/InstanceConfiguration.constants'
 import { DestinationPanel } from './DestinationPanel/DestinationPanel'
 import { DestinationType } from './DestinationPanel/DestinationPanel.types'
 import { DestinationRow } from './DestinationRow'
 import { DisablePipelinesDialog } from './DisablePipelinesDialog'
-import { ReadReplicaRow } from './ReadReplicas/ReadReplicaRow'
+import { EnablePipelinesModal } from './EnablePipelinesCallout'
+import { useUrlReplicationClusterId } from './PipelineClusterScope'
 import {
-  useIsETLBigQueryPrivateAlpha,
-  useIsETLDucklakePrivateAlpha,
-  useIsETLIcebergPrivateAlpha,
-  useIsETLSnowflakePrivateAlpha,
-} from './useIsETLPrivateAlpha'
+  useIsPipelinesBigQueryEnabled,
+  useIsPipelinesClickHouseEnabled,
+  useIsPipelinesDuckLakeEnabled,
+  useIsPipelinesSnowflakeEnabled,
+} from './useIsPipelinesEnabled'
+import { usePipelineList } from './usePipelineList'
+import { useRedirectLegacyReadReplicaDestination } from './useRedirectLegacyReadReplicaDestination'
+import { useReplicationClusters } from './useReplicationClusters'
+import { usePipelineCreationPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { AlertError } from '@/components/ui/AlertError'
-import { DocsButton } from '@/components/ui/DocsButton'
+import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { Shortcut } from '@/components/ui/Shortcut'
-import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
-import { useReplicationDestinationsQuery } from '@/data/replication/destinations-query'
+import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
+import { replicationClustersQueryOptions } from '@/data/replication/clusters-query'
 import { replicationKeys } from '@/data/replication/keys'
-import { fetchReplicationPipelineVersion } from '@/data/replication/pipeline-version-query'
-import { useReplicationPipelinesQuery } from '@/data/replication/pipelines-query'
-import { useReplicationSourcesQuery } from '@/data/replication/sources-query'
-import { checkLocalETLNotSetUp } from '@/data/replication/utils'
-import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { DOCS_URL } from '@/lib/constants'
+import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
+import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { IS_PLATFORM } from '@/lib/constants'
+import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
+type DestinationSortColumn = 'name' | 'status'
+type DestinationSort = `${DestinationSortColumn}:${'asc' | 'desc'}`
+
 export const Destinations = () => {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const { isEnabled: isWizardEnabled, isLoading: isPreviewLoading } = usePipelineCreationPreview()
+  const bigQuery = useIsPipelinesBigQueryEnabled()
+  const duckLake = useIsPipelinesDuckLakeEnabled()
+  const snowflake = useIsPipelinesSnowflakeEnabled()
+  const clickHouse = useIsPipelinesClickHouseEnabled()
+  const hasWizardDestination = bigQuery || duckLake || snowflake || clickHouse
+  const { hasLoaded: hasFlagsLoaded } = useFeatureFlags()
+  const isCreationGateLoading = isPreviewLoading || (IS_PLATFORM && !hasFlagsLoaded)
   const { ref: projectRef } = useParams()
+  const { data: organization } = useSelectedOrganizationQuery()
 
-  const etlEnableBigQuery = useIsETLBigQueryPrivateAlpha()
-  const etlEnableIceberg = useIsETLIcebergPrivateAlpha()
-  const etlEnableDucklake = useIsETLDucklakePrivateAlpha()
-  const etlEnableSnowflake = useIsETLSnowflakePrivateAlpha()
-  const { infrastructureReadReplicas } = useIsFeatureEnabled(['infrastructure:read_replicas'])
+  useRedirectLegacyReadReplicaDestination()
 
-  const newDestinationDefaultType = infrastructureReadReplicas
-    ? 'Read Replica'
-    : etlEnableBigQuery
-      ? 'BigQuery'
-      : etlEnableIceberg
-        ? 'Analytics Bucket'
-        : etlEnableDucklake
-          ? 'DuckLake'
-          : etlEnableSnowflake
-            ? 'Snowflake'
-            : null
-
-  const prefetchedRef = useRef(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [filterString, setFilterString] = useState<string>('')
-  const [statusRefetchInterval, setStatusRefetchInterval] = useState<number | false>(5000)
+  const [showEnablePipelinesDialog, setShowEnablePipelinesDialog] = useState(false)
+  const pendingCreationTypeRef = useRef<DestinationType | null>(null)
   const [showDisablePipelinesDialog, setShowDisablePipelinesDialog] = useState(false)
 
-  const [_, setDestinationType] = useQueryState(
+  const [edit] = useQueryState('edit', parseAsInteger)
+  const editClusterId = useUrlReplicationClusterId()
+  const [, setDestinationType] = useQueryState(
     'destinationType',
     parseAsStringEnum<DestinationType>([
-      'Read Replica',
       'BigQuery',
-      'Analytics Bucket',
       'DuckLake',
       'Snowflake',
+      'ClickHouse',
     ]).withOptions({
       history: 'push',
       clearOnDefault: true,
     })
   )
 
+  const { clusters, hasMultipleRegions } = useReplicationClusters()
   const {
-    data: databases = [],
-    error: databasesError,
-    isPending: isDatabasesLoading,
-    isError: isDatabasesError,
-    isSuccess: isDatabasesSuccess,
-  } = useReadReplicasQuery({ projectRef }, { refetchInterval: statusRefetchInterval })
-  // Memoise so the array reference is stable across renders. Without this
-  // the polling useEffect below has an unstable dep, runs every render, and
-  // its `setStatusRefetchInterval(false)` churn keeps the parent re-rendering
-  // — which trips a latent ref-instability bug in @radix-ui/react-slot
-  // (`composeRefs` is called per render instead of `useComposedRefs`) and
-  // tanks the page with "Maximum update depth exceeded" via the Tooltip
-  // trigger refs.
-  const readReplicas = useMemo(
-    () => databases.filter((x) => x.identifier !== projectRef),
-    [databases, projectRef]
+    isLoading: isDiscoveringRegions,
+    isSuccess: isRegionsSuccess,
+    isError: isRegionsError,
+    error: regionsError,
+  } = useQuery(replicationClustersQueryOptions())
+  const [sort, setSort] = useState<DestinationSort>('name:asc')
+  const [sortColumn, sortDirection] = sort.split(':') as [DestinationSortColumn, 'asc' | 'desc']
+
+  const getAriaSort = (column: DestinationSortColumn) => {
+    if (sortColumn !== column) return 'none'
+    return sortDirection === 'asc' ? 'ascending' : 'descending'
+  }
+
+  const handleSortChange = (column: DestinationSortColumn) => {
+    if (sortColumn !== column) return setSort(`${column}:asc`)
+    setSort(`${column}:${sortDirection === 'asc' ? 'desc' : 'asc'}`)
+  }
+
+  const { clusterResults, sortedDestinations } = usePipelineList({
+    projectRef,
+    clusters,
+    filterString,
+    sortColumn,
+    sortDirection,
+  })
+  const isDestinationsLoading =
+    isDiscoveringRegions || clusterResults.some(({ isPending }) => isPending)
+  const hasDestinations = clusterResults.some(
+    ({ visibleDestinations }) => visibleDestinations.length > 0
   )
-  const hasReplicas = isDatabasesSuccess && readReplicas.length > 0
-  const filteredReplicas =
-    filterString.length === 0
-      ? readReplicas
-      : readReplicas.filter((replica) => replica.identifier.includes(filterString.toLowerCase()))
+  const hasClusterErrors = clusterResults.some(({ error }) => error !== null)
+  const shouldShowTable = hasDestinations
+  const shouldShowNoResults =
+    !isDestinationsLoading &&
+    !hasClusterErrors &&
+    sortedDestinations.length === 0 &&
+    hasDestinations
 
   const {
-    data: destinationsData,
-    error: destinationsError,
-    isPending: isDestinationsLoading,
-    isError: isDestinationsError,
-    isSuccess: isDestinationsSuccess,
-  } = useReplicationDestinationsQuery({
-    projectRef,
-  })
-  const destinations = destinationsData?.destinations ?? []
-  const hasDestinations = isDestinationsSuccess && destinationsData?.destinations.length > 0
-  const filteredDestinations =
-    filterString.length === 0
-      ? (destinations ?? [])
-      : (destinations ?? []).filter((destination) =>
-          destination.name.toLowerCase().includes(filterString.toLowerCase())
-        )
+    data: defaultSources,
+    isSuccess: isSourcesSuccess,
+    isError: isSourcesError,
+    error: sourcesError,
+    refetch: refetchSources,
+  } = clusterResults[0].sourcesResult
+  const clustersWithProjectSource = clusterResults
+    .filter(({ sourcesResult }) =>
+      sourcesResult.data?.sources.some(({ name }) => name === projectRef)
+    )
+    .map(({ cluster }) => cluster.clusterId)
+  const hasExternalReplicationSource = clustersWithProjectSource.length > 0
+  const replicationNotEnabled = isSourcesSuccess && !hasExternalReplicationSource
 
-  const { data: pipelinesData, isSuccess: isPipelinesSuccess } = useReplicationPipelinesQuery({
-    projectRef,
-  })
-  const pipelines = pipelinesData?.pipelines ?? []
-
-  const { data: sourcesData, isSuccess: isSourcesSuccess } = useReplicationSourcesQuery({
-    projectRef,
-  })
-  const externalReplicationSource = useMemo(
-    () => sourcesData?.sources.find((source) => source.name === projectRef),
-    [projectRef, sourcesData?.sources]
+  const hasRegionalPipelines = clusterResults.some(
+    ({ destinations, pipelines }) => destinations.length > 0 || pipelines.length > 0
   )
+  const canConfirmDisable =
+    (!IS_PLATFORM || isRegionsSuccess) &&
+    !hasRegionalPipelines &&
+    clusterResults.every(
+      ({ destinationsResult, pipelinesResult, sourcesResult }) =>
+        destinationsResult.isSuccess && pipelinesResult.isSuccess && sourcesResult.isSuccess
+    )
   const canDisablePipelines =
-    isSourcesSuccess &&
-    isDestinationsSuccess &&
-    isPipelinesSuccess &&
-    !!externalReplicationSource &&
-    destinations.length === 0 &&
-    pipelines.length === 0
+    canConfirmDisable && hasExternalReplicationSource && !hasMultipleRegions
 
-  const isLoading = isDestinationsLoading || isDatabasesLoading
+  const isDefaultRegionEnabled = defaultSources?.sources.some(({ name }) => name === projectRef)
+  const canCreate = isSourcesSuccess && !isCreationGateLoading
+  const isCheckingPipelineStatus = isCreationGateLoading || (!isSourcesSuccess && !isSourcesError)
+  const sourceErrorTitle = checkLocalPipelinesNotSetUp(sourcesError)
+    ? 'Replication unavailable locally'
+    : 'Failed to retrieve pipeline enablement status'
 
-  const isLocalETLNotSetUp = checkLocalETLNotSetUp(destinationsError)
-  const hasErrorsFetchingData = (!isLocalETLNotSetUp && isDestinationsError) || isDatabasesError
+  const canLinkToWizard =
+    isWizardEnabled && hasWizardDestination && !!projectRef && isDefaultRegionEnabled && canCreate
+  const wizardLink = linkOptions({
+    to: '/project/$ref/database/pipelines/new',
+    params: { ref: projectRef ?? '_' },
+  })
 
-  const openDestinationPanel = () => {
-    if (!newDestinationDefaultType) return
-    setDestinationType(newDestinationDefaultType)
+  const openCreation = (type: DestinationType) => {
+    if (isWizardEnabled && hasWizardDestination && projectRef) {
+      void navigate(wizardLink)
+    } else {
+      setDestinationType(type)
+    }
+  }
+
+  const handleAddPipeline = () => {
+    if (!canCreate) return
+    if (!isDefaultRegionEnabled) {
+      pendingCreationTypeRef.current = 'BigQuery'
+      setShowEnablePipelinesDialog(true)
+      return
+    }
+    openCreation('BigQuery')
+  }
+
+  const handleEnableDialogOpenChange = (open: boolean) => {
+    setShowEnablePipelinesDialog(open)
+    if (!open) pendingCreationTypeRef.current = null
+  }
+
+  const handlePipelinesEnabled = () => {
+    const type = pendingCreationTypeRef.current
+    pendingCreationTypeRef.current = null
+    if (
+      type &&
+      queryClient.getQueryState(replicationKeys.sources(projectRef))?.status === 'success'
+    ) {
+      openCreation(type)
+    }
   }
 
   useShortcut(
@@ -170,214 +215,243 @@ export const Destinations = () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search destinations' }
+    { label: 'Search pipelines' }
   )
 
   useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => setFilterString(''))
 
-  useEffect(() => {
-    if (
-      projectRef &&
-      !prefetchedRef.current &&
-      pipelinesData?.pipelines &&
-      pipelinesData.pipelines.length > 0 &&
-      isPipelinesSuccess
-    ) {
-      prefetchedRef.current = true
-      pipelinesData.pipelines.forEach((p) => {
-        if (!p?.id) return
-        queryClient.prefetchQuery({
-          queryKey: replicationKeys.pipelinesVersion(projectRef, p.id),
-          queryFn: ({ signal }) =>
-            fetchReplicationPipelineVersion({ projectRef, pipelineId: p.id }, signal),
-          staleTime: Infinity,
-        })
-      })
-    }
-  }, [projectRef, pipelinesData?.pipelines, isPipelinesSuccess, queryClient])
-
-  useEffect(() => {
-    if (!isDatabasesSuccess) return
-
-    const pollReplicas = async () => {
-      const fixedStatuses = [
-        REPLICA_STATUS.ACTIVE_HEALTHY,
-        REPLICA_STATUS.ACTIVE_UNHEALTHY,
-        REPLICA_STATUS.INIT_READ_REPLICA_FAILED,
-      ]
-
-      const replicasInTransition = readReplicas.filter((db) => !fixedStatuses.includes(db.status))
-      const hasTransientStatus = replicasInTransition.length > 0
-
-      // If all replicas are active healthy, stop fetching statuses
-      if (!hasTransientStatus) setStatusRefetchInterval(false)
-    }
-
-    pollReplicas()
-  }, [isDatabasesSuccess, readReplicas])
-
   return (
-    <>
-      <div className="mb-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center">
-            <Input
-              ref={searchInputRef}
-              placeholder="Filter destinations"
-              size="tiny"
-              icon={<Search />}
-              value={filterString}
-              className="w-full lg:w-52"
-              onChange={(e) => setFilterString(e.target.value)}
-              actions={
-                filterString.length > 0 && (
-                  <Button
-                    variant="text"
-                    icon={<X />}
-                    className="p-0 h-5 w-5"
-                    onClick={() => setFilterString('')}
-                  />
-                )
-              }
-            />
-          </div>
-          <div className="flex items-center gap-x-2">
-            <Shortcut
-              id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
-              label="Add destination"
-              onTrigger={openDestinationPanel}
-              options={{ enabled: !!newDestinationDefaultType }}
-              side="bottom"
-            >
+    <div className="w-full space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center">
+          <Input
+            ref={searchInputRef}
+            placeholder="Search pipelines"
+            size="tiny"
+            icon={<SearchIcon />}
+            value={filterString}
+            className="w-full lg:w-52"
+            onChange={(e) => setFilterString(e.target.value)}
+            onKeyDown={onSearchInputEscape(filterString, setFilterString)}
+            actions={
+              filterString.length > 0 && (
+                <Button
+                  aria-label="Clear search"
+                  variant="text"
+                  icon={<XIcon />}
+                  className="p-0 h-5 w-5"
+                  onClick={() => setFilterString('')}
+                />
+              )
+            }
+          />
+        </div>
+        <div className="flex items-center gap-x-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
               <Button
+                aria-label="More actions"
                 variant="default"
-                icon={<Plus />}
-                disabled={!newDestinationDefaultType}
-                onClick={openDestinationPanel}
-              >
-                Add destination
-              </Button>
-            </Shortcut>
-            <DocsButton href={`${DOCS_URL}/guides/database/replication`} />
-            {canDisablePipelines && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="default" icon={<MoreVertical />} className="w-7" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-52">
-                  <DropdownMenuItem onClick={() => setShowDisablePipelinesDialog(true)}>
-                    Disable Pipelines
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-          </div>
+                icon={<MoreVerticalIcon />}
+                className="w-6.5 hit-area-1"
+              />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuItem asChild>
+                <Link
+                  to="/org/$slug/usage"
+                  params={{ slug: organization?.slug ?? '_' }}
+                  hash="pipeline-initial-sync-data"
+                >
+                  View Pipelines usage
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              {replicationNotEnabled ? (
+                <DropdownMenuItem
+                  onClick={() => {
+                    pendingCreationTypeRef.current = null
+                    setShowEnablePipelinesDialog(true)
+                  }}
+                >
+                  Enable Pipelines
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem
+                  className="data-disabled:pointer-events-auto data-disabled:cursor-not-allowed"
+                  disabled={!canDisablePipelines}
+                  onClick={() => {
+                    if (!canDisablePipelines) return
+                    setShowDisablePipelinesDialog(true)
+                  }}
+                >
+                  <div className="flex flex-col gap-y-0.5">
+                    <p>Disable Pipelines</p>
+                    {!canDisablePipelines && (
+                      <p className="text-foreground-lighter">
+                        {hasRegionalPipelines
+                          ? 'Delete all pipelines first'
+                          : hasMultipleRegions
+                            ? 'Multi-region disablement is unavailable'
+                            : 'Check every region first'}
+                      </p>
+                    )}
+                  </div>
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <Shortcut
+            id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
+            label="Add pipeline"
+            onTrigger={handleAddPipeline}
+            options={{ enabled: canCreate }}
+            side="bottom"
+            tooltipOpen={canCreate ? undefined : false}
+          >
+            <ButtonTooltip
+              tooltip={{
+                content: { text: isSourcesError && !canCreate ? sourceErrorTitle : undefined },
+              }}
+              variant="primary"
+              icon={<PlusIcon />}
+              loading={isCheckingPipelineStatus}
+              disabled={!canCreate}
+              asChild={canLinkToWizard}
+              onClick={canLinkToWizard ? undefined : handleAddPipeline}
+            >
+              {canLinkToWizard ? <Link {...wizardLink}>Add pipeline</Link> : 'Add pipeline'}
+            </ButtonTooltip>
+          </Shortcut>
         </div>
       </div>
 
       <div className="w-full overflow-hidden overflow-x-auto flex flex-col gap-y-4">
-        {hasErrorsFetchingData && (
+        {/* Mounted whether or not it has anything to say, so the update is announced */}
+        <p role="status" aria-live="polite" className="sr-only">
+          {isDestinationsLoading ? 'Loading pipelines' : ''}
+        </p>
+
+        {isRegionsError && (
           <AlertError
-            error={destinationsError || databasesError}
-            subject="Failed to retrieve destinations"
+            error={regionsError}
+            projectRef={projectRef}
+            subject="Failed to retrieve pipeline regions"
           />
         )}
 
-        {isLocalETLNotSetUp && (
-          <Admonition
-            type="default"
-            title="ETL API not set up locally — destinations cannot be managed"
+        {isSourcesError && (
+          <AlertError
+            layout="responsive"
+            projectRef={projectRef}
+            error={sourcesError}
+            subject={sourceErrorTitle}
+            hideContactSupport={checkLocalPipelinesNotSetUp(sourcesError)}
+            description={
+              checkLocalPipelinesNotSetUp(sourcesError)
+                ? 'Configure the replication API to manage pipelines in local development.'
+                : undefined
+            }
+            additionalActions={<Button onClick={() => refetchSources()}>Retry</Button>}
           />
         )}
 
-        {isLoading ? (
-          <GenericSkeletonLoader />
-        ) : hasReplicas || hasDestinations ? (
+        {hasClusterErrors && (
+          <AlertError
+            error={clusterResults.find(({ error }) => error)?.error}
+            subject="Failed to retrieve pipelines"
+          />
+        )}
+
+        {isDestinationsLoading && !shouldShowTable && (
+          <GenericTableLoader headers={[null, 'Name', 'Status', 'Region', 'Lag', null]} />
+        )}
+
+        {shouldShowTable && (
           <Card>
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead key="type" className="w-[20px]" />
-                    <TableHead key="name" className="w-[250px]">
-                      Name
+                    <TableHead key="type" className="w-[40px]" />
+                    <TableHead key="name" className="w-[250px]" aria-sort={getAriaSort('name')}>
+                      <TableHeadSort
+                        column="name"
+                        currentSort={sort}
+                        onSortChange={handleSortChange}
+                      >
+                        Name
+                      </TableHeadSort>
                     </TableHead>
-                    <TableHead key="status" className="w-[150px]">
-                      Status
+                    <TableHead key="status" className="w-[150px]" aria-sort={getAriaSort('status')}>
+                      <TableHeadSort
+                        column="status"
+                        currentSort={sort}
+                        onSortChange={handleSortChange}
+                      >
+                        Status
+                      </TableHeadSort>
                     </TableHead>
+                    <TableHead key="region">Region</TableHead>
                     <TableHead key="lag" className="w-[150px]">
                       Lag
                     </TableHead>
-                    <TableHead key="publication">Publication</TableHead>
                     <TableHead key="actions" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredReplicas.map((replica) => {
-                    return (
-                      <ReadReplicaRow
-                        key={replica.identifier}
-                        replica={replica}
-                        onUpdateReplica={() => setStatusRefetchInterval(5000)}
-                      />
-                    )
-                  })}
-
-                  {filteredDestinations.map((destination) => (
-                    <DestinationRow key={destination.id} destinationId={destination.id} />
+                  {sortedDestinations.map(({ cluster, destination }) => (
+                    <DestinationRow
+                      key={`${cluster.clusterId ?? 'default'}:${destination.id}`}
+                      destinationId={destination.id}
+                      clusterId={cluster.clusterId}
+                      pipelineRegion={cluster.regionName}
+                    />
                   ))}
-
-                  {!isLoading &&
-                    filteredDestinations.length === 0 &&
-                    filteredReplicas.length === 0 &&
-                    (hasReplicas || hasDestinations) && (
-                      <TableRow>
-                        <TableCell colSpan={6}>
-                          <p>No results found</p>
-                          <p className="text-foreground-light">
-                            Your search for "{filterString}" did not return any results.
-                          </p>
-                        </TableCell>
-                      </TableRow>
-                    )}
+                  {shouldShowNoResults && <TableRowNoResults colSpan={6} search={filterString} />}
                 </TableBody>
               </Table>
             </CardContent>
           </Card>
-        ) : (
-          !isLoading &&
-          !hasErrorsFetchingData && (
-            <div
-              className={cn(
-                'w-full',
-                'border border-dashed bg-surface-100 border-overlay',
-                'flex flex-col px-16 rounded-lg justify-center items-center py-8 mt-4'
-              )}
+        )}
+
+        {!isDestinationsLoading && !hasDestinations && !hasClusterErrors && (
+          <EmptyStatePresentational
+            icon={WorkflowIcon}
+            title="Add a pipeline"
+            description="Send tables to an external destination for analytics workloads."
+          >
+            <ButtonTooltip
+              tooltip={{
+                content: { text: isSourcesError && !canCreate ? sourceErrorTitle : undefined },
+              }}
+              variant="default"
+              icon={<PlusIcon />}
+              loading={isCheckingPipelineStatus}
+              disabled={!canCreate}
+              asChild={canLinkToWizard}
+              onClick={canLinkToWizard ? undefined : handleAddPipeline}
             >
-              <h4>Replication keeps your data in sync across systems</h4>
-              <p className="text-foreground-light text-sm text-balance text-center mt-1">
-                Deploy Read Replicas for lower latency and workload isolation, or add a Pipelines
-                destination for analytics workloads.
-              </p>
-              <Button
-                icon={<Plus />}
-                disabled={!newDestinationDefaultType}
-                onClick={openDestinationPanel}
-                className="mt-4"
-              >
-                Add destination
-              </Button>
-            </div>
-          )
+              {canLinkToWizard ? <Link {...wizardLink}>Add pipeline</Link> : 'Add pipeline'}
+            </ButtonTooltip>
+          </EmptyStatePresentational>
         )}
       </div>
 
-      <DestinationPanel onSuccessCreateReadReplica={() => setStatusRefetchInterval(5000)} />
+      <DestinationPanel clusterId={edit === null ? undefined : editClusterId} />
+
+      <EnablePipelinesModal
+        open={showEnablePipelinesDialog}
+        onOpenChange={handleEnableDialogOpenChange}
+        onSuccess={handlePipelinesEnabled}
+      />
 
       <DisablePipelinesDialog
+        canConfirm={canConfirmDisable && !hasMultipleRegions}
         open={showDisablePipelinesDialog}
         setOpen={setShowDisablePipelinesDialog}
       />
-    </>
+    </div>
   )
 }

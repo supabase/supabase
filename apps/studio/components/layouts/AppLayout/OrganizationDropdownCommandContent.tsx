@@ -1,5 +1,5 @@
-import { Plus } from 'lucide-react'
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
+import { PlusIcon } from 'lucide-react'
 import {
   Button,
   cn,
@@ -7,13 +7,13 @@ import {
   CommandEmpty,
   CommandGroup,
   CommandInput,
-  CommandItem,
   CommandList,
   CommandSeparator,
   ScrollArea,
 } from 'ui'
 
 import { OrgCommandItem } from './OrgCommandItem'
+import { CommandItemLink } from '@/components/ui/CommandItemLink'
 import type { Organization } from '@/types'
 
 export interface OrganizationDropdownCommandContentProps {
@@ -47,7 +47,6 @@ export function OrganizationDropdownCommandContent({
           routePathname={routePathname}
           hasRouteSlug={hasRouteSlug}
           onClose={onClose}
-          compactPadding={!embedded}
         />
       ))}
     </>
@@ -57,9 +56,9 @@ export function OrganizationDropdownCommandContent({
     return (
       <Command className={cn(className, 'flex flex-col flex-1 min-h-0 overflow-hidden')}>
         <div className="flex items-center gap-2 shrink-0 border-b p-2">
-          <Button variant="text" block size="small" asChild>
+          <Button variant="outline" block size="small" asChild>
             <Link
-              href="/organizations"
+              to="/organizations"
               className="text-xs text-foreground-light hover:text-foreground"
               onClick={onClose}
             >
@@ -67,15 +66,9 @@ export function OrganizationDropdownCommandContent({
             </Link>
           </Button>
           {organizationCreationEnabled && (
-            <Button
-              variant="default"
-              block
-              size="small"
-              asChild
-              icon={<Plus size={14} strokeWidth={1.5} />}
-            >
+            <Button block size="small" asChild icon={<PlusIcon size={14} strokeWidth={1.5} />}>
               <Link
-                href="/new"
+                to="/new"
                 className="text-xs text-foreground-light hover:text-foreground"
                 onClick={onClose}
               >
@@ -87,7 +80,7 @@ export function OrganizationDropdownCommandContent({
         <CommandInput
           placeholder="Find organization..."
           wrapperClassName="shrink-0"
-          className="text-base sm:text-sm"
+          className="text-sm"
         />
         <CommandList className="flex flex-col flex-1 min-h-0 overflow-y-auto p-1 max-h-none!">
           <CommandEmpty>No organizations found</CommandEmpty>
@@ -109,22 +102,26 @@ export function OrganizationDropdownCommandContent({
         </CommandGroup>
         <CommandSeparator />
         <CommandGroup>
-          <CommandItem className="cursor-pointer w-full" onSelect={() => onClose()}>
-            <Link href="/organizations" className="flex items-center gap-2 w-full">
-              All Organizations
-            </Link>
-          </CommandItem>
+          <CommandItemLink
+            href="/organizations"
+            className="cursor-pointer w-full gap-2"
+            onSelect={onClose}
+          >
+            All Organizations
+          </CommandItemLink>
         </CommandGroup>
         {organizationCreationEnabled && (
           <>
             <CommandSeparator />
             <CommandGroup>
-              <CommandItem className="cursor-pointer w-full" onSelect={() => onClose()}>
-                <Link href="/new" className="flex items-center gap-2 w-full">
-                  <Plus size={14} strokeWidth={1.5} />
-                  <p>New organization</p>
-                </Link>
-              </CommandItem>
+              <CommandItemLink
+                href="/new"
+                className="cursor-pointer w-full gap-2"
+                onSelect={onClose}
+              >
+                <PlusIcon size={14} strokeWidth={1.5} />
+                <p>New organization</p>
+              </CommandItemLink>
             </CommandGroup>
           </>
         )}

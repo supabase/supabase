@@ -1,16 +1,22 @@
-import { Admonition } from 'ui-patterns/admonition'
+import { Admonition } from 'ui-patterns/Admonition'
 
 interface NoPermissionProps {
   resourceText: string
   isFullPage?: boolean
+  className?: string
 }
 
-export const NoPermission = ({ resourceText, isFullPage = false }: NoPermissionProps) => {
+export const NoPermission = ({
+  resourceText,
+  isFullPage = false,
+  className,
+}: NoPermissionProps) => {
   const NoPermissionMessage = (
     <Admonition
       type="warning"
       title={`You need additional permissions to ${resourceText}`}
       description="Contact your organization owner or administrator for assistance."
+      className={className}
     />
   )
 

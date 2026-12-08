@@ -1,4 +1,7 @@
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
+import { useEffect } from 'react'
+import { toast } from 'sonner'
 
 import type { ShowApiKey } from '../../Docs/Docs.types'
 import { GeneralContent } from '@/components/interfaces/Docs/GeneralContent'
@@ -9,6 +12,7 @@ import { DocViewError } from '@/components/interfaces/Integrations/DataApi/DocVi
 import { DocViewLoading } from '@/components/interfaces/Integrations/DataApi/DocViewLoading'
 import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-query'
 import { useProjectJsonSchemaQuery } from '@/data/docs/project-json-schema-query'
+import { navigateToUrl } from '@/lib/navigation'
 
 interface DocViewProps {
   selectedLang: 'js' | 'bash'
@@ -16,6 +20,7 @@ interface DocViewProps {
 }
 
 export const DocView = ({ selectedLang, selectedApiKey }: DocViewProps) => {
+  const navigate = useNavigate()
   const { ref: projectRef, page, resource, rpc } = useParams()
 
   const { data: settings, error: settingsError } = useProjectSettingsV2Query({ projectRef })
@@ -30,6 +35,29 @@ export const DocView = ({ selectedLang, selectedApiKey }: DocViewProps) => {
   const PAGE_KEY = resource || rpc || page || 'index'
 
   const { resources, rpcs } = buildEntityMaps(paths)
+
+  const resourceMissing = !!resource && !(resource in resources)
+  const rpcMissing = !!rpc && !(rpc in rpcs)
+
+  useEffect(() => {
+    const isSchemaReady = !isLoading && !!jsonSchema && !settingsError && !jsonSchemaError
+    if (!isSchemaReady || !projectRef) return
+    if (resourceMissing || rpcMissing) {
+      toast.error(`${resourceMissing ? 'table/view' : 'function'} could not be found`)
+      navigateToUrl(navigate, `/project/${projectRef}/integrations/data_api/docs`, {
+        replace: true,
+      })
+    }
+  }, [
+    isLoading,
+    jsonSchema,
+    settingsError,
+    jsonSchemaError,
+    projectRef,
+    resourceMissing,
+    rpcMissing,
+    navigate,
+  ])
 
   if (settingsError || jsonSchemaError) {
     return <DocViewError error={settingsError || jsonSchemaError} />

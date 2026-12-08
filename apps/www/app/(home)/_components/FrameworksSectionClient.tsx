@@ -1,11 +1,13 @@
 'use client'
 
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'motion/react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { cn } from 'ui'
 
 import SectionContainerWithCn from '../../../components/Layouts/SectionContainerWithCn'
+import { isCrossZoneHref } from '@/lib/cross-zone'
+import { useSendTelemetryEvent } from '@/lib/telemetry'
 
 type Framework = {
   name: string
@@ -18,10 +20,39 @@ type Framework = {
 
 export function FrameworksSectionClient({ frameworks }: { frameworks: Framework[] }) {
   const [activeIdx, setActiveIdx] = useState(0)
+  const sendTelemetryEvent = useSendTelemetryEvent()
   const active = frameworks[activeIdx]
+  const docsLinkLabel = (
+    <>
+      {`Read docs for ${active.name}`}
+      <svg
+        width={12}
+        height={12}
+        viewBox="0 0 12 12"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="shrink-0"
+      >
+        <path
+          d="M3.5 2.5H9.5V8.5M9.5 2.5L2.5 9.5"
+          stroke="currentColor"
+          strokeWidth={1.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </>
+  )
 
   const handleTabChange = (index: number) => {
     setActiveIdx(index)
+  }
+
+  const handleDocsLinkClick = () => {
+    sendTelemetryEvent({
+      action: 'homepage_framework_quickstart_clicked',
+      properties: { frameworkName: active.name },
+    })
   }
 
   return (
@@ -58,6 +89,7 @@ export function FrameworksSectionClient({ frameworks }: { frameworks: Framework[
             >
               {frameworks.map((framework, index) => (
                 <button
+                  tabIndex={0}
                   key={framework.name}
                   role="tab"
                   aria-selected={index === activeIdx}
@@ -111,28 +143,23 @@ export function FrameworksSectionClient({ frameworks }: { frameworks: Framework[
                   />
                 </motion.div>
               </AnimatePresence>
-              <Link
-                href={active.docsUrl}
-                className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-full bg-surface-100 border border-border px-3 py-1.5 text-xs text-foreground-light hover:text-foreground hover:bg-surface-200 transition-colors whitespace-nowrap"
-              >
-                {`Read docs for ${active.name}`}
-                <svg
-                  width={12}
-                  height={12}
-                  viewBox="0 0 12 12"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="shrink-0"
+              {isCrossZoneHref(active.docsUrl) ? (
+                <a
+                  href={active.docsUrl}
+                  onClick={handleDocsLinkClick}
+                  className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-full bg-surface-100 border border-border px-3 py-1.5 text-xs text-foreground-light hover:text-foreground hover:bg-surface-200 transition-colors whitespace-nowrap"
                 >
-                  <path
-                    d="M3.5 2.5H9.5V8.5M9.5 2.5L2.5 9.5"
-                    stroke="currentColor"
-                    strokeWidth={1.5}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </Link>
+                  {docsLinkLabel}
+                </a>
+              ) : (
+                <Link
+                  href={active.docsUrl}
+                  onClick={handleDocsLinkClick}
+                  className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-full bg-surface-100 border border-border px-3 py-1.5 text-xs text-foreground-light hover:text-foreground hover:bg-surface-200 transition-colors whitespace-nowrap"
+                >
+                  {docsLinkLabel}
+                </Link>
+              )}
             </div>
           </div>
         </div>

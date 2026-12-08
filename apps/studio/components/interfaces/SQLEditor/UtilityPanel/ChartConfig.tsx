@@ -1,7 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import dayjs from 'dayjs'
-import { ArrowUpDown, X } from 'lucide-react'
-import Link from 'next/link'
+import { ArrowUpDownIcon, XIcon } from 'lucide-react'
 import { useMemo } from 'react'
 import {
   Badge,
@@ -20,13 +20,14 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from 'ui'
-import { Admonition } from 'ui-patterns/admonition'
+import { Admonition } from 'ui-patterns/Admonition'
 
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import BarChart from '@/components/ui/Charts/BarChart'
-import NoDataPlaceholder from '@/components/ui/Charts/NoDataPlaceholder'
+import { NoDataPlaceholder } from '@/components/ui/Charts/NoDataPlaceholder'
 import { getCumulativeResults } from '@/components/ui/QueryBlock/QueryBlock.utils'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
+import { useTrack } from '@/lib/telemetry/track'
 
 type Results = { rows: readonly any[] }
 
@@ -55,6 +56,7 @@ export const ChartConfig = ({
   onConfigChange,
 }: ChartConfigProps) => {
   const { ref } = useParams()
+  const track = useTrack()
 
   const [acknowledged, setAcknowledged] = useLocalStorageQuery(
     LOCAL_STORAGE_KEYS.SQL_EDITOR_SQL_BLOCK_ACKNOWLEDGED(ref as string),
@@ -105,6 +107,7 @@ export const ChartConfig = ({
     const newY = config.xKey
     const newX = config.yKey
     onConfigChange({ ...config, xKey: newX, yKey: newY })
+    track('sql_editor_chart_config_updated', { setting: 'flip' })
   }
 
   if (!resultKeys.length) {
@@ -172,7 +175,7 @@ export const ChartConfig = ({
               size="tiny"
               onClick={onFlip}
               disabled={!canFlip}
-              icon={<ArrowUpDown size="15" className="text-foreground-lighter" />}
+              icon={<ArrowUpDownIcon size="15" className="text-foreground-lighter" />}
               tooltip={{
                 content: {
                   side: 'bottom',
@@ -189,13 +192,13 @@ export const ChartConfig = ({
         </div>
 
         {!acknowledged && (
-          <Admonition showIcon={false} type="tip" className="p-2 relative group">
+          <Admonition showIcon={false} type="note" className="p-2 relative group">
             <Tooltip>
               <TooltipTrigger
                 onClick={() => setAcknowledged(true)}
                 className="absolute top-3 right-3 opacity-30 group-hover:opacity-100 transition-opacity"
               >
-                <X size={14} className="text-foreground-light" />
+                <XIcon size={14} className="text-foreground-light" />
               </TooltipTrigger>
               <TooltipContent side="bottom">Dismiss</TooltipContent>
             </Tooltip>
@@ -206,8 +209,10 @@ export const ChartConfig = ({
             <p className="text-xs text-foreground-light mt-1!">
               SQL snippets can now be added and saved to your custom reports. Try it out now!
             </p>
-            <Button asChild size="tiny" variant="default" className="mt-1">
-              <Link href={`/project/${ref}/reports`}>Head to Reports</Link>
+            <Button asChild size="tiny" className="mt-1">
+              <Link to="/project/$ref/observability" params={{ ref: ref ?? '_' }}>
+                Head to Reports
+              </Link>
             </Button>
           </Admonition>
         )}
@@ -218,6 +223,7 @@ export const ChartConfig = ({
             value={config.xKey}
             onValueChange={(value) => {
               onConfigChange({ ...config, xKey: value })
+              track('sql_editor_chart_config_updated', { setting: 'x_axis' })
             }}
           >
             <SelectTrigger>{config.xKey || 'Select X Axis'}</SelectTrigger>
@@ -239,6 +245,7 @@ export const ChartConfig = ({
             value={config.yKey}
             onValueChange={(value) => {
               onConfigChange({ ...config, yKey: value })
+              track('sql_editor_chart_config_updated', { setting: 'y_axis' })
             }}
           >
             <SelectTrigger>{config.yKey || 'Select Y Axis'}</SelectTrigger>
@@ -259,7 +266,10 @@ export const ChartConfig = ({
               id="cumulative"
               name="cumulative"
               checked={config.cumulative}
-              onClick={() => onConfigChange({ ...config, cumulative: !config.cumulative })}
+              onClick={() => {
+                onConfigChange({ ...config, cumulative: !config.cumulative })
+                track('sql_editor_chart_config_updated', { setting: 'cumulative' })
+              }}
             />
             Cumulative
           </Label>
@@ -269,7 +279,10 @@ export const ChartConfig = ({
               id="showLabels"
               name="showLabels"
               checked={config.showLabels}
-              onClick={() => onConfigChange({ ...config, showLabels: !config.showLabels })}
+              onClick={() => {
+                onConfigChange({ ...config, showLabels: !config.showLabels })
+                track('sql_editor_chart_config_updated', { setting: 'show_labels' })
+              }}
             />
             Show labels
           </Label>
@@ -279,7 +292,10 @@ export const ChartConfig = ({
               id="showGrid"
               name="showGrid"
               checked={config.showGrid}
-              onClick={() => onConfigChange({ ...config, showGrid: !config.showGrid })}
+              onClick={() => {
+                onConfigChange({ ...config, showGrid: !config.showGrid })
+                track('sql_editor_chart_config_updated', { setting: 'show_grid' })
+              }}
             />
             Show grid
           </Label>

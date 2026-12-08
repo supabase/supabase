@@ -8,23 +8,26 @@ import { SupaRow } from '@/components/grid/types'
 import { convertByteaToHex } from '@/components/interfaces/TableGridEditor/SidePanelEditor/RowEditor/RowEditor.utils'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { isTableLike } from '@/data/table-editor/table-editor-types'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
+import { useTrack } from '@/lib/telemetry/track'
 import { useTableEditorTableStateSnapshot } from '@/state/table-editor-table'
 import type { Dictionary } from '@/types'
 
 export function useOnRowsChange(rows: SupaRow[]) {
   const snap = useTableEditorTableStateSnapshot()
   const { editCell } = useTableRowOperations()
+  const track = useTrack()
+  const { data: project } = useSelectedProjectQuery()
 
   return useCallback(
     (_rows: SupaRow[], data: RowsChangeData<SupaRow, unknown>) => {
       const rowData = _rows[data.indexes[0]]
       const previousRow = rows.find((x) => x.idx == rowData.idx)
-      const changedColumn = Object.keys(rowData).find(
-        (name) => rowData[name] !== previousRow![name]
-      )
+      if (!previousRow) return
 
-      if (!previousRow || !changedColumn) return
+      const changedColumn = Object.keys(rowData).find((name) => rowData[name] !== previousRow[name])
+      if (!changedColumn) return
 
       const enumArrayColumns = snap.originalTable.columns
         ?.filter((column) => {
@@ -61,6 +64,9 @@ export function useOnRowsChange(rows: SupaRow[]) {
         })
       }
 
+      // Attribute the event to the project the edit was made in, even if it changes before the update resolves
+      const projectRef = project?.ref
+
       editCell({
         tableId: snap.table.id,
         table: snap.originalTable,
@@ -70,8 +76,15 @@ export function useOnRowsChange(rows: SupaRow[]) {
         oldValue: previousRow[changedColumn],
         newValue: rowData[changedColumn],
         enumArrayColumns,
+        // editCell skips onSuccess for queued edits, so this only counts persisted updates
+        onSuccess: () =>
+          track(
+            'table_editor_row_updated',
+            { editMethod: 'inline_cell' },
+            projectRef ? { project: projectRef } : undefined
+          ),
       })
     },
-    [editCell, rows, snap.originalTable, snap.table.id]
+    [editCell, project?.ref, rows, snap.originalTable, snap.table.id, track]
   )
 }

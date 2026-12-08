@@ -1,9 +1,11 @@
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { useRouter } from 'next/router'
 import { useEffect, useEffectEvent } from 'react'
 
+import { parseSqlSnippetSource } from './querySource'
 import { createSqlSnippetSkeletonV2 } from './SQLEditor.utils'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { navigateToUrl } from '@/lib/navigation'
 import { useProfile } from '@/lib/profile'
 import { wasNeverPersisted } from '@/state/sql-editor/sql-editor-lifecycle'
 import { canEditSnippet } from '@/state/sql-editor/sql-editor-rules'
@@ -23,9 +25,9 @@ import { useTabsStateSnapshot } from '@/state/tabs'
  * Extracted from `MonacoEditor` so that component stays a thin editor shell.
  */
 export function useSnippetEditor({ id, snippetName }: { id: string; snippetName: string }) {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { profile } = useProfile()
-  const { ref, content } = useParams()
+  const { ref, content, source } = useParams()
   const { data: project } = useSelectedProjectQuery()
 
   const snapV2 = useSqlEditorV2StateSnapshot()
@@ -45,17 +47,18 @@ export function useSnippetEditor({ id, snippetName }: { id: string; snippetName:
         sql: value,
         owner_id: profile?.id,
         project_id: project?.id,
+        // A creation entry (e.g. "New logs query") threads the target backend
+        // through `/sql/new?source=`; default to a database snippet otherwise.
+        source: parseSqlSnippetSource(source),
       })
       snapV2.addSnippet({ projectRef: ref, snippet: newSnippet })
       // When the editor was seeded from a `content` deep-link, replace rather
       // than push. The caller navigated to `/sql/new?content=...` (a long,
       // one-shot URL); replacing collapses it out of history so Back returns to
       // the originating page instead of a wasted step that re-seeds the snippet.
-      if (router.query.content !== undefined) {
-        router.replace(`/project/${ref}/sql/${newSnippet.id}`, undefined, { shallow: true })
-      } else {
-        router.push(`/project/${ref}/sql/${newSnippet.id}`, undefined, { shallow: true })
-      }
+      void navigateToUrl(navigate, `/project/${ref}/sql/${newSnippet.id}`, {
+        replace: content !== undefined,
+      })
     }
 
     // A snippet that has never been persisted needs the snippet/folder lists
@@ -72,9 +75,6 @@ export function useSnippetEditor({ id, snippetName }: { id: string; snippetName:
   })
   useEffect(() => {
     seedFromContentParam()
-    // The useEffectEvent return is stable and must not be a dependency; this
-    // disable can go once our eslint version understands useEffectEvent.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   return { snippet, disableEdit, handleEditorChange }

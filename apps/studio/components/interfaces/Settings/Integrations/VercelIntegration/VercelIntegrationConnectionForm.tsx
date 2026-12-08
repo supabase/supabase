@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import Link from 'next/link'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -17,7 +16,7 @@ import {
   Input,
   Switch,
 } from 'ui'
-import { Admonition } from 'ui-patterns/admonition'
+import { Admonition } from 'ui-patterns/Admonition'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import * as z from 'zod'
@@ -138,14 +137,14 @@ const VercelIntegrationConnectionForm = ({
                   This project is managed via Vercel Marketplace. Environment variables are
                   automatically synchronized for your connected Vercel projects. This integration
                   purpose is synchronizing preview deployments environment variables with our{' '}
-                  <Link
+                  <a
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noreferrer noopener"
                     href={`${DOCS_URL}/guides/platform/branching`}
                     className="underline"
                   >
                     Branching
-                  </Link>{' '}
+                  </a>{' '}
                   feature.
                 </AlertDescription>
               </Alert>
@@ -295,35 +294,26 @@ const VercelIntegrationConnectionForm = ({
                   </FormControl>
                   <FormDescription className="col-start-5 col-span-8 text-xs">
                     e.g.{' '}
-                    <code
-                      className="cursor-pointer"
-                      role="button"
-                      onClick={() => {
-                        field.onChange('NEXT_PUBLIC_')
-                      }}
-                    >
-                      NEXT_PUBLIC_
-                    </code>
-                    ,{' '}
-                    <code
-                      className="cursor-pointer"
-                      role="button"
-                      onClick={() => {
-                        field.onChange('VITE_PUBLIC_')
-                      }}
-                    >
-                      VITE_PUBLIC_
-                    </code>
-                    ,{' '}
-                    <code
-                      className="cursor-pointer"
-                      role="button"
-                      onClick={() => {
-                        field.onChange('PUBLIC_')
-                      }}
-                    >
-                      PUBLIC_
-                    </code>
+                    {(
+                      [
+                        ['NEXT_PUBLIC_', 'NEXT_PUBLIC_'],
+                        ['VITE_PUBLIC_', 'VITE_PUBLIC_'],
+                        ['PUBLIC_', 'PUBLIC_'],
+                      ] as const
+                    ).map(([label, value], index) => (
+                      <span key={value}>
+                        {index > 0 && <span>{', '}</span>}
+                        <button
+                          type="button"
+                          tabIndex={disabled ? -1 : 0}
+                          disabled={disabled}
+                          className="font-mono text-xs rounded-sm bg-surface-200 px-1 py-0.5 hover:bg-surface-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                          onClick={() => field.onChange(value)}
+                        >
+                          {label}
+                        </button>
+                      </span>
+                    ))}
                     , etc.
                   </FormDescription>
 
@@ -377,8 +367,8 @@ const VercelIntegrationConnectionForm = ({
           <p>
             This syncs your production credentials to the{' '}
             <span className="text-foreground">{selectedNonProdTargets.join(' and ')}</span>{' '}
-            environment{selectedNonProdTargets.length > 1 ? 's' : ''} of your connected Vercel
-            project.
+            environment{selectedNonProdTargets.length > 1 ? <span>s</span> : ''}{' '}
+            <span>of your connected Vercel project.</span>
           </p>
           {isBranchingEnabled ? (
             <p>

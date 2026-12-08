@@ -1,6 +1,5 @@
-import { BadgeCheck } from 'lucide-react'
-import Image from 'next/image'
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
+import { BadgeCheckIcon } from 'lucide-react'
 import { Badge, Card, CardContent, cn } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
@@ -50,17 +49,20 @@ export const IntegrationCard = ({
 
   if (featured) {
     return (
-      <Link href={`/project/${project?.ref}/integrations/${id}/overview`} className="h-full">
+      <Link
+        to="/project/$ref/integrations/$id/$pageId"
+        params={{ ref: project?.ref ?? '_', id, pageId: 'overview' }}
+        className="h-full"
+      >
         <Card className="h-full">
           {/* Full-width image/icon at the top */}
           <div className="w-full h-24 bg-surface-400 rounded-t-md flex items-center justify-center overflow-hidden relative">
             {image ? (
-              <Image
-                fill
+              <img
                 src={image}
-                alt={`${name} integration`}
-                className="w-full h-full object-cover"
-                objectFit="cover"
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover"
               />
             ) : (
               <div className="w-12 h-12 text-foreground relative">
@@ -84,7 +86,11 @@ export const IntegrationCard = ({
   }
 
   return (
-    <Link href={`/project/${project?.ref}/integrations/${id}/overview`} className="h-full">
+    <Link
+      to="/project/$ref/integrations/$id/$pageId"
+      params={{ ref: project?.ref ?? '_', id, pageId: 'overview' }}
+      className="h-full"
+    >
       <Card className="h-full">
         <CardContent className="flex flex-col p-4 @2xl:p-6 h-full">
           <div className="flex items-start justify-between mb-4">
@@ -93,8 +99,8 @@ export const IntegrationCard = ({
             </div>
             {isInstalled && (
               <div className="flex items-center gap-x-1">
-                <BadgeCheck size={14} className="text-brand-link" />
-                <span className="text-brand-link text-xs">Installed</span>
+                <BadgeCheckIcon size={14} className="text-primary" />
+                <span className="text-primary text-xs">Installed</span>
               </div>
             )}
           </div>

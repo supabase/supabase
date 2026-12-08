@@ -1,10 +1,9 @@
 import { IS_PLATFORM } from 'common'
-import { ChevronLeft, X } from 'lucide-react'
-import Image from 'next/image'
-import { useRouter } from 'next/router'
-import { useState } from 'react'
+import { ChevronLeftIcon, XIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import SVG from 'react-inlinesvg'
 import { Button } from 'ui'
+import { useSnapshot } from 'valtio'
 
 import { ASSISTANT_SUGGESTIONS } from './HelpPanel.constants'
 import { HelpSection } from './HelpSection'
@@ -15,7 +14,9 @@ import {
 } from '@/components/interfaces/Support/SupportSidebarForm'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { BASE_PATH } from '@/lib/constants'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
+import { helpPanelState } from '@/state/help-panel-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
 export const HelpPanel = ({
@@ -29,8 +30,16 @@ export const HelpPanel = ({
 }) => {
   const snap = useAiAssistantStateSnapshot()
   const { openSidebar, closeSidebar } = useSidebarManagerSnapshot()
-  const router = useRouter()
-  const [view, setView] = useState<'home' | 'support'>('home')
+  const helpSnap = useSnapshot(helpPanelState)
+  const [view, setView] = useState<'home' | 'support'>(() => helpPanelState.requestedView)
+
+  useEffect(() => {
+    if (helpSnap.requestedView !== 'home') {
+      setView(helpSnap.requestedView)
+      helpPanelState.requestedView = 'home'
+    }
+  }, [helpSnap.requestedView])
+
   const isSupportView = view === 'support'
   const openAssistant = () => {
     onClose()
@@ -47,7 +56,7 @@ export const HelpPanel = ({
               variant="text"
               className="h-7 w-7"
               onClick={() => setView('home')}
-              icon={<ChevronLeft strokeWidth={1.5} />}
+              icon={<ChevronLeftIcon strokeWidth={1.5} />}
               tooltip={{ content: { side: 'bottom', text: 'Back' } }}
             />
           )}
@@ -59,7 +68,7 @@ export const HelpPanel = ({
             variant="text"
             className="w-7 h-7"
             onClick={() => closeSidebar(SIDEBAR_KEYS.HELP_PANEL)}
-            icon={<X strokeWidth={1.5} />}
+            icon={<XIcon strokeWidth={1.5} />}
             tooltip={{ content: { side: 'bottom', text: 'Close' } }}
           />
         </div>
@@ -99,19 +108,16 @@ export const HelpPanel = ({
                     rel="noreferrer"
                     className="group dark block cursor-pointer"
                   >
-                    <Image
-                      className="absolute left-0 top-0 opacity-50 transition-opacity group-hover:opacity-40"
-                      src={`${router.basePath}/img/support/discord-bg-small.jpg`}
-                      layout="fill"
-                      objectFit="cover"
+                    <img
+                      className="absolute inset-0 h-full w-full object-cover opacity-50 transition-opacity group-hover:opacity-40"
+                      src={`${BASE_PATH}/img/support/discord-bg-small.jpg`}
                       alt="Discord illustration"
                     />
                     <Button
                       variant="secondary"
                       size="tiny"
-                      icon={
-                        <SVG src={`${router.basePath}/img/discord-icon.svg`} className="h-4 w-4" />
-                      }
+                      className="bg-white hover:bg-white/90"
+                      icon={<SVG src={`${BASE_PATH}/img/discord-icon.svg`} className="h-4 w-4" />}
                     >
                       <span style={{ color: '#404EED' }}>Join us on Discord</span>
                     </Button>

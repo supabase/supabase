@@ -1,0 +1,7 @@
+.codeblock-drop-shadow {
+  filter: var(--drop-shadow-codeblock, none);
+}
+
+.code-sample-source :is(.shiki, .code-sample-surface) {
+  @apply notch-corner;
+}

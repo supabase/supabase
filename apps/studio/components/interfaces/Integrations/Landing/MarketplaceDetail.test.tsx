@@ -7,12 +7,11 @@ import { type APIKey } from '@/data/api-keys/api-keys-query'
 import { type ProjectSecret } from '@/data/secrets/secrets-query'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
-import { routerMock } from '@/tests/lib/route-mock'
 
 // The OAuth-apps query overrides its return type to `AuthorizedApp`, but the wire response (and so
 // the MSW resolver) is the raw OpenAPI `OAuthAppResponse`. Build fixtures against the API shape.
-type OAuthAppResponse = components['schemas']['OAuthAppResponse']
-type PartnerIntegrationListResponse = components['schemas']['PartnerIntegrationListResponse']
+type OAuthAppResponse = components['schemas']['OAuthAppResponse_Output']
+type PartnerIntegrationListResponse = components['schemas']['PartnerIntegrationListResponse_Output']
 
 const STABLE_PARAMS = { ref: 'default', id: 'grafana', pageId: 'overview' }
 const STABLE_PROJECT = { data: { ref: 'default', connectionString: 'postgres://x' } }
@@ -35,6 +34,21 @@ vi.mock('@/lib/constants', async (importOriginal) => {
 const STABLE_INTEGRATIONS = [
   {
     id: 'grafana',
+    name: 'Grafana',
+    type: 'oauth',
+    source: 'Partner',
+    description: 'Grafana',
+    content: 'Grafana overview content',
+    docsUrl: null,
+    siteUrl: null,
+    author: { name: 'Grafana Labs' },
+    oauthAppId: 'grafana-app',
+    icon: () => null,
+    navigate: () => null,
+    navigation: [{ route: 'overview', label: 'Overview' }],
+  },
+  {
+    id: 'grafana-cloud',
     name: 'Grafana',
     type: 'oauth',
     source: 'Partner',
@@ -125,7 +139,6 @@ const mockProjectResources = () => {
 describe('MarketplaceDetail', () => {
   test('a permission-denied resource does not put the page into an endless refetch loop', async () => {
     mockProjectResources()
-    routerMock.setCurrentUrl('/project/default/integrations/grafana/overview')
 
     customRender(<MarketplaceDetail />)
 

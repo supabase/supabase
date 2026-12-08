@@ -1,9 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { Eye, EyeOff } from 'lucide-react'
-import { useRouter } from 'next/router'
+import { EyeIcon, EyeOffIcon } from 'lucide-react'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Button, cn, Form, FormControl, FormField, Separator } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
@@ -13,20 +13,8 @@ import { z } from 'zod'
 import PasswordConditionsHelper from './PasswordConditionsHelper'
 import { captureCriticalError } from '@/lib/error-reporting'
 import { auth, getReturnToPath } from '@/lib/gotrue'
-
-const passwordValidation = z
-  .string()
-  .min(1, 'Password is required')
-  .max(72, 'Password cannot exceed 72 characters')
-  .refine((password) => {
-    const hasUppercase = /[A-Z]/.test(password)
-    const hasLowercase = /[a-z]/.test(password)
-    const hasNumber = /[0-9]/.test(password)
-    const hasSpecialChar = /[!@#$%^&*()_+\-=\[\]{};`':"\\|,.<>\/?]/.test(password)
-    const isLongEnough = password.length >= 8
-
-    return hasUppercase && hasLowercase && hasNumber && hasSpecialChar && isLongEnough
-  }, 'Password must contain at least 8 characters, including uppercase, lowercase, number, and special character')
+import { navigateToUrl } from '@/lib/navigation'
+import { passwordValidation } from '@/lib/password-validation'
 
 const passwordSchema = z.object({
   currentPassword: z.string().min(1, 'Current password is required'),
@@ -41,7 +29,7 @@ const recoveryPasswordSchema = z.object({
 type FormData = z.infer<typeof passwordSchema>
 
 export const ResetPasswordForm = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { type } = useParams()
   const requireCurrentPassword = type === 'change'
 
@@ -55,6 +43,8 @@ export const ResetPasswordForm = () => {
     mode: 'onChange',
   })
 
+  const password = useWatch({ control: form.control, name: 'password' })
+
   const onResetPassword = async (data: FormData) => {
     const toastId = toast.loading('Saving password...')
     const { error } = await auth.updateUser({
@@ -67,7 +57,7 @@ export const ResetPasswordForm = () => {
 
       // logout all other sessions after changing password
       await auth.signOut({ scope: 'others' })
-      await router.push(getReturnToPath('/organizations'))
+      await navigateToUrl(navigate, getReturnToPath('/organizations'))
     } else {
       toast.error(`Failed to save password: ${error.message}`, { id: toastId })
       captureCriticalError(error, 'reset password')
@@ -91,8 +81,7 @@ export const ResetPasswordForm = () => {
                     disabled={form.formState.isSubmitting}
                     actions={
                       <Button
-                        icon={currentPasswordHidden ? <Eye /> : <EyeOff />}
-                        variant="default"
+                        icon={currentPasswordHidden ? <EyeIcon /> : <EyeOffIcon />}
                         className="w-7"
                         onClick={() => setCurrentPasswordHidden((prev) => !prev)}
                       />
@@ -123,8 +112,7 @@ export const ResetPasswordForm = () => {
                   autoComplete="new-password"
                   actions={
                     <Button
-                      icon={passwordHidden ? <Eye /> : <EyeOff />}
-                      variant="default"
+                      icon={passwordHidden ? <EyeIcon /> : <EyeOffIcon />}
                       className="w-7"
                       onClick={() => setPasswordHidden((prev) => !prev)}
                     />
@@ -146,12 +134,13 @@ export const ResetPasswordForm = () => {
             'transition-all duration-400 overflow-y-hidden'
           )}
         >
-          <PasswordConditionsHelper password={form.watch('password')} />
+          <PasswordConditionsHelper password={password} />
         </div>
 
         <Separator className="bg-border" />
 
         <Button
+          variant="primary"
           block
           type="submit"
           size="medium"
