@@ -643,6 +643,7 @@ export const OAuthAppsAuthorizeScreen = ({
               <div className="flex flex-col gap-2">
                 {isProjectScopingModeEnabled && (
                   <ProjectMultiSelect
+                    disablePausedSelection={Boolean(databaseAccess)}
                     onChange={setSelectedProjectRefs}
                     maxSelected={MAX_SELECTED_PROJECTS}
                     error={
