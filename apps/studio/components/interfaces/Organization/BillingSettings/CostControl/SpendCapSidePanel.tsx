@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { ChevronRightIcon, ExternalLinkIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { Fragment, useEffect, useMemo, useState } from 'react'
@@ -65,7 +65,7 @@ const SPEND_CAP_OPTIONS: {
 ]
 
 export const SpendCapSidePanel = () => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const { resolvedTheme } = useTheme()
 
   const [showUsageCosts, setShowUsageCosts] = useState(false)
@@ -126,8 +126,6 @@ export const SpendCapSidePanel = () => {
       : undefined
 
   const onConfirm = async () => {
-    if (!slug) return console.error('Org slug is required')
-
     const tier = (
       selectedOption === 'on' ? PRICING_TIER_PRODUCT_IDS.PRO : PRICING_TIER_PRODUCT_IDS.PAYG
     ) as 'tier_pro' | 'tier_payg'

@@ -1,12 +1,6 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
-import {
-  getAccessToken,
-  hasConsented,
-  useFramework,
-  useIsLoggedIn,
-  useIsUserLoading,
-  useParams,
-} from 'common'
+import { useParams } from '@tanstack/react-router'
+import { getAccessToken, hasConsented, useFramework, useIsLoggedIn, useIsUserLoading } from 'common'
 import { post } from 'common/fetchWrappers'
 import { TelemetryEvent, TelemetryGroups } from 'common/telemetry-constants'
 import { buildTelemetryEventRequest } from 'common/telemetry-event'
@@ -111,7 +105,8 @@ type HasProperties<A extends keyof EventMap> = EventMap[A] extends { properties:
  * track('help_button_clicked')
  */
 export const useTrack = () => {
-  const { ref, slug } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
+  const slug = useParams({ strict: false, shouldThrow: false, select: (p) => p?.slug })
   const isLoggedIn = useIsLoggedIn()
   const isAuthLoading = useIsUserLoading()
   const queryClient = useQueryClient()

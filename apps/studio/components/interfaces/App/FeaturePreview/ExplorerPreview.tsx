@@ -1,11 +1,11 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 
 import { useIsExplorerEnabled } from './FeaturePreviewContext'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { BASE_PATH } from '@/lib/constants'
 
 export const ExplorerPreview = () => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const isExplorerEnabled = useIsExplorerEnabled()
 
   return (

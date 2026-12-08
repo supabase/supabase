@@ -1,4 +1,5 @@
-import { useFeatureFlags, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useFeatureFlags } from 'common'
 
 import { useIsPipelinesEnabled } from '@/components/interfaces/Database/Replication/useIsPipelinesEnabled'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
@@ -10,7 +11,7 @@ import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganizati
  * projects with Pipelines enabled and at least one replication source produce these logs.
  */
 export const useShowPipelinesLogs = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { hasLoaded: hasLoadedFlags, isConfigCatStale } = useFeatureFlags()
   const { isLoading: isLoadingProject } = useProjectDetailQuery({ ref: projectRef })
   const { isLoading: isLoadingOrganization } = useSelectedOrganizationQuery()

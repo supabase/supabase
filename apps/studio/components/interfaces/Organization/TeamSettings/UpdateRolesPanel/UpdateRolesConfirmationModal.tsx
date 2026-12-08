@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
@@ -35,7 +35,7 @@ export const UpdateRolesConfirmationModal = ({
   projectsRoleConfiguration,
   onClose,
 }: UpdateRolesConfirmationModal) => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const queryClient = useQueryClient()
   const { data: organization } = useSelectedOrganizationQuery()
 
@@ -59,8 +59,6 @@ export const UpdateRolesConfirmationModal = ({
   const changesToRoles = deriveChanges(originalConfiguration, projectsRoleConfiguration)
 
   const onConfirmUpdateMemberRoles = async () => {
-    if (slug === undefined) return console.error('Slug is required')
-
     setSaving(true)
     const gotrueId = member.gotrue_id
     const existingRoles = member.role_ids

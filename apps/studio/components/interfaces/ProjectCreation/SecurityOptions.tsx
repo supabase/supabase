@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useId } from 'react'
 import { UseFormReturn, useFormState } from 'react-hook-form'
@@ -31,7 +31,7 @@ interface SecurityOptionsProps {
 }
 
 export const SecurityOptions = ({ form, layout = 'horizontal', surface }: SecurityOptionsProps) => {
-  const { slug } = useParams()
+  const slug = useParams({ strict: false, shouldThrow: false, select: (p) => p?.slug })
   const apiAccessOptionsId = useId()
   const reduceMotion = useReducedMotion()
   const isDataApiRevokeOnCreateDefault = useDataApiRevokeOnCreateDefaultEnabled()

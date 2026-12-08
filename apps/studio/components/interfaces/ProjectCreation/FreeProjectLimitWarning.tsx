@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { Admonition } from 'ui-patterns/Admonition'
 
 import { ExceedFreeProjectLimitMembers } from '@/components/ui/ExceedFreeProjectLimitMembers'
@@ -13,7 +13,7 @@ interface FreeProjectLimitWarningProps {
 }
 
 export const FreeProjectLimitWarning = ({ membersExceededLimit }: FreeProjectLimitWarningProps) => {
-  const { slug } = useParams()
+  const slug = useParams({ strict: false, shouldThrow: false, select: (p) => p?.slug })
   const { data: orgMembers } = useOrganizationMembersQuery({ slug })
   const hasMultipleMembers = (orgMembers ?? []).filter((member) => !member.invited_id).length > 1
 

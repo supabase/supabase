@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { LockIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -29,7 +29,7 @@ export const RevokeAppModal = ({
   orgSlug: slugOverride,
   onClose,
 }: RevokeAppModalProps) => {
-  const { slug: slugParam } = useParams()
+  const slugParam = useParams({ strict: false, shouldThrow: false, select: (p) => p?.slug })
   const orgSlug = slugOverride ?? slugParam
   const { mutateAsync: revokeAuthorizedApp } = useAuthorizedAppRevokeMutation({
     onSuccess: () => {

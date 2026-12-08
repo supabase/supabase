@@ -1,4 +1,5 @@
-import { useIsLoggedIn, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useIsLoggedIn } from 'common'
 import jsonLogic from 'json-logic-js'
 import { useMemo } from 'react'
 
@@ -114,7 +115,7 @@ function useGetProjectPermissions(
     organizationSlugOverride === undefined ? organizationData : { slug: organizationSlugOverride }
   const organizationSlug = organization?.slug
 
-  const { ref: urlProjectRef } = useParams()
+  const urlProjectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const getProjectDataFromParamsRef = !!urlProjectRef && projectRefOverride === undefined && enabled
   const {
     data: projectData,

@@ -4,8 +4,6 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { useDashboardHistory } from './useDashboardHistory'
 import { customRenderHook } from '@/tests/lib/custom-render'
 
-// useParams from 'common' is globally mocked to { ref: 'default' } in vitestSetup
-
 const renderDashboardHistory = async () => {
   const utils = customRenderHook(() => useDashboardHistory())
   await waitFor(() => expect(utils.result.current.isHistoryLoaded).toBe(true))

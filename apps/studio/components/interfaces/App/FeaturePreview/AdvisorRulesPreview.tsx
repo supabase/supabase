@@ -1,11 +1,12 @@
-import { useFlag, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 
 import { useIsAdvisorRulesEnabled } from './FeaturePreviewContext'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { BASE_PATH } from '@/lib/constants'
 
 export const AdvisorRulesPreview = () => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const isIssuesInboxEnabled = useFlag('issuesInbox')
   const isAdvisorRulesEnabled = useIsAdvisorRulesEnabled()
   const overviewHref = isIssuesInboxEnabled

@@ -1,5 +1,5 @@
+import { useParams } from '@tanstack/react-router'
 import { useIntersectionObserver } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { DatabaseIcon, Loader2Icon } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 
@@ -17,7 +17,7 @@ interface TableSearchResultsProps {
 }
 
 export function TableSearchResults({ debouncedFilterString }: TableSearchResultsProps) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { data: project } = useSelectedProjectQuery()
 
   const [sentinelRef, sentinelEntry] = useIntersectionObserver({

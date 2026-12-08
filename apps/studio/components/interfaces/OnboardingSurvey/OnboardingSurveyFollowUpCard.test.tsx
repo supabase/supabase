@@ -1,10 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  type AnyRouter,
-} from '@tanstack/react-router'
+import { type AnyRouter } from '@tanstack/react-router'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { platformComponents as components } from 'api-types'
@@ -24,7 +19,6 @@ import { BannerStackProvider } from '@/components/ui/BannerStack/BannerStackProv
 import { organizationKeys } from '@/data/organizations/keys'
 import { castOrganizationSlugResponseToOrganization } from '@/data/organizations/organization-query'
 import { castOrganizationResponseToOrganization } from '@/data/organizations/organizations-query'
-import { parseSearch, stringifySearch } from '@/lib/router-search-params'
 import { createMockOrganizationResponse } from '@/tests/helpers'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
@@ -46,7 +40,6 @@ vi.mock(import('common'), async (importOriginal) => {
   const actual = await importOriginal()
   return {
     ...actual,
-    useParams: () => ({ slug: ORG_SLUG }),
     useIsLoggedIn: () => true,
   }
 })
@@ -127,14 +120,7 @@ const renderCard = ({
     response: () => HttpResponse.json<OrganizationResponse[]>([organization]),
   })
 
-  const router = createRouter({
-    routeTree: createRootRoute(),
-    history: createMemoryHistory({ initialEntries: [initialUrl] }),
-    parseSearch,
-    stringifySearch,
-  })
-
-  const result = customRender(
+  return customRender(
     <BannerStackProvider>
       <OnboardingSurveyFollowUpCard />
       <BannerStack />
@@ -142,14 +128,12 @@ const renderCard = ({
     </BannerStackProvider>,
     {
       queryClient,
-      router,
+      initialUrl,
       profileContext: createMockProfileContext({
         profile: createMockProfile({ gotrue_id: PROFILE_ID }),
       }),
     }
   )
-
-  return { ...result, router }
 }
 
 const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })

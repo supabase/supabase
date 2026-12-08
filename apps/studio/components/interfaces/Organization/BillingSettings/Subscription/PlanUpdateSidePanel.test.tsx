@@ -12,14 +12,6 @@ const mockPartnerManagedResource = vi.hoisted(() => vi.fn())
 const mockTrack = vi.hoisted(() => vi.fn())
 const mockSubscriptionPlan = vi.hoisted(() => ({ id: 'free', name: 'Free' }))
 
-vi.mock('common', async (importOriginal) => {
-  const original = (await importOriginal()) as typeof import('common')
-  return {
-    ...original,
-    useParams: () => ({ slug: 'stripe-org' }),
-  }
-})
-
 const render = (ui: React.ReactElement) =>
   customRender(ui, {
     initialUrl: '/org/stripe-org/billing?panel=subscriptionPlan',

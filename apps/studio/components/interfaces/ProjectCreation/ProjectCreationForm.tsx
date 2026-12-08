@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { acceptUntrustedSql, joinSqlFragments, untrustedSql } from '@supabase/pg-meta'
-import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { useFeatureFlags, useFlag, useParams } from 'common'
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { useFeatureFlags, useFlag } from 'common'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, useFormState } from 'react-hook-form'
 import { type CloudProvider } from 'shared-data'
@@ -120,7 +120,7 @@ export const ProjectCreationForm = ({
   const track = useTrack()
   const navigate = useNavigate()
   const { profile } = useProfile()
-  const { slug } = useParams()
+  const slug = useParams({ strict: false, shouldThrow: false, select: (p) => p?.slug })
   const projectName = useSearch({ strict: false, select: (search) => search.projectName })
   const externalId = useSearch({
     strict: false,

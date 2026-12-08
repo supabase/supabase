@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { ChartAreaIcon, CheckIcon, ChevronDownIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -46,7 +45,7 @@ import { useGrant } from '@/lib/grants'
 const routeApi = getRouteApi('/_app/org/$slug/usage')
 
 export const Usage = () => {
-  const { slug } = useParams()
+  const slug = routeApi.useParams({ select: (p) => p.slug })
 
   const [dateRange, setDateRange] = useState<any>()
 
@@ -430,7 +429,7 @@ export const Usage = () => {
           )}
 
           <TotalUsage
-            orgSlug={slug as string}
+            orgSlug={slug}
             projectRef={usageProjectRef}
             subscription={subscription}
             startDate={startDate}
@@ -453,7 +452,7 @@ export const Usage = () => {
           )}
 
           <Egress
-            orgSlug={slug as string}
+            orgSlug={slug}
             projectRef={usageProjectRef}
             subscription={subscription}
             currentBillingCycleSelected={currentBillingCycleSelected}
@@ -464,7 +463,7 @@ export const Usage = () => {
           />
 
           <SizeAndCounts
-            orgSlug={slug as string}
+            orgSlug={slug}
             projectRef={usageProjectRef}
             subscription={subscription}
             currentBillingCycleSelected={currentBillingCycleSelected}
@@ -475,7 +474,7 @@ export const Usage = () => {
           />
 
           <Activity
-            orgSlug={slug as string}
+            orgSlug={slug}
             projectRef={usageProjectRef}
             subscription={subscription}
             startDate={startDate}
@@ -486,7 +485,7 @@ export const Usage = () => {
           />
 
           <OrgLogUsage
-            orgSlug={slug as string}
+            orgSlug={slug}
             projectRef={usageProjectRef}
             subscription={subscription}
             startDate={startDate}
@@ -497,7 +496,7 @@ export const Usage = () => {
           />
 
           <Pipelines
-            orgSlug={slug as string}
+            orgSlug={slug}
             projectRef={usageProjectRef}
             subscription={subscription}
             startDate={startDate}

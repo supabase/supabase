@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useInView } from 'react-intersection-observer'
 import {
   PageSection,
@@ -19,7 +19,7 @@ import { useOrgBalanceQuery } from '@/data/subscriptions/org-balance-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 
 const CreditBalance = () => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
 
   const { isSuccess: isPermissionsLoaded, can: canReadSubscriptions } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.ORGANIZATION.BILLING_READ

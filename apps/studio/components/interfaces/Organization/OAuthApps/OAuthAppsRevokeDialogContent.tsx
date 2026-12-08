@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { ComponentProps } from 'react'
 import { toast } from 'sonner'
 import {
@@ -27,7 +27,7 @@ export const OAuthAppsRevokeDialogContent = ({
   onEscapeKeyDown,
   ...props
 }: OAuthAppsRevokeDialogProps) => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
 
   const {
     mutate: revokeApp,
@@ -90,7 +90,7 @@ export const OAuthAppsRevokeDialogContent = ({
           variant="danger"
           loading={isPending}
           onClick={() => {
-            if (approval && slug) revokeApp({ slug, appId: approval.id })
+            if (approval) revokeApp({ slug, appId: approval.id })
           }}
         >
           Revoke

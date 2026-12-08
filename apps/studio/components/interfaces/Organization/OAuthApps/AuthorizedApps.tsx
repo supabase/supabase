@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import {
   Card,
@@ -33,7 +33,7 @@ type AuthorizedAppsSort = 'authorized:asc' | 'authorized:desc'
 type AuthorizedAppsSortColumn = 'authorized'
 
 export const AuthorizedApps = () => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
 
   const [selectedAppToRevoke, setSelectedAppToRevoke] = useState<AuthorizedApp>()
   const [authorizedAppsSort, setAuthorizedAppsSort] = useState<AuthorizedAppsSort>('authorized:asc')

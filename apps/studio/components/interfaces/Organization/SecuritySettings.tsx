@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -28,7 +27,7 @@ const schema = z.object({
 })
 
 export const SecuritySettings = () => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const { profile } = useProfile()
   const {
     data: members,
@@ -97,7 +96,7 @@ export const SecuritySettings = () => {
     isMfaEnforcementSwitchDisabled || isLoadingMfa || !form.formState.isDirty
 
   const onSubmit = (values: { enforceMfa: boolean }) => {
-    if (!slug || !hasAccessToEnforceMfa) return
+    if (!hasAccessToEnforceMfa) return
     toggleMfa({ slug, setEnforced: values.enforceMfa })
   }
 

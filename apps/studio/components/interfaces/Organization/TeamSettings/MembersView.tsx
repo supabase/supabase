@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { partition } from 'lodash'
 import { AlertCircleIcon } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
@@ -47,7 +47,7 @@ export const MembersView = ({
   roleNames,
   totalNumOrgProjects,
 }: MembersViewProps) => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const { profile } = useProfile()
 
   const { data: selectedOrganization } = useSelectedOrganizationQuery()

@@ -5,7 +5,7 @@ import {
   type StripeElementsOptions,
 } from '@stripe/stripe-js'
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useTheme } from 'next-themes'
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
@@ -190,7 +190,7 @@ export const PaymentBillingAddress = ({
   disabled,
   onChange,
 }: PaymentBillingAddressProps) => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const queryClient = useQueryClient()
   const [isEditing, setIsEditing] = useState(false)
   const [failedEdit, setFailedEdit] = useState<BillingAddressPayload | null>(null)

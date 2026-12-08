@@ -1,4 +1,5 @@
-import { sendTelemetryEvent, useFramework, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { sendTelemetryEvent, useFramework } from 'common'
 import type {
   CommandMenuClosedEvent,
   CommandMenuCommandClickedEvent,
@@ -12,7 +13,7 @@ import { API_URL } from '@/lib/constants'
 import { getStudioSharedTelemetryProperties } from '@/lib/telemetry/shared-properties'
 
 export function useStudioCommandMenuTelemetry() {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { data: organization } = useSelectedOrganizationQuery()
   const { pathname } = useFramework()
 

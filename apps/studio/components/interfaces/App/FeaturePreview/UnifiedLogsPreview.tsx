@@ -1,10 +1,10 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 
 import { InlineLink } from '@/components/ui/InlineLink'
 import { BASE_PATH } from '@/lib/constants'
 
 export const UnifiedLogsPreview = () => {
-  const { ref = '_' } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref }) ?? '_'
 
   return (
     <div className="space-y-2">

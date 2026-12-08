@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useInView } from 'react-intersection-observer'
@@ -38,7 +38,7 @@ const formSchema = z.object({
 })
 
 const BillingEmail = () => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
 
   const { can: canReadBillingEmail, isSuccess: isPermissionsLoaded } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.ORGANIZATION.BILLING_READ
@@ -80,8 +80,6 @@ const BillingEmail = () => {
     if (!canUpdateBillingData) {
       return toast.error('You do not have the required permissions to update this organization')
     }
-    if (!slug) return console.error('Slug is required')
-
     updateCustomerProfile(
       {
         slug,

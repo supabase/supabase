@@ -1,4 +1,5 @@
-import { useFlag, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -29,7 +30,7 @@ export interface ExitSurveyModalProps {
 
 // [Joshen] For context - Exit survey is only when going to Free Plan from a paid plan
 export const ExitSurveyModal = ({ visible, projects, onClose }: ExitSurveyModalProps) => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
 
   const [message, setMessage] = useState('')
   const [selectedReason, setSelectedReason] = useState<string[]>([])
@@ -57,14 +58,12 @@ export const ExitSurveyModal = ({ visible, projects, onClose }: ExitSurveyModalP
           { duration: hasProjectsWithComputeDowngrade ? 8000 : 4000 }
         )
 
-        if (slug) {
-          sendExitSurvey({
-            orgSlug: slug,
-            reasons: selectedReason.reduce((a, b) => `${a}- ${b}\n`, ''),
-            message,
-            exitAction: 'downgrade',
-          }).catch(() => {})
-        }
+        sendExitSurvey({
+          orgSlug: slug,
+          reasons: selectedReason.reduce((a, b) => `${a}- ${b}\n`, ''),
+          message,
+          exitAction: 'downgrade',
+        }).catch(() => {})
 
         onClose(true)
         window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
@@ -108,7 +107,6 @@ export const ExitSurveyModal = ({ visible, projects, onClose }: ExitSurveyModalP
   const downgradeOrganization = async () => {
     // Update the subscription first, followed by posting the exit survey if successful
     // If compute instance is present within the existing subscription, then a restart will be triggered
-    if (!slug) return console.error('Slug is required')
     updateOrgSubscription({ slug, tier: 'tier_free' })
   }
 

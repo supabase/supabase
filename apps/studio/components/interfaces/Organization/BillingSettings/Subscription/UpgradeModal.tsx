@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { includes, without } from 'lodash'
 import { useReducer, useState } from 'react'
 import { toast } from 'sonner'
@@ -33,7 +33,7 @@ const UpgradeSurveyModal = ({
   subscription,
   onClose,
 }: UpgradeSurveyModalProps) => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const [message, setMessage] = useState('')
   const [selectedReasons, dispatchSelectedReasons] = useReducer(reducer, [])
 

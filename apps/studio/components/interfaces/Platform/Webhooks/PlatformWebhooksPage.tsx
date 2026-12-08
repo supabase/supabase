@@ -1,5 +1,5 @@
-import { useNavigate, useSearch } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { EllipsisVerticalIcon, PencilIcon, RotateCwIcon, SendIcon, Trash2Icon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -100,7 +100,8 @@ interface PlatformWebhooksPageProps {
 
 export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPageProps) => {
   const navigate = useNavigate()
-  const { slug, ref } = useParams()
+  const slug = useParams({ strict: false, shouldThrow: false, select: (p) => p?.slug })
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { data: selectedOrganization } = useSelectedOrganizationQuery({
     enabled: scope === 'project',
   })

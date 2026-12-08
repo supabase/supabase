@@ -1,5 +1,5 @@
-import { getRouteApi, useLocation, useNavigate } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useFlag, useIsMFAEnabled, useMountEffect, useParams } from 'common'
+import { getRouteApi, useLocation, useNavigate, useParams } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS, useFlag, useIsMFAEnabled, useMountEffect } from 'common'
 import { Home } from 'icons'
 import { isUndefined } from 'lodash'
 import {
@@ -146,7 +146,7 @@ export const Sidebar = ({ className, ...props }: SidebarProps) => {
 }
 
 export const SidebarContent = ({ footer }: { footer?: ReactNode }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
 
   return (
     <>
@@ -269,7 +269,7 @@ const ActiveDot = ({ hasErrors, hasWarnings }: { hasErrors: boolean; hasWarnings
 const ProjectLinks = () => {
   const pathname = useLocation({ select: (location) => location.pathname })
   const track = useTrack()
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { data: project, isPending: isProjectPending } = useSelectedProjectQuery()
   const { securityLints, errorLints } = useLints()
 
@@ -406,7 +406,7 @@ const rootRouteApi = getRouteApi('__root__')
 
 const OrganizationLinks = () => {
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { slug } = useParams()
+  const slug = useParams({ strict: false, shouldThrow: false, select: (p) => p?.slug })
   const orgSlug = rootRouteApi.useSearch({ select: (s) => s.orgSlug })
 
   const organizationSlug: string = slug ?? orgSlug ?? ''

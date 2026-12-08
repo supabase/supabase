@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { LockIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -21,7 +21,7 @@ export interface DeleteAppModalProps {
 }
 
 export const DeleteAppModal = ({ selectedApp, onClose }: DeleteAppModalProps) => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const { mutateAsync: deleteOAuthApp } = useOAuthAppDeleteMutation({
     onSuccess: () => {
       toast.success(`Successfully deleted the app "${selectedApp?.name}"`)
@@ -30,7 +30,6 @@ export const DeleteAppModal = ({ selectedApp, onClose }: DeleteAppModalProps) =>
   })
 
   const onConfirmDelete = async () => {
-    if (!slug) return console.error('Slug is required')
     if (!selectedApp?.id) return console.error('App ID is required')
     await deleteOAuthApp({ slug, id: selectedApp?.id })
   }

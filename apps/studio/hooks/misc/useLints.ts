@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 
 import { useProjectLintsQuery } from '@/data/lint/lint-query'
 
@@ -14,7 +14,7 @@ import { useProjectLintsQuery } from '@/data/lint/lint-query'
  * @returns {Array} errorLints - Security lints with ERROR level
  */
 export const useLints = () => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { data } = useProjectLintsQuery({
     projectRef: ref,
   })

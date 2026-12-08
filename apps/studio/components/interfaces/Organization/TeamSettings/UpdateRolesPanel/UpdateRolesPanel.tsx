@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { PlusIcon, XIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
@@ -53,9 +53,9 @@ interface UpdateRolesPanelProps {
 }
 
 export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelProps) => {
-  const { slug } = useParams()
+  const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
   const { data: organization } = useSelectedOrganizationQuery()
-  const isOptedIntoProjectLevelPermissions = useHasAccessToProjectLevelPermissions(slug as string)
+  const isOptedIntoProjectLevelPermissions = useHasAccessToProjectLevelPermissions(slug)
 
   const { data: permissionsV2 } = usePermissionsQueryV2()
   const { data: allRoles, isSuccess: isSuccessRoles } = useOrganizationRolesV2Query({ slug })
