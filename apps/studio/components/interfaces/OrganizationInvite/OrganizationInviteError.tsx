@@ -73,7 +73,7 @@ export const OrganizationInviteError = ({
     return (
       <Admonition
         type="warning"
-        description="Ask the organization owner to send you a new invite."
+        description="Invites expire after 24 hours. Ask the organization owner to send you a new invite."
       />
     )
   }

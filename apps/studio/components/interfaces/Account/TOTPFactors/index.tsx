@@ -1,3 +1,4 @@
+import { useNavigate } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { LockKeyholeIcon, PlusIcon, ShieldCheckIcon, TrashIcon } from 'lucide-react'
 import { parseAsString, useQueryState } from 'nuqs'
@@ -30,6 +31,8 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useMfaListFactorsQuery } from '@/data/profile/mfa-list-factors-query'
 import type { AccountRecoveryFinding } from '@/lib/account-recovery/evaluate-account-recovery'
 import { DATETIME_FORMAT } from '@/lib/constants'
+import { validateReturnTo } from '@/lib/gotrue'
+import { navigateToUrl } from '@/lib/navigation'
 
 export const TOTPFactors = ({
   findings,
@@ -44,6 +47,9 @@ export const TOTPFactors = ({
   const [selectedFactorId, setSelectedFactorId] = useState<string | null | undefined>(undefined)
   const factorToBeDeleted = selectedFactorId === undefined ? resumeFactorId : selectedFactorId
   const [securityAction, setSecurityAction] = useQueryState('securityAction', parseAsString)
+  const navigate = useNavigate()
+  const [returnTo] = useQueryState('returnTo', parseAsString)
+  const invitationUrl = returnTo?.startsWith('/join?') ? validateReturnTo(returnTo, '') : ''
 
   const { data, isPending: isLoading, isError, isSuccess, error } = useMfaListFactorsQuery()
   const totpFactors = (data?.totp ?? []).filter((factor) => factor.status === 'verified')
@@ -103,6 +109,19 @@ export const TOTPFactors = ({
           )}
         </PageSectionMeta>
         <PageSectionContent className="flex flex-col gap-4">
+          {invitationUrl && (
+            <Admonition
+              type="note"
+              layout="horizontal"
+              title="Finish joining your organization"
+              description="After you set up MFA, return to your invitation to accept it."
+              actions={
+                <Button onClick={() => navigateToUrl(navigate, invitationUrl)}>
+                  Return to invitation
+                </Button>
+              }
+            />
+          )}
           {isLoading && (
             <Card>
               <CardContent>

@@ -199,4 +199,17 @@ describe('authenticator removal recovery-status guard', () => {
     expect(dialog).toBeInTheDocument()
     expect(unenroll).not.toHaveBeenCalled()
   })
+
+  test('offers a way back to an organization invite', async () => {
+    vi.spyOn(auth.mfa.recoveryCodes, 'getStatus').mockResolvedValue(availableCodes)
+    renderFactors('?returnTo=%2Fjoin%3Ftoken%3Dinvite-token%26slug%3Dacme-corp')
+    expect(await screen.findByRole('button', { name: 'Return to invitation' })).toBeInTheDocument()
+  })
+
+  test('shows no invitation notice for a return target outside the invite page', async () => {
+    vi.spyOn(auth.mfa.recoveryCodes, 'getStatus').mockResolvedValue(availableCodes)
+    renderFactors('?returnTo=%2Fproject%2Fabc')
+    await screen.findByRole('button', { name: 'Remove MFA method: Phone' })
+    expect(screen.queryByRole('button', { name: 'Return to invitation' })).not.toBeInTheDocument()
+  })
 })

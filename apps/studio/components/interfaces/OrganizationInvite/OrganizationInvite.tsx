@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useIsLoggedIn, useParams } from 'common'
 import { type ReactNode } from 'react'
@@ -18,11 +19,13 @@ import {
 } from '@/components/layouts/InterstitialLayout'
 import { useOrganizationAcceptInvitationMutation } from '@/data/organization-members/organization-invitation-accept-mutation'
 import { useOrganizationInvitationTokenQuery } from '@/data/organization-members/organization-invitation-token-query'
+import { invalidateOrganizationsQuery } from '@/data/organizations/organizations-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useProfile, useProfileNameAndPicture } from '@/lib/profile'
 
 export const OrganizationInvite = () => {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const isLoggedIn = useIsLoggedIn()
   const { slug, token } = useParams()
   const { profile, isLoading: isLoadingProfile } = useProfile()
@@ -153,7 +156,9 @@ export const OrganizationInvite = () => {
           description="This invite has already been accepted or declined."
         />
         <Button block asChild>
-          <Link to="/">Back to dashboard</Link>
+          <Link to="/" onClick={() => void invalidateOrganizationsQuery(queryClient)}>
+            Back to dashboard
+          </Link>
         </Button>
       </div>
     )
@@ -163,7 +168,9 @@ export const OrganizationInvite = () => {
     return withLayout(
       <div className="flex flex-col gap-3">
         <Button block asChild>
-          <Link to="/account/security">Go to account settings</Link>
+          <Link to="/account/security" search={{ returnTo }}>
+            Go to account settings
+          </Link>
         </Button>
       </div>
     )

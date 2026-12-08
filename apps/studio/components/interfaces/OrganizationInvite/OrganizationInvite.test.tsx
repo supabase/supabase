@@ -207,6 +207,23 @@ describe('OrganizationInvite', () => {
     expect(reload).toHaveBeenCalled()
   })
 
+  test('links MFA-required invitees to account security with a way back to the invite', () => {
+    mocks.useInvitationQuery.mockReturnValue({
+      data: undefined,
+      error: responseError('Insufficient AAL: MFA required', 403),
+      isSuccess: false,
+      isError: true,
+      isPending: false,
+    })
+
+    render(<OrganizationInvite />)
+
+    expect(screen.getByRole('link', { name: 'Go to account settings' })).toHaveAttribute(
+      'href',
+      '/account/security?returnTo=%2Fjoin%3Ftoken%3Dinvite-token%26slug%3Dacme-corp'
+    )
+  })
+
   test('renders no-longer-valid, invalid lookup, and generic error states', () => {
     mocks.useInvitationQuery.mockReturnValueOnce({
       data: undefined,
