@@ -117,7 +117,7 @@ Unless you pass `--env-file`, the command also loads each function's `supabase/f
 
 The command takes flags such as [`--env-file`](/docs/guides/functions/secrets#where-local-values-come-from), [`--no-verify-jwt`](/docs/guides/functions/function-configuration#skipping-authorization-checks), and [`--inspect-mode`](/docs/guides/functions/debugging-tools). If functions fail to serve locally, see [Issues serving Edge Functions locally](/kb/troubleshooting/issues-serving-edge-functions-locally).
 
-To stop serving, press Ctrl+C in the command's terminal. It prints `Stopped serving supabase/functions` and removes its runtime, so no functions are served afterward. To serve them again, run `supabase functions serve`, or restart the stack with `supabase stop` and `supabase start`. There's no separate stop command.
+To stop serving, press Ctrl+C in the terminal where the command runs. The command prints `Stopped serving supabase/functions` and removes its runtime, so no functions are served afterward. To serve them again, run `supabase functions serve`, or restart the stack with `supabase stop` and `supabase start`. There's no separate stop command.
 
 ### `supabase functions deploy hello-world`
 
