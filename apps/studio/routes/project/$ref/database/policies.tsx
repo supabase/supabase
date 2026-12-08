@@ -1,7 +1,7 @@
 import type { PGTable } from '@supabase/pg-meta'
 import { ident, safeSql } from '@supabase/pg-meta'
 import { createFileRoute } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { SearchIcon, XIcon } from 'lucide-react'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
@@ -113,7 +113,7 @@ function DatabasePoliciesPage() {
     parseAsString.withOptions({ history: 'push', clearOnDefault: true })
   )
 
-  const { ref: projectRef } = useParams()
+  const { ref: projectRef } = Route.useParams()
   const { data: project } = useSelectedProjectQuery()
   const { data: dbSchema } = useProjectPostgrestConfigQuery(
     { projectRef: project?.ref },
@@ -151,7 +151,7 @@ function DatabasePoliciesPage() {
   const { isSchemaLocked } = useIsProtectedSchema({ schema: schema, excludedSchemas: ['realtime'] })
 
   const [isAutoEnableRLSMinimized] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.RLS_EVENT_TRIGGER_BANNER_DISMISSED(projectRef ?? ''),
+    LOCAL_STORAGE_KEYS.RLS_EVENT_TRIGGER_BANNER_DISMISSED(projectRef),
     false
   )
 

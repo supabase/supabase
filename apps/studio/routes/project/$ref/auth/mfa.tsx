@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
   PageHeader,
@@ -25,7 +24,7 @@ export const Route = createFileRoute('/project/$ref/auth/mfa')({
 })
 
 function MfaPage() {
-  const { ref } = useParams()
+  const { ref } = Route.useParams()
   const showMFA = useIsFeatureEnabled('authentication:multi_factor')
 
   const { can: canReadAuthSettings, isSuccess: isPermissionsLoaded } = useAsyncCheckPermissionsV2(

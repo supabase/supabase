@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useEffect, useEffectEvent } from 'react'
 
 import { ExplorerQueryTab } from '@/components/interfaces/Explorer/ExplorerQueryTab'
@@ -11,12 +10,10 @@ export const Route = createFileRoute('/project/$ref/explorer/query/$id')({
 })
 
 function QueryPage() {
-  const { id, ref } = useParams()
+  const { id, ref } = Route.useParams()
   const tabs = useTabsStateSnapshot()
 
   const registerTab = useEffectEvent(() => {
-    if (!id || !ref) return
-
     const restored = explorerQueryState.restoreDraft({ id, projectRef: ref })
     const draft = explorerQueryState.drafts[id]
     if (restored && draft) {

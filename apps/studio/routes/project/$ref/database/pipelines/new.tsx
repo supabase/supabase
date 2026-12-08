@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useFeatureFlags, useParams } from 'common'
+import { useFeatureFlags } from 'common'
 import { useEffect } from 'react'
 
 import { usePipelineCreationPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
@@ -32,7 +32,7 @@ function PipelineCreationRoute() {
 }
 
 function PipelineCreationPage() {
-  const { ref } = useParams()
+  const { ref } = Route.useParams()
   const clusterId = useUrlReplicationClusterId()
   const navigate = useNavigate()
   const { hasLoaded } = useFeatureFlags()
@@ -52,11 +52,10 @@ function PipelineCreationPage() {
     { enabled: !isProjectAccessLoading && canAccessFlow, refetchOnMount: 'always' }
   )
   const hasSource = sources.data?.sources.some((source) => source.name === ref) === true
-  const isAccessLoading =
-    !ref || isProjectAccessLoading || (canAccessFlow && !sources.isFetchedAfterMount)
+  const isAccessLoading = isProjectAccessLoading || (canAccessFlow && !sources.isFetchedAfterMount)
   const canOpenFlow = canAccessFlow && sources.isSuccess && hasSource
   useEffect(() => {
-    if (!isAccessLoading && !canOpenFlow && ref) {
+    if (!isAccessLoading && !canOpenFlow) {
       void navigate({
         to: '/project/$ref/database/pipelines',
         params: { ref },
@@ -66,7 +65,6 @@ function PipelineCreationPage() {
     }
   }, [isAccessLoading, canOpenFlow, isEnabled, ref, navigate])
   const handleClose = () => {
-    if (!ref) return
     void navigate({
       to: '/project/$ref/database/pipelines',
       params: { ref },
