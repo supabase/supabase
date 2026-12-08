@@ -102,9 +102,9 @@ from
 select extensions.http_reset_curlopt();
 ```
 
-The `http` extension is synchronous, so the query waits for the response. The role's or session's `statement_timeout` still applies. It cancels the request when it fires, even when the request timeout is longer. To change `statement_timeout`, see [Timeouts](/docs/guides/database/postgres/timeouts).
+The `http` extension is synchronous, so the query waits for the response. The role's or session's `statement_timeout` still applies. `statement_timeout` cancels the request when it fires, even when the request timeout is longer. To change `statement_timeout`, see [Timeouts](/docs/guides/database/postgres/timeouts).
 
-For requests that must not block the query, such as requests from triggers or long-running jobs, use the [`pg_net`](/docs/guides/database/extensions/pg_net) extension, which is asynchronous.
+For requests that must not block the query, such as requests from triggers or long-running jobs, use the [`pg_net`](/docs/guides/database/extensions/pg_net) extension, which is asynchronous. For slow endpoints, raise the `timeout_milliseconds` of each `pg_net` request.
 
 ## Examples
 
