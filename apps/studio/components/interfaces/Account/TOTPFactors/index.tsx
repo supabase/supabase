@@ -1,7 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { LockKeyholeIcon, PlusIcon, ShieldCheckIcon, TrashIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import { Button, Card, CardContent } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -33,9 +32,12 @@ import {
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useMfaListFactorsQuery } from '@/data/profile/mfa-list-factors-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import type { AccountRecoveryFinding } from '@/lib/account-recovery/evaluate-account-recovery'
 import { DATETIME_FORMAT } from '@/lib/constants'
 import { navigateToUrl } from '@/lib/navigation'
+
+const { useQueryState } = createQueryHooks('/_app/account/security')
 
 export const TOTPFactors = ({
   findings,
@@ -46,10 +48,10 @@ export const TOTPFactors = ({
 }) => {
   const [isCheckingIdentity, setIsCheckingIdentity] = useState(false)
   const [isAddNewFactorOpen, setIsAddNewFactorOpen] = useState(false)
-  const [resumeFactorId, setResumeFactorId] = useQueryState('removeAuthenticator', parseAsString)
+  const [resumeFactorId = null, setResumeFactorId] = useQueryState('removeAuthenticator')
   const [selectedFactorId, setSelectedFactorId] = useState<string | null | undefined>(undefined)
   const factorToBeDeleted = selectedFactorId === undefined ? resumeFactorId : selectedFactorId
-  const [securityAction, setSecurityAction] = useQueryState('securityAction', parseAsString)
+  const [securityAction, setSecurityAction] = useQueryState('securityAction')
   const navigate = useNavigate()
   const [invitationUrl] = useState(readPendingInvite)
   const handleReturnToInvitation = (url: string) => {
@@ -276,7 +278,7 @@ export const TOTPFactors = ({
         factorId={factorIdToDelete}
         onClose={() => {
           setSelectedFactorId(null)
-          void setResumeFactorId(null)
+          if (resumeFactorId !== null) void setResumeFactorId(null)
         }}
       />
     </>

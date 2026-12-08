@@ -9,11 +9,10 @@ import type { OrganizationInviteByToken } from '@/data/organization-members/orga
 import { organizationKeys } from '@/data/organizations/keys'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { ProfileContextType } from '@/lib/profile'
-import { render } from '@/tests/helpers'
+import { customRender } from '@/tests/lib/custom-render'
 
 const mocks = vi.hoisted(() => ({
   isLoggedIn: vi.fn(),
-  useParams: vi.fn(),
   useProfile: vi.fn(),
   useProfileNameAndPicture: vi.fn(),
   useIsFeatureEnabled: vi.fn(),
@@ -33,7 +32,6 @@ vi.mock('common', async (importOriginal) => {
   return {
     ...actual,
     useIsLoggedIn: mocks.isLoggedIn,
-    useParams: mocks.useParams,
     useConsentState: () => ({ hasAccepted: true }),
   }
 })
@@ -88,7 +86,6 @@ const responseError = (message: string, code = 500) => ({ message, code }) as St
 
 function setSignedInDefaults() {
   mocks.isLoggedIn.mockReturnValue(true)
-  mocks.useParams.mockReturnValue({ slug: 'acme-corp', token: 'invite-token' })
   mocks.useProfile.mockReturnValue({
     profile: PROFILE,
     isLoading: false,
@@ -112,6 +109,12 @@ function setSignedInDefaults() {
     isPending: false,
   })
 }
+
+const render = (ui: React.ReactElement) =>
+  customRender(ui, {
+    initialUrl: '/join?slug=acme-corp&token=invite-token',
+    routeId: '/join',
+  })
 
 describe('OrganizationInvite', () => {
   beforeEach(() => {

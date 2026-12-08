@@ -3,18 +3,13 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
 import dayjs from 'dayjs'
 import { partition } from 'lodash'
-import {
-  createLoader,
-  createParser,
-  createSerializer,
-  parseAsString,
-  type inferParserType,
-  type UseQueryStatesKeysMap,
-} from 'nuqs'
+import { z } from 'zod'
 
 import { CATEGORY_OPTIONS, type ExtendedSupportCategories } from './Support.constants'
 import type { Organization } from '@/data/organizations/organizations-query'
 import { getProjectDetail } from '@/data/projects/project-detail-query'
+import { parseSearch, searchParamsToRecord, stringifySearch } from '@/lib/router-search-params'
+import { searchString } from '@/lib/search-params'
 
 export const NO_PROJECT_MARKER = 'no-project'
 export const NO_ORG_MARKER = 'no-org'
@@ -70,60 +65,97 @@ export function getOrgSubscriptionPlan(orgs: Organization[] | undefined, orgSlug
   return subscriptionPlanId
 }
 
-const categoryOptionsLower = CATEGORY_OPTIONS.map((option) => option.value.toLowerCase())
-const parseAsCategoryOption = createParser({
-  parse(queryValue) {
-    const lowerValue = queryValue.toLowerCase()
-    const matchingIndex = categoryOptionsLower.indexOf(lowerValue)
-    return matchingIndex !== -1 ? CATEGORY_OPTIONS[matchingIndex].value : null
-  },
-  serialize(value) {
-    return value ?? null
-  },
-})
+const categoryOptionLookup = new Map<string, ExtendedSupportCategories>(
+  CATEGORY_OPTIONS.map((option) => [option.value.toLowerCase(), option.value])
+)
 
-const parseAsErrorCode = createParser({
-  parse(queryValue) {
-    return /^[a-z0-9_]{1,64}$/.test(queryValue) ? queryValue : null
-  },
-  serialize(value) {
-    return value
-  },
-})
+function parseSupportCategory(value: unknown): ExtendedSupportCategories | null {
+  const unwrapped = Array.isArray(value) ? value[0] : value
+  if (typeof unwrapped !== 'string') return null
+  return categoryOptionLookup.get(unwrapped.toLowerCase()) ?? null
+}
 
-const supportFormUrlState = {
-  projectRef: parseAsString.withDefault(''),
-  orgSlug: parseAsString.withDefault(''),
-  category: parseAsCategoryOption,
-  subject: parseAsString.withDefault(''),
-  message: parseAsString.withDefault(''),
+function isSupportCategory(value: unknown): value is ExtendedSupportCategories {
+  return typeof value === 'string' && categoryOptionLookup.has(value.toLowerCase())
+}
+
+const supportCategoryField = z
+  .preprocess(
+    (value) => parseSupportCategory(value) ?? undefined,
+    z.custom<ExtendedSupportCategories>(isSupportCategory)
+  )
+  .optional()
+  .catch(undefined) as unknown as z.ZodType<
+  ExtendedSupportCategories | undefined,
+  z.ZodTypeDef,
+  ExtendedSupportCategories | undefined
+>
+
+export const supportFormSearchSchema = z.object({
+  projectRef: searchString(),
+  orgSlug: searchString(),
+  category: supportCategoryField,
+  subject: searchString(),
+  message: searchString(),
   // Not `error`: auth-js treats `?error=` in any URL as a failed auth redirect
-  errorMessage: parseAsString,
-  errorCode: parseAsErrorCode,
+  errorMessage: searchString(),
+  errorCode: z
+    .string()
+    .regex(/^[a-z0-9_]{1,64}$/)
+    .optional()
+    .catch(undefined),
   /** Sentry event ID */
-  sid: parseAsString,
-} satisfies UseQueryStatesKeysMap
-export type SupportFormUrlKeys = inferParserType<typeof supportFormUrlState>
+  sid: searchString(),
+})
 
-export const loadSupportFormInitialParams = createLoader(supportFormUrlState)
+function parseSupportFormInitialParams(record: Record<string, unknown>) {
+  const parsed = supportFormSearchSchema.parse(record)
+  return {
+    projectRef: parsed.projectRef ?? '',
+    orgSlug: parsed.orgSlug ?? '',
+    category: parsed.category ?? null,
+    subject: parsed.subject ?? '',
+    message: parsed.message ?? '',
+    errorMessage: parsed.errorMessage ?? null,
+    errorCode: parsed.errorCode ?? null,
+    sid: parsed.sid ?? null,
+  }
+}
+
+export type SupportFormUrlKeys = ReturnType<typeof parseSupportFormInitialParams>
+
+export function loadSupportFormInitialParams(
+  input: string | URLSearchParams | Record<string, unknown>
+): SupportFormUrlKeys {
+  const record =
+    typeof input === 'string'
+      ? parseSearch(input)
+      : input instanceof URLSearchParams
+        ? searchParamsToRecord(input)
+        : input
+  return parseSupportFormInitialParams(record)
+}
 
 export function loadSupportFormInitialParamsFromObject(
   initialParams: Partial<SupportFormUrlKeys>
 ): SupportFormUrlKeys {
-  const normalizedParams = Object.fromEntries(
-    Object.entries(initialParams).flatMap(([key, value]) =>
-      value == null ? [] : [[key, String(value)]]
-    )
-  )
-
-  return loadSupportFormInitialParams(normalizedParams)
+  return parseSupportFormInitialParams(initialParams)
 }
 
-const serializeSupportFormInitialParams = createSerializer(supportFormUrlState)
-
 export function createSupportFormUrl(initialParams: Partial<SupportFormUrlKeys>) {
-  const serializedParams = serializeSupportFormInitialParams(initialParams)
-  const query = serializedParams && serializedParams !== '?' ? serializedParams : ''
+  const record: Record<string, string> = {}
+  if (initialParams.projectRef) record.projectRef = initialParams.projectRef
+  if (initialParams.orgSlug) record.orgSlug = initialParams.orgSlug
+  if (initialParams.category) {
+    const normalized = parseSupportCategory(initialParams.category)
+    if (normalized) record.category = normalized
+  }
+  if (initialParams.subject) record.subject = initialParams.subject
+  if (initialParams.message) record.message = initialParams.message
+  if (initialParams.errorMessage != null) record.errorMessage = initialParams.errorMessage
+  if (initialParams.errorCode != null) record.errorCode = initialParams.errorCode
+  if (initialParams.sid != null) record.sid = initialParams.sid
+  const query = stringifySearch(record)
   return `/support/new${query}`
 }
 

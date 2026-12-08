@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { getRouteApi } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Button, Form, FormControl, FormField, TextArea } from 'ui'
@@ -23,8 +23,10 @@ const withLayout = (children: ReactNode) => (
   </InterstitialLayout>
 )
 
+const routeApi = getRouteApi('/support/csat')
+
 export const CsatSurvey = () => {
-  const { conversation_id, helpful } = useParams()
+  const { conversation_id, helpful } = routeApi.useSearch()
   const paramsParsingResult = csatSurveyParamsSchema.safeParse({ conversation_id, helpful })
 
   if (!paramsParsingResult.success) {

@@ -1,11 +1,19 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect } from 'react'
+import { z } from 'zod'
 
 import { CsatSurvey } from '@/components/interfaces/Support/CsatSurvey/CsatSurvey'
 import { IS_PLATFORM } from '@/lib/constants'
 import { buildStudioPageTitle } from '@/lib/page-title'
+import { searchString } from '@/lib/search-params'
+
+const CsatSurveySearchSchema = z.object({
+  conversation_id: searchString(),
+  helpful: searchString(),
+})
 
 export const Route = createFileRoute('/support/csat')({
+  validateSearch: CsatSurveySearchSchema,
   component: CsatSurveyPage,
 })
 
