@@ -2350,6 +2350,46 @@ export interface SqlEditorSettingUpdatedEvent {
 }
 
 /**
+ * A query run from the SQL editor returned, with a result or an error. Fires once for each run
+ * that `sql_editor_query_run_button_clicked` counts, after the response arrives.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorQueryCompletedEvent {
+  action: 'sql_editor_query_completed'
+  properties: {
+    /** Which backend the query ran against. */
+    source: 'database' | 'logs'
+    /** Whether the query returned rows or an error. */
+    result: 'success' | 'error'
+    /**
+     * Size of the result, only on success. `zero`: no rows. `inRowLimit`: one or more rows, and the
+     * SQL editor's row limit didn't cut them off. `aboveRowLimit`: the SQL editor added its row
+     * limit to the query and the result reached it, so more rows may exist. Logs queries have no
+     * row limit, so they never send `aboveRowLimit`.
+     */
+    resultSize?: 'zero' | 'inRowLimit' | 'aboveRowLimit'
+    /** Category of the error. Only on error. Never the error message. */
+    errorType?:
+      | 'sql_error'
+      | 'connection_timeout'
+      | 'session_pool_limit'
+      | 'network_unreachable'
+      | 'request_aborted'
+      | 'platform_error'
+      | 'api_error'
+      | 'malformed_response'
+      | 'logs_query_error'
+      | 'unexpected'
+    /** Postgres SQLSTATE code (e.g. `42601`) when Postgres rejected the SQL. Only on error. */
+    sqlState?: string
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * User clicked on the "Cancel subscription" Button on the billing settings page.
  *
  * @group Events
@@ -6007,6 +6047,7 @@ export type TelemetryEvent =
   | ImportDataAddedEvent
   | SendFeedbackButtonClickedEvent
   | SqlEditorQueryRunButtonClickedEvent
+  | SqlEditorQueryCompletedEvent
   | SqlEditorPrettifyClickedEvent
   | SqlEditorSnippetFavoriteUpdatedEvent
   | SqlEditorSaveClickedEvent
