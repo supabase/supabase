@@ -282,14 +282,14 @@ function TopNavSkeleton({ children }: PropsWithChildren) {
       <UpdatedAtSlotProvider value={updatedAtSlot}>
         <div className="group/docs flex flex-col h-full w-full">
           <div className="hidden lg:sticky w-full lg:flex top-0 left-0 right-0 z-50">
-            {/* the server cannot read the layout choice, so both bars render until hydration and the head script picks one */}
+            {/* the variant lives in browser storage, so both bars render until hydration and the head script's mark shows one */}
             {isNavReady && isLayoutV2 ? null : (
               <div className={cn('contents', !isNavReady && 'layout-v2:hidden')}>
                 <LegacyTopNavBar />
               </div>
             )}
             {isNavReady && !isLayoutV2 ? null : (
-              <div className={cn('contents', !isNavReady && 'hidden layout-v2:contents')}>
+              <div className={isNavReady ? 'contents' : 'hidden layout-v2:contents'}>
                 <DesktopTopNavBar
                   headingSlotRef={setHeadingSlot}
                   updatedAtSlotRef={setUpdatedAtSlot}
