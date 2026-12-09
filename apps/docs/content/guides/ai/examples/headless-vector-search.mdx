@@ -96,6 +96,7 @@ const onSubmit = (e: Event) => {
     isLoading.value = false
     console.error(err)
     eventSource.close()
+    answer.value = "An error occurred. Please try your search again."
   })
 
   eventSource.addEventListener("message", (e: MessageEvent) => {
