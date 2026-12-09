@@ -564,13 +564,13 @@ Use the Supabase Terraform provider to create projects and manage their settings
 - Terraform manages the rest of your stack, but you still set up Supabase by hand (the \`supabase/supabase\` provider in the same configuration)
 
 ## Get started
-Create a personal access token under **Account preferences > Access Tokens**, set it as \`SUPABASE_ACCESS_TOKEN\`, and add the \`supabase/supabase\` provider to your configuration. The [Supabase Terraform guide](https://supabase.com/docs/guides/deployment/terraform) shows how to import an existing project, and the [Terraform Registry](https://registry.terraform.io/providers/supabase/supabase/latest/docs) lists every resource.
+Create a personal access token under **Account preferences > Access Tokens**, set it as \`SUPABASE_ACCESS_TOKEN\`, and add the \`supabase/supabase\` provider to your configuration. The [Supabase Terraform guide](https://supabase.com/docs/guides/iac/terraform) shows how to import an existing project, and the [Terraform Registry](https://registry.terraform.io/providers/supabase/supabase/latest/docs) lists every resource.
 `,
     icon: Package,
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: '/images/features/terraform-provider.png',
     heroImageLight: '/images/features/terraform-provider-light.png',
-    docsUrl: 'https://supabase.com/docs/guides/deployment/terraform',
+    docsUrl: 'https://supabase.com/docs/guides/iac/terraform',
     blogUrl: 'https://supabase.com/blog/official-supabase-sdks',
     slug: 'terraform-provider',
     status: {
@@ -3173,12 +3173,12 @@ Use \`supabase_flutter\` to query Postgres, sign in users, and listen for databa
 Run \`flutter pub add dev:supabase_typegen\`, then run \`supabase gen types --lang dart > lib/supabase_schema.g.dart\` with your local stack running (add \`--remote\` for your linked project). It needs Supabase CLI 3.0.0 or newer.
 
 ## Get started
-Run \`flutter pub add supabase_flutter:^3.0.0-beta.1\`, then generate your table definitions (see How it works). Upgrading from v2? The [Flutter v3 migration guide](https://github.com/supabase/supabase-flutter/blob/main/MIGRATION.md) lists the v3 breaking changes.
+Run \`flutter pub add supabase_flutter:^3.0.0-dev.19\`, then generate your table definitions (see How it works). Upgrading from v2? The [Flutter v3 migration guide](https://github.com/supabase/supabase-flutter/blob/main/MIGRATION.md) lists the v3 breaking changes.
 `,
     icon: FlutterIcon,
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: '',
-    docsUrl: 'https://supabase.com/docs/reference/dart/introduction',
+    docsUrl: 'https://github.com/supabase/supabase-flutter/blob/main/MIGRATION.md',
     blogUrl: 'https://supabase.com/blog/official-supabase-sdks',
     slug: 'client-library-flutter',
     status: {
@@ -3252,7 +3252,7 @@ Run \`pip install --pre supabase\`. Without \`--pre\`, \`pip install supabase\` 
     icon: PythonIcon,
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: '',
-    docsUrl: 'https://supabase.com/docs/reference/python/introduction',
+    docsUrl: 'https://github.com/supabase/supabase-py/blob/v3.0.0-a2/MIGRATION.md',
     blogUrl: 'https://supabase.com/blog/official-supabase-sdks',
     slug: 'client-library-python',
     status: {
