@@ -392,7 +392,7 @@ function JitDbAccessRuleFormSheet({
                           >
                             custom Postgres roles
                           </InlineLink>{' '}
-                          with narrow permissions to reduce the impact of direct database access.
+                          with narrow permissions to limit what each member can do in the database.
                         </>
                       }
                     >
