@@ -2737,9 +2737,9 @@ With Supabase AI Assistant, you gain a powerful ally in your development process
     title: 'Logs & Analytics',
     subtitle: 'Gain insights into your application’s performance and usage.',
     description: `
-The Logs & Analytics feature in Supabase provides users with comprehensive logging and analytics capabilities. Enabling developers to track and analyze log events from various Supabase services, such as the API gateway, Postgres databases, Storage, Edge Functions, and more. Supabase processes billions of log events daily, ensuring that users have access to critical insights for optimizing their applications.
+The Logs & Analytics feature in Supabase provides users with comprehensive logging and analytics capabilities, enabling developers to track and analyze log events from various Supabase services, such as the API gateway, Postgres databases, Storage, Edge Functions, and more. Supabase processes billions of log events daily, ensuring that users have access to critical insights for optimizing their applications.
 
-OpenTelemetry compliant log drains allows you to export logs to any OTel-compatible tool—Datadog, Honeycomb, Grafana, or your preferred monitoring platform. While our prometheus compatible [Metrics API](https://supabase.com/docs/guides/observability/metrics) exposes ~200 Prometheus-compatible Postgres metrics, including CPU, IO, WAL, connections, and query statistics.
+OpenTelemetry compliant log drains allow you to export logs to any OTel-compatible tool—Datadog, Honeycomb, Grafana, or your preferred monitoring platform. Our [Metrics API](https://supabase.com/docs/guides/observability/metrics) exposes ~200 Prometheus-compatible Postgres metrics, including CPU, IO, WAL, connections, and query statistics.
 
 Trace propagation also works inbound. supabase-js, Swift, Flutter, and Python can propagate W3C Trace Context to Supabase, so a client-side trace and the corresponding Supabase logs share the same trace_id. It is opt-in and works with any W3C-compliant tracer, including OTLP, Sentry, Datadog, Honeycomb, and Grafana. See the [client-side tracing guide](https://supabase.com/docs/guides/observability/client-side-tracing) for the latest on supported SDKs and target platforms.
 
