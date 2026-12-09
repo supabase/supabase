@@ -19,7 +19,7 @@ export const emailSchema = z.string().refine(
     return {
       message: invalid
         ? `Invalid email ${invalid.length === 1 ? 'address' : 'addresses'}: ${invalid.map((email) => `"${formatInvalidEmailSnippet(email)}"`)}`
-        : 'At least one email address is required',
+        : 'Invalid emails',
     }
   }
 )
