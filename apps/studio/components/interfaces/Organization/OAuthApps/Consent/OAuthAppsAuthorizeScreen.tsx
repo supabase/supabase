@@ -15,7 +15,6 @@ import {
   getRedirectDisplayOrigin,
   getRedirectHostname,
   isLocalRedirectHost,
-  isSafeRedirectUri,
 } from '../OAuthApps.utils'
 import { AuthorizingAsCard } from './AuthorizingAsCard'
 import { DatabaseAccessProjectIssues } from './DatabaseAccessProjectIssues'
@@ -52,6 +51,7 @@ import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infini
 import { useSignOut } from '@/lib/auth'
 import { IS_PLATFORM, PROJECT_STATUS } from '@/lib/constants'
 import { useProfile } from '@/lib/profile'
+import { isSafeRedirectUri } from '@/lib/redirect-safety'
 
 export interface OAuthAppsAuthorizeScreenProps {
   authId?: string
