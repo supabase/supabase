@@ -73,6 +73,19 @@ order by timestamp
 "
 ```
 
+To search by a different ID, change the attribute you filter on:
+
+<div className="overflow-x-auto">
+
+| To follow    | Filter on                                                           |
+| ------------ | ------------------------------------------------------------------- |
+| A request    | `log_attributes['request.sb.request_id']`                           |
+| An Auth user | `log_attributes['request.sb.jwt.sub']`                              |
+| A session    | `log_attributes['request.sb.jwt.authorization.payload.session_id']` |
+| A trace      | `log_attributes['trace_id']`                                        |
+
+</div>
+
 `--remote` takes any project or branch ref you have access to. A query covers up to 24 hours; set the range with `--since`, or with `--from` and `--to`. Add `--output-format json` when a script or an agent will read the results instead of a person.
 
 <video className="wide rounded-md border m-0 w-full" autoPlay loop muted playsInline controls>
