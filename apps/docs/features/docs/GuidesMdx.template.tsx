@@ -12,6 +12,7 @@ import { type GuideFrontmatter } from '~/lib/docs'
 import { breadcrumbListSchema, serializeJsonLd, techArticleSchema } from '~/lib/json-ld'
 import { mdToPlainText } from '~/lib/md-to-plain-text'
 import { SerializeOptions } from '~/types/next-mdx-remote-serialize'
+import { Clock } from 'lucide-react'
 import { type ReactNode } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { cn, IconGitHubSolid } from 'ui'
@@ -100,14 +101,29 @@ const GuideTemplate = ({
       )
     : null
 
+  const timeEstimate = meta?.timeEstimate ? (
+    <span className="flex items-center gap-1 whitespace-nowrap">
+      <Clock size={14} aria-hidden />
+      Estimated time: {meta.timeEstimate} min
+    </span>
+  ) : null
+
   const updatedAt = lastUpdated ? (
-    <p className="text-sm text-foreground-lighter">
+    <span>
       Updated{' '}
       <time dateTime={new Date(lastUpdated).toISOString()} className="whitespace-nowrap">
         {formatLastUpdated(lastUpdated)}
       </time>
-    </p>
+    </span>
   ) : null
+
+  const pageInfo =
+    timeEstimate || updatedAt ? (
+      <p className="flex items-center gap-x-3 text-sm text-foreground-lighter">
+        {timeEstimate}
+        {updatedAt}
+      </p>
+    ) : null
 
   return (
     <TocAnchorsProvider>
@@ -140,9 +156,9 @@ const GuideTemplate = ({
             )}
           >
             <Breadcrumbs />
-            {updatedAt}
+            {pageInfo}
           </div>
-          <UpdatedAtSlotPortal>{updatedAt}</UpdatedAtSlotPortal>
+          <UpdatedAtSlotPortal>{pageInfo}</UpdatedAtSlotPortal>
           <article
             // Used to get headings for the table of contents
             id="sb-docs-guide-main-article"
