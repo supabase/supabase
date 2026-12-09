@@ -105,6 +105,7 @@ export const SQLEditorNav = ({ sort = 'inserted_at' }: SQLEditorNavProps) => {
     isLoading,
     isPlaceholderData,
     isFetching,
+    isPaused,
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
@@ -494,6 +495,7 @@ export const SQLEditorNav = ({ sort = 'inserted_at' }: SQLEditorNavProps) => {
       canPruneSqlTabs({
         isListSuccess: isSuccess,
         isListFetching: isFetching,
+        isListPaused: isPaused,
         isLogsSectionVisible: canShowLogsSection,
         isLogsSettled: logsSnippetsInView.isSettled,
       })
@@ -507,6 +509,7 @@ export const SQLEditorNav = ({ sort = 'inserted_at' }: SQLEditorNavProps) => {
     allSnippetsInView,
     isSuccess,
     isFetching,
+    isPaused,
     canShowLogsSection,
     logsSnippetsInView.isComplete,
     logsSnippetsInView.isSettled,

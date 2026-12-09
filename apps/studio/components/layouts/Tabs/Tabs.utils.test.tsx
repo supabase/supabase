@@ -218,6 +218,7 @@ describe('canPruneSqlTabs', () => {
   const settled = {
     isListSuccess: true,
     isListFetching: false,
+    isListPaused: false,
     isLogsSectionVisible: false,
     isLogsSettled: false,
   }
@@ -228,6 +229,10 @@ describe('canPruneSqlTabs', () => {
 
   it('waits while the list is refetching so a just-saved snippet is not pruned as stale', () => {
     expect(canPruneSqlTabs({ ...settled, isListFetching: true })).toBe(false)
+  })
+
+  it('waits while a refetch is paused offline, since the list is still the pre-save copy', () => {
+    expect(canPruneSqlTabs({ ...settled, isListPaused: true })).toBe(false)
   })
 
   it('waits for the list to load', () => {

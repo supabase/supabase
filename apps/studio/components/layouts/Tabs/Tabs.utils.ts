@@ -116,17 +116,23 @@ function getUnlistedEntityIds({
 export function canPruneSqlTabs({
   isListSuccess,
   isListFetching,
+  isListPaused,
   isLogsSectionVisible,
   isLogsSettled,
 }: {
   isListSuccess: boolean
   isListFetching: boolean
+  // A refetch that is waiting on connectivity reports `isFetching: false`, but the list is
+  // still the pre-save copy.
+  isListPaused: boolean
   isLogsSectionVisible: boolean
   isLogsSettled: boolean
 }) {
   // Wait for the logs query to settle (when enabled) so a logs failure doesn't
   // freeze database-tab cleanup.
-  return isListSuccess && !isListFetching && (!isLogsSectionVisible || isLogsSettled)
+  return (
+    isListSuccess && !isListFetching && !isListPaused && (!isLogsSectionVisible || isLogsSettled)
+  )
 }
 
 export function useSqlEditorTabsCleanup() {
