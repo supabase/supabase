@@ -55,6 +55,14 @@ export const formatMemberRoleToProjectRoleConfiguration = (
   return roleConfiguration
 }
 
+// A project row read from the member holds a project-scoped role id with its org base role in
+// baseRoleId, while a role picked in the panel holds the org base role id directly, so a picked
+// role matches a project row when it is that row's base role.
+const isSameRole = (a: ProjectRoleConfiguration, b: ProjectRoleConfiguration) =>
+  a.roleId === b.roleId ||
+  (a.baseRoleId === undefined && a.roleId === b.baseRoleId) ||
+  (b.baseRoleId === undefined && b.roleId === a.baseRoleId)
+
 export const deriveChanges = (
   original: ProjectRoleConfiguration[] = [],
   final: ProjectRoleConfiguration[] = []
@@ -73,7 +81,7 @@ export const deriveChanges = (
     const updatedRoleForProject = final.find((y) => x.ref === y.ref)
     if (updatedRoleForProject === undefined) {
       removed.push(x)
-    } else if (updatedRoleForProject.roleId !== x.roleId) {
+    } else if (!isSameRole(updatedRoleForProject, x)) {
       updated.push({
         ref: updatedRoleForProject.ref,
         name: updatedRoleForProject.name,
