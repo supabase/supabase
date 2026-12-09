@@ -78,12 +78,14 @@ export function useSqlEditorExecution({
 
   const { mutate: execute, isPending: isExecuting } = useExecuteSqlMutation({
     onSuccess(data, vars) {
+      const rowCount = Array.isArray(data.result) ? data.result.length : 0
       track(
         'sql_editor_query_completed',
         {
           source: 'database',
           result: 'success',
-          rowCountBucket: getRowCountBucket(Array.isArray(data.result) ? data.result.length : 0),
+          rowCountBucket: getRowCountBucket(rowCount),
+          hitRowLimit: vars.autoLimit !== undefined && rowCount >= vars.autoLimit,
         },
         { project: vars.projectRef }
       )

@@ -1003,7 +1003,7 @@ describe('getRowCountBucket', () => {
     [0, '0'],
     [1, '1-100'],
     [100, '1-100'],
-    [101, '100+'],
+    [101, '101+'],
   ])('buckets %i rows as %s', (rowCount, bucket) => {
     expect(getRowCountBucket(rowCount)).toBe(bucket)
   })

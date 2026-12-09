@@ -628,7 +628,7 @@ export function getRowCountBucket(
 ): NonNullable<QueryCompletedProperties['rowCountBucket']> {
   if (rowCount <= 0) return '0'
   if (rowCount <= 100) return '1-100'
-  return '100+'
+  return '101+'
 }
 
 // A Record so a new error tag fails typecheck until it gets a category here.
