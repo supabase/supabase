@@ -44,6 +44,15 @@
   "ClientJoinRateLimitReached": {
     "description": "The rate of joins per second from your clients has reached the channel limits."
   },
+  "SocketJoinRateLimitReached": {
+    "description": "The rate of joins on a single connection reached its limit. Realtime refuses each join over the limit, and the connection stays open.",
+    "references": [
+      {
+        "href": "/docs/guides/realtime/limits#socketjoinratelimitreached",
+        "description": "Realtime limit errors"
+      }
+    ]
+  },
   "DatabaseConnectionRateLimitReached": {
     "description": "The rate of attempts to connect to the database has reached the limit."
   },
