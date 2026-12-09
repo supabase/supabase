@@ -17,7 +17,7 @@ import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import * as z from 'zod'
 
-import { IntegrationOverviewTab } from '../Integration/IntegrationOverviewTab'
+import { RequiredExtensionsSection } from '../Integration/RequiredExtensionsSection'
 import { getPostHogSecrets, isPostHogInstalled, POSTHOG_SECRET_NAMES } from './PostHog.utils'
 import { useVaultSecretCreateMutation } from '@/data/vault/vault-secret-create-mutation'
 import { useVaultSecretDeleteMutation } from '@/data/vault/vault-secret-delete-mutation'
@@ -112,17 +112,19 @@ export const PostHogOverviewTab = () => {
   }
 
   return (
-    <IntegrationOverviewTab
-      status={isConfigured ? <Badge variant="success">Configured</Badge> : undefined}
-      actions={
-        canUninstall && (
-          <Button variant="danger" onClick={() => setIsUninstallModalOpen(true)}>
-            Uninstall
-          </Button>
-        )
-      }
-    >
-      <div className="px-4 md:px-10 max-w-4xl space-y-4">
+    <>
+      <div className="flex flex-col gap-y-4">
+        <RequiredExtensionsSection />
+        {(isConfigured || canUninstall) && (
+          <div className="flex items-center justify-between gap-x-2">
+            <div>{isConfigured && <Badge variant="success">Configured</Badge>}</div>
+            {canUninstall && (
+              <Button variant="danger" onClick={() => setIsUninstallModalOpen(true)}>
+                Uninstall
+              </Button>
+            )}
+          </div>
+        )}
         <Form {...form}>
           <form id={FORM_ID} onSubmit={form.handleSubmit(onSubmit)}>
             <Card>
@@ -207,6 +209,6 @@ export const PostHogOverviewTab = () => {
         onCancel={() => setIsUninstallModalOpen(false)}
         onConfirm={handleUninstall}
       />
-    </IntegrationOverviewTab>
+    </>
   )
 }

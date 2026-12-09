@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest'
 
-
-
-import { getOneSignalSecrets, getServiceAccountError, hasFirebaseServiceAccount, isOneSignalInstalled, ONESIGNAL_SECRET_NAMES } from './OneSignal.utils';
-
+import {
+  getOneSignalSecrets,
+  getServiceAccountError,
+  hasFirebaseServiceAccount,
+  isOneSignalInstalled,
+  ONESIGNAL_SECRET_NAMES,
+} from './OneSignal.utils'
 
 const appId = { name: ONESIGNAL_SECRET_NAMES.appId }
 const apiKey = { name: ONESIGNAL_SECRET_NAMES.apiKey }
@@ -38,18 +41,15 @@ describe('getOneSignalSecrets', () => {
   })
 
   it('returns a partial set left by a failed save', () => {
-    expect(getOneSignalSecrets([appId]))
-      .toEqual([appId])
+    expect(getOneSignalSecrets([appId])).toEqual([appId])
   })
 
   it('returns a partial set left by a failed save', () => {
-    expect(getOneSignalSecrets([apiKey]))
-      .toEqual([apiKey])
+    expect(getOneSignalSecrets([apiKey])).toEqual([apiKey])
   })
 
   it('returns a partial set left by a failed save', () => {
-    expect(getOneSignalSecrets([serviceAccount]))
-      .toEqual([serviceAccount])
+    expect(getOneSignalSecrets([serviceAccount])).toEqual([serviceAccount])
   })
 })
 

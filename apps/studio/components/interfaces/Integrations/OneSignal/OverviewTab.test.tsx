@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event'
 import { platformComponents as components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
-import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { ONESIGNAL_SECRET_NAMES } from './OneSignal.utils'
@@ -15,24 +14,9 @@ import type { VaultSecret } from '@/types'
 
 type RunQueryBody = components['schemas']['RunQueryBody']
 
-// The shared shell looks the integration up by route and fires extension queries; only the
-// slots this tab fills matter here.
-vi.mock('../Integration/IntegrationOverviewTab', () => ({
-  IntegrationOverviewTab: ({
-    actions,
-    status,
-    children,
-  }: {
-    actions?: ReactNode
-    status?: ReactNode
-    children: ReactNode
-  }) => (
-    <div>
-      {status}
-      {actions}
-      {children}
-    </div>
-  ),
+// Looks the integration up by route and fires extension queries, neither of which this tab owns.
+vi.mock('../Integration/RequiredExtensionsSection', () => ({
+  RequiredExtensionsSection: () => null,
 }))
 
 mockAnimationsApi()

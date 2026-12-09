@@ -14,20 +14,18 @@ import { ComponentType, lazy, ReactNode } from 'react'
 import { cn } from 'ui'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
-
-import { UpgradeDatabaseAlert } from '../Queues/UpgradeDatabaseAlert';
-import { getStripeSyncSchemaComment } from '../templates/StripeSyncEngine/useStripeSyncStatus';
-import { WRAPPERS } from '../Wrappers/Wrappers.constants';
-import { WrapperMeta } from '../Wrappers/Wrappers.types';
-import { stripeSyncKeys } from '@/data/database-integrations/stripe/keys';
-import { installStripeSync } from '@/data/database-integrations/stripe/stripe-sync-install-mutation';
-import { enableDatabaseWebhooks } from '@/data/database/hooks-enable-mutation';
-import { databaseKeys } from '@/data/database/keys';
-import { getSchemas, invalidateSchemasQuery } from '@/data/database/schemas-query';
-import { getQueryClient } from '@/data/query-client';
-import { BASE_PATH, DOCS_URL } from '@/lib/constants';
-import { useTrack } from '@/lib/telemetry/track';
-
+import { UpgradeDatabaseAlert } from '../Queues/UpgradeDatabaseAlert'
+import { getStripeSyncSchemaComment } from '../templates/StripeSyncEngine/useStripeSyncStatus'
+import { WRAPPERS } from '../Wrappers/Wrappers.constants'
+import { WrapperMeta } from '../Wrappers/Wrappers.types'
+import { stripeSyncKeys } from '@/data/database-integrations/stripe/keys'
+import { installStripeSync } from '@/data/database-integrations/stripe/stripe-sync-install-mutation'
+import { enableDatabaseWebhooks } from '@/data/database/hooks-enable-mutation'
+import { databaseKeys } from '@/data/database/keys'
+import { getSchemas, invalidateSchemasQuery } from '@/data/database/schemas-query'
+import { getQueryClient } from '@/data/query-client'
+import { BASE_PATH, DOCS_URL } from '@/lib/constants'
+import { useTrack } from '@/lib/telemetry/track'
 
 export type NavigationContentLayout = 'constrained' | 'full'
 
@@ -238,6 +236,24 @@ const StripeSyncSettingsPage = lazy(() =>
   import('@/components/interfaces/Integrations/templates/StripeSyncEngine/StripeSyncSettingsPage').then(
     (mod) => ({ default: mod.StripeSyncSettingsPage })
   )
+)
+
+const PostHogOverviewTab = lazy(() =>
+  import('@/components/interfaces/Integrations/PostHog/OverviewTab').then((mod) => ({
+    default: mod.PostHogOverviewTab,
+  }))
+)
+
+const SentryOverviewTab = lazy(() =>
+  import('@/components/interfaces/Integrations/Sentry/OverviewTab').then((mod) => ({
+    default: mod.SentryOverviewTab,
+  }))
+)
+
+const OneSignalOverviewTab = lazy(() =>
+  import('@/components/interfaces/Integrations/OneSignal/OverviewTab').then((mod) => ({
+    default: mod.OneSignalOverviewTab,
+  }))
 )
 
 const SUPABASE_INTEGRATIONS: Array<IntegrationDefinition> = [
@@ -518,11 +534,10 @@ const SUPABASE_INTEGRATIONS: Array<IntegrationDefinition> = [
     requiredExtensions: ['vault'],
     name: 'PostHog',
     icon: ({ className, ...props } = {}) => (
-      <Image
-        fill
+      <img
         src={`${BASE_PATH}/img/icons/posthog-icon.svg`}
         alt="PostHog Logo"
-        className={cn('p-2', className)}
+        className={cn('w-full h-full p-2', className)}
         {...props}
       />
     ),
@@ -533,13 +548,7 @@ const SUPABASE_INTEGRATIONS: Array<IntegrationDefinition> = [
     navigation: [{ route: 'overview', label: 'Overview' }],
     navigate: ({ pageId = 'overview' }) => {
       if (pageId === 'overview') {
-        return dynamic(
-          () =>
-            import('@/components/interfaces/Integrations/PostHog/OverviewTab').then(
-              (mod) => mod.PostHogOverviewTab
-            ),
-          { loading: Loading }
-        )
+        return PostHogOverviewTab
       }
       return null
     },
@@ -552,11 +561,10 @@ const SUPABASE_INTEGRATIONS: Array<IntegrationDefinition> = [
     requiredExtensions: ['vault'],
     name: 'Sentry',
     icon: ({ className, ...props } = {}) => (
-      <Image
-        fill
+      <img
         src={`${BASE_PATH}/img/icons/sentry-icon.svg`}
         alt="Sentry Logo"
-        className={cn('p-2', className)}
+        className={cn('w-full h-full p-2', className)}
         {...props}
       />
     ),
@@ -567,13 +575,7 @@ const SUPABASE_INTEGRATIONS: Array<IntegrationDefinition> = [
     navigation: [{ route: 'overview', label: 'Overview' }],
     navigate: ({ pageId = 'overview' }) => {
       if (pageId === 'overview') {
-        return dynamic(
-          () =>
-            import('@/components/interfaces/Integrations/Sentry/OverviewTab').then(
-              (mod) => mod.SentryOverviewTab
-            ),
-          { loading: Loading }
-        )
+        return SentryOverviewTab
       }
       return null
     },
@@ -588,20 +590,15 @@ const SUPABASE_INTEGRATIONS: Array<IntegrationDefinition> = [
     icon: ({ className, ...props } = {}) => (
       <BellRingIcon className={cn('inset-0 p-2 text-black w-full h-full', className)} {...props} />
     ),
-    description: 'Send push notifications through OneSignal and Firebase from the push Edge Function',
+    description:
+      'Send push notifications through OneSignal and Firebase from the push Edge Function',
     docsUrl: 'https://documentation.onesignal.com/docs',
     siteUrl: 'https://onesignal.com',
     author: authorSupabase,
     navigation: [{ route: 'overview', label: 'Overview' }],
     navigate: ({ pageId = 'overview' }) => {
       if (pageId === 'overview') {
-        return dynamic(
-          () =>
-            import('@/components/interfaces/Integrations/OneSignal/OverviewTab').then(
-              (mod) => mod.OneSignalOverviewTab
-            ),
-          { loading: Loading }
-        )
+        return OneSignalOverviewTab
       }
       return null
     },

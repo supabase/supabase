@@ -1,22 +1,33 @@
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
-import { SubmitHandler, useForm } from 'react-hook-form';
-import { toast } from 'sonner';
-import { Badge, Button, Card, CardContent, CardFooter, Form, FormControl, FormField, Input } from 'ui';
-import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal';
-import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout';
-import * as z from 'zod';
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
+import { SubmitHandler, useForm } from 'react-hook-form'
+import { toast } from 'sonner'
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardFooter,
+  Form,
+  FormControl,
+  FormField,
+  Input,
+} from 'ui'
+import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
+import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
+import * as z from 'zod'
 
-
-
-import { IntegrationOverviewTab } from '@/components/interfaces/Integrations/Integration/IntegrationOverviewTab';
-import { getSentrySecrets, isSentryInstalled, SENTRY_SECRET_NAMES } from '@/components/interfaces/Integrations/Sentry/Sentry.utils';
-import { useVaultSecretCreateMutation } from '@/data/vault/vault-secret-create-mutation';
-import { useVaultSecretDeleteMutation } from '@/data/vault/vault-secret-delete-mutation';
-import { useVaultSecretUpdateMutation } from '@/data/vault/vault-secret-update-mutation';
-import { useVaultSecretsQuery } from '@/data/vault/vault-secrets-query';
-import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject';
-
+import { RequiredExtensionsSection } from '../Integration/RequiredExtensionsSection'
+import {
+  getSentrySecrets,
+  isSentryInstalled,
+  SENTRY_SECRET_NAMES,
+} from '@/components/interfaces/Integrations/Sentry/Sentry.utils'
+import { useVaultSecretCreateMutation } from '@/data/vault/vault-secret-create-mutation'
+import { useVaultSecretDeleteMutation } from '@/data/vault/vault-secret-delete-mutation'
+import { useVaultSecretUpdateMutation } from '@/data/vault/vault-secret-update-mutation'
+import { useVaultSecretsQuery } from '@/data/vault/vault-secrets-query'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 const FORM_ID = 'sentry-settings-form'
 
@@ -68,7 +79,12 @@ export const SentryOverviewTab = () => {
     if (existing) {
       await updateSecret({ ...target, id: existing.id, secret: value })
     } else {
-      await createSecret({ ...target, name, secret: value, description: `Sentry ${name}integration` })
+      await createSecret({
+        ...target,
+        name,
+        secret: value,
+        description: `Sentry ${name}integration`,
+      })
     }
   }
 
@@ -105,17 +121,19 @@ export const SentryOverviewTab = () => {
   }
 
   return (
-    <IntegrationOverviewTab
-      status={isConfigured ? <Badge variant="success">Configured</Badge> : undefined}
-      actions={
-        canUninstall && (
-          <Button variant="danger" onClick={() => setIsUninstallModalOpen(true)}>
-            Uninstall
-          </Button>
-        )
-      }
-    >
-      <div className="px-4 md:px-10 max-w-4xl space-y-4">
+    <>
+      <div className="flex flex-col gap-y-4">
+        <RequiredExtensionsSection />
+        {(isConfigured || canUninstall) && (
+          <div className="flex items-center justify-between gap-x-2">
+            <div>{isConfigured && <Badge variant="success">Configured</Badge>}</div>
+            {canUninstall && (
+              <Button variant="danger" onClick={() => setIsUninstallModalOpen(true)}>
+                Uninstall
+              </Button>
+            )}
+          </div>
+        )}
         <Form {...form}>
           <form id={FORM_ID} onSubmit={form.handleSubmit(onSubmit)}>
             <Card>
@@ -169,6 +187,6 @@ export const SentryOverviewTab = () => {
         onCancel={() => setIsUninstallModalOpen(false)}
         onConfirm={handleUninstall}
       />
-    </IntegrationOverviewTab>
+    </>
   )
 }

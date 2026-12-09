@@ -1,4 +1,4 @@
-import type { VaultSecret } from '@/types';
+import type { VaultSecret } from '@/types'
 
 /** Vault secret names the PostHog settings are stored under. */
 export const SENTRY_SECRET_NAMES = {

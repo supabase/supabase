@@ -1,22 +1,25 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants';
-import { useMemo } from 'react';
+import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { useMemo } from 'react'
 
-
-
-import { hasMatchingWrapper, hasRequiredExtensions, isOAuthInstalled, isStripeSyncEngineInstalled, useProjectOAuthIntegrationData } from './Landing.utils';
-import { useAvailableIntegrations } from './useAvailableIntegrations';
-import { isOneSignalInstalled } from '@/components/interfaces/Integrations/OneSignal/OneSignal.utils';
-import { isPostHogInstalled } from '@/components/interfaces/Integrations/PostHog/PostHog.utils';
-import { isSentryInstalled } from '@/components/interfaces/Integrations/Sentry/Sentry.utils';
-import { useDatabaseExtensionsQuery } from '@/data/database-extensions/database-extensions-query';
-import { useSchemasQuery } from '@/data/database/schemas-query';
-import { useFDWsQuery } from '@/data/fdw/fdws-query';
-import { useVaultSecretsQuery } from '@/data/vault/vault-secrets-query';
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions';
-import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization';
-import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject';
-import { EMPTY_ARR } from '@/lib/void';
-
+import {
+  hasMatchingWrapper,
+  hasRequiredExtensions,
+  isOAuthInstalled,
+  isStripeSyncEngineInstalled,
+  useProjectOAuthIntegrationData,
+} from './Landing.utils'
+import { useAvailableIntegrations } from './useAvailableIntegrations'
+import { isOneSignalInstalled } from '@/components/interfaces/Integrations/OneSignal/OneSignal.utils'
+import { isPostHogInstalled } from '@/components/interfaces/Integrations/PostHog/PostHog.utils'
+import { isSentryInstalled } from '@/components/interfaces/Integrations/Sentry/Sentry.utils'
+import { useDatabaseExtensionsQuery } from '@/data/database-extensions/database-extensions-query'
+import { useSchemasQuery } from '@/data/database/schemas-query'
+import { useFDWsQuery } from '@/data/fdw/fdws-query'
+import { useVaultSecretsQuery } from '@/data/vault/vault-secrets-query'
+import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { EMPTY_ARR } from '@/lib/void'
 
 export const useInstalledIntegrations = () => {
   const { data: project } = useSelectedProjectQuery()
