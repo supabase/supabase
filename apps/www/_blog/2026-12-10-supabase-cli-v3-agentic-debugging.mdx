@@ -89,7 +89,7 @@ supabase functions deploy --yes
 
 ## Agentic debugging
 
-Agentic debugging means that your coding agent looks for the cause of a problem in your project for you. CLI v3 gives the agent two ways to read your project without a confirmation step. The [`supabase logs`](/docs/reference/cli/supabase-logs) command reads your logs, and the [`supabase db query`](/docs/reference/cli/supabase-db-query) command reads your data when the agent adds the `--read-only` flag.
+Agentic debugging means that your coding agent looks for the cause of a problem in your project for you. CLI v3 gives the agent two ways to read your project without a confirmation step. The [`supabase logs`](/docs/reference/cli/supabase-logs) command reads your logs, and [`supabase db query --read-only`](/docs/reference/cli/supabase-db-query) reads your database in read-only mode.
 
 With the `--remote` flag, the `supabase logs` command reads the logs of your linked project. In your terminal, it opens a viewer that you can browse. When a coding agent runs it, the command reads the logs once and returns them as JSON. The agent can filter the logs by service, level, and time, as shown on [Logs in the CLI](/docs/guides/observability/cli-logs).
 
@@ -104,7 +104,7 @@ order by timestamp
 "
 ```
 
-[Query logs with SQL](/docs/guides/observability/advanced-log-filtering#correlating-requests) has more queries for a request ID, a trace ID, or a user ID.
+[Query logs with SQL](/docs/guides/observability/advanced-log-filtering#correlating-requests) has more queries for a request ID, a trace ID, or a user ID. The [Connected Logs post](/blog/connected-logs-find-the-root-cause-faster) explains the IDs, the Dashboard views, and the Supabase MCP server tools.
 
 To check the data behind an error, the agent runs a query with the `--read-only` flag. The command then accepts only statements that read:
 
