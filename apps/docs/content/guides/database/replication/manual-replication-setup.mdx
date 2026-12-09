@@ -81,7 +81,7 @@ Follow the [OLake Go Postgres source guide](https://olake.io/docs/connectors/pos
 
 Apply these Supabase-specific settings:
 
-1. Create a publication and a `pgoutput` replication slot, as in the [logical replication example](/docs/guides/database/postgres/setup-replication-external). OLake Go requires both for CDC and doesn't support `wal2json`.
+1. Create a publication and a `pgoutput` replication slot, as in the [logical replication example](/docs/guides/database/postgres/setup-replication-external). OLake Go requires both for change data capture and doesn't support `wal2json`.
 2. If you sync with a read-only role, make sure Row Level Security policies don't restrict its access. Otherwise the sync can complete without errors but replicate zero rows. To let the role bypass these policies, give it the [bypass RLS privilege](/docs/guides/database/postgres/row-level-security#bypassing-row-level-security).
 
 </TabPanel>
