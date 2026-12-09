@@ -571,10 +571,10 @@ By adopting the Supabase Terraform provider, teams can implement GitOps practice
     products: [PRODUCT_SHORTNAMES.DATABASE],
     heroImage: '/images/features/terraform-provider.png',
     heroImageLight: '/images/features/terraform-provider-light.png',
-    docsUrl: 'https://supabase.com/docs/guides/deployment/terraform',
+    docsUrl: 'https://supabase.com/docs/guides/iac/terraform',
     slug: 'terraform-provider',
     status: {
-      stage: PRODUCT_STAGES.PUBLIC_ALPHA,
+      stage: PRODUCT_STAGES.BETA,
       availableOnSelfHosted: false,
     },
   },

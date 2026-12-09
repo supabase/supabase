@@ -169,6 +169,12 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
             level: 'local_development',
           },
           {
+            label: 'Infrastructure-as-Code',
+            icon: 'deployment',
+            href: '/guides/iac' as `/${string}`,
+            level: 'iac',
+          },
+          {
             label: 'Deployment & Branching',
             icon: 'git-branch',
             href: '/guides/deployment' as `/${string}`,
@@ -3302,6 +3308,25 @@ export const self_hosting: NavMenuConstant = {
   ],
 }
 
+export const iac: NavMenuConstant = {
+  title: 'Infrastructure-as-Code',
+  url: '/guides/iac',
+  icon: 'deployment',
+  items: [
+    { name: 'Overview', url: '/guides/iac' },
+    {
+      name: 'Terraform',
+      items: [
+        { name: 'Terraform Overview', url: '/guides/iac/terraform' },
+        {
+          name: 'Reference docs',
+          url: 'https://registry.terraform.io/providers/supabase/supabase/latest/docs',
+        },
+      ],
+    },
+  ],
+}
+
 export const deployment: NavMenuConstant = {
   title: 'Deployment & Branching',
   url: '/guides/deployment',
@@ -3338,14 +3363,6 @@ export const deployment: NavMenuConstant = {
         },
         { name: 'Troubleshooting', url: '/guides/deployment/branching/troubleshooting' },
         { name: 'Billing', url: '/guides/platform/manage-your-usage/branching' },
-      ],
-    },
-    {
-      name: 'Terraform',
-      items: [
-        { name: 'Terraform provider', url: '/guides/deployment/terraform' },
-        { name: 'Terraform tutorial', url: '/guides/deployment/terraform/tutorial' },
-        { name: 'Terraform reference', url: '/guides/deployment/terraform/reference' },
       ],
     },
     {
