@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { useSqlEditorTabsCleanup, useTableEditorTabsCleanUp } from './Tabs.utils'
+import { canPruneSqlTabs, useSqlEditorTabsCleanup, useTableEditorTabsCleanUp } from './Tabs.utils'
 import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
 import type { Entity } from '@/data/entity-types/entity-types-infinite-query'
 import { sqlEditorState } from '@/state/sql-editor/sql-editor-state'
@@ -211,5 +211,33 @@ describe('useTableEditorTabsCleanUp', () => {
     })
 
     expect(store.openTabs).toContain('r-2')
+  })
+})
+
+describe('canPruneSqlTabs', () => {
+  const settled = {
+    isListSuccess: true,
+    isListFetching: false,
+    isLogsSectionVisible: false,
+    isLogsSettled: false,
+  }
+
+  it('allows pruning once the private list has loaded and is idle', () => {
+    expect(canPruneSqlTabs(settled)).toBe(true)
+  })
+
+  it('waits while the list is refetching so a just-saved snippet is not pruned as stale', () => {
+    expect(canPruneSqlTabs({ ...settled, isListFetching: true })).toBe(false)
+  })
+
+  it('waits for the list to load', () => {
+    expect(canPruneSqlTabs({ ...settled, isListSuccess: false })).toBe(false)
+  })
+
+  it('waits for the logs section only when it is visible', () => {
+    expect(canPruneSqlTabs({ ...settled, isLogsSectionVisible: true })).toBe(false)
+    expect(canPruneSqlTabs({ ...settled, isLogsSectionVisible: true, isLogsSettled: true })).toBe(
+      true
+    )
   })
 })
