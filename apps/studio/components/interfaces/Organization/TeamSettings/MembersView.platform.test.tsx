@@ -1,4 +1,6 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { QueryClient } from '@tanstack/react-query'
+import { createRootRoute, createRoute } from '@tanstack/react-router'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { platformComponents as components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
@@ -7,14 +9,16 @@ import { toast } from 'sonner'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { MembersView } from './MembersView'
+import { organizationKeys } from '@/data/organization-members/keys'
+import { organizationKeys as organizationKeysV1 } from '@/data/organizations/keys'
 import { FGA_PERMISSIONS } from '@/hooks/misc/useCheckPermissionsV2'
 import { createMockOrganizationResponse } from '@/tests/helpers'
 import { createMockAuthContext } from '@/tests/lib/auth-helpers'
-import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 import { mockPermissions } from '@/tests/lib/msw-permissions'
 import type { PermissionsV2Response } from '@/tests/lib/permissions-fixtures'
 import { createMockProfile, createMockProfileContext } from '@/tests/lib/profile-helpers'
+import { renderRoute } from '@/tests/lib/route-render'
 
 type OrganizationResponse = components['schemas']['OrganizationResponse_Output']
 type OrganizationRoleResponse = components['schemas']['OrganizationRoleResponse_Output']
@@ -45,15 +49,6 @@ const PROJECTS = [
 
 mockAnimationsApi()
 window.HTMLElement.prototype.scrollIntoView = vi.fn()
-
-vi.mock('common', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('common')>()
-  return {
-    ...actual,
-    useParams: () => ({ slug: ORG_SLUG }),
-    useIsLoggedIn: () => true,
-  }
-})
 
 const buildOrgRole = (
   id: number,
@@ -337,25 +332,39 @@ function setupServer(initialState: Omit<MockServerState, 'requests' | 'nextRoleI
   return state
 }
 
-function renderMembersView() {
-  return customRender(
-    <MembersView
-      searchString=""
-      mfaFilter="all"
-      roleNames={[]}
-      totalNumOrgProjects={PROJECTS.length}
-    />,
-    {
-      authContext: createMockAuthContext(),
-      profileContext: createMockProfileContext({
-        profile: createMockProfile({
-          gotrue_id: OWNER_GOTRUE_ID,
-          primary_email: 'owner@example.com',
-          username: 'owner',
-        }),
+async function renderMembersView() {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  })
+  const TeamRoute = createRoute({
+    getParentRoute: () => createRootRoute(),
+    path: 'team',
+    component: () => (
+      <MembersView
+        searchString=""
+        mfaFilter="all"
+        roleNames={[]}
+        totalNumOrgProjects={PROJECTS.length}
+      />
+    ),
+  })
+  const rendered = await renderRoute(TeamRoute, {
+    routeId: '/org/$slug/team',
+    url: `/org/${ORG_SLUG}/team`,
+    queryClient,
+    authContext: createMockAuthContext(),
+    profileContext: createMockProfileContext({
+      profile: createMockProfile({
+        gotrue_id: OWNER_GOTRUE_ID,
+        primary_email: 'owner@example.com',
+        username: 'owner',
       }),
-    }
-  )
+    }),
+  })
+  return { ...rendered, queryClient }
 }
 
 function getPanelProjectRow(panel: HTMLElement, projectName: string) {
@@ -399,7 +408,7 @@ describe('MembersView Manage access partial failure handling', () => {
       failUpdateRoleIdOnce: { roleId: 101, message: 'Update failed' },
     })
 
-    renderMembersView()
+    await renderMembersView()
 
     const manageButton = await screen.findByRole('button', { name: 'Manage access' })
     await user.click(manageButton)
@@ -459,7 +468,7 @@ describe('MembersView Manage access partial failure handling', () => {
       failDeleteRoleIdOnce: { roleId: 102, message: 'Delete failed' },
     })
 
-    renderMembersView()
+    await renderMembersView()
 
     await user.click(await screen.findByRole('button', { name: 'Manage access' }))
     const panel = await screen.findByRole('dialog')
@@ -515,7 +524,7 @@ describe('MembersView Manage access partial failure handling', () => {
       },
     })
 
-    renderMembersView()
+    await renderMembersView()
 
     await user.click(await screen.findByRole('button', { name: 'Manage access' }))
     const panel = await screen.findByRole('dialog')
@@ -548,7 +557,7 @@ describe('MembersView Manage access partial failure handling', () => {
       ],
     })
 
-    renderMembersView()
+    await renderMembersView()
 
     await user.click(await screen.findByRole('button', { name: 'Manage access' }))
     const panel = await screen.findByRole('dialog')
@@ -583,7 +592,7 @@ describe('MembersView Manage access partial failure handling', () => {
       },
     })
 
-    renderMembersView()
+    await renderMembersView()
 
     await user.click(await screen.findByRole('button', { name: 'Manage access' }))
     const panel = await screen.findByRole('dialog')
@@ -611,7 +620,7 @@ describe('MembersView Manage access partial failure handling', () => {
       ],
     })
 
-    renderMembersView()
+    await renderMembersView()
 
     // Clean panel closes immediately with no discard confirmation
     await user.click(await screen.findByRole('button', { name: 'Manage access' }))
@@ -650,5 +659,98 @@ describe('MembersView Manage access partial failure handling', () => {
     await user.click(screen.getByRole('button', { name: 'Manage access' }))
     const reopenedPanel = await screen.findByRole('dialog')
     expect(within(reopenedPanel).getByText('Project 2')).toBeInTheDocument()
+  })
+
+  test('blocks saving and requires reload when a background refresh changes roles mid-edit', async () => {
+    const user = userEvent.setup()
+    const server = setupServer({
+      memberRoleIds: [101],
+      projectScopedRoles: [
+        buildProjectRole(101, ORG_ROLE_IDS.developer, 'Developer', ['ref_1', 'ref_2']),
+      ],
+    })
+
+    const { queryClient } = await renderMembersView()
+
+    const triggerBackgroundRefresh = async () => {
+      await act(async () => {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: organizationKeys.rolesV2(ORG_SLUG) }),
+          queryClient.invalidateQueries({ queryKey: organizationKeysV1.members(ORG_SLUG) }),
+        ])
+      })
+    }
+
+    await user.click(await screen.findByRole('button', { name: 'Manage access' }))
+    const panel = await screen.findByRole('dialog')
+
+    // Remove Project 2 to enter a dirty draft state
+    await user.click(within(getPanelProjectRow(panel, 'Project 2')).getByRole('button'))
+    expect(within(panel).getByRole('button', { name: 'Save roles' })).toBeEnabled()
+
+    // A background refresh with identical server roles does not flag a conflict
+    await triggerBackgroundRefresh()
+    expect(
+      within(panel).queryByText('Roles changed while you were editing')
+    ).not.toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: 'Save roles' })).toBeEnabled()
+
+    // Another admin assigns Administrator on Project 3 while this panel has unsaved edits
+    server.memberRoleIds.push(102)
+    server.projectScopedRoles.push(
+      buildProjectRole(102, ORG_ROLE_IDS.administrator, 'Administrator', ['ref_3'])
+    )
+    await triggerBackgroundRefresh()
+
+    expect(
+      await within(panel).findByText('Roles changed while you were editing')
+    ).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: 'Save roles' })).toBeDisabled()
+
+    // Reloading resets the draft to the refreshed server roles including Project 3
+    await user.click(within(panel).getByRole('button', { name: 'Reload roles' }))
+    expect(
+      within(panel).queryByText('Roles changed while you were editing')
+    ).not.toBeInTheDocument()
+    expect(within(panel).getByText('Project 1')).toBeInTheDocument()
+    expect(within(panel).getByText('Project 2')).toBeInTheDocument()
+    expect(within(panel).getByText('Project 3')).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: 'Save roles' })).toBeDisabled()
+  })
+
+  test('disables confirmation when external role changes arrive while the confirmation modal is open', async () => {
+    const user = userEvent.setup()
+    const server = setupServer({
+      memberRoleIds: [101],
+      projectScopedRoles: [
+        buildProjectRole(101, ORG_ROLE_IDS.developer, 'Developer', ['ref_1', 'ref_2']),
+      ],
+    })
+
+    const { queryClient } = await renderMembersView()
+
+    await user.click(await screen.findByRole('button', { name: 'Manage access' }))
+    const panel = await screen.findByRole('dialog')
+
+    await user.click(within(getPanelProjectRow(panel, 'Project 2')).getByRole('button'))
+    await user.click(within(panel).getByRole('button', { name: 'Save roles' }))
+
+    const confirmButton = await screen.findByRole('button', { name: 'Update roles' })
+    expect(confirmButton).toBeEnabled()
+
+    // Another admin adds Project 3 while the confirmation modal is open
+    server.memberRoleIds.push(102)
+    server.projectScopedRoles.push(
+      buildProjectRole(102, ORG_ROLE_IDS.administrator, 'Administrator', ['ref_3'])
+    )
+    await act(async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: organizationKeys.rolesV2(ORG_SLUG) }),
+        queryClient.invalidateQueries({ queryKey: organizationKeysV1.members(ORG_SLUG) }),
+      ])
+    })
+
+    expect(await screen.findByText('Roles changed while you were editing')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Update roles' })).toBeDisabled()
   })
 })

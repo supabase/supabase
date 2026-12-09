@@ -48,6 +48,11 @@ import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { DOCS_URL } from '@/lib/constants'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 
+interface RoleConfigurationDraft {
+  baseline: ProjectRoleConfiguration[]
+  configuration: ProjectRoleConfiguration[]
+}
+
 interface UpdateRolesPanelProps {
   visible: boolean
   member: OrganizationMember
@@ -76,13 +81,13 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
   const isStripeProjectsOrg = organization?.managed_by === MANAGED_BY.STRIPE_PROJECTS
 
   const [showConfirmation, setShowConfirmation] = useState(false)
-  const [draftConfiguration, setDraftConfiguration] = useState<ProjectRoleConfiguration[] | null>(
-    null
-  )
+  const [draft, setDraft] = useState<RoleConfigurationDraft | null>(null)
 
   const originalConfiguration =
     allRoles !== undefined ? formatMemberRoleToProjectRoleConfiguration(member, allRoles) : []
-  const projectsRoleConfiguration = draftConfiguration ?? originalConfiguration
+  const projectsRoleConfiguration = draft?.configuration ?? originalConfiguration
+  const hasExternalChanges =
+    draft !== null && hasRoleConfigurationChanges(draft.baseline, originalConfiguration)
   const originalConfigurationType =
     originalConfiguration.length === 1 &&
     !!orgScopedRoles.find((r) => r.id === originalConfiguration[0].roleId)
@@ -116,8 +121,18 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
     .map((p) => p.ref)
 
   const handleClose = () => {
-    setDraftConfiguration(null)
+    setDraft(null)
     onClose()
+  }
+
+  const updateDraft = (next: ProjectRoleConfiguration[]) => {
+    setDraft((current) => {
+      const baseline = current?.baseline ?? originalConfiguration
+      if (!hasRoleConfigurationChanges(baseline, next)) {
+        return null
+      }
+      return { baseline, configuration: next }
+    })
   }
 
   const {
@@ -125,13 +140,13 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
     handleOpenChange,
     modalProps: closeConfirmationModalProps,
   } = useConfirmOnClose({
-    checkIsDirty: () => !hasNoChanges,
+    checkIsDirty: () => draft !== null,
     onClose: handleClose,
   })
 
   const onRemoveProject = (ref?: string) => {
     if (ref === undefined) return
-    setDraftConfiguration(projectsRoleConfiguration.filter((p) => p.ref !== ref))
+    updateDraft(projectsRoleConfiguration.filter((p) => p.ref !== ref))
   }
 
   const onProjectSelectionChange = (refs: string[], selected: { ref: string; name: string }[]) => {
@@ -139,7 +154,7 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
     const addedProjects = selected.filter((p) => !selectedRefs.includes(p.ref))
     const roleIdToApply = lowerPermissionsRole ?? orgScopedRoles[0].id
 
-    setDraftConfiguration(
+    updateDraft(
       projectsRoleConfiguration
         .filter((p) => p.ref === undefined || !removedRefs.includes(p.ref))
         .concat(addedProjects.map((p) => ({ ref: p.ref, name: p.name, roleId: roleIdToApply })))
@@ -148,7 +163,7 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
 
   const onSelectRole = (value: string, project: ProjectRoleConfiguration) => {
     if (project.ref !== undefined) {
-      setDraftConfiguration(
+      updateDraft(
         projectsRoleConfiguration.map((p) => {
           if (p.ref === project.ref) {
             return { ref: p.ref, name: p.name, roleId: Number(value) }
@@ -158,7 +173,7 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
         })
       )
     } else {
-      setDraftConfiguration([{ ref: undefined, roleId: Number(value) }])
+      updateDraft([{ ref: undefined, roleId: Number(value) }])
     }
   }
 
@@ -167,15 +182,15 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
 
     if (isApplyAllProjects) {
       if (originalConfigurationType === 'org-scope') {
-        setDraftConfiguration(originalConfiguration)
+        updateDraft(originalConfiguration)
       } else {
-        setDraftConfiguration([{ ref: undefined, name: undefined, roleId: roleIdToApply }])
+        updateDraft([{ ref: undefined, name: undefined, roleId: roleIdToApply }])
       }
     } else {
       if (originalConfigurationType === 'project-scope') {
-        setDraftConfiguration(originalConfiguration)
+        updateDraft(originalConfiguration)
       } else {
-        setDraftConfiguration([])
+        updateDraft([])
       }
     }
   }
@@ -222,6 +237,20 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
                     />
                   )}
                 </div>
+              )}
+
+              {hasExternalChanges && !showConfirmation && (
+                <Admonition
+                  type="warning"
+                  className="shrink-0"
+                  title="Roles changed while you were editing"
+                  description="Reload the latest roles before saving to avoid overwriting external changes."
+                  actions={
+                    <Button type="button" variant="default" onClick={() => setDraft(null)}>
+                      Reload roles
+                    </Button>
+                  }
+                />
               )}
 
               {projectsRoleConfiguration.length === 0 && (
@@ -372,7 +401,7 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
               <Button
                 variant="primary"
                 loading={false}
-                disabled={!canSaveRoles || hasNoChanges}
+                disabled={!canSaveRoles || hasNoChanges || hasExternalChanges}
                 onClick={() => {
                   setShowConfirmation(true)
                 }}
@@ -388,12 +417,13 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
         visible={showConfirmation}
         member={member}
         projectsRoleConfiguration={projectsRoleConfiguration}
+        hasExternalChanges={hasExternalChanges}
         onClose={(result) => {
           setShowConfirmation(false)
           if (result === 'success' || result === 'refresh-error') {
             handleClose()
           } else if (result === 'error') {
-            setDraftConfiguration(null)
+            setDraft(null)
           }
         }}
       />

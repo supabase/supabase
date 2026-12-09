@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'common'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { Admonition } from 'ui-patterns/Admonition'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
 import {
@@ -29,6 +30,7 @@ interface UpdateRolesConfirmationModal {
   visible: boolean
   member: OrganizationMember
   projectsRoleConfiguration: ProjectRoleConfiguration[]
+  hasExternalChanges?: boolean
   onClose: (result?: UpdateRolesModalCloseResult) => void
 }
 
@@ -36,6 +38,7 @@ export const UpdateRolesConfirmationModal = ({
   visible,
   member,
   projectsRoleConfiguration,
+  hasExternalChanges = false,
   onClose,
 }: UpdateRolesConfirmationModal) => {
   const { slug } = useParams()
@@ -81,6 +84,7 @@ export const UpdateRolesConfirmationModal = ({
 
   const onConfirmUpdateMemberRoles = async () => {
     if (slug === undefined) return console.error('Slug is required')
+    if (hasExternalChanges) return
 
     setSaving(true)
     const gotrueId = member.gotrue_id
@@ -164,6 +168,7 @@ export const UpdateRolesConfirmationModal = ({
       size="medium"
       visible={visible}
       loading={saving}
+      disabled={hasExternalChanges && !saving}
       title="Confirm to change roles of member"
       confirmLabel="Update roles"
       confirmLabelLoading="Updating"
@@ -171,6 +176,13 @@ export const UpdateRolesConfirmationModal = ({
       onConfirm={onConfirmUpdateMemberRoles}
     >
       <div className="flex flex-col gap-y-3">
+        {hasExternalChanges && !saving && (
+          <Admonition
+            type="warning"
+            title="Roles changed while you were editing"
+            description="Cancel and reload the latest roles before saving to avoid overwriting external changes."
+          />
+        )}
         <p className="text-sm text-foreground-light">
           You are making the following changes to the role of{' '}
           <span className="text-foreground">{member.username}</span> in the organization{' '}
