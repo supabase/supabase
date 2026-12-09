@@ -4210,6 +4210,29 @@ export interface ApiDocsCodeCopyButtonClickedEvent {
 }
 
 /**
+ * User added an auth user from the Auth Users page, either by creating the user
+ * directly or by sending an invitation email. Fires after the request succeeds.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/auth/users
+ */
+export interface AuthUserCreatedEvent {
+  action: 'auth_user_created'
+  properties: {
+    /**
+     * How the user was added: created with a password, or invited by email
+     */
+    method: 'create' | 'invite'
+    /**
+     * Whether "Auto confirm user" was checked. Only sent when method is create
+     */
+    autoConfirm?: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * User performed a search via the Auth Users page.
  *
  * @group Events
@@ -6161,6 +6184,7 @@ export type TelemetryEvent =
   | TableEditorRowUpdatedEvent
   | TableEditorCellEditorOpenedEvent
   | AuthUsersSearchSubmittedEvent
+  | AuthUserCreatedEvent
   | CommandMenuOpenedEvent
   | CommandMenuClosedEvent
   | CommandMenuSearchSubmittedEvent
