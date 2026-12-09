@@ -9,7 +9,7 @@ import {
   analyzeQueryIssues,
   buildExecuteParams,
   getQueryErrorTelemetry,
-  getRowCountBucket,
+  getResultSize,
   hasBlockingIssues,
   resolveConnectionString,
   shouldAutoGenerateTitle,
@@ -84,8 +84,7 @@ export function useSqlEditorExecution({
         {
           source: 'database',
           result: 'success',
-          rowCountBucket: getRowCountBucket(rowCount),
-          hitRowLimit: vars.autoLimit !== undefined && rowCount >= vars.autoLimit,
+          resultSize: getResultSize(rowCount, vars.autoLimit),
         },
         { project: vars.projectRef }
       )

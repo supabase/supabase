@@ -2365,15 +2365,12 @@ export interface SqlEditorQueryCompletedEvent {
     /** Whether the query returned rows or an error. */
     result: 'success' | 'error'
     /**
-     * Number of rows the query returned, as a bucket. Only on success. The SQL editor's default row
-     * limit caps most database results at 100 rows: `hitRowLimit` tells whether the limit did.
+     * Size of the result, only on success. `zero`: no rows. `inRowLimit`: one or more rows, and the
+     * SQL editor's row limit didn't cut them off. `aboveRowLimit`: the SQL editor added its row
+     * limit to the query and the result reached it, so more rows may exist. Logs queries have no
+     * row limit, so they never send `aboveRowLimit`.
      */
-    rowCountBucket?: '0' | '1-100' | '101+'
-    /**
-     * Whether the SQL editor's row limit was added to the query and the result reached it, so more
-     * rows may exist. Only on success of a database query.
-     */
-    hitRowLimit?: boolean
+    resultSize?: 'zero' | 'inRowLimit' | 'aboveRowLimit'
     /** Category of the error. Only on error. Never the error message. */
     errorType?:
       | 'sql_error'

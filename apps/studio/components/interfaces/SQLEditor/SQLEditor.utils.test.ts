@@ -23,7 +23,7 @@ import {
   getCreateTablesMissingRLS,
   getEditorSql,
   getQueryErrorTelemetry,
-  getRowCountBucket,
+  getResultSize,
   hasActiveEnsureRLSTrigger,
   hasBlockingIssues,
   isUpdateWithoutWhere,
@@ -998,14 +998,16 @@ describe('SQLEditor.utils:resolveConnectionString', () => {
   })
 })
 
-describe('getRowCountBucket', () => {
+describe('getResultSize', () => {
   test.each([
-    [0, '0'],
-    [1, '1-100'],
-    [100, '1-100'],
-    [101, '101+'],
-  ])('buckets %i rows as %s', (rowCount, bucket) => {
-    expect(getRowCountBucket(rowCount)).toBe(bucket)
+    [0, undefined, 'zero'],
+    [0, 100, 'zero'],
+    [5, undefined, 'inRowLimit'],
+    [99, 100, 'inRowLimit'],
+    [500, undefined, 'inRowLimit'],
+    [100, 100, 'aboveRowLimit'],
+  ] as const)('describes %i rows with limit %s as %s', (rowCount, autoLimit, size) => {
+    expect(getResultSize(rowCount, autoLimit)).toBe(size)
   })
 })
 

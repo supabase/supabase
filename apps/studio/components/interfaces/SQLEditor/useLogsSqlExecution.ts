@@ -1,7 +1,7 @@
 import { useFlag, useParams } from 'common'
 import { useCallback } from 'react'
 
-import { getRowCountBucket } from './SQLEditor.utils'
+import { getResultSize } from './SQLEditor.utils'
 import { resolveLogTimeRange } from '@/components/interfaces/QuerySources/LogTimeRange.utils'
 import { useExecuteLogsSqlMutation } from '@/data/logs/execute-logs-sql-mutation'
 import { type SafeLogSqlFragment } from '@/data/logs/safe-analytics-sql'
@@ -32,7 +32,7 @@ export function useLogsSqlExecution({ id, hasSelection }: UseLogsSqlExecutionArg
     onSuccess: (data, vars) => {
       track(
         'sql_editor_query_completed',
-        { source: 'logs', result: 'success', rowCountBucket: getRowCountBucket(data.rows.length) },
+        { source: 'logs', result: 'success', resultSize: getResultSize(data.rows.length) },
         { project: vars.projectRef }
       )
       sessionSnap.addResult(id, data.rows)

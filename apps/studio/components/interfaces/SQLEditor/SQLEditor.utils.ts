@@ -622,13 +622,17 @@ export function resolveDiffKeyAction(
 type QueryCompletedProperties = SqlEditorQueryCompletedEvent['properties']
 type QueryErrorType = NonNullable<QueryCompletedProperties['errorType']>
 
-/** Buckets a result's row count for telemetry, so the event never carries the exact size. */
-export function getRowCountBucket(
-  rowCount: number
-): NonNullable<QueryCompletedProperties['rowCountBucket']> {
-  if (rowCount <= 0) return '0'
-  if (rowCount <= 100) return '1-100'
-  return '101+'
+/**
+ * Describes a result's size for telemetry against the SQL editor's row limit, so the event never
+ * carries the exact row count. `autoLimit` is the limit the editor added to the query, if any.
+ */
+export function getResultSize(
+  rowCount: number,
+  autoLimit?: number
+): NonNullable<QueryCompletedProperties['resultSize']> {
+  if (rowCount <= 0) return 'zero'
+  if (autoLimit !== undefined && rowCount >= autoLimit) return 'aboveRowLimit'
+  return 'inRowLimit'
 }
 
 // A Record so a new error tag fails typecheck until it gets a category here.
