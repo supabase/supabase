@@ -14,11 +14,11 @@ launchweek: '16'
 toc_depth: 2
 ---
 
-When something breaks in production, you want the cause fast. With [Supabase CLI v3](/changelog/supabase-cli-v3), your AI coding agent can investigate for you. It reads your logs and queries your database from the terminal, in read-only mode.
+We've released a new [Supabase CLI](/changelog/supabase-cli-v3) with a focus on agentic debugging. It's designed to work with AI coding agents to identify and diagnose issues in your project. The agent reads your logs and queries your database from the terminal, in read-only mode.
 
-CLI v3 also changes how commands run. A coding agent could run the same remote command with no check at all. With this update, commands run locally by default, and the CLI asks you to confirm before it makes changes to a remote target, so you always know which project is impacted.
+CLI v3 also changes how commands run: commands now run locally by default. The CLI asks you to confirm before it makes changes to a remote target, so you always know which project is impacted.
 
-New projects get `config.jsonc`, a config file that your editor and your coding agent can check. Every project now uses [pg-delta](/docs/guides/local-development/diff-engines) as its default schema diff engine.
+Every project now uses [pg-delta](/docs/guides/local-development/diff-engines) as its default schema diff engine, and new projects use `config.jsonc` by default.
 
 <Admonition type="note">
 
