@@ -62,6 +62,7 @@ This list is the authority. `packages/common/telemetry-constants.ts` still holds
 - Inconsistent names across similar events (e.g., `assistantType` in one event, `aiType` in a related event)
 - Mixing camelCase and snake_case within the same event
 - A name another event already sends with a different type. PostHog keeps one type per property name across the whole project, so values of another type can read as empty in insights. Generic names (`step`, `type`, `status`, `count`) collide most: search `packages/common/telemetry-constants.ts` for the name first
+- A property shared across events (attached to many events at once, like a common property) that reuses a name an existing event already sends with a different set of values (e.g. a shared `source` enum when events already send their own `source` values). A breakdown on that name then mixes both sets: pick a name no event uses yet. This covers only the shared property: one event's own property can still match a similar event's name and values
 
 ## What NOT to Track
 
@@ -71,7 +72,10 @@ This list is the authority. `packages/common/telemetry-constants.ts` still holds
 
 **DO track:** user clicks, form submissions, explicit opens/closes, user-initiated actions.
 
-**Exception:** `_exposed` events for A/B experiment exposure tracking are valid even though they fire on render.
+**Exceptions.** Two kinds of event are valid even though they fire without a user action:
+
+- `_exposed` events for A/B experiment exposure tracking, which fire on render.
+- The result of a request the page makes on load, when that result decides which screen the user gets and a pageview cannot tell those screens apart. `organization_invite_failed` is the example: the invite lookup can end on several screens with no Accept button, and `failureReason` says which one. Send it from an effect that depends on the result, so it fires once per result. Send nothing for the result where the page works as intended: the pageview already counts that.
 
 ## Privacy: User-Defined Names and Identifiers
 
@@ -120,8 +124,8 @@ Telemetry only runs for visitors who accepted analytics. Consent does not make i
 
 **The page URL goes out with every event.** Pageviews and custom events carry the current URL and the referrer automatically, so URL state is telemetry:
 
-- Do not put tokens, user input or row values in the query string or hash of a route
-- If a feature needs URL state like that, redact it in `packages/common/telemetry-utils.ts` in the same PR and add a test
+- Do not put tokens, user input or row values in the URL path, query string, or hash of a route
+- `redactUrlKeywords()` in `packages/common/telemetry-utils.ts` already strips all URL hashes and redacts all query parameter values outside `READABLE_URL_PARAMS` — never add sensitive query keys to `READABLE_URL_PARAMS`, and add redaction + a test in `packages/common/telemetry-utils.ts` in the same PR if a route puts sensitive data in a URL path segment
 
 ## Consent and Transport
 
@@ -167,8 +171,10 @@ Where the `track()` call goes:
 - **Values that are never sent.** Each value in a property's union must be sent by some call site. Check the early returns above the `track()` call: a branch that returns first (a choice that only takes effect after a second step, for example) never sends its value, and it reads as zero. Track that value where the action completes. Leave out a property that can only take one value until a second exists.
 - **Components rendered in several places.** A property value that names where the action happened (`source: 'project_home'`, for example) must be true at every place the component renders. Before hardcoding a page name, find every render site: a layout can render the component on pages you did not open. When it renders on more than one page, take the value from a prop each render site passes, or name the value after the component. The same check applies to anything the tracking reads: at a render site with no org or project selected, a call that needs the slug fails, or reports filters that were never applied. Pass the value in from that render site, or skip the tracking there and leave that page out of `@page`.
 - **Debounced or delayed sends.** `useTrack` reads the project, org and pathname when the event is sent, not when the user acted. An event sent from a debounce or timer that outlives a navigation is attributed to the destination page. Send on the action where possible. When the send has to wait, the third argument can pin the project or org, but the page cannot be overridden.
-- **Events sent just before leaving the page.** A request started right before a full-page navigation (an external link, an OAuth redirect) can be cancelled. Add the event's action to `KEEPALIVE_ACTIONS` in `packages/common/telemetry-event.ts`. Never turn keepalive on for every event: the browser's in-flight keepalive budget is small and shared, so other events would be dropped.
+- **Events sent just before leaving the page.** A request started right before a full-page navigation (an external link, an OAuth redirect) can be canceled. Add the event's action to `KEEPALIVE_ACTIONS` in `packages/common/telemetry-event.ts`. Never turn keepalive on for every event: the browser's in-flight keepalive budget is small and shared, so other events would be dropped.
 - **Actions that change nothing.** An event named for a result (`closed`, `removed`, `updated`) fires only when the handler changed something. Bulk and menu actions can run on nothing: Close Others with one tab open, a move into the folder the items are already in, a sort set to its current value. Guard the `track()` call on the items that will change, not on the click. A count property reports the items that changed, not the items selected.
+- **Unresolved or failed async queries.** Don't compute event properties from React Query data that hasn't succeeded yet (e.g. `githubConnection ? 1 : 0`) — clicks while pending or after an error misreport unknown states as `0`/`false`. Require `isSuccess` (not merely settled / `!isPending`, since an errored query has settled while `data` is still `undefined`) or omit the property when data is unavailable.
+- **Duplicated handlers & analytical purpose.** Audit literal `track()` properties after copying a mutation handler (e.g. classic vs scoped tokens). Add telemetry only when it answers a concrete product or rollout question — skip routine preference toggles unless you plan to measure them.
 
 ## Feature Flag Measurement
 
@@ -179,7 +185,7 @@ A feature flag that gates behavior needs telemetry on both the flag state and ho
 
 `usePHFlag` returns `undefined` while the PostHog store is still loading. Read the raw flag via `usePHFlag('flagName')`, **not** through wrapper hooks that coerce `undefined` to `false`, and use a conditional spread so the property is omitted (not `false`) until the flag has resolved:
 
-As always, `track()` runs inside the user-action handler — never in the component body or an effect (experiment `_exposed` events excepted, see [What NOT to Track](#what-not-to-track)):
+As always, `track()` runs inside the user-action handler — never in the component body or an effect (the two exceptions under [What NOT to Track](#what-not-to-track) aside):
 
 ```typescript
 const track = useTrack()
@@ -220,7 +226,11 @@ export interface MyFeatureClickedEvent {
 Add the new interface to the `TelemetryEvent` union type so `useTrack` picks it up.
 `@group Events` and `@source` are required on every event; add `@page` when the event fires from a specific page. All three must be accurate.
 
-An event fired from an organization-level page (`/org/[slug]/...`) gets its own event name and `groups: Omit<TelemetryGroups, 'project'>` (see `organization_mfa_enforcement_updated`). Don't reuse a project-scoped event there: no project is selected, so `useTrack` sends it without the project group and the type does not catch it.
+An event fired from an organization-level page (`/org/{slug}/...`) gets its own event name and `groups: Omit<TelemetryGroups, 'project'>` (see `organization_mfa_enforcement_updated`). Don't reuse a project-scoped event there: no project is selected, so `useTrack` sends it without the project group and the type does not catch it.
+
+## Removing Events
+
+Before removing an event, find the component or handler that carried it and confirm the interaction it tracked no longer exists anywhere that component is imported or rendered. A component or handler kept for other actions does not block the removal. Zero volume plus an unreachable old call site does not prove the feature is gone: a rebuilt page can keep the interaction and drop the event. Check the history of the surface (for example `git log -S '<event_name>'`). If the interaction still exists, re-wire the event instead of deleting it, unless the PR says the event is being retired on purpose (nobody reads it any more, for example). A PR description saying the feature is gone is a claim to verify.
 
 ## Review Rules
 
@@ -235,8 +245,9 @@ When reviewing a PR, flag a break of any of these as a **required change**, even
 7. **Secrets, project content, URL state or consent**: [Privacy: Secrets, Project Content and URL State](#privacy-secrets-project-content-and-url-state) and [Consent and Transport](#consent-and-transport)
 8. **Tracking placement**: the placement rules under [Required Pattern](#required-pattern), including no new `data-attr` or other `data-*` attribute used for tracking
 9. **Org-level events**: a project-scoped event reused on an organization-level page ([Event Definitions](#event-definitions))
+10. **Removed events**: [Removing Events](#removing-events)
 
-When a PR adds user-facing interactions (buttons, forms, toggles, modals) **without** tracking, suggest:
+When a PR adds a meaningful new user-facing flow or action (such as a feature CTA, form submission, or rollout-gated control) **without** tracking — skip routine preference toggles unless they answer a concrete analytical question — suggest:
 
 - "This adds a user interaction that may benefit from tracking."
 - Propose the event name following `[object]_[verb]` convention
@@ -263,8 +274,8 @@ track('feature_preview_enabled', {
 track('index_advisor_banner_dismiss_button_clicked')
 
 // Experiment exposure (fires on render — valid exception)
-track('home_new_experiment_exposed', {
-  variant: 'treatment',
+track('free_tier_general_region_experiment_exposed', {
+  variant: 'test',
 })
 ```
 
@@ -276,4 +287,4 @@ To add tracking for a user action:
 2. **Choose properties**: [Property Standards](#property-standards) and both Privacy sections. Search `packages/common/telemetry-constants.ts` for similar events and match their property names and casing
 3. **Define the event**: [Event Definitions](#event-definitions)
 4. **Call `track()`**: [Required Pattern](#required-pattern), plus [Feature Flag Measurement](#feature-flag-measurement) when a flag gates the behavior
-5. **Verify**: in the browser network tab, the action sends one `telemetry/event` request with the expected properties, and the same action with nothing to change (nothing to close, the same value picked again, a cancelled confirmation) sends no result event. A `clicked` or `submitted` event for the click itself still fires
+5. **Verify**: in the browser network tab, the action sends one `telemetry/event` request with the expected properties, and the same action with nothing to change (nothing to close, the same value picked again, a canceled confirmation) sends no result event. A `clicked` or `submitted` event for the click itself still fires

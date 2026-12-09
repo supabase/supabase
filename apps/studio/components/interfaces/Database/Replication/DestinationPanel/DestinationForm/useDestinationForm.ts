@@ -26,9 +26,16 @@ import {
   usePipelineRequestStatus,
 } from '@/state/replication-pipeline-request-status'
 
-export const useDestinationForm = ({ selectedType }: { selectedType: DestinationType }) => {
+export const useDestinationForm = ({
+  selectedType,
+  clusterId,
+}: {
+  selectedType: DestinationType
+  /** The cluster this destination belongs to. `undefined` means the default cluster. */
+  clusterId: string | undefined
+}) => {
   const { ref: projectRef } = useParams()
-  const { runWithRequestStatus } = usePipelineRequestStatus()
+  const { runWithRequestStatus } = usePipelineRequestStatus({ clusterId })
 
   const [hasRunValidation, setHasRunValidation] = useState(false)
   const [destinationValidationFailures, setDestinationValidationFailures] = useState<
@@ -38,7 +45,7 @@ export const useDestinationForm = ({ selectedType }: { selectedType: Destination
     []
   )
 
-  const { data: sourcesData } = useReplicationSourcesQuery({ projectRef })
+  const { data: sourcesData } = useReplicationSourcesQuery({ projectRef, clusterId })
   const sourceId = sourcesData?.sources.find((s) => s.name === projectRef)?.id
 
   const { validateDestination, isValidatingDestination } = useDestinationValidation({
@@ -102,6 +109,7 @@ export const useDestinationForm = ({ selectedType }: { selectedType: Destination
     const results = await Promise.allSettled([
       validateDestination({
         data,
+        clusterId,
         sourceId,
         publicationName: data.publicationName,
         maxFillMs: data.maxFillMs,
@@ -112,6 +120,7 @@ export const useDestinationForm = ({ selectedType }: { selectedType: Destination
       }),
       validatePipeline({
         projectRef,
+        clusterId,
         sourceId,
         publicationName: data.publicationName,
         maxFillMs: data.maxFillMs,
@@ -222,6 +231,7 @@ export const useDestinationForm = ({ selectedType }: { selectedType: Destination
               destinationId: existingDestination.destinationId,
               pipelineId,
               projectRef,
+              clusterId,
               destinationName: data.name,
               destinationConfig,
               pipelineConfig,
@@ -247,6 +257,7 @@ export const useDestinationForm = ({ selectedType }: { selectedType: Destination
         const { pipeline_id: pipelineId } = await createDestinationPipeline(
           {
             projectRef,
+            clusterId,
             destinationName: data.name,
             destinationConfig,
             pipelineConfig,
@@ -258,7 +269,7 @@ export const useDestinationForm = ({ selectedType }: { selectedType: Destination
         // create a duplicate pipeline; the new row offers its own start action.
         onClose()
         await runWithRequestStatus(pipelineId, PipelineStatusRequestStatus.StartRequested, () =>
-          startPipeline({ projectRef, pipelineId })
+          startPipeline({ projectRef, pipelineId, clusterId })
         )
         toast.success('Pipeline created. Starting…')
       }

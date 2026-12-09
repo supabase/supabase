@@ -169,6 +169,12 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
             level: 'local_development',
           },
           {
+            label: 'Infrastructure-as-Code',
+            icon: 'deployment',
+            href: '/guides/iac' as `/${string}`,
+            level: 'iac',
+          },
+          {
             label: 'Deployment & Branching',
             icon: 'git-branch',
             href: '/guides/deployment' as `/${string}`,
@@ -946,7 +952,16 @@ export const auth: NavMenuConstant = {
           url: '/guides/auth/password-security',
           enabled: authFullSecurityEnabled,
         },
-        { name: 'Rate Limits', url: '/guides/auth/rate-limits', enabled: authFullSecurityEnabled },
+        {
+          name: 'Rate Limits',
+          url: '/guides/auth/rate-limits',
+          enabled: authFullSecurityEnabled,
+          items: [
+            { name: 'Limits', url: '/guides/auth/rate-limits' },
+            { name: 'Change limits', url: '/guides/auth/rate-limits/change' },
+            { name: 'Forward end-user IPs', url: '/guides/auth/rate-limits/ip-forwarding' },
+          ],
+        },
         {
           name: 'Bot Detection (CAPTCHA)',
           url: '/guides/auth/auth-captcha',
@@ -987,8 +1002,12 @@ const ormQuickstarts: NavMenuSection = {
       items: [
         { name: 'Connecting with Prisma', url: '/guides/database/prisma' as `/${string}` },
         {
-          name: 'Prisma troubleshooting',
+          name: 'Prisma connection errors',
           url: '/guides/database/prisma/prisma-troubleshooting' as `/${string}`,
+        },
+        {
+          name: 'Prisma migration errors',
+          url: '/guides/database/prisma/prisma-migration-errors' as `/${string}`,
         },
       ],
     },
@@ -2112,7 +2131,7 @@ export const storage: NavMenuConstant = {
         { name: 'Quickstart', url: '/guides/storage/quickstart' },
         { name: 'Fundamentals', url: '/guides/storage/buckets/fundamentals' },
         {
-          name: 'Creating Buckets',
+          name: 'Creating buckets',
           url: '/guides/storage/buckets/creating-buckets' as `/${string}`,
         },
         {
@@ -2134,6 +2153,10 @@ export const storage: NavMenuConstant = {
             {
               name: 'Access Control',
               url: '/guides/storage/security/access-control' as `/${string}`,
+            },
+            {
+              name: 'Permissions',
+              url: '/guides/storage/security/permissions' as `/${string}`,
             },
             {
               name: 'URL Signing Keys',
@@ -2906,11 +2929,21 @@ export const platform: NavMenuConstant = {
         },
         {
           name: 'Database token access',
-          url: '/guides/platform/token-access' as `/${string}`,
-        },
-        {
-          name: 'Map team members to Postgres roles',
-          url: '/guides/platform/team-database-access' as `/${string}`,
+          url: undefined,
+          items: [
+            {
+              name: 'Overview',
+              url: '/guides/platform/database-token-access' as `/${string}`,
+            },
+            {
+              name: 'Member access rules',
+              url: '/guides/platform/database-token-access/member-access-rules' as `/${string}`,
+            },
+            {
+              name: 'Token connection errors',
+              url: '/guides/platform/database-token-access/connection-errors' as `/${string}`,
+            },
+          ],
         },
         { name: 'Performance Tuning', url: '/guides/platform/performance' as `/${string}` },
         { name: 'SSL Enforcement', url: '/guides/platform/ssl-enforcement' as `/${string}` },
@@ -3279,6 +3312,25 @@ export const self_hosting: NavMenuConstant = {
   ],
 }
 
+export const iac: NavMenuConstant = {
+  title: 'Infrastructure-as-Code',
+  url: '/guides/iac',
+  icon: 'deployment',
+  items: [
+    { name: 'Overview', url: '/guides/iac' },
+    {
+      name: 'Terraform',
+      items: [
+        { name: 'Terraform Overview', url: '/guides/iac/terraform' },
+        {
+          name: 'Reference docs',
+          url: 'https://registry.terraform.io/providers/supabase/supabase/latest/docs',
+        },
+      ],
+    },
+  ],
+}
+
 export const deployment: NavMenuConstant = {
   title: 'Deployment & Branching',
   url: '/guides/deployment',
@@ -3315,14 +3367,6 @@ export const deployment: NavMenuConstant = {
         },
         { name: 'Troubleshooting', url: '/guides/deployment/branching/troubleshooting' },
         { name: 'Billing', url: '/guides/platform/manage-your-usage/branching' },
-      ],
-    },
-    {
-      name: 'Terraform',
-      items: [
-        { name: 'Terraform provider', url: '/guides/deployment/terraform' },
-        { name: 'Terraform tutorial', url: '/guides/deployment/terraform/tutorial' },
-        { name: 'Terraform reference', url: '/guides/deployment/terraform/reference' },
       ],
     },
     {
@@ -3419,6 +3463,14 @@ export const integrations: NavMenuConstant = {
             {
               name: 'Manage app access',
               url: '/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access',
+            },
+            {
+              name: 'MCP with scoped access',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/mcp-scoped-access',
+            },
+            {
+              name: 'Database token access for Trusted Partners',
+              url: '/guides/integrations/build-a-supabase-oauth-integration/database-token-access-for-trusted-partners',
             },
           ],
         },
