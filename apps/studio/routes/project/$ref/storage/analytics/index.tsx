@@ -43,7 +43,7 @@ function StorageAnalyticsPage() {
           <PageSectionContent className="flex flex-col gap-y-8">
             <EmptyStatePresentational
               icon={AnalyticsBucketIcon}
-              title="Vector buckets are unavailable for your project"
+              title="Analytics buckets are unavailable for your project"
             />
           </PageSectionContent>
         </PageSection>
