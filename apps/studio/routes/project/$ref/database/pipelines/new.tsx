@@ -114,6 +114,8 @@ function PipelineCreationPage() {
                 <AlertError
                   error={sourceAvailabilityError}
                   subject="Failed to retrieve pipeline sources"
+                  showInstructions={false}
+                  hideContactSupport
                   projectRef={ref}
                   additionalActions={
                     <Button onClick={() => void retrySourceAvailability()}>Retry</Button>

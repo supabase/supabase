@@ -209,6 +209,8 @@ export const PipelineCreationFlow = ({
               <AlertError
                 error={preferred.databaseRegionError}
                 subject="Couldn’t load your database region"
+                showInstructions={false}
+                hideContactSupport
                 projectRef={projectRef}
                 additionalActions={
                   <Button
@@ -293,6 +295,8 @@ export const PipelineCreationFlow = ({
                           <AlertError
                             error={regionError}
                             subject="Failed to prepare pipeline region"
+                            showInstructions={false}
+                            hideContactSupport
                             projectRef={projectRef}
                             additionalActions={
                               <Button
