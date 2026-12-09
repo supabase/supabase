@@ -41,11 +41,9 @@ export const BannerLaunchWeek16 = () => {
       <div className="flex flex-col gap-y-2">
         <div className="h-14" aria-hidden="true" />
         <div className="mb-2 flex flex-col gap-y-1">
-          <p className="text-sm font-medium text-foreground text-balance">
-            <span className="text-foreground-lighter">LW16 #1 /</span> Storage: Versioning
-          </p>
+          <p className="text-sm font-medium text-foreground text-balance">Launch Week 16</p>
           <p className="text-xs text-foreground-lighter text-balance">
-            Restore a file after a delete or an overwrite.
+            A new launch every day, December 7 to 11.
           </p>
         </div>
         <Button
@@ -71,12 +69,12 @@ export const BannerLaunchWeek16 = () => {
           }
         >
           <a
-            href="https://supabase.com/blog/storage-versioning"
+            href="https://supabase.com/launch-week"
             target="_blank"
             rel="noopener noreferrer"
             onClick={handleDismiss}
           >
-            Read blog post
+            See the launches
           </a>
         </Button>
       </div>

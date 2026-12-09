@@ -262,6 +262,9 @@ catalogs:
     cn:
       specifier: ^0.4.0
       version: 0.4.0
+    github-slugger:
+      specifier: ^2.0.0
+      version: 2.0.0
     lucide-react:
       specifier: ^1.55.0
       version: 1.55.0
@@ -635,7 +638,7 @@ importers:
         specifier: workspace:*
         version: link:../../packages/eslint-config-supabase
       github-slugger:
-        specifier: ^2.0.0
+        specifier: 'catalog:'
         version: 2.0.0
       graphql:
         specifier: ^16.10.0
@@ -995,6 +998,9 @@ importers:
       docs-search:
         specifier: workspace:*
         version: link:../../packages/docs-search
+      github-slugger:
+        specifier: 'catalog:'
+        version: 2.0.0
       gray-matter:
         specifier: ^4.0.3
         version: 4.0.3
@@ -3191,7 +3197,7 @@ importers:
         specifier: ^1.11.13
         version: 1.11.13
       github-slugger:
-        specifier: ^2.0.0
+        specifier: 'catalog:'
         version: 2.0.0
       highlightjs-curl:
         specifier: ^1.3.0

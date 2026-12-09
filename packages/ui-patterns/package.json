@@ -911,7 +911,7 @@
     "common": "workspace:*",
     "common-tags": "^1.8.2",
     "dayjs": "^1.11.13",
-    "github-slugger": "^2.0.0",
+    "github-slugger": "catalog:",
     "highlightjs-curl": "^1.3.0",
     "icons": "workspace:*",
     "js-yaml": "^3.14.1",
