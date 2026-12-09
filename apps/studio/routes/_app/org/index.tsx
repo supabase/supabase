@@ -24,7 +24,7 @@ function OrgIndexPage() {
         void navigate({ to: '/organizations' })
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [isSuccess, navigate])
 
   return (

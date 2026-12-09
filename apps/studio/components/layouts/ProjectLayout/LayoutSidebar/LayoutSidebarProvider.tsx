@@ -137,7 +137,7 @@ export const LayoutSidebarProvider = ({ children }: PropsWithChildren) => {
     }
 
     setSidebarLocalStorage('')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [activeSidebar])
 
   // Prioritize URL params first, then local storage
@@ -159,7 +159,7 @@ export const LayoutSidebarProvider = ({ children }: PropsWithChildren) => {
         openSidebar(sidebarLocalStorageRef.current)
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [isLoadedLocalStorage, sidebarURLParam])
 
   return <>{children}</>

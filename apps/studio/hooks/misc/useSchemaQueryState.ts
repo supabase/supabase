@@ -10,7 +10,7 @@ const useIsomorphicUseQueryState = (defaultSchema: string) => {
   if (typeof window === 'undefined') {
     return [defaultSchema, () => {}] as const
   } else {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
+    // oxlint-disable-next-line react/rules-of-hooks
     return useQueryState(
       'schema',
       parseAsString.withDefault(defaultSchema).withOptions({

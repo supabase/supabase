@@ -673,7 +673,7 @@ export const UnifiedLogs = ({
 
   useEffect(() => {
     setSearch({ sort: sorting?.[0] || null })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [sorting])
 
   useEffect(() => {
@@ -691,7 +691,7 @@ export const UnifiedLogs = ({
       setSearch({ id: null })
       if (missingSelectedId) clearSelection()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [
     openRowId,
     selectedRow,

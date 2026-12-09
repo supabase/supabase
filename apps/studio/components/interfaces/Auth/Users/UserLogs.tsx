@@ -72,7 +72,7 @@ export const UserLogs = ({ user }: UserLogsProps) => {
     return () => {
       setFiltersValue(null)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [user.id])
 
   return (

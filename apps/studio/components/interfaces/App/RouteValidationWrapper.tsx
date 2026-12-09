@@ -123,7 +123,7 @@ export const RouteValidationWrapper = ({ children }: PropsWithChildren<{}>) => {
         void navigate({ to: '/org/$slug', params: { slug: organization.slug } })
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [organization])
 
   return <>{children}</>

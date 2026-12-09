@@ -224,7 +224,7 @@ export const SmtpForm = () => {
         ENABLE_SMTP: isSmtpEnabled(authConfig),
       } as SmtpFormValues)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [isSuccess, form])
 
   if (isError) {

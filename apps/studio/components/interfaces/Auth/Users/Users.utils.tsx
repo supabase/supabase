@@ -324,7 +324,7 @@ export const formatUserColumns = ({
       },
       renderCell: ({ row }) => {
         // This is actually a valid React component, so we can use hooks here
-        // eslint-disable-next-line react-hooks/rules-of-hooks
+        // oxlint-disable-next-line react/rules-of-hooks
         const { isRowSelected, onRowSelectionChange } = useRowSelection()
 
         const value = row?.[col.id as keyof FormattedUserRow]

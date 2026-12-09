@@ -35,7 +35,7 @@ export const bucketObjectsInfiniteQueryOptions = (
 
   return infiniteQueryOptions({
     // prefix and search are incorporated into the path.
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps
+    // oxlint-disable-next-line @tanstack/query/exhaustive-deps
     queryKey: storageKeys.objects(projectRef, bucketId, path, options),
     queryFn: ({ signal, pageParam }) =>
       listBucketObjectsV2(

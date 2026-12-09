@@ -73,7 +73,7 @@ export const ResourceWarningsTab = () => {
       queryClient.invalidateQueries({ queryKey: organizationKeys.list() })
       queryClient.invalidateQueries({ queryKey: invoicesKeys.overdueInvoices() })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [])
 
   // When navigating to a different project: reset UI state and invalidate the
@@ -97,7 +97,7 @@ export const ResourceWarningsTab = () => {
       setOrgWarning('none')
       hasOverridesRef.current = false
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [ref])
 
   const applyOverrides = ({

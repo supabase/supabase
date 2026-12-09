@@ -66,7 +66,7 @@ export const CronJobScheduleSection = ({ form, supportsSeconds }: CronJobSchedul
     if (useNaturalLanguage && debouncedValue) {
       generateCronSyntax({ prompt: debouncedValue })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [debouncedValue, useNaturalLanguage])
 
   const schedule = useWatch({ control: form.control, name: 'schedule' })
