@@ -77,15 +77,20 @@ Make sure to choose the latest version, and set your `SUPABASE_SECRET_KEY` and `
 Now inside your docs, you need to create a search interface. Because this is a headless interface, you can use it with any language. The only requirement is that you send the user query to the `vector-search` Edge Function, which will stream an answer back from OpenAI. It might look something like this:
 
 ```js
+let activeEventSource: EventSource | null = null
+
 const onSubmit = (e: Event) => {
   e.preventDefault()
   answer.value = ""
   isLoading.value = true
 
+  activeEventSource?.close()
+
   const query = new URLSearchParams({ query: inputRef.current!.value })
   const projectUrl = `https://your-project-ref.supabase.co/functions/v1`
   const queryURL = `${projectUrl}/vector-search?${query}`
   const eventSource = new EventSource(queryURL)
+  activeEventSource = eventSource
 
   eventSource.addEventListener("error", (err) => {
     isLoading.value = false
