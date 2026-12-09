@@ -4,7 +4,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { generateDeterministicUuid } from './snippets.browser'
-import { createFolder, getSnippet, updateSnippet } from './snippets.utils'
+import { createFolder, getSnippet, type Snippet, updateSnippet } from './snippets.utils'
 
 const directory = vi.hoisted(() => ({ path: '' }))
 
@@ -13,22 +13,6 @@ vi.mock('./snippets.constants', () => ({
     return directory.path
   },
 }))
-
-const synchronizeWrites = (secondSql: string) => {
-  const writeFile = fs.writeFile.bind(fs)
-  let writes = 0
-  const bothStarted = Promise.withResolvers<void>()
-  const firstFinished = Promise.withResolvers<void>()
-
-  vi.spyOn(fs, 'writeFile').mockImplementation(async (...args) => {
-    if (++writes === 2) bothStarted.resolve()
-    await bothStarted.promise
-    if (args[1] === secondSql) await firstFinished.promise
-    return writeFile(...args)
-  })
-
-  return firstFinished.resolve
-}
 
 describe('updating filesystem snippets', () => {
   const originalSql = 'select 42;'
@@ -137,13 +121,22 @@ describe('updating filesystem snippets', () => {
     expect((await getSnippet(updated.id)).content.sql).toBe(originalSql)
   })
 
+  it('moves the SQL saved by an overlapping content update', async () => {
+    const savedSql = 'select 43;'
+    const save = updateSnippet(originalId, { content: { sql: savedSql } })
+    const move = updateSnippet(originalId, { name: 'renamed' })
+
+    const [, moved] = await Promise.all([save, move])
+    expect((await getSnippet(moved.id)).content.sql).toBe(savedSql)
+    expect(await fs.readdir(directory.path)).toEqual(['renamed.sql'])
+  })
+
   it('does not overwrite another snippet when concurrent renames choose the same destination', async () => {
     const secondSql = 'select 7;'
     await fs.writeFile(path.join(directory.path, 'second.sql'), secondSql)
     const secondId = generateDeterministicUuid(['second.sql'])
-    const finishFirst = synchronizeWrites(secondSql)
 
-    const first = updateSnippet(originalId, { name: 'target' }).finally(finishFirst)
+    const first = updateSnippet(originalId, { name: 'target' })
     const second = updateSnippet(secondId, { name: 'target' })
     const results = await Promise.allSettled([first, second])
 
@@ -159,9 +152,8 @@ describe('updating filesystem snippets', () => {
 
   it('allows concurrent content updates to the same snippet', async () => {
     const secondSql = 'select 2;'
-    const finishFirst = synchronizeWrites(secondSql)
 
-    const first = updateSnippet(originalId, { content: { sql: 'select 1;' } }).finally(finishFirst)
+    const first = updateSnippet(originalId, { content: { sql: 'select 1;' } })
     const second = updateSnippet(originalId, { content: { sql: secondSql } })
     await Promise.all([first, second])
 
@@ -170,12 +162,10 @@ describe('updating filesystem snippets', () => {
   })
 
   it('rejects the losing operation when the same snippet moves to different destinations', async () => {
-    const finishFirst = synchronizeWrites('select 2;')
-
     const first = updateSnippet(originalId, {
       name: 'first',
       content: { sql: 'select 1;' },
-    }).finally(finishFirst)
+    })
     const second = updateSnippet(originalId, {
       name: 'second',
       content: { sql: 'select 2;' },
@@ -183,7 +173,10 @@ describe('updating filesystem snippets', () => {
     const results = await Promise.allSettled([first, second])
 
     expect(results[0].status).toBe('fulfilled')
-    expect(results[1]).toMatchObject({ status: 'rejected', reason: { code: 'ENOENT' } })
+    expect(results[1]).toMatchObject({
+      status: 'rejected',
+      reason: new Error(`Snippet with id ${originalId} not found`),
+    })
     expect(await fs.readFile(path.join(directory.path, 'first.sql'), 'utf8')).toBe('select 1;')
     expect(await fs.readdir(directory.path)).toEqual(['first.sql'])
   })
@@ -201,6 +194,32 @@ describe('updating filesystem snippets', () => {
       updateSnippet(originalId, { name: 'renamed', content: { sql: 'select 43;' } })
     ).rejects.toThrow('Permission denied')
 
+    expect(await fs.readFile(originalPath(), 'utf8')).toBe(originalSql)
+    expect(await fs.readdir(directory.path)).toEqual(['original.sql'])
+  })
+
+  it('rejects a save to a destination rolled back by an overlapping move', async () => {
+    const destinationId = generateDeterministicUuid(['renamed.sql'])
+    const save = Promise.withResolvers<PromiseSettledResult<Snippet>>()
+    const unlink = fs.unlink.bind(fs)
+    vi.spyOn(fs, 'unlink').mockImplementation(async (filePath) => {
+      if (filePath === originalPath()) {
+        void updateSnippet(destinationId, { content: { sql: 'select 43;' } }).then(
+          (value) => save.resolve({ status: 'fulfilled', value }),
+          (reason) => save.resolve({ status: 'rejected', reason })
+        )
+        throw Object.assign(new Error('Permission denied'), { code: 'EACCES' })
+      }
+      return unlink(filePath)
+    })
+
+    await expect(updateSnippet(originalId, { name: 'renamed' })).rejects.toThrow(
+      'Permission denied'
+    )
+    await expect(save.promise).resolves.toMatchObject({
+      status: 'rejected',
+      reason: new Error(`Snippet with id ${destinationId} not found`),
+    })
     expect(await fs.readFile(originalPath(), 'utf8')).toBe(originalSql)
     expect(await fs.readdir(directory.path)).toEqual(['original.sql'])
   })

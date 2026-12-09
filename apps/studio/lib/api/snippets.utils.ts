@@ -407,10 +407,25 @@ export async function deleteSnippet(id: string): Promise<void> {
   }
 }
 
+// A move can change both a snippet's path and ID while another update is waiting.
+let lastSnippetUpdate = Promise.resolve()
+
 /**
  * Updates a snippet in the filesystem. It also handles renaming and moving.
  */
-export async function updateSnippet(id: string, updates: DeepPartial<Snippet>): Promise<Snippet> {
+export function updateSnippet(id: string, updates: DeepPartial<Snippet>): Promise<Snippet> {
+  const update = lastSnippetUpdate.then(() => updateFilesystemSnippet(id, updates))
+  lastSnippetUpdate = update.then(
+    () => undefined,
+    () => undefined
+  )
+  return update
+}
+
+async function updateFilesystemSnippet(
+  id: string,
+  updates: DeepPartial<Snippet>
+): Promise<Snippet> {
   const entries = await getFilesystemEntries()
   const foundSnippet = entries
     .filter(
