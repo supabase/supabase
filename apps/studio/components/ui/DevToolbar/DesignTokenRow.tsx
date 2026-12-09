@@ -1,6 +1,6 @@
 import { RotateCcwIcon } from 'lucide-react'
 import { useState, type ComponentProps } from 'react'
-import { Badge, Button, cn, Input, Slider, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
+import { Button, cn, Input, Slider } from 'ui'
 
 import { resolveColorToHex } from './DesignTab.hooks'
 import type { DesignToken, DesignTokenControl } from './DesignTab.types'
@@ -15,6 +15,9 @@ interface DesignTokenRowProps {
   onReset: () => void
 }
 
+// Rendered inside the design panel's iframe: portaled primitives (Tooltip, Select,
+// Popover) would mount in the app document instead, so this sticks to inline controls
+// and native title hints.
 export const DesignTokenRow = ({
   token,
   baseValue,
@@ -24,73 +27,67 @@ export const DesignTokenRow = ({
 }: DesignTokenRowProps) => {
   const isOverridden = overrideValue !== undefined
   const { target, control } = token
+  const cssName = target.type === 'var' ? token.id : `${target.selector} { ${target.property} }`
 
   return (
-    <div
-      className={cn(
-        'flex items-center justify-between gap-6 px-4 py-3',
-        isOverridden && 'bg-warning/5'
-      )}
-    >
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <div className="flex items-center gap-2">
-          <span className={cn('text-sm', isOverridden ? 'text-warning' : 'text-foreground')}>
+    <div className={cn('flex flex-col gap-1.5 px-3 py-2.5', isOverridden && 'bg-warning/5')}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-baseline gap-2">
+          <span
+            className={cn(
+              'shrink-0 text-xs font-medium',
+              isOverridden ? 'text-warning' : 'text-foreground'
+            )}
+          >
             {token.label}
           </span>
-          {isOverridden && <Badge variant="warning">Modified</Badge>}
+          <code
+            data-code-style="plain"
+            className="truncate font-mono text-xs text-foreground-muted"
+            title={cssName}
+          >
+            {cssName}
+          </code>
         </div>
-        <code
-          data-code-style="plain"
-          className="truncate font-mono text-xs text-foreground-lighter"
-        >
-          {target.type === 'var' ? token.id : `${target.selector} { ${target.property} }`}
-        </code>
-        {token.description && <p className="text-xs text-foreground-light">{token.description}</p>}
+        <Button
+          variant="text"
+          size="tiny"
+          icon={<RotateCcwIcon />}
+          aria-label={`Reset ${token.label}`}
+          title="Reset to default"
+          disabled={!isOverridden}
+          className={cn('h-6 shrink-0 px-1', !isOverridden && 'invisible')}
+          onClick={onReset}
+        />
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
-        {control.type === 'number' && (
-          <NumberControl
-            label={token.label}
-            control={control}
-            value={overrideValue ?? baseValue}
-            onChange={onChange}
-          />
-        )}
-        {control.type === 'color' && (
-          <ColorControl
-            id={token.id}
-            label={token.label}
-            value={overrideValue ?? baseValue ?? ''}
-            onChange={onChange}
-          />
-        )}
-        {control.type === 'text' && (
-          <TextControl
-            id={token.id}
-            label={token.label}
-            presets={control.presets}
-            value={overrideValue ?? baseValue ?? ''}
-            onChange={onChange}
-          />
-        )}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="text"
-              size="tiny"
-              icon={<RotateCcwIcon />}
-              aria-label={`Reset ${token.label}`}
-              // Tooltip repeats the label; screen readers would read it twice
-              aria-describedby={undefined}
-              disabled={!isOverridden}
-              className={cn('px-1', !isOverridden && 'invisible')}
-              onClick={onReset}
-            />
-          </TooltipTrigger>
-          <TooltipContent side="bottom">Reset to default</TooltipContent>
-        </Tooltip>
-      </div>
+      {control.type === 'number' && (
+        <NumberControl
+          label={token.label}
+          control={control}
+          value={overrideValue ?? baseValue}
+          onChange={onChange}
+        />
+      )}
+      {control.type === 'color' && (
+        <ColorControl
+          id={token.id}
+          label={token.label}
+          value={overrideValue ?? baseValue ?? ''}
+          onChange={onChange}
+        />
+      )}
+      {control.type === 'text' && (
+        <TextControl
+          id={token.id}
+          label={token.label}
+          presets={control.presets}
+          value={overrideValue ?? baseValue ?? ''}
+          onChange={onChange}
+        />
+      )}
+
+      {token.description && <p className="text-xs text-foreground-lighter">{token.description}</p>}
     </div>
   )
 }
@@ -141,30 +138,32 @@ const NumberControl = ({
   const pxHint = unit === 'rem' ? `${Number((numericValue * 16).toFixed(2))}px` : undefined
 
   return (
-    <>
+    <div className="flex items-center gap-2">
       <Slider
         aria-label={label}
-        className="w-48"
+        className="flex-1"
         min={min}
         max={max}
         step={step}
         value={[Math.min(max, Math.max(min, numericValue))]}
         onValueChange={([next]) => onChange(formatNumberValue(next, unit))}
       />
-      <div className="flex w-44 items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1">
         <DraftInput
           type="number"
           aria-label={`${label} value`}
-          className="w-24 font-mono"
+          className="w-20 font-mono"
           step={step}
+          title={pxHint}
           value={String(Number(numericValue.toFixed(4)))}
           isValid={(next) => next.trim() !== '' && Number.isFinite(Number(next))}
           onValueChange={(next) => onChange(formatNumberValue(Number(next), unit))}
         />
-        <span className="font-mono text-xs text-foreground-lighter">{unit}</span>
-        {pxHint && <span className="font-mono text-xs text-foreground-muted">{pxHint}</span>}
+        <span className="w-7 font-mono text-xs text-foreground-lighter" title={pxHint}>
+          {unit}
+        </span>
       </div>
-    </>
+    </div>
   )
 }
 
@@ -182,24 +181,24 @@ const ColorControl = ({
   value: string
   onChange: (value: string) => void
 }) => (
-  <>
+  <div className="flex items-center gap-2">
     <input
       type="color"
       aria-label={`${label} color picker`}
-      className="h-7 w-9 cursor-pointer rounded-sm border border-control bg-transparent p-0.5"
+      className="h-7 w-9 shrink-0 cursor-pointer rounded-sm border border-control bg-transparent p-0.5"
       // Resolve the live variable so the picker tracks colors derived from other tokens.
       value={resolveColorToHex(`var(${id})`)}
       onChange={(event) => onChange(event.target.value)}
     />
     <DraftInput
       aria-label={`${label} CSS color`}
-      className="w-80 font-mono text-xs"
+      className="min-w-0 flex-1 font-mono text-xs"
       value={value}
       title={value}
       isValid={isValidColor}
       onValueChange={onChange}
     />
-  </>
+  </div>
 )
 
 const TextControl = ({
@@ -221,7 +220,7 @@ const TextControl = ({
     <>
       <DraftInput
         aria-label={label}
-        className="w-96 font-mono text-xs"
+        className="w-full font-mono text-xs"
         list={listId}
         value={value}
         title={value}

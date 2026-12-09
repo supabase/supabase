@@ -194,11 +194,9 @@ const DesignTab = IS_DEV_TOOLBAR_ENABLED
     )
   : () => null
 
-const DesignOverridesApplier = IS_DEV_TOOLBAR_ENABLED
+const DesignTools = IS_DEV_TOOLBAR_ENABLED
   ? lazy(() =>
-      import('@/components/ui/DevToolbar/DesignOverridesApplier').then((m) => ({
-        default: m.DesignOverridesApplier,
-      }))
+      import('@/components/ui/DevToolbar/DesignTools').then((m) => ({ default: m.DesignTools }))
     )
   : () => null
 
@@ -410,7 +408,7 @@ function RootComponent() {
                             <DevToolbar extraTabs={devToolbarExtraTabs} />
                             {IS_DEV_TOOLBAR_ENABLED && (
                               <Suspense fallback={null}>
-                                <DesignOverridesApplier />
+                                <DesignTools />
                               </Suspense>
                             )}
                             <DevToolbarTrigger />

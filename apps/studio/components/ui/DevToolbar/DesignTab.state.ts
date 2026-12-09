@@ -1,4 +1,6 @@
 import { safeLocalStorage } from 'common'
+import { toast } from 'sonner'
+import { copyToClipboard } from 'ui'
 import { proxy, subscribe } from 'valtio'
 
 import {
@@ -68,10 +70,13 @@ export function resetDesignOverride(token: DesignToken, theme: DesignTheme) {
   delete designOverridesState.overrides[getOverrideBucket(token, theme)][token.id]
 }
 
-export function resetDesignOverrides(tokens: DesignToken[], theme: DesignTheme) {
-  for (const token of tokens) resetDesignOverride(token, theme)
-}
-
 export function resetAllDesignOverrides() {
   designOverridesState.overrides = createEmptyOverrides()
+}
+
+/** Copies the overrides with the source theme selectors, ready to paste into the theme files. */
+export function copyDesignOverridesAsCss() {
+  copyToClipboard(buildOverridesCss(designOverridesState.overrides, DESIGN_TOKENS, 'export'), () =>
+    toast.success('Copied design overrides as CSS')
+  )
 }

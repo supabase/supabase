@@ -34,6 +34,14 @@ export function getOverrideBucket(token: DesignToken, theme: DesignTheme) {
   return token.scope === 'global' ? 'global' : theme
 }
 
+export function countAllOverrides(overrides: DesignOverrides) {
+  return (
+    Object.keys(overrides.global).length +
+    Object.keys(overrides.dark).length +
+    Object.keys(overrides.light).length
+  )
+}
+
 export function countOverrides(
   overrides: DesignOverrides,
   tokens: DesignToken[],
