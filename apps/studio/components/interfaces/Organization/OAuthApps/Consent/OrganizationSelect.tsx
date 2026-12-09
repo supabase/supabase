@@ -1,5 +1,5 @@
 import { ChevronDownIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import {
   Button,
   CheckIcon,
@@ -26,6 +26,7 @@ export const OrganizationSelect = ({
   organization: Organization
   onOrganizationChange: (slug: string) => void
 }) => {
+  const listboxId = useId()
   const [open, setOpen] = useState(false)
   const { data } = useOrganizationsQuery()
 
@@ -39,6 +40,7 @@ export const OrganizationSelect = ({
           <Button
             id="organization"
             aria-expanded={open}
+            aria-controls={listboxId}
             data-state={open ? 'open' : 'closed'}
             type="button"
             role="combobox"
@@ -49,7 +51,11 @@ export const OrganizationSelect = ({
             {selectedOrganization.name}
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-(--radix-popover-trigger-width) p-0">
+        <PopoverContent
+          id={listboxId}
+          align="end"
+          className="w-(--radix-popover-trigger-width) p-0"
+        >
           <Command>
             <CommandInput placeholder="Search organization..." />
             <CommandList>

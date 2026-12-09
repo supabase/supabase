@@ -8,7 +8,7 @@ import {
   ListIcon,
   XIcon,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { logConstants } from 'shared-data'
 import {
   Button,
@@ -50,6 +50,7 @@ export interface LogsExplorerHeaderProps {
 }
 
 const LogsExplorerHeader = ({ subtitle }: LogsExplorerHeaderProps) => {
+  const listboxId = useId()
   const [showReference, setShowReference] = useState(false)
   const [open, setOpen] = useState(false)
   const useOtel = useFlag('otelLegacyLogs')
@@ -143,13 +144,14 @@ const LogsExplorerHeader = ({ subtitle }: LogsExplorerHeaderProps) => {
                   role="combobox"
                   size={'small'}
                   aria-expanded={open}
+                  aria-controls={listboxId}
                   className="w-full justify-between"
                   iconRight={<ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />}
                 >
                   {selectedSchema?.name ?? 'Select source...'}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="p-0" sameWidthAsTrigger>
+              <PopoverContent id={listboxId} className="p-0" sameWidthAsTrigger>
                 <Command>
                   <CommandInput placeholder="Search source..." />
                   <CommandList>
