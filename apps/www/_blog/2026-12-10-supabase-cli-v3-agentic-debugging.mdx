@@ -30,7 +30,7 @@ Every project now uses [pg-delta](/docs/guides/local-development/diff-engines) a
 
 Supabase CLI v3 uses your [local stack](/docs/guides/local-development) as the default target for every command that can run locally. When your coding agent runs the [`supabase db push`](/docs/reference/cli/supabase-db-push) command, the migrations go to your local database:
 
-<video className="wide rounded-md border m-0 w-full" autoPlay loop muted playsInline controls>
+<video className="rounded-md border m-0 w-full" autoPlay loop muted playsInline controls>
   <source
     src="/images/blog/2026-12-10-supabase-cli-v3-agentic-debugging/1-cli-v3-local-target.mp4"
     type="video/mp4"
@@ -70,7 +70,7 @@ The CLI doesn't ask a coding agent to confirm a change. The command stops, makes
 
 The CLI can't verify that the agent asked you, so add the [suggested Supabase CLI instructions for coding agents](/docs/guides/local-development/local-and-hosted-projects#agents) to your `AGENTS.md` or `CLAUDE.md` file.
 
-<video className="wide rounded-md border m-0 w-full" autoPlay loop muted playsInline controls>
+<video className="rounded-md border m-0 w-full" autoPlay loop muted playsInline controls>
   <source
     src="/images/blog/2026-12-10-supabase-cli-v3-agentic-debugging/2-cli-v3-remote-confirmation.mp4"
     type="video/mp4"
@@ -114,7 +114,7 @@ To check the data behind an error, the agent runs a query with the `--read-only`
 supabase db query --remote --read-only "select id, status from orders where status = 'failed'"
 ```
 
-<video className="wide rounded-md border m-0 w-full" autoPlay loop muted playsInline controls>
+<video className="rounded-md border m-0 w-full" autoPlay loop muted playsInline controls>
   <source
     src="/images/blog/2026-12-10-supabase-cli-v3-agentic-debugging/3-cli-v3-agentic-debugging.mp4"
     type="video/mp4"
@@ -131,7 +131,7 @@ Your coding agent can learn your config settings from the file itself. Comments 
 - After you edit the Supabase config file, run `supabase config validate --output-format json` and fix every error it reports.
 ```
 
-<video className="wide rounded-md border m-0 w-full" autoPlay loop muted playsInline controls>
+<video className="rounded-md border m-0 w-full" autoPlay loop muted playsInline controls>
   <source
     src="/images/blog/2026-12-10-supabase-cli-v3-agentic-debugging/4-cli-v3-config-jsonc.mp4"
     type="video/mp4"
