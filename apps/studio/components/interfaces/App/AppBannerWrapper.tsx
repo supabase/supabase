@@ -2,11 +2,11 @@ import { useBreakpoint, useFlag } from 'common'
 import { PropsWithChildren } from 'react'
 
 import { OrganizationResourceBanner } from '../Organization/HeaderBanner'
-import { useIsSystemStatusBadgeEnabled } from './FeaturePreview/FeaturePreviewContext'
 import { ClockSkewBanner } from '@/components/layouts/AppLayout/ClockSkewBanner'
 import { NoticeBanner } from '@/components/layouts/AppLayout/NoticeBanner'
 import { StatusBanner } from '@/components/layouts/AppLayout/StatusBanner'
 import { LaunchWeek16BannerRegistration } from '@/components/ui/BannerStack/Banners/BannerLaunchWeek16'
+import { useIsSystemStatusBadgeEnabled } from '@/components/ui/SystemStatus/useIsSystemStatusBadgeEnabled'
 
 export const AppBannerWrapper = ({
   children,

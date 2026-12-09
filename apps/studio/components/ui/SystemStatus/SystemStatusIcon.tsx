@@ -1,7 +1,16 @@
 import { cn } from 'ui'
 
-/** Cloud with a status dot, used for the operational state of the system status badge. */
-export const SystemStatusIcon = ({ className }: { className?: string }) => {
+/**
+ * Cloud with a status dot. `muted` is for when the status isn't known yet (loading,
+ * or the status page couldn't be reached).
+ */
+export const SystemStatusIcon = ({
+  tone = 'brand',
+  className,
+}: {
+  tone?: 'brand' | 'muted'
+  className?: string
+}) => {
   return (
     <svg
       width="16"
@@ -17,7 +26,12 @@ export const SystemStatusIcon = ({ className }: { className?: string }) => {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="8" cy="12" r="3" className="fill-brand" />
+      <circle
+        cx="8"
+        cy="12"
+        r="3"
+        className={tone === 'brand' ? 'fill-brand' : 'fill-foreground-muted'}
+      />
     </svg>
   )
 }

@@ -182,6 +182,14 @@ const ProjectStatusTab = IS_DEV_TOOLBAR_ENABLED
     )
   : () => null
 
+const SystemStatusTab = IS_DEV_TOOLBAR_ENABLED
+  ? lazy(() =>
+      import('@/components/ui/DevToolbar/SystemStatusTab').then((m) => ({
+        default: m.SystemStatusTab,
+      }))
+    )
+  : () => null
+
 const MetricsTab = IS_DEV_TOOLBAR_ENABLED
   ? lazy(() =>
       import('@/components/ui/DevToolbar/MetricsTab').then((m) => ({ default: m.MetricsTab }))
@@ -214,6 +222,15 @@ const devToolbarExtraTabs: ExtraTab[] = IS_DEV_TOOLBAR_ENABLED
         content: (
           <Suspense fallback={null}>
             <ProjectStatusTab />
+          </Suspense>
+        ),
+      },
+      {
+        id: 'system-status',
+        label: 'System Status',
+        content: (
+          <Suspense fallback={null}>
+            <SystemStatusTab />
           </Suspense>
         ),
       },

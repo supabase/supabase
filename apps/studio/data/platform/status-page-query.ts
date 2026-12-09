@@ -5,12 +5,19 @@ import { classifyResponseError } from '@/data/error-classification'
 import { BASE_PATH, IS_PLATFORM } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import { isStudioError } from '@/lib/errors/studio-errors'
+import { buildStatusPageMock, getStatusPageMock } from '@/lib/status-page/status-page-mock'
 import {
   StatusPageResponseSchema,
   type StatusPageResponse,
 } from '@/lib/status-page/status-page.schema'
 
 async function getStatusPage(signal?: AbortSignal): Promise<StatusPageResponse> {
+  const mock = getStatusPageMock()
+  if (mock === 'error') {
+    throw classifyResponseError({ message: 'Failed to fetch status page (mock)', code: 503 })
+  }
+  if (mock !== null) return buildStatusPageMock(mock)
+
   const response = await fetch(`${BASE_PATH}/api/status-page`, {
     signal,
     method: 'GET',
@@ -47,6 +54,8 @@ export const statusPageQueryOptions = () =>
     refetchInterval: 5 * 60_000,
     refetchOnWindowFocus: false,
     retryDelay: (attemptIndex: number, error: StatusPageError) => {
+      // Fail straight away when the dev toolbar mocks an outage
+      if (getStatusPageMock() !== null) return 0
       if (isStudioError(error) && error.retryAfter) {
         return error.retryAfter * 1000
       }

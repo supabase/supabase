@@ -43,7 +43,6 @@ export const useFeaturePreviews = (): FeaturePreview[] => {
   const jitDbAccessEnabled = useFlag('jitDbAccess')
   const isExplorerEnabled = useFlag('explorer')
   const isStorageVersioningEnabled = useFlag('storageVersioningPrivateAlpha')
-  const isSystemStatusBadgeAvailable = useFlag('enableSystemStatusBadge')
 
   const isSqlEditorManualSaveForced = useFlag('sqlEditorManualSaveForced')
 
@@ -157,15 +156,6 @@ export const useFeaturePreviews = (): FeaturePreview[] => {
         enabled: isStorageVersioningEnabled,
         getRoute: (ref?: string) => `/project/${ref}/storage/files`,
       },
-      {
-        key: LOCAL_STORAGE_KEYS.UI_PREVIEW_SYSTEM_STATUS_BADGE,
-        name: 'System status badge',
-        discussionsUrl: undefined,
-        isNew: true,
-        isPlatformOnly: true,
-        isDefaultOptIn: false,
-        enabled: isSystemStatusBadgeAvailable,
-      },
     ]
 
     return previews.sort((a, b) => Number(b.isNew) - Number(a.isNew))
@@ -176,7 +166,6 @@ export const useFeaturePreviews = (): FeaturePreview[] => {
     jitDbAccessEnabled,
     isExplorerEnabled,
     isStorageVersioningEnabled,
-    isSystemStatusBadgeAvailable,
   ])
 }
 
