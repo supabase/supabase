@@ -7,7 +7,7 @@ import { Admonition } from 'ui-patterns/Admonition'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
-import { getDatabaseTokenAccess } from '../OAuthApps.utils'
+import { getDatabaseTokenAccess, getRedirectHostname, isLocalRedirectHost } from '../OAuthApps.utils'
 import { AuthorizeSuccessScreen } from './AuthorizeSuccessScreen'
 import { AuthorizingAsCard } from './AuthorizingAsCard'
 import { DatabaseAccessProjectIssues } from './DatabaseAccessProjectIssues'
@@ -521,6 +521,9 @@ export const OAuthAppsAuthorizeScreen = ({
     denyMutation.mutate({ auth_id: authId, slug: memberOrg.slug })
   }
 
+  const redirectHostname = getRedirectHostname(request.redirect_uri)
+  const shouldShowRedirectNotice = redirectHostname !== null && !isLocalRedirectHost(redirectHostname)
+
   const footerMessage = isSubmitting
     ? "Don't close this window."
     : canProceed
@@ -772,16 +775,18 @@ export const OAuthAppsAuthorizeScreen = ({
           )}
         </div>
 
-        <div className="flex flex-col gap-4 border-t pt-6 text-center text-xs text-foreground-lighter">
-          {footerMessage ? (
-            <p>{footerMessage}</p>
-          ) : (
-            <p>
-              Authorizing will redirect you to{' '}
-              <span className="text-foreground">{request.redirect_uri}</span>
-            </p>
-          )}
-        </div>
+        {(footerMessage || shouldShowRedirectNotice) && (
+          <div className="flex flex-col gap-4 border-t pt-6 text-center text-xs text-foreground-lighter">
+            {footerMessage ? (
+              <p>{footerMessage}</p>
+            ) : (
+              <p>
+                Authorizing will redirect you to{' '}
+                <span className="text-foreground">{request.redirect_uri}</span>
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </InterstitialLayout>
   )
