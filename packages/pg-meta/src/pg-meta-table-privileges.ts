@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { DEFAULT_SYSTEM_SCHEMAS } from './constants'
-import { filterByList } from './helpers'
+import { filterByList, getDoBlockDelimiter } from './helpers'
 import {
   ident,
   joinSqlFragments,
@@ -153,8 +153,12 @@ function granteeSql(grantee: string): SafeSqlFragment {
 }
 
 function grant(grants: TablePrivilegesGrant[]): { sql: SafeSqlFragment } {
+  // The grantees flow into the DO block body, so the delimiter must not
+  // appear in any of them (e.g. a role named `weird$$role` would otherwise
+  // terminate a `$$`-quoted block early).
+  const doBlockDelimiter = getDoBlockDelimiter(grants.map((g) => g.grantee))
   const sql = safeSql`
-do $$
+do ${doBlockDelimiter}
 begin
 ${joinSqlFragments(
   grants.map(
@@ -167,7 +171,7 @@ ${joinSqlFragments(
   ),
   '\n'
 )}
-end $$;
+end ${doBlockDelimiter};
 `
   return { sql }
 }
@@ -187,8 +191,12 @@ type TablePrivilegesRevoke = {
     | 'MAINTAIN'
 }
 function revoke(revokes: TablePrivilegesRevoke[]): { sql: SafeSqlFragment } {
+  // The grantees flow into the DO block body, so the delimiter must not
+  // appear in any of them (e.g. a role named `weird$$role` would otherwise
+  // terminate a `$$`-quoted block early).
+  const doBlockDelimiter = getDoBlockDelimiter(revokes.map((r) => r.grantee))
   const sql = safeSql`
-do $$
+do ${doBlockDelimiter}
 begin
 ${joinSqlFragments(
   revokes.map(
@@ -199,7 +207,7 @@ ${joinSqlFragments(
   ),
   '\n'
 )}
-end $$;
+end ${doBlockDelimiter};
 `
   return { sql }
 }
