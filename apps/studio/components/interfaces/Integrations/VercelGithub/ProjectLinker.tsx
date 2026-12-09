@@ -49,7 +49,7 @@ export const ProjectLinker = ({
   const [validationError, setValidationError] = useState<string>()
   const [envSyncKeys, setEnvSyncKeys] = useState<VercelEnvSyncKey[]>([...VERCEL_ENV_SYNC_KEYS])
 
-  const isEnvVarSelectionEnabled = useFlag('vercelEnvVarSelection')
+  const isEnvVarSelectionEnabled = useFlag('enableVercelEnvVarSelection')
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   // Marketplace connections are synced through a separate mechanism and ignore `env_sync_keys`.
   const isEnvSyncKeysSupported =

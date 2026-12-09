@@ -56,7 +56,7 @@ const VercelIntegrationConnectionForm = ({
   const { data: org } = useSelectedOrganizationQuery()
   const { data: project } = useSelectedProjectQuery()
   const isBranchingEnabled = project?.is_branch_enabled === true
-  const isEnvVarSelectionEnabled = useFlag('vercelEnvVarSelection')
+  const isEnvVarSelectionEnabled = useFlag('enableVercelEnvVarSelection')
   const isMarketplaceManaged = org?.managed_by === 'vercel-marketplace'
   const isEnvSyncKeysEnabled = isEnvVarSelectionEnabled && !isMarketplaceManaged
   const envSyncTargets = isMarketplaceManaged ? [] : (connection.env_sync_targets ?? [])

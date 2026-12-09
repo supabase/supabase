@@ -19,7 +19,7 @@ const ORGANIZATION_SLUG = 'acme'
 const PROJECT_REF = 'project-ref'
 const CONNECTION_ID = 'connection-1'
 
-const flags = vi.hoisted(() => ({ vercelEnvVarSelection: true }))
+const flags = vi.hoisted(() => ({ enableVercelEnvVarSelection: true }))
 
 vi.mock('common', async (importOriginal) => {
   const actual = await importOriginal<typeof import('common')>()
@@ -156,7 +156,7 @@ async function save() {
 
 describe('VercelIntegrationConnectionForm env sync keys', () => {
   beforeEach(() => {
-    flags.vercelEnvVarSelection = true
+    flags.enableVercelEnvVarSelection = true
     mockEndpoints()
   })
 
@@ -217,7 +217,7 @@ describe('VercelIntegrationConnectionForm env sync keys', () => {
   })
 
   test('with the flag off, the key picker is hidden and the stored keys are left alone', async () => {
-    flags.vercelEnvVarSelection = false
+    flags.enableVercelEnvVarSelection = false
     renderForm()
 
     await userEvent.type(await screen.findByPlaceholderText(/An empty prefix/), 'X')

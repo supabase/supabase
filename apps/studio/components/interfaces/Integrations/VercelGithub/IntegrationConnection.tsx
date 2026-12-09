@@ -52,7 +52,7 @@ export const IntegrationConnectionItem = forwardRef<HTMLLIElement, IntegrationCo
     const [isOpen, setIsOpen] = useState(false)
     const [isDeleting, setIsDeleting] = useState(false)
     const [dropdownVisible, setDropdownVisible] = useState(false)
-    const isEnvVarSelectionEnabled = useFlag('vercelEnvVarSelection')
+    const isEnvVarSelectionEnabled = useFlag('enableVercelEnvVarSelection')
     const hasDisconnectSelection = type === 'Vercel' && isEnvVarSelectionEnabled
 
     const onConfirm = useCallback(
