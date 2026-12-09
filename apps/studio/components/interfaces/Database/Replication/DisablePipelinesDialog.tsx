@@ -142,7 +142,7 @@ export const DisablePipelinesDialog = ({
               projectRef={projectRef}
               subject={getFailureTitle()}
               error={failure.regions[0]?.error}
-              description="Retry to finish disabling Pipelines in the remaining regions."
+              showInstructions={false}
               hideContactSupport
             >
               {hasMultipleFailures && (

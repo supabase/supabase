@@ -868,8 +868,8 @@ describe('regions', () => {
     expect(within(dialog).getByText('Pipelines was disabled in the other regions.')).toBeVisible()
     expect(within(dialog).getByText('Error: Cluster unavailable')).toBeVisible()
     expect(
-      within(dialog).getByText('Retry to finish disabling Pipelines in the remaining regions.')
-    ).toBeVisible()
+      within(dialog).queryByText('Retry to finish disabling Pipelines in the remaining regions.')
+    ).not.toBeInTheDocument()
     expect(requests).toEqual(['omitted', '2'])
 
     failingClusters.clear()
