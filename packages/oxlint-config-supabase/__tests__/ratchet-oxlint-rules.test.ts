@@ -238,6 +238,64 @@ describe('ratchet-oxlint-rules integration', () => {
     expect(result).toBe(0)
     expect(runOxlint).toHaveBeenCalledWith('custom-oxlint', 'apps/studio --quiet')
   })
+
+  it('rejects uncoded error diagnostics without modifying baselines', () => {
+    const tmp = createTempDir()
+    const metadataPath = path.join(tmp, 'baseline.json')
+    const initialBaseline = {
+      rules: { 'no-console': 1 },
+      ruleFiles: { 'no-console': { 'src/a.ts': 1 } },
+    }
+    writeFileSync(metadataPath, JSON.stringify(initialBaseline))
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const result = invokeRatchet(
+      ['--metadata', metadataPath, '--rule', 'no-console', '--decrease-baselines'],
+      [
+        {
+          severity: 'error',
+          message: 'Unexpected token',
+          filename: repoPath('apps/studio/src/a.ts'),
+        },
+      ]
+    )
+
+    expect(result).toBe(2)
+    expect(JSON.parse(readFileSync(metadataPath, 'utf8'))).toEqual(initialBaseline)
+    expect(errorSpy.mock.calls.map((args) => args.join(' ')).join('\n')).toContain(
+      'Unexpected token'
+    )
+  })
+
+  it('allows uncoded warning diagnostics (e.g. unused disable directives)', () => {
+    const tmp = createTempDir()
+    const metadataPath = path.join(tmp, 'baseline.json')
+    writeFileSync(
+      metadataPath,
+      JSON.stringify({
+        rules: { 'no-console': 1 },
+        ruleFiles: { 'no-console': { [relativeToCwd('apps/studio/src/a.ts')]: 1 } },
+      })
+    )
+
+    const result = invokeRatchet(
+      ['--metadata', metadataPath, '--rule', 'no-console'],
+      [
+        {
+          code: 'eslint(no-console)',
+          severity: 'warning',
+          filename: repoPath('apps/studio/src/a.ts'),
+        },
+        {
+          severity: 'warning',
+          message: 'Unused oxlint-disable directive (no problems were reported).',
+          filename: repoPath('apps/studio/src/a.ts'),
+        },
+      ]
+    )
+
+    expect(result).toBe(0)
+  })
 })
 
 describe('normalizeOxlintCode', () => {
@@ -266,6 +324,39 @@ describe('ratchet-oxlint-rules CLI', () => {
     expect(proc.status).toBe(2)
     expect(proc.stderr).toContain('You must provide at least one --rule')
   })
+
+  it('rejects real Oxlint parse failures without decreasing baselines', () => {
+    const tmp = createTempDir()
+    const badFile = path.join(tmp, 'broken.ts')
+    const metadataPath = path.join(tmp, 'baseline.json')
+    const initialBaseline = { rules: { 'no-console': 1 }, ruleFiles: {} }
+    writeFileSync(badFile, "console.log('x'); const x = ;\n")
+    writeFileSync(metadataPath, JSON.stringify(initialBaseline))
+
+    const tsxCli = createRequire(import.meta.url).resolve('tsx/cli')
+    const oxlintBin = path.join(repoRoot, 'node_modules', '.bin', 'oxlint')
+    const proc = spawnSync(
+      process.execPath,
+      [
+        tsxCli,
+        scriptArgvPlaceholder,
+        '--metadata',
+        metadataPath,
+        '--oxlint',
+        oxlintBin,
+        '--oxlint-args',
+        badFile,
+        '--rule',
+        'no-console',
+        '--decrease-baselines',
+      ],
+      { encoding: 'utf8' }
+    )
+
+    expect(proc.status).toBe(2)
+    expect(proc.stderr).toContain('refusing to compare or update baselines')
+    expect(JSON.parse(readFileSync(metadataPath, 'utf8'))).toEqual(initialBaseline)
+  })
 })
 
 function buildOxlintDiagnostics(
@@ -286,7 +377,12 @@ function repoPath(relPath: string): string {
 
 function invokeRatchet(
   args: string[],
-  diagnostics: Array<{ code: string; filename: string }>
+  diagnostics: Array<{
+    code?: string | null
+    severity?: string | null
+    message?: string | null
+    filename?: string
+  }>
 ): number {
   return runRatchet(['node', scriptArgvPlaceholder, ...args], () => ({
     diagnostics,

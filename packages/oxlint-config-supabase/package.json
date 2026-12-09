@@ -32,7 +32,7 @@
     "eslint-plugin-turbo": "^2.5.0"
   },
   "peerDependencies": {
-    "oxlint": "^1.0.0"
+    "oxlint": "^1.96.0"
   },
   "devDependencies": {
     "@types/node": "catalog:",

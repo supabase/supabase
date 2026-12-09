@@ -60,14 +60,22 @@ module.exports = {
     }
 
     /**
+     * Check if nodeA is nested inside nodeB in source order
+     */
+    function isInside(nodeA, nodeB) {
+      return nodeB.range[0] <= nodeA.range[0] && nodeA.range[1] <= nodeB.range[1]
+    }
+
+    /**
      * Check if the await is in a path that leads to the copyToClipboard call.
      */
     function isAwaitInPathTo(awaitNode, copyNode) {
       // Simple heuristic: if the await comes before the copy in source order
-      // and they're in the same function, it's likely in the execution path.
-      // This may have some false positives for complex control flow, but it's
-      // better to be safe for Safari compatibility.
-      return isBefore(awaitNode, copyNode)
+      // or is evaluated inside the call's callee/arguments in the same function,
+      // it completes before copyToClipboard executes (breaking Safari's gesture
+      // requirement). Awaits wrapping the call (`await copyToClipboard(...)`)
+      // have awaitNode.range[0] < copyNode.range[0] and are excluded.
+      return isBefore(awaitNode, copyNode) || isInside(awaitNode, copyNode)
     }
 
     return {
@@ -89,8 +97,9 @@ module.exports = {
         }
       },
 
-      // Check copyToClipboard calls
-      CallExpression(node) {
+      // Check copyToClipboard calls on exit so awaits inside callee/arguments
+      // are already recorded in scopeInfo.awaitExpressions.
+      'CallExpression:exit'(node) {
         // Check if this is a call to copyToClipboard
         const callee = node.callee
         let isCopyToClipboard = false

@@ -20,6 +20,8 @@ describe('supabase/lucide-icon-imports', () => {
   ruleTester.run('lucide-icon-imports', rule, {
     valid: [
       "import { CheckIcon, LucideCheck, icons, createLucideIcon } from 'lucide-react'",
+      "import type { SVGAttributes } from 'lucide-react'",
+      "import { type SVGAttributes, CheckIcon } from 'lucide-react'",
       "import { Check } from 'another-package'",
       "import Check from 'lucide-react'",
       "import * as Check from 'lucide-react'",
@@ -27,6 +29,10 @@ describe('supabase/lucide-icon-imports', () => {
     invalid: [
       {
         code: "import { Check } from 'lucide-react'",
+        errors: [{ messageId: 'lucideIconImports' }],
+      },
+      {
+        code: "import { type SVGAttributes, Check } from 'lucide-react'",
         errors: [{ messageId: 'lucideIconImports' }],
       },
       {
@@ -101,11 +107,22 @@ describe('existing Supabase rules', () => {
     {
       valid: [
         'async function save() { copyToClipboard(fetchData()) }',
+        'async function save() { await copyToClipboard(fetchData()) }',
+        'async function save() { copyToClipboard(fetchData(), async () => { await log() }) }',
+        'async function save() { copyToClipboard(fetchData()); await log() }',
         'function save() { copyToClipboard(data) }',
       ],
       invalid: [
         {
           code: 'async function save() { const data = await fetchData(); copyToClipboard(data) }',
+          errors: [{ messageId: 'noAwaitBeforeCopy' }],
+        },
+        {
+          code: 'async function save() { copyToClipboard(await fetchData()) }',
+          errors: [{ messageId: 'noAwaitBeforeCopy' }],
+        },
+        {
+          code: 'async function save() { (await getClipboard()).copyToClipboard(data) }',
           errors: [{ messageId: 'noAwaitBeforeCopy' }],
         },
       ],

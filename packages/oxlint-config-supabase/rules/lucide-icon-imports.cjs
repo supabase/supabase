@@ -14,9 +14,10 @@ module.exports = {
     return {
       ImportDeclaration(node) {
         if (node.source.value !== 'lucide-react') return
+        if (node.importKind === 'type') return
 
         for (const specifier of node.specifiers) {
-          if (specifier.type !== 'ImportSpecifier') continue
+          if (specifier.type !== 'ImportSpecifier' || specifier.importKind === 'type') continue
           const name = specifier.imported.name ?? specifier.imported.value
           if (
             name.endsWith('Icon') ||

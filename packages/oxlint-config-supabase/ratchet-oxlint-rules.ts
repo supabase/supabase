@@ -53,6 +53,8 @@ interface Args {
 
 interface OxlintDiagnostic {
   code?: string | null
+  severity?: string | null
+  message?: string | null
   filename?: string
 }
 
@@ -182,6 +184,21 @@ function dangerouslyRunOxlint(oxlintCmd: string, oxlintArgs: string): OxlintExec
   const stdout = typeof proc.stdout === 'string' ? proc.stdout : ''
   const stderr = typeof proc.stderr === 'string' ? proc.stderr : ''
 
+  if (proc.error) {
+    console.error('Failed to execute Oxlint:', proc.error)
+    process.exit(2)
+  }
+
+  if (proc.signal) {
+    console.error(`Oxlint terminated by signal ${proc.signal}. stderr:\n`, stderr)
+    process.exit(2)
+  }
+
+  if (proc.status !== null && proc.status !== 0 && proc.status !== 1) {
+    console.error(`Oxlint exited with unexpected status ${proc.status}. stderr:\n`, stderr)
+    process.exit(2)
+  }
+
   if (!stdout.trim()) {
     console.error('Oxlint did not produce JSON output. stderr:\n', stderr)
     process.exit(2)
@@ -298,6 +315,28 @@ export function runRatchet(argv: string[], runOxlint = dangerouslyRunOxlint): nu
 
   // SECURITY: The caller must not pass untrusted input through --oxlint or --oxlint-args.
   const { diagnostics, stderr } = runOxlint(args.oxlint, args.oxlintArgs)
+
+  const fatalDiagnostics = diagnostics.filter(
+    (diagnostic) => !diagnostic.code && diagnostic.severity === 'error'
+  )
+  if (fatalDiagnostics.length > 0) {
+    const details = fatalDiagnostics
+      .slice(0, 5)
+      .map((diagnostic) => {
+        const file = normalizeFilePath(diagnostic.filename)
+        const message = diagnostic.message || 'Unknown error'
+        return file ? `${file}: ${message}` : message
+      })
+      .join('; ')
+    const extra = fatalDiagnostics.length > 5 ? ` (+${fatalDiagnostics.length - 5} more)` : ''
+    const msg = `Oxlint reported ${fatalDiagnostics.length} fatal/parse ${fatalDiagnostics.length === 1 ? 'error' : 'errors'}; refusing to compare or update baselines (${details}${extra}).`
+    console.error(msg)
+    if (stderr && stderr.trim()) console.error('\nOxlint stderr:\n', stderr)
+    writeSummary(`### Oxlint rule ratchet\n${msg}`)
+    console.log(`::error title=Oxlint execution failed::${msg}`)
+    return 2
+  }
+
   const filteredDiagnostics = diagnostics.filter(
     (diagnostic) => !diagnostic.filename?.includes('.test.')
   )

@@ -1,10 +1,15 @@
 name: Oxlint Config Tests
 
 on:
+  # No branch filter: stacked PRs target the branch below them and should still run this suite.
   pull_request:
-    branches: ['master']
     paths:
       - 'packages/oxlint-config-supabase/**/*'
+      - 'patches/**'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'package.json'
+      - '.github/workflows/oxlint-config-supabase-tests.yml'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
