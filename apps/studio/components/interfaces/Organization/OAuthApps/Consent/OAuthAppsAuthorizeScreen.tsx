@@ -15,7 +15,6 @@ import {
   getRedirectHostname,
   isLocalRedirectHost,
 } from '../OAuthApps.utils'
-import { AuthorizeSuccessScreen } from './AuthorizeSuccessScreen'
 import { AuthorizingAsCard } from './AuthorizingAsCard'
 import { DatabaseAccessProjectIssues } from './DatabaseAccessProjectIssues'
 import { NoProjectsNotice } from './NoProjectsNotice'
@@ -37,10 +36,7 @@ import { ApiAuthorizationLoadingScreen } from '@/components/interfaces/ApiAuthor
 import { InterstitialLayout, LogoPair, SupabaseLogo } from '@/components/layouts/InterstitialLayout'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
-import {
-  OAuthAppsAuthorizeApproveData,
-  useOAuthAppsAuthorizeApproveMutation,
-} from '@/data/oauth-apps/oauth-apps-authorize-approve-mutation'
+import { useOAuthAppsAuthorizeApproveMutation } from '@/data/oauth-apps/oauth-apps-authorize-approve-mutation'
 import { useOAuthAppsAuthorizeDenyMutation } from '@/data/oauth-apps/oauth-apps-authorize-deny-mutation'
 import { getOAuthAppsAuthorizeRequestQueryOptions } from '@/data/oauth-apps/oauth-apps-authorize-request-query'
 import { oauthDatabaseAccessProjectsQueryOptions } from '@/data/oauth-apps/oauth-apps-database-access-projects-query'
@@ -82,7 +78,6 @@ export const OAuthAppsAuthorizeScreen = ({
 
   const [selectedProjectRefs, setSelectedProjectRefs] = useState<string[]>([])
   const [allProjectsSelected, setAllProjectsSelected] = useState(false)
-  const [approveRedirect, setApproveRedirect] = useState<OAuthAppsAuthorizeApproveData | null>(null)
   const [roleFailure, setRoleFailure] = useState<OAuthScopeValidationResult | null>(null)
   const [hasApprovedPartialGrant, setHasApprovedPartialGrant] = useState(false)
 
@@ -225,7 +220,7 @@ export const OAuthAppsAuthorizeScreen = ({
   const approveMutation = useOAuthAppsAuthorizeApproveMutation({
     onSuccess: (data) => {
       setRoleFailure(null)
-      setApproveRedirect(data)
+      window.location.href = data.url
     },
     onError: (error) => {
       if (isOAuthRoleValidationError(error)) {
@@ -245,23 +240,15 @@ export const OAuthAppsAuthorizeScreen = ({
     },
   })
 
-  const isSubmitting = approveMutation.isPending || denyMutation.isPending
+  // Stay locked after a successful approval until the browser navigates to the redirect URL
+  const isSubmitting =
+    approveMutation.isPending || approveMutation.isSuccess || denyMutation.isPending
   const hasProjects = (projects?.length ?? 0) > 0
 
   // If there are no projects because of a search, we must not block users from changing their search query
   const isBlockedOnProjects =
     isProjectScopingModeEnabled && !isPendingProjects && !hasProjects && search.length === 0
   const canProceed = !isBlockedOnProjects
-
-  const grantedProjects = selectedProjectRefs.map((ref) => {
-    const project =
-      selectedProjects?.find((project) => project.ref === ref) ??
-      projects?.find((project) => project.ref === ref) ??
-      initialProjectsData?.pages
-        .flatMap((page) => page.projects)
-        .find((project) => project.ref === ref)
-    return { ref, name: project?.name ?? ref }
-  })
 
   const usesSelectedProjects = isProjectScopingModeEnabled && !allProjectsSelected
   const needsOrganizationProjects = Boolean(databaseAccess && !usesSelectedProjects)
@@ -288,7 +275,7 @@ export const OAuthAppsAuthorizeScreen = ({
     : (organizationProjectsQuery.data ?? [])
   const readinessQueries = useQueries({
     queries:
-      databaseAccess && !approveRedirect
+      databaseAccess && !approveMutation.isSuccess
         ? projectsInGrant.map(({ ref }) =>
             oauthDatabaseAccessReadinessQueryOptions({ slug: memberOrg?.slug, id: authId, ref })
           )
@@ -457,31 +444,6 @@ export const OAuthAppsAuthorizeScreen = ({
     (isPendingInitialProjects && initialRefs.length > 0)
   ) {
     return <ApiAuthorizationLoadingScreen logo={logo} />
-  }
-
-  if (approveRedirect) {
-    return (
-      <InterstitialLayout
-        logo={logo}
-        title={`${request.name} is connected`}
-        titleClassName="text-2xl"
-        description={`You can return to ${request.name} to continue`}
-      >
-        <AuthorizeSuccessScreen
-          appName={request.name}
-          grant={{
-            email,
-            organization_slug: memberOrg.slug,
-            project_refs: usesSelectedProjects ? selectedProjectRefs : null,
-            projects: grantedProjects,
-            scopes: request.scopes,
-          }}
-          onReturn={() => {
-            window.location.href = approveRedirect.url
-          }}
-        />
-      </InterstitialLayout>
-    )
   }
 
   const handleSignOut = async () => {
