@@ -21,7 +21,33 @@ const STICKERS = {
     { file: 'mcp-mcp.webp', width: 46 },
     { file: 'mcp-scoped.webp', width: 78 },
   ],
+  3: [
+    { file: 'day-3-locked-database.svg', width: 54 },
+    { file: 'day-3-foil-check-badge.svg', width: 50 },
+    { file: 'day-3-signed-token.svg', width: 78 },
+    { file: 'day-3-isometric-cube.svg', width: 50 },
+  ],
 }
+
+export const LaunchWeek16StickerEdge = () => (
+  <svg className="absolute size-0">
+    <filter id="lw16-sticker-edge" colorInterpolationFilters="sRGB">
+      <feColorMatrix in="SourceGraphic" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" />
+      <feOffset dx="-1.5" dy="-1" result="red" />
+      <feColorMatrix
+        in="SourceGraphic"
+        values="0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0"
+        result="green"
+      />
+      <feColorMatrix in="SourceGraphic" values="0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0" />
+      <feOffset dx="1.5" dy="1" result="blue" />
+      <feBlend in="red" in2="green" mode="screen" />
+      <feBlend in2="blue" mode="screen" />
+      <feColorMatrix type="hueRotate" values="60" />
+      <feColorMatrix type="saturate" values="1.4" />
+    </filter>
+  </svg>
+)
 
 export const LaunchWeek16Stickers = ({ className, day = 1, spots }: LaunchWeek16StickersProps) => {
   const stickers = STICKERS[day].map((sticker, index) => (
@@ -36,23 +62,7 @@ export const LaunchWeek16Stickers = ({ className, day = 1, spots }: LaunchWeek16
 
   return (
     <span aria-hidden="true" className={cn('pointer-events-none absolute inset-0', className)}>
-      <svg className="absolute size-0">
-        <filter id="lw16-sticker-edge" colorInterpolationFilters="sRGB">
-          <feColorMatrix in="SourceGraphic" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" />
-          <feOffset dx="-1.5" dy="-1" result="red" />
-          <feColorMatrix
-            in="SourceGraphic"
-            values="0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0"
-            result="green"
-          />
-          <feColorMatrix in="SourceGraphic" values="0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0" />
-          <feOffset dx="1.5" dy="1" result="blue" />
-          <feBlend in="red" in2="green" mode="screen" />
-          <feBlend in2="blue" mode="screen" />
-          <feColorMatrix type="hueRotate" values="60" />
-          <feColorMatrix type="saturate" values="1.4" />
-        </filter>
-      </svg>
+      <LaunchWeek16StickerEdge />
       {stickers}
       <span className="absolute inset-0 mask-b-to-6 filter-[url(#lw16-sticker-edge)]">
         {stickers}

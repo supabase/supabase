@@ -72,7 +72,10 @@ This list is the authority. `packages/common/telemetry-constants.ts` still holds
 
 **DO track:** user clicks, form submissions, explicit opens/closes, user-initiated actions.
 
-**Exception:** `_exposed` events for A/B experiment exposure tracking are valid even though they fire on render.
+**Exceptions.** Two kinds of event are valid even though they fire without a user action:
+
+- `_exposed` events for A/B experiment exposure tracking, which fire on render.
+- The result of a request the page makes on load, when that result decides which screen the user gets and a pageview cannot tell those screens apart. `organization_invite_failed` is the example: the invite lookup can end on several screens with no Accept button, and `failureReason` says which one. Send it from an effect that depends on the result, so it fires once per result. Send nothing for the result where the page works as intended: the pageview already counts that.
 
 ## Privacy: User-Defined Names and Identifiers
 
@@ -182,7 +185,7 @@ A feature flag that gates behavior needs telemetry on both the flag state and ho
 
 `usePHFlag` returns `undefined` while the PostHog store is still loading. Read the raw flag via `usePHFlag('flagName')`, **not** through wrapper hooks that coerce `undefined` to `false`, and use a conditional spread so the property is omitted (not `false`) until the flag has resolved:
 
-As always, `track()` runs inside the user-action handler — never in the component body or an effect (experiment `_exposed` events excepted, see [What NOT to Track](#what-not-to-track)):
+As always, `track()` runs inside the user-action handler — never in the component body or an effect (the two exceptions under [What NOT to Track](#what-not-to-track) aside):
 
 ```typescript
 const track = useTrack()
