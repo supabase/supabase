@@ -2555,6 +2555,11 @@
     "permanent": true
   },
   {
+    "source": "/docs/reference/csharp/auth-signupasync",
+    "destination": "/docs/reference/csharp/auth-signup",
+    "permanent": true
+  },
+  {
     "source": "/docs/reference/dart",
     "destination": "/docs/reference/dart/introduction",
     "permanent": true
