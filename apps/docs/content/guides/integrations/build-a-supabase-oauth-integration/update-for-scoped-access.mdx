@@ -6,8 +6,8 @@ description: 'Change how your OAuth integration stores connections, reads grante
 
 Update your integration so it keeps working when you turn on scoped access. Each setting changes an assumption your code may rely on. To learn what each setting does, see [Scoped access for OAuth apps](/docs/guides/integrations/build-a-supabase-oauth-integration/scoped-access).
 
-- [Member permissions](#member-permissions) covers storing a connection per member and handling role changes. Start here if you plan to turn on **Use the permissions of the person who connects**.
-- [Project selection](#project-selection) covers reading granted projects and letting people add projects. Start here if you plan to turn on **Ask for specific projects**.
+- [Member permissions](#member-permissions) covers storing a connection per member and handling role changes. Start here if you plan to set **Who approves access?** to **Each member, for themselves**.
+- [Project selection](#project-selection) covers reading granted projects and letting people add projects. Start here if you plan to set **Which projects can it reach?** to **Let them choose**.
 
 ## Member permissions
 
@@ -115,7 +115,7 @@ const grant =
     : { kind: 'specific', projectRefs: tokens.project_refs }
 ```
 
-For a specific-project grant, only call project endpoints for the stored refs. `GET /v1/projects` returns only the granted projects for either kind of grant, so you can also use it to list what your app can reach.
+When the grant covers specific projects, only call project endpoints for the stored refs. `GET /v1/projects` returns only the granted projects for either kind of grant, so you can also use it to list what your app can reach.
 
 ### Preselect a project
 
@@ -131,13 +131,13 @@ url.searchParams.set('project_ref', 'abcdefghijklmnopqrst')
 
 ### Let people add projects
 
-For a specific-project grant, projects created after authorization aren't part of the grant. To add a project, send the person through authorization again. The consent screen starts with their current selection, and the person can add projects or switch to **All current and future projects**.
+When the grant covers specific projects, projects created after authorization aren't part of the grant. To add a project, send the person through authorization again. The consent screen starts with their current selection, and the person can add projects or switch to **All current and future projects**.
 
 The new selection replaces the old one. If the person deselects a project, your app loses access to it. After re-authorization, replace the stored grant with the one from the new token response.
 
 ### Handle a project your app can't reach
 
-For a specific-project grant, a request for a project outside the grant returns `403 Forbidden`. When your app references a project that's missing from `project_refs`, show it as not connected and offer to re-authorize.
+When the grant covers specific projects, a request for a project outside the grant returns `403 Forbidden`. When your app references a project that's missing from `project_refs`, show it as not connected and offer to re-authorize.
 
 ## Handle a canceled authorization
 

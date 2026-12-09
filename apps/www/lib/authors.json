@@ -1210,5 +1210,21 @@
     "position": "Marketing",
     "author_url": "https://github.com/4L3k51",
     "author_image_url": "https://github.com/4L3k51.png"
+  },
+  {
+    "author_id": "evan_cummack",
+    "author": "Evan Cummack",
+    "username": "skuxas",
+    "position": "Core Product Lead",
+    "author_url": "https://github.com/skuxas",
+    "author_image_url": "https://github.com/skuxas.png"
+  },
+  {
+    "author_id": "tyler_hillery",
+    "author": "Tyler Hillery",
+    "username": "TylerHillery",
+    "position": "Storage Engineer",
+    "author_url": "https://github.com/TylerHillery",
+    "author_image_url": "https://github.com/TylerHillery.png"
   }
 ]

@@ -10,6 +10,7 @@ export { cronAndQueues as cron, cronAndQueues as queues } from './option1/cronAn
 export { database } from './option1/database'
 export { deployment } from './option1/deployment'
 export { functions } from './option1/functions'
+export { iac } from './option1/iac'
 export { integrations } from './option1/integrations'
 export { localDevelopment as local_development } from './option1/localDevelopment'
 export {

@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { platformComponents as components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
@@ -28,9 +28,9 @@ type ReplicationPipelineVersionResponse = components['schemas']['PipelineVersion
 // Tooltip/Popover descendants use Web Animations
 mockAnimationsApi()
 
-const DestinationRow = (props: { destinationId: number }) => (
+const DestinationRow = (props: { destinationId: number; clusterId?: string }) => (
   <PipelineRequestStatusProvider>
-    <DestinationRowComponent {...props} />
+    <DestinationRowComponent clusterId={undefined} {...props} />
   </PipelineRequestStatusProvider>
 )
 
@@ -77,14 +77,14 @@ const addPipelinesMock = (waitForResponse?: Promise<void>) =>
   addAPIMock({
     method: 'get',
     path: '/platform/replication/:ref/pipelines',
-    response: async () => {
+    response: async ({ request }) => {
       await waitForResponse
       return HttpResponse.json<ReplicationPipelinesResponse>({
         pipelines: [
           {
             id: PIPELINE_ID,
             tenant_id: 't',
-            cluster_id: 'c',
+            cluster_id: new URL(request.url).searchParams.get('cluster_id') ?? 'c',
             source_id: 1,
             source_name: 'main-db',
             destination_id: DESTINATION_ID,
@@ -227,24 +227,94 @@ describe('DestinationRow', () => {
 
     await act(async () => finishPipelineRequest())
 
-    expect(await screen.findByText('supabase_realtime')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Pipeline options' })).toBeInTheDocument()
     expect(row).toHaveAttribute('tabindex', '0')
-    expect(screen.getByRole('button', { name: 'Pipeline options' })).toBeInTheDocument()
   })
 
-  test('waits for asynchronous shutdown before deleting the pipeline', async () => {
+  test('starts only the selected cluster when two rows share a pipeline ID', async () => {
     addAllMocks()
-    let isStopping = false
-    let completeShutdown: () => void = () => {}
-    const shutdown = new Promise<void>((resolve) => {
-      completeShutdown = resolve
+    const clusterIds = ['2', '3']
+    const start = Promise.withResolvers<void>()
+    const startRequests: { clusterId: string | null; pipelineId: unknown }[] = []
+    const startedClusters = new Set<string | null>()
+    const getClusterId = (request: Request) => new URL(request.url).searchParams.get('cluster_id')
+
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
+      response: ({ request }) => {
+        const clusterId = getClusterId(request)
+        return HttpResponse.json<ReplicationPipelineStatusResponse>({
+          pipeline_id: PIPELINE_ID,
+          status: { name: startedClusters.has(clusterId) ? 'started' : 'stopped' },
+        })
+      },
     })
+    addAPIMock({
+      method: 'post',
+      path: '/platform/replication/:ref/pipelines/:pipeline_id/start',
+      response: async ({ request, params }) => {
+        const clusterId = getClusterId(request)
+        startRequests.push({ clusterId, pipelineId: params.pipeline_id })
+        await start.promise
+        startedClusters.add(clusterId)
+        return HttpResponse.json<Record<string, never>>({})
+      },
+    })
+
+    customRender(
+      <PipelineRequestStatusProvider>
+        <Table>
+          <TableBody>
+            {clusterIds.map((clusterId) => (
+              <DestinationRowComponent
+                key={clusterId}
+                destinationId={DESTINATION_ID}
+                clusterId={clusterId}
+              />
+            ))}
+          </TableBody>
+        </Table>
+      </PipelineRequestStatusProvider>
+    )
+
+    const [firstRow, secondRow] = (await screen.findAllByRole('row')).map((row) => within(row))
+    const user = userEvent.setup()
+    try {
+      expect(await firstRow.findByText('Stopped')).toBeVisible()
+      expect(await secondRow.findByText('Stopped')).toBeVisible()
+      await user.click(firstRow.getByRole('button', { name: 'Pipeline options' }))
+      await user.click(screen.getByRole('menuitem', { name: 'Start pipeline' }))
+
+      expect(await firstRow.findByText('Starting')).toBeVisible()
+      expect(secondRow.getByText('Stopped')).toBeVisible()
+      await waitFor(() =>
+        expect(startRequests).toEqual([{ clusterId: '2', pipelineId: PIPELINE_ID }])
+      )
+
+      start.resolve()
+      expect(await firstRow.findByText('Running')).toBeVisible()
+      expect(secondRow.getByText('Stopped')).toBeVisible()
+    } finally {
+      start.resolve()
+    }
+  })
+
+  test('waits for shutdown and deletes from the original cluster after switching clusters', async () => {
+    addAllMocks()
+    const originalClusterId = 'original-cluster'
+    const otherClusterId = 'other-cluster'
+    let isStopping = false
+    const shutdown = Promise.withResolvers<void>()
     const shutdownStatusRequested = vi.fn()
+    const otherClusterStatusRequested = vi.fn()
+    const stopRequested = vi.fn()
     const deleted = vi.fn()
     addAPIMock({
       method: 'post',
       path: '/platform/replication/:ref/pipelines/:pipeline_id/stop',
-      response: () => {
+      response: ({ request, params }) => {
+        stopRequested(new URL(request.url).searchParams.get('cluster_id'), params.pipeline_id)
         isStopping = true
         return HttpResponse.json<Record<string, never>>({}, { status: 202 })
       },
@@ -252,29 +322,45 @@ describe('DestinationRow', () => {
     addAPIMock({
       method: 'get',
       path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
-      response: async () => {
-        if (isStopping) {
+      response: async ({ request, params }) => {
+        const clusterId = new URL(request.url).searchParams.get('cluster_id')
+        const isShuttingDown = isStopping && clusterId === originalClusterId
+        if (isShuttingDown) {
           shutdownStatusRequested()
-          await shutdown
+          await shutdown.promise
         }
+        if (clusterId === otherClusterId) otherClusterStatusRequested(params.pipeline_id)
         return HttpResponse.json<ReplicationPipelineStatusResponse>({
           pipeline_id: PIPELINE_ID,
-          status: { name: isStopping ? 'stopped' : 'started' },
+          status: { name: isShuttingDown ? 'stopped' : 'started' },
         })
       },
     })
     addAPIMock({
       method: 'delete',
       path: '/platform/replication/:ref/destinations-pipelines/:destination_id/:pipeline_id',
-      response: () => {
-        deleted()
+      response: ({ request, params }) => {
+        deleted(
+          new URL(request.url).searchParams.get('cluster_id'),
+          params.destination_id,
+          params.pipeline_id
+        )
         return HttpResponse.json<components['schemas']['DeleteDestinationPipelineResponse_Output']>(
           { destination_deleted: true, destination_id: DESTINATION_ID, pipeline_id: PIPELINE_ID }
         )
       },
     })
-    customRender(<DestinationRow destinationId={DESTINATION_ID} />)
-    await screen.findByText('supabase_realtime')
+    const renderRow = (clusterId: string) => (
+      <Table>
+        <TableBody>
+          <DestinationRow destinationId={DESTINATION_ID} clusterId={clusterId} />
+        </TableBody>
+      </Table>
+    )
+    const { rerender } = customRender(renderRow(originalClusterId), {
+      initialUrl: '/project/default/database/pipelines',
+    })
+    await screen.findByRole('button', { name: 'Pipeline options' })
     await userEvent.click(screen.getByRole('button', { name: 'Pipeline options' }))
     await userEvent.click(screen.getByRole('menuitem', { name: 'Delete pipeline' }))
     await userEvent.click(screen.getByPlaceholderText('Type the pipeline name'))
@@ -284,13 +370,25 @@ describe('DestinationRow', () => {
     )
     // jsdom does not reliably submit portalled forms through button activation.
     fireEvent.submit(screen.getByRole('dialog').querySelector('form')!)
-    await waitFor(() => expect(shutdownStatusRequested).toHaveBeenCalledOnce())
-    expect(deleted).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Deleting…' })).toBeDisabled()
-    await act(async () => {
-      completeShutdown()
-    })
-    await waitFor(() => expect(deleted).toHaveBeenCalledOnce())
+    try {
+      await waitFor(() => expect(shutdownStatusRequested).toHaveBeenCalledOnce())
+      expect(stopRequested).toHaveBeenCalledExactlyOnceWith(originalClusterId, PIPELINE_ID)
+      expect(screen.getByRole('button', { name: 'Deleting…' })).toBeDisabled()
+
+      rerender(renderRow(otherClusterId))
+      await waitFor(() => expect(otherClusterStatusRequested).toHaveBeenCalledWith(PIPELINE_ID))
+      expect(deleted).not.toHaveBeenCalled()
+    } finally {
+      await act(async () => shutdown.resolve())
+    }
+
+    await waitFor(() =>
+      expect(deleted).toHaveBeenCalledExactlyOnceWith(
+        originalClusterId,
+        String(DESTINATION_ID),
+        PIPELINE_ID
+      )
+    )
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Deleting…' })).not.toBeInTheDocument()
     )
@@ -332,7 +430,7 @@ describe('DestinationRow', () => {
     })
     const queryClient = new QueryClient()
     customRender(<DestinationRow destinationId={DESTINATION_ID} />, { queryClient })
-    await screen.findByText('supabase_realtime')
+    await screen.findByRole('button', { name: 'Pipeline options' })
     await userEvent.click(screen.getByRole('button', { name: 'Pipeline options' }))
     await userEvent.click(screen.getByRole('menuitem', { name: 'Delete pipeline' }))
     await userEvent.click(screen.getByPlaceholderText('Type the pipeline name'))
@@ -360,8 +458,9 @@ describe('DestinationRow', () => {
       initialUrl: '/project/default/database/pipelines',
     })
 
-    const row = (await screen.findByText('supabase_realtime')).closest('tr')
+    const row = (await screen.findByRole('button', { name: 'Pipeline options' })).closest('tr')
     expect(row).not.toBeNull()
+    expect(screen.queryByText(`#${PIPELINE_ID}`)).not.toBeInTheDocument()
     await userEvent.click(row!)
 
     await waitFor(() =>
@@ -375,7 +474,7 @@ describe('DestinationRow', () => {
       initialUrl: '/project/default/database/pipelines',
     })
 
-    await screen.findByText('supabase_realtime')
+    await screen.findByRole('button', { name: 'Pipeline options' })
     await userEvent.click(screen.getByRole('button', { name: 'Pipeline options' }))
 
     expect(router.state.location.href).toBe('/project/default/database/pipelines')

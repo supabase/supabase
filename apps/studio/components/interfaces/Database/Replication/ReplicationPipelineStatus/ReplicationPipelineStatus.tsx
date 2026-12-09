@@ -38,6 +38,7 @@ import {
   getPipelineUnifiedLogsUrl,
   getStatusName,
 } from '../Pipeline.utils'
+import { useUrlReplicationClusterId } from '../PipelineClusterScope'
 import { PipelineStatusName } from '../Replication.constants'
 import { RestartTableDialog } from '../RestartTableDialog'
 import { PipelineHealthSection } from './PipelineHealthSection'
@@ -119,6 +120,7 @@ const PipelineOverviewSkeleton = () => (
  */
 export const ReplicationPipelineStatus = () => {
   const { ref: projectRef, pipelineId } = useParams()
+  const clusterId = useUrlReplicationClusterId()
   const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
   const [searchString, setSearchString] = useQueryState('search', parseAsString.withDefault(''))
 
@@ -137,7 +139,7 @@ export const ReplicationPipelineStatus = () => {
   const [showBatchRestartDialog, setShowBatchRestartDialog] = useState(false)
   const [batchRestartMode, setBatchRestartMode] = useState<'all' | 'errored' | null>(null)
   const [resettingTableIds, setResettingTableIds] = useState<Set<number>>(new Set())
-  const { getRequestStatus, isRequestPending } = usePipelineRequestStatus()
+  const { getRequestStatus, isRequestPending } = usePipelineRequestStatus({ clusterId })
   const requestStatus = getRequestStatus(pipelineId)
 
   const {
@@ -147,18 +149,22 @@ export const ReplicationPipelineStatus = () => {
     isError: isPipelineError,
   } = useReplicationPipelineByIdQuery({
     projectRef,
+    clusterId,
     pipelineId,
   })
 
   const { data: pipelineStatusData, isPending: isPipelineStatusLoading } =
-    useReplicationPipelineStatusQuery({ projectRef, pipelineId }, { enabled: !!pipelineId })
+    useReplicationPipelineStatusQuery(
+      { projectRef, clusterId, pipelineId },
+      { enabled: !!pipelineId }
+    )
 
   const {
     data: replicationStatusData,
     isPending: isStatusLoading,
     isError: isStatusError,
   } = useReplicationPipelineReplicationStatusQuery(
-    { projectRef, pipelineId },
+    { projectRef, clusterId, pipelineId },
     { enabled: !!pipelineId }
   )
 
@@ -502,6 +508,7 @@ export const ReplicationPipelineStatus = () => {
       {/* Restart Table Confirmation Dialog */}
       {selectedTableForRestart && (
         <RestartTableDialog
+          clusterId={clusterId}
           open={showRestartDialog}
           onOpenChange={setShowRestartDialog}
           table={selectedTableForRestart}
@@ -536,6 +543,7 @@ export const ReplicationPipelineStatus = () => {
       {/* Batch Restart Dialog */}
       {batchRestartMode && (
         <BatchRestartDialog
+          clusterId={clusterId}
           open={showBatchRestartDialog}
           onOpenChange={setShowBatchRestartDialog}
           mode={batchRestartMode}
