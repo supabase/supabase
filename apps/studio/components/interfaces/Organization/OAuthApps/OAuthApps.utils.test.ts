@@ -9,6 +9,7 @@ import {
   getRequesterLogo,
   hostMatchesAllowlist,
   isLocalRedirectHost,
+  isSafeRedirectUri,
 } from './OAuthApps.utils'
 
 describe('hostMatchesAllowlist', () => {
@@ -46,6 +47,32 @@ describe('getRedirectHostname', () => {
   test('returns null for invalid URIs', () => {
     expect(getRedirectHostname('not-a-url')).toBe(null)
     expect(getRedirectHostname(null)).toBe(null)
+  })
+})
+
+describe('isSafeRedirectUri', () => {
+  test.each([
+    'javascript:alert(1)',
+    'JaVaScRiPt:alert(1)',
+    '  javascript:alert(1)',
+    'java\tscript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'vbscript:msgbox(1)',
+  ])('rejects %j', (uri) => {
+    expect(isSafeRedirectUri(uri)).toBe(false)
+  })
+
+  test('rejects missing and unparseable URIs', () => {
+    expect(isSafeRedirectUri(null)).toBe(false)
+    expect(isSafeRedirectUri('not-a-url')).toBe(false)
+  })
+
+  test.each([
+    'https://claude.ai/api/mcp/auth_callback',
+    'http://localhost:3000/callback',
+    'cursor://anysphere.cursor-mcp/oauth/callback',
+  ])('allows %s', (uri) => {
+    expect(isSafeRedirectUri(uri)).toBe(true)
   })
 })
 

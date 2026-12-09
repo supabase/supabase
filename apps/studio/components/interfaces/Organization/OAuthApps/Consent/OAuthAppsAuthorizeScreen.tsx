@@ -1,5 +1,6 @@
 import { OAuthScope } from '@supabase/shared-types/out/constants'
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, Checkbox } from 'ui'
@@ -14,6 +15,7 @@ import {
   getRedirectDisplayOrigin,
   getRedirectHostname,
   isLocalRedirectHost,
+  isSafeRedirectUri,
 } from '../OAuthApps.utils'
 import { AuthorizingAsCard } from './AuthorizingAsCard'
 import { DatabaseAccessProjectIssues } from './DatabaseAccessProjectIssues'
@@ -63,6 +65,7 @@ export const OAuthAppsAuthorizeScreen = ({
   projectRef,
 }: OAuthAppsAuthorizeScreenProps) => {
   const signOut = useSignOut()
+  const navigate = useNavigate()
   const [organizationSlug, setOrganizationSlug] = useState(initialOrganizationSlug)
   const {
     data: request,
@@ -313,6 +316,16 @@ export const OAuthAppsAuthorizeScreen = ({
 
   const hasNoSelection = usesSelectedProjects && selectedProjectRefs.length === 0
 
+  const hasUnsafeRedirect = request !== undefined && !isSafeRedirectUri(request.redirect_uri)
+
+  useEffect(() => {
+    if (!hasUnsafeRedirect) return
+    toast.error('This authorization request has an invalid redirect URL', {
+      id: 'invalid-redirect-url',
+    })
+    void navigate({ to: '/' })
+  }, [hasUnsafeRedirect, navigate])
+
   useEffect(() => {
     if (request?.approved_organization_slug) {
       setOrganizationSlug(request.approved_organization_slug)
@@ -365,7 +378,8 @@ export const OAuthAppsAuthorizeScreen = ({
       </InterstitialLayout>
     )
   }
-  if (!request) {
+  // Render nothing from the request while redirecting home, so an unsafe URL is never shown or followed
+  if (!request || hasUnsafeRedirect) {
     return (
       <ApiAuthorizationLoadingScreen
         logo={<ShimmeringLoader className="size-12 rounded-lg py-0" />}

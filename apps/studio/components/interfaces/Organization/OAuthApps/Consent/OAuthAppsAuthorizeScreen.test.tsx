@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { mockIntersectionObserver } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
+import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { OAuthAppsAuthorizeScreen } from './OAuthAppsAuthorizeScreen'
@@ -21,12 +22,14 @@ type RenderScreenOptions = {
   request?: OAuthAppsAuthorizeRequestData
   organizationSlug?: string
   projectRef?: string
+  initialUrl?: string
 }
 
 function renderScreen({
   organizationSlug,
   projectRef,
   authId = 'authId',
+  initialUrl,
 }: RenderScreenOptions = {}) {
   return customRender(
     <OAuthAppsAuthorizeScreen
@@ -36,6 +39,7 @@ function renderScreen({
     />,
     {
       profileContext: createMockProfileContext(),
+      initialUrl,
     }
   )
 }
@@ -210,6 +214,20 @@ describe('OAuthAppsAuthorizeScreen', () => {
     await screen.findByRole('heading', { name: 'Authorize Stacksync' })
     expect(screen.getByText('S')).toBeVisible()
     expect(screen.queryByAltText('Stacksync')).not.toBeInTheDocument()
+  })
+
+  test('sends users home with a toast, and never renders the consent, for an unsafe redirect URL', async () => {
+    const toastError = vi.spyOn(toast, 'error').mockImplementation(() => '')
+    mockConsent({ request: { redirect_uri: 'javascript:alert(document.domain)' } })
+    const { router } = renderScreen({ initialUrl: '/authorize' })
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(toastError).toHaveBeenCalledWith(
+      'This authorization request has an invalid redirect URL',
+      expect.anything()
+    )
+    expect(screen.queryByRole('heading', { name: 'Authorize Vercel' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/javascript:/)).not.toBeInTheDocument()
   })
 
   test('requires at least one selected project before authorizing', async () => {
