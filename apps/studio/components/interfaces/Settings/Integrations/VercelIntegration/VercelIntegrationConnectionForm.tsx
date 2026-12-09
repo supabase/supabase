@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useFlag } from 'common'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -21,12 +22,20 @@ import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import * as z from 'zod'
 
+import { VERCEL_ENV_SYNC_KEYS } from '@/components/interfaces/Integrations/Vercel/Integrations-Vercel.constants'
+import { VercelEnvSyncKeysField } from '@/components/interfaces/Integrations/Vercel/VercelEnvSyncKeysField'
+import {
+  fromEnvSyncKeys,
+  toEnvSyncKeysPayload,
+} from '@/components/interfaces/Integrations/Vercel/VercelIntegration.utils'
+import { VercelRemovedEnvVarsDialog } from '@/components/interfaces/Integrations/Vercel/VercelRemovedEnvVarsDialog'
 import { FormActions } from '@/components/ui/Forms/FormActions'
 import { InlineLink } from '@/components/ui/InlineLink'
 import type {
   EnvironmentTargets,
   Integration,
   IntegrationProjectConnection,
+  VercelEnvSyncKey,
 } from '@/data/integrations/integrations.types'
 import { useVercelConnectionUpdateMutation } from '@/data/integrations/vercel-connection-update-mutate'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -47,14 +56,19 @@ const VercelIntegrationConnectionForm = ({
   const { data: org } = useSelectedOrganizationQuery()
   const { data: project } = useSelectedProjectQuery()
   const isBranchingEnabled = project?.is_branch_enabled === true
-  const envSyncTargets =
-    org?.managed_by === 'vercel-marketplace' ? [] : (connection.env_sync_targets ?? [])
+  const isEnvVarSelectionEnabled = useFlag('vercelEnvVarSelection')
+  const isMarketplaceManaged = org?.managed_by === 'vercel-marketplace'
+  const isEnvSyncKeysEnabled = isEnvVarSelectionEnabled && !isMarketplaceManaged
+  const envSyncTargets = isMarketplaceManaged ? [] : (connection.env_sync_targets ?? [])
 
   const FormSchema = z.object({
     environmentVariablesProduction: z.boolean().default(envSyncTargets.includes('production')),
     environmentVariablesPreview: z.boolean().default(envSyncTargets.includes('preview')),
     environmentVariablesDevelopment: z.boolean().default(envSyncTargets.includes('development')),
     publicEnvVarPrefix: z.string().optional(),
+    envSyncKeys: z.array(
+      z.custom<VercelEnvSyncKey>((key) => VERCEL_ENV_SYNC_KEYS.some((known) => known === key))
+    ),
   })
 
   const form = useForm<z.infer<typeof FormSchema>>({
@@ -64,11 +78,16 @@ const VercelIntegrationConnectionForm = ({
       environmentVariablesPreview: envSyncTargets.includes('preview'),
       environmentVariablesDevelopment: envSyncTargets.includes('development'),
       publicEnvVarPrefix: connection.public_env_var_prefix,
+      envSyncKeys: fromEnvSyncKeys(connection.env_sync_keys),
     },
   })
 
   const [showConfirmation, setShowConfirmation] = useState(false)
   const [pendingValues, setPendingValues] = useState<z.infer<typeof FormSchema> | null>(null)
+  const [removedKeysPrompt, setRemovedKeysPrompt] = useState<{
+    keys: VercelEnvSyncKey[]
+    publicEnvVarPrefix: string
+  } | null>(null)
 
   const { mutate: updateVercelConnection, isPending } = useVercelConnectionUpdateMutation({
     onSuccess: () => {
@@ -82,9 +101,9 @@ const VercelIntegrationConnectionForm = ({
   // Syncing the `preview` or `development` target sends this project's production credentials
   // (anon and service role keys, database connection strings) to those Vercel environments. Watch
   // the toggles so we can warn inline and gate the save behind a confirmation.
-  const [syncPreview, syncDevelopment] = useWatch({
+  const [syncPreview, syncDevelopment, publicEnvVarPrefix] = useWatch({
     control: form.control,
-    name: ['environmentVariablesPreview', 'environmentVariablesDevelopment'],
+    name: ['environmentVariablesPreview', 'environmentVariablesDevelopment', 'publicEnvVarPrefix'],
   })
   const isSyncingNonProdEnvs = syncPreview || syncDevelopment
 
@@ -99,12 +118,33 @@ const VercelIntegrationConnectionForm = ({
     if (data.environmentVariablesPreview) targets.push('preview')
     if (data.environmentVariablesDevelopment) targets.push('development')
 
-    updateVercelConnection({
-      id: connection.id,
-      envSyncTargets: targets,
-      publicEnvVarPrefix: data.publicEnvVarPrefix?.trim(),
-      organizationIntegrationId: integration.id,
-    })
+    // Variables for keys that stop syncing stay in Vercel, so offer to delete them after the save.
+    // They were created with the previously saved prefix, which the same save may be changing.
+    const removedKeys = isEnvSyncKeysEnabled
+      ? fromEnvSyncKeys(connection.env_sync_keys).filter((key) => !data.envSyncKeys.includes(key))
+      : []
+    const previousPublicEnvVarPrefix = connection.public_env_var_prefix ?? ''
+
+    updateVercelConnection(
+      {
+        id: connection.id,
+        envSyncTargets: targets,
+        envSyncKeys: isEnvSyncKeysEnabled ? toEnvSyncKeysPayload(data.envSyncKeys) : undefined,
+        publicEnvVarPrefix: data.publicEnvVarPrefix?.trim(),
+        organizationIntegrationId: integration.id,
+        orgSlug: org?.slug,
+      },
+      {
+        onSuccess: () => {
+          if (removedKeys.length > 0) {
+            setRemovedKeysPrompt({
+              keys: removedKeys,
+              publicEnvVarPrefix: previousPublicEnvVarPrefix,
+            })
+          }
+        },
+      }
+    )
   }
 
   function onSubmit(data: z.infer<typeof FormSchema>) {
@@ -273,6 +313,20 @@ const VercelIntegrationConnectionForm = ({
                 </div>
               </div>
             )}
+            {isEnvSyncKeysEnabled && (
+              <FormField
+                control={form.control}
+                name="envSyncKeys"
+                render={({ field }) => (
+                  <VercelEnvSyncKeysField
+                    value={field.value}
+                    onChange={field.onChange}
+                    publicEnvVarPrefix={publicEnvVarPrefix}
+                    disabled={disabled || isPending}
+                  />
+                )}
+              />
+            )}
           </div>
           <h5 className="mt-2 text-foreground">Customize public environment variable prefix</h5>
           <div className="flex flex-col gap-4">
@@ -384,6 +438,15 @@ const VercelIntegrationConnectionForm = ({
           )}
         </div>
       </ConfirmationModal>
+
+      {removedKeysPrompt !== null && (
+        <VercelRemovedEnvVarsDialog
+          connectionId={connection.id}
+          removedKeys={removedKeysPrompt.keys}
+          publicEnvVarPrefix={removedKeysPrompt.publicEnvVarPrefix}
+          onClose={() => setRemovedKeysPrompt(null)}
+        />
+      )}
     </Form>
   )
 }

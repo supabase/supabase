@@ -884,6 +884,24 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/platform/integrations/vercel/connections/{connection_id}/env-vars': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Lists the Supabase-managed environment variables in the connected Vercel project */
+    get: operations['VercelConnectionsController_getVercelConnectionEnvVars']
+    put?: never
+    post?: never
+    /** Deletes the selected Supabase-managed environment variables from the Vercel project */
+    delete: operations['VercelConnectionsController_deleteVercelConnectionEnvVars']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/platform/integrations/vercel/connections/{connection_id}/sync-envs': {
     parameters: {
       query?: never
@@ -8333,6 +8351,28 @@ export interface components {
     }
     CreateVercelConnectionsBody: {
       connection: {
+        env_sync_keys?:
+          | (
+              | 'POSTGRES_DATABASE'
+              | 'POSTGRES_HOST'
+              | 'POSTGRES_PASSWORD'
+              | 'POSTGRES_POOLER_HOST'
+              | 'POSTGRES_PRISMA_URL'
+              | 'POSTGRES_URL'
+              | 'POSTGRES_URL_NON_POOLING'
+              | 'POSTGRES_USER'
+              | 'PUBLIC_SUPABASE_ANON_KEY'
+              | 'PUBLIC_SUPABASE_PUBLISHABLE_KEY'
+              | 'PUBLIC_SUPABASE_URL'
+              | 'SUPABASE_ANON_KEY'
+              | 'SUPABASE_JWT_SECRET'
+              | 'SUPABASE_PROJECT_REF'
+              | 'SUPABASE_PUBLISHABLE_KEY'
+              | 'SUPABASE_SECRET_KEY'
+              | 'SUPABASE_SERVICE_ROLE_KEY'
+              | 'SUPABASE_URL'
+            )[]
+          | null
         foreign_project_id: string
         metadata: {
           [key: string]: unknown
@@ -8613,6 +8653,13 @@ export interface components {
             versionId: string
           }
       )[]
+    }
+    /** @default {} */
+    DeleteVercelConnectionBody: {
+      env_var_ids?: string[]
+    }
+    DeleteVercelConnectionEnvVarsBody: {
+      env_var_ids: string[]
     }
     DeleteVercelConnectionResponse_Output: {
       id: string
@@ -9596,6 +9643,7 @@ export interface components {
             primary_email: string
             username: string
           }
+          env_sync_keys: string[] | null
           env_sync_targets: string[]
           foreign_project_id: string
           id: string
@@ -9890,6 +9938,14 @@ export interface components {
         slug: string
       }
       updated_at: string
+    }
+    GetVercelConnectionEnvVarsResponse_Output: {
+      env_vars: {
+        git_branch: string | null
+        id: string
+        key: string
+        target: string[]
+      }[]
     }
     GetVercelProjectsResponse_Output: {
       pagination: {
@@ -16747,7 +16803,29 @@ export interface components {
       updated_at?: string
     }
     UpdateVercelConnectionsBody: {
-      env_sync_targets?: ('production' | 'preview' | 'development')[]
+      env_sync_keys?:
+        | (
+            | 'POSTGRES_DATABASE'
+            | 'POSTGRES_HOST'
+            | 'POSTGRES_PASSWORD'
+            | 'POSTGRES_POOLER_HOST'
+            | 'POSTGRES_PRISMA_URL'
+            | 'POSTGRES_URL'
+            | 'POSTGRES_URL_NON_POOLING'
+            | 'POSTGRES_USER'
+            | 'PUBLIC_SUPABASE_ANON_KEY'
+            | 'PUBLIC_SUPABASE_PUBLISHABLE_KEY'
+            | 'PUBLIC_SUPABASE_URL'
+            | 'SUPABASE_ANON_KEY'
+            | 'SUPABASE_JWT_SECRET'
+            | 'SUPABASE_PROJECT_REF'
+            | 'SUPABASE_PUBLISHABLE_KEY'
+            | 'SUPABASE_SECRET_KEY'
+            | 'SUPABASE_SERVICE_ROLE_KEY'
+            | 'SUPABASE_URL'
+          )[]
+        | null
+      env_sync_targets?: ('development' | 'preview' | 'production')[]
       public_env_var_prefix?: string
     }
     UpdateWarehouseCatalogBody: {
@@ -20752,7 +20830,11 @@ export interface operations {
       }
       cookie?: never
     }
-    requestBody?: never
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['DeleteVercelConnectionBody']
+      }
+    }
     responses: {
       200: {
         headers: {
@@ -20819,6 +20901,64 @@ export interface operations {
         content?: never
       }
       /** @description Failed to enable JIT database access for given connection id */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  VercelConnectionsController_getVercelConnectionEnvVars: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        connection_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GetVercelConnectionEnvVarsResponse_Output']
+        }
+      }
+      /** @description Failed to list the environment variables of the Vercel project */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  VercelConnectionsController_deleteVercelConnectionEnvVars: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        connection_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DeleteVercelConnectionEnvVarsBody']
+      }
+    }
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Failed to delete the environment variables of the Vercel project */
       500: {
         headers: {
           [name: string]: unknown

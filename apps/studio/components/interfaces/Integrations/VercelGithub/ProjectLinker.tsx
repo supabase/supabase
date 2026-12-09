@@ -1,3 +1,4 @@
+import { useFlag } from 'common'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -8,8 +9,12 @@ import {
   SupabaseProjectSelector,
 } from './ProjectLinkerComponents'
 import { Project, ProjectLinkerProps } from './VercelGithub.types'
+import { VERCEL_ENV_SYNC_KEYS } from '@/components/interfaces/Integrations/Vercel/Integrations-Vercel.constants'
+import { VercelEnvSyncKeysField } from '@/components/interfaces/Integrations/Vercel/VercelEnvSyncKeysField'
+import { toEnvSyncKeysPayload } from '@/components/interfaces/Integrations/Vercel/VercelIntegration.utils'
 import { InterstitialActionError } from '@/components/layouts/InterstitialLayout'
 import ShimmerLine from '@/components/ui/ShimmerLine'
+import type { VercelEnvSyncKey } from '@/data/integrations/integrations.types'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { BASE_PATH } from '@/lib/constants'
@@ -42,8 +47,15 @@ export const ProjectLinker = ({
   )
   const [selectedSupabaseProject, setSelectedSupabaseProject] = useState<Project>()
   const [validationError, setValidationError] = useState<string>()
+  const [envSyncKeys, setEnvSyncKeys] = useState<VercelEnvSyncKey[]>([...VERCEL_ENV_SYNC_KEYS])
 
+  const isEnvVarSelectionEnabled = useFlag('vercelEnvVarSelection')
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
+  // Marketplace connections are synced through a separate mechanism and ignore `env_sync_keys`.
+  const isEnvSyncKeysSupported =
+    isEnvVarSelectionEnabled &&
+    mode === 'Vercel' &&
+    selectedOrganization?.managed_by !== 'vercel-marketplace'
   const { data: orgProjects, isPending: loadingSupabaseProjects } = useOrgProjectsInfiniteQuery({
     slug,
   })
@@ -82,6 +94,7 @@ export const ProjectLinker = ({
         metadata: {
           ...projectDetails,
         },
+        env_sync_keys: isEnvSyncKeysSupported ? toEnvSyncKeysPayload(envSyncKeys) : undefined,
       },
       orgSlug: selectedOrganization?.slug,
       new: {
@@ -104,6 +117,14 @@ export const ProjectLinker = ({
     !selectedSupabaseProject ||
     !selectedForeignProject
   const displayedActionError = actionError ?? validationError
+  const showEnvSyncKeys =
+    isEnvSyncKeysSupported &&
+    !loadingForeignProjects &&
+    !loadingSupabaseProjects &&
+    !(showNoEntitiesState && (noSupabaseProjects || noForeignProjects))
+  const envSyncKeysField = (
+    <VercelEnvSyncKeysField value={envSyncKeys} onChange={setEnvSyncKeys} disabled={isLoading} />
+  )
   const setForeignProjectSelection: typeof setForeignProjectId = (value) => {
     setForeignProjectId(value)
     setValidationError(undefined)
@@ -176,6 +197,10 @@ export const ProjectLinker = ({
               />
             </section>
           </>
+        )}
+
+        {showEnvSyncKeys && (
+          <section aria-label="Environment variables">{envSyncKeysField}</section>
         )}
 
         <div className="flex flex-col gap-2">
@@ -266,6 +291,8 @@ export const ProjectLinker = ({
           </div>
         )}
       </div>
+
+      {showEnvSyncKeys && <div className="p-4 border-b border-muted">{envSyncKeysField}</div>}
 
       <div className="flex w-full justify-end gap-2 p-4 bg-surface-75">
         <ActionButtons

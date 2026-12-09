@@ -6,6 +6,8 @@ export const integrationKeys = {
     ['organizations', organization_integration_id, 'vercel-projects'] as const,
   vercelConnectionsList: (organization_integration_id: string | undefined) =>
     ['organizations', organization_integration_id, 'vercel-connections'] as const,
+  vercelConnectionEnvVars: (connectionId: string | undefined) =>
+    ['vercel-connections', connectionId, 'env-vars'] as const,
   githubBranch: (
     organization_integration_id: string | undefined,
     repo_owner: string,

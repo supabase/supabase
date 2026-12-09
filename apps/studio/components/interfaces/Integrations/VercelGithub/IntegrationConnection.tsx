@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import {
   ChevronDownIcon,
   Loader2Icon,
@@ -19,6 +20,7 @@ import {
 } from 'ui'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
+import { VercelDisconnectDialog } from '@/components/interfaces/Integrations/Vercel/VercelDisconnectDialog'
 import {
   IntegrationConnection,
   IntegrationConnectionProps,
@@ -32,7 +34,11 @@ import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganizati
 interface IntegrationConnectionItemProps extends IntegrationConnectionProps {
   disabled?: boolean
   isProjectScoped?: boolean
-  onDeleteConnection: (connection: IntegrationProjectConnection) => void | Promise<void>
+  /** `envVarIds` is only set by the Vercel disconnect dialog. */
+  onDeleteConnection: (
+    connection: IntegrationProjectConnection,
+    envVarIds?: string[]
+  ) => void | Promise<void>
 }
 
 export const IntegrationConnectionItem = forwardRef<HTMLLIElement, IntegrationConnectionItemProps>(
@@ -46,18 +52,23 @@ export const IntegrationConnectionItem = forwardRef<HTMLLIElement, IntegrationCo
     const [isOpen, setIsOpen] = useState(false)
     const [isDeleting, setIsDeleting] = useState(false)
     const [dropdownVisible, setDropdownVisible] = useState(false)
+    const isEnvVarSelectionEnabled = useFlag('vercelEnvVarSelection')
+    const hasDisconnectSelection = type === 'Vercel' && isEnvVarSelectionEnabled
 
-    const onConfirm = useCallback(async () => {
-      try {
-        setIsDeleting(true)
-        await onDeleteConnection(connection)
-      } catch (error) {
-        // [Joshen] No need for error handler
-      } finally {
-        setIsDeleting(false)
-        setIsOpen(false)
-      }
-    }, [connection, onDeleteConnection])
+    const onConfirm = useCallback(
+      async (envVarIds?: string[]) => {
+        try {
+          setIsDeleting(true)
+          await onDeleteConnection(connection, envVarIds)
+        } catch (error) {
+          // [Joshen] No need for error handler
+        } finally {
+          setIsDeleting(false)
+          setIsOpen(false)
+        }
+      },
+      [connection, onDeleteConnection]
+    )
 
     const onCancel = useCallback(() => {
       setIsOpen(false)
@@ -152,22 +163,33 @@ export const IntegrationConnectionItem = forwardRef<HTMLLIElement, IntegrationCo
           {...props}
         />
 
-        <ConfirmationModal
-          variant="destructive"
-          size={type === 'GitHub' && isBranchingEnabled ? 'medium' : 'small'}
-          visible={isOpen}
-          title={`Confirm to delete ${type} connection`}
-          confirmLabel="Delete connection"
-          onCancel={onCancel}
-          onConfirm={onConfirm}
-          loading={isDeleting}
-        >
-          <p className="text-sm text-foreground-light">
-            {type === 'Vercel'
-              ? 'Deleting this Vercel connection will stop syncing environment variables to your Vercel project. Existing environment variables will remain unchanged.'
-              : 'Deleting this GitHub connection will stop automatic creation and merging of preview branches. Existing preview branches will remain unchanged.'}
-          </p>
-        </ConfirmationModal>
+        {hasDisconnectSelection && isOpen && (
+          <VercelDisconnectDialog
+            connectionId={connection.id}
+            loading={isDeleting}
+            onConfirm={onConfirm}
+            onClose={onCancel}
+          />
+        )}
+
+        {!hasDisconnectSelection && (
+          <ConfirmationModal
+            variant="destructive"
+            size={type === 'GitHub' && isBranchingEnabled ? 'medium' : 'small'}
+            visible={isOpen}
+            title={`Confirm to delete ${type} connection`}
+            confirmLabel="Delete connection"
+            onCancel={onCancel}
+            onConfirm={() => onConfirm()}
+            loading={isDeleting}
+          >
+            <p className="text-sm text-foreground-light">
+              {type === 'Vercel'
+                ? 'Deleting this Vercel connection will stop syncing environment variables to your Vercel project and delete the variables Supabase manages there.'
+                : 'Deleting this GitHub connection will stop automatic creation and merging of preview branches. Existing preview branches will remain unchanged.'}
+            </p>
+          </ConfirmationModal>
+        )}
       </>
     )
   }

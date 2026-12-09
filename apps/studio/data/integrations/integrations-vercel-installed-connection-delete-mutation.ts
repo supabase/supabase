@@ -10,16 +10,19 @@ type DeleteVariables = {
   id: string
   organization_integration_id: string
   orgSlug: string | undefined
+  /** Ids of managed Vercel env vars to delete. Always send the user's explicit selection. */
+  envVarIds?: string[]
 }
 
 export async function deleteConnection(
-  { organization_integration_id, id }: DeleteVariables,
+  { organization_integration_id, id, envVarIds }: DeleteVariables,
   signal?: AbortSignal
 ) {
   if (!organization_integration_id) throw new Error('organization_integration_id is required')
 
   const { data, error } = await del('/platform/integrations/vercel/connections/{connection_id}', {
     params: { path: { connection_id: id } },
+    body: envVarIds === undefined ? undefined : { env_var_ids: envVarIds },
     signal,
   })
 
