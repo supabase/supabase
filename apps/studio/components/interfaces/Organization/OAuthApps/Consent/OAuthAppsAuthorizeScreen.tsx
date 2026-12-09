@@ -7,7 +7,12 @@ import { Admonition } from 'ui-patterns/Admonition'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
-import { getDatabaseTokenAccess, getRedirectHostname, isLocalRedirectHost } from '../OAuthApps.utils'
+import {
+  getDatabaseTokenAccess,
+  getRedirectDisplayOrigin,
+  getRedirectHostname,
+  isLocalRedirectHost,
+} from '../OAuthApps.utils'
 import { AuthorizeSuccessScreen } from './AuthorizeSuccessScreen'
 import { AuthorizingAsCard } from './AuthorizingAsCard'
 import { DatabaseAccessProjectIssues } from './DatabaseAccessProjectIssues'
@@ -522,7 +527,8 @@ export const OAuthAppsAuthorizeScreen = ({
   }
 
   const redirectHostname = getRedirectHostname(request.redirect_uri)
-  const shouldShowRedirectNotice = redirectHostname !== null && !isLocalRedirectHost(redirectHostname)
+  const shouldShowRedirectNotice =
+    redirectHostname !== null && !isLocalRedirectHost(redirectHostname)
 
   const footerMessage = isSubmitting
     ? "Don't close this window."
@@ -782,7 +788,9 @@ export const OAuthAppsAuthorizeScreen = ({
             ) : (
               <p>
                 Authorizing will redirect you to{' '}
-                <span className="text-foreground">{request.redirect_uri}</span>
+                <span className="text-foreground">
+                  {getRedirectDisplayOrigin(request.redirect_uri)}
+                </span>
               </p>
             )}
           </div>
