@@ -169,7 +169,6 @@ const BillingEmail = () => {
                         >
                           <FormControl>
                             <ExpandingTextArea
-                              autoFocus
                               {...field}
                               disabled={!canUpdateBillingData}
                               autoComplete="off"
