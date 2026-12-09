@@ -1,12 +1,25 @@
 import dayjs from 'dayjs'
 import { ExternalLinkIcon, TriangleAlertIcon, WrenchIcon } from 'lucide-react'
-import { Button, Popover, PopoverContent, PopoverTrigger } from 'ui'
+import type { ReactNode } from 'react'
+import {
+  Button,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from 'ui'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import type { SystemStatus } from './SystemStatus.utils'
 import { SystemStatusIcon } from './SystemStatusIcon'
 import { useSystemStatus, type SystemStatusState } from './useSystemStatus'
 import { DEFAULT_STATUS_PAGE_URL } from '@/components/interfaces/Support/SupportStatus.utils'
+import {
+  HEADER_ICON_BUTTON_CLASS_NAME,
+  HEADER_PILL_BUTTON_CLASS_NAME,
+} from '@/components/layouts/Navigation/LayoutHeader/LayoutHeader.constants'
 import { InlineLink } from '@/components/ui/InlineLink'
 
 const TIMESTAMP_FORMAT = 'DD MMM, HH:mm'
@@ -39,44 +52,71 @@ export const SystemStatusBadge = () => {
   )
 }
 
-function getIconTriggerLabel(state: SystemStatusState): string | null {
-  if (state.status === 'pending') return 'System status: checking'
-  if (state.status === 'error') return 'System status: unavailable'
-  if (state.systemStatus.kind === 'operational') return 'System status: all systems operational'
-  return null
+type TriggerAppearance =
+  | { kind: 'icon'; tone: 'brand' | 'muted' }
+  | { kind: 'pill'; variant: 'warning' | 'outline'; icon: ReactNode }
+
+function getTrigger(state: SystemStatusState): {
+  label: string
+  appearance: TriggerAppearance
+} {
+  if (state.status === 'pending') {
+    return { label: 'Checking', appearance: { kind: 'icon', tone: 'muted' } }
+  }
+  if (state.status === 'error') {
+    return { label: 'Unavailable', appearance: { kind: 'icon', tone: 'muted' } }
+  }
+
+  switch (state.systemStatus.kind) {
+    case 'operational':
+      return { label: 'Operational', appearance: { kind: 'icon', tone: 'brand' } }
+    case 'maintenance':
+      return {
+        label: 'Maintenance',
+        appearance: { kind: 'pill', variant: 'outline', icon: <WrenchIcon /> },
+      }
+    case 'incident':
+    case 'override':
+      return {
+        label: 'Incident',
+        appearance: { kind: 'pill', variant: 'warning', icon: <TriangleAlertIcon /> },
+      }
+  }
 }
 
 const SystemStatusTrigger = ({ state }: { state: SystemStatusState }) => {
-  const iconLabel = getIconTriggerLabel(state)
-
-  if (iconLabel !== null) {
-    return (
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          size="tiny"
-          aria-label={iconLabel}
-          className="rounded-full w-[32px] h-[32px] p-0"
-        >
-          <SystemStatusIcon tone={state.status === 'success' ? 'brand' : 'muted'} />
-        </Button>
-      </PopoverTrigger>
-    )
-  }
-
-  const isMaintenance = state.status === 'success' && state.systemStatus.kind === 'maintenance'
+  const { label, appearance } = getTrigger(state)
+  const tooltipText = `System status — ${label}`
 
   return (
-    <PopoverTrigger asChild>
-      <Button
-        variant={isMaintenance ? 'outline' : 'warning'}
-        size="tiny"
-        icon={isMaintenance ? <WrenchIcon /> : <TriangleAlertIcon />}
-        className="rounded-full h-[32px]"
-      >
-        {isMaintenance ? 'Maintenance' : 'Incident'}
-      </Button>
-    </PopoverTrigger>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <PopoverTrigger asChild>
+          {appearance.kind === 'icon' ? (
+            <Button
+              variant="outline"
+              size="tiny"
+              aria-label={tooltipText}
+              // Tooltip repeats the label; screen readers would read it twice
+              aria-describedby={undefined}
+              className={HEADER_ICON_BUTTON_CLASS_NAME}
+            >
+              <SystemStatusIcon tone={appearance.tone} />
+            </Button>
+          ) : (
+            <Button
+              variant={appearance.variant}
+              size="tiny"
+              icon={appearance.icon}
+              className={HEADER_PILL_BUTTON_CLASS_NAME}
+            >
+              {label}
+            </Button>
+          )}
+        </PopoverTrigger>
+      </TooltipTrigger>
+      <TooltipContent side="bottom">{tooltipText}</TooltipContent>
+    </Tooltip>
   )
 }
 

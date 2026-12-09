@@ -86,7 +86,7 @@ describe('SystemStatusBadge', () => {
     customRender(<SystemStatusBadge />, { profileContext: createMockProfileContext() })
 
     expect(
-      await screen.findByRole('button', { name: 'System status: unavailable' })
+      await screen.findByRole('button', { name: 'System status — Unavailable' })
     ).toBeInTheDocument()
   })
 
@@ -99,7 +99,7 @@ describe('SystemStatusBadge', () => {
       queryClient,
     })
 
-    await screen.findByRole('button', { name: 'System status: all systems operational' })
+    await screen.findByRole('button', { name: 'System status — Operational' })
 
     await act(async () => {
       setStatusPageMock('incident')

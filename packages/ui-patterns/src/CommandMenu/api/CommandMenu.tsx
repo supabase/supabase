@@ -135,22 +135,18 @@ function useTouchGestures({ toggleOpen }: { toggleOpen: () => void }) {
   return { ref }
 }
 
-function CommandMenuTrigger({ children }: PropsWithChildren) {
+/**
+ * Toggles the command menu from a click on a trigger, reporting `command_menu_opened`
+ * when it opens. For custom triggers that can't go through `CommandMenuTrigger`.
+ */
+function useCommandMenuTriggerClick(onOpen?: (open: boolean) => void) {
   const open = useCommandMenuOpen()
   const setOpen = useSetCommandMenuOpen()
   const telemetryContext = useCommandMenuTelemetryContext()
 
-  const childFromProps = Children.only(children) as ReactElement<
-    {
-      onClick?: (event: MouseEvent) => void
-      onOpen?: (open: boolean) => void
-    } & HTMLAttributes<HTMLElement>
-  >
-  if (!childFromProps || !isValidElement(childFromProps)) return null
-
-  const handleOpen = () => {
+  return () => {
     setOpen(!open)
-    childFromProps.props.onOpen?.(!open)
+    onOpen?.(!open)
 
     // Send telemetry when opening via click
     if (!open && telemetryContext?.onTelemetry) {
@@ -166,6 +162,21 @@ function CommandMenuTrigger({ children }: PropsWithChildren) {
       telemetryContext.onTelemetry(event)
     }
   }
+}
+
+function CommandMenuTrigger({ children }: PropsWithChildren) {
+  const open = useCommandMenuOpen()
+
+  const childFromProps = Children.only(children) as ReactElement<
+    {
+      onClick?: (event: MouseEvent) => void
+      onOpen?: (open: boolean) => void
+    } & HTMLAttributes<HTMLElement>
+  >
+  const handleOpen = useCommandMenuTriggerClick(
+    isValidElement(childFromProps) ? childFromProps.props.onOpen : undefined
+  )
+  if (!childFromProps || !isValidElement(childFromProps)) return null
 
   const childWithClickHandler = cloneElement(childFromProps, {
     onClick: handleOpen,
@@ -307,4 +318,11 @@ function CommandMenu({ children, trigger }: CommandMenuProps) {
   )
 }
 
-export { Breadcrumb, CommandMenu, CommandMenuTrigger, CommandMenuTriggerInput, CommandWrapper }
+export {
+  Breadcrumb,
+  CommandMenu,
+  CommandMenuTrigger,
+  CommandMenuTriggerInput,
+  CommandWrapper,
+  useCommandMenuTriggerClick,
+}

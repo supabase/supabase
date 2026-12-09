@@ -8,6 +8,7 @@ export {
   CommandMenuTrigger,
   CommandMenuTriggerInput,
   CommandWrapper,
+  useCommandMenuTriggerClick,
 } from './api/CommandMenu'
 export { CommandProvider } from './api/CommandProvider'
 export { TextHighlighter, TextHighlighterBase } from './api/TextHighlighter'

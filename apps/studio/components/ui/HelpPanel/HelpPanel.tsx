@@ -12,12 +12,19 @@ import {
   SupportForm,
   SupportFormStatusButton,
 } from '@/components/interfaces/Support/SupportSidebarForm'
+import { FeedbackWidget } from '@/components/layouts/Navigation/LayoutHeader/FeedbackDropdown/FeedbackWidget'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { BASE_PATH } from '@/lib/constants'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { helpPanelState } from '@/state/help-panel-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
+
+const VIEW_TITLES = {
+  home: 'Help & Support',
+  support: 'Contact support',
+  feedback: 'Feedback',
+} as const
 
 export const HelpPanel = ({
   onClose,
@@ -31,7 +38,9 @@ export const HelpPanel = ({
   const snap = useAiAssistantStateSnapshot()
   const { openSidebar, closeSidebar } = useSidebarManagerSnapshot()
   const helpSnap = useSnapshot(helpPanelState)
-  const [view, setView] = useState<'home' | 'support'>(() => helpPanelState.requestedView)
+  const [view, setView] = useState<'home' | 'support' | 'feedback'>(
+    () => helpPanelState.requestedView
+  )
 
   useEffect(() => {
     if (helpSnap.requestedView !== 'home') {
@@ -41,6 +50,7 @@ export const HelpPanel = ({
   }, [helpSnap.requestedView])
 
   const isSupportView = view === 'support'
+  const isHomeView = view === 'home'
   const openAssistant = () => {
     onClose()
     openSidebar(SIDEBAR_KEYS.AI_ASSISTANT)
@@ -51,7 +61,7 @@ export const HelpPanel = ({
     <div className="flex h-full flex-col overflow-hidden">
       <div className="flex h-(--header-height) items-center justify-between gap-2 border-b pl-4 pr-3">
         <div className="flex min-w-0 items-center gap-1.5 text-xs">
-          {isSupportView && (
+          {!isHomeView && (
             <ButtonTooltip
               variant="text"
               className="h-7 w-7"
@@ -60,7 +70,7 @@ export const HelpPanel = ({
               tooltip={{ content: { side: 'bottom', text: 'Back' } }}
             />
           )}
-          <span className="truncate">{isSupportView ? 'Contact support' : 'Help & Support'}</span>
+          <span className="truncate">{VIEW_TITLES[view]}</span>
         </div>
         <div className="flex items-center gap-2">
           <SupportFormStatusButton />
@@ -74,9 +84,17 @@ export const HelpPanel = ({
         </div>
       </div>
       <div className="flex-1 overflow-hidden">
-        {isSupportView ? (
-          <SupportForm initialParams={supportLinkQueryParams} />
-        ) : (
+        {isSupportView && <SupportForm initialParams={supportLinkQueryParams} />}
+        {view === 'feedback' && (
+          // The id keeps the panel out of screenshots FeedbackWidget attaches
+          <div id="feedback-widget" className="h-full overflow-y-auto">
+            <FeedbackWidget
+              onClose={() => setView('home')}
+              onSwitchToIssueOptions={() => setView('home')}
+            />
+          </div>
+        )}
+        {isHomeView && (
           <div className="flex h-full flex-col overflow-y-auto pb-5">
             <HelpSection
               excludeIds={['discord']}
@@ -89,6 +107,19 @@ export const HelpPanel = ({
                 return false
               }}
             />
+            <div className="flex flex-col gap-3 border-t py-5">
+              <div className="px-5 flex flex-col gap-0.5">
+                <h5 className="text-foreground">Feedback</h5>
+                <p className="text-xs text-foreground-lighter text-balance">
+                  Have an idea to improve Supabase? Let us know.
+                </p>
+              </div>
+              <div className="px-5">
+                <Button variant="default" size="tiny" onClick={() => setView('feedback')}>
+                  Leave feedback
+                </Button>
+              </div>
+            </div>
             <div className="flex flex-col gap-4 border-t pt-5">
               <div className="px-5 flex flex-col gap-0.5">
                 <h5 className="text-foreground">Community support</h5>

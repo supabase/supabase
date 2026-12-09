@@ -5,15 +5,14 @@ import { ChevronLeftIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ReactNode, useMemo } from 'react'
 import { Badge, cn } from 'ui'
-import { CommandMenuTriggerInput } from 'ui-patterns/CommandMenu'
 
 import { AdminStudioButton } from './AdminStudioButton'
 import { BreadcrumbsView } from './BreadcrumbsView'
-import { FeedbackDropdown } from './FeedbackDropdown/FeedbackDropdown'
 import { HomeIcon } from './HomeIcon'
 import { LayoutHeaderDivider } from './LayoutHeaderDivider'
 import { LocalVersionPopover } from './LocalVersionPopover'
 import { MergeRequestButton } from './MergeRequestButton'
+import { SearchButton } from './SearchButton'
 import { ConnectButton } from '@/components/interfaces/ConnectButton/ConnectButton'
 import { ConnectSheet } from '@/components/interfaces/ConnectSheet/ConnectSheet'
 import { LocalDropdown } from '@/components/interfaces/LocalDropdown'
@@ -34,8 +33,6 @@ import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganizati
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useIsShortcutEnabled } from '@/state/shortcuts/useIsShortcutEnabled'
 
 interface LayoutHeaderProps {
   customHeaderComponents?: ReactNode
@@ -56,7 +53,6 @@ export const LayoutHeader = ({
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const track = useTrack()
 
-  const commandMenuEnabled = useIsShortcutEnabled(SHORTCUT_IDS.COMMAND_MENU_OPEN)
   const isSystemStatusBadgeEnabled = useIsSystemStatusBadgeEnabled()
 
   const isAccountPage = pathname.startsWith('/account')
@@ -214,22 +210,9 @@ export const LayoutHeader = ({
             {customHeaderComponents && customHeaderComponents}
             {IS_PLATFORM ? (
               <>
-                {isSystemStatusBadgeEnabled && <SystemStatusBadge />}
-                <FeedbackDropdown />
-
                 <div className="flex items-center gap-1 md:gap-2">
-                  <CommandMenuTriggerInput
-                    showShortcut={commandMenuEnabled}
-                    placeholder="Search..."
-                    className={cn(
-                      'hidden md:flex md:min-w-32 xl:min-w-32 rounded-full',
-                      '[&_.command-shortcut]:border-none',
-                      '[&_.command-shortcut]:pr-2',
-                      '[&_.command-shortcut]:bg-transparent',
-                      '[&_.command-shortcut]:text-foreground-lighter',
-                      '[&_.command-shortcut]:shadow-none'
-                    )}
-                  />
+                  {isSystemStatusBadgeEnabled && <SystemStatusBadge />}
+                  <SearchButton />
                   <HelpButton />
                   <AdvisorButton projectRef={projectRef} />
                   <AnimatePresence initial={false}>
@@ -247,17 +230,7 @@ export const LayoutHeader = ({
               <>
                 <LocalVersionPopover />
                 <div className="flex items-center gap-1 md:gap-2">
-                  <CommandMenuTriggerInput
-                    placeholder="Search..."
-                    className={cn(
-                      'hidden md:flex md:min-w-32 xl:min-w-32 rounded-full',
-                      '[&_.command-shortcut]:border-none',
-                      '[&_.command-shortcut]:pr-2',
-                      '[&_.command-shortcut]:bg-transparent',
-                      '[&_.command-shortcut]:text-foreground-lighter',
-                      '[&_.command-shortcut]:shadow-none'
-                    )}
-                  />
+                  <SearchButton />
                   <HelpButton />
                   <AdvisorButton projectRef={projectRef} />
                   <AnimatePresence initial={false}>
