@@ -62,7 +62,7 @@ if (credential.fullName) {
 
 If a user revokes your app's access and then re-authorizes it, Apple will provide the full name again as if it were a first sign-in.
 
-The platform-specific examples below demonstrate how to implement this pattern for each SDK.
+The platform-specific examples below demonstrate how to implement this pattern for each SDK, except Kotlin. The Kotlin example does not save the name. To save it on iOS, read `result.data.apple.credential.fullName` in the `iosMain` source set.
 
 </Admonition>
 
