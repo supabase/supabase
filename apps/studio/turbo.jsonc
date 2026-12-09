@@ -2,15 +2,14 @@
   "$schema": "./../../node_modules/turbo/schema.json",
   "extends": ["//"],
   "tasks": {
-    // `eslint .` also runs the type-aware rules in eslint.type-checks.config.cjs, which is
-    // its own task so turbo can cache and parallelize it. Both read the shared ESLint config,
-    // which lives in a workspace package that turbo doesn't hash for this task by default.
+    // `oxlint .` also runs the standalone type-aware check in `scripts/check-granted-query-options.ts`,
+    // which is its own task so turbo can cache and parallelize it. `lint` reads the shared Oxlint
+    // config, which lives in a workspace package that turbo doesn't hash for this task by default.
     "lint": {
       "dependsOn": ["lint:type-checks"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/eslint-config-supabase/**"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/oxlint-config-supabase/**"],
     },
     "lint:type-checks": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/eslint-config-supabase/**"],
       "outputs": [],
     },
     "build": {

@@ -1586,9 +1586,6 @@ importers:
       '@babel/core':
         specifier: '*'
         version: 7.29.7(supports-color@8.1.1)
-      '@eslint/compat':
-        specifier: ^2.1.0
-        version: 2.1.0(eslint@9.37.0(jiti@2.7.0)(supports-color@8.1.1))
       '@faker-js/faker':
         specifier: ^10.6.0
         version: 10.6.0
@@ -1661,9 +1658,6 @@ importers:
       '@types/zxcvbn':
         specifier: ^4.4.1
         version: 4.4.2
-      '@typescript-eslint/parser':
-        specifier: 8.65.0
-        version: 8.65.0(eslint@9.37.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.2)
       '@typescript/native':
         specifier: 'catalog:'
         version: typescript@7.0.2
@@ -1688,12 +1682,6 @@ importers:
       date-fns:
         specifier: ^2.30.0
         version: 2.30.0
-      eslint-config-supabase:
-        specifier: workspace:*
-        version: link:../../packages/eslint-config-supabase
-      eslint-plugin-barrel-files:
-        specifier: ^2.0.7
-        version: 2.0.7(eslint@9.37.0(jiti@2.7.0)(supports-color@8.1.1))
       eslint-plugin-react-google-translate:
         specifier: ^1.1.0
         version: 1.1.0(eslint@9.37.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.2)
@@ -1721,6 +1709,12 @@ importers:
       nitro:
         specifier: 3.0.260903-beta
         version: 3.0.260903-beta
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.96.0
+      oxlint-config-supabase:
+        specifier: workspace:*
+        version: link:../../packages/oxlint-config-supabase
       require-in-the-middle:
         specifier: ^8.0.0
         version: 8.0.1(supports-color@8.1.1)
@@ -4843,15 +4837,6 @@ packages:
     resolution: {integrity: sha512-EriSTlt5OC9/7SXkRSCAhfSxxoSUgBm33OH+IkwbdpgoqsSsUg7y3uh+IICI/Qg4BBWr3U2i39RpmycbxMq4ew==}
     engines: {node: ^12.0.0 || ^14.0.0 || >=16.0.0}
 
-  '@eslint/compat@2.1.0':
-    resolution: {integrity: sha512-LgaSCymEpw7tF53xvDw9SNsraPb1IBHxpdABIOM0hW8UAlP8znrjYtuxfR58FSJ3L9BhwD+FaPRFQpZq84Nh6g==}
-    engines: {node: ^20.19.0 || ^22.13.0 || >=24}
-    peerDependencies:
-      eslint: ^8.40 || 9 || 10
-    peerDependenciesMeta:
-      eslint:
-        optional: true
-
   '@eslint/config-array@0.21.0':
     resolution: {integrity: sha512-ENIdc4iLu0d93HeYirvKmrzshzofPw6VkZRKQGe9Nv46ZnWUzcF1xV01dcvEg/1wXUR61OmmlSfyeyO7EvjLxQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
@@ -4867,10 +4852,6 @@ packages:
   '@eslint/core@0.17.0':
     resolution: {integrity: sha512-yL/sLrpmtDaFEiUj1osRP4TI2MDz1AddJL+jZ7KSqvBuliN4xqYY54IfdN8qD8Toa6g1iloph1fxQNkjOxrrpQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
-
-  '@eslint/core@1.2.1':
-    resolution: {integrity: sha512-MwcE1P+AZ4C6DWlpin/OmOA54mmIZ/+xZuJiQd4SyB29oAJjN30UW9wkKNptW2ctp4cEsvhlLY/CsQ1uoHDloQ==}
-    engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
   '@eslint/eslintrc@3.3.1':
     resolution: {integrity: sha512-gtF186CXhIl1p4pJNGZw8Yc6RlshoePRvE0X91oPGb3vZ8pM3qOS9W9NGPat9LziaBV7XrJWGylNQXkGcnM3IQ==}
@@ -12823,92 +12804,6 @@ packages:
     resolution: {integrity: sha512-/veY75JbMK4j1yjvuUxuVsiS/hr/4iHs9FTT6cgTexxdE0Ly/glccBAkloH/DofkjRbZU3bnoj38mOmhkZ0lHw==}
     engines: {node: '>=12'}
 
-  eslint-barrel-file-utils-android-arm-eabi@0.0.10:
-    resolution: {integrity: sha512-d435yotnEsHoSdlspNgaHQQe/Z0QKH92vnbZxTavFsdoNc6vHDnlhUj8zYlGTqxe4qkAJkcPHostu7k5Vwa+ZA==}
-    engines: {node: '>= 10'}
-    cpu: [arm]
-    os: [android]
-
-  eslint-barrel-file-utils-android-arm64@0.0.10:
-    resolution: {integrity: sha512-MSdifEWL+Up6DOTSFETLCIjU/OyjJYMJNN6/PZPLadg73828Shctn8jXqvI5oUXnrye3Ohin3HJ/ZUuXga9cyw==}
-    engines: {node: '>= 10'}
-    cpu: [arm64]
-    os: [android]
-
-  eslint-barrel-file-utils-darwin-arm64@0.0.10:
-    resolution: {integrity: sha512-wLeCB/GU17Vn52N8X+Or0RhaFsCiTUBIKR09kRpgWXOR8DSVXxKduiA5KOegURPPTc5lB8VY1Br0vzhKtkttow==}
-    engines: {node: '>= 10'}
-    cpu: [arm64]
-    os: [darwin]
-
-  eslint-barrel-file-utils-darwin-x64@0.0.10:
-    resolution: {integrity: sha512-OhQNIuRds5Xff7z595QKo7wdzRSYmApKVCC0CZLSJrlOUvX8alOOhisQv+6mmTJfA7Ob6xhIQi2a73LeJ6QbKA==}
-    engines: {node: '>= 10'}
-    cpu: [x64]
-    os: [darwin]
-
-  eslint-barrel-file-utils-freebsd-x64@0.0.10:
-    resolution: {integrity: sha512-XCQd3PTvDJV/8dl6ruAkbyH+ErXs+j5R2uX9Q6DvzZcXV77/nemDAqBG88SKob/8lTLRv2fy+H3Cj2oRnuERvw==}
-    engines: {node: '>= 10'}
-    cpu: [x64]
-    os: [freebsd]
-
-  eslint-barrel-file-utils-linux-arm-gnueabihf@0.0.10:
-    resolution: {integrity: sha512-iwjC+2TDFJF9fcQqD/sfBdyW6KfLb9to4LlwQplu2n9AsVwUifuypwLmqhphKq3F3QTcPIpNwODQBeB3o4ucJw==}
-    engines: {node: '>= 10'}
-    cpu: [arm]
-    os: [linux]
-
-  eslint-barrel-file-utils-linux-arm64-gnu@0.0.10:
-    resolution: {integrity: sha512-9oVUctHAj68Be5tWjfzcmLnIX0luYvPHDMeFdNOYsqoHJbOVrzd201snVkKgQxlY9olmkBoUHaWQs8YakJsQBQ==}
-    engines: {node: '>= 10'}
-    cpu: [arm64]
-    os: [linux]
-    libc: [glibc]
-
-  eslint-barrel-file-utils-linux-arm64-musl@0.0.10:
-    resolution: {integrity: sha512-adEphQpPupk45Bl5ubqiEY9Fck5cKeYsbO/z7DrZQRLGezVXSS39NyriF5GO8RAqREUO/y5kcLZ9lVOv0z+fTQ==}
-    engines: {node: '>= 10'}
-    cpu: [arm64]
-    os: [linux]
-    libc: [musl]
-
-  eslint-barrel-file-utils-linux-x64-gnu@0.0.10:
-    resolution: {integrity: sha512-M9pzxzVsxSO/QJN065FB+g+VuDwqm1RxeyNybvAM8aLgB+XRdvY2GdOd6R4fFMQP6Tb86UcvFTnqtPLjoHrgTg==}
-    engines: {node: '>= 10'}
-    cpu: [x64]
-    os: [linux]
-    libc: [glibc]
-
-  eslint-barrel-file-utils-linux-x64-musl@0.0.10:
-    resolution: {integrity: sha512-bZXxWon1P7yrPB1zCDwrwt5t41iJaisdFRPaiZGUthQy1f7iWS3Gjrrcp8ld8tjlhMZbBOCpnf1KQriwfwpY6g==}
-    engines: {node: '>= 10'}
-    cpu: [x64]
-    os: [linux]
-    libc: [musl]
-
-  eslint-barrel-file-utils-win32-arm64-msvc@0.0.10:
-    resolution: {integrity: sha512-waBHXxgqO8lvFpRwnO5Bn0pkNZJ0rjB4IWRmViAxnHxcPXbAq37l+ZwlxSEBsRku+Z+TnSEzcR9bOxc9kbp+Ag==}
-    engines: {node: '>= 10'}
-    cpu: [arm64]
-    os: [win32]
-
-  eslint-barrel-file-utils-win32-ia32-msvc@0.0.10:
-    resolution: {integrity: sha512-mdEack5THgajMS9qkZaW1A+i2+4ju65ce7g+7WaBSsLSYanT0OJi7pUSfkCd8n54rXOgmzPcA1drHD5fs3WCsw==}
-    engines: {node: '>= 10'}
-    cpu: [ia32]
-    os: [win32]
-
-  eslint-barrel-file-utils-win32-x64-msvc@0.0.10:
-    resolution: {integrity: sha512-Ir2okE9oiaGo8KrD2FlplREmagEIDo3/E1Bsq1d5PUqFvsDzb02kBlJ7DIKMSJZ2IBhu6Nk52t7f2+XWcgLb0Q==}
-    engines: {node: '>= 10'}
-    cpu: [x64]
-    os: [win32]
-
-  eslint-barrel-file-utils@0.0.10:
-    resolution: {integrity: sha512-FVVO4DNEPub7/VWGERJytT+tllOP2SRt8rdlcneHNWXSECMU7Aj1nXwGfhhsL3h1aZGJbYokIe27wyN7CJpAfA==}
-    engines: {node: '>= 10'}
-
   eslint-config-next@16.2.12:
     resolution: {integrity: sha512-iaaf4vvKo5h2LBdGt0JuRv7t0Ysqr9FMCiFxbptDg8LqOE//mIKR80DdpOnSVM7qjLH3jT8P0aFiwXxBEGZRXw==}
     peerDependencies:
@@ -12960,11 +12855,6 @@ packages:
         optional: true
       eslint-import-resolver-webpack:
         optional: true
-
-  eslint-plugin-barrel-files@2.0.7:
-    resolution: {integrity: sha512-t0q23FIpvHDTtnORW+bDJziGsal5uh9RJTJ1fyH8drd4lICOoXhJ5pLMUZ5C0VQei6dNmwTzzoTRgMkO9JgHEQ==}
-    peerDependencies:
-      eslint: '>= 5'
 
   eslint-plugin-import@2.32.0:
     resolution: {integrity: sha512-whOE1HFo/qJDyX4SnXzP4N6zOWn79WhnCUY/iDR0mPfQZO8wcYE4JClzI2oZrhBnnMUCBCHZhO6VQyoBU95mZA==}
@@ -17300,10 +17190,6 @@ packages:
     resolution: {integrity: sha512-LBnkqsDE7BZKvqylbmn7lTIVdpx4K/QCduRATpO5R+wtPmky/a8pN1bO2D6wXppn1497AJF9mNjqAXr6bdl9jg==}
     engines: {node: '>=0.10.5'}
 
-  requireindex@1.2.0:
-    resolution: {integrity: sha512-L9jEkOi3ASd9PYit2cwRfyppc9NoABujTP8/5gFcbERmo5jUoAKovIC3fsF17pkTnGsrByysqX+Kxd2OTNI1ww==}
-    engines: {node: '>=0.10.5'}
-
   requires-port@1.0.0:
     resolution: {integrity: sha512-KigOCHcocU3XODJxsu8i/j8T9tzT4adHiecwORRQ0ZZFcp7ahwXuRU1m+yuO90C5ZUyGeGfocHDI14M3L3yDAQ==}
 
@@ -21376,12 +21262,6 @@ snapshots:
 
   '@eslint-community/regexpp@4.12.2': {}
 
-  '@eslint/compat@2.1.0(eslint@9.37.0(jiti@2.7.0)(supports-color@8.1.1))':
-    dependencies:
-      '@eslint/core': 1.2.1
-    optionalDependencies:
-      eslint: 9.37.0(jiti@2.7.0)(supports-color@8.1.1)
-
   '@eslint/config-array@0.21.0(supports-color@8.1.1)':
     dependencies:
       '@eslint/object-schema': 2.1.6
@@ -21399,10 +21279,6 @@ snapshots:
       '@types/json-schema': 7.0.15
 
   '@eslint/core@0.17.0':
-    dependencies:
-      '@types/json-schema': 7.0.15
-
-  '@eslint/core@1.2.1':
     dependencies:
       '@types/json-schema': 7.0.15
 
@@ -30223,61 +30099,6 @@ snapshots:
 
   escape-string-regexp@5.0.0: {}
 
-  eslint-barrel-file-utils-android-arm-eabi@0.0.10:
-    optional: true
-
-  eslint-barrel-file-utils-android-arm64@0.0.10:
-    optional: true
-
-  eslint-barrel-file-utils-darwin-arm64@0.0.10:
-    optional: true
-
-  eslint-barrel-file-utils-darwin-x64@0.0.10:
-    optional: true
-
-  eslint-barrel-file-utils-freebsd-x64@0.0.10:
-    optional: true
-
-  eslint-barrel-file-utils-linux-arm-gnueabihf@0.0.10:
-    optional: true
-
-  eslint-barrel-file-utils-linux-arm64-gnu@0.0.10:
-    optional: true
-
-  eslint-barrel-file-utils-linux-arm64-musl@0.0.10:
-    optional: true
-
-  eslint-barrel-file-utils-linux-x64-gnu@0.0.10:
-    optional: true
-
-  eslint-barrel-file-utils-linux-x64-musl@0.0.10:
-    optional: true
-
-  eslint-barrel-file-utils-win32-arm64-msvc@0.0.10:
-    optional: true
-
-  eslint-barrel-file-utils-win32-ia32-msvc@0.0.10:
-    optional: true
-
-  eslint-barrel-file-utils-win32-x64-msvc@0.0.10:
-    optional: true
-
-  eslint-barrel-file-utils@0.0.10:
-    optionalDependencies:
-      eslint-barrel-file-utils-android-arm-eabi: 0.0.10
-      eslint-barrel-file-utils-android-arm64: 0.0.10
-      eslint-barrel-file-utils-darwin-arm64: 0.0.10
-      eslint-barrel-file-utils-darwin-x64: 0.0.10
-      eslint-barrel-file-utils-freebsd-x64: 0.0.10
-      eslint-barrel-file-utils-linux-arm-gnueabihf: 0.0.10
-      eslint-barrel-file-utils-linux-arm64-gnu: 0.0.10
-      eslint-barrel-file-utils-linux-arm64-musl: 0.0.10
-      eslint-barrel-file-utils-linux-x64-gnu: 0.0.10
-      eslint-barrel-file-utils-linux-x64-musl: 0.0.10
-      eslint-barrel-file-utils-win32-arm64-msvc: 0.0.10
-      eslint-barrel-file-utils-win32-ia32-msvc: 0.0.10
-      eslint-barrel-file-utils-win32-x64-msvc: 0.0.10
-
   eslint-config-next@16.2.12(@typescript-eslint/parser@8.65.0(eslint@9.37.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.2))(eslint@9.37.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.2):
     dependencies:
       '@next/eslint-plugin-next': 16.2.12
@@ -30342,12 +30163,6 @@ snapshots:
       eslint-import-resolver-typescript: 3.6.1(@typescript-eslint/parser@8.65.0(eslint@9.37.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.2))(eslint-import-resolver-node@0.3.9(supports-color@8.1.1))(eslint-plugin-import@2.32.0)(eslint@9.37.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)
     transitivePeerDependencies:
       - supports-color
-
-  eslint-plugin-barrel-files@2.0.7(eslint@9.37.0(jiti@2.7.0)(supports-color@8.1.1)):
-    dependencies:
-      eslint: 9.37.0(jiti@2.7.0)(supports-color@8.1.1)
-      eslint-barrel-file-utils: 0.0.10
-      requireindex: 1.2.0
 
   eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.65.0(eslint@9.37.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.2))(eslint-import-resolver-typescript@3.6.1)(eslint@9.37.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1):
     dependencies:
@@ -36009,8 +35824,6 @@ snapshots:
       - supports-color
 
   requireindex@1.1.0: {}
-
-  requireindex@1.2.0: {}
 
   requires-port@1.0.0: {}
 
