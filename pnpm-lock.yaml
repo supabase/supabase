@@ -429,9 +429,6 @@ importers:
       dayjs:
         specifier: 1.11.13
         version: 1.11.13
-      eslint-config-supabase:
-        specifier: workspace:*
-        version: link:../../packages/eslint-config-supabase
       icons:
         specifier: workspace:*
         version: link:../../packages/icons
@@ -541,6 +538,12 @@ importers:
       oxfmt:
         specifier: 'catalog:'
         version: 0.79.0(@astrojs/compiler-rs@0.5.2)
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.96.0
+      oxlint-config-supabase:
+        specifier: workspace:*
+        version: link:../../packages/oxlint-config-supabase
       postcss:
         specifier: ^8.5.18
         version: 8.5.28
@@ -640,9 +643,6 @@ importers:
       docs-search:
         specifier: workspace:*
         version: link:../../packages/docs-search
-      eslint-config-supabase:
-        specifier: workspace:*
-        version: link:../../packages/eslint-config-supabase
       github-slugger:
         specifier: 'catalog:'
         version: 2.0.0
@@ -911,6 +911,12 @@ importers:
       openapi-types:
         specifier: ^12.1.3
         version: 12.1.3
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.96.0
+      oxlint-config-supabase:
+        specifier: workspace:*
+        version: link:../../packages/oxlint-config-supabase
       postcss:
         specifier: ^8.5.18
         version: 8.5.28
@@ -1065,27 +1071,24 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.2.3(@types/react@19.2.14)
-      '@typescript-eslint/parser':
-        specifier: ^8.48.0
-        version: 8.65.0(eslint@9.37.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.2)
-      astro-eslint-parser:
-        specifier: ^1.4.0
-        version: 1.4.0(supports-color@8.1.1)
       config:
         specifier: workspace:*
         version: link:../../packages/config
       dotenv:
         specifier: ^16.5.0
         version: 16.5.0
-      eslint-config-supabase:
-        specifier: workspace:*
-        version: link:../../packages/eslint-config-supabase
       lodash-es:
         specifier: ^4.18.1
         version: 4.18.1
       maybe-turbo:
         specifier: workspace:*
         version: link:../../packages/maybe-turbo
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.96.0
+      oxlint-config-supabase:
+        specifier: workspace:*
+        version: link:../../packages/oxlint-config-supabase
       tailwindcss:
         specifier: 'catalog:'
         version: 4.2.4
@@ -1162,9 +1165,6 @@ importers:
       config:
         specifier: workspace:^
         version: link:../../packages/config
-      eslint-config-supabase:
-        specifier: workspace:*
-        version: link:../../packages/eslint-config-supabase
       maybe-turbo:
         specifier: workspace:*
         version: link:../../packages/maybe-turbo
@@ -1174,6 +1174,12 @@ importers:
       npm-run-all:
         specifier: ^4.1.5
         version: 4.1.5
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.96.0
+      oxlint-config-supabase:
+        specifier: workspace:*
+        version: link:../../packages/oxlint-config-supabase
       shiki:
         specifier: 'catalog:'
         version: 4.5.0
@@ -1778,9 +1784,6 @@ importers:
       common-tags:
         specifier: ^1.8.2
         version: 1.8.2
-      eslint-config-supabase:
-        specifier: workspace:*
-        version: link:../../packages/eslint-config-supabase
       icons:
         specifier: workspace:*
         version: link:../../packages/icons
@@ -1953,6 +1956,12 @@ importers:
       npm-run-all:
         specifier: ^4.1.5
         version: 4.1.5
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.96.0
+      oxlint-config-supabase:
+        specifier: workspace:*
+        version: link:../../packages/oxlint-config-supabase
       postcss:
         specifier: ^8.5.18
         version: 8.5.28
@@ -2082,9 +2091,6 @@ importers:
       dev-tools:
         specifier: workspace:*
         version: link:../../packages/dev-tools
-      eslint-config-supabase:
-        specifier: workspace:*
-        version: link:../../packages/eslint-config-supabase
       globby:
         specifier: ^13.2.2
         version: 13.2.2
@@ -2284,6 +2290,12 @@ importers:
       oxfmt:
         specifier: 'catalog:'
         version: 0.79.0(@astrojs/compiler-rs@0.5.2)
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.96.0
+      oxlint-config-supabase:
+        specifier: workspace:*
+        version: link:../../packages/oxlint-config-supabase
       postcss:
         specifier: ^8.5.18
         version: 8.5.28
@@ -3525,9 +3537,6 @@ packages:
   '@astrojs/compiler-rs@0.5.2':
     resolution: {integrity: sha512-IvwYLB8t1M86rKO4oPdBi9GP4gzXcgrVlNgocjwos1jeeUuEIV8d9Crn1PvYD/5IKteWOxpIHomf7e8iYlkE+Q==}
     engines: {node: '>=22.12.0'}
-
-  '@astrojs/compiler@3.0.1':
-    resolution: {integrity: sha512-z97oYbdebO5aoWzuJ/8q5hLK232+17KcLZ7cJ8BCWk6+qNzVxn/gftC0KzMBUTD8WAaBkPpNSQK6PXLnNrZ0CA==}
 
   '@astrojs/internal-helpers@0.10.4':
     resolution: {integrity: sha512-nozZSy/mKYLqe4YrqbKtdOszedAfXYCtw3wZ0d+CAjz4GqQ4L9rl1ltIL5BlgwmYVinJg/RZ0MgGuWOdlyRZlA==}
@@ -7391,10 +7400,6 @@ packages:
   '@pkgjs/parseargs@0.11.0':
     resolution: {integrity: sha512-+1VkjdD0QBLPodGrJUeqarH8VAIvQODIbwh9XpP5Syisf7YoQgsJKPNFoqqLQlu+VQ/tVSshMR6loPMn8U+dPg==}
     engines: {node: '>=14'}
-
-  '@pkgr/core@0.3.6':
-    resolution: {integrity: sha512-SEeaJLb3qBNF/OaXnaR1NmmBbFYk1zC0ZH/52fATcRPLFg/p791YrcyFFy44Bo9sLaGuSuLp5Q6axbb/O+v/RA==}
-    engines: {node: ^14.18.0 || >=16.0.0}
 
   '@playwright/test@1.65.1':
     resolution: {integrity: sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw==}
@@ -11317,10 +11322,6 @@ packages:
     resolution: {integrity: sha512-LElXdjswlqjWrPpJFg1Fx4wpkOCxj1TDHlSV4PlaRxHGWko024xICaa97ZkMfs6DRKlCguiAI+rbXv5GWwXIkg==}
     hasBin: true
 
-  astro-eslint-parser@1.4.0:
-    resolution: {integrity: sha512-+QDcgc7e+au6EZ0YjMmRRjNoQo5bDMlaR45aWDoFsuxQTCM9qmCHRoiKJPELgckJ8Wmr7vcfpa9eCDHBFh6G4w==}
-    engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
-
   astro@7.4.10:
     resolution: {integrity: sha512-NQfkQCCGZz3pzUy04tN3iRehKZq0S+FcjnrBwLTmVNZC6+BUAzMYxmdzLpf6Dovb6zVjMQJeMziKI4hjX3BQlw==}
     engines: {node: '>=22.23.4', npm: '>=9.6.5', pnpm: '>=7.1.0'}
@@ -11330,12 +11331,6 @@ packages:
     peerDependenciesMeta:
       '@astrojs/markdown-remark':
         optional: true
-
-  astrojs-compiler-sync@1.1.1:
-    resolution: {integrity: sha512-0mKvB9sDQRIZPsEJadw6OaFbGJ92cJPPR++ICca9XEyiUAZqgVuk25jNmzHPT0KF80rI94trSZrUR5iHFXGGOQ==}
-    engines: {node: ^18.18.0 || >=20.9.0}
-    peerDependencies:
-      '@astrojs/compiler': '>=0.27.0'
 
   async-sema@3.1.1:
     resolution: {integrity: sha512-tLRNUXati5MFePdAk8dw7Qt7DpxPB60ofAgn8WRhW6a2rcimZnYBP9oxHiv0OHy+Wz7kPMG+t4LGdt31+4EmGg==}
@@ -18164,10 +18159,6 @@ packages:
     resolution: {integrity: sha512-tTw2sPVgJb/ZO+Uz5Cs1haWg7aL0cw+DvD8mXos+ws5YaelM3IBZ50M717T1+RD5Qq0TdeZ/EI/wVMnAdJA0Eg==}
     engines: {node: '>=22.12.0'}
 
-  synckit@0.11.13:
-    resolution: {integrity: sha512-eNRKgb3z66Yp3D2CixVujOUvXLFUTij/zVnV8KRyvFdQwpz7I5DS8UfRkTeLzb64u+dkzDSdelE24izu+zSSUg==}
-    engines: {node: ^14.18.0 || >=16.0.0}
-
   tabbable@6.2.0:
     resolution: {integrity: sha512-Cat63mxsVJlzYvN51JmVXIgNoUokrIaT2zLclCXjRd8boZ0004U4KCs/sToJ75C6sdlByWxpYnb5Boif1VSFew==}
 
@@ -19808,8 +19799,6 @@ snapshots:
   '@astrojs/compiler-rs@0.5.2':
     dependencies:
       '@astrojs/compiler-binding': 0.5.2
-
-  '@astrojs/compiler@3.0.1': {}
 
   '@astrojs/internal-helpers@0.10.4':
     dependencies:
@@ -24162,8 +24151,6 @@ snapshots:
 
   '@pkgjs/parseargs@0.11.0':
     optional: true
-
-  '@pkgr/core@0.3.6': {}
 
   '@playwright/test@1.65.1':
     dependencies:
@@ -28518,23 +28505,6 @@ snapshots:
 
   astring@1.9.0: {}
 
-  astro-eslint-parser@1.4.0(supports-color@8.1.1):
-    dependencies:
-      '@astrojs/compiler': 3.0.1
-      '@typescript-eslint/scope-manager': 8.72.0
-      '@typescript-eslint/types': 8.72.0
-      astrojs-compiler-sync: 1.1.1(@astrojs/compiler@3.0.1)
-      debug: 4.4.3(supports-color@8.1.1)
-      entities: 7.0.1
-      eslint-scope: 8.4.0
-      eslint-visitor-keys: 4.2.1
-      espree: 10.4.0
-      fast-glob: 3.3.3
-      is-glob: 4.0.3
-      semver: 7.8.5
-    transitivePeerDependencies:
-      - supports-color
-
   astro@7.4.10(@astrojs/markdown-remark@7.2.4(supports-color@8.1.1))(@types/node@26.6.6)(aws4fetch@1.0.20)(db0@0.4.1)(esbuild@0.28.2)(ioredis@5.11.1(supports-color@8.1.1))(jiti@2.7.0)(sass@1.77.4)(terser@5.51.4)(tsx@4.22.4)(yaml@2.9.1):
     dependencies:
       '@astrojs/compiler-rs': 0.5.2
@@ -28624,11 +28594,6 @@ snapshots:
       - tsx
       - uploadthing
       - yaml
-
-  astrojs-compiler-sync@1.1.1(@astrojs/compiler@3.0.1):
-    dependencies:
-      '@astrojs/compiler': 3.0.1
-      synckit: 0.11.13
 
   async-sema@3.1.1: {}
 
@@ -37189,10 +37154,6 @@ snapshots:
       node-fetch: 3.3.2
       timeout-signal: 2.0.0
       whatwg-mimetype: 5.0.0
-
-  synckit@0.11.13:
-    dependencies:
-      '@pkgr/core': 0.3.6
 
   tabbable@6.2.0: {}
 

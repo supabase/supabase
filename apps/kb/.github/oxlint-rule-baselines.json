@@ -2,7 +2,7 @@
   "rules": {
     "shadcn/no-arbitrary-values": 3,
     "shadcn/no-unknown-classes": 0,
-    "shadcn/no-raw-colors": 2
+    "shadcn/no-raw-colors": 1
   },
   "ruleFiles": {
     "shadcn/no-arbitrary-values": {
@@ -11,7 +11,6 @@
     },
     "shadcn/no-unknown-classes": {},
     "shadcn/no-raw-colors": {
-      "src/components/Footer.astro": 1,
       "src/components/HeroGrid.tsx": 1
     }
   }

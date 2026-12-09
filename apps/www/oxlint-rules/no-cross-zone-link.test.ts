@@ -1,16 +1,19 @@
-import { RuleTester } from 'eslint'
+import { RuleTester } from 'oxlint/plugins-dev'
 import { describe, it } from 'vitest'
 
-import noCrossZoneLink from './no-cross-zone-link.cjs'
+import noCrossZoneLinkPlugin from './no-cross-zone-link.cjs'
 
 RuleTester.describe = describe
 RuleTester.it = it
+
+type Rule = Parameters<RuleTester['run']>[1]
+const noCrossZoneLink = noCrossZoneLinkPlugin.rules['no-cross-zone-link'] as Rule
 
 const ruleTester = new RuleTester({
   languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
 })
 
-ruleTester.run('no-cross-zone-link', noCrossZoneLink, {
+ruleTester.run('www/no-cross-zone-link', noCrossZoneLink, {
   valid: [
     'import Link from \'next/link\'; <Link href="/pricing" />',
     'import Link from \'next/link\'; <Link href="/dashboards" />',

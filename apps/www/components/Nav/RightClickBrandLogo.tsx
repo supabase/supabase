@@ -170,7 +170,7 @@ const RightClickBrandLogo = () => {
                   ) : (
                     menuItem.type === 'clipboard' && (
                       // DropdownMenuItem asChild manages roving tabIndex; don't override it.
-                      // eslint-disable-next-line supabase/require-explicit-tabindex -- in-menu item
+                      // oxlint-disable-next-line supabase/require-explicit-tabindex -- in-menu item
                       <button
                         className="w-full text-left flex justify-between gap-2 items-center"
                         onClick={() => handleCopyToClipboard(menuItem)}
