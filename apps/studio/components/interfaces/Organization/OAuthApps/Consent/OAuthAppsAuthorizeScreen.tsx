@@ -1,5 +1,6 @@
 import { OAuthScope } from '@supabase/shared-types/out/constants'
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, Checkbox } from 'ui'
@@ -7,8 +8,14 @@ import { Admonition } from 'ui-patterns/Admonition'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
-import { getDatabaseTokenAccess } from '../OAuthApps.utils'
-import { AuthorizeSuccessScreen } from './AuthorizeSuccessScreen'
+import { AuthorizeImpersonationWarning } from '../AuthorizeRequesterDetails'
+import {
+  getDatabaseTokenAccess,
+  getOAuthImpersonationWarning,
+  getRedirectDisplayOrigin,
+  getRedirectHostname,
+  isLocalRedirectHost,
+} from '../OAuthApps.utils'
 import { AuthorizingAsCard } from './AuthorizingAsCard'
 import { DatabaseAccessProjectIssues } from './DatabaseAccessProjectIssues'
 import { NoProjectsNotice } from './NoProjectsNotice'
@@ -30,10 +37,7 @@ import { ApiAuthorizationLoadingScreen } from '@/components/interfaces/ApiAuthor
 import { InterstitialLayout, LogoPair, SupabaseLogo } from '@/components/layouts/InterstitialLayout'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
-import {
-  OAuthAppsAuthorizeApproveData,
-  useOAuthAppsAuthorizeApproveMutation,
-} from '@/data/oauth-apps/oauth-apps-authorize-approve-mutation'
+import { useOAuthAppsAuthorizeApproveMutation } from '@/data/oauth-apps/oauth-apps-authorize-approve-mutation'
 import { useOAuthAppsAuthorizeDenyMutation } from '@/data/oauth-apps/oauth-apps-authorize-deny-mutation'
 import { getOAuthAppsAuthorizeRequestQueryOptions } from '@/data/oauth-apps/oauth-apps-authorize-request-query'
 import { oauthDatabaseAccessProjectsQueryOptions } from '@/data/oauth-apps/oauth-apps-database-access-projects-query'
@@ -47,6 +51,7 @@ import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infini
 import { useSignOut } from '@/lib/auth'
 import { IS_PLATFORM, PROJECT_STATUS } from '@/lib/constants'
 import { useProfile } from '@/lib/profile'
+import { isSafeRedirectUri } from '@/lib/redirect-safety'
 
 export interface OAuthAppsAuthorizeScreenProps {
   authId?: string
@@ -60,6 +65,7 @@ export const OAuthAppsAuthorizeScreen = ({
   projectRef,
 }: OAuthAppsAuthorizeScreenProps) => {
   const signOut = useSignOut()
+  const navigate = useNavigate()
   const [organizationSlug, setOrganizationSlug] = useState(initialOrganizationSlug)
   const {
     data: request,
@@ -75,7 +81,6 @@ export const OAuthAppsAuthorizeScreen = ({
 
   const [selectedProjectRefs, setSelectedProjectRefs] = useState<string[]>([])
   const [allProjectsSelected, setAllProjectsSelected] = useState(false)
-  const [approveRedirect, setApproveRedirect] = useState<OAuthAppsAuthorizeApproveData | null>(null)
   const [roleFailure, setRoleFailure] = useState<OAuthScopeValidationResult | null>(null)
   const [hasApprovedPartialGrant, setHasApprovedPartialGrant] = useState(false)
 
@@ -218,7 +223,7 @@ export const OAuthAppsAuthorizeScreen = ({
   const approveMutation = useOAuthAppsAuthorizeApproveMutation({
     onSuccess: (data) => {
       setRoleFailure(null)
-      setApproveRedirect(data)
+      window.location.href = data.url
     },
     onError: (error) => {
       if (isOAuthRoleValidationError(error)) {
@@ -238,23 +243,15 @@ export const OAuthAppsAuthorizeScreen = ({
     },
   })
 
-  const isSubmitting = approveMutation.isPending || denyMutation.isPending
+  // Stay locked after a successful approval until the browser navigates to the redirect URL
+  const isSubmitting =
+    approveMutation.isPending || approveMutation.isSuccess || denyMutation.isPending
   const hasProjects = (projects?.length ?? 0) > 0
 
   // If there are no projects because of a search, we must not block users from changing their search query
   const isBlockedOnProjects =
     isProjectScopingModeEnabled && !isPendingProjects && !hasProjects && search.length === 0
   const canProceed = !isBlockedOnProjects
-
-  const grantedProjects = selectedProjectRefs.map((ref) => {
-    const project =
-      selectedProjects?.find((project) => project.ref === ref) ??
-      projects?.find((project) => project.ref === ref) ??
-      initialProjectsData?.pages
-        .flatMap((page) => page.projects)
-        .find((project) => project.ref === ref)
-    return { ref, name: project?.name ?? ref }
-  })
 
   const usesSelectedProjects = isProjectScopingModeEnabled && !allProjectsSelected
   const needsOrganizationProjects = Boolean(databaseAccess && !usesSelectedProjects)
@@ -281,7 +278,7 @@ export const OAuthAppsAuthorizeScreen = ({
     : (organizationProjectsQuery.data ?? [])
   const readinessQueries = useQueries({
     queries:
-      databaseAccess && !approveRedirect
+      databaseAccess && !approveMutation.isSuccess
         ? projectsInGrant.map(({ ref }) =>
             oauthDatabaseAccessReadinessQueryOptions({ slug: memberOrg?.slug, id: authId, ref })
           )
@@ -318,6 +315,16 @@ export const OAuthAppsAuthorizeScreen = ({
   const flaggedRefs = unavailableRefs.filter((ref) => selectedProjectRefs.includes(ref))
 
   const hasNoSelection = usesSelectedProjects && selectedProjectRefs.length === 0
+
+  const hasUnsafeRedirect = request !== undefined && !isSafeRedirectUri(request.redirect_uri)
+
+  useEffect(() => {
+    if (!hasUnsafeRedirect) return
+    toast.error('This authorization request has an invalid redirect URL', {
+      id: 'invalid-redirect-url',
+    })
+    void navigate({ to: '/' })
+  }, [hasUnsafeRedirect, navigate])
 
   useEffect(() => {
     if (request?.approved_organization_slug) {
@@ -371,7 +378,8 @@ export const OAuthAppsAuthorizeScreen = ({
       </InterstitialLayout>
     )
   }
-  if (!request) {
+  // Render nothing from the request while redirecting home, so an unsafe URL is never shown or followed
+  if (!request || hasUnsafeRedirect) {
     return (
       <ApiAuthorizationLoadingScreen
         logo={<ShimmeringLoader className="size-12 rounded-lg py-0" />}
@@ -452,31 +460,6 @@ export const OAuthAppsAuthorizeScreen = ({
     return <ApiAuthorizationLoadingScreen logo={logo} />
   }
 
-  if (approveRedirect) {
-    return (
-      <InterstitialLayout
-        logo={logo}
-        title={`${request.name} is connected`}
-        titleClassName="text-2xl"
-        description={`You can return to ${request.name} to continue`}
-      >
-        <AuthorizeSuccessScreen
-          appName={request.name}
-          grant={{
-            email,
-            organization_slug: memberOrg.slug,
-            project_refs: usesSelectedProjects ? selectedProjectRefs : null,
-            projects: grantedProjects,
-            scopes: request.scopes,
-          }}
-          onReturn={() => {
-            window.location.href = approveRedirect.url
-          }}
-        />
-      </InterstitialLayout>
-    )
-  }
-
   const handleSignOut = async () => {
     await signOut()
     window.location.reload()
@@ -521,6 +504,13 @@ export const OAuthAppsAuthorizeScreen = ({
     denyMutation.mutate({ auth_id: authId, slug: memberOrg.slug })
   }
 
+  const redirectHostname = getRedirectHostname(request.redirect_uri)
+  const shouldShowRedirectNotice =
+    redirectHostname !== null && !isLocalRedirectHost(redirectHostname)
+  const hasImpersonationWarning = Boolean(
+    getOAuthImpersonationWarning({ name: request.name, redirectUri: request.redirect_uri })
+  )
+
   const footerMessage = isSubmitting
     ? "Don't close this window."
     : canProceed
@@ -551,6 +541,7 @@ export const OAuthAppsAuthorizeScreen = ({
       }
     >
       <div className="flex flex-col gap-6 px-6 pb-6">
+        <AuthorizeImpersonationWarning name={request.name} redirectUri={request.redirect_uri} />
         {roleFailure && ['projects', 'all_projects'].includes(roleFailure.scope_target) ? (
           request.allow_partial_grants ? (
             <Admonition
@@ -772,16 +763,20 @@ export const OAuthAppsAuthorizeScreen = ({
           )}
         </div>
 
-        <div className="flex flex-col gap-4 border-t pt-6 text-center text-xs text-foreground-lighter">
-          {footerMessage ? (
-            <p>{footerMessage}</p>
-          ) : (
-            <p>
-              Authorizing will redirect you to{' '}
-              <span className="text-foreground">{request.redirect_uri}</span>
-            </p>
-          )}
-        </div>
+        {(footerMessage || shouldShowRedirectNotice) && (
+          <div className="flex flex-col gap-4 border-t pt-6 text-center text-xs text-foreground-lighter">
+            {footerMessage ? (
+              <p>{footerMessage}</p>
+            ) : (
+              <p>
+                Authorizing will redirect you to{' '}
+                <span className={hasImpersonationWarning ? 'text-warning' : 'text-foreground'}>
+                  {getRedirectDisplayOrigin(request.redirect_uri)}
+                </span>
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </InterstitialLayout>
   )
