@@ -95,6 +95,7 @@ const onSubmit = (e: Event) => {
   eventSource.addEventListener("error", (err) => {
     isLoading.value = false
     console.error(err)
+    eventSource.close()
   })
 
   eventSource.addEventListener("message", (e: MessageEvent) => {
