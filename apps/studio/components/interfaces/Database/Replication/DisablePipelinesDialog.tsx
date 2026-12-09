@@ -15,6 +15,7 @@ import {
 import { Admonition } from 'ui-patterns/Admonition'
 
 import type { ReplicationCluster } from './useReplicationClusters'
+import { AlertError } from '@/components/ui/AlertError'
 import { classifyError } from '@/data/error-classification'
 import { useDeleteReplicationTenantMutation } from '@/data/replication/delete-tenant-mutation'
 import type { StudioError } from '@/lib/errors/studio-errors'
@@ -33,7 +34,7 @@ type DisableRegion = {
 }
 
 type DisableFailure = {
-  regions: DisableRegion[]
+  regions: (DisableRegion & { error: StudioError })[]
   hasPartialSuccess: boolean
 }
 
@@ -71,19 +72,24 @@ export const DisablePipelinesDialog = ({
       }))
 
     if (!projectRef) {
-      setFailure({ regions: targetRegions, hasPartialSuccess })
-      throw classifyError(new Error('Project ref is required'))
+      const error = classifyError(new Error('Project ref is required'))
+      setFailure({
+        regions: targetRegions.map((region) => ({ ...region, error })),
+        hasPartialSuccess,
+      })
+      throw error
     }
 
-    const failedRegions: DisableRegion[] = []
+    const failedRegions: DisableFailure['regions'] = []
     let firstError: StudioError | undefined
     // Regional tenants share the same source database. Delete them in sequence to avoid concurrent schema removal.
     for (const region of targetRegions) {
       try {
         await deleteReplicationTenant({ projectRef, clusterId: region.clusterId })
       } catch (error) {
-        failedRegions.push(region)
-        firstError ??= classifyError(error)
+        const regionError = classifyError(error)
+        failedRegions.push({ ...region, error: regionError })
+        firstError ??= regionError
       }
     }
 
@@ -132,19 +138,27 @@ export const DisablePipelinesDialog = ({
         )}
         {failure && (
           <AlertDialogBody>
-            <Admonition type="destructive" title={getFailureTitle()}>
+            <AlertError
+              projectRef={projectRef}
+              subject={getFailureTitle()}
+              error={failure.regions[0]?.error}
+              description="Retry to finish disabling Pipelines in the remaining regions."
+              hideContactSupport
+            >
               {hasMultipleFailures && (
                 <>
                   <p>Pipelines remains enabled in:</p>
                   <ul>
-                    {failure.regions.map(({ clusterId, name }) => (
-                      <li key={clusterId ?? 'default'}>{name}</li>
+                    {failure.regions.map(({ clusterId, name, error }) => (
+                      <li key={clusterId ?? 'default'}>
+                        {name}: {error.message}
+                      </li>
                     ))}
                   </ul>
                 </>
               )}
               {hasPartialSuccess && <p>Pipelines was disabled in the other regions.</p>}
-            </Admonition>
+            </AlertError>
           </AlertDialogBody>
         )}
         <AlertDialogFooter>

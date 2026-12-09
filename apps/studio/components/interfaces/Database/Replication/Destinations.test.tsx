@@ -866,7 +866,10 @@ describe('regions', () => {
       await within(dialog).findByText('Could not disable Pipelines in Frankfurt')
     ).toBeInTheDocument()
     expect(within(dialog).getByText('Pipelines was disabled in the other regions.')).toBeVisible()
-    expect(within(dialog).queryByText('Cluster unavailable')).not.toBeInTheDocument()
+    expect(within(dialog).getByText('Error: Cluster unavailable')).toBeVisible()
+    expect(
+      within(dialog).getByText('Retry to finish disabling Pipelines in the remaining regions.')
+    ).toBeVisible()
     expect(requests).toEqual(['omitted', '2'])
 
     failingClusters.clear()
@@ -889,7 +892,10 @@ describe('regions', () => {
     await within(dialog).findByText('Could not disable Pipelines in some regions')
     expect(within(dialog).getByText('Pipelines remains enabled in:')).toBeVisible()
     const failedRegions = within(dialog).getAllByRole('listitem')
-    expect(failedRegions.map((item) => item.textContent)).toEqual(['Frankfurt', 'Virginia'])
+    expect(failedRegions.map((item) => item.textContent)).toEqual([
+      'Frankfurt: Cluster unavailable',
+      'Virginia: Cluster unavailable',
+    ])
     expect(within(dialog).getByText('Pipelines was disabled in the other regions.')).toBeVisible()
     expect(requests).toEqual(['omitted', '2', '3'])
 
@@ -918,7 +924,10 @@ describe('regions', () => {
 
     await within(dialog).findByText('Could not disable Pipelines in some regions')
     const failedRegions = within(dialog).getAllByRole('listitem')
-    expect(failedRegions.map((item) => item.textContent)).toEqual(['Singapore', 'Frankfurt'])
+    expect(failedRegions.map((item) => item.textContent)).toEqual([
+      'Singapore: Cluster unavailable',
+      'Frankfurt: Cluster unavailable',
+    ])
     expect(
       within(dialog).queryByText('Pipelines was disabled in the other regions.')
     ).not.toBeInTheDocument()
