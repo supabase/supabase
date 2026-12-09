@@ -88,7 +88,7 @@ export const xQueryOptions = ({ projectRef }: XVariables) =>
 
 ## Grant-gated Queries
 
-Query options requiring a `grant` (`lib/grants.ts`) use `grantedQueryOptions` from `@/data/granted-query-options` and accept caller options as the **second argument**. Never spread or `Object.assign` them (`fga/no-spread-granted-query-options` enforces this via the branded `__grantedQueryOptions` return type).
+Query options requiring a `grant` (`lib/grants.ts`) use `grantedQueryOptions` from `@/data/granted-query-options` and accept caller options as the **second argument**. Never spread or `Object.assign` them (`pnpm lint:type-checks` via `apps/studio/scripts/check-granted-query-options.ts` enforces this via the branded `__grantedQueryOptions` return type).
 
 - Pass `queryFn: undefined` (never `skipToken`, which breaks invalidation when a grant-less observer shares the cache entry) when a grant or required variable is missing; `grantedQueryOptions` forces `enabled: false` and supplies a delegating fallback `queryFn` (avoiding TanStack's dev `No queryFn` error).
 - The factory owns `queryKey`, `queryFn`, and the grant `enabled` gate so callers cannot override the grant check.

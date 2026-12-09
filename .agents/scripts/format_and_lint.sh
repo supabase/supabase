@@ -11,11 +11,12 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEFAULT_PROJECT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
-# Apps/packages that have ESLint configured.
-# Add new entries here when a new workspace gets ESLint set up.
-ESLINT_PACKAGES=(
+# Apps/packages that have Oxlint configured.
+# Add new entries here when a new workspace gets Oxlint set up.
+OXLINT_PACKAGES=(
   "apps/design-system"
   "apps/docs"
+  "apps/kb"
   "apps/learn"
   "apps/studio"
   "apps/ui-library"
@@ -111,17 +112,16 @@ case "$file_path" in
     ;;
 esac
 
-# ESLint only for JS/TS files in supported workspaces
+# Oxlint only for JS/TS/Astro files in supported workspaces
 case "$file_path" in
-  *.ts|*.tsx|*.js|*.jsx)
+  *.ts|*.tsx|*.js|*.jsx|*.mjs|*.cjs|*.astro)
     rel_path="${file_path#"$project_dir/"}"
-    for dir in "${ESLINT_PACKAGES[@]}"; do
+    for dir in "${OXLINT_PACKAGES[@]}"; do
       if [[ "$rel_path" == "$dir/"* ]]; then
-        if [[ -x "$project_dir/node_modules/.bin/eslint" ]]; then
-          (cd "$project_dir/$dir" && run_cmd "$project_dir/node_modules/.bin/eslint" --fix "$file_path") || true
+        if [[ -x "$project_dir/node_modules/.bin/oxlint" ]]; then
+          (cd "$project_dir/$dir" && run_cmd "$project_dir/node_modules/.bin/oxlint" --fix "$file_path") || true
         else
-          filter="${dir##*/}"
-          run_cmd pnpm --filter="$filter" exec eslint --fix "$file_path" || true
+          run_cmd pnpm --filter="./$dir" exec oxlint --fix "$file_path" || true
         fi
         break
       fi
