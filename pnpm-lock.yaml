@@ -262,6 +262,9 @@ catalogs:
     cn:
       specifier: ^0.4.0
       version: 0.4.0
+    github-slugger:
+      specifier: ^2.0.0
+      version: 2.0.0
     lucide-react:
       specifier: ^1.55.0
       version: 1.55.0
@@ -635,7 +638,7 @@ importers:
         specifier: workspace:*
         version: link:../../packages/eslint-config-supabase
       github-slugger:
-        specifier: ^2.0.0
+        specifier: 'catalog:'
         version: 2.0.0
       graphql:
         specifier: ^16.10.0
@@ -995,6 +998,9 @@ importers:
       docs-search:
         specifier: workspace:*
         version: link:../../packages/docs-search
+      github-slugger:
+        specifier: 'catalog:'
+        version: 2.0.0
       gray-matter:
         specifier: ^4.0.3
         version: 4.0.3
@@ -2611,8 +2617,8 @@ importers:
         specifier: 'catalog:'
         version: 0.4.6(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       posthog-js:
-        specifier: ^1.416.1
-        version: 1.428.3(@types/react@19.2.14)(react@19.2.6)
+        specifier: ^1.457.8
+        version: 1.457.8(@types/react@19.2.14)(react@19.2.6)
       react:
         specifier: 'catalog:'
         version: 19.2.6
@@ -3191,7 +3197,7 @@ importers:
         specifier: ^1.11.13
         version: 1.11.13
       github-slugger:
-        specifier: ^2.0.0
+        specifier: 'catalog:'
         version: 2.0.0
       highlightjs-curl:
         specifier: ^1.3.0
@@ -7309,14 +7315,14 @@ packages:
   '@poppinss/exception@1.2.2':
     resolution: {integrity: sha512-m7bpKCD4QMlFCjA/nKTs23fuvoVFoA83brRKmObCUNmi/9tVu8Ve3w4YQAnJu4q3Tjf5fr685HYIC/IA2zHRSg==}
 
-  '@posthog/browser-common@0.8.2':
-    resolution: {integrity: sha512-8g7+ijrx8bfWmpDjmP07e0ZmdRnJoFqZ6PCcMQvfBTUrr422GRXvQWpQn7yD028zIJHIIn/rUTipKgUC5UkWpw==}
+  '@posthog/browser-common@0.15.5':
+    resolution: {integrity: sha512-Dvh6Tr4mHyGxHr7DYjvrJA1tdMx2Eg2SZplzTzAtslLWuU3+/AjE1xUs6EVCeEO19OPQtG7C7P18p2kSCgILUA==}
 
-  '@posthog/core@1.51.0':
-    resolution: {integrity: sha512-LilmmtjcrjV1LgaVNQXrAUt4IXcWIYMrwEtx6VJUUFDeBBdmeI99jshKGtAWugYeB3Wkcp9xQIVCrxIYRpNiRA==}
+  '@posthog/core@1.71.2':
+    resolution: {integrity: sha512-qZeZj+pPRaYHO658yASl+ZkgrPWEXf7OqbIxY0wA4T1eF9b/dq7Q1+d8+KH9mIlHnnMhWOQ7tlFzch3doscMHQ==}
 
-  '@posthog/types@1.409.1':
-    resolution: {integrity: sha512-lA2sSGQUdVknSQl93uN9eUXDwkCMjAuthq24GONGHzMWwVygsKNHlWCnlJsVv2giDokj2p1NopO4zsE2S7gYjA==}
+  '@posthog/types@1.428.1':
+    resolution: {integrity: sha512-Aq35UVDX/fUIlsfIYtau18Rn10ZCcNy9fEwkED6GfsvCjYn+VGE1EtXj/qZN+3RmBkltBxRAzNw2XTXgxuXD7Q==}
 
   '@preact/signals-core@1.14.4':
     resolution: {integrity: sha512-HNB6HYeYKhQbJ1aKl+YRjrS4+QWHLKX6qKoUsfS/m0vqzsVaEBiZiaKbG/e+NKk2ch5ALQr/ihWaMHxiCuuWHA==}
@@ -16591,8 +16597,8 @@ packages:
   postgres-range@1.1.4:
     resolution: {integrity: sha512-i/hbxIE9803Alj/6ytL7UHQxRvZkI9O4Sy+J3HGc4F4oo/2eQAjTSNJ0bfxyse3bH0nuVesCk+3IRLaMtG3H6w==}
 
-  posthog-js@1.428.3:
-    resolution: {integrity: sha512-39BloFeL5koaAC8FmbDFx1RQGUwZkqO46M2d1wCi2vVkmiv+TrjC37t5hT9QjAszAeGn7gXeBX7E+MgND5Tygw==}
+  posthog-js@1.457.8:
+    resolution: {integrity: sha512-3J8WRiS4MMw3H9PShUOHXte/yiaFcZA+Ml4H5EKBJ8IgeggR9zVdTOpuYTbjAtbzTTweFRCduumPD4FrdT3bUw==}
     peerDependencies:
       '@types/react': '>=16.8.0'
       react: '>=16.8.0'
@@ -24051,16 +24057,21 @@ snapshots:
 
   '@poppinss/exception@1.2.2': {}
 
-  '@posthog/browser-common@0.8.2':
+  '@posthog/browser-common@0.15.5':
     dependencies:
-      '@posthog/core': 1.51.0
-      '@posthog/types': 1.409.1
+      '@posthog/core': 1.71.2
+      '@posthog/types': 1.428.1
+      dompurify: 3.5.1
+      fflate: 0.4.9
+      preact: 10.29.8
+    transitivePeerDependencies:
+      - preact-render-to-string
 
-  '@posthog/core@1.51.0':
+  '@posthog/core@1.71.2':
     dependencies:
-      '@posthog/types': 1.409.1
+      '@posthog/types': 1.428.1
 
-  '@posthog/types@1.409.1': {}
+  '@posthog/types@1.428.1': {}
 
   '@preact/signals-core@1.14.4': {}
 
@@ -35157,11 +35168,11 @@ snapshots:
 
   postgres-range@1.1.4: {}
 
-  posthog-js@1.428.3(@types/react@19.2.14)(react@19.2.6):
+  posthog-js@1.457.8(@types/react@19.2.14)(react@19.2.6):
     dependencies:
-      '@posthog/browser-common': 0.8.2
-      '@posthog/core': 1.51.0
-      '@posthog/types': 1.409.1
+      '@posthog/browser-common': 0.15.5
+      '@posthog/core': 1.71.2
+      '@posthog/types': 1.428.1
       core-js: 3.50.0
       dompurify: 3.5.1
       fflate: 0.4.9

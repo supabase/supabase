@@ -9,6 +9,7 @@ tags:
   - storage
 imgSocial: '2026-12-07-storage-versioning/og.png'
 imgThumb: '2026-12-07-storage-versioning/thumb.png'
+launchweek: '16'
 toc_depth: 2
 ---
 
@@ -19,6 +20,16 @@ When a file in your bucket is deleted or overwritten by mistake, you want it bac
 Until now, a delete or an overwrite in Supabase Storage was final. Database backups hold the list of your files but not the files themselves, so they can't restore one. To guard against that, some teams downloaded copies of their files. Others built their own version tracking, with renamed paths and a mapping table in Postgres. You shouldn't have to do either.
 
 Supabase Storage: Versioning is that undo. You turn it on for a bucket, and Storage keeps the earlier version of a file that gets deleted or overwritten. You see every version of a file in the dashboard and restore one yourself, or do the same with `supabase-js`. Your upload, download, and delete calls stay the same.
+
+<div className="video-container">
+  <iframe
+    className="w-full"
+    src="https://www.youtube-nocookie.com/embed/PH926AO52wU"
+    title="Supabase Storage: Versioning"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
+    allowFullScreen
+  />
+</div>
 
 ## What versioning does
 

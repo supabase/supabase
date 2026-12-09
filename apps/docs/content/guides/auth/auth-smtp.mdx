@@ -21,9 +21,11 @@ Unless you configure a custom SMTP server for your project, Supabase Auth will r
 
 For example, if your project's organization has these member accounts `person-a@example.com`, `person-b@example.com` and `person-c@example.com` then Supabase Auth will only send messages to these addresses. All other addresses will fail with the error message _Email address not authorized._
 
-**Significant rate-limits that can change over time.**
+**Significant rate limits that can change over time.**
 
 To maintain the health and reputation of the default SMTP sending service, the number of messages your project can send is limited and can change without notice. Currently this value is set to <SharedData data="config">auth.rate_limits.email.inbuilt_smtp_per_hour</SharedData> messages per hour.
+
+This limit is the same on every plan, so upgrading your plan doesn't raise it. To send more messages, set up [custom SMTP](#how-to-set-up-a-custom-smtp-server) or the [Send Email hook](/docs/guides/auth/auth-hooks/send-email-hook). Both work on the Free Plan. Then [change the email rate limit](/docs/guides/auth/rate-limits/change).
 
 **No SLA guarantee on message delivery or uptime for the default SMTP service.**
 
@@ -33,7 +35,7 @@ The default SMTP service is provided as best-effort only and intended for the fo
 - Setting up and testing email templates with the members of the project's team
 - Building toy projects, demos or any non-mission-critical application
 
-We urge all customers to set up custom SMTP server for all other use cases.
+We urge all customers to set up a custom SMTP server for all other use cases.
 
 ## How to set up a custom SMTP server?
 
@@ -74,7 +76,7 @@ curl -X PATCH "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
   }'
 ```
 
-Once you save these settings, your project's Auth server will send messages to all addresses. To protect the reputation of your newly set up service a low rate-limit of 30 messages per hour is imposed. To adjust this to an acceptable value for your use case head to the [Rate Limits configuration page](/dashboard/project/_/auth/rate-limits).
+Once you save these settings, your project's Auth server will send messages to all addresses. When you enable custom SMTP in the Dashboard, the email rate limit changes to 30 messages per hour. When you enable custom SMTP with the Management API, the limit stays at <SharedData data="config">auth.rate_limits.email.inbuilt_smtp_per_hour</SharedData> messages per hour until you set `rate_limit_email_sent`. To change the limit, see [Change Auth rate limits](/docs/guides/auth/rate-limits/change).
 
 ## Dealing with abuse: How to maintain the sending reputation of your SMTP server?
 
@@ -87,7 +89,7 @@ They use lists of known email addresses to sign up users to your project with pr
 Usually the goal for this behavior is:
 
 - To negatively affect your email sending reputation, after which they might ask for a ransom promising to stop the behavior.
-- To cause a short-term or even long-term Denial of Service attack on your service, by preventing new account creation, signins with magic links or one-time passwords, or to severely impact important security flows in your application (such as reset password or forgot password).
+- To cause a short-term or even long-term Denial of Service attack on your service, by preventing new account creation, sign-ins with magic links or one-time passwords, or to severely impact important security flows in your application (such as reset password or forgot password).
 - To force you to reduce the security posture of your project, such as by disabling email confirmations. At that point, they may target specific or a broad number of users by creating an account in their name. Then they can use social engineering techniques to trick them to use your application in such a way that both attacker and victim have access to the same account.
 
 Mitigation strategies:
@@ -163,4 +165,4 @@ If you need more control over the sending process, instead of using a SMTP serve
 
 Having short-lived [user sessions](/docs/guides/auth/sessions) can be problematic for email sending, as it forces active users to sign in frequently, increasing the number of messages needed to be sent. Consider increasing the maximum duration of user sessions. If you do see an unnecessary increase in sign-ins without a clear cause, check your frontend application for bugs.
 
-If you are using a [SSR](/docs/guides/auth/server-side) framework on the frontend and are seeing an increased number of user sign-ins without a clear cause, check your set up. Make sure to keep the `@supabase/ssr` package up to date and closely follow the guides we publish. Make sure that the middleware components of your SSR frontend works as intended and matches the guides we've published. Sometimes a misplaced `return` or conditional can cause early session termination.
+If you are using a [SSR](/docs/guides/auth/server-side) framework on the frontend and are seeing an increased number of user sign-ins without a clear cause, check your set up. Make sure to keep the `@supabase/ssr` package up to date and closely follow the guides we publish. Make sure that the middleware components of your SSR frontend work as intended and match the guides we've published. Sometimes a misplaced `return` or conditional can cause early session termination.
