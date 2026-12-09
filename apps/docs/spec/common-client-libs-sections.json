@@ -16,7 +16,39 @@
     "title": "Initializing",
     "id": "initializing",
     "slug": "initializing",
-    "type": "function"
+    "type": "function",
+    "items": [
+      {
+        "id": "initializing-dependency-injection",
+        "title": "Use dependency injection",
+        "slug": "initializing-dependency-injection",
+        "type": "function"
+      },
+      {
+        "id": "initializing-auth",
+        "title": "Configure Auth",
+        "slug": "initializing-auth",
+        "type": "function"
+      },
+      {
+        "id": "initializing-http-client",
+        "title": "Use your own HttpClient",
+        "slug": "initializing-http-client",
+        "type": "function"
+      },
+      {
+        "id": "initializing-clock",
+        "title": "Set the clock",
+        "slug": "initializing-clock",
+        "type": "function"
+      },
+      {
+        "id": "initializing-logging-tracing",
+        "title": "Logging and tracing",
+        "slug": "initializing-logging-tracing",
+        "type": "function"
+      }
+    ]
   },
   {
     "id": "third-party-auth",

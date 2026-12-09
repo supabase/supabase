@@ -17,31 +17,17 @@ info:
 
 functions:
   - id: initializing
-    title: Initializing
+    title: 'Initializing'
     description: |
-      Creates a client for your project. Find the project URL and an API key in the dashboard and pass them to the client.
+      Creates a client for your project. Pass it the project URL and an API key from the dashboard.
 
-      `Supabase` is heavily dependent on Models deriving from `BaseModel`. To interact with the API, one must have the associated model (see example) specified.
-
-      Leverage `Table`, `PrimaryKey`, and `Column` attributes to specify names of classes/properties that are different from their C# Versions.
-
+      The client reads and writes rows through models that derive from `BaseModel`. Use the `Table`, `PrimaryKey`, and `Column` attributes when a table or column name differs from the C# name.
     notes: |
-      - Pick the setup that matches your app. For ASP.NET Core and Blazor, use `AddSupabase()` from the `Supabase.Extensions.DependencyInjection` package. For other apps (console, desktop, mobile, Unity), create a `Supabase.Client` yourself, call `InitializeAsync()`, and reuse it. A new client per operation means a new `HttpClient` (and socket) each time.
-      - ASP.NET Core and Blazor: `AddSupabase()` registers a **scoped** `Supabase.Client`, and each sub-client individually: `IGotrueClient<User, Session>`, `IPostgrestClient`, `IStorageClient<Bucket, FileObject>`, `IFunctionsClient`, and `IRealtimeClient<RealtimeSocket, RealtimeChannel>`. Inject only the one a class needs.
-      - ASP.NET Core and Blazor: a scope gets its own `Client`, with its own Auth state. In ASP.NET Core a scope is one request. In Blazor Server it is one circuit, and in Blazor WebAssembly it lasts as long as the app runs.
-      - ASP.NET Core and Blazor: every client's traffic, including Realtime broadcasts over HTTP, goes through pooled `HttpClient`s from `IHttpClientFactory`. Without the extension, a scoped or transient `Client` builds a new `HttpClient` per resolution, which exhausts the connection pool under load. `AddSupabase()` sets `SupabaseOptions.HttpClient` and the three `StorageClientOptions` HTTP clients (`HttpRequestClient`, `HttpUploadClient`, `HttpDownloadClient`) itself, so values you set for those in `configureOptions` are replaced. Everything else you set stays, including `Proxy`, `StorageClientOptions.Proxy`, the Storage timeouts, `PostgrestAutoRetry`, and the other retry options.
-      - ASP.NET Core and Blazor: `AddSupabase()` does not call `InitializeAsync()` on the client it creates. `AutoConnectRealtime` and restoring a persisted session only happen in `InitializeAsync()`, so call it yourself if you rely on either. `Subscribe()` on a Realtime channel connects the socket on its own.
-      - ASP.NET Core and Blazor: if an `ILoggerFactory` is registered in the service provider and you did not set `SupabaseOptions.LoggerFactory`, the client uses it.
-      - Keep the key out of source control and read it from configuration, such as user secrets or an environment variable. Use a publishable or anon key unless the code runs on the server and needs to bypass Row Level Security.
-      - Database reads that fail transiently are sent again by default: a `GET` or `HEAD` that fails with a network error, a timed-out attempt, or status 503 or 520 gets up to three retries. A transient failure never sends a write again. Turn this off with `SupabaseOptions.PostgrestAutoRetry`. See [automatic retries](/docs/reference/csharp/db-auto-retry).
-      - `SupabaseOptions.PostgrestRetry` is deprecated in favor of `PostgrestAutoRetry` and will be removed in v9.
-      - `SupabaseOptions.TimeProvider` is the clock every sub-client's timers, delays, and timeouts wait on: the Auth refresh timer, retry backoff, the Database and Edge Functions request timeouts, and the Realtime heartbeat, push timeouts, channel rejoin, reconnect, and disconnect delays. It defaults to `TimeProvider.System`. Whether a session is due for refresh is still measured against the system clock, as is the HTTP timeout of Storage.
-      - Single-threaded hosts such as Unity WebGL: since 8.17.0 the SDK does not rely on a thread pool or on blocking waits. On a host where OS timers never fire, supply a `TimeProvider` driven by the host's own loop. To connect Realtime through a platform-specific WebSocket, supply `SupabaseOptions.WebSocketFactory`.
-      - Every request carries an `X-Client-Info` header that names the SDK and its version (for example `supabase-csharp/8.17.0`), followed by the platform, platform version, processor architecture, .NET runtime version, and application framework when one is detected. An `X-Client-Info` set in `SupabaseOptions.Headers` replaces it.
-      - OpenTelemetry: the SDK emits traces and metrics through `System.Diagnostics` under the names `supabase.gotrue`, `supabase.postgrest`, `supabase.storage`, and `supabase.functions`, and propagates trace context. See [client-side tracing](/docs/guides/observability/client-side-tracing?language=csharp).
-      - The exception thrown for a failed request carries the trace id the request was sent with. Read it with the `GetTraceId()` extension method (namespace `Supabase.Core.Http`), or the `TraceId` property of `PostgrestException`, `GotrueException`, `SupabaseStorageException`, `FunctionsException`, and `RealtimeException`. It is `null` when the request carried no `traceparent`.
-      - `SupabaseOptions.TracePropagation = TracePropagation.ForwardOnly` does not reach Storage. Set `StorageClientOptions.TracePropagation` to `ForwardOnly` as well. `Disabled` reaches every client.
-      - `SupabaseOptions.ThirdPartyAccessToken` authenticates the client through a third-party auth provider instead of Supabase Auth.
+      - Create one client and reuse it. A new client per operation means a new `HttpClient`, and a new socket, each time.
+      - For ASP.NET Core and Blazor, register the client with `AddSupabase()`. See [Use dependency injection](/docs/reference/csharp/initializing-dependency-injection). For other apps, such as console, desktop, mobile, or Unity, create a `Supabase.Client` and call `InitializeAsync()`.
+      - Keep the key out of source control. Read it from configuration, such as user secrets or an environment variable. Use a publishable or anon key, unless the code runs on a server and must bypass Row Level Security.
+      - Database reads that fail transiently are sent again by default. See [automatic retries](/docs/reference/csharp/db-auto-retry).
+      - To authenticate through a third-party auth provider instead of Supabase Auth, set `SupabaseOptions.ThirdPartyAccessToken`. See [third-party auth](/docs/reference/csharp/third-party-auth).
     examples:
       - id: csharp-init-standard
         name: Standard
@@ -58,6 +44,66 @@ functions:
           var supabase = new Supabase.Client(url, key, options);
           await supabase.InitializeAsync();
           ```
+      - id: csharp-init-showing-models
+        name: With models
+        code: |
+          ```c#
+          // Given the following Model representing the Supabase Database (Message.cs)
+          [Table("messages")]
+          public class Message : BaseModel
+          {
+              [PrimaryKey("id")]
+              public int Id { get; set; }
+
+              [Column("username")]
+              public string UserName { get; set; }
+
+              [Column("channel_id")]
+              public int ChannelId { get; set; }
+
+              public override bool Equals(object obj)
+              {
+                  return obj is Message message &&
+                          Id == message.Id;
+              }
+
+              public override int GetHashCode()
+              {
+                  return HashCode.Combine(Id);
+              }
+          }
+
+          // Get All Messages
+          var response = await supabase.From<Message>().Get();
+          List<Message> models = response.Models;
+
+          // Insert
+          var newMessage = new Message { UserName = "acupofjose", ChannelId = 1 };
+          await supabase.From<Message>().Insert(newMessage);
+
+          // Update
+          var model = response.Models.First();
+          model.UserName = "elrhomariyounes";
+          await model.Update<Message>();
+
+          // Delete
+          await response.Models.Last().Delete<Message>();
+
+          // etc.
+          ```
+
+  - id: initializing-dependency-injection
+    title: 'Use dependency injection'
+    description: |
+      Registers the client in an ASP.NET Core or Blazor app with `AddSupabase()`, from the `Supabase.Extensions.DependencyInjection` package.
+    notes: |
+      - `AddSupabase()` registers a scoped `Supabase.Client`. It also registers each sub-client: `IGotrueClient<User, Session>`, `IPostgrestClient`, `IStorageClient<Bucket, FileObject>`, `IFunctionsClient`, and `IRealtimeClient<RealtimeSocket, RealtimeChannel>`. Inject only the one a class needs.
+      - Each scope gets its own `Client`, with its own Auth state. In ASP.NET Core, a scope is one request. In Blazor Server, it is one circuit. In Blazor WebAssembly, it lasts as long as the app runs.
+      - All traffic goes through pooled `HttpClient`s from `IHttpClientFactory`, including Realtime broadcasts over HTTP. Without the extension, a scoped or transient `Client` builds a new `HttpClient` each time it is resolved. Under load, that exhausts the connection pool.
+      - `AddSupabase()` sets `SupabaseOptions.HttpClient` and the three `StorageClientOptions` HTTP clients: `HttpRequestClient`, `HttpUploadClient`, and `HttpDownloadClient`. It replaces the values you set for those in `configureOptions`. Everything else you set stays, such as `Proxy`, `StorageClientOptions.Proxy`, the Storage timeouts, and the retry options.
+      - `AddSupabase()` does not call `InitializeAsync()`. `AutoConnectRealtime` and restoring a persisted session only happen in `InitializeAsync()`, so call it yourself if you rely on either. `Subscribe()` on a Realtime channel connects the socket on its own.
+      - If the service provider has an `ILoggerFactory` and you did not set `SupabaseOptions.LoggerFactory`, the client uses it.
+    examples:
       - id: csharp-init-aspnetcore
         name: 'ASP.NET Core: register the client'
         description: |
@@ -159,7 +205,7 @@ functions:
           }
           ```
       - id: csharp-init-maui
-        name: Dependency Injection (Maui-like)
+        name: 'MAUI: register a singleton'
         code: |
           ```c#
           public static MauiApp CreateMauiApp()
@@ -180,6 +226,12 @@ functions:
                 builder.Services.AddSingleton(provider => new Supabase.Client(url, key, options));
           }
           ```
+
+  - id: initializing-auth
+    title: 'Configure Auth'
+    description: |
+      Sets how the client stores the session and which OAuth flow it uses.
+    examples:
       - id: csharp-init-session-persistence
         name: With session persistence
         description: By default the session lives in memory only (`SessionPersistence.Disabled`). Implement `IGotrueSessionPersistence<Session>` and pass it as `SessionHandler` to keep the session between app launches.
@@ -205,18 +257,12 @@ functions:
 
           var supabase = new Supabase.Client(url, key, options);
           ```
-      - id: csharp-init-logging
-        name: With logging
-        description: Sends request outcomes and retries (Debug) and background failures such as token refresh and Realtime reconnects (Warning) to your logger factory. Each client logs under its own category, `supabase.gotrue`, `supabase.postgrest`, `supabase.storage`, `supabase.functions`, or `supabase.realtime`. Credentials, tokens, bodies, query strings, and header values are never logged.
-        code: |
-          ```c#
-          var options = new Supabase.SupabaseOptions
-          {
-              LoggerFactory = loggerFactory
-          };
 
-          var supabase = new Supabase.Client(url, key, options);
-          ```
+  - id: initializing-http-client
+    title: 'Use your own HttpClient'
+    description: |
+      Sends requests through an `HttpClient` you supply, such as one with your own handlers.
+    examples:
       - id: csharp-init-http-client
         name: With your own HttpClient
         description: Requests from every client, including Storage uploads and downloads and Realtime broadcasts over HTTP, go through this client when you supply one. The Realtime WebSocket does not. Set its `Timeout` to `Timeout.InfiniteTimeSpan` if you transfer large files.
@@ -229,6 +275,16 @@ functions:
 
           var supabase = new Supabase.Client(url, key, options);
           ```
+
+  - id: initializing-clock
+    title: 'Set the clock'
+    description: |
+      Runs the SDK's timers, delays, and timeouts on a `TimeProvider` you supply.
+    notes: |
+      - `SupabaseOptions.TimeProvider` drives the Auth refresh timer and retry backoff. It drives the Database and Edge Functions request timeouts. It also drives the Realtime heartbeat, push timeouts, channel rejoin, reconnect, and disconnect delays.
+      - It defaults to `TimeProvider.System`. Whether a session is due for refresh is still measured against the system clock, as is the Storage HTTP timeout.
+      - The SDK runs on single-threaded hosts such as Unity WebGL. It does not rely on a thread pool or on blocking waits. On a host where OS timers never fire, supply a `TimeProvider` driven by the host's own loop. To connect Realtime through a platform WebSocket, set `SupabaseOptions.WebSocketFactory`.
+    examples:
       - id: csharp-init-time-provider
         name: With your own clock
         description: Runs the SDK's timers, delays, and timeouts on a `TimeProvider` you supply, such as one driven by a game's frame loop on a host where OS timers never fire.
@@ -241,9 +297,31 @@ functions:
 
           var supabase = new Supabase.Client(url, key, options);
           ```
+
+  - id: initializing-logging-tracing
+    title: 'Logging and tracing'
+    description: |
+      Sends the SDK's logs to your logger, and controls the trace context the SDK sends with each request.
+    notes: |
+      - The SDK emits traces and metrics through `System.Diagnostics` under the names `supabase.gotrue`, `supabase.postgrest`, `supabase.storage`, and `supabase.functions`. See [client-side tracing](/docs/guides/observability/client-side-tracing?language=csharp).
+      - The exception thrown for a failed request carries the trace ID the request was sent with. Read it with the `GetTraceId()` extension method, in namespace `Supabase.Core.Http`. `PostgrestException`, `GotrueException`, `SupabaseStorageException`, `FunctionsException`, and `RealtimeException` also have a `TraceId` property. It is `null` when the request carried no `traceparent`.
+      - Every request carries an `X-Client-Info` header that names the SDK and its version, for example `supabase-csharp/8.17.0`. The header also lists the platform, platform version, processor architecture, and .NET runtime version. It adds the application framework when one is detected. An `X-Client-Info` set in `SupabaseOptions.Headers` replaces it.
+    examples:
+      - id: csharp-init-logging
+        name: With logging
+        description: Sends request outcomes and retries (Debug) and background failures such as token refresh and Realtime reconnects (Warning) to your logger factory. Each client logs under its own category, `supabase.gotrue`, `supabase.postgrest`, `supabase.storage`, `supabase.functions`, or `supabase.realtime`. Credentials, tokens, bodies, query strings, and header values are never logged.
+        code: |
+          ```c#
+          var options = new Supabase.SupabaseOptions
+          {
+              LoggerFactory = loggerFactory
+          };
+
+          var supabase = new Supabase.Client(url, key, options);
+          ```
       - id: csharp-init-trace-propagation
         name: Disable trace context propagation
-        description: By default the SDK adds `traceparent`, `tracestate`, and `baggage` from `Activity.Current` to each Auth, Database, Storage, and Edge Functions request, and to Realtime broadcasts over HTTP. Without an active activity it adds a new unsampled `traceparent`, so the Supabase logs of every request carry a trace id. `Disabled` stops the SDK from adding any of them. The Realtime WebSocket carries no trace context.
+        description: By default the SDK adds `traceparent`, `tracestate`, and `baggage` from `Activity.Current` to each Auth, Database, Storage, and Edge Functions request, and to Realtime broadcasts over HTTP. Without an active activity it adds a new unsampled `traceparent`, so the Supabase logs of every request carry a trace ID. `Disabled` stops the SDK from adding any of them. The Realtime WebSocket carries no trace context.
         code: |
           ```c#
           var options = new Supabase.SupabaseOptions
@@ -270,8 +348,8 @@ functions:
           var supabase = new Supabase.Client(url, key, options);
           ```
       - id: csharp-init-trace-id
-        name: Read the trace id of a failed request
-        description: The trace id finds the request in the Supabase logs. `GetTraceId()` works on the SDK's exceptions and on transport exceptions such as `HttpRequestException`. For a retried request, it is the trace id the attempts share.
+        name: Read the trace ID of a failed request
+        description: Use the trace ID to find the request in the Supabase logs. `GetTraceId()` works on the SDK's exceptions and on transport exceptions such as `HttpRequestException`. For a retried request, it is the trace ID the attempts share.
         code: |
           ```c#
           using Supabase.Core.Http;
@@ -285,60 +363,13 @@ functions:
               logger.LogError(e, "Loading the todos failed, trace {TraceId}", e.GetTraceId());
           }
           ```
-      - id: csharp-init-showing-models
-        name: With Models Example
-        code: |
-          ```c#
-          // Given the following Model representing the Supabase Database (Message.cs)
-          [Table("messages")]
-          public class Message : BaseModel
-          {
-              [PrimaryKey("id")]
-              public int Id { get; set; }
-
-              [Column("username")]
-              public string UserName { get; set; }
-
-              [Column("channel_id")]
-              public int ChannelId { get; set; }
-
-              public override bool Equals(object obj)
-              {
-                  return obj is Message message &&
-                          Id == message.Id;
-              }
-
-              public override int GetHashCode()
-              {
-                  return HashCode.Combine(Id);
-              }
-          }
-
-          // Get All Messages
-          var response = await supabase.From<Message>().Get();
-          List<Message> models = response.Models;
-
-          // Insert
-          var newMessage = new Message { UserName = "acupofjose", ChannelId = 1 };
-          await supabase.From<Message>().Insert(newMessage);
-
-          // Update
-          var model = response.Models.First();
-          model.UserName = "elrhomariyounes";
-          await model.Update<Message>();
-
-          // Delete
-          await response.Models.Last().Delete<Message>();
-
-          // etc.
-          ```
 
   - id: sign-up
     title: 'SignUpAsync()'
     description: |
       Creates a new user and returns a `SignUpState` that tells a signed-in user apart from one who still has to confirm.
     notes: |
-      - `SignUpAsync()` replaces `SignUp()`. `SignUp()` is marked `[Obsolete]` and is removed in v9. It ignores `SignUpOptions.FlowType` and `SignUpOptions.Channel`, and it returns a `Session` that means two different things depending on whether confirmation is required.
+      - `SignUpAsync()` replaces `SignUp()`. `SignUp()` is marked `[Obsolete]` and is removed in v9. It ignores `SignUpOptions.FlowType` and `SignUpOptions.Channel`. `SignUpAsync()` returns a `SignUpState` instead.
       - By default, the user needs to verify their email address before signing in. To turn this off, disable **Confirm email** in [your project](https://supabase.com/dashboard/project/_/auth/providers).
       - When the user confirms their email address, they are redirected to the [`SITE_URL`](https://supabase.com/docs/guides/auth/concepts/redirect-urls) by default. You can modify your `SITE_URL` or add additional redirect URLs in [your project](https://supabase.com/dashboard/project/_/auth/url-configuration).
       - `SignUpState.Session` is set when the user is signed in. It is `null` while the user has to confirm their email address or phone number. The client stores the session and raises `AuthState.SignedIn` when a session is returned.
@@ -533,7 +564,7 @@ functions:
     description: |
       Updates user data, if there is a signed-in user.
     notes: |
-      - In order to use the `Update()` method, the user needs to be signed in first.
+      - The user must be signed in to call `Update()`.
       - By Default, email updates sends a confirmation link to both the user's current and new email.
       To only send a confirmation link to the user's new email, disable **Secure email change** in your project's [email auth provider settings](https://supabase.com/dashboard/project/_/auth/settings).
     examples:
@@ -702,8 +733,8 @@ functions:
     notes: |
       - `RefreshSession()` requires a signed-in user. It throws a `GotrueException` with the reason `NoSessionFound` when no user is signed in. The returned session has its user fetched again.
       - The SDK refreshes tokens automatically in the background. Call this only when you need to force a refresh.
-      - To resume from a stored refresh token alone, call `RefreshToken(refreshToken)`. No access token is needed. The new session becomes the current session and `AuthState.TokenRefreshed` is raised. If the server rejects the refresh token, a `GotrueException` is thrown and the session is cleared if it is still the current one. Added in 8.16.0.
-      - `StatelessClient.RefreshToken(refreshToken, options)` exchanges a refresh token for a new session and returns it without storing it. Added in 8.16.0.
+      - To resume from a stored refresh token alone, call `RefreshToken(refreshToken)`. No access token is needed. The new session becomes the current session and `AuthState.TokenRefreshed` is raised. If the server rejects the refresh token, a `GotrueException` is thrown and the session is cleared if it is still the current one.
+      - `StatelessClient.RefreshToken(refreshToken, options)` exchanges a refresh token for a new session and returns it without storing it.
     examples:
       - id: refresh-the-session
         name: Refresh the session
@@ -1131,8 +1162,8 @@ functions:
       Invokes a Supabase Function. See the [guide](/docs/guides/functions) for details on writing Functions.
     notes: |
       - With `Supabase.Client`, the request carries the signed-in user's access token. A token passed to `Invoke()` replaces it. Without one, the token from the `ClientOptions.RetrieveAccessToken` callback replaces it, or else the token set with `SetAuth()`.
-      - The call is cancelled with a `TaskCanceledException` after `InvokeFunctionOptions.HttpTimeout` (100 seconds by default). Since 8.15.0, the timeout waits on `SupabaseOptions.TimeProvider` (`ClientOptions.TimeProvider` on the standalone client).
-      - A non-success status code, or an error the Edge Functions relay returns in place of the function, throws a `FunctionsException` with `StatusCode`, `Content`, and `Response`. Since 8.16.0, its `TraceId` holds the trace id the request was sent with.
+      - The call is cancelled with a `TaskCanceledException` after `InvokeFunctionOptions.HttpTimeout` (100 seconds by default). The timeout waits on `SupabaseOptions.TimeProvider` (`ClientOptions.TimeProvider` on the standalone client).
+      - A non-success status code, or an error the Edge Functions relay returns in place of the function, throws a `FunctionsException` with `StatusCode`, `Content`, and `Response`. Its `TraceId` holds the trace id the request was sent with.
       - An empty response body returns `null` from `Invoke<T>()` instead of throwing.
       - A `Content-Type` set in `InvokeFunctionOptions.Headers` is sent as given instead of the default `application/json`. `Body` is still serialized as JSON.
       - To read a response while it is still being produced, see [`InvokeStream()`](/docs/reference/csharp/functions-invoke-stream).
@@ -1188,7 +1219,7 @@ functions:
       - `From()` can be combined with [Filters](/docs/reference/csharp/using-filters)
       - If using the Supabase hosted platform `apikey` is technically a reserved keyword, since the API gateway will pluck it out for authentication. [It should be avoided as a column name](https://github.com/supabase/supabase/issues/5465).
       - A request whose URL is too long (HTTP 414, for example a very long `Filter("id", Operator.In, ...)` list) throws a `PostgrestException` with `Reason` set to `FailureHint.Reason.UriTooLong`. Split the list into smaller requests or use `Rpc()`.
-      - `Embed()` takes a `RelatedRows` (namespace `Supabase.Postgrest.Common`): `RelatedRows.Of(name)` starts it, then `As()` renames it, `Through()` names the foreign key that disambiguates it, `Joined()` sets an inner or left join, `Spread()` returns the related columns on the parent row, `Select()` chooses the related columns, and `Embedding()` nests further related rows. Filter on the related rows with the relationship or alias as a prefix, for example `"cities.name"`.
+      - `Embed()` takes a `RelatedRows` (namespace `Supabase.Postgrest.Common`): `RelatedRows.Of(name)` starts it. `As()` renames it, and `Through()` names the foreign key that picks the relationship. `Joined()` sets an inner or left join. `Spread()` returns the related columns on the parent row. `Select()` chooses the related columns, and `Embedding()` nests more related rows. Filter on the related rows with the relationship or alias as a prefix, for example `"cities.name"`.
       - `GetAsync(selection)` requests only the columns and relations the selection reads: a `[Column]` or `[PrimaryKey]` property is a column, and a `[Reference]` property embeds the related rows. A to-many relation is read whole, unless the selection maps each of its rows with `Select()`, which requests only what that mapping reads. The selection replaces any earlier `Select()` or `Embed()`; filters, ordering and paging apply as for `Get()`.
       - An embed that names a relation with no relationship to the table throws a `PostgrestException` with `Reason` set to `FailureHint.Reason.UndefinedRelationship`.
     examples:
@@ -1605,7 +1636,7 @@ functions:
       - A property is left out of a row when its `[Column]` sets `NullValueHandling = JsonIgnoreCondition.WhenWritingNull` and its value is `null`. Without that setting, a `null` value is always written.
       - To write the column's database default for a field a row leaves out, set `MissingFields = QueryOptions.MissingFieldType.ColumnDefault`. A value you set to `null` on a property that is always written stays `null`.
       - `UpsertAsync()` inserts a row, or updates the row it conflicts with, from values that set only some columns (`IPostgrestInsert<TModel>`, see [Insert](/docs/reference/csharp/insert)). The conflict is resolved on the primary key, or on `QueryOptions.OnConflict` when it is set.
-      - `UpsertManyAsync()` does the same for several rows in one request. A column a row leaves out takes its database default even when another row sets it, and this also applies to a row that already exists: its stored value in that column is replaced by the default. Send rows that set different columns in separate calls to keep stored values.
+      - `UpsertManyAsync()` does the same for several rows in one request. A column that a row leaves out takes its database default, even when another row sets it. This also applies to a row that already exists: the default replaces its stored value in that column. Send rows that set different columns in separate calls to keep stored values.
     examples:
       - id: upsert-your-data
         name: Upsert your data
@@ -1783,7 +1814,6 @@ functions:
     description: |
       Targets a database schema other than `public`, for a whole client, for one model, or for a client derived with `WithSchema()`.
     notes: |
-      - Added in 8.16.0.
       - Precedence: a client returned by `supabase.Postgrest.WithSchema()` wins, then the `Schema` named in the model's `[Table]` attribute, then `SupabaseOptions.Schema` (`ClientOptions.Schema` on a standalone client), which defaults to `public`.
       - `WithSchema()` returns a new client for table queries and function calls (`Rpc()`, `CallFunction()`). It keeps the URL, options and headers of the client it comes from, which is unchanged.
       - The schema must be one the API exposes. Otherwise the request throws a `PostgrestException` with `Reason` set to `FailureHint.Reason.InvalidSchema`.
@@ -1838,9 +1868,9 @@ functions:
       - If you want to receive the "previous" data for updates and deletes, you will need to set `REPLICA IDENTITY` to `FULL`, like this: `ALTER TABLE your_table REPLICA IDENTITY FULL;`
       - Register every `postgres_changes` listener **before** calling `Subscribe()`. Adding one after the channel has joined throws a `RealtimeException`, because the set of changes to stream is sent to the server as part of the channel join. If you need a different set of changes later, create a new channel.
       - Add listeners with `OnPostgresChange()`. `AddPostgresChangeHandler()` and `Register(PostgresChangesOptions)` are deprecated.
-      - `From<T>().On()` listens to changes in the schema the table's requests target: the schema in the model's `Table` attribute, or `SupabaseOptions.Schema`. Before 8.16.0 it always listened in `public`.
+      - `From<T>().On()` listens to changes in the schema the table's requests target: the schema in the model's `Table` attribute, or `SupabaseOptions.Schema`.
       - To have `Subscribe()` complete only once the database change listeners are streaming, call [`WaitForPostgresChanges()`](/docs/reference/csharp/realtime-waitforpostgreschanges) first.
-      - `Send()` returns `false` when the server replies with an error, since 8.14.0. The server replies only when the broadcast was registered with `broadcastAck: true`. Otherwise `Send()` returns `true` once the message is queued.
+      - `Send()` returns `false` when the server replies with an error. The server replies only when the broadcast was registered with `broadcastAck: true`. Otherwise `Send()` returns `true` once the message is queued.
       - State changes of every channel are sent at `Debug` level to the logger you supply (`SupabaseOptions.LoggerFactory`, or `ClientOptions.Logger` on the standalone Realtime client).
       - The client reconnects as soon as the network comes back, without waiting out the rest of the reconnect delay. Turn this off with `ClientOptions.MonitorsNetworkPath = false` on the standalone Realtime client. It has no effect on runtimes without a network monitor.
     examples:
@@ -2015,7 +2045,6 @@ functions:
     description: |
       Asks the server to answer the channel join only once its `postgres_changes` listeners are streaming, so `Subscribe()` completes when changes can arrive. Call it before `Subscribe()`.
     notes: |
-      - Added in 8.15.0.
       - Without an argument the server picks how long it waits. `WaitForPostgresChanges(timeout)` caps the wait. The timeout must be a positive whole number of milliseconds, or it throws an `ArgumentException`.
       - The client extends the join timeout to outlast the server's wait. A `Subscribe()` timeout that is already longer is kept.
       - When the listeners cannot start, `Subscribe()` throws a `RealtimeException` whose message carries the server's reason.
@@ -2190,7 +2219,6 @@ functions:
     notes: |
       This section contains methods for working with Analytics Buckets, the Apache Iceberg backed buckets of Supabase Storage.
 
-      - Added in 8.15.0.
       - Every method requires a client created with a service-role key.
       - `supabase.Storage.Analytics` creates, lists and deletes analytics buckets. `supabase.Storage.Analytics.From(bucketName)` returns the Iceberg REST Catalog of one bucket, which manages its namespaces and tables.
       - Identify a namespace with `IcebergNamespace.Of("sales")` and a table with `IcebergNamespace.Of("sales").Table("events")`.
@@ -2203,7 +2231,6 @@ functions:
     description: |
       Returns the Iceberg REST Catalog of an analytics bucket, used to manage the namespaces and tables inside it. Nothing is sent to the service.
     notes: |
-      - Added in 8.15.0.
       - The catalog calls the bucket its warehouse.
       - Throws an `ArgumentException` when the name is null, empty, whitespace, `.` or `..`.
     examples:
@@ -2220,7 +2247,6 @@ functions:
     description: |
       Creates an analytics bucket, a bucket backed by the Apache Iceberg table format.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - Returns the created `AnalyticsBucket`, with its `Name`, `CreatedAt` and `UpdatedAt`.
       - Throws an `ArgumentException` when the name is null, empty or whitespace. The service validates the name itself.
@@ -2241,12 +2267,11 @@ functions:
     description: |
       Lists the analytics buckets of the project.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - Without options, the service returns every bucket, sorted by name in ascending order.
       - `ListAnalyticsBucketsOptions` sets `Limit` (at least 1), `Offset` (at least 0), `Sort` and `Search`. `Search` keeps the buckets whose name contains the text, compared case-sensitively. An option left unset is not sent.
       - `AnalyticsBucketSort` sorts by `AnalyticsBucketSortColumn.Name`, `CreatedAt` or `UpdatedAt`, ascending unless a `ListSortDirection` is given.
-      - Returns an empty list when there are no buckets.
+      - Returns an empty list when the project has no analytics buckets.
       - Throws a `SupabaseStorageException` when the service refuses the call, for example because the pagination is out of range.
     examples:
       - id: csharp-analytics-list-buckets
@@ -2277,7 +2302,6 @@ functions:
     description: |
       Deletes an empty analytics bucket.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - Throws an `ArgumentException` when the name is null, empty, whitespace, `.` or `..`.
       - Throws a `SupabaseStorageException` when the service refuses the call, for example because the bucket does not exist.
@@ -2295,12 +2319,11 @@ functions:
     description: |
       Creates a namespace in the Iceberg catalog of an analytics bucket, optionally with properties.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - Creating a namespace that already exists succeeds: Storage merges the given properties into the stored ones.
       - Returns an `IcebergNamespaceDetails` with all the properties of the namespace after the merge.
       - Storage only accepts a single-level namespace today. The service validates the name.
-      - Throws a `SupabaseStorageException` when the service refuses the call, for example with `Code` `InvalidParameter` (400) for an invalid name, `NoSuchCatalog` (404) when the bucket does not exist, or `IcebergMaximumResourceLimit` (409) when the namespace limit is reached.
+      - Throws a `SupabaseStorageException` when the service refuses the call. `Code` is `InvalidParameter` (400) for an invalid name, and `NoSuchCatalog` (404) when the bucket does not exist. It is `IcebergMaximumResourceLimit` (409) when the namespace limit is reached.
     examples:
       - id: csharp-iceberg-create-namespace
         name: Create a namespace
@@ -2330,10 +2353,9 @@ functions:
     description: |
       Lists the namespaces of an analytics bucket, one page at a time.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - `ListNamespacesOptions` sets `Parent`, `PageSize` and `NextPageToken`, following the Iceberg REST Catalog spec. Storage ignores them today and returns every namespace in one page, with no `NextPageToken`.
-      - Returns a `Page<IcebergNamespace>`. `Items` is empty when there are no namespaces.
+      - Returns a `Page<IcebergNamespace>`. `Items` is empty when the bucket has no namespaces.
       - Throws a `SupabaseStorageException` with `Code` `NoSuchCatalog` (404) when the bucket does not exist.
     examples:
       - id: csharp-iceberg-list-namespaces
@@ -2370,9 +2392,8 @@ functions:
     description: |
       Loads a namespace with the properties stored against it.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
-      - Returns an `IcebergNamespaceDetails`. `Properties` is empty when there are none.
+      - Returns an `IcebergNamespaceDetails`. `Properties` is empty when the namespace has none.
       - Throws a `SupabaseStorageException` with status 404 and `Code` `NoSuchNamespaceException` or `NoSuchCatalog` when the namespace or its bucket does not exist.
     examples:
       - id: csharp-iceberg-load-namespace
@@ -2392,7 +2413,6 @@ functions:
     description: |
       Checks whether a namespace exists, without loading its properties.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - Returns `false` when the service answers 404. A missing namespace, a missing analytics bucket and a service without Iceberg enabled all answer 404, and the response carries no body to tell them apart.
       - Throws a `SupabaseStorageException` for any other refusal, for example when the caller is not authorized.
@@ -2412,9 +2432,8 @@ functions:
     description: |
       Deletes an empty namespace.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
-      - Throws a `SupabaseStorageException` with `Code` `IcebergResourceNotEmpty` (400) while the namespace still holds tables, and with status 404 and `Code` `NoSuchNamespaceException` or `NoSuchCatalog` when the namespace or its bucket does not exist.
+      - Throws a `SupabaseStorageException` with `Code` `IcebergResourceNotEmpty` (400) while the namespace still holds tables. When the namespace or its bucket does not exist, the status is 404 and `Code` is `NoSuchNamespaceException` or `NoSuchCatalog`.
     examples:
       - id: csharp-iceberg-delete-namespace
         name: Delete a namespace
@@ -2431,14 +2450,13 @@ functions:
     description: |
       Creates an Iceberg table in a namespace, with its schema and, optionally, its partition spec and properties.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - Each `IcebergField` takes an `Id` that is unique across the whole schema, nested fields included. The catalog assigns the schema identifier.
       - Column types are `IcebergPrimitiveType` values (`Boolean`, `Int`, `Long`, `Float`, `Double`, `Date`, `Time`, `Timestamp`, `TimestampTz`, `String`, `Uuid`, `Binary`, `Decimal(precision, scale)`, `Fixed(length)`) or the nested `IcebergStructType`, `IcebergListType` and `IcebergMapType`.
       - Without `CreateTableOptions.PartitionSpec`, the table is unpartitioned. Partition transforms are `IcebergTransform.Identity`, `Year`, `Month`, `Day`, `Hour`, `Void`, `Bucket(count)` and `Truncate(width)`.
       - Without `CreateTableOptions.Properties`, the table gets the catalog's default properties.
       - Returns the `IcebergTableMetadata` of the created table.
-      - Throws a `SupabaseStorageException` when the service refuses the call, for example with `Code` `InvalidParameter` (400) for an invalid name or schema, `NoSuchNamespaceException` or `NoSuchCatalog` (404), `AlreadyExistsException` (409) when the table exists, or `IcebergMaximumResourceLimit` (409) when the table limit of the namespace is reached.
+      - Throws a `SupabaseStorageException` when the service refuses the call. `Code` is `InvalidParameter` (400) for an invalid name or schema, and `NoSuchNamespaceException` or `NoSuchCatalog` (404) when the namespace or bucket is missing. It is `AlreadyExistsException` (409) when the table exists, and `IcebergMaximumResourceLimit` (409) when the namespace reaches its table limit.
     examples:
       - id: csharp-iceberg-create-table
         name: Create a table
@@ -2492,7 +2510,6 @@ functions:
     description: |
       Lists the tables of a namespace, one page at a time.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - `ListTablesOptions` sets `PageSize` and `NextPageToken`, following the Iceberg REST Catalog spec. Storage applies `PageSize` as a limit and ignores `NextPageToken` today: it returns the first tables in creation order, with no `NextPageToken`.
       - Returns a `Page<IcebergTable>`. `Items` is empty when the namespace holds no table.
@@ -2525,7 +2542,6 @@ functions:
     description: |
       Loads the metadata of an Iceberg table: its current schema, its default partition spec and its properties.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - Returns an `IcebergTableMetadata` with `CurrentSchema`, `DefaultPartitionSpec`, `Properties`, `LastColumnId`, `LastPartitionId`, `Location`, `TableUuid`, `FormatVersion`, `LastUpdatedAt` and `MetadataLocation`.
       - Throws a `SupabaseStorageException` with status 404 and `Code` `NoSuchTableException`, `NoSuchNamespaceException` or `NoSuchCatalog` when the table, its namespace or its bucket does not exist.
@@ -2547,13 +2563,12 @@ functions:
     description: |
       Commits a new current schema, a new default partition spec, or both, to an Iceberg table.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - `IcebergTableChanges` needs `Schema`, `PartitionSpec` or both. With neither, the call throws an `ArgumentException`.
       - A new column takes an `Id` above `LastColumnId`. A new partition field can leave `FieldId` unset and the catalog assigns one. Keep the `FieldId` of a field taken from a loaded spec.
       - With `BasedOn` set to the metadata the changes were made from, the catalog refuses the commit when the table changed since, with a `SupabaseStorageException` whose `Code` is `CommitFailedException` (409). With `BasedOn` null, the changes are committed whatever happened to the table in between.
       - Returns the `IcebergTableMetadata` of the table after the commit.
-      - Throws a `SupabaseStorageException` with status 400 when the changes are invalid, and with status 404 and `Code` `NoSuchTableException`, `NoSuchNamespaceException` or `NoSuchCatalog` when the table, its namespace or its bucket does not exist.
+      - Throws a `SupabaseStorageException` with status 400 when the changes are invalid. When the table, its namespace, or its bucket does not exist, the status is 404 and `Code` is `NoSuchTableException`, `NoSuchNamespaceException`, or `NoSuchCatalog`.
     examples:
       - id: csharp-iceberg-update-table-add-column
         name: Add a column
@@ -2587,7 +2602,6 @@ functions:
     description: |
       Checks whether an Iceberg table exists, without loading its metadata.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - Returns `false` when the service answers 404. A missing table, a missing namespace, a missing analytics bucket and a service without Iceberg enabled all answer 404, and the response carries no body to tell them apart.
       - Throws a `SupabaseStorageException` for any other refusal, for example when the caller is not authorized.
@@ -2607,7 +2621,6 @@ functions:
     description: |
       Deletes an Iceberg table from its namespace.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - `DeleteTableOptions.Purge` set to `true` also deletes the table's data and metadata files. When unset, the service decides. Its default today is `false`, which removes the table from the catalog and leaves its files in place.
       - Throws a `SupabaseStorageException` with status 404 and `Code` `NoSuchTableException`, `NoSuchNamespaceException` or `NoSuchCatalog` when the table, its namespace or its bucket does not exist.
@@ -2637,7 +2650,6 @@ functions:
     notes: |
       This section contains methods for working with Vector Buckets, which hold the vector indexes of the Storage vector service.
 
-      - Added in 8.15.0.
       - Every method requires a client created with a service-role key.
       - `supabase.Storage.Vectors` manages vector buckets. `Vectors.From(bucketName)` scopes calls to one bucket and its indexes, and `Vectors.From(bucketName).Index(indexName)` scopes calls to the vectors of one index. Neither sends a request.
       - List calls return a `Page<T>`. Pass its `NextPageToken` back in the options to read the next page. A null `NextPageToken` means the last page.
@@ -2649,7 +2661,6 @@ functions:
     description: |
       Scopes the following operations to one vector bucket. Nothing is sent to the service.
     notes: |
-      - Added in 8.15.0.
       - Throws an `ArgumentException` when the name is null, empty or whitespace.
     examples:
       - id: csharp-vectors-from
@@ -2665,7 +2676,6 @@ functions:
     description: |
       Creates a vector bucket, which holds vector indexes.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - Throws an `ArgumentException` when the name is null, empty or whitespace. The service validates the name itself.
       - Throws a `SupabaseStorageException` with `Code` `ConflictException` (409) when the bucket already exists, or `S3VectorMaxBucketsExceeded` (400) when the project reached its bucket quota.
@@ -2696,7 +2706,6 @@ functions:
     description: |
       Lists the vector buckets of the project, one page at a time, sorted by name.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - `ListVectorBucketsOptions` sets `Prefix` (case-sensitive), `PageSize` and `NextPageToken`. An option left unset is not sent.
       - The service returns up to 500 buckets per page by default and accepts a `PageSize` from 1 to 500.
@@ -2735,7 +2744,6 @@ functions:
     description: |
       Retrieves the metadata of one vector bucket: its name, creation time and encryption.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - Returns a `VectorBucketDetails`. `Encryption` is null when the service reports none. Otherwise it holds `SseType`, such as `AES256` or `aws:kms`, and `KmsKeyArn` for KMS encryption.
       - Throws an `ArgumentException` when the name is null, empty or whitespace.
@@ -2757,7 +2765,6 @@ functions:
     description: |
       Deletes an empty vector bucket.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - Delete the indexes of the bucket first. The service accepts the call for a bucket that does not exist.
       - Throws an `ArgumentException` when the name is null, empty or whitespace.
@@ -2776,7 +2783,6 @@ functions:
     description: |
       Creates a vector index in a vector bucket.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - `NewVectorIndex` requires `IndexName`, `Dimension` and `DistanceMetric` (`VectorDistanceMetric.Cosine` or `VectorDistanceMetric.Euclidean`). `DataType` defaults to `VectorDataType.Float32`.
       - `NonFilterableMetadataKeys` lists metadata keys that can be stored with a vector but not used to filter queries. When null, the index declares none.
@@ -2817,7 +2823,6 @@ functions:
     description: |
       Gets the settings and creation time of a vector index.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - Returns a `VectorIndexDetails` with `IndexName`, `Dimension`, `DistanceMetric`, `DataType`, `NonFilterableMetadataKeys` (empty when the index declares none) and `CreatedAt`.
       - Throws an `ArgumentException` when the index name is null, empty or whitespace.
@@ -2840,7 +2845,6 @@ functions:
     description: |
       Lists the vector indexes of a bucket, one page at a time, sorted by name.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - `ListVectorIndexesOptions` sets `Prefix` (case-sensitive), `PageSize` and `NextPageToken`. An option left unset is not sent.
       - The service returns up to 500 indexes per page by default and accepts a `PageSize` from 1 to 500.
@@ -2883,7 +2887,6 @@ functions:
     description: |
       Deletes a vector index from a bucket, together with its vectors.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - Throws an `ArgumentException` when the index name is null, empty or whitespace.
       - Throws a `SupabaseStorageException` with `Code` `NotFoundException` when the bucket or the index does not exist.
@@ -2903,7 +2906,6 @@ functions:
     description: |
       Scopes the following operations to one vector index of the bucket. Nothing is sent to the service.
     notes: |
-      - Added in 8.15.0.
       - Throws an `ArgumentException` when the index name is null, empty or whitespace.
     examples:
       - id: csharp-vectors-index
@@ -2921,12 +2923,11 @@ functions:
     description: |
       Stores vectors in an index. A vector whose key is already in use replaces the stored one.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - Each `NewVector` takes a `Key`, its 32-bit float components in `Data`, and optional `Metadata`. Metadata values are strings, numbers, booleans or arrays of them. Build them with `JsonSerializer.SerializeToElement()`.
       - The service checks the number of components against the index dimension, and judges the batch size, each key and the metadata.
       - Throws an `ArgumentNullException` when the vectors are null.
-      - Throws a `SupabaseStorageException` with `Code` `NotFoundException` when the bucket or the index does not exist, or `InvalidRequest` or `InvalidParameter` when the batch is invalid, such as an empty batch, an empty or duplicated key, or more vectors than the service accepts at once.
+      - Throws a `SupabaseStorageException` with `Code` `NotFoundException` when the bucket or the index does not exist. `Code` is `InvalidRequest` or `InvalidParameter` when the batch is invalid: an empty batch, an empty or duplicated key, or more vectors than the service accepts at once.
     examples:
       - id: csharp-vectors-put-vectors
         name: Add vectors to an index
@@ -2957,12 +2958,11 @@ functions:
     description: |
       Retrieves the vectors stored under the given keys. A key that matches no vector is left out of the result.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - `include` takes `VectorContent.Data`, `VectorContent.Metadata` or both combined with `|`. With the default `VectorContent.None`, the service applies its own default.
       - Each `StoredVector` holds `Key`, and `Data` and `Metadata` when asked for. `Data.DataType` gives the component type and `Data.Float32` the components of a `float32` vector.
       - Throws an `ArgumentNullException` when the keys are null.
-      - Throws a `SupabaseStorageException` with `Code` `NotFoundException` when the bucket or the index does not exist, or `InvalidRequest` when the keys are invalid, such as an empty batch, an empty key, or more keys than the service accepts at once.
+      - Throws a `SupabaseStorageException` with `Code` `NotFoundException` when the bucket or the index does not exist. `Code` is `InvalidRequest` when the keys are invalid: an empty batch, an empty key, or more keys than the service accepts at once.
     examples:
       - id: csharp-vectors-get-vectors
         name: Retrieve vectors by key
@@ -2995,11 +2995,10 @@ functions:
     description: |
       Lists the vectors of an index, one page at a time. To scan a large index in parallel, give each worker its own segment.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - `ListVectorsOptions` sets `PageSize` (1 to 1,000), `NextPageToken`, `Include` and `Segment`. An option left unset is not sent, and the service returns every vector, keys only, up to 500 per page.
       - `Segment = new VectorSegment(index, count)` lists one of `count` parts of the index. Every vector belongs to exactly one part, so workers that each page through their own part cover the whole index.
-      - Throws a `SupabaseStorageException` with `Code` `NotFoundException` when the bucket or the index does not exist, `InvalidRequest` when a value is out of range, or `InvalidParameter` when the segment index is not below the segment count.
+      - Throws a `SupabaseStorageException` with `Code` `NotFoundException` when the bucket or the index does not exist. `Code` is `InvalidRequest` when a value is out of range, and `InvalidParameter` when the segment index is not below the segment count.
     examples:
       - id: csharp-vectors-list-vectors
         name: List vectors
@@ -3050,7 +3049,6 @@ functions:
     description: |
       Searches an index for the vectors closest to a query vector, nearest first.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - The service checks the number of query components against the index dimension.
       - `topK` is the number of matches to return. The service accepts 1 to 10,000 on S3 Vectors and a lower limit on other backends.
@@ -3058,7 +3056,7 @@ functions:
       - Returns a `VectorQueryResult` with `Matches`, `DistanceMetric` and `NextToken`. Pass `NextToken` back in the options to read the matches after it. Only services backed by S3 Vectors paginate a query. The local stack rejects `NextToken`.
       - `VectorMatch.Distance` is in the metric of the index. Smaller is closer.
       - Throws an `ArgumentNullException` when the query vector is null.
-      - Throws a `SupabaseStorageException` with `Code` `NotFoundException` when the bucket or the index does not exist, or `InvalidRequest` or `InvalidParameter` when a value is invalid, such as a `topK` out of range or a malformed filter.
+      - Throws a `SupabaseStorageException` with `Code` `NotFoundException` when the bucket or the index does not exist. `Code` is `InvalidRequest` or `InvalidParameter` when a value is invalid, such as a `topK` out of range or a malformed filter.
     examples:
       - id: csharp-vectors-query-vectors
         name: Search for similar vectors
@@ -3097,10 +3095,9 @@ functions:
     description: |
       Deletes the vectors stored under the given keys. A key that matches no vector is ignored.
     notes: |
-      - Added in 8.15.0.
       - Requires a service-role key.
       - Throws an `ArgumentNullException` when the keys are null.
-      - Throws a `SupabaseStorageException` with `Code` `NotFoundException` when the bucket or the index does not exist, or `InvalidRequest` when the keys are invalid, such as an empty batch, an empty key, or more keys than the service accepts at once.
+      - Throws a `SupabaseStorageException` with `Code` `NotFoundException` when the bucket or the index does not exist. `Code` is `InvalidRequest` when the keys are invalid: an empty batch, an empty key, or more keys than the service accepts at once.
     examples:
       - id: csharp-vectors-delete-vectors
         name: Delete vectors by key
@@ -3270,7 +3267,6 @@ functions:
     description: |
       Retrieves the lifecycle policy stored on a bucket.
     notes: |
-      - Added in 8.15.0.
       - Throws a `SupabaseStorageException` when the bucket has no lifecycle policy.
       - Each `LifecycleRule` has an `Id`, a `Status` (`LifecycleRuleStatus.Enabled` or `Disabled`) and a `NoncurrentVersionExpiration`, which is null when the rule uses another action.
       - Throws an `ArgumentException` when the bucket id is null, empty, whitespace or a relative path segment.
@@ -3291,7 +3287,6 @@ functions:
     description: |
       Replaces the lifecycle policy of a bucket and returns it as stored, with the rule ids the service generated.
     notes: |
-      - Added in 8.15.0.
       - `NoncurrentVersionExpiration.NoncurrentDays` is how many days a version must be noncurrent before it expires. `NewerNoncurrentVersions` is how many of the newest noncurrent versions are kept whatever their age.
       - The service validates the rules and throws a `SupabaseStorageException` when one is not valid.
       - Throws an `ArgumentNullException` when the policy is null, and an `ArgumentException` when the bucket id is null, empty, whitespace or a relative path segment.
@@ -3324,7 +3319,6 @@ functions:
     description: |
       Removes the lifecycle policy from a bucket.
     notes: |
-      - Added in 8.15.0.
       - Succeeds even when no policy is stored.
       - Throws a `SupabaseStorageException` when the bucket does not exist.
     examples:
@@ -3397,7 +3391,6 @@ functions:
     description: |
       Uploads a file, bytes or a stream in chunks with the tus protocol, and returns a handle to pause, resume or cancel it. The upload starts at once.
     notes: |
-      - Added in 8.16.0.
       - Await `Completion` for the stored object: `Path` (as `bucket/path`), `ObjectId` and `VersionId`. It faults with a `SupabaseStorageException` when the server rejects the upload or the retries run out, and is cancelled when the upload is cancelled.
       - The source is a local file path, a `byte[]` or a `Stream` that can be read and repositioned. You dispose a stream yourself once the upload has ended.
       - The content type comes from the extension of the path in the bucket. `FileOptions.Progress` reports the offset the server has confirmed.
@@ -3763,7 +3756,6 @@ functions:
     description: |
       Downloads a file as a stream, returning as soon as the response headers arrive so the body can be read as it arrives.
     notes: |
-      - Added in 8.16.0.
       - Dispose the returned `FileDownload` to close the connection. `SaveAsync()` and `ReadAsBytesAsync()` dispose it for you.
       - `Content` is the body, which can be read once. `StatusCode`, `Headers` and `ContentHeaders` expose the response.
       - `SaveAsync()` replaces the local file only once the whole body has arrived. `ReadAsBytesAsync()` throws a `SupabaseStorageException` when the body is larger than `maxBytes`.
@@ -3889,7 +3881,6 @@ functions:
     description: |
       Checks whether a file exists by reading its metadata.
     notes: |
-      - Added in 8.16.0.
       - Returns `false` only when the service answers with the `NoSuchKey` error code, or a 404 without an error code. Other failures, such as `InvalidJWT`, `NoSuchBucket` or a network error, throw.
     examples:
       - id: csharp-storage-file-exists
@@ -4322,7 +4313,6 @@ functions:
     description: |
       Finds all rows whose value in the stated `column` matches a POSIX regular expression. `Operator.RegexMatch` is case sensitive (`~`) and `Operator.RegexIMatch` is case insensitive (`~*`).
     notes: |
-      - Added in 8.16.0.
       - The pattern is sent as is. It is a regular expression, not a `LIKE` pattern, so `%` is not a wildcard.
       - An invalid pattern makes the request fail with a `PostgrestException`.
     examples:
@@ -4364,7 +4354,6 @@ functions:
     description: |
       Finds all rows whose value on the stated `column` IS DISTINCT FROM the specified `value`. Unlike `Operator.NotEqual`, a row whose column is `null` differs from any value, so it is kept.
     notes: |
-      - Added in 8.16.0.
       - A `null` criterion keeps the rows whose column is not `null`. It is sent as `not.is.null`, since PostgREST reads `isdistinct.null` as the text `null`.
     examples:
       - id: csharp-is-distinct
@@ -4477,7 +4466,6 @@ functions:
     description: |
       Adds a raw PostgREST filter, sent as `column=op.criterion` with the operator and the criterion exactly as given. Use it for filters the `Operator` members do not cover.
     notes: |
-      - Added in 8.16.0.
       - Nothing is quoted, escaped or translated: `%` is not turned into the PostgREST wildcard, and list values need their own parentheses and quotes. You write and sanitize the PostgREST syntax, so do not pass user input through it unchecked.
       - Prefix the operator with `not.` to negate it, for example `not.in`.
       - An operator PostgREST does not know makes the request fail with a `PostgrestException`.
@@ -5341,8 +5329,7 @@ functions:
       - Use it when your project acts as an OAuth 2.1 server. The OAuth 2.1 server must be enabled on your project.
       - The user must be signed in. Otherwise it throws a `GotrueException` with the reason `NoSessionFound`. It throws with the reason `Offline` when the client is offline. A rejection from the server carries its `ErrorCode`.
       - The authorization ID is the `authorization_id` query parameter of the redirect that sends the user to your consent page. An ID of `.` or `..` throws an `ArgumentException`.
-      - Exactly one of `Details` and `Redirect` is set. `Redirect` is set when the user already consented to this client: send the user to `Redirect.RedirectUrl`. Otherwise `Details` holds what to ask the user about: the `Client` (`Id`, `Name`, `Uri`, `LogoUri`), the requested `Scopes` as a list, the `User` (`Id` as a `Guid`, `Email`), the client's `RedirectUri`, and the `AuthorizationId`.
-      - Added in 8.16.0.
+      - Exactly one of `Details` and `Redirect` is set. `Redirect` is set when the user already consented to this client: send the user to `Redirect.RedirectUrl`. Otherwise `Details` holds what to ask the user about. It has the `Client` (`Id`, `Name`, `Uri`, `LogoUri`) and the requested `Scopes` as a list. It has the `User` (`Id` as a `Guid`, `Email`), the client's `RedirectUri`, and the `AuthorizationId`.
     examples:
       - id: csharp-get-authorization-details
         name: Get authorization details
@@ -5371,7 +5358,6 @@ functions:
       - Use it when your project acts as an OAuth 2.1 server. The OAuth 2.1 server must be enabled on your project.
       - The consent is stored. The returned `RedirectUrl` points to the OAuth client and carries the authorization code. Send the user there.
       - The user must be signed in. Otherwise it throws a `GotrueException` with the reason `NoSessionFound`. It throws with the reason `Offline` when the client is offline. An authorization ID of `.` or `..` throws an `ArgumentException`.
-      - Added in 8.16.0.
     examples:
       - id: csharp-approve-authorization
         name: Approve authorization
@@ -5392,7 +5378,6 @@ functions:
       - Use it when your project acts as an OAuth 2.1 server. The OAuth 2.1 server must be enabled on your project.
       - The returned `RedirectUrl` points to the OAuth client and carries the `access_denied` error. Send the user there.
       - The user must be signed in. Otherwise it throws a `GotrueException` with the reason `NoSessionFound`. It throws with the reason `Offline` when the client is offline. An authorization ID of `.` or `..` throws an `ArgumentException`.
-      - Added in 8.16.0.
     examples:
       - id: csharp-deny-authorization
         name: Deny authorization
@@ -5413,7 +5398,6 @@ functions:
       - Use it when your project acts as an OAuth 2.1 server. The OAuth 2.1 server must be enabled on your project.
       - Each `OAuthGrant` has the `Client` (`Id`, `Name`, `Uri`, `LogoUri`), the granted `Scopes`, and `GrantedAt`. The list is empty when the user authorized no client.
       - The user must be signed in. Otherwise it throws a `GotrueException` with the reason `NoSessionFound`. It throws with the reason `Offline` when the client is offline.
-      - Added in 8.16.0.
     examples:
       - id: csharp-list-oauth-grants
         name: List OAuth grants
@@ -5437,7 +5421,6 @@ functions:
       - The client's active sessions are deleted and its refresh tokens stop working.
       - Pass the client's ID as a `Guid`, for example `grant.Client.Id` from `ListGrantsAsync()`.
       - The user must be signed in. Otherwise it throws a `GotrueException` with the reason `NoSessionFound`. It throws with the reason `Offline` when the client is offline.
-      - Added in 8.16.0.
     examples:
       - id: csharp-revoke-oauth-grant
         name: Revoke an OAuth grant
@@ -5495,7 +5478,6 @@ functions:
     description: |
       Sends a Database read again after a transient failure. It is on by default.
     notes: |
-      - Added in 8.16.0.
       - A `GET` or `HEAD` request (such as `Get()`, `Single()` or `Count()`) that fails with a network error, a timed-out attempt, or status `503` or `520` gets up to three retries. Each waits a random backoff of up to 1, 2 and 4 seconds, or the response's `Retry-After` when it is 30 seconds or less, and carries an `X-Retry-Count` header.
       - A transient failure never sends a write again. Renewing an access token that PostgREST rejected with `401` can, which is safe because PostgREST rejects the token before it runs the query.
       - `AutoRetry.Disabled` (namespace `Supabase.Postgrest.RetryTransientFailures`) sends every request once: no retry and no access token renewal.
@@ -5594,7 +5576,6 @@ functions:
     description: |
       Returns a Database client whose requests carry a user's access token as `Authorization: Bearer`, so they run under that user's Row Level Security policies. Use it on a server that acts for several users with one `Supabase.Client`.
     notes: |
-      - Added in 8.16.0.
       - The new client keeps the URL, schema, options and headers (including `apikey`) of the client it comes from, which is unchanged.
       - A token passed as a string is sent as given and never renewed.
       - A callback is awaited before every request. When it returns `null`, the request carries the `Authorization` the original client would send, such as the signed-in session's token or the API key. When it throws, the request fails with that exception and is not sent.
@@ -5788,7 +5769,6 @@ functions:
     description: |
       Reads the matching rows as CSV text instead of models: a header line of column names, then one line per row.
     notes: |
-      - Added in 8.15.0.
       - Filters, ordering, `Limit()`, `Offset()` and `Range()` apply as they do to `Get()`.
       - The text is returned exactly as PostgREST sends it, so a query that matches no row returns an empty line without a header.
       - `StripNulls()` has no effect on CSV.
@@ -5810,7 +5790,6 @@ functions:
     description: |
       Reads the matching rows as a GeoJSON `FeatureCollection`: one feature per row, holding the row's geometry and its other selected columns as the model.
     notes: |
-      - Added in 8.15.0.
       - PostgREST builds the collection with PostGIS, so the database needs the `postgis` extension and the table a geometry column. The first geometry column becomes each feature's `Geometry` (a `JsonElement?`, `null` when the row has none), and the other selected columns are read into `Properties`.
       - Filters, ordering, `Limit()`, `Offset()` and `Range()` apply as they do to `Get()`. `StripNulls()` has no effect on GeoJSON.
       - Without PostGIS, the call throws a `PostgrestException` with `Reason` set to `FailureHint.Reason.UndefinedFunction`.
@@ -5832,13 +5811,12 @@ functions:
   - id: explain
     title: 'ExplainAsync()'
     description: |
-      Returns the Postgres execution plan of a read instead of its rows, as the JSON output of `EXPLAIN (FORMAT JSON)`: an array holding one plan object, whose `Plan` is the root node.
+      Returns the Postgres execution plan of a read instead of its rows. The plan is the JSON output of `EXPLAIN (FORMAT JSON)`: an array with one plan object, whose `Plan` is the root node.
     notes: |
-      - Added in 8.15.0.
       - PostgREST serves plans only when its `db-plan-enabled` setting is on, which is not the default: run `alter role authenticator set pgrst.db_plan_enabled to 'true'; notify pgrst, 'reload config';`. Otherwise the call throws a `PostgrestException` with `Reason` set to `FailureHint.Reason.MediaTypeNotAcceptable`.
-      - A plan reveals details of the database. Enable it outside production, or restrict it with a pre-request function.
+      - A plan reveals details of the database. Turn it on outside production only, or restrict it with a pre-request function.
       - Filters, ordering, `Limit()`, `Offset()` and `Range()` shape the planned query as they do for `Get()`. The root node is the aggregate PostgREST wraps around the query.
-      - `ExplainOptions` (namespace `Supabase.Postgrest.Explain`) adds details, none by default: `Analyze` runs the query and reports actual times and row counts, `Verbose` adds output columns and the query identifier, `Settings` adds non-default planner settings, and `Buffers` and `Wal` add buffer usage and WAL record generation for an analyzed query.
+      - `ExplainOptions` (namespace `Supabase.Postgrest.Explain`) adds details, none by default: `Analyze` runs the query and reports actual times and row counts. `Verbose` adds output columns and the query identifier. `Settings` adds non-default planner settings. For an analyzed query, `Buffers` adds buffer usage and `Wal` adds WAL record generation.
     examples:
       - id: csharp-explain
         name: Get the execution plan
@@ -5869,9 +5847,8 @@ functions:
     description: |
       Runs the next request as a dry run: PostgREST executes it, then rolls its transaction back. The response carries what the request would have returned, after Row Level Security, triggers and constraints ran, but no row is inserted, updated or deleted.
     notes: |
-      - Added in 8.15.0.
       - Sends `Prefer: tx=rollback`. PostgREST honors it only when its `db-tx-end` setting allows an override, for example `alter role authenticator set pgrst.db_tx_end to 'commit-allow-override'; notify pgrst, 'reload config';`.
-      - With the default `db-tx-end` of `commit`, PostgREST ignores the preference and commits the change. The response does not report it as an error, so enable the setting before relying on a dry run.
+      - With the default `db-tx-end` of `commit`, PostgREST ignores the preference and commits the change. The response does not report it as an error, so turn on the setting before you rely on a dry run.
       - Applies only to the next request, whatever its terminal call. It does not group several requests into one transaction. Use a database function for that.
     examples:
       - id: csharp-dry-run-insert
@@ -5906,16 +5883,14 @@ functions:
     description: |
       Sends a broadcast message through the Realtime REST API instead of the websocket. The channel does not have to be subscribed.
     notes: |
-      - Added in 8.11.0.
       - The payload is serialized as JSON. A `byte[]` payload is sent as raw binary, which subscribers of this client do not receive.
       - On a private channel (see `PrivateChannel()`), the request carries the client's current access token.
       - The broadcast is sent once and never retried.
-      - Throws a `RealtimeException` with the HTTP status code in `StatusCode` when the server rejects the request. Since 8.16.0, its `TraceId` holds the trace id the request was sent with.
+      - Throws a `RealtimeException` with the HTTP status code in `StatusCode` when the server rejects the request. Its `TraceId` holds the trace id the request was sent with.
       - Throws an `OperationCanceledException` when you cancel, or when the server does not answer within `ClientOptions.Timeout` (10 seconds by default).
-      - Since 8.16.0, the request goes through `SupabaseOptions.HttpClient`, or through `SupabaseOptions.Proxy` when no client is set. On the standalone Realtime client, set `ClientOptions.HttpClient` or `ClientOptions.Proxy`. The `HttpClient` wins over the `Proxy`. The WebSocket uses neither.
-      - Since 8.16.0, the request carries trace context like every other request the SDK sends. Control it with `SupabaseOptions.TracePropagation`, or `ClientOptions.TracePropagation` on the standalone Realtime client.
+      - The request goes through `SupabaseOptions.HttpClient`, or through `SupabaseOptions.Proxy` when no client is set. On the standalone Realtime client, set `ClientOptions.HttpClient` or `ClientOptions.Proxy`. The `HttpClient` wins over the `Proxy`. The WebSocket uses neither.
+      - The request carries trace context like every other request the SDK sends. Control it with `SupabaseOptions.TracePropagation`, or `ClientOptions.TracePropagation` on the standalone Realtime client.
       - To have the server store the broadcast for replay, use [`HttpSendPersistedAsync()`](/docs/reference/csharp/realtime-persistedbroadcast).
-      - Since 8.13.0, `Channel()` no longer requires `ConnectAsync()` first. On 8.11.0 and 8.12.0, connect the client before creating the channel.
     examples:
       - id: broadcast-without-subscribing
         name: Broadcast without subscribing
@@ -5962,12 +5937,11 @@ functions:
     description: |
       Selects the version of the Realtime protocol the client speaks over its websocket. `ProtocolVersion.V2` (protocol 2.0.0) can carry a broadcast whose payload is bytes: send it with `SendBinary()` and read it from `BaseBroadcast.BinaryPayload`.
     notes: |
-      - Added in 8.14.0.
       - Defaults to `ProtocolVersion.V1` (protocol 1.0.0).
       - Set it before the client connects. With `Supabase.Client`, set `supabase.Realtime.Options.ProtocolVersion` before `InitializeAsync()` when `AutoConnectRealtime` is on, and before the first `Subscribe()` otherwise.
       - Only subscribers whose client also speaks `V2` receive a broadcast of bytes.
       - `BinaryPayload` is `null` for a broadcast with a JSON payload.
-      - `SendBinary()` throws a `RealtimeException` when the client speaks `V1`, when the channel topic is longer than 255 bytes, or when the server rejects the broadcast or does not acknowledge it in time. It throws an `ArgumentException` when the event name is longer than 255 bytes.
+      - `SendBinary()` throws a `RealtimeException` when the client uses `V1` or the channel topic is longer than 255 bytes. It also throws when the server rejects the broadcast or does not acknowledge it in time. It throws an `ArgumentException` when the event name is longer than 255 bytes.
       - A [persisted broadcast](/docs/reference/csharp/realtime-persistedbroadcast) sent over the websocket also needs `V2`.
     examples:
       - id: csharp-realtime-v2-supabase-client
@@ -6015,12 +5989,11 @@ functions:
     description: |
       Sends a broadcast that the server stores, so a channel that joins later can replay it. `SendPersistedAsync()` sends over the websocket and `HttpSendPersistedAsync()` through the Realtime REST API. Pass a `BroadcastPersistence` to say how long the server keeps the broadcast.
     notes: |
-      - Added in 8.15.0.
       - Needs a private channel (see `PrivateChannel()`). On a public channel both methods throw a `RealtimeException`.
       - `SendPersistedAsync()` also needs `ClientOptions.ProtocolVersion` set to `V2`. `HttpSendPersistedAsync()` does not.
       - `BroadcastPersistence.For(ttl)` keeps the broadcast for `ttl`, which must be a positive whole number of seconds, or it throws an `ArgumentException`. The server rejects a ttl longer than it allows. `BroadcastPersistence.ForMaximumRetention` keeps it for the longest retention the server allows.
       - Both methods take the payload itself, not a `BaseBroadcast`. A `byte[]` is sent as bytes, anything else as JSON. `SendPersistedAsync()` throws an `ArgumentException` for a `BaseBroadcast` payload.
-      - With `broadcastAck: true`, `SendPersistedAsync()` waits for the server and throws a `RealtimeException` when the server did not store the broadcast. Its `Reason` is `PersistenceUnauthorized` (no policy lets the sender store it; it was delivered), `PersistenceFailed` (storing failed; it was delivered), or `PersistenceInvalidTtl` (the server refused the ttl; it was neither delivered nor stored). Without acknowledgments, the send completes once it is sent.
+      - With `broadcastAck: true`, `SendPersistedAsync()` waits for the server and throws a `RealtimeException` when the server did not store the broadcast. Its `Reason` tells what happened. `PersistenceUnauthorized` means no policy lets the sender store it, but it was delivered. `PersistenceFailed` means storing failed, but it was delivered. `PersistenceInvalidTtl` means the server refused the TTL, so it was neither delivered nor stored. Without acknowledgments, the send completes once it is sent.
       - The REST API has no acknowledgment. `HttpSendPersistedAsync()` completes even when the server delivered the broadcast but did not store it. It throws a `RealtimeException` when the server rejects the request, for example for a ttl longer than it allows.
       - To replay stored broadcasts when a channel joins, register broadcast with `BroadcastOptions.Replay`. Replayed messages have `Meta.Replayed` set to `true`.
     examples:
@@ -6095,7 +6068,6 @@ functions:
     description: |
       Returns the current state of the Realtime connection: `Closed`, `Connecting`, or `Open`.
     notes: |
-      - Added in 8.11.0.
       - `Connecting` also covers a socket that is reconnecting after it lost the connection.
       - To react to changes instead of polling, add a handler with `AddStateChangedHandler()`.
     examples:
@@ -6126,7 +6098,6 @@ functions:
     description: |
       A callback on the Realtime client options that returns the current access token. The client calls it on connect and on every heartbeat, so a refreshed token reaches the server without a call to `SetAuth()`.
     notes: |
-      - Added in 8.11.0.
       - Returning `null` keeps the current token.
       - A failure on connect propagates out of `ConnectAsync()`. A failure on a heartbeat is logged and keeps the current token.
       - The `Supabase.Client` sets this callback for you when you use `SupabaseOptions.ThirdPartyAccessToken`. Set it yourself when you use the standalone `Supabase.Realtime` package.
@@ -6150,7 +6121,6 @@ functions:
     description: |
       Adds a handler that is called for each heartbeat the client sends and for its outcome. The status is `Sent`, `Ok`, `Error`, or `Timeout`.
     notes: |
-      - Added in 8.10.0.
       - `latency` is set only for `Ok` and `Error`.
       - On `Timeout`, the socket reconnects.
       - A handler that throws does not stop the socket.
@@ -6173,7 +6143,6 @@ functions:
     description: |
       Checks the connection now instead of waiting for the next heartbeat. If no reply arrives within `ClientOptions.ProbeTimeout` (5 seconds by default), the socket reconnects.
     notes: |
-      - Added in 8.12.0.
       - Call it when your app returns to the foreground, for example from `OnApplicationPause(false)` in Unity or the resume event in MAUI.
       - Does nothing when the socket is not open.
     examples:
@@ -6196,7 +6165,6 @@ functions:
     description: |
       Unsubscribes from every channel and disconnects the Realtime socket.
     notes: |
-      - Added in 8.9.0.
       - To remove a single channel, use `Unsubscribe()` on the channel or `Remove(channel)` on the client.
     examples:
       - id: remove-all-channels-example
@@ -6212,9 +6180,8 @@ functions:
     description: |
       A Realtime client option that disconnects the socket once the last channel has been closed for the given time. Left unset, the socket stays open.
     notes: |
-      - Added in 8.5.0.
       - Opt-in. The default keeps the socket open.
-      - Since 8.13.0, the next `Subscribe()` connects the socket again. On earlier versions, call `ConnectAsync()` again before you create new channels.
+      - The next `Subscribe()` connects the socket again.
     examples:
       - id: disconnect-when-idle
         name: Disconnect after 30 seconds without channels
@@ -6234,7 +6201,6 @@ functions:
     description: |
       Creates a private channel. The server authorizes the join against your Row Level Security policies on `realtime.messages`. The join carries the client's current access token, so a policy that uses `auth.uid()` sees the signed-in user.
     notes: |
-      - Added in 8.12.0.
       - The token is the one set by `SetAuth()` or returned by `ClientOptions.RetrieveAccessToken`. With `Supabase.Client`, it follows the signed-in session.
       - To join with a token from another source, use `Channel(name, ChannelOptions.Private(...))`.
       - See [Realtime authorization](/docs/guides/realtime/authorization).
@@ -6255,7 +6221,6 @@ functions:
     description: |
       Controls whether a channel receives presence updates from other clients. `Register<T>(presenceKey)` enables presence. Use `PresenceOptions.WithoutPresence()` when this client only needs to make itself visible with `Track()`.
     notes: |
-      - The `enabled` flag was added in 8.1.0.
       - With presence off, the channel does not receive the initial `presence_state` sync or later updates from other clients.
       - Adding presence handlers after `Subscribe()` while presence is off throws a `RealtimeException`.
     examples:
@@ -6285,7 +6250,6 @@ functions:
     description: |
       Adds handlers that run once for each presence key that gains or loses presences. The handler receives the key and the presences involved.
     notes: |
-      - Added in 8.13.0.
       - A join handler receives `Key`, `CurrentPresences` (what the key already had, empty for a new key), and `NewPresences`.
       - A leave handler receives `Key`, `CurrentPresences` (what the key still has), and `LeftPresences`.
       - Handlers run before `CurrentState` changes.
@@ -6317,7 +6281,6 @@ functions:
     description: |
       Adds a handler for the system messages the server sends on a channel, such as the result of the `postgres_changes` subscription or that the replication connection is ready. The handler receives a `SystemMessage` with `Extension`, `Status` (`ok` or `error`), `Message`, and `Channel`.
     notes: |
-      - Added in 8.17.0.
       - Handlers hear system messages while the join is still pending.
       - With `postgres_changes` listeners, only the `postgres_changes` system message completes the join. Other `ok` messages, such as replication ready, do not.
       - To get a system message once the replication connection is ready, register broadcast with `BroadcastOptions.ReplicationReady = true`. Left unset, the server decides.
@@ -6359,10 +6322,9 @@ functions:
     description: |
       Authenticates the client through a third-party auth provider such as Clerk, Auth0, Firebase, or Cognito, instead of Supabase Auth. Set `SupabaseOptions.ThirdPartyAccessToken` to a callback that returns the provider's current JWT, or `null` when no user is signed in.
     notes: |
-      - Added in 8.12.0.
       - The callback is awaited before every Database, Storage, and Edge Functions request. The token is sent as `Authorization: Bearer`. Realtime asks for it on connect and on every heartbeat.
       - A `null` token sends the request with the project API key. A callback that throws fails the request with the same exception. The client does not fall back to the API key.
-      - Since 8.16.0, a Database request whose token PostgREST rejects with `401` asks the callback again and is sent again with the new token, up to three times.
+      - A Database request whose token PostgREST rejects with `401` asks the callback again and is sent again with the new token, up to three times.
       - With this option set, `Auth` and `AdminAuth` throw `InvalidOperationException`, and `InitializeAsync()` restores no session. `SessionHandler`, `AutoRefreshToken`, and `AuthFlowType` are ignored.
       - You cannot combine it with an `Authorization` entry in `SupabaseOptions.Headers`.
       - Configure your project to trust the provider's JWTs. See [third-party auth](/docs/guides/auth/third-party/overview).
@@ -6388,10 +6350,9 @@ functions:
     description: |
       The standalone Postgrest, Storage, and Functions clients accept an async `RetrieveAccessToken` callback in their options. It supplies the bearer token for every request, so you do not need to call `SetAuth()` after each refresh.
     notes: |
-      - Added in 8.12.0.
       - Signature: `Func<CancellationToken, Task<string?>>`.
       - The callback is awaited before every request. A `null` token leaves the headers unchanged.
-      - Postgrest, since 8.16.0: when PostgREST rejects the token with `401`, the callback is awaited again and the request, a write included, is sent again with the new token. Each renewal spends one of the request's retries, at most three, so none happens when [automatic retries](/docs/reference/csharp/db-auto-retry) are disabled.
+      - Postgrest: when PostgREST rejects the token with `401`, the callback is awaited again and the request, a write included, is sent again with the new token. Each renewal spends one of the request's retries, at most three, so none happens when [automatic retries](/docs/reference/csharp/db-auto-retry) are disabled.
       - Storage uploads to a signed URL keep the URL's own token.
       - For Functions, the callback is skipped when the call has a token argument or its own `Authorization` header.
       - With `Supabase.Client`, use `SupabaseOptions.ThirdPartyAccessToken`, which wires this callback into each client for you.

@@ -272,7 +272,7 @@ async def query(client: AsyncClient):
 
 <TabPanel id="csharp" label="C#">
 
-Requires `supabase-csharp` `8.15.0` or later. The Auth, Database, Storage, and Edge Functions clients propagate trace context. From `8.16.0`, Realtime broadcasts sent over HTTP do too. The Realtime WebSocket doesn't.
+Every client propagates trace context, except the Realtime WebSocket.
 
 The C# SDK has no dependency on OpenTelemetry. It reads `Activity.Current` from `System.Diagnostics`, so any OpenTelemetry setup, or a plain `ActivityListener`, can supply the trace.
 
@@ -298,7 +298,7 @@ The C# SDK has no dependency on OpenTelemetry. It reads `Activity.Current` from 
 
    The OTLP exporter reads its endpoint and headers from the standard `OTEL_EXPORTER_OTLP_*` environment variables.
 
-3. **Create your `SupabaseClient`**. When there is an active `Activity`, the SDK sets the `traceparent`, `tracestate`, and `baggage` headers on each request. When there is none, it sends a new unsampled `traceparent`, so the Supabase logs of every request still carry a trace ID. Retries of a request share its trace ID. The SDK never overwrites a header you already set.
+3. **Create your `SupabaseClient`**. When an `Activity` is active, the SDK sets the `traceparent`, `tracestate`, and `baggage` headers on each request. When none is, it sends a new unsampled `traceparent`, so the Supabase logs of every request still carry a trace ID. Retries of a request share its trace ID. The SDK never overwrites a header you already set.
 
    ```csharp
    var supabase = new Supabase.Client(url, key);
@@ -319,7 +319,7 @@ var options = new Supabase.SupabaseOptions
 var supabase = new Supabase.Client(url, key, options);
 ```
 
-To forward an active trace without starting one when there is none, use `TracePropagation.ForwardOnly` (`8.16.0` or later). Storage doesn't read this value from `SupabaseOptions`, so set it on `StorageClientOptions` too:
+To forward an active trace, but never start one, use `TracePropagation.ForwardOnly`. Storage doesn't read this value from `SupabaseOptions`, so set it on `StorageClientOptions` too:
 
 ```csharp
 var options = new Supabase.SupabaseOptions
@@ -338,7 +338,7 @@ This option controls only what the SDK injects. The .NET runtime has its own inj
 
 ## Find the trace of a failed request
 
-From `8.16.0`, `GetTraceId()` returns the trace ID of the `traceparent` a failed request was sent with. Search for it in your Supabase logs. It works on the SDK's exceptions and on transport exceptions such as `HttpRequestException`, and returns `null` when the request carried no `traceparent`:
+`GetTraceId()` returns the trace ID of the `traceparent` a failed request was sent with. Search for it in your Supabase logs. It works on the SDK's exceptions and on transport exceptions such as `HttpRequestException`, and returns `null` when the request carried no `traceparent`:
 
 ```csharp
 using Supabase.Core.Http;

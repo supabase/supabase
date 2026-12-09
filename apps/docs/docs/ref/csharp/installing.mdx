@@ -39,7 +39,7 @@ custom_edit_url: https://github.com/supabase/supabase/edit/master/web/spec/supab
 <RefSubLayout.EducationRow>
   <RefSubLayout.Details>
 
-    For ASP.NET Core and Blazor apps, install [Supabase.Extensions.DependencyInjection](https://www.nuget.org/packages/Supabase.Extensions.DependencyInjection/) instead. It depends on the `Supabase` package and registers the client with dependency injection through `AddSupabase()`. See [`AddSupabase()`](/docs/reference/csharp/initializing) for details.
+    For ASP.NET Core and Blazor apps, install [Supabase.Extensions.DependencyInjection](https://www.nuget.org/packages/Supabase.Extensions.DependencyInjection/) instead. It depends on the `Supabase` package and registers the client with dependency injection through `AddSupabase()`. See [`AddSupabase()`](/docs/reference/csharp/initializing-dependency-injection) for details.
 
   </RefSubLayout.Details>
 
@@ -68,7 +68,7 @@ custom_edit_url: https://github.com/supabase/supabase/edit/master/web/spec/supab
 <RefSubLayout.EducationRow>
   <RefSubLayout.Details>
 
-    From `8.17.0`, the SDK runs on hosts with a single thread and no thread pool, such as Unity WebGL. It doesn't block a thread, queue work to the thread pool, or capture the caller's synchronization context.
+    The SDK runs on hosts with a single thread and no thread pool, such as Unity WebGL. It doesn't block a thread, queue work to the thread pool, or capture the caller's synchronization context.
 
     On a host where OS timers never fire, set `SupabaseOptions.TimeProvider` to a `TimeProvider` driven by the host's own loop, such as a frame loop. The Auth refresh timer, retry backoff, the Database and Edge Functions request timeouts, and the Realtime heartbeat, timeouts, and reconnect delays wait on it. Whether a session is due for refresh, and the Storage HTTP timeout, are still measured against the system clock.
 
