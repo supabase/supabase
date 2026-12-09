@@ -40,9 +40,23 @@
     "type": "function"
   },
   {
+    "id": "auto-retry",
+    "title": "Retry transient failures",
+    "slug": "db-auto-retry",
+    "product": "database",
+    "type": "function"
+  },
+  {
     "id": "third-party-access-token",
     "title": "Supply an access token from a callback",
     "slug": "third-party-access-token",
+    "product": "database",
+    "type": "function"
+  },
+  {
+    "id": "with-access-token",
+    "title": "Run requests as a user",
+    "slug": "db-with-access-token",
     "product": "database",
     "type": "function"
   },
@@ -141,6 +155,13 @@
         "type": "function"
       },
       {
+        "id": "db-schema",
+        "title": "Query another schema",
+        "slug": "db-schema",
+        "product": "database",
+        "type": "function"
+      },
+      {
         "id": "using-filters",
         "isFunc": false,
         "title": "Using filters",
@@ -213,9 +234,25 @@
             "type": "function"
           },
           {
+            "id": "regex-match",
+            "title": "Column matches a regular expression",
+            "slug": "regexmatch",
+            "product": "database",
+            "parent": "filters",
+            "type": "function"
+          },
+          {
             "id": "is",
             "title": "Column is a value",
             "slug": "is",
+            "product": "database",
+            "parent": "filters",
+            "type": "function"
+          },
+          {
+            "id": "is-distinct",
+            "title": "Column is distinct from a value",
+            "slug": "isdistinct",
             "product": "database",
             "parent": "filters",
             "type": "function"
@@ -424,6 +461,14 @@
             "type": "function"
           },
           {
+            "id": "geojson",
+            "title": "Retrieve as GeoJSON",
+            "slug": "db-geojson",
+            "product": "database",
+            "parent": "modifiers",
+            "type": "function"
+          },
+          {
             "id": "strip-nulls",
             "title": "Strip null values",
             "slug": "db-strip-nulls",
@@ -481,13 +526,6 @@
         "id": "sign-up",
         "title": "Create a new user",
         "slug": "auth-signup",
-        "product": "auth",
-        "type": "function"
-      },
-      {
-        "id": "sign-up-async",
-        "title": "SignUpAsync()",
-        "slug": "auth-signupasync",
         "product": "auth",
         "type": "function"
       },
@@ -1315,6 +1353,13 @@
         "type": "function"
       },
       {
+        "id": "realtime-wait-for-postgres-changes",
+        "title": "Wait for database change listeners",
+        "slug": "realtime-waitforpostgreschanges",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
         "id": "realtime-private-channel",
         "title": "Private channel",
         "slug": "realtime-privatechannel",
@@ -1332,6 +1377,13 @@
         "id": "realtime-presence-join-leave",
         "title": "Presence join and leave handlers",
         "slug": "realtime-presencejoinleave",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
+        "id": "realtime-system-messages",
+        "title": "System messages",
+        "slug": "realtime-systemmessages",
         "product": "realtime",
         "type": "function"
       },
@@ -1413,6 +1465,20 @@
         "type": "function"
       },
       {
+        "id": "realtime-protocol-version",
+        "title": "Protocol version and binary broadcast",
+        "slug": "realtime-protocolversion",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
+        "id": "realtime-persisted-broadcast",
+        "title": "Store a broadcast for replay",
+        "slug": "realtime-persistedbroadcast",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
         "id": "realtime-setauth",
         "title": "Set authentication token",
         "slug": "realtime-setauth",
@@ -1432,6 +1498,20 @@
     "type": "category",
     "title": "Storage",
     "items": [
+      {
+        "id": "storage-client-options",
+        "title": "Configure the Storage client",
+        "slug": "storage-client-options",
+        "type": "function",
+        "product": "storage"
+      },
+      {
+        "id": "storage-errors",
+        "title": "Handle Storage errors",
+        "slug": "storage-errors",
+        "type": "function",
+        "product": "storage"
+      },
       {
         "id": "file-buckets",
         "isFunc": false,
@@ -1490,11 +1570,39 @@
             "type": "function"
           },
           {
+            "id": "get-bucket-lifecycle",
+            "title": "Retrieve a bucket lifecycle policy",
+            "slug": "storage-getbucketlifecycle",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "update-bucket-lifecycle",
+            "title": "Update a bucket lifecycle policy",
+            "slug": "storage-updatebucketlifecycle",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "delete-bucket-lifecycle",
+            "title": "Delete a bucket lifecycle policy",
+            "slug": "storage-deletebucketlifecycle",
+            "type": "function",
+            "product": "storage"
+          },
+          {
             "id": "from-upload",
             "title": "Upload a file",
             "slug": "storage-from-upload",
             "product": "storage",
             "type": "function"
+          },
+          {
+            "id": "storagefile-resumable-upload",
+            "title": "Upload a large file in resumable chunks",
+            "slug": "storage-from-startresumableupload",
+            "type": "function",
+            "product": "storage"
           },
           {
             "id": "from-update",
@@ -1560,6 +1668,13 @@
             "type": "function"
           },
           {
+            "id": "storagefile-download-stream",
+            "title": "Download a file as a stream",
+            "slug": "storage-from-downloadstream",
+            "type": "function",
+            "product": "storage"
+          },
+          {
             "id": "from-remove",
             "title": "Delete files in a bucket",
             "slug": "storage-from-remove",
@@ -1591,6 +1706,13 @@
             "id": "storagefile-list-v2",
             "title": "List files (v2)",
             "slug": "storage-from-listv2",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "storage-purge-cache",
+            "title": "Purge the CDN cache",
+            "slug": "storage-purgecache",
             "type": "function",
             "product": "storage"
           },
@@ -1636,6 +1758,83 @@
             "id": "storageanalytics-deletebucket",
             "title": "Delete an analytics bucket",
             "slug": "storageanalytics-deletebucket",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-createnamespace",
+            "title": "Create an Iceberg namespace",
+            "slug": "icebergcatalog-createnamespace",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-listnamespaces",
+            "title": "List Iceberg namespaces",
+            "slug": "icebergcatalog-listnamespaces",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-loadnamespace",
+            "title": "Load an Iceberg namespace",
+            "slug": "icebergcatalog-loadnamespace",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-namespaceexists",
+            "title": "Check whether an Iceberg namespace exists",
+            "slug": "icebergcatalog-namespaceexists",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-deletenamespace",
+            "title": "Delete an Iceberg namespace",
+            "slug": "icebergcatalog-deletenamespace",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-createtable",
+            "title": "Create an Iceberg table",
+            "slug": "icebergcatalog-createtable",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-listtables",
+            "title": "List Iceberg tables",
+            "slug": "icebergcatalog-listtables",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-loadtable",
+            "title": "Load an Iceberg table",
+            "slug": "icebergcatalog-loadtable",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-updatetable",
+            "title": "Update an Iceberg table",
+            "slug": "icebergcatalog-updatetable",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-tableexists",
+            "title": "Check whether an Iceberg table exists",
+            "slug": "icebergcatalog-tableexists",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-deletetable",
+            "title": "Delete an Iceberg table",
+            "slug": "icebergcatalog-deletetable",
             "type": "function",
             "product": "storage"
           }
