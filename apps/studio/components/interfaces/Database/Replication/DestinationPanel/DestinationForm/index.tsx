@@ -471,6 +471,8 @@ export const DestinationForm = ({
               <AlertError
                 className="mx-5 mt-5"
                 subject="Failed to load project"
+                showInstructions={false}
+                hideContactSupport
                 error={projectError ?? { message: 'The project database version is unavailable.' }}
                 projectRef={projectRef}
                 additionalActions={
@@ -510,6 +512,8 @@ export const DestinationForm = ({
         <AlertError
           error={regionPreparationFailure.error}
           subject="Failed to prepare pipeline region"
+          showInstructions={false}
+          hideContactSupport
           projectRef={projectRef}
           additionalActions={
             <Button

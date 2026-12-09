@@ -295,6 +295,8 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
                 <AlertError
                   error={sourceAvailabilityError}
                   subject="Failed to retrieve pipeline sources"
+                  showInstructions={false}
+                  hideContactSupport
                   projectRef={projectRef}
                   additionalActions={
                     <Button onClick={() => void retrySourceAvailability()}>Retry</Button>
@@ -307,6 +309,8 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
                 <AlertError
                   error={preferredCluster.databaseRegionError}
                   subject="Couldn’t load your database region"
+                  showInstructions={false}
+                  hideContactSupport
                   projectRef={projectRef}
                   additionalActions={
                     <Button
