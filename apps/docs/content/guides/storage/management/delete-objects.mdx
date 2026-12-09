@@ -33,6 +33,28 @@ When deleting objects, there is a limit of 1000 objects at a time using the `rem
 
 </Admonition>
 
+## Confirm a deletion has completed
+
+An `ObjectRemoved:Delete` API response confirms that a file is no longer downloadable and has been queued for removal, but it does not confirm that background cleanup in the underlying storage backend has finished. Supabase Storage processes object purges asynchronously, writing an initial lifecycle event when the object is queued and a completion event once backend worker processing succeeds.
+
+To confirm that a file has been completely removed from the underlying object store:
+
+1. In the Supabase Dashboard, go to **Logs** > **Storage Logs**.
+2. Search for the deleted file's path.
+3. Identify the initial queuing event:
+
+   ```text
+   [Lifecycle]: ObjectRemoved:Delete PROJECT_REF/bucket/file.txt
+   ```
+
+4. Verify backend completion by locating the corresponding finished webhook event:
+
+   ```text
+   [Webhook]: ObjectRemoved:Delete PROJECT_REF/bucket/file.txt - COMPLETED
+   ```
+
+The `COMPLETED` log entry confirms that the deletion task was processed successfully. If failures occur during processing, the background worker automatically retries until this status appears.
+
 ## Emptying large buckets
 
 Deleting objects via the Supabase Dashboard or Storage API has a hard limit of 200,000 objects per bucket. If a bucket contains more than 200,000 objects, the empty bucket operation will fail.
