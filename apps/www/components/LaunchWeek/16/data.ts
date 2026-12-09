@@ -66,9 +66,19 @@ export const lw16Days: LW16Day[] = [
     id: 'day-3',
     label: 'Wed 9 Dec',
     launchAt: '2026-12-09T15:00:00Z',
-    shipped: false,
-    posts: [],
-    stickers: [],
+    shipped: true,
+    posts: [
+      {
+        title: 'Secure database access for Trusted Partners',
+        blog: '/blog/secure-database-access-for-trusted-partners',
+      },
+    ],
+    stickers: [
+      { file: 'day-3-locked-database.svg', width: 54, height: 54 },
+      { file: 'day-3-foil-check-badge.svg', width: 50, height: 50 },
+      { file: 'day-3-signed-token.svg', width: 78, height: 26 },
+      { file: 'day-3-isometric-cube.svg', width: 50, height: 51 },
+    ],
   },
   {
     id: 'day-4',
