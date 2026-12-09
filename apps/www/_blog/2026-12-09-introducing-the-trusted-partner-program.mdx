@@ -1,0 +1,83 @@
+---
+title: 'Introducing the Trusted Partner Program'
+description: 'The Trusted Partner Program sets a standard for integrations on Supabase. Partners can now connect to customer databases with their OAuth token.'
+author: wenbo, gregor_vand
+date: '2026-12-09'
+categories:
+  - product
+  - launch-week
+tags:
+  - launch-week
+  - oauth
+  - security
+  - partners
+imgSocial: 2026-12-09-introducing-the-trusted-partner-program/og.png
+imgThumb: 2026-12-09-introducing-the-trusted-partner-program/thumb.png
+toc_depth: 2
+---
+
+Today we're launching the Trusted Partner Program, a standard for how integrations connect to Supabase. With it comes the first approved mechanism for database access: you can now connect to your customers' Supabase databases with the access token from your OAuth integration instead of their database password.
+
+## What it takes to be a Trusted Partner
+
+The bar is the same for every partner, large or small.
+
+1. **Connect with an approved mechanism**
+
+   Use [project-scoped OAuth](/blog/scoped-access-for-supabase-mcp) if your product works with the Management API, and [Database Token Access for Trusted Partners](/docs/guides/integrations/build-a-supabase-oauth-integration/database-token-access-for-trusted-partners) if it reads or writes data in the database. If you need both, use both. You can qualify on each one.
+
+2. **Use it for every connection**
+
+   Once you have access, every connection your integration opens goes through the approved mechanism. Existing customers move over when they reconnect.
+
+3. **Pass a short review**
+
+   We confirm which mechanism you use and that nothing works around it. Meet the bar and you join the list. If you're not there yet, you get feedback on what to change and can come back any time.
+
+Trusted Partners get a place on the list our partnerships and product teams use when recommending integrations, first call on featuring and promotion, and the integration guide that walks through the approved mechanisms and how to roll them out. Your existing integration keeps working while you adopt them.
+
+## Launching with partners
+
+Stripe Data Pipeline has connected with database token access since October as our design partner. Grafana, PostgresAI, Dreambase, and Stacksync are our early adopters. Access is invite only while we bring on more partners, with self-serve access for all integration authors planned for early 2027.
+
+## Connect to customer databases with a token
+
+Data pipelines, sync tools, and observability products need a Postgres connection to get the low latency and performance their work depends on. Database token access for Trusted Partners gives your integration its own Postgres role in each customer project. You connect to Postgres using the short-lived token as the password. You don't have another credential to store or rotate and your customers don't have to create a role for you by hand.
+
+Supabase secures every project with Row Level Security, Postgres roles, network restrictions and security advisors, but every customer asks the same question before they click Connect: "what am I giving this product access to?" With database token access they see your access level on the consent screen before they grant access, can tell your connections from their own in the audit log, and can revoke your app from organization settings at any time.
+
+Supabase creates the role for your OAuth integration in every customer project that authorizes it. After a customer authorizes, call setup once per project with the access token from that authorization and you get the role name back:
+
+```bash
+curl -X POST "https://api.supabase.com/partners/database-access/projects/$PROJECT_REF" \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+```
+
+```json
+{ "role": "example_partner_user_3f9a2c1e" }
+```
+
+```bash
+PGPASSWORD="$ACCESS_TOKEN" psql \
+  "postgresql://db.$PROJECT_REF.supabase.co:5432/postgres?user=$ROLE&sslmode=verify-full&sslrootcert=prod-ca-2021.crt"
+```
+
+[OAuth apps with database token access](/docs/guides/integrations/build-a-supabase-oauth-integration/database-token-access-for-trusted-partners)
+
+**Current limits**
+
+- Customer projects need Postgres 17 or later.
+- Setup works on main projects and doesn't support branches.
+- The dedicated pooler (PgBouncer) isn't supported yet.
+- Both access levels bypass Row Level Security and cover the whole database.
+
+**What's next**
+
+We're going to make partner access more granular and secure, so an integration can ask for exactly what it needs and nothing more.
+
+## Get started
+
+- **Need database access in your OAuth integration?** [Open a support ticket](https://supabase.com/dashboard/support/new) to apply for Trusted Partner access, then follow [Database token access for Trusted Partners](/docs/guides/integrations/build-a-supabase-oauth-integration/database-token-access-for-trusted-partners). The guide covers error handling and moving existing customers off a database password.
+- **Using Stripe Data Pipeline?** It already connects this way. Check it out in the Stripe Dashboard.
+
+**Note:** Trusted Partner status reflects which approved mechanism a partner uses to connect to Supabase. It isn't a security assessment of the partner's product.
