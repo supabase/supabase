@@ -624,6 +624,8 @@ describe('regions', () => {
       pending.resolve()
     }
     await screen.findByText('Could not load results from some regions')
+    expect(screen.queryByText('Error: Unavailable')).not.toBeInTheDocument()
+    expect(screen.getAllByText(': Unavailable')).toHaveLength(3)
     expect(screen.queryByText('Loading pipelines from remaining regions')).not.toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Retry' })).toHaveLength(1)
     const defaultRequests = requests.filter((cluster) => cluster === 'omitted').length

@@ -232,11 +232,13 @@ export const Destinations = () => {
     destinationsResult,
     pipelinesResult,
   }: (typeof failedRegions)[number]) => destinationsResult.error ?? pipelinesResult.error
-  // Carries the request ID and "Copy details" for the first failure; other regions list their own message
+  // Discovery and setup failures take priority over regional result failures.
   const primaryError =
     (isRegionsError ? regionsError : undefined) ??
     failedSourceRegions[0]?.sourcesResult.error ??
     (failedRegions[0] ? getClusterError(failedRegions[0]) : undefined)
+  const isPrimaryErrorListed =
+    failedRegions.length > 1 && primaryError === getClusterError(failedRegions[0])
   const pipelineListStatus = hasListErrors ? `Warning: ${warningTitle}` : ''
 
   const canLinkToWizard =
@@ -399,7 +401,7 @@ export const Destinations = () => {
             projectRef={projectRef}
             subject={warningTitle}
             description={warningDescription}
-            error={primaryError}
+            error={isPrimaryErrorListed ? undefined : primaryError}
             hideContactSupport
             additionalActions={
               <Button loading={isRetryingList} onClick={retryList}>
