@@ -3,6 +3,7 @@ import { parseAsInteger, parseAsStringEnum, useQueryState } from 'nuqs'
 import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import {
+  Button,
   DialogSectionSeparator,
   Sheet,
   SheetContent,
@@ -15,11 +16,13 @@ import { Admonition } from 'ui-patterns/Admonition'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { EnablePipelinesCallout } from '../EnablePipelinesCallout'
+import { getPipelineLifecycleActions } from '../Pipeline.utils'
 import { PipelineStatusName } from '../Replication.constants'
 import { canModifyDestination } from '../ReplicationDiagram/Nodes.utils'
 import { UnknownDestinationNotice } from '../UnknownDestinationNotice'
 import { useDestinationInformation } from '../useDestinationInformation'
 import { useIsPipelinesEnabled } from '../useIsPipelinesEnabled'
+import { usePipelineLifecycleState } from '../usePipelineLifecycleState'
 import { DestinationForm } from './DestinationForm'
 import { NoDestinationsAvailable } from './DestinationForm/NoDestinationsAvailable'
 import { DESTINATION_DOCS_PATHS } from './DestinationPanel.constants'
@@ -79,6 +82,7 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
     replicationNotEnabled,
     type: existingDestinationType,
     destinationFetcher,
+    pipelineFetcher,
   } = useDestinationInformation({ id: edit, clusterId })
   const isUnknownDestination = editMode && existingDestinationType === 'Unknown'
   const destinationType =
@@ -87,8 +91,17 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
   const hasDestinationError = editMode && destinationFetcher.isError && !invalidExistingDestination
   const showNoDestinations = !isAccessLoading && !hasPipelinesDestinationAccess
   const showEnablement = !isAccessLoading && hasPipelinesDestinationAccess && replicationNotEnabled
-  const isEditLoading = editMode && destinationFetcher.isPending
-  const canEditDestination = !editMode || canModifyDestination(existingDestinationType)
+  const isEditLoading = editMode && (destinationFetcher.isPending || pipelineFetcher.isPending)
+  const lifecycleState = usePipelineLifecycleState(
+    projectRef,
+    editMode ? pipeline : undefined,
+    clusterId
+  )
+  const canEditDestination =
+    !editMode ||
+    (pipeline !== undefined &&
+      canModifyDestination(existingDestinationType) &&
+      getPipelineLifecycleActions(lifecycleState).canChange)
   const showDestinationForm =
     !isAccessLoading &&
     hasPipelinesDestinationAccess &&
@@ -181,6 +194,20 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
             {isUnknownDestination && (
               <SheetSection>
                 <UnknownDestinationNotice />
+              </SheetSection>
+            )}
+            {editMode && pipeline && !getPipelineLifecycleActions(lifecycleState).canChange && (
+              <SheetSection>
+                <Admonition
+                  type="default"
+                  title="Pipeline settings are unavailable"
+                  description="This pipeline is being created, deleted, or moved, or its state is unknown. Wait for it to become ready before editing it."
+                  actions={
+                    <Button variant="default" onClick={onClose}>
+                      Close
+                    </Button>
+                  }
+                />
               </SheetSection>
             )}
             {hasDestinationError && (

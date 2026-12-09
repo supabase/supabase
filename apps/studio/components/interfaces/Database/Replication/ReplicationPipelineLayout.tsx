@@ -62,6 +62,7 @@ import {
 } from './ReplicationDiagram/Nodes.utils'
 import { UnknownDestinationNotice } from './UnknownDestinationNotice'
 import { UpdateVersionModal } from './UpdateVersionModal'
+import { usePipelineLifecycleState } from './usePipelineLifecycleState'
 import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
@@ -160,7 +161,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
   })
 
   const statusName = getStatusName(pipelineStatusData?.status)
-  const lifecycleState = pipeline?.lifecycle_state
+  const lifecycleState = usePipelineLifecycleState(projectRef, pipeline, clusterId)
   const displayState = getPipelineDisplayState(requestStatus, statusName, lifecycleState)
   const destinationType = getReplicationDestinationType(destination?.config)
   const isUnknownDestination = destinationType === 'Unknown'
@@ -207,7 +208,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
   const onLifecycleAction = async (action?: LifecycleAction) => {
     const resolvedAction = action ?? primaryAction
     if (!projectRef || !pipeline || resolvedAction === undefined) return
-    if (!canModify && resolvedAction !== 'stop') return
+    if (!lifecycleActions.canChange || (!canModify && resolvedAction !== 'stop')) return
 
     try {
       if (resolvedAction === 'start') {
@@ -229,7 +230,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
   }
 
   const onDeleteDestination = async () => {
-    if (!projectRef || !pipeline) return
+    if (!projectRef || !pipeline || !lifecycleActions.canDelete) return
 
     const pipelineTarget = { projectRef, pipelineId: pipeline.id, clusterId }
 
@@ -241,9 +242,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
         PipelineStatusRequestStatus.DeleteRequested,
         async () => {
           // The Pipelines API deletes only a stopped pipeline.
-          if (statusName !== PipelineStatusName.STOPPED) {
-            await stopPipeline({ ...pipelineTarget, waitUntilStopped: true })
-          }
+          await stopPipeline({ ...pipelineTarget, waitUntilStopped: true })
           await deleteDestinationPipeline({
             ...pipelineTarget,
             destinationId: pipeline.destination_id,
@@ -506,7 +505,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
       />
 
       <UpdateVersionModal
-        visible={canModify && showUpdateVersionModal}
+        visible={canChange && showUpdateVersionModal}
         clusterId={clusterId}
         pipeline={pipeline}
         onClose={() => setShowUpdateVersionModal(false)}

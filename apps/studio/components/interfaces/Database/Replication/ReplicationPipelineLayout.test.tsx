@@ -252,6 +252,89 @@ describe('ReplicationPipelineLayout', () => {
     }
   )
 
+  test('blocks a direct edit URL while a matching target copy is moving', async () => {
+    mockStatus('started')
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    client.setQueryData<ReplicationClustersData>(replicationKeys.clusters(), {
+      default_cluster_id: '1',
+      regions: [
+        { cluster_id: '1', region_name: 'Singapore', region_code: 'ap-southeast-1' },
+        { cluster_id: 'target', region_name: 'Frankfurt', region_code: 'eu-central-1' },
+      ],
+    })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/pipelines',
+      response: ({ request }) =>
+        HttpResponse.json<PipelinesResponse>({
+          pipelines: [
+            {
+              ...PIPELINE,
+              lifecycle_state:
+                new URL(request.url).searchParams.get('cluster_id') === 'target'
+                  ? 'moving'
+                  : 'ready',
+            },
+          ],
+        }),
+    })
+    customRender(
+      <PipelineRequestStatusProvider>
+        <ReplicationPipelineLayout />
+      </PipelineRequestStatusProvider>,
+      {
+        queryClient: client,
+        nuqs: { searchParams: '?edit=7' },
+      }
+    )
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByText('Pipeline settings are unavailable')).toBeVisible()
+    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument()
+    expect(screen.getByText('Moving')).toBeInTheDocument()
+  })
+
+  test('keeps a moved source locked while its by-ID response is still ready', async () => {
+    mockStatus('started')
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    client.setQueryData<ReplicationClustersData>(replicationKeys.clusters(), {
+      default_cluster_id: '1',
+      regions: [
+        { cluster_id: '1', region_name: 'Singapore', region_code: 'ap-southeast-1' },
+        { cluster_id: 'target', region_name: 'Frankfurt', region_code: 'eu-central-1' },
+      ],
+    })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/pipelines',
+      response: ({ request }) =>
+        HttpResponse.json<PipelinesResponse>({
+          pipelines: [
+            {
+              ...PIPELINE,
+              lifecycle_state:
+                new URL(request.url).searchParams.get('cluster_id') === 'target'
+                  ? 'ready'
+                  : 'moved',
+            },
+          ],
+        }),
+    })
+    customRender(
+      <PipelineRequestStatusProvider>
+        <ReplicationPipelineLayout />
+      </PipelineRequestStatusProvider>,
+      {
+        queryClient: client,
+      }
+    )
+    expect(await screen.findByText('Moved')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Pipeline options' }))
+    expect(screen.queryByRole('menuitem', { name: 'Edit pipeline' })).not.toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Delete pipeline' })).toBeAriaDisabled()
+  })
+
   test('blocks direct edit URLs for unknown destinations even with a creation type in the URL', async () => {
     mockPipeline('42', { ...DESTINATION, config: { unknown: {} } })
     mockStatus('stopped', '42')
@@ -261,7 +344,7 @@ describe('ReplicationPipelineLayout', () => {
       <PipelineRequestStatusProvider>
         <ReplicationPipelineLayout />
       </PipelineRequestStatusProvider>,
-      { nuqs: { searchParams: '?edit=7&destinationType=BigQuery' } }
+      { nuqs: { searchParams: '?edit=7&destinationType=BigQuery', hasMemory: true } }
     )
 
     const dialog = await screen.findByRole('dialog')
@@ -292,7 +375,7 @@ describe('ReplicationPipelineLayout', () => {
       <PipelineRequestStatusProvider>
         <ReplicationPipelineLayout />
       </PipelineRequestStatusProvider>,
-      { nuqs: { searchParams: '?edit=7&destinationType=BigQuery' } }
+      { nuqs: { searchParams: '?edit=7&destinationType=BigQuery', hasMemory: true } }
     )
 
     await waitFor(() =>

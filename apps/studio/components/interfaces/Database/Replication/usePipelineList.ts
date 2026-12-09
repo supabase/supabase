@@ -80,7 +80,7 @@ export function usePipelineList({
     const sourcesResult = sourceResults[index]
     const destinations = destinationsResult.data?.destinations ?? []
     const pipelines = (pipelinesResult.data?.pipelines ?? []).filter(
-      (pipeline) => !pipelineCopies.isMoveTarget(pipeline)
+      (pipeline) => pipeline.lifecycle_state !== 'moved' && !pipelineCopies.isMoveTarget(pipeline)
     )
     const pipelinesByDestination = new Map(
       pipelines.map((pipeline) => [pipeline.destination_id, pipeline])

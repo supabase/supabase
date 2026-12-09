@@ -47,6 +47,39 @@ const table = (
 })
 
 describe('BatchRestartDialog', () => {
+  it.each(['single', 'all'] as const)(
+    'blocks an open %s reset when the pipeline starts moving',
+    (mode) => {
+      const renderDialog = (lifecycleState: 'ready' | 'moving') => (
+        <PipelineRequestStatusProvider>
+          {mode === 'single' ? (
+            <RestartTableDialog
+              clusterId={undefined}
+              open
+              onOpenChange={() => {}}
+              lifecycleState={lifecycleState}
+              table={table(1, { name: 'following_wal' })}
+            />
+          ) : (
+            <BatchRestartDialog
+              clusterId={undefined}
+              open
+              onOpenChange={() => {}}
+              lifecycleState={lifecycleState}
+              mode="all"
+              tables={[table(1, { name: 'following_wal' })]}
+            />
+          )}
+        </PipelineRequestStatusProvider>
+      )
+      const { rerender } = customRender(renderDialog('ready'))
+      const actionName = mode === 'single' ? 'Reset table' : 'Reset all tables'
+      expect(screen.getByRole('button', { name: actionName })).toBeEnabled()
+      rerender(renderDialog('moving'))
+      expect(screen.getByRole('button', { name: actionName })).toBeDisabled()
+    }
+  )
+
   it('describes every table reset by the all-errored backend target', async () => {
     const tables = [
       table(1, { name: 'error', reason: 'manual', retry_policy: { policy: 'manual_retry' } }),

@@ -151,8 +151,7 @@ const PIPELINE_DISPLAY_STATES: Record<PipelineDisplayStateKey, PipelineDisplaySt
     key: 'moving',
     label: 'Moving',
     title: 'Moving pipeline',
-    message:
-      'Moving to another region. You can’t change pipeline settings until the move finishes.',
+    message: 'Moving this pipeline. You can’t change its settings until the move finishes.',
     badge: 'Moving',
     type: 'loading',
   },
@@ -160,7 +159,7 @@ const PIPELINE_DISPLAY_STATES: Record<PipelineDisplayStateKey, PipelineDisplaySt
     key: 'moved',
     label: 'Moved',
     title: 'Pipeline moved',
-    message: 'Moved to another region. The copy in the previous region is removed separately.',
+    message: 'This pipeline has moved. Return to the pipeline list to open it.',
     badge: 'Moved',
     type: 'idle',
   },
@@ -273,10 +272,6 @@ export const getPipelineLifecycleActions = (lifecycleState?: PipelineLifecycleSt
     lifecycleState === 'creating' ||
     lifecycleState === 'deleting',
 })
-
-/** The lifecycle states the platform can leave on its own, so their pipelines are polled. */
-export const isPipelineLifecycleChanging = (lifecycleState?: PipelineLifecycleState) =>
-  lifecycleState === 'creating' || lifecycleState === 'deleting' || lifecycleState === 'moving'
 
 /**
  * Whether a failed deletion means the pipeline is already gone, for example because the platform
