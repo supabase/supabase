@@ -7,8 +7,10 @@ import { Admonition } from 'ui-patterns/Admonition'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
+import { AuthorizeImpersonationWarning } from '../AuthorizeRequesterDetails'
 import {
   getDatabaseTokenAccess,
+  getOAuthImpersonationWarning,
   getRedirectDisplayOrigin,
   getRedirectHostname,
   isLocalRedirectHost,
@@ -529,6 +531,9 @@ export const OAuthAppsAuthorizeScreen = ({
   const redirectHostname = getRedirectHostname(request.redirect_uri)
   const shouldShowRedirectNotice =
     redirectHostname !== null && !isLocalRedirectHost(redirectHostname)
+  const hasImpersonationWarning = Boolean(
+    getOAuthImpersonationWarning({ name: request.name, redirectUri: request.redirect_uri })
+  )
 
   const footerMessage = isSubmitting
     ? "Don't close this window."
@@ -560,6 +565,7 @@ export const OAuthAppsAuthorizeScreen = ({
       }
     >
       <div className="flex flex-col gap-6 px-6 pb-6">
+        <AuthorizeImpersonationWarning name={request.name} redirectUri={request.redirect_uri} />
         {roleFailure && ['projects', 'all_projects'].includes(roleFailure.scope_target) ? (
           request.allow_partial_grants ? (
             <Admonition
@@ -788,7 +794,7 @@ export const OAuthAppsAuthorizeScreen = ({
             ) : (
               <p>
                 Authorizing will redirect you to{' '}
-                <span className="text-foreground">
+                <span className={hasImpersonationWarning ? 'text-warning' : 'text-foreground'}>
                   {getRedirectDisplayOrigin(request.redirect_uri)}
                 </span>
               </p>
