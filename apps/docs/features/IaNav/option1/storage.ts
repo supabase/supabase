@@ -20,6 +20,7 @@ export const storage: NavMenuConstant = {
           items: [
             { name: 'Ownership', url: '/guides/storage/security/ownership' },
             { name: 'Access control', url: '/guides/storage/security/access-control' },
+            { name: 'Permissions', url: '/guides/storage/security/permissions' },
             { name: 'Storage schema design', url: '/guides/storage/schema/design' },
             { name: 'Helper functions', url: '/guides/storage/schema/helper-functions' },
             { name: 'Custom roles', url: '/guides/storage/schema/custom-roles' },

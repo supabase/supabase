@@ -27,29 +27,28 @@ export const LaunchWeek16Banner = () => {
     <div className="relative isolate grid min-h-14 grid-cols-[minmax(0,1fr)_2rem] items-center gap-x-2 overflow-hidden border-b border-muted bg-alternative px-4 py-3 text-sm text-foreground sm:grid-cols-[2rem_minmax(0,1fr)_2rem]">
       <LaunchWeek16Stickers
         className="-z-10"
-        day={2}
+        day={3}
         spots={[
           '-top-1 left-3 -rotate-12 max-sm:hidden',
           '-top-3 right-14 rotate-12 sm:top-1',
           'top-6 left-16 rotate-6 max-lg:hidden',
-          'top-7 right-28 -rotate-12 max-lg:hidden',
-          '-top-1 right-32 rotate-8 max-lg:hidden',
+          'top-3 right-28 -rotate-12 max-lg:hidden',
         ]}
       />
       <div className="col-start-1 row-start-1 flex flex-col items-start justify-center gap-1.5 text-left sm:col-start-2 sm:flex-row sm:items-center sm:gap-3 sm:text-center">
         <p className="flex flex-wrap justify-start gap-x-1.5 leading-5 sm:justify-center">
           <span className="font-medium">Launch Week 16</span>
-          <span className="text-foreground-light">/ Day 2</span>
+          <span className="text-foreground-light">/ Day 3</span>
         </p>
         <span
           aria-hidden="true"
           className="hidden size-0.75 shrink-0 bg-foreground-muted/50 sm:block"
         />
         <a
-          href="/blog/scoped-access-for-supabase-mcp"
+          href="/blog/secure-database-access-for-trusted-partners"
           className="group inline-flex shrink-0 items-center gap-1 underline decoration-foreground/20 underline-offset-4 hover:decoration-foreground/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
         >
-          Scoped access for Supabase MCP
+          Secure database access for Trusted Partners
           <svg
             viewBox="0 0 10 10"
             fill="none"

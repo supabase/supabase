@@ -22,7 +22,7 @@ jobs:
       checks: read
       contents: read
       issues: write
-      pull-requests: read
+      pull-requests: write
       statuses: read
     steps:
       - name: Comment on approved docs PRs with no activity for 3 days
@@ -61,6 +61,7 @@ jobs:
               cursor = search.pageInfo.hasNextPage ? search.pageInfo.endCursor : null
             } while (cursor)
 
+            const failed = []
             for (const pr of prs) {
               const commit = pr.commits.nodes[0]?.commit
               if (commit?.statusCheckRollup?.state !== 'SUCCESS') continue
@@ -98,7 +99,13 @@ jobs:
               if (dryRun) {
                 core.info(`Would comment on #${pr.number}:\n${body}`)
               } else {
-                await github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body })
-                core.info(`Commented on #${pr.number}`)
+                try {
+                  await github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body })
+                  core.info(`Commented on #${pr.number}`)
+                } catch (error) {
+                  core.warning(`Couldn't comment on #${pr.number}: ${error.message}`)
+                  failed.push(pr.number)
+                }
               }
             }
+            if (failed.length) core.setFailed(`Couldn't comment on ${failed.map((n) => `#${n}`).join(', ')}`)

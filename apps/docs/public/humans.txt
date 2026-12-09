@@ -69,6 +69,7 @@ Cameron Blackwood
 Cameron Michie
 Carel de Waal
 Carlos Robles
+Carlos Rodriguez
 Carson Adam
 Cemal Kılıç
 Chandana Anumula
@@ -224,6 +225,7 @@ Julian Domke
 Julien Goux
 Kacper Mentel
 Kai M
+Kai Paro
 Kalleby Santos
 Kamil Ogórek
 Kanad Gupta
@@ -318,6 +320,7 @@ Paweł Gulbinowicz
 Pedro Rodrigues
 Peter Lyn
 Peter Soderberg
+Phil Tardif-Nadon
 Pierre Ducroquet
 Pierre Frances
 Ping-Min Lin
