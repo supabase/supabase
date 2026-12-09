@@ -7,6 +7,7 @@ import { Admonition } from 'ui-patterns/Admonition'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import {
+  clearPendingInvite,
   getOrganizationInviteContent,
   getOrganizationInviteFailureReason,
   getOrganizationInviteStatus,
@@ -93,6 +94,7 @@ export const OrganizationInvite = () => {
             ? organizations.data?.some((org) => org.slug === slug)
             : undefined,
       })
+      clearPendingInvite()
       navigate({ to: '/organizations' })
     },
   })

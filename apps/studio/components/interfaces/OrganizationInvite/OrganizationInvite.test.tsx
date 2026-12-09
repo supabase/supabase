@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { OrganizationInvite } from './OrganizationInvite'
-import { readPendingInvite } from './OrganizationInvite.utils'
+import { readPendingInvite, storePendingInvite } from './OrganizationInvite.utils'
 import type { OrganizationInviteByToken } from '@/data/organization-members/organization-invitation-token-query'
 import { organizationKeys } from '@/data/organizations/keys'
 import type { StudioError } from '@/lib/errors/studio-errors'
@@ -232,6 +232,15 @@ describe('OrganizationInvite', () => {
       orgInListAfterAccept: true,
     })
     expect(mocks.track).not.toHaveBeenCalledWith('organization_invite_failed', expect.anything())
+  })
+
+  test('forgets the pending invite once an invite is accepted', () => {
+    storePendingInvite('/join?token=invite-token&slug=acme-corp')
+
+    render(<OrganizationInvite />)
+    mocks.useAcceptInvitationMutation.mock.lastCall?.[0].onSuccess()
+
+    expect(readPendingInvite()).toBeNull()
   })
 
   test('tracks a decline click', async () => {
