@@ -891,6 +891,7 @@ describe('regions', () => {
 
     await within(dialog).findByText('Could not disable Pipelines in some regions')
     expect(within(dialog).getByText('Pipelines remains enabled in:')).toBeVisible()
+    expect(within(dialog).queryByText('Error: Cluster unavailable')).not.toBeInTheDocument()
     const failedRegions = within(dialog).getAllByRole('listitem')
     expect(failedRegions.map((item) => item.textContent)).toEqual([
       'Frankfurt: Cluster unavailable',

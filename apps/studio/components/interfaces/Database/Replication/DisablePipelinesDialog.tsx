@@ -141,7 +141,7 @@ export const DisablePipelinesDialog = ({
             <AlertError
               projectRef={projectRef}
               subject={getFailureTitle()}
-              error={failure.regions[0]?.error}
+              error={hasMultipleFailures ? undefined : failure.regions[0]?.error}
               showInstructions={false}
               hideContactSupport
             >
