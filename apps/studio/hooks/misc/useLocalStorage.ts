@@ -50,6 +50,7 @@ export function useLocalStorageQuery<T>(key: string, initialValue: T) {
   const queryClient = useQueryClient()
   const queryKey = useMemo(() => getLocalStorageQueryKey(key), [key])
 
+  // eslint-disable-next-line @tanstack/query/exhaustive-deps
   const { error, data, isSuccess, isLoading, isError } = useQuery<T | null>({
     queryKey,
     queryFn: () => {
