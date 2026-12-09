@@ -36,7 +36,7 @@ Here's what's in this release:
 | [Python v3](https://supabase.com/features/client-library-python)       | Alpha | [`supabase`](https://pypi.org/project/supabase/#history)                                | One core for sync and async, typed options | [Python v3 migration guide](https://github.com/supabase/supabase-py/blob/main/MIGRATION.md)                                                                              |
 | [Kotlin v4](https://supabase.com/features/client-library-kotlin)       | Alpha | [supabase-kt](https://github.com/supabase/supabase-kt/releases/tag/4.0.0-alpha-1)       | Official SDK, new Maven group              | [Kotlin v4 migration guide](https://github.com/supabase/supabase-kt/blob/master/MIGRATION.md#migrating-from-version-3x-to-400)                                           |
 | [Go v0.1](https://supabase.com/features/client-library-go)             | Alpha | [`supabase-go`](https://pkg.go.dev/github.com/supabase/supabase-go)                     | New SDK for Go backends                    | [Go API reference](https://pkg.go.dev/github.com/supabase/supabase-go)                                                                                                   |
-| [Terraform provider](https://supabase.com/features/terraform-provider) | Beta  | [`supabase/supabase`](https://registry.terraform.io/providers/supabase/supabase/latest) | Owned by the Supabase team                 | [Supabase Terraform guide](https://supabase.com/docs/guides/deployment/terraform)                                                                                        |
+| [Terraform provider](https://supabase.com/features/terraform-provider) | Beta  | [`supabase/supabase`](https://registry.terraform.io/providers/supabase/supabase/latest) | Owned by the Supabase team                 | [Supabase Terraform guide](https://supabase.com/docs/guides/iac/terraform)                                                                                        |
 
 ## Acknowledgements
 
@@ -80,7 +80,7 @@ dart run skills@ get --all
 When you upgrade, the compiler flags most changes, but not all. For example, `order()` now sorts ascending by default, so a newest-first query now returns the oldest rows first. The [Flutter v3 migration guide](https://github.com/supabase/supabase-flutter/blob/main/MIGRATION.md) lists every [change the compiler won't catch](https://github.com/supabase/supabase-flutter/blob/main/MIGRATION.md#changes-the-compiler-will-not-catch), and v2 keeps getting security and critical fixes for six months after 3.0.0.
 
 ```bash
-flutter pub add supabase_flutter:^3.0.0-beta.1
+flutter pub add supabase_flutter:^3.0.0-dev.19
 ```
 
 ## Swift v3 - Alpha
@@ -174,5 +174,5 @@ Flutter v3 and the Terraform provider are in Beta, the other four are in Alpha, 
 - Upgrade an app with the migration guide for [Flutter v3](https://github.com/supabase/supabase-flutter/blob/main/MIGRATION.md), [Swift v3](https://github.com/supabase/supabase-swift/blob/main/V3_MIGRATION.md), [Python v3](https://github.com/supabase/supabase-py/blob/main/MIGRATION.md), or [Kotlin v4](https://github.com/supabase/supabase-kt/blob/master/MIGRATION.md#migrating-from-version-3x-to-400).
 - Build your first Go backend with the [RLS walkthrough](https://github.com/supabase/supabase-go/blob/main/docs/RLS%20Walkthrough.md).
 - Generate types with [`supabase gen types`](https://supabase.com/docs/reference/cli/supabase-gen-types), and read the [Supabase CLI v3 migration guide](https://supabase.com/docs/guides/local-development/cli/migrating-to-v3).
-- Read the [Supabase Terraform guide](https://supabase.com/docs/guides/deployment/terraform) to manage your projects with Terraform.
+- Read the [Supabase Terraform guide](https://supabase.com/docs/guides/iac/terraform) to manage your projects with Terraform.
 - Tell us what to change in an issue for [Flutter](https://github.com/supabase/supabase-flutter/issues), [Go](https://github.com/supabase/supabase-go/issues), or [Terraform](https://github.com/supabase/terraform-provider-supabase/issues), in the [Swift feedback form](https://github.com/supabase/supabase-swift/issues/new?template=v3_alpha_feedback.yml), or in the [Kotlin adoption discussion](https://github.com/orgs/supabase/discussions/52063).
