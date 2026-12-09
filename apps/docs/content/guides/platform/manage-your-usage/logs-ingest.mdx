@@ -48,6 +48,18 @@ Every service in your Supabase project generates logs automatically. Log volume 
 
 Reduce the volume of a log type rather than turning it off completely. Raise a threshold rather than disabling logging outright as this prevents you from having information if something goes wrong later. For example a security incident or a slow query may be completely missed.
 
+### Log volume control
+
+Open [Project Settings](/dashboard/project/_/settings/general#logs), set **Log volume control** to **Errors Only**, and click **Save changes**. This is more than a filter: it reduces your project's ingest and the cost that comes with it, keeping only Postgres errors and HTTP 4xx and 5xx responses. Everything else is excluded, so it doesn't count toward your project's Logs Ingest usage and doesn't appear in Logs.
+
+<Admonition type="caution" title="You lose visibility into non-error events">
+
+With **Errors Only** selected, you only see Postgres errors and HTTP 4xx and 5xx responses. Other activity, such as successful requests, is hidden, which can make it harder to investigate an issue that doesn't raise an error, such as a slow but successful query.
+
+</Admonition>
+
+Changing this setting only affects events ingested afterward. Switching back to **All** doesn't restore events that **Errors Only** already excluded.
+
 You change all of the Postgres settings below through [Custom Postgres Configuration](/docs/guides/database/custom-postgres-config), either from the SQL Editor or the Supabase CLI. Some changes take effect immediately; others require a database restart. The CLI has a `--no-restart` option if you want to batch several changes together before restarting. See [Postgres log configuration](/docs/guides/database/postgres/postgres-log-config) for the full list of configurable log settings and what each one does.
 
 ### Start with the two biggest levers
