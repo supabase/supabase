@@ -972,7 +972,7 @@ testRunner('table editor', () => {
     page,
     ref,
   }) => {
-    const tableName = 'pw_table_copy_csv_json'
+    const tableName = `pw_table_copy_csv_json_${crypto.randomUUID().replaceAll('-', '')}`
     await using _ = await withSetupCleanup(
       async () => {
         await query(`
