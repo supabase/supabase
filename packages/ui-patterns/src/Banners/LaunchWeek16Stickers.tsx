@@ -21,6 +21,12 @@ const STICKERS = {
     { file: 'mcp-mcp.webp', width: 46 },
     { file: 'mcp-scoped.webp', width: 78 },
   ],
+  3: [
+    { file: 'day-3-locked-database.svg', width: 54 },
+    { file: 'day-3-foil-check-badge.svg', width: 50 },
+    { file: 'day-3-signed-token.svg', width: 78 },
+    { file: 'day-3-isometric-cube.svg', width: 50 },
+  ],
 }
 
 export const LaunchWeek16StickerEdge = () => (
