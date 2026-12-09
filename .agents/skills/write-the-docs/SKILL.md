@@ -40,9 +40,10 @@ Summarize all four back to the requester before drafting: what's confirmed, what
 Before drafting, classify what's actually being asked for against the real content types (see [`ask-the-docs`](../ask-the-docs/SKILL.md)'s `app-map.md` "Content types" table, and [reference/content-type-gate.md](reference/content-type-gate.md) here):
 
 - **Guide / tutorial** — hand-written MDX under `content/guides/`. This is what this skill drafts.
+- **Reference** — a lookup page under `content/guides/`, such as a table of limits. This skill drafts it too, from the [reference template](../../../apps/docs/style-guide/templates/reference.md).
 - **Troubleshooting**: not in `apps/docs`. Troubleshooting articles live in `/kb`, fetched into `apps/kb/src/content/troubleshooting/` from a private repo at build time, and they don't take direct contributions. See `apps/kb/README.md`.
 - **Knowledge base (`/kb`)**: plain Markdown under `apps/kb/src/content/` for content where the answer depends on the user's stack: comparisons, migration guides, buy-vs-build, applied how-tos. Also in scope, but follow `apps/kb/AGENTS.md`, not the `apps/docs` MDX conventions. Product facts stay in `/docs`; the `/kb` article links to them. See [reference/content-type-gate.md](reference/content-type-gate.md#what-goes-in-docs-and-what-goes-in-kb).
-- **Reference** — generated from `spec/` (OpenAPI, SDK YAML, CLI config) → `features/docs/generated/**`. **Not hand-authored via the standard MDX path.** If the ask is actually reference-type content (a new API endpoint, config option, or SDK method that needs a reference entry), stop drafting MDX — it would diverge from or get silently overwritten by the generator. Instead point to the spec/codegen pipeline (`apps/docs/spec/`, `apps/docs/generator/`; see `ask-the-docs`'s `management-api-reference.md` for the OpenAPI-specific flow) and say so explicitly rather than producing a page that looks done but isn't the real fix.
+- **Generated reference** — generated from `spec/` (OpenAPI, SDK YAML, CLI config) → `features/docs/generated/**`. **Not hand-authored via the standard MDX path.** If the ask is actually reference-type content (a new API endpoint, config option, or SDK method that needs a reference entry), stop drafting MDX — it would diverge from or get silently overwritten by the generator. Instead point to the spec/codegen pipeline (`apps/docs/spec/`, `apps/docs/generator/`; see `ask-the-docs`'s `management-api-reference.md` for the OpenAPI-specific flow) and say so explicitly rather than producing a page that looks done but isn't the real fix.
 
 When in doubt, ask `ask-the-docs` (Reference or Federated) or `pm-the-docs` (`/docs` vs `/kb`) rather than guessing — this classification is the one call in this skill most likely to be wrong if made from outside knowledge of the app.
 
@@ -57,6 +58,19 @@ Before drafting, pick the page's template and confirm it with the requester.
 
 For `/kb`, this gate applies to guides (`apps/kb/src/content/guides/`). Skip it for FAQs (`apps/kb/src/content/faqs/`): an FAQ answers its question in the first sentence of the body, as `apps/kb/AGENTS.md` defines.
 
+## Phase 1.7 — Tutorial check
+
+A page that sets out to teach is a tutorial, even when the request is for an explainer or a how-to guide. When Phase 1.6 picked one of those, look for these signs before drafting:
+
+- It builds something to explain a concept, not to finish the reader's task.
+- It uses sample data, such as a `todos` table, instead of placeholders.
+- Most steps stop to explain why.
+- The result needs two or more features working together.
+- It's for readers new to the product or concept.
+- The opening promises the reader will learn or understand something.
+
+When two or more are true, name them and ask the requester whether to write a [tutorial](../../../apps/docs/style-guide/templates/tutorial.md) instead of the page, or alongside it. On a yes, go back to Phase 1.6 with the tutorial template. If the requester is unavailable, draft what they asked for and note the proposal in the handoff.
+
 ## Phase 2 — Draft
 
 - For `apps/docs` pages, follow `apps/docs` MDX conventions (component usage, frontmatter, code sample wiring). See [`ask-the-docs`](../ask-the-docs/SKILL.md) for the pipeline details rather than re-deriving them. For `/kb` content, follow `apps/kb/AGENTS.md` instead: plain GitHub-flavored Markdown, no components, and frontmatter with `title`, `description`, and `topics`.
@@ -66,6 +80,7 @@ For `/kb`, this gate applies to guides (`apps/kb/src/content/guides/`). Skip it 
 - **Write timeless documentation, cut redundancy, and prefer a paragraph to a single-item list.** See [timeless documentation](../../../apps/docs/style-guide/03-page-structure.md#write-timeless-documentation), [brevity](../../../apps/docs/style-guide/01-voice-and-tone.md#brevity), and [lists](../../../apps/docs/style-guide/02-elements.md#lists).
 - **Strip internal business context before the final draft.** HTML comments flagging PRD intent, roadmap speculation, internal ticket discussions, or "gap-fill" notes must be removed from MDX before handoff. Open-source docs shouldn't expose internal planning. Flag assumptions and open questions for reviewers in the PR description instead, not in the shipped content.
 - Search [`WORD_LIST.md`](../../../apps/docs/style-guide/WORD_LIST.md) when introducing or reviewing technical terms, UI actions, abbreviations, and potentially ambiguous language during drafting. Use the two-pass protocol in [Use with an AI agent](../../../apps/docs/style-guide/WORD_LIST.md#use-with-an-ai-agent) rather than reading the file end to end.
+- **Propose a diagram where the text explains how parts connect.** In `apps/docs` pages, when a passage walks through three or more components or a flow across systems, add a Mermaid diagram next to it, per [diagrams](../../../apps/docs/style-guide/02-elements.md#diagrams). Keep the prose: the diagram supports the text, it doesn't replace it.
 - Reuse repeated content through `apps/docs/content/_partials/` instead of copying it. For nav wiring, partials, and file placement, see [`ask-the-docs`](../ask-the-docs/SKILL.md)'s `app-map.md` and `federated-docs.md`.
 
 ## Phase 2.5 — Review checklist
@@ -76,13 +91,14 @@ Before handing off, confirm:
 - [ ] Every behavior claim traces to the code read (ideally the linked PR), not just the PRD, checked claim by claim in the [accuracy pass](#accuracy-pass)
 - [ ] Every "why it matters" / positioning line traces to Linear/PM context or prior Frame/Shape output, not invented
 - [ ] Inferred or assumed material is flagged, not stated as fact
-- [ ] Content type confirmed as Guide or `/kb` (not Reference that belongs in generated output, and not Troubleshooting, which takes no direct contributions)
+- [ ] Content type confirmed as Guide, Reference, or `/kb` (not a generated reference, and not Troubleshooting, which takes no direct contributions)
 - [ ] Nav placement and nav enablement both wired, not just the placement
 - [ ] Internal links resolve; first-use of new terms/acronyms is defined
 - [ ] Offered [`test-the-docs`](../test-the-docs/SKILL.md) for runnable snippets (CLI, SQL, client code, or example apps)
 - [ ] Future promises minimized where possible (timeless documentation principle)
 - [ ] No unnecessary redundancy (same point restated multiple ways)
 - [ ] Single-item lists avoided unless there's a specific reason
+- [ ] In `apps/docs` pages, a diagram added where the text explains how three or more parts connect, with `accTitle` and `accDescr`
 - [ ] Internal gap-fill and business context comments removed from MDX (keep only in PR description if needed for review)
 
 ### Compliance checklist

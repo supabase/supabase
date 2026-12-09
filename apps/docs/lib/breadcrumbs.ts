@@ -28,6 +28,7 @@ const SECTION_PATH_TO_KEY: Record<string, keyof typeof NavItems> = {
   functions: 'functions',
   'getting-started': 'gettingstarted',
   graphql: 'graphql',
+  iac: 'iac',
   integrations: 'integrations',
   'local-development': 'local_development',
   platform: 'platform',

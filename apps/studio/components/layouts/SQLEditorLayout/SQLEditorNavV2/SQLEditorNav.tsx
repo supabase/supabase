@@ -36,7 +36,7 @@ import { generateSnippetTitle } from '@/components/interfaces/SQLEditor/SQLEdito
 import { createSqlSnippetSkeletonV2 } from '@/components/interfaces/SQLEditor/SQLEditor.utils'
 import { EmptyPrivateQueriesPanel } from '@/components/layouts/SQLEditorLayout/PrivateSqlSnippetEmpty'
 import { EditorMenuListSkeleton } from '@/components/layouts/TableEditorLayout/EditorMenuListSkeleton'
-import { useSqlEditorTabsCleanup } from '@/components/layouts/Tabs/Tabs.utils'
+import { canPruneSqlTabs, useSqlEditorTabsCleanup } from '@/components/layouts/Tabs/Tabs.utils'
 import { useContentCountQuery } from '@/data/content/content-count-query'
 import { useContentDeleteMutation } from '@/data/content/content-delete-mutation'
 import { useSQLSnippetFoldersDeleteMutation } from '@/data/content/sql-folders-delete-mutation'
@@ -105,6 +105,7 @@ export const SQLEditorNav = ({ sort = 'inserted_at' }: SQLEditorNavProps) => {
     isLoading,
     isPlaceholderData,
     isFetching,
+    isPaused,
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
@@ -487,11 +488,18 @@ export const SQLEditorNav = ({ sort = 'inserted_at' }: SQLEditorNavProps) => {
 
   const sqlEditorTabsCleanup = useSqlEditorTabsCleanup()
   useEffect(() => {
-    // Wait for the logs query to settle (when enabled) so a logs failure doesn't
-    // freeze database-tab cleanup. Logs tabs are only prunable once every logs page
-    // has been fetched — until then the list is partial and a tab whose snippet sits
-    // on an unfetched page would be pruned as stale, so they're preserved instead.
-    if (isSuccess && (!canShowLogsSection || logsSnippetsInView.isSettled)) {
+    // Logs tabs are only prunable once every logs page has been fetched — until then
+    // the list is partial and a tab whose snippet sits on an unfetched page would be
+    // pruned as stale, so they're preserved instead.
+    if (
+      canPruneSqlTabs({
+        isListSuccess: isSuccess,
+        isListFetching: isFetching,
+        isListPaused: isPaused,
+        isLogsSectionVisible: canShowLogsSection,
+        isLogsSettled: logsSnippetsInView.isSettled,
+      })
+    ) {
       sqlEditorTabsCleanup({
         snippets: allSnippetsInView,
         canPruneLogsTabs: canShowLogsSection && logsSnippetsInView.isComplete,
@@ -500,6 +508,8 @@ export const SQLEditorNav = ({ sort = 'inserted_at' }: SQLEditorNavProps) => {
   }, [
     allSnippetsInView,
     isSuccess,
+    isFetching,
+    isPaused,
     canShowLogsSection,
     logsSnippetsInView.isComplete,
     logsSnippetsInView.isSettled,

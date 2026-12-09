@@ -40,13 +40,7 @@ const rewrites = [
     destination: `${process.env.NEXT_PUBLIC_STUDIO_URL}/:path*`,
   },
   ...(process.env.NEXT_PUBLIC_VERCEL_ENV === 'production'
-    ? [
-        {
-          source: '/docs/',
-          destination: `${process.env.NEXT_PUBLIC_DOCS_URL}`,
-        },
-        ...zoneRewrites('/docs', process.env.NEXT_PUBLIC_DOCS_URL),
-      ]
+    ? zoneRewrites('/docs', process.env.NEXT_PUBLIC_DOCS_URL)
     : []),
   ...zoneRewrites('/library', LIBRARY_URL),
   ...zoneRewrites('/design-system', process.env.NEXT_PUBLIC_DESIGN_SYSTEM_URL),
@@ -81,6 +75,10 @@ const rewrites = [
   {
     source: '/launch-week',
     destination: `${LAUNCH_WEEK_16}/`,
+  },
+  {
+    source: '/launch-week.md',
+    destination: `${LAUNCH_WEEK_16}/launch-week.md`,
   },
   {
     source: `/launch-week/:path((?!${notPastLaunchWeek}).+)`,
