@@ -50,7 +50,8 @@ export const PipelineStatePill = ({
     lifecycleState
   )
   const isRequestPending = requestStatus !== PipelineStatusRequestStatus.None
-  const shouldShowError = isError && !isRequestPending
+  const hasLifecycleStatus = lifecycleState !== undefined && lifecycleState !== 'ready'
+  const shouldShowError = isError && !isRequestPending && !hasLifecycleStatus
 
   const shouldShowLogsHint =
     isSuccess &&
@@ -59,7 +60,7 @@ export const PipelineStatePill = ({
       statusName as PipelineStatusName
     )
 
-  if (isLoading && !isRequestPending) {
+  if (isLoading && !isRequestPending && !hasLifecycleStatus) {
     return (
       <span className="inline-flex" aria-live="polite" aria-atomic="true">
         <span className="sr-only">Loading pipeline status</span>
@@ -93,7 +94,7 @@ export const PipelineStatePill = ({
         </TooltipTrigger>
         <TooltipContent side="bottom" className="max-w-64">
           {tooltipMessage}
-          {isError && isRequestPending && (
+          {isError && (isRequestPending || hasLifecycleStatus) && (
             <span>{` Unable to refresh status: ${error?.message}.`}</span>
           )}
         </TooltipContent>

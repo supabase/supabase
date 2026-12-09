@@ -12,6 +12,7 @@ import { DestinationLogo } from './DestinationLogo'
 import { DetailSubtext } from './DetailSubtext'
 import {
   getPipelineDeleteErrorMessage,
+  getPipelineLifecycleActions,
   isPipelineGoneError,
   type PipelineLifecycleState,
 } from './Pipeline.utils'
@@ -149,6 +150,7 @@ export const DestinationRow = ({
       return toast.success(`Pipeline "${destinationName}" is already deleted`)
     }
 
+    if (!getPipelineLifecycleActions(lifecycleState).canDelete) return
     const pipelineTarget = { projectRef, pipelineId: pipeline.id, clusterId }
 
     // The row shows "Deleting" from here until the pipeline leaves the list.
@@ -159,9 +161,7 @@ export const DestinationRow = ({
         PipelineStatusRequestStatus.DeleteRequested,
         async () => {
           // The Pipelines API deletes only a stopped pipeline.
-          if (statusName !== PipelineStatusName.STOPPED) {
-            await stopPipeline({ ...pipelineTarget, waitUntilStopped: true })
-          }
+          await stopPipeline({ ...pipelineTarget, waitUntilStopped: true })
           await deleteDestinationPipeline({ ...pipelineTarget, destinationId })
         }
       )
@@ -325,7 +325,11 @@ export const DestinationRow = ({
 
       <UpdateVersionModal
         clusterId={clusterId}
-        visible={canModifyDestination(type) && showUpdateVersionModal}
+        visible={
+          canModifyDestination(type) &&
+          getPipelineLifecycleActions(lifecycleState).canChange &&
+          showUpdateVersionModal
+        }
         pipeline={pipeline}
         onClose={() => setShowUpdateVersionModal(false)}
       />

@@ -19,11 +19,13 @@ import { getCreationStatusText } from '../CreatePipeline/getCreationStatusText.u
 import { useCreationRegionPreparation } from '../CreatePipeline/useCreationRegionPreparation'
 import { usePipelineCreationSourceAvailability } from '../CreatePipeline/usePipelineCreationSourceAvailability'
 import { EnablePipelinesCallout } from '../EnablePipelinesCallout'
+import { getPipelineLifecycleActions } from '../Pipeline.utils'
 import { PipelineStatusName } from '../Replication.constants'
 import { canModifyDestination } from '../ReplicationDiagram/Nodes.utils'
 import { UnknownDestinationNotice } from '../UnknownDestinationNotice'
 import { useDestinationInformation } from '../useDestinationInformation'
 import { useIsPipelinesEnabled } from '../useIsPipelinesEnabled'
+import { usePipelineLifecycleState } from '../usePipelineLifecycleState'
 import { usePreferredPipelineClusterId } from '../usePreferredPipelineClusterId'
 import { DestinationForm } from './DestinationForm'
 import { NoDestinationsAvailable } from './DestinationForm/NoDestinationsAvailable'
@@ -84,6 +86,7 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
     replicationNotEnabled: isEditSourceMissing,
     type: existingDestinationType,
     destinationFetcher,
+    pipelineFetcher,
   } = useDestinationInformation({ id: edit, clusterId })
 
   const isUnknownDestination = editMode && existingDestinationType === 'Unknown'
@@ -93,7 +96,17 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
   const hasDestinationError = editMode && destinationFetcher.isError && !invalidExistingDestination
 
   const showNoDestinations = !isAccessLoading && !hasPipelinesDestinationAccess
-  const isEditLoading = editMode && destinationFetcher.isPending
+  const isEditLoading = editMode && (destinationFetcher.isPending || pipelineFetcher.isPending)
+  const lifecycleState = usePipelineLifecycleState(
+    projectRef,
+    editMode ? pipeline : undefined,
+    clusterId
+  )
+  const canEditDestination =
+    !editMode ||
+    (pipeline !== undefined &&
+      canModifyDestination(existingDestinationType) &&
+      getPipelineLifecycleActions(lifecycleState).canChange)
 
   const canCheckCreation = visible && !editMode && !isAccessLoading && hasPipelinesDestinationAccess
   const {
@@ -117,7 +130,7 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
   const isFormAllowed =
     canRenderForm &&
     !replicationNotEnabled &&
-    (!editMode || canModifyDestination(existingDestinationType))
+    canEditDestination
 
   const canPrepareRegion = isFormAllowed && !editMode && !isDatabaseRegionBlocked
   const {
@@ -244,6 +257,20 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
             {isUnknownDestination && (
               <SheetSection>
                 <UnknownDestinationNotice />
+              </SheetSection>
+            )}
+            {editMode && pipeline && !getPipelineLifecycleActions(lifecycleState).canChange && (
+              <SheetSection>
+                <Admonition
+                  type="default"
+                  title="Pipeline settings are unavailable"
+                  description="This pipeline is being created, deleted, or moved, or its state is unknown. Wait for it to become ready before editing it."
+                  actions={
+                    <Button variant="default" onClick={onClose}>
+                      Close
+                    </Button>
+                  }
+                />
               </SheetSection>
             )}
             {sourceAvailabilityError && (

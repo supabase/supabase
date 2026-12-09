@@ -451,7 +451,7 @@ describe('DestinationRow', () => {
     expect(deleted).not.toHaveBeenCalled()
     await waitFor(() => expect(screen.queryByText('Deleting')).not.toBeInTheDocument())
     await userEvent.click(screen.getByRole('button', { name: 'Pipeline options' }))
-    expect(screen.getByRole('menuitem', { name: 'Delete pipeline' })).toBeEnabled()
+    expect(screen.getByRole('menuitem', { name: 'Delete pipeline' })).not.toBeAriaDisabled()
   })
 
   test('navigates to the pipeline when the row is clicked', async () => {

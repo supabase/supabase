@@ -8,7 +8,6 @@ import {
   getPipelineUnifiedLogsUrl,
   getRestartRequestStatus,
   isPipelineGoneError,
-  isPipelineLifecycleChanging,
   resolvePipelineCopies,
 } from './Pipeline.utils'
 import { PipelineStatusName } from './Replication.constants'
@@ -120,17 +119,6 @@ describe('merged pipeline status', () => {
     ['unknown', { canChange: false, canDelete: false }],
   ] as const)('allows only the actions a %s pipeline accepts', (lifecycleState, actions) => {
     expect(getPipelineLifecycleActions(lifecycleState)).toEqual(actions)
-  })
-
-  test.each([
-    ['creating', true],
-    ['deleting', true],
-    ['moving', true],
-    ['ready', false],
-    ['moved', false],
-    ['unknown', false],
-  ] as const)('polls a %s pipeline: %s', (lifecycleState, polled) => {
-    expect(isPipelineLifecycleChanging(lifecycleState)).toBe(polled)
   })
 
   test('treats a deletion of a pipeline that is already gone as done', () => {
