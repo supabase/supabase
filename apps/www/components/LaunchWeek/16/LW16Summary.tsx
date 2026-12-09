@@ -304,7 +304,7 @@ const Stickers = ({
               'absolute inset-0 bg-linear-to-r',
               layout === 'sealed'
                 ? 'from-alternative/90 to-alternative/50'
-                : 'from-alternative/60 to-alternative/0 transition-opacity duration-300 group-hover:opacity-0 group-focus-within:opacity-0 motion-reduce:transition-none'
+                : 'from-alternative/60 to-alternative/0 transition-opacity duration-300 group-hover:from-surface-75/60 group-hover:opacity-0 group-focus-within:from-surface-75/60 group-focus-within:opacity-0 motion-reduce:transition-none'
             )}
           />
         )}

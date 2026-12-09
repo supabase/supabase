@@ -307,10 +307,10 @@ instead.
 - **Recommended**: `alter table YOUR_TABLE enable row level security;`
 - **Not recommended**: `alter table <your-table> enable row level security;`
 
-Optionally specify a filename after the language specifier:
+Optionally specify a filename with `name=` after the language specifier:
 
 ````md
-```ts environment.ts
+```ts name=environment.ts
 
 ```
 ````
