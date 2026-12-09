@@ -51,7 +51,7 @@ Public buckets get a better cache hit rate than private buckets, because they're
 
 A public bucket needs no policy for downloads by URL, so don't add a `SELECT` policy to make files readable. A `SELECT` policy that matches the whole bucket, such as `using (bucket_id = 'avatars')`, lets clients list every object in it.
 
-Listing, overwrites, moves, copies, and deletes each need a `SELECT` policy. Scope it to the user's own objects with an `owner_id` or folder check. For the permissions each operation needs, see [Permissions for each operation](/docs/guides/storage/security/access-control#permissions-for-each-operation). The [Security Advisor](/docs/guides/observability/advisors?lint=0025_public_bucket_allows_listing) flags a public bucket that allows listing.
+Listing, overwrites, moves, copies, and deletes each need a `SELECT` policy. Scope it to the user's own objects with an `owner_id` or folder check. For the permissions each operation needs, see [Storage permissions](/docs/guides/storage/security/permissions). The [Security Advisor](/docs/guides/observability/advisors?lint=0025_public_bucket_allows_listing) flags a public bucket that allows listing.
 
 ## Related resources
 

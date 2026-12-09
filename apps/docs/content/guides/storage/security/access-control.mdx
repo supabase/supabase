@@ -10,9 +10,9 @@ Control who can upload, download, list, and delete files in Supabase Storage wit
 
 ## Access policies
 
-Storage denies every file operation until a policy on the `storage.objects` table allows it. Write [access policies](https://www.postgresql.org/docs/current/sql-createpolicy.html) on that table to allow each operation your app needs. File operations don't need any policy on `storage.buckets`.
+Storage denies every file operation until a policy on the `storage.objects` table allows it. Write [access policies](https://www.postgresql.org/docs/current/sql-createpolicy.html) on that table to allow each operation your app needs. File operations don't need any policy on `storage.buckets`. Requests made with a [secret key](/docs/guides/getting-started/api-keys) skip every policy, so use one only on servers you control.
 
-Policies control uploading, listing, moving, copying, updating, deleting, and creating signed URLs in every bucket. Whether they control a download depends on the bucket and on how the client asks for the file:
+Policies control uploading, listing, moving, copying, updating, deleting, and creating signed URLs in every bucket. For the permissions each one needs, see [Storage permissions](/docs/guides/storage/security/permissions). Whether they control a download depends on the bucket and on how the client asks for the file:
 
 | Request                                            | Private bucket           | Public bucket                               |
 | -------------------------------------------------- | ------------------------ | ------------------------------------------- |
@@ -68,10 +68,13 @@ create policy "Individual user access"
 on storage.objects
 for select
 to authenticated
-using ( (select auth.jwt()->>'sub') = owner_id );
+using (
+  bucket_id = 'YOUR_BUCKET_ID' and
+  (select auth.jwt()->>'sub') = owner_id
+);
 ```
 
-With both policies, each user can upload to and read from only their own folder. Another signed-in user can't read, list, or overwrite those files.
+With both policies, each user can upload only to their own folder and read only the files they uploaded to this bucket. Another signed-in user can't read, list, or overwrite those files.
 
 ### Let anyone read files in a bucket
 
@@ -91,9 +94,7 @@ A public bucket doesn't need this policy, because it serves downloads without on
 
 ### Allow uploads shared across users
 
-The following policies don't isolate users from each other. Use them for a bucket whose files every signed-in user shares.
-
-To let signed-in users upload anywhere in `YOUR_BUCKET_ID`:
+This policy doesn't isolate users from each other. It lets signed-in users upload anywhere in `YOUR_BUCKET_ID`, for a bucket whose files every signed-in user shares:
 
 ```sql
 create policy "Allow signed-in uploads to a bucket"
@@ -105,49 +106,11 @@ with check (
 );
 ```
 
-To let signed-in users upload only to a folder called `private` in `YOUR_BUCKET_ID`:
-
-```sql
-create policy "Allow signed-in uploads to the private folder"
-on storage.objects
-for insert
-to authenticated
-with check (
-  bucket_id = 'YOUR_BUCKET_ID' and
-  (storage.foldername(name))[1] = 'private'
-);
-```
-
 <Admonition type="caution">
 
-Pairing a shared upload policy with the per-user read policy lets any signed-in user store a file in another user's folder. In a bucket that holds per-user files, use only the per-user upload policy.
+Pairing this policy with the per-user read policy lets any signed-in user store a file in another user's folder. In a bucket that holds per-user files, use only the per-user upload policy.
 
 </Admonition>
-
-## Bypassing access controls
-
-Storage applies no policies to requests made with a [secret key](/docs/guides/getting-started/api-keys), so the key has unrestricted access to every Storage API. Use one only from servers and other clients you control, and never expose it publicly.
-
-## Permissions for each operation
-
-Each Storage operation needs a set of permissions on the `storage.objects` and `storage.buckets` tables. For the tables and columns that policies check, see [Storage schema](/docs/guides/storage/schema/design).
-
-### File operations
-
-Uploading a file needs the `INSERT` permission on `storage.objects`. Overwriting a file with `upsert` also needs `SELECT` and `UPDATE`. The [JavaScript Storage reference](/docs/reference/javascript/file-buckets-createbucket) lists the policies that each method needs.
-
-### Bucket operations
-
-You need policies on `storage.buckets` only when clients call bucket methods. Each bucket operation needs these permissions:
-
-| Bucket operation  | Permissions on `storage.buckets` | Permissions on `storage.objects` |
-| ----------------- | -------------------------------- | -------------------------------- |
-| Create a bucket   | `INSERT`                         | None                             |
-| Retrieve a bucket | `SELECT`                         | None                             |
-| List all buckets  | `SELECT`                         | None                             |
-| Update a bucket   | `SELECT` and `UPDATE`            | None                             |
-| Delete a bucket   | `SELECT` and `DELETE`            | None                             |
-| Empty a bucket    | `SELECT`                         | `SELECT` and `DELETE`            |
 
 ## Next steps
 
@@ -161,5 +124,7 @@ To put these policies to work, use these pages:
 To read more about how Storage controls access, see these pages:
 
 - [Storage buckets](/docs/guides/storage/buckets/fundamentals): how public and private buckets serve files.
+- [Storage permissions](/docs/guides/storage/security/permissions): the permissions and operation name for each Storage operation.
 - [Storage ownership](/docs/guides/storage/security/ownership): how Storage sets `owner_id` on each file.
 - [Storage helper functions](/docs/guides/storage/schema/helper-functions): `storage.foldername()` and the operation-aware helpers.
+- [Fix RLS upload errors](/kb/troubleshooting/storage-error-403-forbidden-new-row-violates-row-level-security-policy-on-upload-a94384): resolve a `403` when a policy rejects an upload.

@@ -133,7 +133,7 @@ const { data, error } = await supabase.storage.createBucket('avatars', {
 
 Storage rejects an upload that doesn't meet the bucket's restrictions. For more information, see [Storage upload limits](/docs/guides/storage/uploads/file-limits).
 
-To change the restrictions of an existing bucket, call `updateBucket`. The JavaScript SDK requires `public`, so pass the bucket's current value to keep its visibility. `getBucket` returns that value.
+To change the restrictions of an existing bucket, call `updateBucket`. The JavaScript SDK requires `public`, so read the bucket's current value with `getBucket` and pass it back to keep the bucket's visibility.
 
 ```js
 import { createClient } from '@supabase/supabase-js'
@@ -141,8 +141,11 @@ import { createClient } from '@supabase/supabase-js'
 const supabase = createClient('your_project_url', 'your_supabase_api_key')
 
 // ---cut---
+const { data: bucket, error: getError } = await supabase.storage.getBucket('avatars')
+if (getError) throw getError
+
 await supabase.storage.updateBucket('avatars', {
-  public: false,
+  public: bucket.public,
   allowedMimeTypes: ['image/*'],
   fileSizeLimit: '1MB',
 })
