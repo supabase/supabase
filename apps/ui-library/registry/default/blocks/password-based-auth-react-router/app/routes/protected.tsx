@@ -18,13 +18,13 @@ export default function ProtectedPage() {
   let data = useLoaderData<typeof loader>()
 
   return (
-    <div className="flex items-center justify-center h-screen gap-2">
+    <div className="flex items-center justify-center min-h-dvh gap-2">
       <p>
         Hello <span className="text-primary font-semibold">{data.user.email}</span>
       </p>
-      <a href="/logout">
-        <Button>Sign out</Button>
-      </a>
+      <Button asChild>
+        <a href="/logout">Sign out</a>
+      </Button>
     </div>
   )
 }
