@@ -1,5 +1,5 @@
-import { ChevronDownIcon, LoaderCircleIcon } from 'lucide-react'
-import { useId, useState } from 'react'
+import { ChevronDownIcon, ChevronsDownUpIcon, LoaderCircleIcon } from 'lucide-react'
+import { useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -45,13 +45,18 @@ import {
 } from './preview'
 import { UpdateDetails } from './UpdateDetails'
 import { UpdateSchedule } from './UpdateSchedule'
+import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { StateDot } from '@/components/ui/StateDot'
 
 export function ProjectUpdates({ projectRef }: { projectRef: string }) {
   const preview = useUpdatePreview(projectRef)
+  const [expandedRuns, setExpandedRuns] = useState<string[]>([])
+  const historyDetailsHeader = useRef<HTMLTableCellElement>(null)
   const update = getUpdatePreview(preview, projectRef)
   const canManage = preview.access === 'editable' && preview.scenario === 'scheduled'
   const nextAttempt = update && nextWindow(preview.schedule, update.time)
   const runs = getUpdateHistory(preview, projectRef)
+  const hasExpandedRuns = runs.some((run) => expandedRuns.includes(run.time))
   const isRunning = preview.scenario === 'running' || preview.scenario === 'emergency'
   const nextWeeklyWindow = !update ? nextWindow(preview.schedule, new Date().toISOString()) : null
 
@@ -159,8 +164,30 @@ export function ProjectUpdates({ projectRef }: { projectRef: string }) {
                   <TableHead>Update</TableHead>
                   <TableHead>Started (UTC)</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="w-1">
+                  <TableHead ref={historyDetailsHeader} tabIndex={-1} className="w-1">
                     <span className="sr-only">Details</span>
+                    <div
+                      inert={!hasExpandedRuns}
+                      aria-hidden={!hasExpandedRuns || undefined}
+                      className={cn(
+                        'inline-flex motion-safe:transition-opacity motion-safe:duration-150 motion-safe:ease-out',
+                        hasExpandedRuns ? 'opacity-100' : 'opacity-0'
+                      )}
+                    >
+                      <ButtonTooltip
+                        variant="text"
+                        size="tiny"
+                        aria-label="Collapse all rows"
+                        // Tooltip repeats the label; screen readers would read it twice
+                        aria-describedby={undefined}
+                        icon={<ChevronsDownUpIcon aria-hidden />}
+                        tooltip={{ content: { text: 'Collapse all rows' } }}
+                        onClick={() => {
+                          historyDetailsHeader.current?.focus()
+                          setExpandedRuns([])
+                        }}
+                      />
+                    </div>
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -171,7 +198,18 @@ export function ProjectUpdates({ projectRef }: { projectRef: string }) {
                   </TableRow>
                 )}
                 {runs.map((run) => (
-                  <UpdateHistoryRow key={run.time} run={run} />
+                  <UpdateHistoryRow
+                    key={run.time}
+                    run={run}
+                    isExpanded={expandedRuns.includes(run.time)}
+                    onToggle={() =>
+                      setExpandedRuns((times) =>
+                        times.includes(run.time)
+                          ? times.filter((time) => time !== run.time)
+                          : [...times, run.time]
+                      )
+                    }
+                  />
                 ))}
               </TableBody>
             </Table>
@@ -214,10 +252,17 @@ function UpdateConfirmation({
   )
 }
 
-function UpdateHistoryRow({ run }: { run: UpdateHistoryRun }) {
-  const [isExpanded, setIsExpanded] = useState(false)
+function UpdateHistoryRow({
+  run,
+  isExpanded,
+  onToggle,
+}: {
+  run: UpdateHistoryRun
+  isExpanded: boolean
+  onToggle: () => void
+}) {
   const detailsId = useId()
-  const toggleDetails = () => setIsExpanded((expanded) => !expanded)
+  const isFailed = run.status === 'Failed'
 
   return (
     <>
@@ -226,7 +271,7 @@ function UpdateHistoryRow({ run }: { run: UpdateHistoryRun }) {
           'cursor-pointer',
           isExpanded && 'border-b-transparent has-[+tr:hover]:bg-surface-200'
         )}
-        onClick={toggleDetails}
+        onClick={onToggle}
       >
         <TableCell>{run.title}</TableCell>
         <TableCell>
@@ -245,7 +290,16 @@ function UpdateHistoryRow({ run }: { run: UpdateHistoryRun }) {
           )}
         </TableCell>
         <TableCell>
-          <Badge variant={run.status === 'Failed' ? 'destructive' : 'success'}>{run.status}</Badge>
+          <StateDot
+            variant={isFailed ? 'destructive' : 'success'}
+            labelClassName={
+              isFailed
+                ? 'text-[color:color-mix(in_oklab,var(--color-destructive-600)_82%,var(--foreground))] dark:text-destructive-600'
+                : 'text-foreground-light'
+            }
+          >
+            {run.status}
+          </StateDot>
         </TableCell>
         <TableCell className="w-1">
           <Button
@@ -255,7 +309,7 @@ function UpdateHistoryRow({ run }: { run: UpdateHistoryRun }) {
             aria-controls={detailsId}
             onClick={(event) => {
               event.stopPropagation()
-              toggleDetails()
+              onToggle()
             }}
             icon={
               <ChevronDownIcon aria-hidden className={cn('size-4', isExpanded && 'rotate-180')} />
@@ -268,7 +322,7 @@ function UpdateHistoryRow({ run }: { run: UpdateHistoryRun }) {
         hidden={!isExpanded}
         className="cursor-pointer [tr:hover+&]:bg-surface-200"
         onClick={() => {
-          if (!window.getSelection()?.toString()) toggleDetails()
+          if (!window.getSelection()?.toString()) onToggle()
         }}
       >
         <TableCell colSpan={4} className="pt-0">

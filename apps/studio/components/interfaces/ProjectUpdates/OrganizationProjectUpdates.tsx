@@ -1,7 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ChevronRightIcon } from 'lucide-react'
 import {
-  Badge,
   Button,
   Card,
   LogoLoader,
@@ -16,8 +15,18 @@ import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { formatUpdateTime, getUpdatePreview, useUpdatePreview } from './preview'
 import { AlertError } from '@/components/ui/AlertError'
+import { StateDot, type StateDotVariant } from '@/components/ui/StateDot'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { createNavigationHandler } from '@/lib/navigation'
+
+const updateStatusVariants: Partial<
+  Record<ReturnType<typeof useUpdatePreview>['scenario'], StateDotVariant>
+> = {
+  running: 'warning',
+  emergency: 'destructive',
+  retry: 'warning',
+  failed: 'destructive',
+}
 
 export function OrganizationProjectUpdates({ slug }: { slug: string }) {
   const projects = useOrgProjectsInfiniteQuery({ slug })
@@ -98,7 +107,17 @@ function ProjectUpdateRow({ projectRef, name }: { projectRef: string; name: stri
           'No update scheduled'
         )}
       </TableCell>
-      <TableCell>{update && <Badge variant="default">{update.status}</Badge>}</TableCell>
+      <TableCell>
+        {update && (
+          <StateDot
+            variant={updateStatusVariants[preview.scenario] ?? 'default'}
+            isPulsing={preview.scenario === 'running' || preview.scenario === 'emergency'}
+            labelClassName="text-foreground-light"
+          >
+            {update.status}
+          </StateDot>
+        )}
+      </TableCell>
       <TableCell className="w-1">
         <ChevronRightIcon aria-hidden size={14} className="text-foreground-muted/60" />
         <Link

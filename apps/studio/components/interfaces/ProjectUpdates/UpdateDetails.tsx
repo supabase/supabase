@@ -6,7 +6,9 @@ import { formatUpdateTime, formatUpdateWindow, type UpdateHistoryRun } from './p
 export function UpdateDetails({ update }: { update: UpdateHistoryRun }) {
   return (
     <dl className="divide-y divide-dashed divide-foreground/10">
-      <HistoryField label="Notes">{update.description}</HistoryField>
+      <HistoryField label="Notes" valueClassName="text-balance">
+        {update.description}
+      </HistoryField>
       <HistoryField label="Scheduled">
         {update.scheduledEnd ? (
           formatUpdateWindow(update.time, update.scheduledEnd)
@@ -55,11 +57,19 @@ function HistoryTimestamp({ time }: { time: string }) {
   )
 }
 
-function HistoryField({ label, children }: { label: string; children: ReactNode }) {
+function HistoryField({
+  label,
+  children,
+  valueClassName,
+}: {
+  label: string
+  children: ReactNode
+  valueClassName?: string
+}) {
   return (
     <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 py-2.5 text-sm first:pt-0 last:pb-0">
       <dt className="text-foreground-lighter">{label}</dt>
-      <dd>{children}</dd>
+      <dd className={valueClassName}>{children}</dd>
     </div>
   )
 }

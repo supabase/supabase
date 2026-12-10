@@ -53,7 +53,7 @@ const initial: PreviewState = {
   scenario: 'scheduled',
   schedule: defaultSchedule,
   access: 'editable',
-  history: 'short',
+  history: 'typical',
 }
 const DISMISSALS = 'studio-project-updates-preview-dismissals'
 

@@ -7,18 +7,40 @@ import { ProjectUpdates } from './ProjectUpdates'
 import { customRender, customRenderHook } from '@/tests/lib/custom-render'
 
 describe('ProjectUpdates', () => {
+  it('collapses all expanded history rows together', async () => {
+    const user = userEvent.setup()
+    customRender(<ProjectUpdates projectRef="preview-collapse" />)
+
+    expect(screen.queryByRole('button', { name: 'Collapse all rows' })).not.toBeInTheDocument()
+
+    const firstRun = screen.getByRole('button', {
+      name: 'Details for Operating system security patches',
+    })
+    const secondRun = screen.getByRole('button', { name: 'Details for Postgres minor update' })
+    await user.click(firstRun)
+    await user.click(secondRun)
+    expect(firstRun).toHaveAttribute('aria-expanded', 'true')
+    expect(secondRun).toHaveAttribute('aria-expanded', 'true')
+
+    await user.click(screen.getByRole('button', { name: 'Collapse all rows' }))
+    expect(firstRun).toHaveAttribute('aria-expanded', 'false')
+    expect(secondRun).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('button', { name: 'Collapse all rows' })).not.toBeInTheDocument()
+  })
+
   it('restores a project’s prototype choices with a fresh cache', async () => {
     const ref = 'preview-persistence'
     const preview = customRenderHook(() => useUpdatePreview(ref))
     act(() => {
       preview.result.current.setScenario('deferred')
-      preview.result.current.patch({ history: 'typical', schedule: { day: 2, start: '14:00' } })
+      preview.result.current.patch({ history: 'urgent', schedule: { day: 2, start: '14:00' } })
     })
     preview.unmount()
 
     const restored = customRender(<ProjectUpdates projectRef={ref} />)
-    expect(await screen.findByText('Emergency host replacement')).toBeVisible()
-    expect(screen.getByText('Deferred', { exact: true })).toBeVisible()
+    expect(await screen.findByText('Deferred', { exact: true })).toBeVisible()
+    expect(screen.getByText('Emergency host replacement')).toBeVisible()
+    expect(screen.queryByText('Postgres upgrade attempt')).not.toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Day of week' })).toHaveTextContent('Tuesday')
     expect(screen.getByRole('combobox', { name: 'Start time in UTC' })).toHaveTextContent(
       '14:00 UTC'
@@ -27,7 +49,11 @@ describe('ProjectUpdates', () => {
 
     customRender(<ProjectUpdates projectRef="preview-other-project" />)
     expect(screen.getByText('Scheduled', { exact: true })).toBeVisible()
-    expect(screen.queryByText('Emergency host replacement')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('cell', { name: 'Completed', exact: true }).length).toBeGreaterThan(
+      1
+    )
+    const failedRun = await screen.findByRole('row', { name: /Postgres upgrade attempt/ })
+    expect(within(failedRun).getByRole('cell', { name: 'Failed' })).toBeVisible()
   })
 
   it('shows the retry on the failed run and the next window when no update is scheduled', async () => {
