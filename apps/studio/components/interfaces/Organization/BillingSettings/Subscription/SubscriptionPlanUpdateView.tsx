@@ -315,9 +315,8 @@ export const SubscriptionPlanUpdateView = ({
     })
   }, [isDowngrade, currentPlanMeta?.features, subscriptionPlanMeta?.features])
 
-  // If there is only a single project, we can directly link to the specific project - otherwise we default to the generic `_` placeholder
-  // which opens a project selection page
   const activeProjectsOnNano = getActiveProjectsOnNano(projects)
+  // `_` opens the project picker, so link to the project directly only when there is one
   const exampleProjectRef = activeProjectsOnNano.length === 1 ? activeProjectsOnNano[0].ref : '_'
 
   const showPaymentMethodSelection =

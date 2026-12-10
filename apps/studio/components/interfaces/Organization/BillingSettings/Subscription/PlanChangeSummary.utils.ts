@@ -222,10 +222,7 @@ export const getActiveProjects = (projects: OrgProject[]) =>
       project.status === PROJECT_STATUS.COMING_UP
   )
 
-/**
- * A project that is still coming up can have no databases yet, so its compute size
- * is read from the primary database when there is one.
- */
+/** A project that is still coming up can have no databases yet. */
 export const getActiveProjectsOnNano = (projects: OrgProject[]) =>
   projects.filter(
     (project) =>
