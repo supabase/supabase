@@ -6,6 +6,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogSection,
@@ -58,13 +59,13 @@ export const BannerTermsDpaUpdate = () => {
               Learn more
             </Button>
           </DialogTrigger>
-          <DialogContent size="medium" aria-describedby={undefined}>
+          <DialogContent size="medium">
             <DialogHeader>
               <DialogTitle>Terms of Service and DPA update</DialogTitle>
             </DialogHeader>
             <DialogSectionSeparator />
-            <DialogSection className="text-sm">
-              <p>
+            <DialogSection>
+              <DialogDescription className="text-foreground">
                 We’ve updated our{' '}
                 <InlineLink href="https://supabase.com/terms">Terms of Service</InlineLink> (“ToS”)
                 and our{' '}
@@ -76,7 +77,7 @@ export const BannerTermsDpaUpdate = () => {
                 otherwise agreed in writing with Supabase, including by entering into a signed Order
                 with us, the new ToS and DPA will apply for all new users who have joined us since
                 December 7, 2026, and will apply for our existing users, beginning January 1, 2027.
-              </p>
+              </DialogDescription>
             </DialogSection>
             <DialogSectionSeparator />
             <DialogDisclosure>

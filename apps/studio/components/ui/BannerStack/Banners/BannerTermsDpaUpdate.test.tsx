@@ -28,7 +28,9 @@ describe('BannerTermsDpaUpdate', () => {
     expect(screen.queryByText(/Version 5 - December 7, 2026/)).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Learn more' }))
     expect(screen.getByText(/Version 5 - December 7, 2026/)).toBeInTheDocument()
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
+      expect.stringContaining('January 1, 2027')
+    )
     expect(screen.queryByText('Turso is covered.')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'What’s new in our ToS' }))
     expect(screen.getByText('Turso is covered.')).toBeInTheDocument()
