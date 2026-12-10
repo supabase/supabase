@@ -22,7 +22,7 @@ To control which tables, columns, and schemas the Data API exposes at all, refer
 Use the guide in three parts:
 
 - [Understand Row Level Security](#understand-row-level-security) explains how grants and policies combine to control access.
-- [Secure a table with RLS](#secure-a-table-with-rls) is the procedure to follow for every table in an exposed schema: grants, policies, and `supabase test db`.
+- [Secure a table with RLS](#secure-a-table-with-rls) is the procedure to follow for every table in an exposed schema: grants, policies, and a pgTAP test file that `supabase test db` runs.
 - [RLS reference](#rls-reference) documents the helper functions and patterns you use inside a policy expression.
 
 Read the first section when you're deciding how to model access. Go directly to the second section when you're ready to secure a table.
@@ -112,10 +112,10 @@ Follow these steps for every table in an exposed schema:
 
 1. [Enable RLS and set the grants](#enable-rls-and-set-the-grants) to match the app.
 2. [Write a policy per operation](#write-a-policy-for-each-operation).
-3. [Create a `.sql` file under `supabase/tests/`](#policy-tests) that asserts allow and deny for `select`, `insert`, `update`, and `delete`, for `anon` and `authenticated`.
+3. [Create one `.sql` file per table under `supabase/tests/`](#policy-tests) that asserts allow and deny for `select`, `insert`, `update`, and `delete`, for `anon` and `authenticated`.
 4. [Run `supabase test db`](#run-the-test-suite) and fix what it reports.
 
-Until the suite passes, you don't know whether the policies do what you intended.
+`supabase test db` fails when `supabase/tests/` holds no test files, so the step isn't done until the files exist and pass. Until then, you don't know whether the policies do what you intended.
 
 ### Enable RLS and set the grants
 
@@ -463,6 +463,12 @@ Match the assertion to how the request is denied. Only two of the three raise an
 Never prove an allowed write with `lives_ok`. It passes when the write matched zero rows. Add `returning` and assert the returned value.
 
 Switch role and identity with `set local role` and `set local request.jwt.claim.sub`.
+
+To keep the suite passing:
+
+- Insert fixture rows before you switch roles. A row inserted as `anon` or `authenticated` goes through the policies, so the setup fails when no policy allows it. Run `reset role` to return to the test's own role before inserting more.
+- For a shared table, insert the owner, the member, and the membership row first. Then assert as each user.
+- Set `plan()` to the number of assertions in the file. A mismatch fails the file even when every assertion passes.
 
 ### Share rows between users
 
