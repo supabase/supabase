@@ -167,6 +167,7 @@ jobs:
 
             // GitHub's secondary rate limit allows 80 writes a minute.
             const pause = () => new Promise((resolve) => setTimeout(resolve, 1000))
+            const failed = []
             const act = async (pr, body, close) => {
               if (dryRun) {
                 core.info(`Would ${close ? 'close' : 'comment on'} #${pr.number}:\n${body}`)
@@ -182,6 +183,7 @@ jobs:
                 core.info(`${close ? 'Closed' : 'Commented on'} #${pr.number}`)
               } catch (error) {
                 core.warning(`Couldn't update #${pr.number}: ${error.message}`)
+                failed.push(pr.number)
               }
             }
 
@@ -231,3 +233,4 @@ jobs:
                 await act(pr, [reminderMarker, `${mention}This PR has had no activity for ${days} days. PRs close after 60 days without activity. ${keepOpen}`, ...footer].join('\n'), false)
               }
             }
+            if (failed.length) core.setFailed(`Couldn't update ${failed.map((n) => `#${n}`).join(', ')}`)
