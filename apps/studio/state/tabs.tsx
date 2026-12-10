@@ -174,7 +174,9 @@ function getSavedRecentItems(ref: string): RecentItem[] {
   const stored = safeLocalStorage.getItem(getRecentItemsStorageKey(ref))
 
   try {
-    return JSON.parse(stored ?? '{"items": []}').items
+    const items = JSON.parse(stored ?? '{"items": []}').items
+    if (!Array.isArray(items)) return []
+    return [...items].sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0))
   } catch (error) {
     return []
   }

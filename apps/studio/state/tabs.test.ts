@@ -215,7 +215,39 @@ describe('tabs recent items', () => {
     store.addRecentItem(sqlTab('sql-1'))
 
     expect(store.recentItems).toHaveLength(8)
-    expect(store.recentItems[0].id).toBe('sql-sql-1')
+    expect(store.recentItems.map((item) => item.id)).toEqual([
+      'sql-sql-1',
+      'sql-sql-12',
+      'sql-sql-11',
+      'sql-sql-10',
+      'sql-sql-9',
+      'sql-sql-8',
+      'sql-sql-7',
+      'sql-sql-6',
+    ])
+  })
+
+  it('orders legacy restored items by timestamp before capping so recently visited items are not dropped', () => {
+    // Legacy storage could have item 1 at the end of the array with a newer timestamp
+    const legacyItems = Array.from({ length: 9 }, (_, i) => {
+      const num = 9 - i
+      return {
+        id: `sql-sql-${num}`,
+        type: 'sql',
+        label: `Snippet ${num}`,
+        timestamp: num === 1 ? 2000 : 1000 + num,
+      }
+    })
+
+    localStorage.setItem('supabase_recent_items_default', JSON.stringify({ items: legacyItems }))
+
+    const store = createTabsState('default')
+    store.addRecentItem(sqlTab('sql-10'))
+
+    const recentIds = store.getRecentItemsByType('sql').map((item) => item.id)
+    expect(recentIds).toHaveLength(8)
+    expect(recentIds).toContain('sql-sql-1')
+    expect(recentIds).not.toContain('sql-sql-2')
   })
 })
 
