@@ -21,11 +21,13 @@ const renderNotice = () =>
 describe('BannerTermsDpaUpdate', () => {
   beforeEach(() => localStorage.clear())
 
-  it('reveals the summary of changes only after See what’s changed', async () => {
+  it('reveals the legal text and summary of changes only after Learn more', async () => {
     const user = userEvent.setup()
     renderNotice()
     expect(screen.queryByText('What’s new in our ToS')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'what’s changed' }))
+    expect(screen.queryByText(/Version 5 - December 7, 2026/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Learn more' }))
+    expect(screen.getByText(/Version 5 - December 7, 2026/)).toBeInTheDocument()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.getByText('What’s new in our ToS')).toBeInTheDocument()
     expect(screen.getByText('What’s new in our DPA')).toBeInTheDocument()
@@ -48,7 +50,7 @@ describe('BannerTermsDpaUpdate', () => {
   it('does not acknowledge the notice when the dialog is closed', async () => {
     const user = userEvent.setup()
     renderNotice()
-    await user.click(screen.getByRole('button', { name: 'what’s changed' }))
+    await user.click(screen.getByRole('button', { name: 'Learn more' }))
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(localStorage.getItem(LOCAL_STORAGE_KEYS.TERMS_DPA_UPDATE_2026_12)).toBeNull()
