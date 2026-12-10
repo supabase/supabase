@@ -1,10 +1,19 @@
 'use client'
 
-import { useFeatureFlags } from 'common'
-import { Copy, Search, X } from 'lucide-react'
+import { safeLocalStorage, useFeatureFlags } from 'common'
+import {
+  ChevronDownIcon,
+  Copy,
+  PanelBottomIcon,
+  PanelRightIcon,
+  PictureInPicture2Icon,
+  Search,
+  X,
+} from 'lucide-react'
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
   type ChangeEvent,
   type Dispatch,
@@ -15,6 +24,11 @@ import {
   Badge,
   Button,
   cn,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
   Input,
   InputGroup,
   InputGroupAddon,
@@ -58,6 +72,13 @@ import {
 const env = process.env.NEXT_PUBLIC_ENVIRONMENT
 const IS_TOOLBAR_ENABLED = env === 'local' || env === 'staging'
 const IS_LOCAL_DEV = env === 'local'
+const DOCK_STORAGE_KEY = 'dev-toolbar-dock'
+const TOOLBAR_PLACEMENTS = [
+  { value: 'bottom', label: 'Dock to bottom', Icon: PanelBottomIcon },
+  { value: 'right', label: 'Dock to right', Icon: PanelRightIcon },
+  { value: 'floating', label: 'Float', Icon: PictureInPicture2Icon },
+] as const
+type Placement = (typeof TOOLBAR_PLACEMENTS)[number]['value']
 
 function EventRow({ event }: { event: DevTelemetryEvent }) {
   const [isExpanded, setIsExpanded] = useState(false)
@@ -211,27 +232,64 @@ function FlagRow({
   )
 }
 
-function DevToolbarPanel({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+function DevToolbarPanel({
+  children,
+  dock,
+  onClose,
+}: {
+  children: ReactNode
+  dock: Placement
+  onClose: () => void
+}) {
+  if (dock === 'floating') {
+    return (
+      <SheetContent
+        side="bottom"
+        size="content"
+        className="inset-x-auto right-3 bottom-3 flex h-96 w-[27rem] max-h-[calc(100dvh_-_1.5rem)] max-w-[calc(100vw_-_1.5rem)] flex-col gap-0 overflow-hidden rounded-lg border p-0 motion-reduce:animate-none"
+        showClose={false}
+        hasOverlay={false}
+        onOpenAutoFocus={(event) => event.preventDefault()}
+        onInteractOutside={(event) => event.preventDefault()}
+      >
+        {children}
+      </SheetContent>
+    )
+  }
+
+  const isSideDock = dock === 'right'
+
   return (
     <SheetContent
-      side="bottom"
+      side={dock}
       size="full"
-      className="h-dvh gap-0 border-none bg-transparent p-0 shadow-none"
+      className={cn(
+        'h-dvh gap-0 border-none bg-transparent p-0 shadow-none',
+        isSideDock && 'pointer-events-none'
+      )}
       showClose={false}
       hasOverlay={false}
       onOpenAutoFocus={(event) => event.preventDefault()}
-      // The resize handle captures pointer events before the sheet can mark them as inside.
-      onPointerDownOutside={(event) => event.preventDefault()}
+      // Keep the side dock open on outside clicks and keyboard focus changes.
+      onInteractOutside={(event) => event.preventDefault()}
     >
-      <ResizablePanelGroup orientation="vertical" autoSaveId="dev-toolbar">
-        <ResizablePanel id="page-space" aria-hidden onClick={onClose} />
-        <ResizableHandle withHandle aria-label="Dev Toolbar height" />
+      <ResizablePanelGroup
+        key={dock}
+        orientation={isSideDock ? 'horizontal' : 'vertical'}
+        autoSaveId={isSideDock ? 'dev-toolbar-right' : 'dev-toolbar'}
+      >
+        <ResizablePanel id="page-space" aria-hidden onClick={isSideDock ? undefined : onClose} />
+        <ResizableHandle
+          withHandle
+          className="pointer-events-auto"
+          aria-label={isSideDock ? 'Dev Toolbar width' : 'Dev Toolbar height'}
+        />
         <ResizablePanel
           id="toolbar"
-          defaultSize="50%"
+          defaultSize={isSideDock ? '480px' : '50%'}
           minSize="20%"
           maxSize="85%"
-          className="flex flex-col bg-popover shadow-lg"
+          className="pointer-events-auto flex flex-col bg-popover shadow-lg"
         >
           {children}
         </ResizablePanel>
@@ -242,6 +300,11 @@ function DevToolbarPanel({ children, onClose }: { children: ReactNode; onClose: 
 
 export function DevToolbar({ extraTabs = [] }: { extraTabs?: ExtraTab[] }) {
   const { isEnabled, isOpen, setIsOpen, events, setEvents } = useDevToolbar()
+  const [dock, setDock] = useState<Placement>('bottom')
+  const dockButton = useRef<HTMLButtonElement>(null)
+  const restoreDockFocus = useRef(false)
+  const isFloating = dock === 'floating'
+  const DockIcon = TOOLBAR_PLACEMENTS.find((placement) => placement.value === dock)?.Icon
   const [activeTab, setActiveTab] = useState<string>('events')
   const [flagsSubTab, setFlagsSubTab] = useState<'posthog' | 'configcat'>('posthog')
   const [eventFilter, setEventFilter] = useState<string>('')
@@ -292,6 +355,20 @@ export function DevToolbar({ extraTabs = [] }: { extraTabs?: ExtraTab[] }) {
       },
     []
   )
+
+  useEffect(() => {
+    if (IS_TOOLBAR_ENABLED && isEnabled) {
+      const savedDock = safeLocalStorage.getItem(DOCK_STORAGE_KEY)
+      if (savedDock === 'right' || savedDock === 'floating') setDock(savedDock)
+    }
+  }, [isEnabled])
+
+  useEffect(() => {
+    if (restoreDockFocus.current) {
+      dockButton.current?.focus()
+      restoreDockFocus.current = false
+    }
+  }, [dock])
 
   useEffect(() => {
     loadOverrides('x-ph-flag-overrides', 'PostHog flag overrides', setPhFlagOverrides)
@@ -403,9 +480,15 @@ export function DevToolbar({ extraTabs = [] }: { extraTabs?: ExtraTab[] }) {
 
   if (!IS_TOOLBAR_ENABLED || !isEnabled) return null
 
+  const toolbarTabs = [
+    { id: 'events', label: `Events (${filteredEvents.length})` },
+    { id: 'flags', label: totalOverrideCount > 0 ? `Flags (${totalOverrideCount})` : 'Flags' },
+    ...extraTabs,
+  ]
+
   return (
-    <Sheet open={isOpen} onOpenChange={setIsOpen}>
-      <DevToolbarPanel onClose={() => setIsOpen(false)}>
+    <Sheet open={isOpen} onOpenChange={setIsOpen} modal={dock === 'bottom'}>
+      <DevToolbarPanel dock={dock} onClose={() => setIsOpen(false)}>
         <Tabs
           value={activeTab}
           onValueChange={setActiveTab}
@@ -416,31 +499,77 @@ export function DevToolbar({ extraTabs = [] }: { extraTabs?: ExtraTab[] }) {
             <SheetDescription className="sr-only">
               View telemetry events and feature flags for local development
             </SheetDescription>
-            <div className="flex items-center px-6">
-              <DevToolbarLogo className="shrink-0 mr-4" />
-              <TabsList className="flex min-w-0 gap-x-4 overflow-x-auto rounded-none border-none! h-auto">
-                <TabsTrigger value="events" className="text-xs py-3 border-b font-mono uppercase">
-                  Events ({filteredEvents.length})
-                </TabsTrigger>
-                <TabsTrigger value="flags" className="text-xs py-3 border-b font-mono uppercase">
-                  Flags {totalOverrideCount > 0 && `(${totalOverrideCount})`}
-                </TabsTrigger>
-                {extraTabs.map((tab) => (
-                  <TabsTrigger
-                    key={tab.id}
-                    value={tab.id}
-                    className="text-xs py-3 border-b font-mono uppercase"
-                  >
-                    {tab.label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-              <div className="ml-auto flex shrink-0 items-center gap-2">
+            <div className={cn('flex items-center', isFloating ? 'px-2 py-1.5' : 'px-6')}>
+              {isFloating ? (
+                <DropdownMenu modal={false}>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="text" iconRight={<ChevronDownIcon />}>
+                      {toolbarTabs.find((tab) => tab.id === activeTab)?.label ?? 'Views'}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start">
+                    <DropdownMenuRadioGroup value={activeTab} onValueChange={setActiveTab}>
+                      {toolbarTabs.map(({ id, label }) => (
+                        <DropdownMenuRadioItem key={id} value={id}>
+                          {label}
+                        </DropdownMenuRadioItem>
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <>
+                  <DevToolbarLogo className="shrink-0 mr-4" />
+                  <TabsList className="flex min-w-0 gap-x-4 overflow-x-auto rounded-none border-none! h-auto">
+                    {toolbarTabs.map(({ id, label }) => (
+                      <TabsTrigger
+                        key={id}
+                        value={id}
+                        className="text-xs py-3 border-b font-mono uppercase"
+                      >
+                        {label}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                </>
+              )}
+              <div className={cn('ml-auto flex shrink-0 items-center', !isFloating && 'gap-2')}>
+                <DropdownMenu modal={false}>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      ref={dockButton}
+                      variant="text"
+                      icon={DockIcon && <DockIcon aria-hidden className="size-4" />}
+                      aria-label="Toolbar placement"
+                      aria-describedby={undefined}
+                    />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" side={isFloating ? 'top' : 'bottom'}>
+                    <DropdownMenuRadioGroup value={dock}>
+                      {TOOLBAR_PLACEMENTS.map(({ value, label, Icon }) => (
+                        <DropdownMenuRadioItem
+                          key={value}
+                          value={value}
+                          onSelect={() => {
+                            if (value === dock) return
+                            restoreDockFocus.current = true
+                            setDock(value)
+                            safeLocalStorage.setItem(DOCK_STORAGE_KEY, value)
+                          }}
+                        >
+                          <Icon size={14} aria-hidden />
+                          {label}
+                        </DropdownMenuRadioItem>
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <SheetClose asChild>
                       <Button
                         variant="text"
+                        aria-label="Close Dev Toolbar"
                         icon={<X className="w-4 h-4" />}
                         className="text-foreground-light hover:text-foreground p-1"
                       />
@@ -500,8 +629,10 @@ export function DevToolbar({ extraTabs = [] }: { extraTabs?: ExtraTab[] }) {
             {activeTab === 'flags' && (
               <div className="flex-1 min-h-0 overflow-hidden flex">
                 {/* Sidebar */}
-                <div className="w-44 border-r shrink-0 flex flex-col">
-                  <nav className="flex flex-col p-3 gap-0.5">
+                <div
+                  className={cn('border-r shrink-0 flex flex-col', isFloating ? 'w-24' : 'w-44')}
+                >
+                  <nav className={cn('flex flex-col gap-0.5', isFloating ? 'p-1' : 'p-3')}>
                     {(
                       [
                         { id: 'posthog', label: 'PostHog', count: phOverrideCount },
@@ -547,7 +678,7 @@ export function DevToolbar({ extraTabs = [] }: { extraTabs?: ExtraTab[] }) {
                         value={flagFilter}
                         onChange={(e) => setFlagFilter(e.target.value)}
                         placeholder="Search flag"
-                        className="w-64"
+                        className="w-64 max-w-full min-w-0"
                       />
                       {!!flagFilter && (
                         <Button

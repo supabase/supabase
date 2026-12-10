@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 declare global {
@@ -23,6 +24,10 @@ vi.mock('common', async () => {
       subscribeToEvents: vi.fn(() => () => {}),
     },
     ensurePlatformSuffix: (url: string) => url,
+    safeLocalStorage: {
+      getItem: (key: string) => localStorage.getItem(key),
+      setItem: (key: string, value: string) => localStorage.setItem(key, value),
+    },
   }
 })
 
@@ -34,7 +39,7 @@ const originalEnv = process.env.NEXT_PUBLIC_ENVIRONMENT
  * The Trigger shows the activity icon in the header.
  * The Toolbar is the actual panel/sheet.
  */
-async function renderFullToolbar() {
+async function renderFullToolbar(children?: ReactNode) {
   const { DevToolbarProvider } = await import('./DevToolbarContext')
   const { DevToolbarTrigger } = await import('./DevToolbarTrigger')
   const { DevToolbar } = await import('./DevToolbar')
@@ -43,6 +48,7 @@ async function renderFullToolbar() {
   return render(
     <TooltipProvider>
       <DevToolbarProvider apiUrl="http://localhost:3000">
+        {children}
         <DevToolbarTrigger />
         <DevToolbar />
       </DevToolbarProvider>
@@ -200,6 +206,70 @@ describe('DevToolbar', () => {
         'aria-valuenow',
         '15'
       )
+    })
+
+    it('remembers the side dock and keeps the page interactive', async () => {
+      vi.resetModules()
+      const user = userEvent.setup()
+      const onPageClick = vi.fn()
+      const pageButton = <button onClick={onPageClick}>Page action</button>
+      const firstRender = await renderFullToolbar(pageButton)
+
+      await user.click(screen.getByRole('button', { name: 'Open dev toolbar' }))
+      screen.getByRole('button', { name: 'Toolbar placement' }).focus()
+      await user.keyboard('{Enter}')
+      await user.pointer({
+        target: screen.getByRole('menuitemradio', { name: 'Dock to right' }),
+        keys: '[MouseLeft]',
+        coords: { clientY: 100 },
+      })
+      expect(screen.getByRole('separator', { name: 'Dev Toolbar width' })).toBeVisible()
+      await user.pointer({
+        target: screen.getByRole('button', { name: 'Page action' }),
+        keys: '[MouseLeft]',
+        coords: { clientX: 100, clientY: 100 },
+      })
+      expect(onPageClick).toHaveBeenCalledOnce()
+      expect(screen.getByRole('dialog', { name: 'Dev Toolbar' })).toBeVisible()
+
+      firstRender.unmount()
+      await renderFullToolbar()
+      await user.click(screen.getByRole('button', { name: 'Open dev toolbar' }))
+      expect(screen.getByRole('separator', { name: 'Dev Toolbar width' })).toBeVisible()
+    })
+
+    it('remembers floating placement and keeps the page interactive', async () => {
+      vi.resetModules()
+      const user = userEvent.setup()
+      const onPageClick = vi.fn()
+      const firstRender = await renderFullToolbar(
+        <button onClick={onPageClick}>Page action</button>
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Open dev toolbar' }))
+      screen.getByRole('button', { name: 'Toolbar placement' }).focus()
+      await user.keyboard('{Enter}')
+      screen.getByRole('menuitemradio', { name: 'Float' }).focus()
+      await user.keyboard('{Enter}')
+
+      expect(screen.queryByRole('separator')).not.toBeInTheDocument()
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Toolbar placement' })).toHaveFocus()
+      )
+      await user.click(screen.getByRole('button', { name: 'Events (0)' }))
+      await user.click(screen.getByRole('menuitemradio', { name: 'Flags' }))
+      expect(screen.getByRole('button', { name: 'PostHog' })).toBeVisible()
+      await user.click(screen.getByRole('button', { name: 'Page action' }))
+      expect(onPageClick).toHaveBeenCalledOnce()
+      expect(screen.getByRole('dialog', { name: 'Dev Toolbar' })).toBeVisible()
+
+      firstRender.unmount()
+      await renderFullToolbar()
+      await user.click(screen.getByRole('button', { name: 'Open dev toolbar' }))
+      await user.click(screen.getByRole('button', { name: 'Toolbar placement' }))
+      expect(screen.getByRole('menuitemradio', { name: 'Float', checked: true })).toBeVisible()
+      await user.click(screen.getByRole('menuitemradio', { name: 'Dock to bottom' }))
+      expect(screen.getByRole('separator', { name: 'Dev Toolbar height' })).toBeVisible()
     })
   })
 
