@@ -1,9 +1,9 @@
 import {
   ident,
   joinSqlFragments,
-  keyword,
   literal,
   safeSql,
+  sqlTypeName,
   type SafeSqlFragment,
   type SqlFragmentSeparator,
 } from '../../../pg-format'
@@ -123,7 +123,7 @@ function buildCreateForeignTableSql(
   return safeSql`
     create foreign table ${ident(table.schema_name)}.${ident(table.table_name)} (
       ${joinSqlFragments(
-        table.columns.map((column) => safeSql`${ident(column.name)} ${keyword(column.type)}`),
+        table.columns.map((column) => safeSql`${ident(column.name)} ${sqlTypeName(column.type)}`),
         ','
       )}
     )
@@ -223,7 +223,7 @@ function buildAlterForeignTableSql(
           alter foreign table ${ident(schema)}.${ident(table)}
           ${joinSqlFragments(
             columnsToAdd.map(
-              (column) => safeSql`add column ${ident(column.name)} ${keyword(column.type)}`
+              (column) => safeSql`add column ${ident(column.name)} ${sqlTypeName(column.type)}`
             ),
             ', '
           )};
