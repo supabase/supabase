@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { parseAsString, useQueryState } from 'nuqs'
 
 import { LogsTableName } from '@/components/interfaces/Settings/Logs/Logs.constants'
@@ -11,14 +10,14 @@ export const Route = createFileRoute('/project/$ref/logs/postgres-logs')({
 })
 
 function LogPage() {
-  const { ref } = useParams()
+  const { ref } = Route.useParams()
   const [identifier] = useQueryState('db', parseAsString)
 
   return (
     <LogsPreviewer
       condensedLayout
       queryType="database"
-      projectRef={ref as string}
+      projectRef={ref}
       tableName={LogsTableName.POSTGRES}
       filterOverride={!!identifier ? { identifier } : undefined}
     />

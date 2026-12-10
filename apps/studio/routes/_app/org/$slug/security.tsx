@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import {
   PageHeader,
   PageHeaderDescription,
@@ -29,7 +28,7 @@ function OrgSecurity() {
 }
 
 function OrgSecuritySettingsPage() {
-  const { slug } = useParams()
+  const { slug } = Route.useParams()
   const showSecuritySettings = useIsFeatureEnabled('organization:show_security_settings')
 
   if (!showSecuritySettings) {

@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
   PageHeader,
@@ -26,12 +26,12 @@ export const Route = createFileRoute('/project/$ref/database/tables/')({
 })
 
 function DatabaseTables() {
-  const { ref: projectRef } = useParams()
+  const { ref: projectRef } = Route.useParams()
   const snap = useTableEditorStateSnapshot()
   const { editTable, duplicateTable, deleteTable } = useTableActions()
 
   const [isAutoEnableRLSMinimized] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.RLS_EVENT_TRIGGER_BANNER_DISMISSED(projectRef ?? ''),
+    LOCAL_STORAGE_KEYS.RLS_EVENT_TRIGGER_BANNER_DISMISSED(projectRef),
     false
   )
 

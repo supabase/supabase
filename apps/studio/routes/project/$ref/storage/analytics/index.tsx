@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 
 import { AnalyticsBuckets } from '@/components/interfaces/Storage/AnalyticsBuckets'
 import { BucketsUpgradePlan } from '@/components/interfaces/Storage/BucketsUpgradePlan'
@@ -13,7 +12,7 @@ export const Route = createFileRoute('/project/$ref/storage/analytics/')({
 })
 
 function StorageAnalyticsPage() {
-  const { ref: projectRef } = useParams()
+  const { ref: projectRef } = Route.useParams()
   const isAnalyticsBucketsEnabled = useIsAnalyticsBucketsEnabled({ projectRef })
 
   if (!isAnalyticsBucketsEnabled) {

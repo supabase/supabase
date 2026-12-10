@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { AlertCircleIcon, DatabaseBackupIcon } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -67,7 +66,7 @@ function DatabasePhysicalBackups() {
 }
 
 const PITR = () => {
-  const { ref: projectRef } = useParams()
+  const { ref: projectRef } = Route.useParams()
   const { data: project, isPending: isProjectPending } = useSelectedProjectQuery()
   const { isHighAvailability } = useHighAvailability()
   const { hasAccess: hasAccessToPitr, isLoading: isLoadingEntitlements } =

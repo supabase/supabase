@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useEffect, useEffectEvent } from 'react'
 
 import { ExplorerNotebookTab } from '@/components/interfaces/Explorer/ExplorerNotebookTab'
@@ -12,7 +11,7 @@ export const Route = createFileRoute('/project/$ref/explorer/notebook/$id')({
 })
 
 function NotebookPage() {
-  const { ref, id } = useParams()
+  const { ref, id } = Route.useParams()
   const tabs = useTabsStateSnapshot()
 
   const currentNotebook = useCurrentNotebook()
@@ -20,7 +19,7 @@ function NotebookPage() {
   const { isNotFound } = useLoadNotebook({ id, projectRef: ref })
 
   const registerTab = useEffectEvent(() => {
-    if (!id || isNotFound) return
+    if (isNotFound) return
     tabs.addTab({
       id: createTabId('notebook', { id }),
       type: 'notebook',
@@ -31,7 +30,7 @@ function NotebookPage() {
   })
 
   const backfillTabLabel = useEffectEvent(() => {
-    if (!id || !name) return
+    if (!name) return
     tabs.updateTab(createTabId('notebook', { id }), { label: name })
   })
 
