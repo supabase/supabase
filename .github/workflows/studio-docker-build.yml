@@ -2,6 +2,15 @@ name: Studio Docker Build
 on:
   push:
     branches: [master]
+    paths:
+      - 'packages/pg-meta/**'
+      - 'apps/studio/**'
+      - 'apps/ui-library/**'
+      - 'apps/design-system/**'
+      - 'e2e/studio/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/studio-e2e-test.yml'
+      - '.github/workflows/studio-docker-build.yml'
   pull_request:
 
 # Cancel old builds on new commit for same workflow + branch/PR
@@ -14,19 +23,18 @@ permissions:
   pull-requests: write
 
 jobs:
-  build:
-    name: 'Studio Docker Build'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+  # Decides before a Blacksmith runner starts. Reads the PR's files from the API,
+  # so it needs no checkout; pushes are already filtered by `on.push.paths`.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      studio: ${{ github.event_name != 'pull_request' || steps.filter.outputs.studio == 'true' }}
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-        with:
-          persist-credentials: false
-          # On push events paths-filter diffs against github.event.before with
-          # local git; without enough history it falls back to a git fetch that
-          # fails unauthenticated (persist-credentials is false).
-          fetch-depth: 50
       - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
         id: filter
+        if: github.event_name == 'pull_request'
         with:
           filters: |
             studio:
@@ -37,6 +45,17 @@ jobs:
               - 'e2e/studio/**'
               - 'pnpm-lock.yaml'
               - '.github/workflows/studio-e2e-test.yml'
+              - '.github/workflows/studio-docker-build.yml'
+
+  build:
+    name: 'Studio Docker Build'
+    needs: changes
+    # A skipped job satisfies the required check. If detection fails, build anyway.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.studio == 'true') }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
       - name: Build
-        if: steps.filter.outputs.studio == 'true'
         run: docker build . -f apps/studio/Dockerfile --target production -t supabase-studio:local --build-arg NEXT_PUBLIC_STUDIO_AUTH_MODE=supabase --no-cache

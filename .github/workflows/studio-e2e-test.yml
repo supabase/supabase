@@ -2,6 +2,16 @@ name: Selfhosted Studio E2E Tests
 on:
   push:
     branches: [master]
+    paths:
+      - 'packages/pg-meta/**'
+      - 'packages/ui/**'
+      - 'packages/ui-patterns/**'
+      - 'apps/studio/**'
+      - 'apps/ui-library/**'
+      - 'apps/design-system/**'
+      - 'e2e/studio/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/studio-e2e-test.yml'
   pull_request:
 
 # Cancel old builds on new commit for same workflow + branch/PR
@@ -10,34 +20,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    name: 'E2E tests'
-    timeout-minutes: 60
-    runs-on: blacksmith-8vcpu-ubuntu-2404
-    strategy:
-      fail-fast: false
-      matrix:
-        shardIndex: [1, 2]
-        shardTotal: [2]
-    outputs:
-      tests_ran: ${{ steps.filter.outputs.studio == 'true' }}
-
+  # Decides before a Blacksmith runner starts. Reads the PR's files from the API,
+  # so it needs no checkout; pushes are already filtered by `on.push.paths`.
+  changes:
+    runs-on: ubuntu-latest
     permissions:
-      contents: read
-      id-token: write
-    env:
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-
+      pull-requests: read
+    outputs:
+      studio: ${{ github.event_name != 'pull_request' || steps.filter.outputs.studio == 'true' }}
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-        with:
-          persist-credentials: false
-          # On push events paths-filter diffs against github.event.before with
-          # local git; without enough history it falls back to a git fetch that
-          # fails unauthenticated (persist-credentials is false).
-          fetch-depth: 50
       - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
         id: filter
+        if: github.event_name == 'pull_request'
         with:
           filters: |
             studio:
@@ -51,50 +45,81 @@ jobs:
               - 'pnpm-lock.yaml'
               - '.github/workflows/studio-e2e-test.yml'
 
+  test:
+    name: 'E2E tests'
+    needs: changes
+    # The required checks are the matrix legs' names, which a skipped matrix job never
+    # reports. So the legs always run, and when no Studio input changed they run no
+    # steps on a GitHub-hosted runner instead. If detection fails, the tests run.
+    if: ${{ !cancelled() }}
+    timeout-minutes: 60
+    runs-on: ${{ (needs.changes.result != 'success' || needs.changes.outputs.studio == 'true') && 'blacksmith-8vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shardIndex: [1, 2]
+        shardTotal: [2]
+    outputs:
+      tests_ran: ${{ needs.changes.result != 'success' || needs.changes.outputs.studio == 'true' }}
+
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      RUN_E2E: ${{ needs.changes.result != 'success' || needs.changes.outputs.studio == 'true' }}
+
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        if: env.RUN_E2E == 'true'
+        with:
+          persist-credentials: false
+
       # NOTE: Ports in e2e/studio/supabase/config.toml overlap the ephemeral range.
       # Reserve them before dependency installs and image pulls.
       - name: Reserve Supabase local ports from the ephemeral range
-        if: steps.filter.outputs.studio == 'true'
+        if: env.RUN_E2E == 'true'
         run: current=$(cat /proc/sys/net/ipv4/ip_local_reserved_ports); sudo sysctl -w net.ipv4.ip_local_reserved_ports="${current:+$current,}54320-54329"
 
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-        if: steps.filter.outputs.studio == 'true'
+        if: env.RUN_E2E == 'true'
         name: Install pnpm
         with:
           run_install: false
 
       - name: Use Node.js
-        if: steps.filter.outputs.studio == 'true'
+        if: env.RUN_E2E == 'true'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: '.nvmrc'
           cache: 'pnpm'
 
       - name: Install dependencies
-        if: steps.filter.outputs.studio == 'true'
+        if: env.RUN_E2E == 'true'
         run: pnpm install --frozen-lockfile
 
       # Chromium install, `supabase start` and the Studio build don't depend on
       # each other, so run them side by side and wait before the tests.
       - name: Install Playwright Browsers
-        if: steps.filter.outputs.studio == 'true'
+        if: env.RUN_E2E == 'true'
         id: playwright-install
         background: true
         run: pnpm -C e2e/studio exec playwright install chromium --with-deps --only-shell
 
       # Authenticate with AWS ECR to avoid rate limiting
       - name: configure aws credentials
-        if: steps.filter.outputs.studio == 'true' && !github.event.pull_request.head.repo.fork
+        if: env.RUN_E2E == 'true' && !github.event.pull_request.head.repo.fork
         uses: aws-actions/configure-aws-credentials@5fd3084fc36e372ff1fff382a39b10d03659f355 # v2.2.0
         with:
           role-to-assume: ${{ secrets.PROD_AWS_ROLE }}
           aws-region: us-east-1
       - uses: docker/login-action@af1e73f918a031802d376d3c8bbc3fe56130a9b0 # v4.4.0
-        if: steps.filter.outputs.studio == 'true' && !github.event.pull_request.head.repo.fork
+        if: env.RUN_E2E == 'true' && !github.event.pull_request.head.repo.fork
         with:
           registry: public.ecr.aws
 
       - name: Pre-start diagnostics
+        if: env.RUN_E2E == 'true'
         run: |
           docker ps -a
           echo "ip_local_reserved_ports=$(cat /proc/sys/net/ipv4/ip_local_reserved_ports)"
@@ -102,7 +127,7 @@ jobs:
           sudo ss -tanp '( sport >= :54320 and sport <= :54329 )' || true
 
       - name: Start supabase
-        if: steps.filter.outputs.studio == 'true'
+        if: env.RUN_E2E == 'true'
         id: supabase
         background: true
         run: |
@@ -113,7 +138,7 @@ jobs:
           fi
 
       - name: Build studio
-        if: steps.filter.outputs.studio == 'true'
+        if: env.RUN_E2E == 'true'
         # The build runs before `supabase status` can report keys. It only
         # inlines NEXT_PUBLIC_* vars, and the only one derived from status is
         # the API URL, fixed by e2e/studio/supabase/config.toml. So build
@@ -142,7 +167,7 @@ jobs:
           done
 
       - name: Write runtime env
-        if: steps.filter.outputs.studio == 'true'
+        if: env.RUN_E2E == 'true'
         run: |
           pnpm exec supabase status --output json --workdir ./e2e/studio > keys.json
           node scripts/generateLocalEnv.js
@@ -150,12 +175,12 @@ jobs:
           diff "$RUNNER_TEMP/build-public-env" <(grep '^NEXT_PUBLIC_' apps/studio/.env.test | sort)
 
       - name: 🚀 Run Playwright tests against local studio build
-        if: steps.filter.outputs.studio == 'true'
+        if: env.RUN_E2E == 'true'
         id: playwright
         run: PWTEST_SHARD_WEIGHTS=62:38 pnpm e2e --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
 
       - name: Upload blob report to GitHub Actions Artifacts
-        if: always() && steps.filter.outputs.studio == 'true'
+        if: always() && env.RUN_E2E == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: blob-report-${{ matrix.shardIndex }}
@@ -163,7 +188,7 @@ jobs:
           retention-days: 7
 
       - name: Fail job if tests failed
-        if: steps.filter.outputs.studio == 'true' && steps.playwright.outcome != 'success'
+        if: env.RUN_E2E == 'true' && steps.playwright.outcome != 'success'
         run: |
           echo "E2E tests failed" >&2
           exit 1

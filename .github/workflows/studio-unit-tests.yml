@@ -25,33 +25,18 @@ permissions:
   contents: read
 
 jobs:
-  test-shard:
-    name: 'Unit tests (shard ${{ matrix.shard }}/${{ strategy.job-total }})'
-    # Uses larger hosted runner as it significantly decreases build times
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    strategy:
-      # Let every shard report its failures instead of cancelling the others
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
+  # Decides before the shard runners start. Reads the PR's files from the API, so
+  # it needs no checkout; pushes are already filtered by `on.push.paths`.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
     outputs:
-      tests_ran: ${{ steps.filter.outputs.relevant }}
-
+      relevant: ${{ github.event_name != 'pull_request' || steps.filter.outputs.relevant == 'true' }}
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-        with:
-          persist-credentials: false
-          # On push events paths-filter diffs against github.event.before with
-          # local git; without enough history it falls back to a git fetch that
-          # fails unauthenticated (persist-credentials is false).
-          fetch-depth: 50
-          sparse-checkout: |
-            apps/studio
-            packages
-            patches
-
       - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
         id: filter
+        if: github.event_name == 'pull_request'
         with:
           filters: |
             relevant:
@@ -61,23 +46,43 @@ jobs:
               - 'packages/common/sentry.ts'
               - 'packages/common/sentry.test.ts'
               - 'pnpm-lock.yaml'
+              - '.github/workflows/studio-unit-tests.yml'
+
+  test-shard:
+    name: 'Unit tests (shard ${{ matrix.shard }}/${{ strategy.job-total }})'
+    needs: changes
+    # If detection fails, run the tests anyway.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.relevant == 'true') }}
+    # Uses larger hosted runner as it significantly decreases build times
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    strategy:
+      # Let every shard report its failures instead of cancelling the others
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/studio
+            packages
+            patches
+
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-        if: steps.filter.outputs.relevant == 'true'
         name: Install pnpm
         with:
           run_install: false
       - name: Use Node.js
-        if: steps.filter.outputs.relevant == 'true'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: '.nvmrc'
           cache: 'pnpm'
       - name: Install deps
-        if: steps.filter.outputs.relevant == 'true'
         run: pnpm install --frozen-lockfile
         working-directory: ./
       - name: Run Tests
-        if: steps.filter.outputs.relevant == 'true'
         env:
           # Default is 2 GB, increase to have less frequent OOM errors
           NODE_OPTIONS: '--max_old_space_size=3072'
@@ -86,7 +91,6 @@ jobs:
         run: pnpm run test:ci --shard="$SHARD/$SHARD_TOTAL"
         working-directory: ./apps/studio
       - name: Upload coverage artifact
-        if: steps.filter.outputs.relevant == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: studio-coverage-${{ matrix.shard }}
@@ -96,7 +100,7 @@ jobs:
   # Single pass/fail result across all shards. Keeps the `test (1)` check name that
   # branch protection requires, so changing the shard count doesn't touch protection rules.
   test:
-    needs: test-shard
+    needs: [changes, test-shard]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions: {}
@@ -104,12 +108,19 @@ jobs:
       matrix:
         test_number: [1]
     outputs:
-      tests_ran: ${{ needs.test-shard.outputs.tests_ran }}
+      tests_ran: ${{ needs.test-shard.result == 'success' }}
     steps:
       - name: Check all shards passed
         env:
           SHARDS_RESULT: ${{ needs.test-shard.result }}
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          RELEVANT: ${{ needs.changes.outputs.relevant }}
         run: |
+          # Shards are skipped only when detection succeeded and found no relevant change.
+          if [ "$SHARDS_RESULT" = "skipped" ] && [ "$CHANGES_RESULT" = "success" ] && [ "$RELEVANT" != "true" ]; then
+            echo "No Studio unit test inputs changed; shards skipped"
+            exit 0
+          fi
           if [ "$SHARDS_RESULT" != "success" ]; then
             echo "One or more unit test shards did not pass (result: $SHARDS_RESULT)"
             exit 1
