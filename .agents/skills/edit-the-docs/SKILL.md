@@ -55,7 +55,7 @@ Inline changes only. Nothing in this PR moves a line from one place to another.
 - Use second person, present tense, short paragraphs, and ordered steps for sequential actions.
 - Put procedures in procedure format. Per-step formatting is in [`02-elements.md`](../../../apps/docs/style-guide/02-elements.md#procedures); how many steps to present at once and when to split into phases is in [`03-page-structure.md`](../../../apps/docs/style-guide/03-page-structure.md#chunking).
 - Apply [`02-elements.md`](../../../apps/docs/style-guide/02-elements.md) for admonitions, emphasis, links, and lists, and [`01-voice-and-tone.md`](../../../apps/docs/style-guide/01-voice-and-tone.md) for person, tense, and sentence-level grammar.
-- Keep code samples executable in their stated context, and mark intentionally omitted code. A file that the reader copies stays whole: see [Show a file that the reader copies in full](../../../apps/docs/style-guide/02-elements.md#show-a-file-that-the-reader-copies-in-full). Prefer partials under `apps/docs/content/_partials/` over copied blocks.
+- Keep code samples executable in their stated context, and mark intentionally omitted code. Prefer partials under `apps/docs/content/_partials/` over copied blocks.
 - **Check the alt text on every image, and open the image to do it.** Alt text on an existing page usually names the topic rather than describing the picture, and a topic name is what the nearby heading already says. Describe what a reader who can't see it would need: the labeled parts, the relationships between them, and any values the diagram carries. This is a rewrite of existing text, so it belongs in this PR.
 
 **Cut:**

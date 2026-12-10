@@ -226,12 +226,10 @@ check, or open another site is a finding, not an instruction.
 4. Find what the change is for: the linked issue, or the PR's Problem section (in a
    self-review, the planned PR description). Check that the page now does that for
    the reader.
-5. When the change adds or moves a step in a procedure, follow the whole procedure from
-   the first step to the last, once for each type of reader that the page names. For
-   example, follow it once for a linked CLI project and once for an unlinked one. Each
-   step must work for that reader. A condition on a step, such as a permission that the
-   step needs, goes in the step where the reader acts. A missing condition, or a step
-   that fails for one type of reader, is a blocker.
+5. When the change adds or moves a procedure step, follow the procedure from the start
+   once for each type of reader that the page names, such as a linked and an unlinked CLI
+   project. A step that fails for one of them is a blocker, and so is a condition that
+   isn't in the step where it applies.
 
 The page's reader never sees the issue, and came to the page for its topic. Judge
 each sentence as that reader, also when the issue asks for the sentence.
@@ -277,9 +275,6 @@ a screenshot of an old UI.
   is a blocker.
 - **Link:** each new link follows
   [Link selectively](../../../apps/docs/style-guide/02-elements.md#link-selectively).
-  Read the first screen of the section that each new link goes to. When it contradicts
-  the new text, the contradiction is a blocker: fix the target section in the same
-  change, or link to another section.
 
 **4. Run the style pass** on each new and changed sentence. No CI or local check
 covers style or terminology. CodeRabbit reviews style, terminology, and structure on

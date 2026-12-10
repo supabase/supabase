@@ -256,14 +256,6 @@ The first step establishes the operating context for both readers and agents. Do
 a redundant orientation step to a genuinely atomic instruction. Write `Click **Save**.`
 rather than adding `Locate the **Save** button` as a separate step.
 
-#### Refer to another step by what it does, not by its number
-
-A step number changes when someone adds or removes a step, and the reference then points
-to the wrong step. Name what the other step does instead.
-
-- **Recommended**: `Paste the key that you copied when you created the API key.`
-- **Not recommended**: `Paste the key that you copied in step 3.`
-
 #### Pair Dashboard steps with a terminal option
 
 Agents can't use the Dashboard. For any change a reader makes there, also give a terminal
@@ -294,18 +286,16 @@ teaches, not one reader's case.
 
 #### Show a file that the reader copies in full
 
-When the reader copies a code block into a file, such as a `_shared` module that a
-function imports, show the whole file so that it runs. Reuse the file with a partial, or
-pull it from a source file with `$CodeSample`. Don't replace part of the file with
-`// ...` and a link, because the reader's copy won't run.
+Show a file that the reader copies, such as a `_shared` module, in full, with a partial
+or `$CodeSample`. A `// ...` stub won't run.
 
 #### Keep code lines short so the reader doesn't scroll
 
 Split long shell commands with `\`.
 
 The oxfmt formatter checks JavaScript and TypeScript in code blocks, and your pull
-request is blocked from merging if the check fails. Run `pnpm format` from the repository root, or
-set up automatic formatting in your editor.
+request is blocked from merging if the check fails. Run `pnpm format` from the
+repository root, or set up automatic formatting in your editor.
 
 #### Prefer lowercase for SQL
 
@@ -392,11 +382,9 @@ const result = supabase.auth.signInWithPassword({
 ```
 ````
 
-Use `// ---cut---` only when each import in the block resolves from
-`apps/docs/package.json`. When the block doesn't compile, the page shows the whole block,
-with the setup lines and the `// ---cut---` line. Only JavaScript and TypeScript blocks
-compile, so a `// ---cut---` line in a block in another language always shows. In these
-cases, show the whole snippet.
+When an import doesn't resolve from `apps/docs/package.json`, the block doesn't compile,
+and the page shows the setup lines and the `// ---cut---` line. Show the whole snippet
+instead. Don't use `// ---cut---` in other languages.
 
 #### Show the reader's project URL and keys with `ProjectConfigVariables`
 
@@ -414,8 +402,7 @@ signed-in reader sees their own values:
 
 The same task, done differently depending on the reader's stack. Don't use tabs for
 sequential content or to hide information the reader needs either way. State a fact that
-applies to every tab once, outside the tabs, and keep only the details for one platform
-or language in its tab.
+applies to every tab once, outside the tabs.
 
 The optional `queryGroup` prop lets a reader link directly to a tab, such as
 `/docs/my-page?packagemanager=npm`.
