@@ -22,7 +22,7 @@ We decided to invest into improving it. But first, we needed to know what was ac
 
 ## Gathering data
 
-When talking to people, we would hear phrases like *it's really bad* or *it doesn't work* which is not enough information to make the right decisions and apply the needed changes to improve a feature.
+When talking to people, we would hear phrases like _it's really bad_ or _it doesn't work_ which is not enough information to make the right decisions and apply the needed changes to improve a feature.
 
 **That's why our first step was to instrument the existing solution.** Measuring the behavior on our current search elements would allow us to observe how many users open our modal, how many searches they submit, results they clicked and when the modal were closed without clicking any result.
 
@@ -30,24 +30,24 @@ When talking to people, we would hear phrases like *it's really bad* or *it does
 
 ## Hypothesis and data visualization
 
-Instead of just typing, users were required to type and click a *Search the docs…* button. We believed this was causing users to open the modal but never execute a search.
+Instead of just typing, users were required to type and click a _Search the docs…_ button. We believed this was causing users to open the modal but never execute a search.
 
 Additionally, our search modal gave users too many other options, like asking an AI agents and several landing pages links. This doesn't show users a clear path of action and drives a single purpose.
 
-*First theory, we should minimize the action paths and make our search more straightforward.*
+_First theory, we should minimize the action paths and make our search more straightforward._
 
 After users clicked the search button, things weren't great either. Quality and ranking of results weren't accurate and consistent because of our implementation.
 
 Additionally, when the text match was in an inner section deep in the page, our highlighting weren't showing this to users so they couldn't see why the result was relevant to their query.
 
-*Second theory, we should implement match scoring for sorting criteria, and improve our highlighting design.*
+_Second theory, we should implement match scoring for sorting criteria, and improve our highlighting design._
 
 To observe the current and future behavior around these statements, we chose a funnel conversion graphic. We wanted the maximum number of users opening the search modal to end up clicking a search result at the end of the funnel.
 
 After some months of data collection on our old search those numbers were:
 
-* \~65% of users opening the search modal ended up submitting a search  
-* \~33% of users ended up clicking a result
+- \~65% of users opening the search modal ended up submitting a search
+- \~33% of users ended up clicking a result
 
 <Img
   alt="Funnel conversion graphic showing a decay from 100% to 65% of users opening the search modal to submitting a search, and from 65% to 33% of users that end up clicking a result"
@@ -71,7 +71,7 @@ To try to drive people to search more. We [changed its design](https://github.co
 
 ### Improve infrastructure and results ranking
 
-Our old search solution used semantic search results without a scoring property. Observing our internal data, most of the queries were short keywords, like *“mcp”* or *“auth”* which don't benefit from this approach.
+Our old search solution used semantic search results without a scoring property. Observing our internal data, most of the queries were short keywords, like _“mcp”_ or _“auth”_ which don't benefit from this approach.
 
 Semantic search implementation with models tend to over-interpret queries, usually leading to results that surround the topic, but don't contained the exact keyword. This goes against our users' behavior.
 
@@ -81,41 +81,31 @@ For this the reason we decided to switch to a [full-text-search solution](https:
 
 We also stored the heading path to the section where the term was found, meaning we could display to users the section the result came from.
 
-A response to a query like *“auth error”* would look like this:
+A response to a query like _“auth error”_ would look like this:
 
 ```js
-[
-    {
-        "slug": "guides/auth/debugging/error-codes",
-        "page_title": "Auth error codes",
-        "heading": "Auth error codes",
-        "heading_path": [
-            "Auth error codes"
-        ],
-        "score": 3733
-    },
-    {
-        "slug": "guides/observability/advisors",
-        "page_title": "Advisors",
-        "heading": "log_auth_error_rate_high",
-        "heading_path": [
-            "Advisors",
-            "Available checks",
-            "log_auth_error_rate_high"
-        ],
-        "score": 3250
-    },
-    {
-        "slug": "guides/auth/auth-hooks",
-        "page_title": "Auth Hooks",
-        "heading": "Error handling",
-        "heading_path": [
-            "Auth Hooks",
-            "Using Hooks",
-            "Error handling"
-        ],
-        "score": 3215
-    }
+;[
+  {
+    slug: 'guides/auth/debugging/error-codes',
+    page_title: 'Auth error codes',
+    heading: 'Auth error codes',
+    heading_path: ['Auth error codes'],
+    score: 3733,
+  },
+  {
+    slug: 'guides/observability/advisors',
+    page_title: 'Advisors',
+    heading: 'log_auth_error_rate_high',
+    heading_path: ['Advisors', 'Available checks', 'log_auth_error_rate_high'],
+    score: 3250,
+  },
+  {
+    slug: 'guides/auth/auth-hooks',
+    page_title: 'Auth Hooks',
+    heading: 'Error handling',
+    heading_path: ['Auth Hooks', 'Using Hooks', 'Error handling'],
+    score: 3215,
+  },
 ]
 ```
 
@@ -149,9 +139,9 @@ This situation makes sense when moving from semantic search to full-text-search 
 
 [We expanded our search function](https://github.com/supabase/supabase/pull/52338/changes#diff-4f67de22366282129703243878b726f1fda409a5fc8d02d42a013d9d409d2d0f) by executing four steps before returning zero results:
 
-1. Same as before, **strict full text search.**  
-2. If that returns zero results, we **prefix terms with wild cards**, ie: `edge fun` becomes `edge fun|*` so people don't have to type the full term and will be shown early results while typing.  
-3. If that returns zero results, then we **run the terms under OR**, which will give partial results for individual terms or different word order.  
+1. Same as before, **strict full text search.**
+2. If that returns zero results, we **prefix terms with wild cards**, ie: `edge fun` becomes `edge fun|*` so people don't have to type the full term and will be shown early results while typing.
+3. If that returns zero results, then we **run the terms under OR**, which will give partial results for individual terms or different word order.
 4. If that returns zero results then we are most probably under a typo/misspelling scenario, then we use [`pg_trgm` extension](https://www.postgresql.org/docs/current/pgtrgm.html) with a 0.4 tier to **return the closest bit**, which covers missing first letters like `dge functions` too, a very common case.
 
 After this, we went down to less **than \~4%** of no results cases.
@@ -169,11 +159,10 @@ With the confirmation with data that the new search was driving more users to fi
 
 The main takeaways for the team are:
 
-* Though it's a must to back user behavior, changes and experiments with data, direct feedback from users was crucial before, during, and after the development cycle.  
-* Forming a hypothesis before dashboards makes your charts and visualizations more intentional, helping you discover specific patterns faster.  
-* Gradual releases allows you to fine tune your solution, fix minor bugs and re-analyze data without disrupting most of your user base.
+- Though it's a must to back user behavior, changes and experiments with data, direct feedback from users was crucial before, during, and after the development cycle.
+- Forming a hypothesis before dashboards makes your charts and visualizations more intentional, helping you discover specific patterns faster.
+- Gradual releases allows you to fine tune your solution, fix minor bugs and re-analyze data without disrupting most of your user base.
 
 This re-assessment of our search feature allowed us to dogfood our own product, as we used Supabase for our [data tables](https://supabase.com/docs/guides/database/tables), [SQL functions](https://supabase.com/docs/guides/functions) and [migrations](https://supabase.com/docs/guides/deployment/database-migrations), and [GitHub integrations](https://supabase.com/docs/guides/deployment/branching/github-integration) to make sure our refinements would be correctly applied in production after merge.
 
 In Supabase we believe in the power of open source, so our docs app is open for any of you to debug and see. Go to [our project folder in GitHub](https://github.com/supabase/supabase/tree/master/apps/docs) to explore and discover how it works.
-
