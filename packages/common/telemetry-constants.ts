@@ -18,6 +18,62 @@ export type TelemetryGroups = {
 }
 
 /**
+ * Outcome of a data-changing action, sent as `result` on events that fire after the request
+ * resolves.
+ */
+export type MutationResult = 'success' | 'error'
+
+/**
+ * Category of a failed data-changing action, sent as `errorType` next to `result: 'error'`. A fixed
+ * list so the event never carries an error message, which can quote the customer's data.
+ */
+export type MutationErrorType =
+  | 'validation'
+  | 'permission'
+  | 'not_found'
+  | 'rate_limited'
+  | 'timeout'
+  | 'network'
+  | 'server'
+  | 'unknown'
+
+/**
+ * The user actions tracked by `mutation_completed`, in `resource_action` form. A mutation hook
+ * opts in with `meta: { telemetry: '<name>' }`. Only add user-initiated actions that create, edit
+ * or delete data: never a mutation that only reads data or runs in the background.
+ */
+export type MutationTelemetryName =
+  | 'api_key_create'
+  | 'api_key_delete'
+  | 'project_update'
+  | 'project_pause'
+  | 'project_resume'
+  | 'project_restart'
+  | 'project_restart_services'
+  | 'project_transfer'
+
+/**
+ * Triggered once when a mutation that opted in with `meta: { telemetry }` settles, after any
+ * retries. Fires on success and on error, from a listener on the React Query mutation cache.
+ *
+ * @group Events
+ * @source studio
+ * @page any
+ */
+export interface MutationCompletedEvent {
+  action: 'mutation_completed'
+  properties: {
+    /** The user action the mutation performs */
+    mutation: MutationTelemetryName
+    /** Whether the mutation succeeded or failed */
+    result: MutationResult
+    /** Category of the error. Only on error. Never the error message. */
+    errorType?: MutationErrorType
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * Product area attached automatically to Studio telemetry events from the active route.
  */
 export const TELEMETRY_FEATURE_AREAS = [
@@ -5937,6 +5993,7 @@ export interface LegacyApiKeysUpdatedEvent {
  * @hidden
  */
 export type TelemetryEvent =
+  | MutationCompletedEvent
   | AccountRecoveryReminderExposedEvent
   | StudioDocsLinkClickedEvent
   | AccountRecoveryActionClickedEvent

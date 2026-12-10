@@ -49,5 +49,7 @@ export const useProjectRestartMutation = ({
       }
     },
     ...options,
+    // After `...options` so a caller can't drop it
+    meta: { telemetry: 'project_restart' },
   })
 }

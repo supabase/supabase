@@ -173,6 +173,21 @@ Where the `track()` call goes:
 - **Unresolved or failed async queries.** Don't compute event properties from React Query data that hasn't succeeded yet (e.g. `githubConnection ? 1 : 0`) — clicks while pending or after an error misreport unknown states as `0`/`false`. Require `isSuccess` (not merely settled / `!isPending`, since an errored query has settled while `data` is still `undefined`) or omit the property when data is unavailable.
 - **Duplicated handlers & analytical purpose.** Audit literal `track()` properties after copying a mutation handler (e.g. classic vs scoped tokens). Add telemetry only when it answers a concrete product or rollout question — skip routine preference toggles unless you plan to measure them.
 
+## Tracking the Result of a Data-Changing Action
+
+One listener on the React Query mutation cache (`MutationTelemetry`, mounted in `routes/__root.tsx`) sends `mutation_completed` when a mutation settles. Don't hand-roll a result event at the call site.
+
+To track a user action that creates, edits or deletes data:
+
+1. Add a `resource_action` name to `MutationTelemetryName` in `packages/common/telemetry-constants.ts`.
+2. Set `meta: { telemetry: '<name>' }` on the mutation hook in `apps/studio/data/**`, after `...options` so a caller can't drop it.
+
+The listener sends `mutation` (the name), `result` (`'success' | 'error'`) and, on error only, `errorType`. It fires once per mutation after retries, from the hook, so it still fires if the component unmounts. It attributes the event to the `ref` or `projectRef` in the mutation's variables. `getMutationErrorType` in `apps/studio/lib/telemetry/mutation-result.ts` maps the error to the fixed `MutationErrorType` list, so the event never carries an error message.
+
+- A mutation without `meta.telemetry` sends nothing.
+- Never opt in a mutation that only reads data (`executeSql` reads), or runs in the background (autosave, AI tool writes).
+- Keep existing `_clicked` and `_submitted` events: they count attempts and keep their meaning. `mutation_completed` adds the outcome next to them.
+
 ## Feature Flag Measurement
 
 A feature flag that gates behavior needs telemetry on both the flag state and how users respond to the new behavior (toggle clicks, opt-in actions), so the rollout can be measured.

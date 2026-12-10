@@ -76,5 +76,7 @@ export const useAPIKeyCreateMutation = ({
       }
     },
     ...options,
+    // After `...options` so a caller can't drop it
+    meta: { telemetry: 'api_key_create' },
   })
 }
