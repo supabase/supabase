@@ -37,6 +37,7 @@ export const useGitHubRepositoryOptions = () => {
     data: gitHubAuthorization,
     error: gitHubAuthorizationError,
     isPending: isLoadingGitHubAuthorization,
+    isFetching: isFetchingGitHubAuthorization,
     refetch: refetchGitHubAuthorization,
   } = useGitHubAuthorizationQuery()
 
@@ -73,6 +74,7 @@ export const useGitHubRepositoryOptions = () => {
     gitHubAuthorization,
     gitHubAuthorizationError,
     retryGitHubAuthorization: refetchGitHubAuthorization,
+    isRetryingGitHubAuthorization: isFetchingGitHubAuthorization,
     githubRepos,
     hasPartialResponseDueToSSO: githubReposData?.partial_response_due_to_sso ?? false,
     isLoading: isLoadingGitHubAuthorization || isLoadingGitHubRepos,
@@ -94,6 +96,7 @@ interface GitHubRepositoryFieldProps<TFormValues extends FieldValues> {
   gitHubAuthorization: unknown | null
   gitHubAuthorizationError?: { message: string } | null
   onRetryGitHubAuthorization?: () => void
+  isRetryingGitHubAuthorization?: boolean
   hasPartialResponseDueToSSO?: boolean
   isLoading?: boolean
   placeholder?: string
@@ -116,6 +119,7 @@ export const GitHubRepositoryField = <TFormValues extends FieldValues>({
   gitHubAuthorization,
   gitHubAuthorizationError,
   onRetryGitHubAuthorization,
+  isRetryingGitHubAuthorization = false,
   hasPartialResponseDueToSSO = false,
   isLoading = false,
   placeholder = 'Choose GitHub repository',
@@ -140,7 +144,11 @@ export const GitHubRepositoryField = <TFormValues extends FieldValues>({
               error={gitHubAuthorizationError}
               additionalActions={
                 onRetryGitHubAuthorization && (
-                  <Button size="tiny" onClick={onRetryGitHubAuthorization}>
+                  <Button
+                    size="tiny"
+                    loading={isRetryingGitHubAuthorization}
+                    onClick={onRetryGitHubAuthorization}
+                  >
                     Try again
                   </Button>
                 )

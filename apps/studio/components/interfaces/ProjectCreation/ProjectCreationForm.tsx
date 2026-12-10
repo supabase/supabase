@@ -376,6 +376,7 @@ export const ProjectCreationForm = ({
     gitHubAuthorization,
     gitHubAuthorizationError,
     retryGitHubAuthorization,
+    isRetryingGitHubAuthorization,
     githubRepos,
     hasPartialResponseDueToSSO,
     isLoading: isLoadingRepositoryOptions,
@@ -857,6 +858,7 @@ export const ProjectCreationForm = ({
                           gitHubAuthorization={gitHubAuthorization}
                           gitHubAuthorizationError={gitHubAuthorizationError}
                           onRetryGitHubAuthorization={retryGitHubAuthorization}
+                          isRetryingGitHubAuthorization={isRetryingGitHubAuthorization}
                           hasPartialResponseDueToSSO={hasPartialResponseDueToSSO}
                           isLoading={isLoadingRepositoryOptions}
                           refetch={refetchRepositoryOptions}

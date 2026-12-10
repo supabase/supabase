@@ -80,6 +80,7 @@ export const GitHubIntegrationConnectionForm = ({
     gitHubAuthorization,
     gitHubAuthorizationError,
     retryGitHubAuthorization,
+    isRetryingGitHubAuthorization,
     githubRepos,
     hasPartialResponseDueToSSO,
     isLoading: isLoadingRepositoryOptions,
@@ -511,6 +512,7 @@ export const GitHubIntegrationConnectionForm = ({
                 gitHubAuthorization={gitHubAuthorization}
                 gitHubAuthorizationError={gitHubAuthorizationError}
                 onRetryGitHubAuthorization={retryGitHubAuthorization}
+                isRetryingGitHubAuthorization={isRetryingGitHubAuthorization}
                 hasPartialResponseDueToSSO={hasPartialResponseDueToSSO}
                 isLoading={isLoadingRepositoryOptions}
                 refetch={refetchRepositoryOptions}
