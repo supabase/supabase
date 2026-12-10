@@ -1,4 +1,11 @@
-import { CsharpIcon, FlutterIcon, JsIcon, PythonIcon, SwiftIcon } from '~/components/svg-icons'
+import {
+  CsharpIcon,
+  FlutterIcon,
+  JsIcon,
+  KotlinIcon,
+  PythonIcon,
+  SwiftIcon,
+} from '~/components/svg-icons'
 import {
   Activity,
   BarChart,
@@ -540,38 +547,31 @@ Connect a GitHub repo to your project. Migrations live in version control, and b
   },
   {
     title: 'Terraform provider',
-    subtitle: 'Manage Supabase infrastructure via Terraform.',
+    subtitle: 'Manage Supabase projects from your Terraform configuration.',
     description: `
-The Supabase Terraform provider enables developers and DevOps teams to manage their Supabase infrastructure as code. This integration brings the benefits of Infrastructure as Code (IaC) to your database and backend services, allowing for version-controlled, reproducible, and scalable management of Supabase resources.
+Use the Supabase Terraform provider to create projects and manage their settings, branches, API keys, Edge Functions, and third-party auth alongside the rest of your infrastructure. Run \`terraform plan\` to see each change before \`terraform apply\` sends it to your project. The provider is in Beta, so breaking changes wait for the next major release, and your existing configurations keep working. The repo is \`supabase/terraform-provider-supabase\` and the registry address is \`supabase/supabase\`. The Supabase SDK team maintains the provider, reviews community pull requests, and publishes its releases.
 
-## Key features
-1. Resource management: Define and control database resources, authentication settings, storage buckets, and API configurations.
-2. Project-level control: Manage project settings and configurations through code.
-3. Integration with existing workflows: Seamlessly incorporate Supabase management into your existing Terraform setups.
-4. Import capability: Easily import existing Supabase projects into your Terraform state.
+## Key benefits
+1. Projects in code: Declare a project with \`supabase_project\`, so you can stand up another environment without clicking through the dashboard.
+2. Settings in pull requests: Put your API, Auth, database, network, and Storage settings in \`supabase_settings\`, so a change can go through a pull request before it reaches production.
+3. Preview branches: Pass production's API settings to every branch with \`for_each\`, so you test against the same ones you ship.
+4. Edge Functions and secrets: Deploy a function with \`supabase_edge_function\` and set the project's function secrets with \`supabase_edge_function_secrets\`, so both ship in one \`terraform apply\`.
+5. API keys and third-party auth: Create API keys with \`supabase_apikey\` and register an identity provider such as Auth0 with \`supabase_third_party_auth\`, so your project accepts the tokens that provider issues.
 
-## Benefits:
-- Version control: Track and manage infrastructure changes alongside application code.
-- Reproducibility: Easily recreate entire environments for development, staging, and production.
-- Automated provisioning: Streamline the setup of new projects or environments.
-- Consistency: Ensure uniformity across all environments, reducing configuration discrepancies.
-- Scalability: Effortlessly manage multiple Supabase projects across various teams or clients.
-- Collaboration: Improve team coordination by reviewing infrastructure changes through pull requests.
+## When to use the Terraform provider
+- Your staging and production settings keep drifting apart (the same \`supabase_settings\` values declared for both)
+- Each preview branch needs the same API settings as production (\`for_each\` over your branches)
+- Terraform manages the rest of your stack, but you still set up Supabase by hand (the \`supabase/supabase\` provider in the same configuration)
 
-## The Terraform provider is particularly valuable for:
-- Enterprise-level projects requiring strict infrastructure governance
-- DevOps teams implementing continuous deployment pipelines
-- Multi-environment setups (development, staging, production)
-- Agencies or consultancies managing multiple client projects
-- Open-source projects aiming for easy contributor onboarding
-
-By adopting the Supabase Terraform provider, teams can implement GitOps practices, automate environment creation, easily roll back changes, and audit infrastructure modifications over time. This approach leads to more reliable, maintainable, and scalable backend infrastructures, ultimately accelerating development cycles and improving overall product quality.
+## Get started
+Create a personal access token under **Account preferences > Access Tokens**, set it as \`SUPABASE_ACCESS_TOKEN\`, and add the \`supabase/supabase\` provider to your configuration. The [Supabase Terraform guide](https://supabase.com/docs/guides/iac/terraform) shows how to import an existing project, and the [Terraform Registry](https://registry.terraform.io/providers/supabase/supabase/latest/docs) lists every resource.
 `,
     icon: Package,
-    products: [PRODUCT_SHORTNAMES.DATABASE],
+    products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: '/images/features/terraform-provider.png',
     heroImageLight: '/images/features/terraform-provider-light.png',
     docsUrl: 'https://supabase.com/docs/guides/iac/terraform',
+    blogUrl: 'https://supabase.com/blog/official-supabase-sdks',
     slug: 'terraform-provider',
     status: {
       stage: PRODUCT_STAGES.BETA,
@@ -2737,22 +2737,21 @@ With Supabase AI Assistant, you gain a powerful ally in your development process
     title: 'Logs & Analytics',
     subtitle: 'Gain insights into your application’s performance and usage.',
     description: `
-The Logs & Analytics feature in Supabase provides users with comprehensive logging and analytics capabilities, powered by Logflare. This tool enables developers to track and analyze log events from various Supabase services, such as the API gateway, Postgres databases, Storage, Edge Functions, and more. By leveraging a multi-node Elixir cluster, Supabase processes billions of log events daily, ensuring that users have access to critical insights for optimizing their applications.
+The Logs & Analytics feature in Supabase provides users with comprehensive logging and analytics capabilities, enabling developers to track and analyze log events from various Supabase services, such as the API gateway, Postgres databases, Storage, Edge Functions, and more. Supabase processes billions of log events daily, ensuring that users have access to critical insights for optimizing their applications.
 
-OpenTelemetry integration allows you to export logs, metrics, and traces to any OTel-compatible tool—Datadog, Honeycomb, Grafana, or your preferred monitoring platform. The Metrics API exposes ~200 Prometheus-compatible Postgres metrics, including CPU, IO, WAL, connections, and query statistics.
+OpenTelemetry compliant log drains allow you to export logs to any OTel-compatible tool—Datadog, Honeycomb, Grafana, or your preferred monitoring platform. Our [Metrics API](https://supabase.com/docs/guides/observability/metrics) exposes ~200 Prometheus-compatible Postgres metrics, including CPU, IO, WAL, connections, and query statistics.
 
 Trace propagation also works inbound. supabase-js, Swift, Flutter, and Python can propagate W3C Trace Context to Supabase, so a client-side trace and the corresponding Supabase logs share the same trace_id. It is opt-in and works with any W3C-compliant tracer, including OTLP, Sentry, Datadog, Honeycomb, and Grafana. See the [client-side tracing guide](https://supabase.com/docs/guides/observability/client-side-tracing) for the latest on supported SDKs and target platforms.
 
 ## Key benefits
 1. Real-Time Monitoring: Access live data on application performance and user interactions to make informed decisions.
 2. Comprehensive Log Management: Ingest and store logs from multiple sources, allowing for centralized management of application events.
-3. Powerful Querying: Utilize SQL queries through Logflare Endpoints to analyze logs efficiently, enabling users to extract meaningful metrics.
-4. Customizable Dashboards: Create tailored views within Supabase Studio to visualize log data and track key performance indicators (KPIs).
+3. Powerful Querying: Utilize SQL to query and analyze logs efficiently, enabling users to extract meaningful metrics.
+4. Customizable Reports and Notebooks: Create tailored views within Supabase Studio to visualize log data and track key performance indicators (KPIs).
 5. Scalability: Handle large volumes of log data with a robust infrastructure designed for high availability and performance.
-6. OpenTelemetry Support: Export telemetry data to vendor-agnostic monitoring platforms for unified observability.
-7. Metrics API: Stream Postgres performance metrics for CPU, IO, WAL, connections, and query statistics.
-8. Client-Side Trace Propagation: correlate a trace from your client app — web, mobile, or server-side — with the matching API Gateway and Edge Function log under one shared 'trace_id'.
-9. Agent Log Queries: The \`query_logs\` tool in the Supabase MCP Server lets your coding agent run read-only SQL on up to 24 hours of logs per request, so it can find the failing request for you. See [Query logs with SQL](https://supabase.com/docs/guides/observability/advanced-log-filtering#mcp).
+6. Metrics API: Stream Postgres performance metrics for CPU, IO, WAL, connections, and query statistics.
+7. Client-Side Trace Propagation: correlate a trace from your client app — web, mobile, or server-side — with the matching API Gateway and Edge Function log under one shared 'trace_id'.
+8. Agent Log Queries: The \`query_logs\` tool in the Supabase MCP Server lets your coding agent run read-only SQL on up to 24 hours of logs per request, so it can find the failing request for you. See [Query logs with SQL](https://supabase.com/docs/guides/observability/advanced-log-filtering#mcp).
 
 This feature is particularly valuable for teams looking to enhance their application's reliability and performance by gaining deeper insights into usage patterns and potential issues.
 `,
@@ -3152,79 +3151,186 @@ This feature is particularly valuable for developers looking to build dynamic we
   },
   {
     title: 'Client Library - Flutter',
-    subtitle: 'Integrate Supabase into your Flutter applications effortlessly.',
+    subtitle: 'Build Flutter apps with typed Supabase queries and Dart types.',
     description: `
-The Supabase Flutter Client Library allows developers to easily integrate Supabase into their Flutter applications. This library provides a comprehensive set of tools for managing database interactions, user authentication, and real-time data updates, all tailored for the Flutter framework.
+Use \`supabase_flutter\` to query Postgres, sign in users, and listen for database changes from your Flutter app. With \`table()\`, rows come back as generated Dart types, and the compiler rejects a misspelled column before you ship.
 
-Key benefits:
-1. Seamless integration: Connect your Flutter app to Supabase with minimal configuration.
-2. User Authentication: Manage user sign-ups, logins, and sessions directly within your Flutter application.
-3. Real-time updates: Receive live updates from your database, enhancing user experience.
-4. Detailed documentation: Access extensive resources and examples to facilitate development.
-5. Active community: Engage with other Flutter developers leveraging Supabase for their projects.
+## Key benefits
+1. Typed queries: \`table()\` returns rows as generated types such as \`BooksRow\`, so \`books.first.title\` is already a \`String\`.
+2. Compiler-checked columns: Columns are generated constants such as \`Books.title\`, so a misspelled column or a wrong value type fails at build time.
+3. Dart types: Rows from \`table()\` carry timestamps as \`DateTime\`, and \`OAuthResponse.url\` from \`getOAuthSignInUrl()\` is a \`Uri\`, so you skip \`DateTime.parse\` and \`Uri.parse\`.
+4. Streams: Realtime listeners such as \`onPostgresChanges\` and \`onBroadcast\` return Dart \`Stream\`s, so you handle changes with \`listen()\` like any other stream.
+5. Agent skills: \`dart run skills@ get --all\` installs package skills, so a coding agent writes v3 code from the start.
+6. One table at a time: \`from()\` keeps working next to \`table()\`, so you move to typed queries one table at a time.
 
-This feature is particularly useful for Flutter developers aiming to create responsive mobile applications backed by a powerful database solution.
+## When to use the Flutter SDK
+- You parse \`Map<String, dynamic>\` rows by hand (\`table()\` returns \`BooksRow\` getters)
+- You want the compiler to catch a misspelled column (\`table()\` with \`supabase gen types --lang dart\`)
+- You use a coding agent to build or migrate your app (package skills)
+
+## How it works
+Run \`flutter pub add dev:supabase_typegen\`, then run \`supabase gen types --lang dart > lib/supabase_schema.g.dart\` with your local stack running (add \`--remote\` for your linked project). It needs Supabase CLI 3.0.0 or newer.
+
+## Get started
+Run \`flutter pub add supabase_flutter:^3.0.0-dev.19\`, then generate your table definitions (see How it works). Upgrading from v2? The [Flutter v3 migration guide](https://github.com/supabase/supabase-flutter/blob/main/MIGRATION.md) lists the v3 breaking changes.
 `,
     icon: FlutterIcon,
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: '',
-    docsUrl: 'https://supabase.com/docs/reference/dart/introduction',
-    blogUrl: 'https://supabase.com/blog/supabase-flutter-sdk-v1-released',
+    docsUrl: 'https://github.com/supabase/supabase-flutter/blob/main/MIGRATION.md',
+    blogUrl: 'https://supabase.com/blog/official-supabase-sdks',
     slug: 'client-library-flutter',
     status: {
-      stage: PRODUCT_STAGES.GA,
+      stage: PRODUCT_STAGES.BETA,
       availableOnSelfHosted: true,
     },
   },
   {
     title: 'Client Library - Swift',
-    subtitle: 'Effortlessly connect your Swift applications to Supabase.',
+    subtitle: 'Query Postgres from Swift with compiler-checked columns.',
     description: `
-The Supabase Swift Client Library provides an easy way for developers to integrate their iOS applications with Supabase services. This library simplifies database access, user authentication, and real-time data handling, making it an essential tool for Swift developers.
+Use \`supabase-swift\` to sign in users, query Postgres, upload files, and listen for database changes from your Swift app. The \`@Table\` macro lets the compiler check column names and value types.
 
-Key benefits:
-1. Easy integration: Quickly connect your Swift app to Supabase with straightforward setup instructions.
-2. Authentication management: Handle user authentication seamlessly within your iOS applications.
-3. Real-time data handling: Subscribe to changes in your database and receive updates instantly.
-4. Comprehensive guides: Utilize detailed documentation and examples to streamline development.
-5. Supportive community: Join a community of Swift developers using Supabase for their app development needs.
+## Key benefits
+1. async/await: Auth, Postgres, Storage, and Realtime calls use async/await, so a sign-in, a query, or an upload reads as one line of Swift.
+2. Typed queries: Describe a table as a Swift struct with \`@Table\`, or generate the structs with \`supabase gen types --lang swift\`, so the compiler checks column names and value types.
+3. Realtime as async streams: Realtime delivers Postgres changes as \`AsyncStream\` values, so you handle each change as it arrives.
+4. Storage progress: Storage uploads and downloads report progress, so your UI can show a progress bar.
+5. Apple platforms: One package runs on iOS, macOS, Mac Catalyst, tvOS, watchOS, and visionOS, so your Apple apps share one Supabase client.
+6. Sessions in the Keychain: Auth stores the session in the Keychain on Apple platforms, so your users stay signed in.
 
-This feature is particularly valuable for iOS developers looking to leverage the capabilities of Supabase in their mobile applications.
+## When to use the Swift SDK
+- Your iOS app needs email and OAuth sign-in with the session stored in the Keychain (Auth)
+- A misspelled column name reaches production (\`@Table\` typed queries)
+- Your upload screen needs a progress bar (progress reporting on uploads and downloads)
+
+## How it works
+v3 needs Xcode 26 and Swift 6.2. Typed queries need \`@_spi(Experimental) import Supabase\`. The untyped API, \`from("todos")\`, is supported. Supabase CLI 3.3.0 or newer builds the struct generator from \`supabase-swift\` source, so the first run takes a few minutes.
+
+## Get started
+Add the package with \`.package(url: "https://github.com/supabase/supabase-swift.git", from: "3.0.0-alpha.4")\`. Add the \`Supabase\` product to your target. To use \`@Table\`, add the \`PostgrestMacros\` product and \`import PostgrestMacros\` too.
+
+Then read the [Swift v3 reference](https://supabase.com/docs/reference/swift/v3/introduction) and the [Swift v3 migration guide](https://github.com/supabase/supabase-swift/blob/main/V3_MIGRATION.md). The [README quick start](https://github.com/supabase/supabase-swift/tree/v3.0.0-alpha.4#quick-start) shows sign-in, queries, Storage, and Realtime on v3.
 `,
     icon: SwiftIcon,
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: '',
-    docsUrl: 'https://supabase.com/docs/reference/swift/start',
-    blogUrl: 'https://supabase.com/blog/supabase-swift',
+    docsUrl: 'https://supabase.com/docs/reference/swift/v3/introduction',
+    blogUrl: 'https://supabase.com/blog/official-supabase-sdks',
     slug: 'client-library-swift',
     status: {
-      stage: PRODUCT_STAGES.GA,
+      stage: PRODUCT_STAGES.PUBLIC_ALPHA,
       availableOnSelfHosted: true,
     },
   },
   {
     title: 'Client Library - Python',
-    subtitle: 'Integrate Supabase easily into your Python applications.',
+    subtitle: 'Query Postgres and sign in users from sync or async Python.',
     description: `
-The Supabase Python Client Library enables developers to connect their Python applications with Supabase effortlessly. This library provides tools for interacting with the database, managing user authentication, and handling real-time updates, tailored specifically for Python developers.
+Use the Supabase Python SDK to query Postgres, sign in users, store files, and, in async code, listen for database changes.
 
-Key benefits:
-1. Simple connection setup: Easily connect your Python application to Supabase with minimal configuration.
-2. User authentication support: Manage user accounts and sessions directly within your Python code.
-3. Real-time data updates: Subscribe to changes in your database and receive live updates as they occur.
-4. In-depth documentation: Access comprehensive guides and examples to assist in development.
-5. Engaged community support: Connect with other Python developers utilizing Supabase in their projects.
+## Key benefits
+1. One core: \`Client\` and \`AsyncClient\` share one base, so you learn one set of Database, Auth, and Storage methods and use it in sync and async code.
+2. One base error: Errors from Auth, Database, Storage, Edge Functions, and Realtime inherit from \`SupabaseError\`, so one \`except SupabaseError\` catches every service error.
+3. Typed queries: A \`Table\` subclass lets your type checker check each query and decode rows into your model, so a misspelled column fails before you run.
+4. Your HTTP client: Requests use \`httpx\` by default, and async code can use \`aiohttp\`, so you keep the client your service already runs.
+5. Safe writes: \`update()\` and \`delete()\` without a filter raise \`ValueError\` before any request, so a missing filter cannot change every row.
+6. Storage uploads: \`resumable_upload\` sends a large file in 6 MiB chunks and continues a failed upload from the last chunk, so a dropped connection does not restart the file.
 
-This feature is especially beneficial for Python developers looking to build robust applications powered by a scalable backend service like Supabase.
+## When to use the Python SDK
+- Your server applies Row Level Security per request (\`with_token()\` on a shared client)
+- Your code mixes sync scripts and async services (one core for both)
+- You upload large files (streamed and resumable Storage uploads)
+
+## How it works
+v3 needs Python 3.12 or newer. Query builders are immutable: each method returns a new builder, so a call whose result you ignore leaves the query unchanged. Add \`.all()\` to an \`update()\` or \`delete()\` when you mean every row.
+
+## Get started
+Run \`pip install --pre supabase\`. Without \`--pre\`, \`pip install supabase\` installs v2. Then read the [Python v3 migration guide](https://github.com/supabase/supabase-py/blob/v3.0.0-a2/MIGRATION.md).
 `,
     icon: PythonIcon,
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: '',
-    docsUrl: 'https://supabase.com/docs/reference/python/start',
-    blogUrl: 'https://supabase.com/blog/python-support',
+    docsUrl: 'https://github.com/supabase/supabase-py/blob/v3.0.0-a2/MIGRATION.md',
+    blogUrl: 'https://supabase.com/blog/official-supabase-sdks',
     slug: 'client-library-python',
     status: {
-      stage: PRODUCT_STAGES.BETA,
+      stage: PRODUCT_STAGES.PUBLIC_ALPHA,
+      availableOnSelfHosted: true,
+    },
+  },
+  {
+    title: 'Client Library - Kotlin',
+    subtitle: 'Add Auth, Database, Storage, and Realtime to your Kotlin Multiplatform app.',
+    description: `
+Use the Supabase Kotlin SDK, \`supabase-kt\`, to sign in users, query Postgres, store files, and listen for database changes from your Kotlin app. \`supabase-kt\` is a Kotlin Multiplatform library, so one shared module calls Supabase on Android, iOS, desktop, and the browser. v4 uses the \`io.supabase\` Maven group and package.
+
+## Key benefits
+1. One client across platforms: Write your Auth and database calls once in shared Kotlin code, so you maintain one copy of that logic for Android, iOS, desktop, and browser.
+2. Only the modules you use: Auth, Postgrest, Storage, Realtime, and Functions ship as separate modules, so your app includes only the ones it calls.
+3. Versions that match: The \`io.supabase:bom\` dependency sets one version for every module, so \`auth-kt\`, \`postgrest-kt\`, and the rest stay on matching releases.
+4. Official SDK: \`supabase-kt\` is the official Kotlin SDK, so you file bugs and questions in the \`supabase/supabase-kt\` repo.
+
+## When to use the Kotlin SDK
+- You build an Android app and need sign-in, database queries, and file storage (separate modules you add as you need them)
+- You share code between Android and iOS with Kotlin Multiplatform (one client in your shared module)
+- You build a Windows or Linux desktop app and call Postgres, Storage, Realtime, and Functions (all four modules run on every target)
+
+## Supported targets
+Postgrest, Storage, Realtime, and Functions support JVM, Android, JS, Wasm, Apple, Windows, and Linux targets. Auth supports the same targets, with built-in OAuth on JVM, Android, JS, Wasm, iOS, and macOS. On Linux, Auth doesn't keep the session after a restart.
+
+## Get started
+Add \`io.supabase:bom:4.0.0-alpha-1\`, the modules your app calls, and a Ktor 3 client engine for each target to your Gradle build. [Installing](https://supabase.com/docs/reference/kotlin/v4/installing) lists the modules, and the [Kotlin reference](https://supabase.com/docs/reference/kotlin/v4/introduction) covers each one. To move an app from 3.x, follow the [migration guide](https://github.com/supabase/supabase-kt/blob/master/MIGRATION.md#migrating-from-version-3x-to-400).
+`,
+    icon: KotlinIcon,
+    products: [ADDITIONAL_PRODUCTS.PLATFORM],
+    heroImage: '',
+    docsUrl: 'https://supabase.com/docs/reference/kotlin/v4/introduction',
+    blogUrl: 'https://supabase.com/blog/official-supabase-sdks',
+    slug: 'client-library-kotlin',
+    status: {
+      stage: PRODUCT_STAGES.PUBLIC_ALPHA,
+      availableOnSelfHosted: true,
+    },
+  },
+  {
+    title: 'Client Library - Go',
+    subtitle: "Verify a user's token and query Postgres from your Go API.",
+    description: `
+Use the Supabase Go SDK in your Go API to verify each request's access token, then query the database as that user. The SDK has an Auth client for the token check and a Database client (the \`postgrest\` module) that sends that user's token with the query. With a secret key, the Auth client also manages users, MFA factors, and custom OAuth and OIDC providers. A process can also sign in and keep its session fresh.
+
+## Key benefits
+1. Token checks against cached signing keys: \`GetClaims\` verifies an access token signed with your project's asymmetric signing key against its cached key set, so the request skips a round trip to the Auth server.
+2. Queries as the signed-in user: \`WithAccessTokenProvider\` attaches the user's token to a query, so each query returns only the rows that user's Row Level Security policies allow.
+3. No third-party dependencies: The SDK's modules require only each other, so your build inherits no third-party code.
+4. Credentials stay out of logs: The SDK never logs request bodies, query strings, or header values, so API keys and user tokens stay out of your log files.
+5. One module at a time: Import \`postgrest\` or \`auth\` on its own, so a service that only queries the database carries no Auth code.
+
+## When to use the Go SDK
+- Your Go API receives a user's access token and has to check it first (token verification with \`GetClaims\`)
+- Your API has to return each user's own rows and nobody else's (queries as that user, under Row Level Security)
+- Your Go service only queries Postgres and needs no Auth code (the \`postgrest\` module on its own)
+
+## How it works
+The SDK covers database queries and Auth, and has no Storage, Edge Functions, or Realtime client. A project that signs with the legacy JWT secret (HS256) gets an Auth server call on every \`GetClaims\`, the same round trip \`GetUser\` makes.
+
+## Get started
+Run \`go get github.com/supabase/supabase-go\`, then follow the [RLS walkthrough](https://github.com/supabase/supabase-go/blob/main/docs/RLS%20Walkthrough.md) to build an API that verifies a token and returns that user's rows.
+
+The [Premium Access walkthrough](https://github.com/supabase/supabase-go/blob/main/docs/Premium%20Access%20Walkthrough.md) uses the \`auth\` module on its own.
+
+The package documentation on [pkg.go.dev](https://pkg.go.dev/github.com/supabase/supabase-go) covers the rest of the API.
+
+If you use the community client \`supabase-community/supabase-go\`, try this SDK in a new service.
+`,
+    icon: Package,
+    products: [ADDITIONAL_PRODUCTS.PLATFORM],
+    heroImage: '',
+    docsUrl: 'https://pkg.go.dev/github.com/supabase/supabase-go',
+    blogUrl: 'https://supabase.com/blog/official-supabase-sdks',
+    slug: 'client-library-go',
+    status: {
+      stage: PRODUCT_STAGES.PUBLIC_ALPHA,
       availableOnSelfHosted: true,
     },
   },

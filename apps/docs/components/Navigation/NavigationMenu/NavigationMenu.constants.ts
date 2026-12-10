@@ -2155,6 +2155,10 @@ export const storage: NavMenuConstant = {
               url: '/guides/storage/security/access-control' as `/${string}`,
             },
             {
+              name: 'Permissions',
+              url: '/guides/storage/security/permissions' as `/${string}`,
+            },
+            {
               name: 'URL Signing Keys',
               url: '/guides/storage/security/signing-keys' as `/${string}`,
             },

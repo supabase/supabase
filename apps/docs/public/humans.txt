@@ -225,6 +225,7 @@ Julian Domke
 Julien Goux
 Kacper Mentel
 Kai M
+Kai Paro
 Kalleby Santos
 Kamil Ogórek
 Kanad Gupta
@@ -304,6 +305,7 @@ Nicola Ferraro
 Nicolas Nosenzo
 Nik Richers
 Nikita Sivukhin
+Noah Baculi
 Noah Moss
 Nyannyacha
 Oli R
