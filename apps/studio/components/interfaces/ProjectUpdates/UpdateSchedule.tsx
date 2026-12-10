@@ -36,6 +36,10 @@ export function UpdateSchedule({
 }) {
   const [draft, setDraft] = useState<typeof preview.schedule | null>(null)
   const { schedule, access } = preview
+  const selectedSchedule = draft ?? schedule
+  const canEdit = access === 'editable'
+  const hasChanges =
+    canEdit && draft !== null && (draft.day !== schedule.day || draft.start !== schedule.start)
 
   return (
     <PageSection>
@@ -50,25 +54,27 @@ export function UpdateSchedule({
       <PageSectionContent>
         <Card>
           <CardContent className="flex flex-col gap-3">
-            <p className="text-sm font-medium">
-              {weekdays[schedule.day]} at {schedule.start} UTC
-            </p>
-            {!draft && access === 'free' && (
+            {!canEdit && (
+              <p className="text-sm font-medium">
+                {weekdays[schedule.day]} at {schedule.start} UTC
+              </p>
+            )}
+            {access === 'free' && (
               <p className="text-sm text-foreground-light">
                 Changing the weekly window is available on Pro and above.
               </p>
             )}
-            {!draft && access === 'read-only' && (
+            {access === 'read-only' && (
               <p className="text-sm text-foreground-light">
                 You don’t have permission to change this schedule.
               </p>
             )}
-            {draft && (
+            {canEdit && (
               <>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Select
-                    value={String(draft.day)}
-                    onValueChange={(day) => setDraft({ ...draft, day: Number(day) })}
+                    value={String(selectedSchedule.day)}
+                    onValueChange={(day) => setDraft({ ...selectedSchedule, day: Number(day) })}
                   >
                     <SelectTrigger aria-label="Day of week">
                       <SelectValue />
@@ -82,8 +88,8 @@ export function UpdateSchedule({
                     </SelectContent>
                   </Select>
                   <Select
-                    value={draft.start}
-                    onValueChange={(start) => setDraft({ ...draft, start })}
+                    value={selectedSchedule.start}
+                    onValueChange={(start) => setDraft({ ...selectedSchedule, start })}
                   >
                     <SelectTrigger aria-label="Start time in UTC">
                       <SelectValue />
@@ -97,12 +103,13 @@ export function UpdateSchedule({
                     </SelectContent>
                   </Select>
                 </div>
-                {scheduledTime && (
+                {hasChanges && scheduledTime && (
                   <p className="text-sm text-foreground-light">
-                    Your scheduled update stays on {formatUpdateTime(scheduledTime)}.
+                    Your next update is already scheduled for {formatUpdateTime(scheduledTime)}. The
+                    new schedule applies to later updates.
                   </p>
                 )}
-                {preview.backupOverlap && (
+                {hasChanges && preview.backupOverlap && (
                   <p className="text-sm text-foreground-light">
                     This window overlaps a backup. Backups take priority and may delay an update.
                   </p>
@@ -110,26 +117,20 @@ export function UpdateSchedule({
               </>
             )}
           </CardContent>
-          {access === 'editable' && (
+          {canEdit && (
             <CardFooter className="justify-end gap-2">
-              {draft ? (
-                <>
-                  <Button onClick={() => setDraft(null)}>Cancel</Button>
-                  <Button
-                    variant="primary"
-                    disabled={draft.day === schedule.day && draft.start === schedule.start}
-                    onClick={() => {
-                      preview.patch({ schedule: draft })
-                      setDraft(null)
-                      toast.success('Schedule saved')
-                    }}
-                  >
-                    Save schedule
-                  </Button>
-                </>
-              ) : (
-                <Button onClick={() => setDraft(schedule)}>Change schedule</Button>
-              )}
+              {hasChanges && <Button onClick={() => setDraft(null)}>Cancel</Button>}
+              <Button
+                variant="primary"
+                disabled={!hasChanges}
+                onClick={() => {
+                  preview.patch({ schedule: selectedSchedule })
+                  setDraft(null)
+                  toast.success('Schedule saved')
+                }}
+              >
+                Save changes
+              </Button>
             </CardFooter>
           )}
         </Card>

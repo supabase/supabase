@@ -3,6 +3,7 @@ import { useParams } from 'common'
 
 import {
   formatUpdateTime,
+  estimatedUpdateMinutes,
   getUpdatePreview,
   useUpdateDismissals,
   useUpdatePreview,
@@ -33,9 +34,14 @@ function ProjectUpdateNotice({ projectRef }: { projectRef: string }) {
       ? 'Project update needs attention'
       : isRunning
         ? 'Project update in progress'
-        : 'Project update scheduled'
-  const description =
-    isRunning || isEmergency || needsAttention ? update.description : formatUpdateTime(update.time)
+        : preview.scenario === 'deferred' || preview.deferTo
+          ? 'Project update deferred'
+          : 'Project update scheduled'
+  let description = formatUpdateTime(update.time)
+  if (needsAttention) description = update.description
+  if (isRunning || isEmergency) {
+    description = `Started ${formatUpdateTime(update.time)}. Expected duration is about ${estimatedUpdateMinutes} minutes.`
+  }
   const isOnUpdatesPage = matchRoute({
     to: '/project/$ref/settings/updates',
     params: { ref: projectRef },
@@ -46,6 +52,7 @@ function ProjectUpdateNotice({ projectRef }: { projectRef: string }) {
     <HeaderBanner
       variant={isEmergency || needsAttention ? 'danger' : isRunning ? 'warning' : 'note'}
       title={title}
+      inProgress={isRunning || isEmergency}
       description={
         isOnUpdatesPage ? (
           description

@@ -1,4 +1,4 @@
-import { XIcon } from 'lucide-react'
+import { LoaderCircleIcon, XIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Button, cn, CriticalIcon, WarningIcon } from 'ui'
@@ -32,6 +32,7 @@ interface HeaderBannerProps {
   title: ReactNode
   description: ReactNode
   onDismiss?: () => void
+  inProgress?: boolean
 }
 const variantStyles = {
   danger: {
@@ -48,7 +49,13 @@ const variantStyles = {
   },
 } as const
 
-export const HeaderBanner = ({ variant, title, description, onDismiss }: HeaderBannerProps) => {
+export const HeaderBanner = ({
+  variant,
+  title,
+  description,
+  onDismiss,
+  inProgress,
+}: HeaderBannerProps) => {
   const { banner: bannerStyles, icon: iconStyles } = variantStyles[variant]
   const Icon = variant === 'danger' ? CriticalIcon : WarningIcon
 
@@ -83,7 +90,14 @@ export const HeaderBanner = ({ variant, title, description, onDismiss }: HeaderB
             onDismiss && 'pr-7 md:px-7'
           )}
         >
-          <Icon className={cn('shrink-0 w-5 h-5 md:w-4 md:h-4', iconStyles)} />
+          {inProgress ? (
+            <LoaderCircleIcon
+              aria-hidden
+              className="shrink-0 w-5 h-5 md:w-4 md:h-4 motion-safe:animate-spin text-foreground"
+            />
+          ) : (
+            <Icon className={cn('shrink-0 w-5 h-5 md:w-4 md:h-4', iconStyles)} />
+          )}
           {/* Title and description */}
           <div
             className={cn(

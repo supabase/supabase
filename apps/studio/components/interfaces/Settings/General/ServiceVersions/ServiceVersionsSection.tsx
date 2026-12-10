@@ -30,7 +30,10 @@ import {
   ValidationWarningsAdmonition,
 } from '../../Infrastructure/UpgradeWarnings'
 import { ProjectUpgradeAlert } from '../Infrastructure/ProjectUpgradeAlert'
-import { SHOW_PROJECT_UPDATES_PREVIEW } from '@/components/interfaces/ProjectUpdates/preview'
+import {
+  SHOW_PROJECT_UPDATES_PREVIEW,
+  useUpdatePreview,
+} from '@/components/interfaces/ProjectUpdates/preview'
 import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink, InlineLinkClassName } from '@/components/ui/InlineLink'
 import { useProjectUpgradeEligibilityQuery } from '@/data/config/project-upgrade-eligibility-query'
@@ -46,6 +49,7 @@ import { DOCS_URL } from '@/lib/constants'
 
 export const ServiceVersionsSection = () => {
   const { ref } = useParams()
+  const preview = useUpdatePreview(SHOW_PROJECT_UPDATES_PREVIEW ? (ref ?? '') : '')
   const { data: project } = useSelectedProjectQuery()
   const isAwsK8s = useIsAwsK8sCloudProvider()
 
@@ -125,6 +129,13 @@ export const ServiceVersionsSection = () => {
       <PageSectionContent>
         <Card>
           <CardContent className="flex flex-col gap-6">
+            {SHOW_PROJECT_UPDATES_PREVIEW && ref && preview.postgresUpgradeAvailable && (
+              <Admonition
+                type="note"
+                title="Postgres upgrade available"
+                description="This prototype simulates an upgrade from Postgres 15.8 to 15.10."
+              />
+            )}
             {isInactive ? (
               <Admonition
                 type="note"

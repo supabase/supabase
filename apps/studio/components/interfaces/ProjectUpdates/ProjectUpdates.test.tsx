@@ -1,11 +1,67 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
+import { useUpdatePreview } from './preview'
 import { ProjectUpdates } from './ProjectUpdates'
-import { customRender } from '@/tests/lib/custom-render'
+import { customRender, customRenderHook } from '@/tests/lib/custom-render'
 
 describe('ProjectUpdates', () => {
+  it('restores a project’s prototype choices with a fresh cache', async () => {
+    const ref = 'preview-persistence'
+    const preview = customRenderHook(() => useUpdatePreview(ref))
+    act(() => {
+      preview.result.current.setScenario('deferred')
+      preview.result.current.patch({ history: 'typical', schedule: { day: 2, start: '14:00' } })
+    })
+    preview.unmount()
+
+    const restored = customRender(<ProjectUpdates projectRef={ref} />)
+    expect(await screen.findByText('Emergency host replacement')).toBeVisible()
+    expect(screen.getByText('Deferred', { exact: true })).toBeVisible()
+    expect(screen.getByRole('combobox', { name: 'Day of week' })).toHaveTextContent('Tuesday')
+    expect(screen.getByRole('combobox', { name: 'Start time in UTC' })).toHaveTextContent(
+      '14:00 UTC'
+    )
+    restored.unmount()
+
+    customRender(<ProjectUpdates projectRef="preview-other-project" />)
+    expect(screen.getByText('Scheduled', { exact: true })).toBeVisible()
+    expect(screen.queryByText('Emergency host replacement')).not.toBeInTheDocument()
+  })
+
+  it('shows the retry on the failed run and the next window when no update is scheduled', async () => {
+    const user = userEvent.setup()
+    const projectRef = 'preview-retry'
+
+    function ScenarioControls() {
+      const preview = useUpdatePreview(projectRef)
+      return (
+        <>
+          <button type="button" tabIndex={0} onClick={() => preview.setScenario('retry')}>
+            Simulate retry
+          </button>
+          <button type="button" tabIndex={0} onClick={() => preview.setScenario('empty')}>
+            Clear upcoming update
+          </button>
+          <ProjectUpdates projectRef={projectRef} />
+        </>
+      )
+    }
+
+    customRender(<ScenarioControls />)
+    await user.click(screen.getByRole('button', { name: 'Simulate retry' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Details for Postgres and operating system updates' })
+    )
+    expect(screen.getByText(/connections recovered/)).toBeVisible()
+    expect(screen.getByText('Next retry')).toBeVisible()
+    expect(screen.getAllByText('Nov 22, 2026 at 06:00 UTC')).toHaveLength(2)
+
+    await user.click(screen.getByRole('button', { name: 'Clear upcoming update' }))
+    expect(screen.getByText(/Next weekly window.*06:00 to 06:30 UTC/)).toBeVisible()
+  })
+
   it('starts an immediate update only after confirming', async () => {
     const user = userEvent.setup()
     customRender(<ProjectUpdates projectRef="preview-apply" />)
@@ -21,6 +77,7 @@ describe('ProjectUpdates', () => {
     const dialog = await screen.findByRole('alertdialog', { name: 'Apply update now' })
     await user.click(within(dialog).getByRole('button', { name: 'Apply now' }))
     expect(screen.getByText('In progress', { exact: true })).toBeVisible()
+    expect(screen.getByText(/Expected duration is about 10 minutes/)).toBeVisible()
   })
 
   it('opens history details from the row and keeps the timestamp separate', async () => {
@@ -29,37 +86,55 @@ describe('ProjectUpdates', () => {
 
     const row = screen.getByRole('row', { name: /Operating system security patches/ })
     const timestamp = within(row).getByText('Nov 8, 06:13')
+    const toggle = within(row).getByRole('button', { name: /Details for/ })
     await user.click(timestamp)
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
 
-    row.focus()
+    toggle.focus()
     await user.keyboard(' ')
-    const dialog = await screen.findByRole('dialog', { name: 'Operating system security patches' })
-    expect(within(dialog).getByText('41 seconds')).toBeVisible()
-    expect(within(dialog).getByText('Nov 8, 2026 at 06:23 UTC')).toBeVisible()
-    expect(within(dialog).getByText('Installed operating system security patches.')).toBeVisible()
-    expect(within(dialog).getByText('Nov 8, 2026 at 06:00 to 06:30 UTC')).toBeVisible()
-    expect(within(dialog).getByText('Completed')).toBeVisible()
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('41 seconds')).toBeVisible()
+    const ended = screen.getByText('Nov 8, 2026 at 06:23 UTC')
+    expect(ended).toBeVisible()
+    await user.click(ended)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('Installed operating system security patches.')).toBeVisible()
+    expect(screen.getByText('Notes', { exact: true })).toBeVisible()
+    expect(screen.getByText('Nov 8, 2026 at 06:00 to 06:30 UTC')).toBeVisible()
 
-    await user.keyboard('{Escape}')
-    await waitFor(() => expect(row).toHaveFocus())
-
-    await user.click(within(row).getByText('Operating system security patches'))
+    await user.click(screen.getByText('Installed operating system security patches.'))
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText('41 seconds')).not.toBeInTheDocument()
     expect(
-      await screen.findByRole('dialog', { name: 'Operating system security patches' })
-    ).toBeVisible()
+      screen.queryByText('Installed operating system security patches.')
+    ).not.toBeInTheDocument()
   })
 
   it('keeps the announced update when saving the weekly schedule and moves it only on defer', async () => {
     const user = userEvent.setup()
     customRender(<ProjectUpdates projectRef="preview-b" />)
 
-    await user.click(screen.getByRole('button', { name: 'Change schedule' }))
-    await user.click(screen.getByRole('combobox', { name: 'Day of week' }))
-    await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Tuesday' }))
-    await user.click(screen.getByRole('button', { name: 'Save schedule' }))
+    const day = screen.getByRole('combobox', { name: 'Day of week' })
+    const save = screen.getByRole('button', { name: 'Save changes' })
+    expect(day).toHaveTextContent('Sunday')
+    expect(save).toBeDisabled()
+    await user.click(day)
+    await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Monday' }))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(day).toHaveTextContent('Sunday')
+    expect(save).toBeDisabled()
 
-    expect(screen.getByText('Tuesday at 06:00 UTC')).toBeVisible()
+    await user.click(day)
+    await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Tuesday' }))
+    expect(save).toBeEnabled()
+    await user.click(save)
+
+    expect(day).toHaveTextContent('Tuesday')
+    expect(save).toBeDisabled()
     expect(screen.getByText('Nov 15, 2026 at 06:20 UTC')).toBeVisible()
 
     await user.click(screen.getByRole('button', { name: 'Defer update' }))
@@ -67,6 +142,6 @@ describe('ProjectUpdates', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Defer update' }))
 
     expect(screen.getByText('Nov 17, 2026 at 06:00 UTC')).toBeVisible()
-    expect(screen.getByText('Tuesday at 06:00 UTC')).toBeVisible()
+    expect(day).toHaveTextContent('Tuesday')
   })
 })

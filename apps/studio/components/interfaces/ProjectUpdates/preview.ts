@@ -1,5 +1,4 @@
 import dayjs from 'dayjs'
-import { proxy, useSnapshot } from 'valtio'
 
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 
@@ -8,6 +7,7 @@ export const SHOW_PROJECT_UPDATES_PREVIEW =
 
 export const scenarios = {
   scheduled: 'Scheduled',
+  deferred: 'Deferred',
   critical: 'Critical update',
   running: 'In progress',
   emergency: 'Emergency update',
@@ -19,6 +19,14 @@ export const scenarios = {
 
 type Scenario = keyof typeof scenarios
 type Access = 'editable' | 'read-only' | 'free'
+export const historyOptions = [
+  { value: 'short', label: 'A few runs' },
+  { value: 'typical', label: 'Typical activity' },
+  { value: 'urgent', label: 'Critical and emergency' },
+  { value: 'empty', label: 'No runs' },
+] as const
+
+type HistoryOption = (typeof historyOptions)[number]['value']
 export const weekdays = [
   'Sunday',
   'Monday',
@@ -37,15 +45,16 @@ type PreviewState = {
   deferTo?: string
   startedAt?: string
   backupOverlap?: boolean
-  emptyHistory?: boolean
+  history: HistoryOption
+  postgresUpgradeAvailable?: boolean
 }
 
 const initial: PreviewState = {
   scenario: 'scheduled',
   schedule: defaultSchedule,
   access: 'editable',
+  history: 'short',
 }
-const previews = proxy<Partial<Record<string, PreviewState>>>({})
 const DISMISSALS = 'studio-project-updates-preview-dismissals'
 
 export function useUpdateDismissals() {
@@ -53,15 +62,20 @@ export function useUpdateDismissals() {
 }
 
 export function useUpdatePreview(ref: string) {
-  const state = useSnapshot(previews)[ref] ?? initial
+  const [state, setState] = useLocalStorageQuery<PreviewState>(
+    `studio-project-updates-preview:${ref}`,
+    initial
+  )
 
   function patch(values: Partial<PreviewState>) {
-    previews[ref] = { ...(previews[ref] ?? initial), ...values }
+    setState((current) => ({ ...initial, ...current, ...values }))
   }
 
   return {
+    ...initial,
     ...state,
     patch,
+    reset: () => setState(initial),
     setScenario: (scenario: Scenario) =>
       patch({ scenario, deferTo: undefined, startedAt: undefined }),
   }
@@ -73,6 +87,21 @@ export function isUpdateScenario(value: string): value is Scenario {
 
 export function formatUpdateTime(value: string) {
   return dayjs.utc(value).format('MMM D, YYYY [at] HH:mm [UTC]')
+}
+
+export function formatUpdateWindow(startTime: string, endTime: string) {
+  const start = dayjs.utc(startTime)
+  const end = dayjs.utc(endTime)
+  return start.isSame(end, 'day')
+    ? `${start.format('MMM D, YYYY [at] HH:mm')} to ${end.format('HH:mm [UTC]')}`
+    : `${formatUpdateTime(startTime)} to ${formatUpdateTime(endTime)}`
+}
+
+export function previewWindowEnd(start: string, access: Access) {
+  return dayjs
+    .utc(start)
+    .add(access === 'free' ? 540 : 30, 'minute')
+    .toISOString()
 }
 
 export function nextWindow(schedule: typeof defaultSchedule, after: string) {
@@ -98,10 +127,45 @@ export type UpdateHistoryRun = UpdateRun & {
   startedAt?: string
   endedAt?: string
   downtime?: string
+  retryAt?: string
+  urgent?: boolean
+}
+
+export const estimatedUpdateMinutes = 10
+
+export function getLatestHistoryRun(
+  state: PreviewState,
+  projectRef: string
+): UpdateHistoryRun | undefined {
+  const { scenario } = state
+  if (scenario !== 'completed' && scenario !== 'retry' && scenario !== 'failed') return
+
+  const scheduled = getUpdatePreview({ scenario: 'scheduled', deferTo: state.deferTo }, projectRef)
+  if (!scheduled) return
+
+  const start = dayjs.utc(scheduled.time).add(2, 'minute')
+  const completed = scenario === 'completed'
+  const retryAt = scenario === 'retry' ? nextWindow(state.schedule, scheduled.time) : undefined
+
+  return {
+    ...scheduled,
+    status: completed ? 'Completed' : 'Failed',
+    scheduledEnd: previewWindowEnd(scheduled.time, state.access),
+    startedAt: start.toISOString(),
+    endedAt: start.add(completed ? estimatedUpdateMinutes : 4, 'minute').toISOString(),
+    downtime: completed ? '41 seconds' : undefined,
+    retryAt,
+    description: completed
+      ? 'Updated Postgres and installed operating system patches.'
+      : retryAt
+        ? 'The update did not complete. Supabase restored the project to its previous version, and connections recovered.'
+        : 'The update did not complete. Connections may still fail while Supabase works to restore the project.',
+  }
 }
 
 export function getUpdatePreview(
-  state: Pick<PreviewState, 'scenario' | 'deferTo' | 'startedAt'>,
+  state: Pick<PreviewState, 'scenario' | 'deferTo' | 'startedAt'> &
+    Partial<Pick<PreviewState, 'schedule'>>,
   projectRef: string
 ) {
   const { scenario, deferTo, startedAt } = state
@@ -116,7 +180,9 @@ export function getUpdatePreview(
   if (scenario === 'running')
     time = startedAt ?? dayjs.utc(scheduled).add(2, 'minute').toISOString()
   if (scenario === 'emergency') time = '2026-11-13T15:00:00Z'
-  if (scenario === 'retry') time = dayjs.utc(scheduled).add(1, 'week').toISOString()
+  if (scenario === 'retry' || scenario === 'deferred') {
+    time = nextWindow(state.schedule ?? defaultSchedule, time)
+  }
 
   let description = 'Connections may drop briefly during this update.'
   if (scenario === 'failed')
@@ -125,11 +191,12 @@ export function getUpdatePreview(
     description = 'Supabase restored the project and will retry in the next window.'
   if (scenario === 'emergency')
     description = 'This emergency update is running outside the weekly window.'
+  if (scenario === 'deferred') description = 'This update moved to a later weekly window.'
 
   return { title, status, time, description }
 }
 
-export const exampleHistory: UpdateHistoryRun[] = [
+const exampleHistory: UpdateHistoryRun[] = [
   {
     title: 'Operating system security patches',
     status: 'Completed',
@@ -151,3 +218,89 @@ export const exampleHistory: UpdateHistoryRun[] = [
     downtime: '1 minute, 12 seconds',
   },
 ]
+
+const extendedHistory: UpdateHistoryRun[] = [
+  {
+    title: 'Platform services update',
+    status: 'Completed',
+    time: '2026-10-25T06:00:00Z',
+    scheduledEnd: '2026-10-25T06:30:00Z',
+    startedAt: '2026-10-25T06:08:00Z',
+    endedAt: '2026-10-25T06:17:00Z',
+    description: 'Updated Auth and PostgREST. The database stayed available.',
+    downtime: '0 seconds',
+  },
+  {
+    title: 'Critical security patch',
+    status: 'Completed',
+    time: '2026-10-22T14:00:00Z',
+    scheduledEnd: '2026-10-22T14:30:00Z',
+    startedAt: '2026-10-22T14:04:00Z',
+    endedAt: '2026-10-22T14:13:00Z',
+    description: 'Patched OpenSSL outside the weekly window to meet the security deadline.',
+    downtime: '1 minute, 12 seconds',
+    urgent: true,
+  },
+  {
+    title: 'Postgres upgrade retry',
+    status: 'Completed',
+    time: '2026-10-18T06:00:00Z',
+    scheduledEnd: '2026-10-18T06:30:00Z',
+    startedAt: '2026-10-18T06:14:00Z',
+    endedAt: '2026-10-18T06:22:00Z',
+    description: 'Retried the previous upgrade and moved Postgres from 15.6 to 15.8.',
+    downtime: '36 seconds',
+  },
+  {
+    title: 'Postgres upgrade attempt',
+    status: 'Failed',
+    time: '2026-10-11T06:00:00Z',
+    scheduledEnd: '2026-10-11T06:30:00Z',
+    startedAt: '2026-10-11T06:10:00Z',
+    endedAt: '2026-10-11T06:14:00Z',
+    description:
+      'The upgrade did not complete. Supabase restored Postgres 15.6 and scheduled a retry.',
+    retryAt: '2026-10-18T06:00:00Z',
+    downtime: '1 minute, 58 seconds',
+  },
+  {
+    title: 'Supabase software update',
+    status: 'Completed',
+    time: '2026-10-04T06:00:00Z',
+    scheduledEnd: '2026-10-04T06:30:00Z',
+    startedAt: '2026-10-04T06:07:00Z',
+    endedAt: '2026-10-04T06:15:00Z',
+    description: 'Installed the latest platform fixes and restarted project services.',
+    downtime: '33 seconds',
+  },
+  {
+    title: 'Host security updates',
+    status: 'Completed',
+    time: '2026-09-27T06:00:00Z',
+    scheduledEnd: '2026-09-27T06:30:00Z',
+    startedAt: '2026-09-27T06:13:00Z',
+    endedAt: '2026-09-27T06:23:00Z',
+    description: 'Applied host security patches without restarting project services.',
+    downtime: '0 seconds',
+  },
+  {
+    title: 'Emergency host replacement',
+    status: 'Completed',
+    time: '2026-09-02T03:41:00Z',
+    startedAt: '2026-09-02T03:41:00Z',
+    endedAt: '2026-09-02T03:59:00Z',
+    description: 'Moved the project to a healthy host after an infrastructure failure.',
+    downtime: '4 minutes, 20 seconds',
+    urgent: true,
+  },
+]
+
+export function getUpdateHistory(state: PreviewState, projectRef: string) {
+  if (state.history === 'empty') return []
+  if (state.history === 'urgent') return extendedHistory.filter((run) => run.urgent)
+
+  const latestRun = getLatestHistoryRun(state, projectRef)
+  const history =
+    state.history === 'typical' ? [...exampleHistory, ...extendedHistory] : exampleHistory
+  return latestRun ? [latestRun, ...history] : history
+}

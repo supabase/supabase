@@ -1,4 +1,5 @@
-import { ChevronRightIcon } from 'lucide-react'
+import { ChevronDownIcon, LoaderCircleIcon } from 'lucide-react'
+import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -14,6 +15,7 @@ import {
   Button,
   Card,
   CardContent,
+  cn,
   Table,
   TableBody,
   TableCell,
@@ -31,10 +33,13 @@ import {
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import {
-  exampleHistory,
+  estimatedUpdateMinutes,
   formatUpdateTime,
+  formatUpdateWindow,
   getUpdatePreview,
+  getUpdateHistory,
   nextWindow,
+  previewWindowEnd,
   type UpdateHistoryRun,
   useUpdatePreview,
 } from './preview'
@@ -46,21 +51,9 @@ export function ProjectUpdates({ projectRef }: { projectRef: string }) {
   const update = getUpdatePreview(preview, projectRef)
   const canManage = preview.access === 'editable' && preview.scenario === 'scheduled'
   const nextAttempt = update && nextWindow(preview.schedule, update.time)
-  const history = preview.emptyHistory ? [] : exampleHistory
-  const latestRun = getUpdatePreview({ scenario: 'scheduled' }, projectRef)
-  const hasFinished = ['completed', 'retry', 'failed'].includes(preview.scenario)
-  const runs =
-    hasFinished && latestRun
-      ? [
-          {
-            ...latestRun,
-            status: preview.scenario === 'completed' ? 'Completed' : 'Failed',
-            description:
-              update?.description ?? 'Updated Postgres and installed operating system patches.',
-          },
-          ...history,
-        ]
-      : history
+  const runs = getUpdateHistory(preview, projectRef)
+  const isRunning = preview.scenario === 'running' || preview.scenario === 'emergency'
+  const nextWeeklyWindow = !update ? nextWindow(preview.schedule, new Date().toISOString()) : null
 
   return (
     <>
@@ -78,11 +71,27 @@ export function ProjectUpdates({ projectRef }: { projectRef: string }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-medium">{update.title}</h3>
                     <Badge variant={preview.scenario === 'failed' ? 'destructive' : 'default'}>
+                      {isRunning && (
+                        <LoaderCircleIcon aria-hidden className="size-3 motion-safe:animate-spin" />
+                      )}
                       {update.status}
                     </Badge>
                   </div>
-                  <TimestampInfo utcTimestamp={update.time} label={formatUpdateTime(update.time)} />
+                  <TimestampInfo
+                    utcTimestamp={update.time}
+                    label={
+                      isRunning
+                        ? `Started ${formatUpdateTime(update.time)}`
+                        : formatUpdateTime(update.time)
+                    }
+                  />
                   <p className="text-sm text-foreground-light">{update.description}</p>
+                  {isRunning && (
+                    <p className="text-sm text-foreground-light">
+                      Expected duration is about {estimatedUpdateMinutes} minutes. Database, Auth,
+                      Storage, Realtime, and Edge Functions may be briefly unavailable.
+                    </p>
+                  )}
                   {canManage && (
                     <div className="flex flex-wrap gap-2">
                       {!preview.deferTo && nextAttempt && (
@@ -112,7 +121,18 @@ export function ProjectUpdates({ projectRef }: { projectRef: string }) {
                   )}
                 </>
               ) : (
-                <p className="text-sm text-foreground-light">No updates scheduled.</p>
+                <>
+                  <p className="text-sm font-medium">No updates scheduled</p>
+                  {nextWeeklyWindow && (
+                    <p className="text-sm text-foreground-light">
+                      Next weekly window ·{' '}
+                      {formatUpdateWindow(
+                        nextWeeklyWindow,
+                        previewWindowEnd(nextWeeklyWindow, preview.access)
+                      )}
+                    </p>
+                  )}
+                </>
               )}
             </CardContent>
           </Card>
@@ -195,49 +215,70 @@ function UpdateConfirmation({
 }
 
 function UpdateHistoryRow({ run }: { run: UpdateHistoryRun }) {
+  const [isExpanded, setIsExpanded] = useState(false)
+  const detailsId = useId()
+  const toggleDetails = () => setIsExpanded((expanded) => !expanded)
+
   return (
-    <UpdateDetails
-      update={run}
-      trigger={
-        <TableRow
-          className="relative cursor-pointer focus-inset"
-          tabIndex={0}
-          onKeyDown={(event) => {
-            if (
-              event.target === event.currentTarget &&
-              (event.key === 'Enter' || event.key === ' ')
-            ) {
-              event.preventDefault()
-              event.currentTarget.click()
+    <>
+      <TableRow
+        className={cn(
+          'cursor-pointer',
+          isExpanded && 'border-b-transparent has-[+tr:hover]:bg-surface-200'
+        )}
+        onClick={toggleDetails}
+      >
+        <TableCell>{run.title}</TableCell>
+        <TableCell>
+          {run.startedAt ? (
+            <span onClick={(event) => event.stopPropagation()}>
+              <TimestampInfo
+                className="text-sm"
+                utcTimestamp={run.startedAt}
+                displayAs="utc"
+                labelFormat="MMM D, HH:mm"
+                tabIndex={0}
+              />
+            </span>
+          ) : (
+            'Unavailable'
+          )}
+        </TableCell>
+        <TableCell>
+          <Badge variant={run.status === 'Failed' ? 'destructive' : 'success'}>{run.status}</Badge>
+        </TableCell>
+        <TableCell className="w-1">
+          <Button
+            variant="text"
+            aria-label={`Details for ${run.title}`}
+            aria-expanded={isExpanded}
+            aria-controls={detailsId}
+            onClick={(event) => {
+              event.stopPropagation()
+              toggleDetails()
+            }}
+            icon={
+              <ChevronDownIcon aria-hidden className={cn('size-4', isExpanded && 'rotate-180')} />
             }
-          }}
-        >
-          <TableCell>{run.title}</TableCell>
-          <TableCell>
-            {run.startedAt ? (
-              <span onClick={(event) => event.stopPropagation()}>
-                <TimestampInfo
-                  className="text-sm"
-                  utcTimestamp={run.startedAt}
-                  displayAs="utc"
-                  labelFormat="MMM D, HH:mm"
-                  tabIndex={0}
-                />
-              </span>
-            ) : (
-              'Unavailable'
-            )}
-          </TableCell>
-          <TableCell>
-            <Badge variant={run.status === 'Failed' ? 'destructive' : 'success'}>
-              {run.status}
-            </Badge>
-          </TableCell>
-          <TableCell className="w-1">
-            <ChevronRightIcon aria-hidden size={14} className="text-foreground-muted/60" />
-          </TableCell>
-        </TableRow>
-      }
-    />
+          />
+        </TableCell>
+      </TableRow>
+      <TableRow
+        id={detailsId}
+        hidden={!isExpanded}
+        className="cursor-pointer [tr:hover+&]:bg-surface-200"
+        onClick={() => {
+          if (!window.getSelection()?.toString()) toggleDetails()
+        }}
+      >
+        <TableCell colSpan={4} className="pt-0">
+          {isExpanded && (
+            <div className="border-t border-foreground/5 pt-3 [contain:inline-size]">
+              <UpdateDetails update={run} />
+            </div>
+          )}
+        </TableCell>
+      </TableRow>
+    </>
   )
 }

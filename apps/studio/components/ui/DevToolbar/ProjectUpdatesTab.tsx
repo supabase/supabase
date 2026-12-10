@@ -11,6 +11,7 @@ import {
 } from 'ui'
 
 import {
+  historyOptions,
   isUpdateScenario,
   scenarios,
   useUpdateDismissals,
@@ -30,6 +31,10 @@ export function ProjectUpdatesTab() {
 function ProjectUpdateControls({ projectRef }: { projectRef: string }) {
   const preview = useUpdatePreview(projectRef)
   const [dismissed, setDismissed, { isSuccess }] = useUpdateDismissals()
+  const dismissalPrefix = `${projectRef}:`
+  const hasDismissed = dismissed.some((key) => key.startsWith(dismissalPrefix))
+  const restoreBanners = () =>
+    setDismissed((keys) => keys.filter((key) => !key.startsWith(dismissalPrefix)))
 
   return (
     <div className="max-w-sm space-y-4 p-6">
@@ -40,7 +45,7 @@ function ProjectUpdateControls({ projectRef }: { projectRef: string }) {
           onValueChange={(scenario) => {
             if (!isUpdateScenario(scenario)) return
             preview.setScenario(scenario)
-            setDismissed([])
+            restoreBanners()
           }}
         >
           <SelectTrigger id="update-preview-scenario" size="small" className="w-52">
@@ -75,13 +80,26 @@ function ProjectUpdateControls({ projectRef }: { projectRef: string }) {
           </SelectContent>
         </Select>
       </div>
-      <div className="flex items-center gap-2">
-        <Checkbox
-          id="update-preview-empty-history"
-          checked={!!preview.emptyHistory}
-          onCheckedChange={(checked) => preview.patch({ emptyHistory: checked === true })}
-        />
-        <Label htmlFor="update-preview-empty-history">Empty history</Label>
+      <div className="flex items-center justify-between gap-4">
+        <Label htmlFor="update-preview-history">History</Label>
+        <Select
+          value={preview.history}
+          onValueChange={(value) => {
+            const option = historyOptions.find((option) => option.value === value)
+            if (option) preview.patch({ history: option.value })
+          }}
+        >
+          <SelectTrigger id="update-preview-history" size="small" className="w-52">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {historyOptions.map(({ value, label }) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       <div className="flex items-center gap-2">
         <Checkbox
@@ -91,13 +109,30 @@ function ProjectUpdateControls({ projectRef }: { projectRef: string }) {
         />
         <Label htmlFor="update-preview-backup-overlap">Backup overlap</Label>
       </div>
-      <Button
-        size="small"
-        disabled={!isSuccess || dismissed.length === 0}
-        onClick={() => setDismissed([])}
-      >
-        Show dismissed banners
-      </Button>
+      <div className="flex items-center gap-2">
+        <Checkbox
+          id="update-preview-postgres-upgrade"
+          checked={!!preview.postgresUpgradeAvailable}
+          onCheckedChange={(checked) =>
+            preview.patch({ postgresUpgradeAvailable: checked === true })
+          }
+        />
+        <Label htmlFor="update-preview-postgres-upgrade">Postgres upgrade available</Label>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button size="small" disabled={!isSuccess || !hasDismissed} onClick={restoreBanners}>
+          Show dismissed banners
+        </Button>
+        <Button
+          size="small"
+          onClick={() => {
+            preview.reset()
+            restoreBanners()
+          }}
+        >
+          Reset prototype
+        </Button>
+      </div>
     </div>
   )
 }
