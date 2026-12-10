@@ -305,10 +305,6 @@ covers style or terminology. CodeRabbit reviews style, terminology, and structur
   [Phrase groups](../../../apps/docs/style-guide/WORD_LIST.md#phrase-groups) for the
   literal term lists, then `grep '^### ' apps/docs/style-guide/WORD_LIST.md` and read only the entries that
   match words on the page. Include terms the author didn't introduce.
-- When the change fixes a `WORD_LIST.md` violation, search the pages that the change
-  edits or links to for the same phrase. Report each hit. When the change adds an item to
-  a list, such as a function to a list of wrapper functions, check the page's other lists
-  of the same set for the item too.
 
 **5. Check the claims** with the [Fact check](#fact-check).
 
