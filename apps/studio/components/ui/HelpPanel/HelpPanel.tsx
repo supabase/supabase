@@ -44,7 +44,7 @@ export const HelpPanel = ({
 
   const isSupportView = view === 'support'
   const trackDiscordClick = () =>
-    track('help_panel_option_clicked', { option: 'discord', source: 'help_panel' })
+    track('help_option_clicked', { option: 'discord', source: 'help_panel' })
   const openAssistant = () => {
     onClose()
     openSidebar(SIDEBAR_KEYS.AI_ASSISTANT)

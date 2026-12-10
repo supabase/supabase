@@ -2193,8 +2193,8 @@ export interface HelpButtonClickedEvent {
  * @group Events
  * @source studio
  */
-export interface HelpPanelOptionClickedEvent {
-  action: 'help_panel_option_clicked'
+export interface HelpOptionClickedEvent {
+  action: 'help_option_clicked'
   properties: {
     /** The help option the user picked. */
     option: 'assistant' | 'docs' | 'troubleshooting' | 'discord' | 'status' | 'support'
@@ -6114,7 +6114,7 @@ export interface LegacyApiKeysUpdatedEvent {
  * @hidden
  */
 export type TelemetryEvent =
-  | HelpPanelOptionClickedEvent
+  | HelpOptionClickedEvent
   | AssistantChatActionClickedEvent
   | AssistantSuggestionClickedEvent
   | AssistantStopButtonClickedEvent

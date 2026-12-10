@@ -118,7 +118,7 @@ export const HelpOptionsList = ({
     <ResourceList className="rounded-none border-0 bg-transparent shadow-none">
       {filteredIds.map((id) => {
         const option = options[id]
-        const trackClick = () => track('help_panel_option_clicked', { option: id, source })
+        const trackClick = () => track('help_option_clicked', { option: id, source })
         const handleClick = () => {
           trackClick()
           option.onClick?.()

@@ -1,4 +1,4 @@
-import type { HelpPanelOptionClickedEvent } from 'common/telemetry-constants'
+import type { HelpOptionClickedEvent } from 'common/telemetry-constants'
 
 export type HelpOptionId =
   | 'assistant'
@@ -8,7 +8,7 @@ export type HelpOptionId =
   | 'status'
   | 'support'
 
-export type HelpOptionsSource = HelpPanelOptionClickedEvent['properties']['source']
+export type HelpOptionsSource = HelpOptionClickedEvent['properties']['source']
 
 export const HELP_OPTION_IDS = [
   'assistant',
