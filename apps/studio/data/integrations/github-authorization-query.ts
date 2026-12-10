@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { integrationKeys } from './keys'
-import { get } from '@/data/fetchers'
+import { get, handleError } from '@/data/fetchers'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { UseCustomQueryOptions } from '@/types'
 
@@ -9,7 +9,14 @@ export async function getGitHubAuthorization(signal?: AbortSignal) {
   const { data, error } = await get('/platform/integrations/github/authorization', {
     signal,
   })
-  return error ? null : data
+
+  if (error) {
+    // No GitHub authorization answers 404, which is "not connected" rather than a query error
+    if ((error as { code?: number }).code === 404) return null
+    handleError(error)
+  }
+
+  return data
 }
 
 export type GitHubAuthorizationData = Awaited<ReturnType<typeof getGitHubAuthorization>>
@@ -29,8 +36,9 @@ export const useGitHubAuthorizationQuery = <TData = GitHubAuthorizationData>({
     staleTime: 0,
     // An unconnected account resolves to `null` (the 404 is swallowed above), and several components
     // mount this hook at once. Without this, each mount refetches that stale `null`. Window focus
-    // still refreshes it once the user returns from connecting GitHub.
-    refetchOnMount: (query) => query.state.data !== null,
+    // still refreshes it once the user returns from connecting GitHub. A failed background refetch
+    // keeps the cached `null`, so retry on mount while the query is in an error state.
+    refetchOnMount: (query) => query.state.data !== null || query.state.status === 'error',
     ...options,
   })
 }
