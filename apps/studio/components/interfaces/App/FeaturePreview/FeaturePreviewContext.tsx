@@ -1,12 +1,6 @@
-import {
-  FeatureFlagContext,
-  LOCAL_STORAGE_KEYS,
-  safeLocalStorage,
-  useFlag,
-  useParams,
-} from 'common'
+import { getRouteApi, useParams } from '@tanstack/react-router'
+import { FeatureFlagContext, LOCAL_STORAGE_KEYS, safeLocalStorage, useFlag } from 'common'
 import { noop } from 'lodash'
-import { useQueryState } from 'nuqs'
 import {
   createContext,
   useCallback,
@@ -20,8 +14,11 @@ import {
 
 import { useFeaturePreviews } from './useFeaturePreviews'
 import { useProjectStorageConfigQuery } from '@/data/config/project-storage-config-query'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { IS_PLATFORM } from '@/lib/constants'
 import { EMPTY_OBJ } from '@/lib/void'
+
+const rootRouteApi = getRouteApi('__root__')
 
 type FeaturePreviewContextType = {
   flags: { [key: string]: boolean }
@@ -169,7 +166,7 @@ export const useIsExplorerEnabled = () => {
 
 /** Three gates: the ConfigCat kill switch, the project's capability, and the user's opt-in. */
 export const useIsStorageVersioningEnabled = () => {
-  const { ref } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const { flags } = useFeaturePreviewContext()
   const isStorageVersioningEnabled = useFlag('storageVersioningPrivateAlpha')
   const { data } = useProjectStorageConfigQuery({ projectRef: ref })
@@ -191,7 +188,10 @@ export const useIsTracesEnabled = () => {
 
 export const useFeaturePreviewModal = () => {
   const featurePreviews = useFeaturePreviews()
-  const [featurePreviewModal, setFeaturePreviewModal] = useQueryState('featurePreviewModal')
+  const featurePreviewModal = rootRouteApi.useSearch({
+    select: (s) => s.featurePreviewModal,
+  })
+  const updateSearch = useUpdateSearch('__root__')
 
   const selectedFeatureKeyFromQuery = featurePreviewModal?.trim() ?? null
   const showFeaturePreviewModal = selectedFeatureKeyFromQuery !== null
@@ -202,20 +202,20 @@ export const useFeaturePreviewModal = () => {
 
   const selectFeaturePreview = useCallback(
     (featureKey: (typeof featurePreviews)[number]['key']) => {
-      setFeaturePreviewModal(featureKey)
+      void updateSearch({ featurePreviewModal: featureKey })
     },
-    [setFeaturePreviewModal]
+    [updateSearch]
   )
 
   const toggleFeaturePreviewModal = useCallback(
     (value: boolean) => {
       if (!value) {
-        setFeaturePreviewModal(null)
+        void updateSearch({ featurePreviewModal: undefined })
       } else {
         selectFeaturePreview(selectedFeatureKey)
       }
     },
-    [selectFeaturePreview, setFeaturePreviewModal, selectedFeatureKey]
+    [selectFeaturePreview, updateSearch, selectedFeatureKey]
   )
 
   return useMemo(

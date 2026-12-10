@@ -12,7 +12,8 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
-import { useFlag, useParams } from 'common'
+import { getRouteApi } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import dayjs from 'dayjs'
 import { useEffect, useRef } from 'react'
 import { cn } from 'ui'
@@ -37,9 +38,12 @@ import { useTrack } from '@/lib/telemetry/track'
 import { useAppStateSnapshot } from '@/state/app-state'
 
 const SORT_GRIP_CLASS = 'absolute -left-10'
+const projectHomeRouteApi = getRouteApi('/project/$ref/')
 
 export const ProjectHome = () => {
-  const { enableBranching } = useParams()
+  const enableBranching = projectHomeRouteApi.useSearch({
+    select: (s) => s.enableBranching,
+  })
   const snap = useAppStateSnapshot()
   const { data: project } = useSelectedProjectQuery()
   const track = useTrack()

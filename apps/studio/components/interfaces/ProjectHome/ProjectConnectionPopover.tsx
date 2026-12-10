@@ -9,7 +9,6 @@ import {
   Link2Icon,
   TerminalIcon,
 } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useEffect, useMemo, useState } from 'react'
 import {
   Button,
@@ -30,6 +29,7 @@ import { apiKeysQueryOptions, getKeys } from '@/data/api-keys/api-keys-query'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { IS_PLATFORM } from '@/lib/constants'
 import { useGrant } from '@/lib/grants'
 import { pluckObjectFields } from '@/lib/helpers'
@@ -68,7 +68,7 @@ interface ProjectConnectionPopoverProps {
 export const ProjectConnectionPopover = ({ projectRef }: ProjectConnectionPopoverProps) => {
   const [open, setOpen] = useState(false)
   const [copiedItem, setCopiedItem] = useState<string | null>(null)
-  const [, setShowConnect] = useQueryState('showConnect', parseAsBoolean.withDefault(false))
+  const updateSearch = useUpdateSearch('/project/$ref')
   const { setConnectSheetSource } = useAppStateSnapshot()
   const track = useTrack()
 
@@ -291,7 +291,7 @@ export const ProjectConnectionPopover = ({ projectRef }: ProjectConnectionPopove
                 onSelect={() => {
                   setOpen(false)
                   setConnectSheetSource('home_popover')
-                  setShowConnect(true)
+                  void updateSearch({ showConnect: true })
                 }}
               >
                 Get Connected

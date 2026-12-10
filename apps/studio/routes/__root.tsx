@@ -29,6 +29,7 @@ import {
   Scripts,
   useHydrated,
   useLocation,
+  useParams,
   type AnyRouter,
   type ErrorComponentProps,
 } from '@tanstack/react-router'
@@ -52,6 +53,7 @@ import { lazy, Suspense, useCallback, useEffect, type ComponentProps, type React
 import { ErrorBoundary } from 'react-error-boundary'
 import { TooltipProvider } from 'ui'
 import { TimestampInfoProvider } from 'ui-patterns/TimestampInfo'
+import { z } from 'zod'
 
 import { RecoveryReminderController } from '@/components/interfaces/Account/RecoveryReminderController'
 import { AppearanceSettingsProvider } from '@/components/interfaces/App/AppearanceSettingsProvider'
@@ -68,6 +70,7 @@ import { ServerErrorPage } from '@/components/interfaces/App/ServerErrorPage'
 import { ShellFallback } from '@/components/interfaces/App/ShellFallback'
 import { StudioFrameworkProvider } from '@/components/interfaces/App/StudioFrameworkProvider'
 import { MainScrollContainerProvider } from '@/components/layouts/MainScrollContainerContext'
+import { SIDEBAR_KEY_VALUES } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { BannerStackProvider } from '@/components/ui/BannerStack/BannerStackProvider'
 import {
   errorBoundaryHandler,
@@ -93,6 +96,7 @@ import { splitInternalUrl } from '@/lib/internal-url'
 import { NuqsAdapter } from '@/lib/nuqs-tanstack-adapter'
 import { isPrerenderedRoute } from '@/lib/prerendered-routes'
 import { ProfileProvider } from '@/lib/profile'
+import { searchBoolean, searchEnum, searchString } from '@/lib/search-params'
 import { Telemetry } from '@/lib/telemetry'
 import { ToastErrorTracker } from '@/lib/toast-errors'
 import { Toaster } from '@/lib/toaster'
@@ -115,6 +119,7 @@ const FeatureFlagProviderWithOrgContext = ({
 }: ComponentProps<typeof FeatureFlagProvider>) => {
   const { data: selectedOrganization } = useSelectedOrganizationQuery({ enabled: IS_PLATFORM })
   const { data: organizationCreatedAt } = useSelectedOrganizationCreatedAtQuery()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
   const cloudProvider = useDefaultProvider()
 
   const getConfigCatFlags = useCallback(
@@ -140,6 +145,7 @@ const FeatureFlagProviderWithOrgContext = ({
       {...props}
       getConfigCatFlags={getConfigCatFlags}
       organizationSlug={selectedOrganization?.slug ?? undefined}
+      projectRef={projectRef}
     >
       {children}
     </FeatureFlagProvider>
@@ -296,7 +302,29 @@ function ErrorBoundaryRoute({ error }: ErrorComponentProps) {
   return <ServerErrorPage />
 }
 
+const rootSearchSchema = z.object({
+  sidebar: searchEnum(SIDEBAR_KEY_VALUES),
+  featurePreviewModal: searchString(),
+  submit_indirect_tax_declaration: searchBoolean(),
+  orgSlug: searchString(),
+  organizationSlug: searchString(),
+  source: searchString(),
+})
+
+type RootSearchOutput = z.output<typeof rootSearchSchema>
+type RootSearchInput = z.input<typeof rootSearchSchema>
+
+// TODO(FE-3191): Replace with `rootSearchSchema` in PR 11 once all routes declare `validateSearch`.
+// Widens only `_input` (not `_output`) so unmigrated PR 4–10 `<Link search>` targets compile
+// while `useSearch({ strict: false })` preserves narrowed output types.
+const rootSearchValidator = rootSearchSchema as unknown as z.ZodType<
+  RootSearchOutput,
+  z.ZodTypeDef,
+  RootSearchInput & Record<string, unknown>
+>
+
 export const Route = createRootRouteWithContext<RouterContext>()({
+  validateSearch: rootSearchValidator,
   // Mirrors the redirect rules in `vercel.ts`. Vercel's
   // edge layer already handles these for the platform deploy; this is the
   // self-hosted (Node-server) fallback and the client-side safety net.

@@ -1,7 +1,6 @@
-import { useParams } from 'common'
+import { getRouteApi, useParams } from '@tanstack/react-router'
 import { Database } from 'icons'
 import { PlusIcon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useEffect, useState } from 'react'
 import { Button, Card, CardContent, Table, TableBody, TableHead, TableHeader, TableRow } from 'ui'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
@@ -26,25 +25,27 @@ import { HighAvailabilityDisabledSectionNotice } from '@/components/ui/HighAvail
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { DOCS_URL } from '@/lib/constants'
 
 interface ReadReplicasSectionProps {
   onRecommendCompute: (size: RecommendedComputeForReadReplicas) => void
 }
 
+const infrastructureRouteApi = getRouteApi('/project/$ref/settings/infrastructure/')
+
 export const ReadReplicasSection = ({ onRecommendCompute }: ReadReplicasSectionProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ from: '/project/$ref', select: (p) => p.ref })
   const isHighAvailability = useIsHighAvailability()
 
   const { infrastructureReadReplicas } = useIsFeatureEnabled(['infrastructure:read_replicas'])
-  const [isAddReplicaOpen, setAddReplica] = useQueryState(
-    'addReplica',
-    parseAsBoolean.withDefault(false).withOptions({
-      history: 'push',
-      clearOnDefault: true,
-      scroll: false,
-    })
-  )
+  const isAddReplicaOpen = infrastructureRouteApi.useSearch({
+    select: (s) => s.addReplica === true,
+  })
+  const updateSearch = useUpdateSearch('/project/$ref/settings/infrastructure/')
+  const setAddReplica = (open: boolean) => {
+    void updateSearch({ addReplica: open ? true : undefined }, { replace: false })
+  }
 
   const [statusRefetchInterval, setStatusRefetchInterval] = useState<number | false>(5000)
 

@@ -1,5 +1,5 @@
-import { useFlag, useParams } from 'common'
-import { parseAsBoolean, useQueryState } from 'nuqs'
+import { useParams } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import type { CommandOptions, ICommand } from 'ui-patterns/CommandMenu'
 import { useRegisterCommands, useSetCommandMenuOpen } from 'ui-patterns/CommandMenu'
 import { IRouteCommand } from 'ui-patterns/CommandMenu/internal/types'
@@ -8,15 +8,16 @@ import { COMMAND_MENU_SECTIONS } from '@/components/interfaces/App/CommandMenu/C
 import { useIsPlatformWebhooksEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useIsAwsCloudProvider } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { IS_PLATFORM } from '@/lib/constants'
 
 export function useProjectSettingsGotoCommands(options?: CommandOptions) {
-  const [, setShowConnect] = useQueryState('showConnect', parseAsBoolean.withDefault(false))
+  const updateSearch = useUpdateSearch('/project/$ref')
   const setIsOpen = useSetCommandMenuOpen()
-  let { ref, slug } = useParams()
+  const ref = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref }) || '_'
+  const slug = useParams({ strict: false, shouldThrow: false, select: (p) => p?.slug })
   const platformWebhooksEnabled = useIsPlatformWebhooksEnabled()
   const showConfigDrift = useFlag('ConfigDrift')
-  ref ||= '_'
   const hasOrgSlug = typeof slug === 'string' && slug.length > 0 && slug !== '_'
   const isAws = useIsAwsCloudProvider()
 
@@ -220,7 +221,7 @@ export function useProjectSettingsGotoCommands(options?: CommandOptions) {
         id: 'nav-project-settings-connection-string',
         name: 'Connection string',
         action: () => {
-          setShowConnect(true)
+          void updateSearch({ showConnect: true })
           setIsOpen(false)
         },
         defaultHidden: true,

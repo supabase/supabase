@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
-import { parseAsBoolean, useQueryState } from 'nuqs'
+import { useParams, useSearch } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef } from 'react'
 import {
   cn,
@@ -29,6 +28,7 @@ import { WarehouseTab } from './WarehouseTab'
 import { ApiKeysAccessNote } from '@/components/ui/ApiKeysAccessNote'
 import { apiKeysQueryOptions, getKeys } from '@/data/api-keys/api-keys-query'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { useGrant } from '@/lib/grants'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAppStateSnapshot } from '@/state/app-state'
@@ -36,7 +36,7 @@ import { useAppStateSnapshot } from '@/state/app-state'
 export const ConnectSheet = () => {
   const track = useTrack()
   const prevShowConnect = useRef(false)
-  const { ref: projectRef } = useParams()
+  const projectRef = useParams({ strict: false, shouldThrow: false, select: (p) => p?.ref })
 
   useConnectSheetShortcut()
 
@@ -45,10 +45,11 @@ export const ConnectSheet = () => {
   const { state, activeFields, resolvedSteps, schema, getFieldOptions, setMode, updateField } =
     useConnectState()
 
-  const [showConnect, setShowConnect] = useQueryState(
-    'showConnect',
-    parseAsBoolean.withDefault(false)
-  )
+  const showConnect = useSearch({
+    strict: false,
+    select: (s) => s.showConnect === true,
+  })
+  const updateSearch = useUpdateSearch('/project/$ref')
   // URL params have no defaults: a `null` value signals "not in URL" so we can
   // fall back to the user's last-used selections from localStorage.
   const { params, storedPrefs, setConnectParams, setQueryParams } = useConnectSheetParams()
@@ -107,13 +108,15 @@ export const ConnectSheet = () => {
     setQueryParams,
   ])
 
-  const clearAllQueryParams = () => {
-    setQueryParams(CLEARED_CONNECT_SHEET_QUERY_PARAMS)
-  }
-
   const handleOpenChange = (sheetOpen: boolean) => {
-    if (!sheetOpen) clearAllQueryParams()
-    setShowConnect(sheetOpen)
+    if (!sheetOpen) {
+      void updateSearch({
+        showConnect: undefined,
+        ...CLEARED_CONNECT_SHEET_QUERY_PARAMS,
+      })
+      return
+    }
+    void updateSearch({ showConnect: true })
   }
 
   const { data: endpoint = '' } = useProjectApiUrl({ projectRef }, { enabled: showConnect })
@@ -141,12 +144,12 @@ export const ConnectSheet = () => {
     setMode(mode)
     setConnectParams({
       connectTab: mode,
-      framework: null,
-      using: null,
-      method: null,
-      type: null,
-      mcpClient: null,
-      warehouseQueryEngine: null,
+      framework: undefined,
+      using: undefined,
+      method: undefined,
+      type: undefined,
+      mcpClient: undefined,
+      warehouseQueryEngine: undefined,
     })
   }
 
@@ -154,13 +157,13 @@ export const ConnectSheet = () => {
     updateField(fieldId, value)
     const str = String(value)
     if (fieldId === 'framework') {
-      setConnectParams({ framework: str, using: null })
+      setConnectParams({ framework: str, using: undefined })
     } else if (fieldId === 'frameworkVariant') {
       setConnectParams({ using: str })
     } else if (fieldId === 'orm') {
       setConnectParams({ framework: str })
     } else if (fieldId === 'connectionMethod') {
-      setConnectParams({ method: str, type: null })
+      setConnectParams({ method: str, type: undefined })
     } else if (fieldId === 'connectionType') {
       setConnectParams({ type: str })
     } else if (fieldId === 'mcpClient') {
