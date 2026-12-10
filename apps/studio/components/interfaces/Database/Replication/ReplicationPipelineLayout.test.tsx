@@ -11,6 +11,7 @@ import { PipelineClusterScope } from './PipelineClusterScope'
 import { ReplicationPipelineLayout } from './ReplicationPipelineLayout'
 import { ReplicationPipelineStatus } from './ReplicationPipelineStatus/ReplicationPipelineStatus'
 import type { DestinationWireResponse, PipelineWireResponse } from '@/data/replication/api-types'
+import type { ReplicationClustersData } from '@/data/replication/clusters-query'
 import { replicationKeys } from '@/data/replication/keys'
 import {
   PipelineRequestStatusProvider,
@@ -209,6 +210,28 @@ describe('ReplicationPipelineLayout', () => {
     })
     mockPipeline()
     mockVersion(false)
+  })
+
+  test.each([
+    { clusterId: undefined, label: 'Singapore', code: '(ap-southeast-1)' },
+    { clusterId: 'eu-west-1', label: 'Ireland', code: '(eu-west-1)' },
+  ])('shows the saved $label region in the detail header', async ({ clusterId, label, code }) => {
+    mockStatus('stopped')
+    const queryClient = new QueryClient()
+    queryClient.setQueryData<ReplicationClustersData>(replicationKeys.clusters(), {
+      default_cluster_id: '1',
+      regions: [
+        { cluster_id: '1', region_code: 'ap-southeast-1', region_name: 'Singapore' },
+        { cluster_id: 'eu-west-1', region_code: 'eu-west-1', region_name: 'Ireland' },
+      ],
+    })
+
+    renderLayout(undefined, queryClient, clusterId)
+
+    expect(await screen.findByRole('heading', { name: 'Analytics warehouse' })).toBeVisible()
+    expect(await screen.findByText(label)).toBeVisible()
+    expect(screen.getByText(code)).toBeVisible()
+    expect(screen.queryByText('Pipeline region:')).not.toBeInTheDocument()
   })
 
   test.each(['started', 'stopped', 'failed'] as const)(
