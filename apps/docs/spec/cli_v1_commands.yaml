@@ -1,7 +1,7 @@
 clispec: '001'
 info:
   id: cli
-  version: 3.5.0
+  version: 3.6.0
   title: Supabase CLI
   language: sh
   source: https://github.com/supabase/cli
@@ -1250,6 +1250,12 @@ commands:
       - id: example-3
         name: Exit with a non-zero status only if errors are found
         code: supabase db lint --fail-on error
+      - id: example-4
+        name: Ignore missing-relation errors whose message contains `pg_temp.`
+        code: supabase db lint --ignore '42P01:pg_temp.' --fail-on error
+      - id: example-5
+        name: Ignore a missing-relation error for an unqualified temp table by its quoted name
+        code: supabase db lint --ignore '42P01:"scratch_rows"' --fail-on error
     tags: []
     links: []
     usage: supabase db lint [flags]
@@ -1269,6 +1275,10 @@ commands:
           - id: error
             name: error
             type: '[ none | warning | error ]'
+      - id: ignore
+        name: --ignore <strings>
+        description: Ignore issues with this SQLSTATE. Use `<sqlstate>:<text>` to ignore only issues whose message contains the text. Repeat `--ignore` to add more rules. With any rule set, each function is checked past its first error, so more issues can be reported.
+        default_value: '[]'
       - id: level
         name: --level <[ warning | error ]>
         description: Error level to emit.
@@ -1513,7 +1523,7 @@ commands:
 
       `--linked`, `--project-ref`, `--db-url` and `--local` still work in v3 but are deprecated and removed in v4; use `--remote`.
 
-      When running db reset with `--remote`, a SQL script is executed to identify and drop all user created entities in the remote database. Since Postgres roles are cluster level entities, any custom roles created through the dashboard or `supabase/roles.sql` will not be deleted by remote reset.
+      When running db reset with `--remote`, a SQL script is executed to identify and drop all user created entities in the remote database. The drop runs in one transaction, so a failed drop changes nothing. If the database has more objects than Postgres can lock in one transaction, the reset retries in separate transactions instead. It commits after dropping each schema or object. Dropping a schema also drops its contents. A failure then can leave the database partly reset, and the error says what to do next. Since Postgres roles are cluster level entities, any custom roles created through the dashboard or `supabase/roles.sql` will not be deleted by remote reset.
 
       A remote reset asks for one confirmation (default No) after it has worked out what it will do and before anything is dropped. The question lists dropping every user schema, any vault secrets it will upsert, the migrations or schema files it will apply, and the seed files it will run. Declining stops the command without changing the database. Piped answers are never read, so a script, a JSON run or an agent must pass `--yes` or set `SUPABASE_YES` in the shell; a `SUPABASE_YES` in `supabase/.env` does not count. The local database never asks.
 
@@ -1532,7 +1542,7 @@ commands:
     flags:
       - id: last
         name: --last <int>
-        description: Reset up to the last n migration versions.
+        description: Reset the database and skip the last n local migrations.
         default_value: '0'
       - id: no-seed
         name: --no-seed
@@ -1647,6 +1657,8 @@ commands:
 
       When no declarative schema exists yet, the command offers to run `generate` first, exporting from the local database. To start from a linked project or a database URL, run `generate --remote` or `generate --remote=<url>` yourself first. After computing the diff, you can optionally name the migration and apply it to the local database.
 
+      With `--exit-code`, the command is a non-interactive check that neither writes nor applies a migration. It exits `0` when there are no schema changes, `2` when there are changes, and `1` on errors, so scripts can tell drift from failure. With `--output-format json`, it also prints `changed`, `sql`, and `destructive`. `--fail-on-destructive` still takes precedence and exits `1` on destructive changes.
+
       Enabled by default. When `[experimental.pgdelta] enabled = false` is set in config, pass the `--experimental` flag to run it.
     tags: []
     links: []
@@ -1656,6 +1668,10 @@ commands:
       - id: apply
         name: --apply
         description: Apply the generated migration to the local database without prompting.
+        default_value: 'false'
+      - id: exit-code
+        name: --exit-code
+        description: Exit with status 2 when schema changes are found, without prompting, writing or applying a migration (errors keep exiting 1).
         default_value: 'false'
       - id: fail-on-destructive
         name: --fail-on-destructive
@@ -2258,25 +2274,28 @@ commands:
     subcommands: []
     flags:
       - id: lang
-        name: --lang <[ typescript | go | python | swift | dart ]>
+        name: --lang <string>
         description: Output language of the generated types.
         default_value: typescript
         accepted_values:
           - id: typescript
             name: typescript
-            type: '[ typescript | go | python | swift | dart ]'
+            type: string
           - id: go
             name: go
-            type: '[ typescript | go | python | swift | dart ]'
+            type: string
           - id: python
             name: python
-            type: '[ typescript | go | python | swift | dart ]'
+            type: string
           - id: swift
             name: swift
-            type: '[ typescript | go | python | swift | dart ]'
+            type: string
           - id: dart
             name: dart
-            type: '[ typescript | go | python | swift | dart ]'
+            type: string
+          - id: json
+            name: json
+            type: string
       - id: query-timeout
         name: --query-timeout <string>
         description: Maximum timeout allowed for the database query.
@@ -2319,6 +2338,8 @@ commands:
       A `supabase/config.jsonc` file is created in your current working directory. This configuration is specific to each local project.
 
       > You may override the directory path by specifying the `SUPABASE_WORKDIR` environment variable or `--workdir` flag.
+
+      When it initializes a project and `supabase/README.md` is missing, the command also creates it to explain the directory. The command keeps an existing `README.md`, even with `--force`.
 
       Along with `config.jsonc`, the `supabase` directory can contain directories such as `migrations`, `functions`, and `tests`.
 
@@ -4630,6 +4651,9 @@ commands:
       - id: example-2
         name: Output status as JSON
         code: supabase status --output-format json
+      - id: example-3
+        name: Output env vars with custom variable names
+        code: supabase status -o env --override-name api.url=NEXT_PUBLIC_SUPABASE_URL
     tags: []
     links: []
     usage: supabase status [flags]
@@ -4637,7 +4661,7 @@ commands:
     flags:
       - id: override-name
         name: --override-name <strings>
-        description: Override specific variable names.
+        description: Override specific variable names in machine-readable output, for example api.url=NEXT_PUBLIC_SUPABASE_URL. [api.url,api.rest_url,api.graphql_url,api.storage_s3_url,api.mcp_url,api.functions_url,db.url,studio.url,mailpit.url,auth.publishable_key,auth.secret_key,auth.jwt_secret,auth.anon_key,auth.service_role_key,storage.s3_access_key_id,storage.s3_secret_access_key,storage.s3_region]
         default_value: '[]'
   - id: supabase-stop
     title: supabase stop
@@ -4898,6 +4922,10 @@ commands:
     usage: supabase test db [path] ... [flags]
     subcommands: []
     flags:
+      - id: jobs
+        name: -j, --jobs <int>
+        description: Maximum number of test files to run in parallel. Use it only for independent test files. Files that change the same database objects, share fixture rows, or need a setup file to run first can fail when run in parallel.
+        default_value: ''
       - id: remote
         name: --remote[=<ref|branch|url>]
         description: 'Target a remote database: the linked project, or `--remote=<ref|branch|url>`.'
