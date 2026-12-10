@@ -898,7 +898,9 @@ withTestDatabase(
     })
     const column = retrieveZod.parse((await executeQuery(retrieveSql))[0])
 
-    const { sql: updateSql } = await pgMeta.columns.update(column!, { check: 'amount > 0' })
+    const { sql: updateSql } = await pgMeta.columns.update(column!, {
+      check: rawSql('amount > 0'),
+    })
     await executeQuery(updateSql)
 
     const { sql: verifySql, zod: verifyZod } = await pgMeta.columns.retrieve({
