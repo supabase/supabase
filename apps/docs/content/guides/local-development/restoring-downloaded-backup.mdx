@@ -1,50 +1,111 @@
 ---
-title: Restoring a downloaded backup locally
+title: Restore a downloaded backup locally
 subtitle: Restore a backup of a remote database on a local instance to inspect and extract data
+description: Restore a database backup that you downloaded from the dashboard into a local Supabase instance, then confirm that your data arrived, to inspect and extract it.
 ---
 
-If your paused project has exceeded its [restoring time limit](/docs/guides/platform/upgrading#time-limits), you can download a backup from the dashboard and restore it to your local development environment. This might be useful for inspecting and extracting data from your paused project.
+Restore a database backup from the dashboard into a local Supabase instance, so you can inspect and extract your data. Use this when a paused project has exceeded its [restoring time limit](/docs/guides/platform/upgrading#time-limits).
 
 <Admonition type="caution">
 
-If you want to restore your backup to a hosted Supabase project, follow the [Migrating within Supabase guide](/docs/guides/platform/migrating-within-supabase) instead.
+To restore a backup to a hosted Supabase project, follow the [Migrating within Supabase guide](/docs/guides/platform/migrating-within-supabase) instead.
 
 </Admonition>
 
-## Downloading your backup
+## Prerequisites
 
-First, download your project's backup file from dashboard and identify its backup image version (following the `PG:` prefix):
+Before you start, make sure you have:
+
+- The [Supabase CLI and a container runtime](/docs/guides/local-development/cli/getting-started) installed.
+- A backup file from the dashboard, named `db_cluster-YOUR_DATE.backup.gz`, and the backup's Postgres version.
+  - To find the version, open **Download backups** on your paused project and read the number after `PG:`.
+  - The earliest Postgres version that supports a local restore is `15.1.0.55`. Restoring a backup from an earlier version is likely to fail.
 
 <Image
-  alt="The Download backups menu on a paused project, with the Postgres version highlighted next to the Database backup option, here PG: 15.6.1.115"
+  alt="The Download backups menu on a paused project, with two options: Database backup and Storage objects. A yellow circle highlights the Postgres version next to Database backup, here PG: 15.6.1.115"
   src="/docs/img/guides/platform/paused-dl-image-version.png"
   width={350}
   height={116}
 />
 
-## Restoring your backup
+## Restore your backup
 
-Given Postgres version `15.6.1.115`, start Postgres locally with `db_cluster.backup` being the path to your backup file.
+To restore the backup into a new local database, run these steps from your project folder. Replace `YOUR_DATE` with the date in the file name and `YOUR_POSTGRES_VERSION` with the version you found, such as `15.6.1.115`.
+
+1. Unzip the backup:
+
+   ```sh
+   gunzip db_cluster-YOUR_DATE.backup.gz
+   ```
+
+   Keep the unzipped `db_cluster-YOUR_DATE.backup` file readable by other users, which is the default for a new file. The database container reads it as a different user, and a private file, such as one with mode `600`, fails to restore. The file holds your production data, so keep it out of version control.
+
+2. Stop and delete any local database that already exists. Skip this step if you have never started a local stack in this project.
+
+   ```sh
+   supabase stop --no-backup
+   ```
+
+   This deletes all local data. `supabase db start --from-backup` can't restore into an existing local database. It does nothing when the database is running, and it refuses when the database is stopped but its data remains.
+
+3. Create the project folder, unless a `supabase/` folder already exists:
+
+   ```sh
+   supabase init
+   ```
+
+4. Pin the Postgres version of the backup:
+
+   ```sh
+   echo 'YOUR_POSTGRES_VERSION' > supabase/.temp/postgres-version
+   ```
+
+5. Start the local database from the backup:
+
+   ```sh
+   supabase db start --from-backup db_cluster-YOUR_DATE.backup
+   ```
+
+   The first restore pulls a large Postgres image, so it can take several minutes.
+
+## Verify the restore
+
+The CLI can report success even when the restore failed, so check that your data arrived.
+
+To confirm the restore:
+
+1. Connect with `psql` and query a table that you know is in the backup, replacing `YOUR_TABLE` with its name:
+
+   ```sh
+   psql 'postgresql://postgres:postgres@localhost:54322/postgres' -c 'select count(*) from YOUR_TABLE;'
+   ```
+
+2. Check that the count matches your project. If the connection is refused, the `postgres` role doesn't exist, which means the restore failed.
+
+If the restore failed, read the database container's log for the error, replacing `YOUR_PROJECT_ID` with the `project_id` in `supabase/config.toml`:
 
 ```sh
-supabase init
-echo '15.6.1.115' > supabase/.temp/postgres-version
-supabase db start --from-backup db_cluster.backup
+docker logs supabase_db_YOUR_PROJECT_ID
 ```
 
-Note that the earliest Supabase Postgres version that supports a local restore is `15.1.0.55`. If your hosted project was running on earlier versions, you will likely run into errors during restore. Before submitting any support ticket, make sure you have attached the error logs from `supabase_db_*` docker container.
+Fix the error, then repeat from step 2 of [Restore your backup](#restore-your-backup). Attach this log to any support ticket you submit.
 
-Once your local database starts up successfully, you can connect using psql to verify that all your data is restored.
+## Use other services with your restored database
 
-```sh
-psql 'postgresql://postgres:postgres@localhost:54322/postgres'
-```
-
-If you want to use other services like Auth, Storage, and Studio dashboard together with your restored database, restart the local development stack.
+To use Auth, Storage, and Studio with your restored database, restart the local development stack:
 
 ```sh
 supabase stop
 supabase start
 ```
 
-A Postgres database started with [Supabase CLI](/docs/guides/local-development/cli/getting-started) is not production ready and should not be used outside of local development.
+Don't load the backup into a running local stack with `psql` instead. The rows mix with the sample data, and the database keeps the wrong Postgres version.
+
+A Postgres database started with the [Supabase CLI](/docs/guides/local-development/cli/getting-started) is not production ready and should not be used outside of local development.
+
+## Next steps
+
+To keep going, use these pages:
+
+- [Local development](/docs/guides/local-development): develop against your local stack.
+- [Migrating within Supabase](/docs/guides/platform/migrating-within-supabase): move your data to a hosted project.
