@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import type { components } from 'api-types'
 import { HttpResponse } from 'msw'
-import { describe, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { ReplicationPipelineStatus } from './ReplicationPipelineStatus'
 import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
@@ -25,6 +25,7 @@ const pipeline: PipelineResponse = {
   destination_id: 7,
   destination_name: 'Analytics warehouse',
   replicator_id: 1,
+  lifecycle_state: 'ready',
   source_id: 2,
   source_name: 'main-db',
   tenant_id: 'default',
@@ -68,6 +69,17 @@ const mockPipelineQueries = ({
 }
 
 describe('ReplicationPipelineStatus', () => {
+  beforeEach(() => {
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/pipelines',
+      response: () =>
+        HttpResponse.json<components['schemas']['PipelinesResponse_Output']>({
+          pipelines: [pipeline],
+        }),
+    })
+  })
+
   test('preserves the overview structure while pipeline details load', async () => {
     let resolvePipeline: (value: PipelineResponse) => void = () => {}
     let resolvePipelineStatus: (value: PipelineStatusResponse) => void = () => {}

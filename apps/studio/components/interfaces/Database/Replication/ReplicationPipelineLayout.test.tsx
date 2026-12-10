@@ -11,6 +11,7 @@ import { PipelineClusterScope } from './PipelineClusterScope'
 import { ReplicationPipelineLayout } from './ReplicationPipelineLayout'
 import { ReplicationPipelineStatus } from './ReplicationPipelineStatus/ReplicationPipelineStatus'
 import type { DestinationWireResponse, PipelineWireResponse } from '@/data/replication/api-types'
+import type { ReplicationClustersData } from '@/data/replication/clusters-query'
 import { replicationKeys } from '@/data/replication/keys'
 import {
   PipelineRequestStatusProvider,
@@ -105,6 +106,7 @@ const PIPELINE: PipelineResponse = {
   destination_id: 7,
   destination_name: 'Analytics warehouse',
   replicator_id: 1,
+  lifecycle_state: 'ready',
   source_id: 2,
   source_name: 'main-db',
   tenant_id: 'default',
@@ -251,6 +253,89 @@ describe('ReplicationPipelineLayout', () => {
     }
   )
 
+  test('blocks a direct edit URL while a matching target copy is moving', async () => {
+    mockStatus('started')
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    client.setQueryData<ReplicationClustersData>(replicationKeys.clusters(), {
+      default_cluster_id: '1',
+      regions: [
+        { cluster_id: '1', region_name: 'Singapore', region_code: 'ap-southeast-1' },
+        { cluster_id: 'target', region_name: 'Frankfurt', region_code: 'eu-central-1' },
+      ],
+    })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/pipelines',
+      response: ({ request }) =>
+        HttpResponse.json<PipelinesResponse>({
+          pipelines: [
+            {
+              ...PIPELINE,
+              lifecycle_state:
+                new URL(request.url).searchParams.get('cluster_id') === 'target'
+                  ? 'moving'
+                  : 'ready',
+            },
+          ],
+        }),
+    })
+    customRender(
+      <PipelineRequestStatusProvider>
+        <ReplicationPipelineLayout />
+      </PipelineRequestStatusProvider>,
+      {
+        queryClient: client,
+        nuqs: { searchParams: '?edit=7' },
+      }
+    )
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByText('Pipeline settings are unavailable')).toBeVisible()
+    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument()
+    expect(screen.getByText('Moving')).toBeInTheDocument()
+  })
+
+  test('keeps a moved source locked while its by-ID response is still ready', async () => {
+    mockStatus('started')
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    client.setQueryData<ReplicationClustersData>(replicationKeys.clusters(), {
+      default_cluster_id: '1',
+      regions: [
+        { cluster_id: '1', region_name: 'Singapore', region_code: 'ap-southeast-1' },
+        { cluster_id: 'target', region_name: 'Frankfurt', region_code: 'eu-central-1' },
+      ],
+    })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/pipelines',
+      response: ({ request }) =>
+        HttpResponse.json<PipelinesResponse>({
+          pipelines: [
+            {
+              ...PIPELINE,
+              lifecycle_state:
+                new URL(request.url).searchParams.get('cluster_id') === 'target'
+                  ? 'ready'
+                  : 'moved',
+            },
+          ],
+        }),
+    })
+    customRender(
+      <PipelineRequestStatusProvider>
+        <ReplicationPipelineLayout />
+      </PipelineRequestStatusProvider>,
+      {
+        queryClient: client,
+      }
+    )
+    expect(await screen.findByText('Moved')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Pipeline options' }))
+    expect(screen.queryByRole('menuitem', { name: 'Edit pipeline' })).not.toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Delete pipeline' })).toBeAriaDisabled()
+  })
+
   test('blocks direct edit URLs for unknown destinations even with a creation type in the URL', async () => {
     mockPipeline('42', { ...DESTINATION, config: { unknown: {} } })
     mockStatus('stopped', '42')
@@ -260,7 +345,7 @@ describe('ReplicationPipelineLayout', () => {
       <PipelineRequestStatusProvider>
         <ReplicationPipelineLayout />
       </PipelineRequestStatusProvider>,
-      { nuqs: { searchParams: '?edit=7&destinationType=BigQuery' } }
+      { nuqs: { searchParams: '?edit=7&destinationType=BigQuery', hasMemory: true } }
     )
 
     const dialog = await screen.findByRole('dialog')
@@ -291,7 +376,7 @@ describe('ReplicationPipelineLayout', () => {
       <PipelineRequestStatusProvider>
         <ReplicationPipelineLayout />
       </PipelineRequestStatusProvider>,
-      { nuqs: { searchParams: '?edit=7&destinationType=BigQuery' } }
+      { nuqs: { searchParams: '?edit=7&destinationType=BigQuery', hasMemory: true } }
     )
 
     await waitFor(() =>
@@ -312,6 +397,7 @@ describe('ReplicationPipelineLayout', () => {
     const requestedClusters = mockPipeline('42', { ...DESTINATION, config: { unknown: {} } })
     mockStatus('started', '42')
     mockVersion(false, '42')
+    const deleted = vi.fn()
     addAPIMock({
       method: 'post',
       path: '/platform/replication/:ref/pipelines/:pipeline_id/stop',
@@ -323,14 +409,16 @@ describe('ReplicationPipelineLayout', () => {
     addAPIMock({
       method: 'delete',
       path: '/platform/replication/:ref/destinations-pipelines/:destination_id/:pipeline_id',
-      response: () =>
-        HttpResponse.json<
+      response: () => {
+        deleted()
+        return HttpResponse.json<
           PipelineWireResponse<components['schemas']['DeleteDestinationPipelineResponse_Output']>
         >({
           destination_deleted: true,
           destination_id: 7,
           pipeline_id: '42',
-        }),
+        })
+      },
     })
     const queryClient = new QueryClient()
     const clusterId = 'eu-west-1'
@@ -348,13 +436,15 @@ describe('ReplicationPipelineLayout', () => {
       expect(within(dialog).getByRole('button', { name: 'Delete pipeline' })).toBeEnabled()
     )
     fireEvent.submit(dialog.querySelector('form')!)
-    await screen.findByText('Stopping')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(await screen.findAllByText('Deleting')).not.toHaveLength(0)
     await act(() =>
       queryClient.invalidateQueries({
         queryKey: replicationKeys.pipelinesStatus('default', '42', clusterId),
       })
     )
-    expect(within(dialog).getByRole('button', { name: 'Deleting…' })).toBeDisabled()
+    expect(screen.getAllByText('Deleting')).not.toHaveLength(0)
+    expect(deleted).not.toHaveBeenCalled()
 
     mockStatus('stopped', '42')
     await act(() =>
@@ -362,8 +452,8 @@ describe('ReplicationPipelineLayout', () => {
         queryKey: replicationKeys.pipelinesStatus('default', '42', clusterId),
       })
     )
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(router.history.location.href).toBe(listHref)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(router.history.location.href).toBe(listHref))
   })
 
   test.each([42, '42', '003l8j9rxqi6c8rd5mcx1w2ya'])(

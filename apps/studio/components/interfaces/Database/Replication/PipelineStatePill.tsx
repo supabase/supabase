@@ -2,7 +2,7 @@ import { cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { getPipelineDisplayState, getStatusName } from './Pipeline.utils'
-import type { PipelineDisplayType } from './Pipeline.utils'
+import type { PipelineDisplayType, PipelineLifecycleState } from './Pipeline.utils'
 import { PipelineStatusName } from './Replication.constants'
 import { StateDot, type StateDotVariant } from '@/components/ui/StateDot'
 import { TOOLTIP_UNDERLINE_CLASS_NAME } from '@/components/ui/tooltip-styles'
@@ -14,6 +14,7 @@ const VARIANT_BY_TYPE: Record<PipelineDisplayType, StateDotVariant> = {
   success: 'success',
   failure: 'destructive',
   loading: 'warning',
+  attention: 'warning',
   idle: 'default',
 }
 
@@ -24,6 +25,7 @@ interface PipelineStatePillProps {
   isError: boolean
   isSuccess: boolean
   requestStatus: PipelineStatusRequestStatus
+  lifecycleState?: PipelineLifecycleState
   projectRef?: string
   pipelineId?: string
 }
@@ -39,11 +41,17 @@ export const PipelineStatePill = ({
   isError,
   isSuccess,
   requestStatus,
+  lifecycleState,
 }: PipelineStatePillProps) => {
   const statusName = getStatusName(pipelineStatus)
-  const { type, message, label } = getPipelineDisplayState(requestStatus, statusName)
+  const { type, message, label } = getPipelineDisplayState(
+    requestStatus,
+    statusName,
+    lifecycleState
+  )
   const isRequestPending = requestStatus !== PipelineStatusRequestStatus.None
-  const shouldShowError = isError && !isRequestPending
+  const hasLifecycleStatus = lifecycleState !== undefined && lifecycleState !== 'ready'
+  const shouldShowError = isError && !isRequestPending && !hasLifecycleStatus
 
   const shouldShowLogsHint =
     isSuccess &&
@@ -52,7 +60,7 @@ export const PipelineStatePill = ({
       statusName as PipelineStatusName
     )
 
-  if (isLoading && !isRequestPending) {
+  if (isLoading && !isRequestPending && !hasLifecycleStatus) {
     return (
       <span className="inline-flex" aria-live="polite" aria-atomic="true">
         <span className="sr-only">Loading pipeline status</span>
@@ -65,7 +73,7 @@ export const PipelineStatePill = ({
   if (shouldShowError) {
     tooltipMessage = `Unable to retrieve status: ${error?.message}`
   } else if (shouldShowLogsHint) {
-    tooltipMessage = `${message}. Check the logs for more information.`
+    tooltipMessage = `${message} Check the logs for more information.`
   }
 
   return (
@@ -76,14 +84,17 @@ export const PipelineStatePill = ({
             tabIndex={0}
             variant={shouldShowError ? 'default' : VARIANT_BY_TYPE[type]}
             isPulsing={!shouldShowError && type === 'loading'}
-            labelClassName={cn('text-foreground-light', TOOLTIP_UNDERLINE_CLASS_NAME)}
+            labelClassName={cn(
+              'text-foreground-light whitespace-nowrap',
+              TOOLTIP_UNDERLINE_CLASS_NAME
+            )}
           >
             {shouldShowError ? 'Unknown' : label}
           </StateDot>
         </TooltipTrigger>
         <TooltipContent side="bottom" className="max-w-64">
           {tooltipMessage}
-          {isError && isRequestPending && (
+          {isError && (isRequestPending || hasLifecycleStatus) && (
             <span>{` Unable to refresh status: ${error?.message}.`}</span>
           )}
         </TooltipContent>

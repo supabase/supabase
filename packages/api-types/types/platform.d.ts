@@ -11955,6 +11955,12 @@ export interface components {
        */
       id: string
       /**
+       * @description What the platform is doing to this copy of the pipeline in its cluster, independent of whether it runs. Only `ready` pipelines accept every change. A `creating` or `deleting` pipeline, whose create or deletion did not finish, can only be stopped and deleted. A `moving` pipeline accepts no changes until its move finishes. A `moved` copy was left behind in its old cluster by a finished move and accepts no changes. An `unknown` copy is not tracked by the platform and accepts no changes.
+       * @example ready
+       * @enum {string}
+       */
+      lifecycle_state: 'ready' | 'creating' | 'deleting' | 'moving' | 'moved' | 'unknown'
+      /**
        * @description Replicator id
        * @example 9001
        */
@@ -12108,6 +12114,12 @@ export interface components {
          * @example 03dg2o5teb2eucxr9ggh3uie6
          */
         id: string
+        /**
+         * @description What the platform is doing to this copy of the pipeline in its cluster, independent of whether it runs. Only `ready` pipelines accept every change. A `creating` or `deleting` pipeline, whose create or deletion did not finish, can only be stopped and deleted. A `moving` pipeline accepts no changes until its move finishes. A `moved` copy was left behind in its old cluster by a finished move and accepts no changes. An `unknown` copy is not tracked by the platform and accepts no changes.
+         * @example ready
+         * @enum {string}
+         */
+        lifecycle_state: 'ready' | 'creating' | 'deleting' | 'moving' | 'moved' | 'unknown'
         /**
          * @description Replicator id
          * @example 9001
