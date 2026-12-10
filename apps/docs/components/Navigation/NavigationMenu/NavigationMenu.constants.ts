@@ -446,6 +446,11 @@ export const gettingstarted: NavMenuConstant = {
           enabled: sdkCsharpEnabled,
         },
         {
+          name: 'Blazor WebAssembly',
+          url: '/guides/getting-started/quickstarts/blazor-webassembly',
+          enabled: sdkCsharpEnabled,
+        },
+        {
           name: 'Flask (Python)',
           url: '/guides/getting-started/quickstarts/flask' as `/${string}`,
           enabled: !jsOnly,
